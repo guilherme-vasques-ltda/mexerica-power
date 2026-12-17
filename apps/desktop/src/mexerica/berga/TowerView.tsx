@@ -10,7 +10,7 @@ import { queryClient } from '../../lib/query/client'
 import { autopilotProposalsQuery, useBergaAutopilotEnabled, useBergaEnabled } from './queries'
 import { useBergaShell, useOpenBergaChat } from './shell'
 import { EMPTY_FILTER, requestPaused, towerStatusOf } from './tower-model'
-import { TowerBanners, TowerHeader, TowerNotice } from './TowerChrome'
+import { SourceStatus, TowerBanners, TowerHeader, TowerNotice } from './TowerChrome'
 import { TowerDrawer } from './TowerDrawer'
 import { TowerFilters } from './TowerFilters'
 import { TowerList } from './TowerList'
@@ -20,9 +20,9 @@ import { useBrief } from './useBrief'
 import { useTower } from './useTower'
 
 import type { TowerPage } from './contract'
-import type { TowerRow } from './tower-model'
 import type { SidePanel } from './TowerDrawer'
 import type { Selection } from './TowerList'
+import type { UseQueryResult } from '@tanstack/react-query'
 
 export type TowerViewProps = {
   teamId: string
@@ -117,16 +117,19 @@ function WorkSection({
 
 function resolveAttention(
   page: TowerPage,
-  rows: readonly TowerRow[],
-  briefCount: number,
-  autopilotCount: number,
+  state: TowerState,
+  brief: ReturnType<typeof useBrief>['brief'],
+  autopilot?: UseQueryResult<unknown[]>,
 ) {
+  const { rows, tower } = state
+  const notices = brief.data?.items.filter(state.separateNotice) ?? []
+  const autopilotCount = autopilot?.data?.length ?? 0
   const needsRows = rows.filter((row) => row.live === 'attention' || row.live === 'ready')
   const needsRequests = page.requests.filter((entry) => {
     if (requestPaused(entry)) return false
-    const state = towerStatusOf(entry.status)
+    const status = towerStatusOf(entry.status)
 
-    return state === 'attention' || state === 'ready'
+    return status === 'attention' || status === 'ready'
   })
   const rules = page.autonomy?.rules ?? []
   const suggestedCount = rules.filter((rule) => rule.status === 'suggested').length
@@ -135,11 +138,14 @@ function resolveAttention(
     needsRows.length +
     needsRequests.length +
     page.proposals.length +
-    briefCount +
+    notices.length +
     suggestedCount +
     autopilotCount
 
-  return { needsRows, needsRequests, activeRulesCount, totalNeeds }
+  const incomplete = !brief.isSuccess || autopilot?.isSuccess === false || tower.isError
+  const total = incomplete && !totalNeeds ? null : totalNeeds
+
+  return { needsRows, needsRequests, activeRulesCount, total, notices, autopilotCount }
 }
 
 function panelSelections(panel: SidePanel) {
@@ -161,7 +167,7 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
     queryClient,
   )
   const [panel, setPanel] = useState<SidePanel>(null)
-  const { tower, page, rows } = state
+  const { tower, page } = state
   const refresh = () => tower.refetch()
   const openChat = () => void chat.open()
 
@@ -186,17 +192,16 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
       </TowerNotice>
     )
 
-  const briefCount = brief.data?.items.length ?? 0
-  const autopilotCount = autopilotEnabled ? (autopilot.data?.length ?? 0) : 0
-  const attention = resolveAttention(page, rows, briefCount, autopilotCount)
+  const stalled = autopilotEnabled ? autopilot : undefined
+  const attention = resolveAttention(page, state, brief, stalled)
+  const focus = brief.data?.preferences.focus ?? false
   const { settingsOpen, selectedWork, selectedBotId } = panelSelections(panel)
-  const settingsHighlight =
-    (brief.data?.preferences.focus ?? false) || attention.activeRulesCount > 0
+  const settingsHighlight = focus || attention.activeRulesCount > 0
 
   return (
     <div className="@container flex h-full min-h-0 min-w-0 flex-1 flex-col bg-surface-sheet text-main">
       <TowerHeader
-        needsCount={attention.totalNeeds}
+        needsCount={attention.total}
         activeCount={state.counts.active}
         blockedCount={state.counts.blocked}
         asOf={page.asOf}
@@ -223,16 +228,24 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
               asOf={page.asOf}
               onRetry={() => void refresh()}
             />
+            {!settingsOpen && (
+              <>
+                <SourceStatus query={brief} message={t('Could not load your notices.')} />
+                <SourceStatus query={stalled} message={t('Could not load stalled tasks.')} />
+              </>
+            )}
             <TowerNeedsYou
               teamId={teamId}
               userId={userId}
               autonomy={page.autonomy}
               proposals={page.proposals}
-              briefData={brief.data}
+              notices={attention.notices}
+              focus={focus}
+              total={attention.total}
               briefWrite={{ pending: briefWrite.isPending, mutate: briefWrite.mutate }}
               needsRows={attention.needsRows}
               needsRequests={attention.needsRequests}
-              autopilotCount={autopilotCount}
+              autopilotCount={attention.autopilotCount}
               settingsOpen={settingsOpen}
               botName={(botId) => state.names.get(botId)}
               refresh={refresh}

@@ -8,7 +8,27 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { shortTime } from './labels'
 
+import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+
+export function SourceStatus({ query, message }: { query?: UseQueryResult; message: string }) {
+  if (!query || query.isSuccess) return null
+  if (query.isPending) return <TowerNotice>{t('Loading…')}</TowerNotice>
+
+  return (
+    <TowerNotice>
+      {message}
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={query.isFetching}
+        onClick={() => void query.refetch()}
+      >
+        {t('Retry')}
+      </Button>
+    </TowerNotice>
+  )
+}
 
 export function TowerNotice({ children }: { children: ReactNode }) {
   return (
@@ -25,19 +45,19 @@ function HeaderSummary({
   activeCount,
   blockedCount,
 }: {
-  needsCount: number
+  needsCount: number | null
   activeCount: number
   blockedCount: number
 }) {
   const parts: ReactNode[] = []
 
-  if (needsCount > 0) {
+  if (needsCount !== null && needsCount > 0) {
     parts.push(
       <span key="needs" className="font-semibold text-status-attention">
         {t('{n} need you', { n: needsCount })}
       </span>,
     )
-  } else if (blockedCount === 0) {
+  } else if (needsCount === 0 && blockedCount === 0) {
     parts.push(
       <span key="clear" className="font-medium text-status-success">
         {t('All clear')}
@@ -66,7 +86,7 @@ function HeaderSummary({
 }
 
 type HeaderProps = {
-  needsCount: number
+  needsCount: number | null
   activeCount: number
   blockedCount: number
   asOf: string

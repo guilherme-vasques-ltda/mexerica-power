@@ -24,7 +24,10 @@ const modes: number[] = []
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'u1' }) }))
 mock.module('../../views/inbox/useInboxQuestions', () => ({
   useInboxQuestions: () => [
-    { conversation: { sessionId: 'needs-1' }, request: { id: 'question-7' } },
+    {
+      conversation: { sessionId: 'needs-1' },
+      request: { id: 'question-7', askedAt: '2026-12-11T10:00:00Z' },
+    },
   ],
 }))
 mock.module('../../views/inbox/inboxSelection', () => ({
@@ -1780,5 +1783,155 @@ test('when nothing waits on the user, the Control tower shows a calm all-clear s
   const view = await render()
 
   assert.match(view.text(), /All clear — nothing waiting on you\./)
+  await act(() => view.root.unmount())
+})
+
+const singleDecision = {
+  id: `decisions.1-${Date.parse(tower.asOf)}`,
+  source: 'decisions',
+  kind: 'decisions',
+  title: 'One Inbox decision',
+  sessionId: 'needs-1',
+  at: tower.asOf,
+}
+
+function towerOnly(items: typeof tower.items, bots = tower.bots) {
+  return { ok: true as const, value: { ...tower, items, bots, requests: [], proposals: [] } }
+}
+
+test('one Inbox question and its notice count once and keep both action routes', async () => {
+  answer = (op) => {
+    if (op.kind === 'tower') return towerOnly([tower.items[0]])
+    if (op.kind === 'brief')
+      return { ok: true, value: { items: [singleDecision], preferencesSaved: true } }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /1 need you/)
+  assert.match(view.text(), /Needs you now1/)
+  assert.doesNotMatch(view.text(), /One Inbox decision/)
+  await view.click('Answer in Inbox')
+  assert.deepEqual(selected, ['question-7'])
+  await view.click('Rules and notices')
+  assert.match(view.text(), /One Inbox decision/)
+  await view.click('Open')
+  assert.deepEqual(view.opened, ['needs-1'])
+  assert.ok(view.button('Dismiss'))
+  await act(() => view.root.unmount())
+})
+
+test('another decision, an aggregate and an unrelated notice survive a matching session', async () => {
+  answer = (op) => {
+    if (op.kind === 'tower') return towerOnly([tower.items[0]])
+    if (op.kind === 'brief')
+      return {
+        ok: true,
+        value: {
+          preferencesSaved: true,
+          items: [
+            {
+              ...singleDecision,
+              id: 'decisions.1-1',
+              at: new Date(1).toISOString(),
+              title: 'Other question',
+            },
+            { ...singleDecision, id: 'decisions.2-2', title: 'Two decisions' },
+            {
+              ...singleDecision,
+              id: 'digest.1',
+              source: 'tasks',
+              kind: 'digest',
+              title: 'Daily report',
+            },
+          ],
+        },
+      }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /4 need you/)
+  await view.click('Rules and notices')
+  for (const title of ['Other question', 'Two decisions', 'Daily report'])
+    assert.equal(view.text().split(title).length, 2)
+  await act(() => view.root.unmount())
+})
+
+test('a failed notice read is not all clear and retries just the notices', async () => {
+  let failed = true
+
+  answer = (op) => {
+    if (op.kind === 'tower') return towerOnly([])
+    if (op.kind === 'brief' && failed) return { ok: false, status: 503, message: 'timeout' }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.doesNotMatch(view.text(), /All clear/)
+  assert.match(view.text(), /Could not load your notices/)
+  failed = false
+  await view.click('Retry')
+  assert.equal(briefs(), 2)
+  assert.equal(calls.filter((op) => op.kind === 'tower').length, 1)
+  assert.match(view.text(), /All clear — nothing waiting on you/)
+  await act(() => view.root.unmount())
+})
+
+test('pending notices and a failed stalled list cannot certify all clear', async () => {
+  const pending = Promise.withResolvers<BergaResponse>()
+  let failed = true
+
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, autopilot: 1 } }
+    if (op.kind === 'tower') return towerOnly([])
+    if (op.kind === 'brief') return pending.promise
+    if (op.kind === 'autopilotProposals')
+      return failed
+        ? { ok: false, status: 503, message: 'down' }
+        : { ok: true, value: { proposals: [] } }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /Could not load stalled tasks/)
+  assert.doesNotMatch(view.text(), /All clear/)
+  failed = false
+  await view.click('Retry')
+  assert.match(view.text(), /Loading…/)
+  assert.doesNotMatch(view.text(), /All clear/)
+  pending.resolve(serve({ kind: 'brief' }))
+  await settle()
+  assert.match(view.text(), /All clear — nothing waiting on you/)
+  await act(() => view.root.unmount())
+})
+
+test('losing the open specialist restores the narrow list and does not reopen stale details', async () => {
+  let bots = tower.bots
+
+  answer = (op) => (op.kind === 'tower' ? towerOnly([], bots) : serve(op))
+  const view = await render()
+  const specialist = [...view.container.querySelectorAll('button')].find((node) =>
+    node.textContent?.includes('Inbox'),
+  )
+
+  assert.ok(specialist)
+  await act(() => specialist.click())
+  await settle()
+  assert.ok(view.button('Show its work'))
+  const list = view.container.querySelector('section[aria-label="Work"]')?.parentElement
+    ?.parentElement
+
+  assert.ok(list?.classList.contains('hidden'))
+  bots = []
+  await view.click('Refresh')
+  assert.equal(list.classList.contains('hidden'), false)
+  bots = tower.bots
+  await view.click('Refresh')
+  assert.ok(!view.button('Show its work'))
   await act(() => view.root.unmount())
 })

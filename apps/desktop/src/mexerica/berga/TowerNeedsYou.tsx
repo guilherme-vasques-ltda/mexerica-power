@@ -11,7 +11,7 @@ import { ProposalCard } from './ProposalCard'
 import { StatusIcon } from './StatusIcon'
 
 import type { BriefChange } from './brief-model'
-import type { Autonomy, BergaProposal, BergaRequest, Brief, BriefItem } from './contract'
+import type { Autonomy, BergaProposal, BergaRequest, BriefItem } from './contract'
 import type { TowerRow } from './tower-model'
 import type { Selection } from './TowerList'
 
@@ -22,7 +22,9 @@ type Props = {
   userId: string
   autonomy?: Autonomy
   proposals: BergaProposal[]
-  briefData?: Brief
+  notices: BriefItem[]
+  focus: boolean
+  total: number | null
   briefWrite: BriefWriter
   needsRows: TowerRow[]
   needsRequests: BergaRequest[]
@@ -157,7 +159,9 @@ export function TowerNeedsYou({
   userId,
   autonomy,
   proposals,
-  briefData,
+  notices,
+  focus,
+  total,
   briefWrite,
   needsRows,
   needsRequests,
@@ -169,19 +173,14 @@ export function TowerNeedsYou({
   onAnswerInInbox,
   onOpenSession,
 }: Props) {
-  const briefItems = [...(briefData?.items ?? [])].sort(
-    (a, b) => Number(b.urgent) - Number(a.urgent),
-  )
+  const briefItems = notices.toSorted((a, b) => Number(b.urgent) - Number(a.urgent))
   const suggestedRules = (autonomy?.rules ?? []).filter((rule) => rule.status === 'suggested')
-  const showAutonomyInline = Boolean(autonomy && suggestedRules.length > 0 && !settingsOpen)
+  const showAutonomyInline = suggestedRules.length > 0 && !settingsOpen
   const showAutopilotInline = autopilotCount > 0 && !settingsOpen
-  const total =
-    briefItems.length +
-    proposals.length +
-    needsRows.length +
-    needsRequests.length +
-    suggestedRules.length +
-    autopilotCount
+  const inlineCount = proposals.length + needsRows.length + needsRequests.length
+  const visibleTotal = settingsOpen ? inlineCount : total
+
+  if (visibleTotal === null || (settingsOpen && !inlineCount)) return null
 
   if (total === 0) {
     return (
@@ -203,19 +202,20 @@ export function TowerNeedsYou({
           {t('Needs you now')}
         </h2>
         <span className="rounded-full bg-status-attention/20 px-2 py-0.5 text-[11.5px] font-semibold leading-none tabular-nums text-status-attention">
-          {total}
+          {visibleTotal}
         </span>
       </div>
       <div className="flex flex-col gap-2.5 rounded-2xl border border-status-attention/35 bg-status-attention/10 p-3.5 @[40rem]:p-4">
-        {briefItems.map((item) => (
-          <BriefActionCard
-            key={item.id}
-            item={item}
-            focus={briefData?.preferences.focus ?? false}
-            write={briefWrite}
-            onOpenSession={onOpenSession}
-          />
-        ))}
+        {!settingsOpen &&
+          briefItems.map((item) => (
+            <BriefActionCard
+              key={item.id}
+              item={item}
+              focus={focus}
+              write={briefWrite}
+              onOpenSession={onOpenSession}
+            />
+          ))}
         <WorkAttentionList
           rows={needsRows}
           requests={needsRequests}

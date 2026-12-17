@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+
 import { t } from '../../i18n'
 
 import { ItemDetail, RequestDetail } from './TowerDetail'
@@ -44,7 +46,13 @@ export function TowerDrawer({
     panel.kind === 'bot' ? page.bots.find((entry) => entry.botId === panel.botId) : undefined
   const settingsOpen = panel.kind === 'settings'
 
-  if (!item && !request && !bot && !settingsOpen) return null
+  const missing = !item && !request && !bot && !settingsOpen
+
+  useEffect(() => {
+    if (missing) onClose()
+  }, [missing, onClose])
+
+  if (missing) return null
   const common = {
     botName: (botId: string) => state.names.get(botId),
     onClose,

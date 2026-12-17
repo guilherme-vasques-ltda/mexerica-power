@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { queryClient } from '../../lib/query/client'
+import { isToolApprovalRow } from '../../views/inbox/inboxItems'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
 import { useInboxQuestions } from '../../views/inbox/useInboxQuestions'
 
@@ -22,7 +23,7 @@ import {
   withRequestAttention,
 } from './tower-model'
 
-import type { TowerPage } from './contract'
+import type { BriefItem, TowerPage } from './contract'
 import type { TowerFilter, TowerRow } from './tower-model'
 
 function botNames(rows: readonly TowerRow[], page: TowerPage | undefined) {
@@ -77,12 +78,31 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
   )
   const groups = useMemo(() => grouped(kept, filter.tab), [kept, filter.tab])
 
-  // As the Inbox tab and then the question would: the sidebar shows the Inbox list too.
-  function answerInInbox(row: TowerRow) {
+  function inboxQuestion(row: TowerRow) {
     const all = questions ?? []
-    const question =
+
+    return (
       all.find((entry) => row.questionId && entry.request.id === row.questionId) ??
       all.find((entry) => entry.conversation.sessionId === row.sessionId)
+    )
+  }
+
+  function separateNotice(item: BriefItem) {
+    if (item.source !== 'decisions' || !item.sessionId || !item.id.startsWith('decisions.1-'))
+      return true
+    const row = rows.find((entry) => entry.inbox && entry.sessionId === item.sessionId)
+    const question = row && inboxQuestion(row)
+
+    return (
+      question?.conversation.sessionId !== item.sessionId ||
+      isToolApprovalRow(question) ||
+      Date.parse(question.request.askedAt) !== Date.parse(item.at)
+    )
+  }
+
+  // As the Inbox tab and then the question would: the sidebar shows the Inbox list too.
+  function answerInInbox(row: TowerRow) {
+    const question = inboxQuestion(row)
 
     setSidebarMode(teamId, 2)
     if (question) selectInboxQuestion(teamId, question.request.id)
@@ -101,5 +121,6 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
     setFilter,
     change: (next: Partial<TowerFilter>) => setFilter({ ...filter, ...next }),
     answerInInbox,
+    separateNotice,
   }
 }
