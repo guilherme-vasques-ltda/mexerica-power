@@ -71,35 +71,32 @@ async function runInWorker(
     return errorResult(fallbackKind, 'Document extraction timed out')
   }
 
+  const workerUrl = new URL('./extract-worker.ts', import.meta.url)
+
+  if (!existsSync(fileURLToPath(workerUrl))) {
+    return extractDocumentText(bytes, fileName, { ...options, deadlineAt })
+  }
+
+  let worker: Worker
+
+  try {
+    worker = new Worker(workerUrl.href)
+  } catch {
+    return extractDocumentText(bytes, fileName, { ...options, deadlineAt })
+  }
+
   return await new Promise<ExtractedDocument | null>((resolve) => {
     let settled = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let worker: Worker | undefined
 
     const finish = (out: ExtractedDocument | null) => {
       if (settled) return
       settled = true
-      if (timer) clearTimeout(timer)
-      if (worker) void worker.terminate()
+      clearTimeout(timer)
+      worker.terminate()
       resolve(out)
     }
 
-    const workerUrl = new URL('./extract-worker.ts', import.meta.url)
-
-    try {
-      if (!existsSync(fileURLToPath(workerUrl))) {
-        finish(extractDocumentText(bytes, fileName, { ...options, deadlineAt }))
-
-        return
-      }
-      worker = new Worker(workerUrl.href)
-    } catch {
-      finish(extractDocumentText(bytes, fileName, { ...options, deadlineAt }))
-
-      return
-    }
-
-    timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       finish(errorResult(fallbackKind, 'Document extraction timed out'))
     }, remainingMs)
 

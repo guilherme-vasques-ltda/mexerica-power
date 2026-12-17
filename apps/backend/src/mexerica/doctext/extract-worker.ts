@@ -15,7 +15,7 @@ type WorkerRes =
   | { id: number; ok: true; result: ExtractedDocument | null }
   | { id: number; ok: false; message: string }
 
-const scope = self as unknown as {
+const scope = globalThis as unknown as {
   onmessage: ((ev: MessageEvent<WorkerReq>) => void) | null
   postMessage: (msg: WorkerRes) => void
 }
