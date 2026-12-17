@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { getConversationBySessionId, setConversationInstructionsDigest } from '@/lib/agent/db'
 import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
+import { conversationRole } from '@/mexerica/agent-prompt/roles'
 import { isBerga } from '@/mexerica/berga/marker'
 import {
   bergaInstructions,
@@ -129,21 +130,23 @@ async function renderFor(
   return block || extra ? (block ?? '') + extra : null
 }
 
-/** BERGA's fixed role, or the hand-off note of a private Bot; read from code, never stored. */
+/** BERGA's fixed role, or a Bot's or Task's role and a private Bot's hand-off note; read from code, never stored. */
 function mexericaRole(
   conversation: Conversation,
   teamId: string,
   userId: string | null | undefined,
 ): string {
   if (isBerga(conversation)) return `\n\n${bergaInstructions()}`
+  const role = conversationRole(conversation)
+
   if (
     userId &&
     !conversation?.public &&
     coordinatorRole(conversation, { teamId, userId }) === 'specialist'
   )
-    return `\n\n${privateBotConsultNote()}`
+    return `${role}\n\n${privateBotConsultNote()}`
 
-  return ''
+  return role
 }
 
 /**

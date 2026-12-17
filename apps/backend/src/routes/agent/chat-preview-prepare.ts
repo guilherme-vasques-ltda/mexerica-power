@@ -28,6 +28,7 @@ import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-tran
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
 import { personsOwnTurn } from '@/mexerica/turn-human'
+import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
@@ -325,6 +326,8 @@ export async function preparePreviewTurn(
   const inputs = turnInputMessages(messages)
   const inputCount = args.resume ? 0 : inputs.length
 
+  const delivered = [...(args.resume ? resumedInputs(messages) : inputs), ...carried]
+
   // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
   await settleVoiceTurn(
     {
@@ -334,7 +337,7 @@ export async function preparePreviewTurn(
       typedByOwner: typedByOwner(args),
       engine: args.endpoint.provider,
     },
-    [...(args.resume ? resumedInputs(messages) : inputs), ...carried],
+    delivered,
   )
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
@@ -356,7 +359,7 @@ export async function preparePreviewTurn(
     turnContext: await withReactionsContext({
       ...args,
       turnContext: brandForModel(
-        await withPageContext(args.turnContext, {
+        await withPageContext(withUnattendedRun(args.turnContext, args.origin, delivered), {
           ...args,
           coordinationOnly,
           provider: args.endpoint.provider,
