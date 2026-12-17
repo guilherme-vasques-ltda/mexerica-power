@@ -70,27 +70,30 @@ let store: ReturnType<typeof memoryReviewStore>
 const service = () =>
   createGmailReviewService({
     store,
-    local: async () => {
+    local: () => {
       reads.push('local')
       hooks.beforeLocal?.(reads.filter((r) => r === 'local').length)
-      if (localFailure) throw localFailure
+      if (localFailure) return Promise.reject(localFailure)
 
-      return structuredClone(local)
+      return Promise.resolve(structuredClone(local))
     },
-    remote: async () => {
+    remote: () => {
       reads.push('remote')
-      if (hooks.hangRemote) return new Promise<never>(() => undefined)
-      if (remoteFailure) throw remoteFailure
+      if (hooks.hangRemote)
+        return new Promise<never>(() => {
+          /* intentionally unsettled */
+        })
+      if (remoteFailure) return Promise.reject(remoteFailure)
       const state = structuredClone(remote)
 
       hooks.afterRemote?.()
 
-      return state
+      return Promise.resolve(state)
     },
-    send: async (body, timeoutMs) => {
+    send: (body, timeoutMs) => {
       sends.push({ body, timeoutMs })
 
-      return outcome
+      return Promise.resolve(outcome)
     },
     now: () => clock,
     newId: () => {

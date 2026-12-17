@@ -31,20 +31,20 @@ let proposals: unknown[]
 let claimResult: () => Promise<typeof claims>
 
 const deps: ProposalRouteDeps = {
-  claims: (async (authorization: string, _provider: string, requested?: string) => {
+  claims: (authorization: string, _provider: string, requested?: string) => {
     claimCalls.push({ authorization, ...(requested ? { requested } : {}) })
 
     return claimResult()
-  }) as unknown as ProposalRouteDeps['claims'],
+  },
   service: {
-    propose: async (input) => {
+    propose: (input) => {
       proposals.push(input)
 
-      return {
+      return Promise.resolve({
         approvalId: 'review-1',
         status: 'pending',
         expiresAt: new Date('2026-12-15T12:10:00Z'),
-      }
+      })
     },
   },
   enabled: () => enabled,
@@ -82,7 +82,7 @@ beforeEach(() => {
   enabled = true
   claimCalls = []
   proposals = []
-  claimResult = async () => ({ ...claims })
+  claimResult = () => Promise.resolve({ ...claims })
 })
 
 describe('proposing a reviewed Gmail message', () => {
@@ -162,7 +162,7 @@ describe('proposing a reviewed Gmail message', () => {
 
   test('a token of another team, without an id, or refused by the access check proposes nothing', async () => {
     expect((await post(JSON.stringify(valid), 'team-2')).status).toBe(404)
-    claimResult = async () => ({ ...claims, jti: '' })
+    claimResult = () => Promise.resolve({ ...claims, jti: '' })
     expect((await post(JSON.stringify(valid))).status).toBe(403)
     for (const code of [
       'forbidden',

@@ -15,6 +15,7 @@ import {
   validateLinearMutation,
 } from '@/mexerica/direct-connector-write-helpers'
 
+import type { TokenHandoutPrincipal } from '@/mexerica/direct-connector-write-helpers'
 import type { LinearWorkspaceVariables } from '@/middleware/auth'
 import type { LinearWorkspaceBinding } from '@/models'
 import type { Context } from 'hono'
@@ -33,8 +34,9 @@ export async function handOutLinearToken(
   binding: LinearWorkspaceBinding,
   authorization?: string,
   identity?: string,
+  principal?: TokenHandoutPrincipal,
 ): Promise<{ token: string; expiresAt: Date | null; personalLogin?: string }> {
-  await requireDirectConversationTokenHandout('Linear', authorization)
+  await requireDirectConversationTokenHandout('Linear', authorization, principal)
   // The turn acts as its member (the sender, or the session owner for automated
   // work) when they connected this workspace, unless it asks for the team identity.
   const subject = await personalCredentialSubjectFor('linear', authorization, identity)

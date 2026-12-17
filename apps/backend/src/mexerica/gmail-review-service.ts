@@ -61,6 +61,28 @@ const requestReused = () =>
     'This request id was already used for another message. Make a new request.',
   )
 
+function validateStampedProposal(
+  mail: MailContent,
+  provenanceStamp: string | undefined,
+): string | undefined {
+  const clean = provenanceStamp?.trim() ? provenanceStamp : undefined
+
+  if (!clean) return undefined
+  const stamped = checkMail({
+    ...mail,
+    body: appendProvenanceBlock(mail.body, clean),
+  })
+
+  if (!stamped.ok) {
+    throw new AppError(422, 'invalid_field', 'A field of the message is not accepted', {
+      field: stamped.field,
+      problem: stamped.problem,
+    })
+  }
+
+  return clean
+}
+
 export function createGmailReviewService(deps: ReviewDeps) {
   async function propose(input: {
     origin: OriginBinding
@@ -94,21 +116,7 @@ export function createGmailReviewService(deps: ReviewDeps) {
 
       return { approvalId: earlier._id, status: earlier.status, expiresAt: earlier.expiresAt }
     }
-    const provenanceStamp = input.provenanceStamp?.trim() ? input.provenanceStamp : undefined
-
-    if (provenanceStamp) {
-      const stamped = checkMail({
-        ...normalizedMail,
-        body: appendProvenanceBlock(normalizedMail.body, provenanceStamp),
-      })
-
-      if (!stamped.ok) {
-        throw new AppError(422, 'invalid_field', 'A field of the message is not accepted', {
-          field: stamped.field,
-          problem: stamped.problem,
-        })
-      }
-    }
+    const provenanceStamp = validateStampedProposal(normalizedMail, input.provenanceStamp)
     const mail = normalizedMail
     const now = deps.now()
     const expiresAt = new Date(Math.min(now + REVIEW_TTL_MS, origin.exp * 1000))

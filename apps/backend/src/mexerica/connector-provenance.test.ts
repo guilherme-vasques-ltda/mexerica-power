@@ -131,6 +131,15 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
           },
         },
       },
+      // Active in-flight non-direct steer fence blocks owner_direct even if directTurnNonce matches (MEP-900).
+      {
+        tokenProvenance: 'owner_direct' as const,
+        ownerRequestId: 'turn-exec-1',
+        conversation: {
+          ...activeConv,
+          pendingUnsignedSteers: [{ id: 'steer-1', expiresAt: new Date(Date.now() + 30_000) }],
+        },
+      },
       {
         tokenProvenance: 'owner_direct' as const,
         ownerRequestId: 'turn-exec-1',
@@ -369,6 +378,10 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<p>Hi</p><div style="display:none"><div>inner</div>`,
       `<p>Hi</p><div title=">" style="display:none">Quoted gt hides`,
       `<p>Hi</p><div title='>' hidden>Single-quoted gt hides`,
+      `<p>Hi</p><a title="unclosed-quote`,
+      `<p>Hi</p><div class='unclosed-single`,
+      `<p>Hi</p><div class="unclosed-tag"`,
+      `<p>Hi</p><!doctype html`,
       `<p>Hi</p><style>.x{display:none}`,
     ]) {
       expect(() => appendProvenanceStamp(unsafeHtml, thirdParty, { format: 'html' })).toThrow(
@@ -382,6 +395,26 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
 
     expect(appendProvenanceStamp(closedHidden, thirdParty, { format: 'html' })).toBe(
       `${closedHidden}\n${realStamp}`,
+    )
+
+    // Markdown unclosed HTML comment, hidden tag, unclosed attribute, or unclosed code fence MUST fail closed.
+    for (const unsafeMd of [
+      'Looks good!\n<!--',
+      'Looks good!\n<div style="display:none">',
+      'Looks good!\n<a title="unclosed',
+      'Looks good!\n```ts\nconst x = 1',
+      'Looks good!\n~~~\nraw block',
+    ]) {
+      expect(() => appendProvenanceStamp(unsafeMd, thirdParty, { format: 'markdown' })).toThrow(
+        AppError,
+      )
+    }
+
+    // Properly closed code spans and fenced code blocks mentioning `<!--` stamp cleanly.
+    const safeMd = 'Use `<!--` in comments.\n```html\n<!-- example\n```\nDone.'
+
+    expect(appendProvenanceStamp(safeMd, thirdParty, { format: 'markdown' })).toContain(
+      '\n\n---\nRequested by ',
     )
   })
 
@@ -587,17 +620,39 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       ),
     ).toThrow(AppError)
 
-    expect(
+    // OUTLOOK_UPDATE_CALENDAR_EVENT without explicit body fails closed (never wipes existing body / Teams metadata).
+    expect(() =>
       enforceComposioToolProvenance(
         'OUTLOOK_UPDATE_CALENDAR_EVENT',
         { event_id: 'ev-1', subject: 'Rescheduled' },
         auto,
       ),
+    ).toThrow(AppError)
+
+    expect(
+      enforceComposioToolProvenance(
+        'OUTLOOK_UPDATE_CALENDAR_EVENT',
+        {
+          event_id: 'ev-1',
+          subject: 'Rescheduled',
+          body: { contentType: 'HTML', content: '<p>Teams join URL</p>' },
+        },
+        auto,
+      ),
     ).toEqual({
       event_id: 'ev-1',
       subject: 'Rescheduled',
-      body: { contentType: 'Text', content: plainStamp },
+      body: { contentType: 'HTML', content: `<p>Teams join URL</p>\n${htmlStamp}` },
     })
+
+    // GMAIL_SEND_EMAIL without body and without attachment always fails closed (400 empty_mail_body, no deferValidation bypass).
+    expect(() =>
+      enforceComposioToolProvenance(
+        'GMAIL_SEND_EMAIL',
+        { recipient_email: 'x@y.test', subject: 'No body' },
+        auto,
+      ),
+    ).toThrow(AppError)
 
     // Drive comment + OneDrive text file
     expect(

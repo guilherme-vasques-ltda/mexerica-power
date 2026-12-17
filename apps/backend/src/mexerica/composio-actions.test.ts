@@ -170,6 +170,17 @@ test('catalog action provenance stamps Gmail/Calendar writes, validates schemas,
     'Automated\n\n---\nTriggered automatically via Mexerica bot "bot:session-1" (trigger)',
   )
 
+  // GMAIL_SEND_EMAIL with subject only (no body, no attachment) fails closed with 400 empty_mail_body (no deferValidation bypass).
+  await expect(
+    enforceCatalogActionProvenance({
+      bot: autoBot,
+      toolkit: 'gmail',
+      action: gmailSend,
+      effects: ['create'],
+      arguments: { recipient_email: 'a@b.test', subject: 'Subject only' },
+    }),
+  ).rejects.toMatchObject({ status: 400, code: 'empty_mail_body' })
+
   // Missing schema on non-direct stamped Gmail write fails closed with 503.
   await expect(
     enforceCatalogActionProvenance({

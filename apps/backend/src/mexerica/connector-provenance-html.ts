@@ -32,6 +32,7 @@ type ParsedTag = {
   name: string
   hasHiddenAttr: boolean
   nextIndex: number
+  unclosed: boolean
 }
 
 function skipComment(html: string, start: number): number {
@@ -43,10 +44,13 @@ function skipComment(html: string, start: number): number {
 function skipSpecialMarkup(html: string, start: number): number {
   const closeIdx = html.indexOf('>', start + 2)
 
-  return closeIdx < 0 ? html.length : closeIdx + 1
+  return closeIdx < 0 ? -1 : closeIdx + 1
 }
 
-function readAttrValue(html: string, start: number): { value: string; next: number } {
+function readAttrValue(
+  html: string,
+  start: number,
+): { value: string; next: number; unclosed: boolean } {
   let i = start
 
   while (i < html.length && isSpace(html[i] ?? '')) i += 1
@@ -55,15 +59,15 @@ function readAttrValue(html: string, start: number): { value: string; next: numb
   if (quote === '"' || quote === "'") {
     const end = html.indexOf(quote, i + 1)
 
-    if (end < 0) return { value: html.slice(i + 1), next: html.length }
+    if (end < 0) return { value: html.slice(i + 1), next: html.length, unclosed: true }
 
-    return { value: html.slice(i + 1, end), next: end + 1 }
+    return { value: html.slice(i + 1, end), next: end + 1, unclosed: false }
   }
   const begin = i
 
   while (i < html.length && !isSpace(html[i] ?? '') && html[i] !== '>') i += 1
 
-  return { value: html.slice(begin, i), next: i }
+  return { value: html.slice(begin, i), next: i, unclosed: false }
 }
 
 function isAttrNameStop(ch: string): boolean {
@@ -81,14 +85,14 @@ function readAttrName(html: string, start: number): { name: string; next: number
 function scanTagAttributes(
   html: string,
   start: number,
-): { hasHiddenAttr: boolean; nextIndex: number } {
+): { hasHiddenAttr: boolean; nextIndex: number; unclosed: boolean } {
   let i = start
   let hasHiddenAttr = false
 
   while (i < html.length) {
     const ch = html[i] ?? ''
 
-    if (ch === '>') return { hasHiddenAttr, nextIndex: i + 1 }
+    if (ch === '>') return { hasHiddenAttr, nextIndex: i + 1, unclosed: false }
     if (isSpace(ch) || ch === '/') {
       i += 1
       continue
@@ -102,6 +106,7 @@ function scanTagAttributes(
     if (html[i] === '=') {
       const read = readAttrValue(html, i + 1)
 
+      if (read.unclosed) return { hasHiddenAttr: true, nextIndex: html.length, unclosed: true }
       attrValue = read.value
       i = read.next
     }
@@ -110,7 +115,7 @@ function scanTagAttributes(
     }
   }
 
-  return { hasHiddenAttr, nextIndex: html.length }
+  return { hasHiddenAttr: true, nextIndex: html.length, unclosed: true }
 }
 
 function readHtmlTag(html: string, start: number): ParsedTag | null {
@@ -123,9 +128,9 @@ function readHtmlTag(html: string, start: number): ParsedTag | null {
 
   while (i < html.length && isTagNameChar(html[i] ?? '')) i += 1
   const name = html.slice(nameStart, i).toLowerCase()
-  const { hasHiddenAttr, nextIndex } = scanTagAttributes(html, i)
+  const { hasHiddenAttr, nextIndex, unclosed } = scanTagAttributes(html, i)
 
-  return { isClose, name, hasHiddenAttr, nextIndex }
+  return { isClose, name, hasHiddenAttr, nextIndex, unclosed }
 }
 
 function closeStackTag(
@@ -217,7 +222,10 @@ export function hasUnclosedHtmlHidingContext(html: string): boolean {
       continue
     }
     if (html[lt + 1] === '!' || html[lt + 1] === '?') {
-      i = skipSpecialMarkup(html, lt)
+      const next = skipSpecialMarkup(html, lt)
+
+      if (next < 0) return true
+      i = next
       continue
     }
     const tag = readHtmlTag(html, lt)
@@ -226,6 +234,7 @@ export function hasUnclosedHtmlHidingContext(html: string): boolean {
       i = lt + 1
       continue
     }
+    if (tag.unclosed) return true
     const step = applyParsedTag(html, tag, hiddenStack, nestedDepth)
 
     if (step.unclosed) return true

@@ -874,7 +874,9 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     for (let i = 0; i < RATE_LIMIT_PER_MINUTE; i++) {
       await local
         .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_NOPE', arguments: {} })
-        .catch(() => {})
+        .catch(() => {
+          /* expected error for rate limit test */
+        })
     }
     const replica = createCatalogActions({ request, store, now: () => clock })
     const refused = await replica

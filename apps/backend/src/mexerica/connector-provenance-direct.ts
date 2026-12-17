@@ -25,7 +25,6 @@ export type StampOutcome = {
   args: Record<string, unknown>
   stamped: boolean
   stampedFields?: readonly string[]
-  deferValidation?: boolean
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

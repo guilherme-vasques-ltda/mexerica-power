@@ -58,15 +58,18 @@ let enabled: boolean
 let store: ReturnType<typeof memoryReviewStore>
 let ids: number
 
+const sortedKeys = (value: unknown) =>
+  Object.keys(value as object).sort((x, y) => x.localeCompare(y))
+
 const service = () =>
   createGmailReviewService({
     store,
-    local: async () => structuredClone(local),
-    remote: async () => structuredClone(remote),
-    send: async (body) => {
+    local: () => Promise.resolve(structuredClone(local)),
+    remote: () => Promise.resolve(structuredClone(remote)),
+    send: (body) => {
       sends.push(body)
 
-      return 'sent'
+      return Promise.resolve('sent')
     },
     now: () => clock,
     newId: () => {
@@ -77,8 +80,8 @@ const service = () =>
   })
 
 const deps = (): ReviewRouteDeps => ({
-  conversationScope: async (_c, userId, sessionId) =>
-    userId === 'owner' && sessionId === 'session-1' ? { ...scope } : null,
+  conversationScope: (_c, userId, sessionId) =>
+    Promise.resolve(userId === 'owner' && sessionId === 'session-1' ? { ...scope } : null),
   store,
   service: service(),
   enabled: () => enabled,
@@ -215,11 +218,10 @@ describe('reading', () => {
       ),
     ) as { list: { pending: unknown[]; receipts: unknown[] } }
     const body = (await (await get()).json()) as typeof fixture.list
-    const keys = (value: unknown) => Object.keys(value as object).sort((x, y) => x.localeCompare(y))
 
-    expect(keys(body)).toEqual(keys(fixture.list))
-    expect(keys(body.pending[0])).toEqual(keys(fixture.list.pending[0]))
-    expect(keys(body.receipts[0])).toEqual(keys(fixture.list.receipts[0]))
+    expect(sortedKeys(body)).toEqual(sortedKeys(fixture.list))
+    expect(sortedKeys(body.pending[0])).toEqual(sortedKeys(fixture.list.pending[0]))
+    expect(sortedKeys(body.receipts[0])).toEqual(sortedKeys(fixture.list.receipts[0]))
   })
 
   test('one proposal reads in full while pending, then as a receipt with no text', async () => {
@@ -282,7 +284,11 @@ describe('deciding', () => {
       ).json(),
     ).toEqual({ approvalId: b.id, status: 'sent' })
     expect((await decide(c.id, { revision: c.revision, decision: 'reject' })).status).toBe(200)
-    expect(sends.map((body) => JSON.parse(body).arguments.subject)).toEqual(['A', 'B editado'])
+    expect(
+      sends.map(
+        (body) => (JSON.parse(body) as { arguments: { subject: string } }).arguments.subject,
+      ),
+    ).toEqual(['A', 'B editado'])
     expect((await decide(a.id, { revision: a.revision, decision: 'allow' })).status).toBe(409)
     expect(sends).toHaveLength(2)
   })

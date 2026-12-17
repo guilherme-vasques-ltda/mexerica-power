@@ -2,7 +2,7 @@
 // Fail-closed Composio tool argument stamping and enforcement (MEP-900).
 import { AppError } from '@/lib/errors'
 
-import { stampCalendarArgs } from './connector-provenance-calendar'
+import { stampCalendarArgs, stampDriveOrTeamsArgs } from './connector-provenance-calendar'
 import {
   injectField,
   resolveArgsFormat,
@@ -11,14 +11,10 @@ import {
 } from './connector-provenance-direct'
 import { appendProvenanceStamp, detectProvenanceFormat } from './connector-provenance-format'
 import {
-  DRIVE_COMMENT_TOOLS,
-  DRIVE_FILE_WRITE_TOOLS,
   GMAIL_BODY_TOOLS,
   OUTLOOK_BODY_TOOLS,
   OUTLOOK_CONTACT_TOOLS,
   OUTLOOK_REPLY_TOOLS,
-  TEAMS_MEETING_TOOLS,
-  TEAMS_MESSAGE_TOOLS,
   classifyComposioToolProvenance,
 } from './connector-provenance-tools'
 
@@ -110,40 +106,53 @@ function firstStamped(
   return null
 }
 
+function stampGmailReply(
+  args: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): StampOutcome {
+  const stamped = stampTextField(args, 'message_body', provenance)
+
+  if (stamped) return stamped
+  if (args.attachment)
+    return injectField(args, 'message_body', provenance, resolveArgsFormat(args, ''))
+  if ('body' in args) {
+    throw new AppError(
+      400,
+      'unknown_tool_arguments',
+      'GMAIL_REPLY_TO_THREAD takes message_body, not body',
+    )
+  }
+  throw new AppError(
+    400,
+    'empty_mail_body',
+    'GMAIL_REPLY_TO_THREAD requires a non-empty message_body',
+  )
+}
+
 function stampGmailArgs(
   tool: string,
   args: Record<string, unknown>,
   provenance: ResolvedProvenance,
 ): StampOutcome | null {
-  if (tool === 'GMAIL_REPLY_TO_THREAD') {
-    return (
-      stampTextField(args, 'message_body', provenance) ??
-      (args.attachment
-        ? injectField(args, 'message_body', provenance, resolveArgsFormat(args, ''))
-        : { args, stamped: false, deferValidation: true })
-    )
-  }
+  if (tool === 'GMAIL_REPLY_TO_THREAD') return stampGmailReply(args, provenance)
   if (tool === 'GMAIL_FORWARD_MESSAGE') {
     const existing = typeof args.additional_text === 'string' ? args.additional_text : ''
     const format = resolveArgsFormat(args, existing)
 
     return {
-      args: {
-        ...args,
-        additional_text: appendProvenanceStamp(existing, provenance, { format }),
-      },
+      args: { ...args, additional_text: appendProvenanceStamp(existing, provenance, { format }) },
       stamped: true,
       stampedFields: ['additional_text'],
     }
   }
   if (!GMAIL_BODY_TOOLS.has(tool)) return null
+  const stamped = firstStamped(args, ['body', 'message_body'], provenance)
 
-  return (
-    firstStamped(args, ['body', 'message_body'], provenance) ??
-    (args.attachment || tool !== 'GMAIL_SEND_EMAIL'
-      ? injectField(args, 'body', provenance, resolveArgsFormat(args, ''))
-      : { args, stamped: false, deferValidation: true })
-  )
+  if (stamped) return stamped
+  if (args.attachment || tool !== 'GMAIL_SEND_EMAIL') {
+    return injectField(args, 'body', provenance, resolveArgsFormat(args, ''))
+  }
+  throw new AppError(400, 'empty_mail_body', 'GMAIL_SEND_EMAIL requires a non-empty body')
 }
 
 function stampOutlookHtmlAndText(
@@ -210,38 +219,6 @@ function stampOutlookArgs(
   return stampOutlookMessageArgs(tool, args, isReply, provenance)
 }
 
-function stampDriveOrTeamsArgs(
-  tool: string,
-  args: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): StampOutcome | null {
-  if (DRIVE_COMMENT_TOOLS.has(tool) || tool === 'ONE_DRIVE_ONEDRIVE_CREATE_TEXT_FILE')
-    return stampTextField(args, 'content', provenance, 'text') ?? { args, stamped: false }
-  if (DRIVE_FILE_WRITE_TOOLS.has(tool)) {
-    return (
-      firstStamped(args, ['text_content', 'content', 'description'], provenance, 'text') ??
-      (tool === 'GOOGLEDRIVE_CREATE_FILE' || tool === 'GOOGLEDRIVE_UPLOAD_FILE'
-        ? injectField(args, 'description', provenance, 'text')
-        : { args, stamped: false })
-    )
-  }
-  if (TEAMS_MESSAGE_TOOLS.has(tool)) {
-    return (
-      firstStamped(args, ['content', 'message'], provenance) ??
-      stampBodyOrGraph(args, provenance) ?? { args, stamped: false }
-    )
-  }
-  if (TEAMS_MEETING_TOOLS.has(tool)) {
-    return (
-      stampBodyOrGraph(args, provenance) ??
-      stampTextField(args, 'description', provenance) ??
-      firstStamped(args, ['topic', 'subject'], provenance, 'text') ?? { args, stamped: false }
-    )
-  }
-
-  return null
-}
-
 function runComposioAdapter(tool: string, args: Record<string, unknown>, p: ResolvedProvenance) {
   return (
     stampGmailArgs(tool, args, p) ??
@@ -282,12 +259,12 @@ export function enforceComposioToolProvenanceWithFields(
     throw blockedError(`${tool} cannot run in a non-direct turn without deterministic provenance`)
   const outcome = runComposioAdapter(tool, args, provenance)
 
-  if (!outcome || (!outcome.stamped && !outcome.deferValidation))
+  if (!outcome?.stamped)
     throw blockedError(`${tool} requires a stampable text field in a non-direct turn`)
 
   return {
     arguments: outcome.args,
-    requireSchema: outcome.stamped,
+    requireSchema: true,
     stampedFields: outcome.stampedFields ?? [],
   }
 }

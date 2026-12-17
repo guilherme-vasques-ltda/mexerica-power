@@ -16,6 +16,10 @@ import { zv } from '@/lib/validate'
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
 import { resolveProvenanceForClaims } from './connector-provenance'
 import {
+  resolveTeamGithubProxyToken,
+  resolveTeamLinearProxyToken,
+} from './direct-connector-team-bindings'
+import {
   buildRawGmailMime,
   enforceGitHubWriteProvenance,
   githubWriteUrl,
@@ -53,6 +57,8 @@ const linearGraphqlSchema = z
     variables: z.record(z.string(), z.unknown()).default({}),
     operationName: z.string().max(128).optional(),
     connectionId: z.string().max(40).optional(),
+    bindingId: z.string().max(40).optional(),
+    identity: z.enum(['personal', 'team']).optional(),
   })
   .strict()
 
@@ -65,6 +71,8 @@ const githubWriteSchema = z
     method: z.enum(['POST', 'PATCH']).default('POST'),
     payload: z.record(z.string(), z.unknown()),
     connectionId: z.string().max(40).optional(),
+    installationId: z.number().int().positive().optional(),
+    identity: z.enum(['personal', 'team']).optional(),
   })
   .strict()
 
@@ -139,15 +147,23 @@ directConnectorWriteRoutes.post('/gmail/send', zv('json', gmailSendSchema), asyn
 
 directConnectorWriteRoutes.post('/linear/graphql', zv('json', linearGraphqlSchema), async (c) => {
   const input = c.req.valid('json')
-  const claims = await ownerClaims(
-    c.req.header('Authorization') ?? '',
-    'linear',
-    input.connectionId,
-  )
-  const personal = await personalOwnToken(claims.own, 'linear', input.connectionId)
+  const authorization = c.req.header('Authorization') ?? ''
+  const resolved = input.bindingId
+    ? await resolveTeamLinearProxyToken({
+        authorization,
+        bindingId: input.bindingId,
+        identity: input.identity,
+        expectedTeamId: c.req.param('teamId'),
+      })
+    : await (async () => {
+        const claims = await ownerClaims(authorization, 'linear', input.connectionId)
+        const personal = await personalOwnToken(claims.own, 'linear', input.connectionId)
 
-  if (!personal) throw notConnected(NAMES.linear)
-  const provenance = await resolveProvenanceForClaims(claims)
+        if (!personal) throw notConnected(NAMES.linear)
+
+        return { claims, token: personal.token }
+      })()
+  const provenance = await resolveProvenanceForClaims(resolved.claims)
   const variables = validateLinearMutation(
     input.query,
     input.variables,
@@ -159,7 +175,7 @@ directConnectorWriteRoutes.post('/linear/graphql', zv('json', linearGraphqlSchem
     {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${personal.token}`,
+        Authorization: `Bearer ${resolved.token}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -176,15 +192,23 @@ directConnectorWriteRoutes.post('/linear/graphql', zv('json', linearGraphqlSchem
 
 directConnectorWriteRoutes.post('/github/write', zv('json', githubWriteSchema), async (c) => {
   const input = c.req.valid('json')
-  const claims = await ownerClaims(
-    c.req.header('Authorization') ?? '',
-    'github',
-    input.connectionId,
-  )
-  const personal = await personalOwnToken(claims.own, 'github', input.connectionId)
+  const authorization = c.req.header('Authorization') ?? ''
+  const resolved = input.installationId
+    ? await resolveTeamGithubProxyToken({
+        authorization,
+        installationId: input.installationId,
+        identity: input.identity,
+        expectedTeamId: c.req.param('teamId'),
+      })
+    : await (async () => {
+        const claims = await ownerClaims(authorization, 'github', input.connectionId)
+        const personal = await personalOwnToken(claims.own, 'github', input.connectionId)
 
-  if (!personal) throw notConnected(NAMES.github)
-  const provenance = await resolveProvenanceForClaims(claims)
+        if (!personal) throw notConnected(NAMES.github)
+
+        return { claims, token: personal.token }
+      })()
+  const provenance = await resolveProvenanceForClaims(resolved.claims)
   const payload = enforceGitHubWriteProvenance(input.target, input.payload, provenance)
   const url = githubWriteUrl(input)
   const { data } = await forwardJson(
@@ -192,7 +216,7 @@ directConnectorWriteRoutes.post('/github/write', zv('json', githubWriteSchema), 
     {
       method: input.method,
       headers: {
-        Authorization: `Bearer ${personal.token}`,
+        Authorization: `Bearer ${resolved.token}`,
         Accept: 'application/vnd.github+json',
         'Content-Type': 'application/json',
         'User-Agent': 'mexerica-backend',

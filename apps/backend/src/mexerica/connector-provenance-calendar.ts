@@ -2,13 +2,23 @@
 // Calendar-specific provenance stamping (MEP-900).
 import { AppError } from '@/lib/errors'
 
-import { injectField, resolveArgsFormat, stampTextField } from './connector-provenance-direct'
+import {
+  injectField,
+  resolveArgsFormat,
+  stampBodyOrGraph,
+  stampTextField,
+} from './connector-provenance-direct'
 import { appendProvenanceStamp, detectProvenanceFormat } from './connector-provenance-format'
 import {
+  DRIVE_COMMENT_TOOLS,
+  DRIVE_FILE_WRITE_TOOLS,
   GCAL_CREATE_TOOLS,
   GCAL_UPDATE_TOOLS,
   OUTLOOK_CAL_COMMENT_TOOLS,
-  OUTLOOK_CAL_EVENT_TOOLS,
+  OUTLOOK_CAL_CREATE_TOOLS,
+  OUTLOOK_CAL_UPDATE_TOOLS,
+  TEAMS_MEETING_TOOLS,
+  TEAMS_MESSAGE_TOOLS,
 } from './connector-provenance-tools'
 
 import type { StampOutcome } from './connector-provenance-direct'
@@ -110,6 +120,7 @@ function stampCalendarBatch(
 function stampOutlookCalendarEvent(
   args: Record<string, unknown>,
   provenance: ResolvedProvenance,
+  isUpdate: boolean,
 ): StampOutcome {
   if (args.body !== undefined) {
     if (!isRecord(args.body) || typeof args.body.content !== 'string') {
@@ -145,6 +156,8 @@ function stampOutlookCalendarEvent(
   const existing = stampTextField(args, 'description', provenance)
 
   if (existing) return existing
+  // Never overwrite an existing Outlook event body / Teams meeting metadata on update without explicit body.
+  if (isUpdate) return { args, stamped: false }
   const format = resolveArgsFormat(args, '')
   const stamp = appendProvenanceStamp('', provenance, { format })
 
@@ -180,11 +193,59 @@ export function stampCalendarArgs(
       stampedFields: [stampedField],
     }
   }
-  if (OUTLOOK_CAL_EVENT_TOOLS.has(tool)) return stampOutlookCalendarEvent(args, provenance)
+  if (OUTLOOK_CAL_CREATE_TOOLS.has(tool)) return stampOutlookCalendarEvent(args, provenance, false)
+  if (OUTLOOK_CAL_UPDATE_TOOLS.has(tool)) return stampOutlookCalendarEvent(args, provenance, true)
   if (OUTLOOK_CAL_COMMENT_TOOLS.has(tool)) {
     return (
       stampTextField(args, 'comment', provenance) ??
       injectField(args, 'comment', provenance, 'text')
+    )
+  }
+
+  return null
+}
+
+function firstStampedText(
+  args: Record<string, unknown>,
+  keys: readonly string[],
+  provenance: ResolvedProvenance,
+  forcedFormat?: ProvenanceFormat,
+): StampOutcome | null {
+  for (const key of keys) {
+    const res = stampTextField(args, key, provenance, forcedFormat)
+
+    if (res) return res
+  }
+
+  return null
+}
+
+export function stampDriveOrTeamsArgs(
+  tool: string,
+  args: Record<string, unknown>,
+  provenance: ResolvedProvenance,
+): StampOutcome | null {
+  if (DRIVE_COMMENT_TOOLS.has(tool) || tool === 'ONE_DRIVE_ONEDRIVE_CREATE_TEXT_FILE')
+    return stampTextField(args, 'content', provenance, 'text') ?? { args, stamped: false }
+  if (DRIVE_FILE_WRITE_TOOLS.has(tool)) {
+    return (
+      firstStampedText(args, ['text_content', 'content', 'description'], provenance, 'text') ??
+      (tool === 'GOOGLEDRIVE_CREATE_FILE' || tool === 'GOOGLEDRIVE_UPLOAD_FILE'
+        ? injectField(args, 'description', provenance, 'text')
+        : { args, stamped: false })
+    )
+  }
+  if (TEAMS_MESSAGE_TOOLS.has(tool)) {
+    return (
+      firstStampedText(args, ['content', 'message'], provenance) ??
+      stampBodyOrGraph(args, provenance) ?? { args, stamped: false }
+    )
+  }
+  if (TEAMS_MEETING_TOOLS.has(tool)) {
+    return (
+      stampBodyOrGraph(args, provenance) ??
+      stampTextField(args, 'description', provenance) ??
+      firstStampedText(args, ['topic', 'subject'], provenance, 'text') ?? { args, stamped: false }
     )
   }
 

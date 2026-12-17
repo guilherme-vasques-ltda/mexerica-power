@@ -123,7 +123,7 @@ export function createGmailReviewStore(
         await collection().findOne({ ...scopeFilter(review), requestId: review.requestId }),
       )
 
-      if (!existing || existing.requestHash !== review.requestHash) {
+      if (existing?.requestHash !== review.requestHash) {
         throw new AppError(
           409,
           'request_id_reused',
@@ -164,7 +164,9 @@ export function createGmailReviewStore(
       const more = items.length > limit
       const shown = items.slice(0, limit).map((doc) => openContent(doc, sealer))
 
-      return { items: shown, nextCursor: more ? encodeCursor(shown.at(-1)!) : null }
+      const last = shown.at(-1)
+
+      return { items: shown, nextCursor: more && last ? encodeCursor(last) : null }
     },
 
     /** Recent outcomes, newest first, with no message text. */

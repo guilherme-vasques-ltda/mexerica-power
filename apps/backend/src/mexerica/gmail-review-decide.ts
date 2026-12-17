@@ -1,7 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Deciding a reviewed Gmail message (MEP-805): reject, approve or edit and approve.
-// One conditional write picks the winner; only the winner checks the account and the
-// tool again and sends, once. A decision that loses, or cannot be confirmed, sends nothing.
+// Deciding a reviewed Gmail message (MEP-805): reject, approve, or edit and approve.
 import { logEvent } from '@/lib/observability'
 
 import {
@@ -30,7 +28,6 @@ export type DecisionResult = { status: 200 | 400 | 404 | 409 | 413 | 422 | 503; 
 const log = (event: string, id: string, fields: object = {}) => {
   logEvent('info', `mexerica.gmail_review.${event}`, { approval_id: id, ...fields })
 }
-
 const conflict = (code: string, extra: object = {}): DecisionResult => ({
   status: 409,
   body: { code, ...extra },
@@ -38,7 +35,6 @@ const conflict = (code: string, extra: object = {}): DecisionResult => ({
 const notSent: DecisionResult = { status: 503, body: { code: 'failed_before_send' } }
 const unconfirmed: DecisionResult = { status: 503, body: { code: 'decision_unconfirmed' } }
 
-/** Local and remote state as one snapshot; a refusal from either is a change. */
 export async function readSnapshot(
   deps: ReviewDeps,
   origin: OriginBinding,
@@ -49,15 +45,13 @@ export async function readSnapshot(
   return { local, snapshot: buildSnapshot(origin, local, await deps.remote(local)) }
 }
 
-/** The 409 a decision that found nothing to take gets, from the review as it is now. */
 function lostDecision(review: GmailReview | null, revision: string, nowMs: number): DecisionResult {
   if (!review) return { status: 404, body: { code: 'not_found' } }
   const lapsed = review.status === 'pending' && review.expiresAt.getTime() <= nowMs
 
   if (review.status === 'expired' || lapsed) return conflict('expired')
-  if (review.status === 'pending' && review.revision !== revision) {
+  if (review.status === 'pending' && review.revision !== revision)
     return conflict('revision_mismatch')
-  }
 
   return conflict('already_decided', { status: review.status })
 }
@@ -79,15 +73,12 @@ async function finish(
   return done
 }
 
-/** Checks everything again, then sends once. Returns the outcome; never throws. */
-async function execute(
+async function verifyBeforeSend(
   deps: ReviewDeps,
   review: GmailReview,
   attemptId: string,
-  body: string,
-  startedAt: number,
-): Promise<DecisionResult> {
-  const deadline = startedAt + EXECUTION_BUDGET_MS
+  deadline: number,
+): Promise<DecisionResult | null> {
   const within = <T>(work: Promise<T>) => before(deps, deadline, work)
   const stale = async () => {
     await finish(deps, review, attemptId, 'stale')
@@ -99,15 +90,14 @@ async function execute(
     const current = await within(readSnapshot(deps, review.origin, review.selection))
 
     if (snapshotHashOf(current.snapshot) !== review.snapshotHash) return await stale()
-    // After the remote reads: the owner's access, revocation and choice once more,
-    // that this attempt still holds the review, and that its time is not up.
     const last = await within(deps.local(review.origin, review.selection))
+    const { composio, identity, tool } = review.snapshot
     const lastSnapshot = buildSnapshot(review.origin, last, {
-      accountStatus: review.snapshot.composio.status,
-      accountUserId: review.snapshot.composio.accountUserId,
-      accountToolkit: review.snapshot.composio.toolkit,
-      verifiedLogin: review.snapshot.identity,
-      tool: review.snapshot.tool,
+      accountStatus: composio.status,
+      accountUserId: composio.accountUserId,
+      accountToolkit: composio.toolkit,
+      verifiedLogin: identity,
+      tool,
     })
 
     if (snapshotHashOf(lastSnapshot) !== review.snapshotHash) return await stale()
@@ -116,6 +106,8 @@ async function execute(
     if (held?.status !== 'executing' || held.attemptId !== attemptId) {
       return conflict('already_decided', { status: held?.status ?? 'unknown' })
     }
+
+    return null
   } catch (error) {
     if (error instanceof ReviewChanged && error.reason === 'origin_expired') {
       await finish(deps, review, attemptId, 'expired')
@@ -129,7 +121,19 @@ async function execute(
 
     return notSent
   }
-  // Right before the send: the review's and the proposing token's own deadlines.
+}
+
+async function execute(
+  deps: ReviewDeps,
+  review: GmailReview,
+  attemptId: string,
+  body: string,
+  startedAt: number,
+): Promise<DecisionResult> {
+  const deadline = startedAt + EXECUTION_BUDGET_MS
+  const blocked = await verifyBeforeSend(deps, review, attemptId, deadline)
+
+  if (blocked) return blocked
   const now = deps.now()
 
   if (now >= review.expiresAt.getTime() || now >= review.origin.exp * 1000) {
@@ -159,10 +163,6 @@ async function execute(
   }
 }
 
-/**
- * A claim that answered after the deadline is never sent; if it did win, its review is
- * closed unsent, as expired when its time ran out meanwhile.
- */
 async function closeLateClaim(
   deps: ReviewDeps,
   claim: Promise<GmailReview | null>,
@@ -171,11 +171,10 @@ async function closeLateClaim(
   const won = await claim.catch(() => null)
 
   if (!won) return
-  if (deps.now() >= Math.min(won.expiresAt.getTime(), won.origin.exp * 1000)) {
-    await finish(deps, won, attemptId, 'expired')
-  } else {
-    await finish(deps, won, attemptId, 'failed_before_send', 'execution_budget')
-  }
+  const expired = deps.now() >= Math.min(won.expiresAt.getTime(), won.origin.exp * 1000)
+  const status = expired ? 'expired' : 'failed_before_send'
+
+  await finish(deps, won, attemptId, status, expired ? undefined : 'execution_budget')
 }
 
 export type DecideOptions = {
@@ -206,12 +205,11 @@ async function approve(
   if (review.provenanceStamp) {
     const stamped = checkBody(appendProvenanceBlock(mail.body, review.provenanceStamp))
 
-    if (!stamped.ok) {
+    if (!stamped.ok)
       return {
         status: 422,
         body: { code: 'invalid_field', field: stamped.field, problem: stamped.problem },
       }
-    }
     mail = { ...mail, body: stamped.value }
   }
   const body = executionBody(sendTargetOf(review.snapshot), mail)

@@ -164,6 +164,54 @@ function appendHtmlProvenanceStamp(content: string, trimmed: string, stamp: stri
   return `${bodyPart}\n${stamp}${tail}`
 }
 
+const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/u
+const FENCE_CLOSE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/u
+
+function stripInlineCodeSpans(line: string): string {
+  let out = ''
+  let i = 0
+
+  while (i < line.length) {
+    if (line[i] !== '`') {
+      out += line.charAt(i)
+      i += 1
+      continue
+    }
+    let ticks = 0
+
+    while (line[i + ticks] === '`') ticks += 1
+    const closeIdx = line.indexOf('`'.repeat(ticks), i + ticks)
+
+    if (closeIdx < 0) return out + line.slice(i)
+    i = closeIdx + ticks
+  }
+
+  return out
+}
+
+export function hasUnclosedMarkdownContext(markdown: string): boolean {
+  const outsideCode: string[] = []
+  let fence: { ch: string; len: number } | null = null
+
+  for (const line of markdown.split(/\r\n|\n|\r/u)) {
+    if (fence) {
+      const close = FENCE_CLOSE.exec(line)?.[1]
+
+      if (close?.startsWith(fence.ch) && close.length >= fence.len) fence = null
+      continue
+    }
+    const open = FENCE_OPEN.exec(line)
+
+    if (open?.[1] && (!open[1].startsWith('`') || !line.slice(open[0].length).includes('`'))) {
+      fence = { ch: open[1].charAt(0), len: open[1].length }
+      continue
+    }
+    outsideCode.push(stripInlineCodeSpans(line))
+  }
+
+  return fence !== null || hasUnclosedHtmlHidingContext(outsideCode.join('\n'))
+}
+
 export function appendProvenanceStamp(
   content: string,
   provenance: ResolvedProvenance,
@@ -177,6 +225,13 @@ export function appendProvenanceStamp(
 
   if (!trimmed) return stamp
   if (format === 'html') return appendHtmlProvenanceStamp(content, trimmed, stamp)
+  if (format === 'markdown' && hasUnclosedMarkdownContext(trimmed)) {
+    throw new AppError(
+      422,
+      'unsafe_markdown_provenance_context',
+      'Markdown body contains an unclosed HTML comment, hidden tag, or code fence that would conceal the provenance stamp',
+    )
+  }
 
   return appendProvenanceBlock(content, stamp)
 }

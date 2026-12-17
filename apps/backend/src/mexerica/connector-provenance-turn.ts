@@ -23,6 +23,7 @@ export type ProvenanceConversationSnapshot = Pick<
   | 'delegation'
   | 'webhookId'
   | 'claudeCodePreviewContext'
+  | 'pendingUnsignedSteers'
 > & { metadata?: { source?: string; trigger?: unknown } | null }
 
 export type TurnProvenanceArgs = {

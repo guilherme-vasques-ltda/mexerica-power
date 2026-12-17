@@ -9,12 +9,15 @@ import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
 import { pluginsBrandText } from './brand'
 import { currentMembership } from './composio-departure-marks'
+import { catalogOutcomeUnknown } from './composio-diagnostics'
 import { movedBindingKind } from './composio-figma-live'
 import { TEAM_CATALOG_SERVICES } from './composio-google-toolkits'
+import { redactPersonalKeyError } from './composio-personal-key'
 import { leavingAmong, teamRowUsable } from './composio-team-connections'
+import { mailDispatchError } from './mail-sanitize'
 
-import type { ComposioConnection } from './composio-connections'
-import type { ConnectionEffect } from './connection-policy'
+import type { ComposioConnection, Request } from './composio-connections'
+import type { ClassifiedAction, ConnectionEffect } from './connection-policy'
 import type { ProvenanceClaims } from './connector-provenance'
 
 export type CatalogBot = {
@@ -25,6 +28,29 @@ export type CatalogBot = {
   claims?: ProvenanceClaims
   /** Asked again right before a call is sent: the token and membership still hold. */
   stillAllowed: () => Promise<boolean>
+}
+
+export async function fetchCatalogTool(request: Request, slug: string): Promise<CatalogTool> {
+  const parsed = toolSchema.safeParse(
+    await request<unknown>('GET', `/tools/${encodeURIComponent(slug)}`),
+  )
+
+  if (!parsed.success || parsed.data.slug !== slug) {
+    throw new AppError(502, 'composio_request_failed', 'Composio returned an invalid action')
+  }
+
+  return parsed.data
+}
+
+export function handleCatalogDispatchError(
+  error: unknown,
+  classified: ClassifiedAction,
+  connection: ComposioConnection,
+  slug: string,
+): never {
+  if (!classified.effects?.every((effect) => effect === 'read')) throw catalogOutcomeUnknown(error)
+  if (connection.genericKey) throw redactPersonalKeyError(error)
+  throw mailDispatchError({ channel: 'catalog', toolkit: connection.toolkit, action: slug }, error)
 }
 
 export { catalogConnectionKey } from './connection-policy'
@@ -59,7 +85,7 @@ const HINTS: Record<string, ConnectionEffect> = {
 export function classifyTool(tags: readonly string[] | undefined): ConnectionEffect[] | null {
   const set = new Set(tags ?? [])
   const writes = [
-    ...new Set(Object.keys(HINTS).flatMap((hint) => (set.has(hint) ? [HINTS[hint]!] : []))),
+    ...new Set(Object.entries(HINTS).flatMap(([hint, effect]) => (set.has(hint) ? [effect] : []))),
   ]
 
   if (set.has('readOnlyHint')) return writes.length ? null : ['read']
@@ -93,8 +119,7 @@ export async function resolveCatalogBot(authorization: string): Promise<CatalogB
   const source = conversation && (await credentialSource(conversation))
 
   if (
-    !conversation ||
-    conversation.userId !== claims.own ||
+    conversation?.userId !== claims.own ||
     conversation.teamId !== claims.tid ||
     !(await getTeamMembership(claims.own, claims.tid))
   ) {
@@ -149,11 +174,14 @@ async function botPicksBinding(bot: CatalogBot, row: Pick<ComposioConnection, 'm
   const kind = movedBindingKind(row)
 
   if (!kind) return true
+  const migratedId = row.migratedFrom?.id.toHexString()
+
+  if (!migratedId) return true
   const access = (await getConversationBySessionId(bot.botId))?.credentialAccess
 
   return (
     access?.allCredentials === true ||
-    (access?.[TEAM_CATALOG_SERVICES[kind].picks] ?? []).includes(row.migratedFrom!.id.toHexString())
+    (access?.[TEAM_CATALOG_SERVICES[kind].picks] ?? []).includes(migratedId)
   )
 }
 

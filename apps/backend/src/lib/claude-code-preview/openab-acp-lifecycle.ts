@@ -54,10 +54,12 @@ export abstract class OpenAbAcpLifecycle {
     messageId: string,
     attachments: PromptAttachment[] = [],
     lead = '',
+    executionId?: string,
   ): Promise<Record<string, unknown>> {
     return this.call('_openab/session/steer', {
       ...attachmentPrompt(sessionId, text, attachments, {}, lead),
       messageId,
+      ...(executionId ? { executionId } : {}),
     })
   }
 

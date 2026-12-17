@@ -169,12 +169,10 @@ export type AgentConversation = ConversationTaskState & {
   mexericaProjectId?: string
   mexericaTaskPlan?: TaskPlan
   claudeCodePreviewContext?: ConversationPreviewContext
-  // What became of whatever the inner agent process left running — background
-  // tasks, monitors, watchers. `session_lost` is a resume answering that the
-  // inner session is gone; `unreachable` is reattachment giving up without
-  // ever getting an answer, which is weaker and worded as such. Kept outside
-  // `claudeCodePreview` so a re-attachment write cannot drop it, and durable
-  // so the notice survives a backend replica roll. The next prompt consumes it.
+  /** Active non-direct steer fences blocking owner_direct across turn boundaries (MEP-900). */
+  pendingUnsignedSteers?: { id: string; expiresAt: Date }[]
+  // Background work loss left by an inner agent process; kept outside claudeCodePreview
+  // so re-attachment cannot drop it, and durable across backend replica rolls.
   claudeCodePreviewWorkLost?: { at: Date; reason: BackgroundWorkLoss }
   /** sha256 of the standing instructions the attached agent was last given (see `instructionsUpdate`). */
   instructionsDigest?: string

@@ -197,7 +197,12 @@ installationScoped.get('/repositories', async (c) => {
 })
 
 installationScoped.get('/token', requireTeamRole('ADMINISTRATOR', 'EDITOR'), async (c) => {
-  await requireDirectConversationTokenHandout('GitHub', c.req.header('Authorization'))
+  await requireDirectConversationTokenHandout('GitHub', c.req.header('Authorization'), {
+    sessionId: c.get('sessionId'),
+    conversationAgent: (c.var as Record<string, unknown>).conversationAgent,
+    cliToken: c.get('cliToken'),
+    agentRun: c.get('agentRun'),
+  })
   const installationId = c.get('githubInstallationId')
 
   try {

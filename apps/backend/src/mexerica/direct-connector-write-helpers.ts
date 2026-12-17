@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Request validation, single-pass MIME parsing and route helpers for direct write proxies (MEP-900).
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { verifyDashboardPanelToken } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
 
 import { appendProvenanceStamp, resolveProvenanceForClaims } from './connector-provenance'
@@ -55,19 +56,43 @@ export async function resolveConversationHeaderProvenance(
   return resolveProvenanceForClaims(claims)
 }
 
-/** Never hand out raw write-scoped provider bearers to ANY conversation runtime turn (MEP-900). */
+export type TokenHandoutPrincipal = {
+  sessionId?: unknown
+  conversationAgent?: unknown
+  cliToken?: unknown
+  agentRun?: unknown
+}
+
+const rawHandoutBlocked = (providerName: string) =>
+  new AppError(
+    403,
+    'provenance_stamp_required',
+    `Raw ${providerName} bearer tokens with write scope are only issued to direct human sessions; use the server-side proxy endpoints so provenance is enforced on the server for every turn.`,
+  )
+
+/**
+ * Never hand out raw write-scoped provider bearers to conversation runtimes, dashboard
+ * panels, CLI tokens, or agent runs — only authenticated direct human sessions (MEP-900).
+ */
 export function requireDirectConversationTokenHandout(
   providerName: string,
   authorization: string | undefined,
+  principal?: TokenHandoutPrincipal,
 ): Promise<void> {
   const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null
 
-  if (token && verifyPreviewMcpToken(token)) {
-    throw new AppError(
-      403,
-      'provenance_stamp_required',
-      `Raw ${providerName} bearer tokens with write scope are never handed out to conversation runtimes; use the server-side proxy endpoints so provenance is enforced on the server for every turn.`,
-    )
+  if (token && (verifyPreviewMcpToken(token) || verifyDashboardPanelToken(token))) {
+    throw rawHandoutBlocked(providerName)
+  }
+  if (principal) {
+    const isDirectHumanSession =
+      typeof principal.sessionId === 'string' &&
+      principal.sessionId.length > 0 &&
+      !principal.conversationAgent &&
+      !principal.cliToken &&
+      !principal.agentRun
+
+    if (!isDirectHumanSession) throw rawHandoutBlocked(providerName)
   }
 
   return Promise.resolve()

@@ -204,6 +204,20 @@ function contextMatchesDirectTurn(
   )
 }
 
+function hasActivePendingUnsignedSteer(
+  entries: ProvenanceConversationSnapshot['pendingUnsignedSteers'],
+): boolean {
+  if (!Array.isArray(entries) || entries.length === 0) return false
+  const now = Date.now()
+
+  return entries.some((entry) => {
+    const raw = entry.expiresAt as Date | string
+    const exp = raw instanceof Date ? raw.getTime() : Date.parse(raw)
+
+    return Number.isFinite(exp) && exp > now
+  })
+}
+
 function conversationMatchesOwner(
   conv: ProvenanceConversationSnapshot | null | undefined,
   ownerUserId: string,
@@ -211,6 +225,7 @@ function conversationMatchesOwner(
   expectedTeamId: string | null | undefined,
 ): boolean {
   if (!conv || conv.archivedAt || conv.userId !== ownerUserId) return false
+  if (hasActivePendingUnsignedSteer(conv.pendingUnsignedSteers)) return false
   if (!contextMatchesDirectTurn(conv.claudeCodePreviewContext, reqId)) return false
   if (expectedTeamId && conv.teamId !== expectedTeamId) return false
   const rawSource = conv.metadata?.source?.trim().toLowerCase()

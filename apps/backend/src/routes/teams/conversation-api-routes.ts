@@ -173,17 +173,27 @@ export function conversationTeamApiRoute(
 }
 
 const PANEL_READS = [/^\/(?:billing\/)?usage$/u, /^\/(?:cost-)?dashboards(?:\/|$)/u]
+const PANEL_GITHUB_READS = [
+  /^\/github-installations$/u,
+  /^\/github-installations\/\d+$/u,
+  /^\/github-installations\/\d+\/repositories$/u,
+  /^\/github-installations\/\d+\/repositories\/[^/]+\/[^/]+\/pulls$/u,
+  /^\/github-installations\/\d+\/repositories\/[^/]+\/[^/]+\/actions\/runs$/u,
+]
 
 /**
  * A dashboard panel script only reads: its selected credentials (enforced by the
  * session handlers), connector metadata, and the billing and dashboard data a
- * panel summarizes.
+ * panel summarizes. Raw GitHub installation tokens stay off-limits (MEP-900).
  */
 export function dashboardPanelTeamApiRoute(
   method: string,
   path: string,
 ): 'session' | 'canonical' | null {
   if (method.toUpperCase() !== 'GET') return null
+  if (/^\/github-installations(?:\/|$)/u.test(path)) {
+    return PANEL_GITHUB_READS.some((pattern) => pattern.test(path)) ? 'canonical' : null
+  }
   if (conversationTeamApiPathAllowed('GET', path)) return 'session'
   if (conversationConnectorApiPathAllowed('GET', path)) return 'canonical'
 

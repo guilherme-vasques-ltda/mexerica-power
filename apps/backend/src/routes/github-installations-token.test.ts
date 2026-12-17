@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { mintDashboardPanelToken } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
 import { personalGithubToken } from '@/lib/personal-credentials'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -83,11 +84,13 @@ useModels({
 })
 
 const app = new Hono()
+let testPrincipal: Record<string, unknown> = { sessionId: 'human-session-1' }
 
 app.use('/teams/:teamId/*', async (c, next) => {
   c.set('teamId' as never, c.req.param('teamId'))
   c.set('teamRole' as never, 'ADMINISTRATOR')
   c.set('userId' as never, MEMBER)
+  for (const [k, v] of Object.entries(testPrincipal)) c.set(k as never, v as never)
   await next()
 })
 app.route('/teams/:teamId/github-installations', githubInstallationsRoutes)
@@ -122,6 +125,7 @@ function requestNonConversationToken() {
 }
 
 beforeEach(() => {
+  testPrincipal = { sessionId: 'human-session-1' }
   conversationContext = {
     activeTurnKey: 'exec-1',
     directTurnNonce: 'exec-1',
@@ -192,5 +196,33 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
 
     expect(afterSteer.status).toBe(403)
     expect(await afterSteer.json()).toMatchObject({ code: 'provenance_stamp_required' })
+
+    // Dashboard panel JWT and non-human middleware principals (conversationAgent/cliToken/agentRun/no sessionId) are blocked.
+    const panelJwt = mintDashboardPanelToken({
+      teamId: TEAM,
+      panelId: new ObjectId().toHexString(),
+      userId: new ObjectId().toHexString(),
+      ttlSec: 60,
+    })
+    const panelRes = await app.request(
+      `/teams/${TEAM}/github-installations/${String(INSTALLATION)}/token`,
+      { headers: { Authorization: `Bearer ${panelJwt}` } },
+    )
+
+    expect(panelRes.status).toBe(403)
+    expect(await panelRes.json()).toMatchObject({ code: 'provenance_stamp_required' })
+
+    for (const principal of [
+      {},
+      { sessionId: 'human-session-1', conversationAgent: { sessionId: 'panel:panel-1' } },
+      { sessionId: 'human-session-1', cliToken: { kind: 'cli' } },
+      { sessionId: 'human-session-1', agentRun: true },
+    ]) {
+      testPrincipal = principal
+      const res = await requestNonConversationToken()
+
+      expect(res.status).toBe(403)
+      expect(await res.json()).toMatchObject({ code: 'provenance_stamp_required' })
+    }
   })
 })

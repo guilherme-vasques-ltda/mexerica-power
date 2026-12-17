@@ -5,7 +5,7 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { attributionHeader } from '@/lib/agent/message-metadata'
 import { recordSteerSender, takeSteerSender } from '@/lib/agent/steer-senders'
 import { AppError } from '@/lib/errors'
-import { guardSteerDirectProvenance } from '@/mexerica/connector-provenance-steer'
+import { deliverFencedSteer } from '@/mexerica/connector-provenance-steer'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { abandonPendingPreviewWaits } from './decision-waiter'
@@ -269,26 +269,21 @@ export async function steerConversationRuntime(
     callTimeoutMs: 15_000,
   })
   const { sessionId } = conversation
+  const lead = attributionHeader(messageId, metadata)
 
-  await guardSteerDirectProvenance({
-    sessionId,
-    expectedTurnKey: steer.expectedTurnKey,
-    keepDirectOwnerProvenance: steer.keepDirectOwnerProvenance,
-  })
   await recordSteerSender(sessionId, messageId, metadata)
   try {
     await client.initialize()
-    const result = await client.steerSession(
-      attachment.openabSessionId,
-      text,
+    await deliverFencedSteer({
+      sessionId,
+      expectedTurnKey:
+        steer.expectedTurnKey ?? conversation.claudeCodePreviewContext?.activeTurnKey,
       messageId,
-      attachments,
-      attributionHeader(messageId, metadata),
-    )
-    const refused = steerNotInjected(result)
-
-    if (refused) throw refused
-    if (!steer.keepDirectOwnerProvenance) await guardSteerDirectProvenance({ sessionId })
+      keepDirectOwnerProvenance: steer.keepDirectOwnerProvenance,
+      send: (execId) =>
+        client.steerSession(attachment.openabSessionId, text, messageId, attachments, lead, execId),
+      checkRefused: steerNotInjected,
+    })
 
     return text
   } catch (error) {
