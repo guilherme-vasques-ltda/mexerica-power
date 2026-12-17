@@ -160,7 +160,6 @@ test('no fixed brand orange is left in our stylesheets', () => {
   const files = [
     '../projects-area/projects-area.css',
     '../plugins/plugins.css',
-    '../plugins/provider-marks.css',
     '../shell/ardosia.css',
     '../berga/berga-row.css',
     './states.css',

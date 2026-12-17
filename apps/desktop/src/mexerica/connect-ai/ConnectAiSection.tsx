@@ -19,6 +19,7 @@ import { CONNECT_AI_PROVIDERS } from './catalog'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
 import { ConnectedCard, ConnectionFields, ManagedModelPicker } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
+import { ConnectionModels } from './ConnectionModels'
 import { LegacyConnectionAction, RemoveAiConnection } from './LegacyConnectionActions'
 import { useMexericaAiModels } from './mexerica-ai-offer'
 import { useCardProfiles } from './useCardProfiles'
@@ -189,6 +190,9 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
             {managed ? t('Remove') : t('Connect Mexerica AI')}
           </Button>
         )}
+        {managed && offer.data?.canChooseModels && (
+          <ConnectionModels instanceId={managed.instanceId} teamId={teamId} />
+        )}
         {enabled && selected !== 'mexerica' && (legacy.length > 0 || connections.length > 0) && (
           <div className="space-y-2">
             {legacy.map((row) => (
@@ -205,6 +209,7 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
                   profile={row}
                   teamId={teamId}
                   ready={confirmed.includes(row)}
+                  canChooseModels={offer.data?.canChooseModels === true}
                   disabled={saving || asksKey}
                   onRename={(label) => rename(row.instanceId, label)}
                   onReplace={() => edit(row)}
@@ -243,6 +248,7 @@ function Cards({ teamId, bare = false, onConnected }: Props) {
               name={name}
               model={model}
               fixedModel={embedded?.model}
+              fixedVisible={!embedded?.models || embedded.models.includes(embedded.model)}
               saving={saving}
               other={selected === 'other'}
               choose={(next) => change({ ...cards, model: next })}

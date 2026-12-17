@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -265,7 +266,7 @@ test('adjacent bubbles each stay inside their own column, so one never covers th
   }).finally(() => Reflect.deleteProperty(DomElement.prototype, 'clientWidth'))
 })
 
-test('a pinned Bot whose chat types shows the typing dots in its bubble, as its row would', async () => {
+test('a pinned Bot whose chat types shows the typing dots on the corner of its face, not over it', async () => {
   await withDom(
     pins({
       ...bot,
@@ -277,7 +278,12 @@ test('a pinned Bot whose chat types shows the typing dots in its bubble, as its 
     (container) => {
       const face = container.querySelector('[data-bot-pin-key]')
 
-      assert.ok(face?.querySelector('[role=status][aria-label="Thinking…"]'))
+      assert.ok(face?.querySelector('[data-pin-typing] [role=status][aria-label="Thinking…"]'))
+      assert.equal(
+        face?.querySelector('span.absolute.-translate-y-full'),
+        null,
+        'no bubble over the face',
+      )
       assert.ok(!face?.textContent?.includes('Deploy finished'))
       assert.equal(face?.querySelector('[role=img]'), null)
     },

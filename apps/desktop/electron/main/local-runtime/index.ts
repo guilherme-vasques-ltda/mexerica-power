@@ -4,7 +4,8 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
-import { engineActive } from '../mexerica/engine/activation.ts'
+import { engineActive, modelListEnabled } from '../mexerica/engine/activation.ts'
+import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
@@ -58,6 +59,7 @@ import { skybergaConnectionChanged, skybergaTransport } from '../mexerica/skyber
 import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
+import { collectRunningRuntimes } from './memory-protection-host.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
@@ -140,6 +142,7 @@ function broadcastState(): void {
 // On a Mac, its owner can watch the Mac's own screen (mac-screen.ts).
 const macScreen = macScreenApp(dataDir(), bundleRoot, () => tunnel?.sendStatus())
 const memoryGuard = hostMemoryProtection(dataDir, () => tunnel?.sendStatus(), { log: logLocalTool })
+const memoryLimit = hostMemoryLimit(dataDir, () => tunnel?.sendStatus())
 let tunnel: RuntimeTunnelClient | undefined
 
 const controller: LocalRuntimeController = new LocalRuntimeController({
@@ -177,11 +180,8 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
-    const [guardedStatus, guardedInstances] = memoryGuard.wrap(
-      runtime,
-      runtimeStatus,
-      appTunnel.status,
-      appTunnel.instances,
+    const [guardedStatus, guardedInstances] = memoryLimit.wrap(
+      ...memoryGuard.wrap(runtime, runtimeStatus, appTunnel.status, appTunnel.instances),
     )
     const { status, instances, ...access } = macScreen.accessDeps(
       skybergaTransport(guardedStatus, guardedInstances),
@@ -202,7 +202,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
         stopAllComputerAccess(dataDir())
       },
       instances,
-      sampleMetrics: readDeviceMetrics,
+      sampleMetrics: memoryLimit.sample(readDeviceMetrics, () =>
+        collectRunningRuntimes(runtimeStatus(), runtime),
+      ),
+      refuseData: memoryLimit.refuse,
       activity: sleep.taskActivity,
       projectMemory: { userId: () => controller.state().userId, read: projectPromptMemory },
       connectBackend: (reclaim) => {
@@ -265,6 +268,7 @@ function engineIdentity() {
 }
 const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
+const modelList = () => modelListEnabled(authSession.context().signal)
 
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
 const legacyCards =
@@ -284,6 +288,7 @@ export const embeddedEngine =
         cards: legacyCards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
+        modelList,
       })
 export const engineCatalog =
   app.isPackaged && secureStorageEnabled() && embeddedEngine && engineFile
@@ -295,6 +300,7 @@ export const engineCatalog =
         keys: engineKeys,
         identity: engineIdentity,
         legacy: legacyCards,
+        modelList,
         notify: () => tunnel?.sendStatus(),
       })
     : undefined

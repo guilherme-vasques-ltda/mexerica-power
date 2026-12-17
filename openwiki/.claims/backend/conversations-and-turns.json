@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c2b317fb675a9b10e025c4d2ab6cca9fec1d3ea9d6232775f1f690c7b7544eb2",
+  "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -114,11 +114,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:e163013f9c427149be612dad55d67a90b5968756bfbf82f671f4444b98f89050"
+          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
-          "version": "repo-file-v1:sha256:31360b42c9c08e5ab3bb50a474396fdae5e9bb424301e29bbfeea7acd381b6e1"
+          "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts",
@@ -326,7 +326,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -344,7 +344,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -362,7 +362,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -372,7 +372,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
-          "version": "repo-file-v1:sha256:31360b42c9c08e5ab3bb50a474396fdae5e9bb424301e29bbfeea7acd381b6e1"
+          "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts",
@@ -428,7 +428,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -442,7 +442,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -578,7 +578,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
-          "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
+          "version": "repo-file-v1:sha256:ff0a15e2babeb34e348ac443672b9228bc75762e8495fa744786b74a925bb674"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/barrier.ts",
@@ -620,11 +620,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.ts",
-          "version": "repo-file-v1:sha256:987d6995e6a9b99023f57fe05f7f58716df57166f4af92ea0382197b7a0eb735"
+          "version": "repo-file-v1:sha256:d7f3b6c3ed8e7ff407d7a420c550db5eb63c1dd427cb6923598fa913a9c66d35"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
-          "version": "repo-file-v1:sha256:2d184370f4dba1a81b9ef4685f7fa87118897f249f9e0f365a835c58bd4e237f"
+          "version": "repo-file-v1:sha256:00473ef9dca0ce395b5356f1b54f81517d86bedb6e27912a66567e50153543a9"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
@@ -668,7 +668,47 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts",
-          "version": "repo-file-v1:sha256:3c269662ff1527e0ad57b889503ea54dc4ffb4b87aee694df1aef224f6ef2fec"
+          "version": "repo-file-v1:sha256:fcfce5d7fa4d72730fae0c356a74bf47c38cafcceb108b7878f0fec10a90f210"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a32680d2de437f8d3077b62d41fb5ba",
+      "statement": "An approval given through the dispatcher covers only that call, and tool names are normalized before the approval check.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/dispatched-tool/permission-name.ts",
+          "version": "repo-file-v1:sha256:ebe278179a0ee29580c8e1541c59d91000dd828b9dff41c23bb2af1696c2e443"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/dispatched-tool/call-shape.ts",
+          "version": "repo-file-v1:sha256:24970edb2e920c3b859d86ee77daa17bf9f10e175fbd1194de755a3f38937e44"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/dispatched-tool/dispatched-tool.test.ts",
+          "version": "repo-file-v1:sha256:3a0808bd32d8c0dae1f39bcac922dc5f6fb277724e2b59b76ad3b366686ff868"
+        }
+      ]
+    },
+    {
+      "id": "claim_ceb9e0ad562a2a0e6f2c96dd59f8f249",
+      "statement": "Unattended command approval requires an eligible owner chat. Schedule labels use one plain line truncated after 40 characters. The repeat guard keeps at most 500 unanswered requests and expires them after 30 minutes. A timeout leaves the card available without a second request in the turn.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
+          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
+          "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts",
+          "version": "repo-file-v1:sha256:41dd3a3527d58b951e501ebb858baf65a77e4ed1626fb26984e48cb9196cd2b1"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts",
+          "version": "repo-file-v1:sha256:786a560456a7ae4ee7260ccbb5c7b6bbe5b91dfe3ec9c5835edd64f1075efcf2"
         }
       ]
     }

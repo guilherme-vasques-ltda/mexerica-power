@@ -55,6 +55,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/box-team-account.ts
   - id: openwiki-source-eea50d04dd18b81565f63a03
     resource: repo://apps/backend/src/mexerica/engine/report.ts
+  - id: openwiki-source-9560934e49799fecf12f7f1a
+    resource: repo://apps/backend/src/mexerica/machine-memory/admission.ts
+  - id: openwiki-source-d962cbb04cbda6f333ff98c9
+    resource: repo://apps/backend/src/mexerica/machine-memory/limit.ts
+  - id: openwiki-source-640822731d3b647ff3b255ac
+    resource: repo://apps/backend/src/mexerica/machine-memory/machine-memory.test.ts
   - id: openwiki-source-73cadf7a07cc5e1d04d2a119
     resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
   - id: openwiki-source-20f5ca016a4f8df01f94b562
@@ -162,6 +168,13 @@ A personal CLI host can announce a newer release to its owner as a manual
 update. This is a status hint, separate from a downloaded Desktop update: the
 server does not install, restart or wake the host. Older hosts and clients
 keep the previous behavior.
+
+### Machine memory
+
+Desktop shows how much memory the computer is using in the chat. When usage is
+above the configured limit, new sessions on that computer are not started. The
+limit and the admission check are enforced by the server, and the desktop host
+keeps its own session records.
 
 ## Sharing a computer
 

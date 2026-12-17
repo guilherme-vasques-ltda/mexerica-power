@@ -11,6 +11,7 @@ import { parseWithSchema } from '@/routes/agent/api-route'
 import { admitComputerWaitRequest } from '@/routes/agent/chat-computer-wait'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { newComputerWaitsAllowed } from './maintenance'
 import { promoteQueuedSend } from './promotion'
 import { dismissComputerWaitDraft, recoverableComputerWait } from './queries'
 import { COMPUTER_WAIT_MAX_MS, computerWaits } from './store'
@@ -52,10 +53,15 @@ async function senderScope(c: Context<{ Variables: AuthVariables }>) {
 
 const notFound = () => new AppError(404, 'not_found', 'This message is no longer available')
 
-export function createComputerWaitRoutes() {
+export function createComputerWaitRoutes(allowsNew = newComputerWaitsAllowed) {
   const app = new Hono<{ Variables: AuthVariables }>()
+  const requireNewWaits = () => {
+    if (!allowsNew())
+      throw new AppError(503, 'computer_wait_paused', 'New computer waits are temporarily paused')
+  }
 
   app.post('/conversations/:sessionId/computer-waits', async (c) => {
+    requireNewWaits()
     const body = await c.req.json<AgentChatBody>().catch(() => null)
 
     if (!body || body.id !== c.req.param('sessionId'))
@@ -72,6 +78,7 @@ export function createComputerWaitRoutes() {
 
   // An ordinary queued send, still waiting, held for its computer for up to 24 hours instead.
   app.post('/conversations/:sessionId/queue/:messageId/computer-wait', async (c) => {
+    requireNewWaits()
     const body = parseWithSchema(promotion, await c.req.json().catch(() => null), 'invalid_request')
     const userId = c.get('userId')
     const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))

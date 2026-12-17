@@ -69,7 +69,9 @@ describe('the Berga core', () => {
 
     expect(core).toStartWith('Mexerica is ')
     expect(core).not.toMatch(/\bYou are\b|\bBerga\b/u)
-    expect(core).toContain('No agent reads or writes them, you included')
+    expect(core).toContain('you look them up and add to them when the area is on')
+    expect(core).toContain('to change or remove an entry, point the person to the area')
+    expect(core).toContain('No other agent reaches them')
   })
 
   test('names only tools Berga has', () => {

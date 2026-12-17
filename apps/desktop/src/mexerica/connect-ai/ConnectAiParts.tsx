@@ -2,12 +2,13 @@ import clsx from 'clsx'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
-import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { urlProblem } from '../../views/settings/customProviderDraft'
 import { inputClasses } from '../../views/settings/styles'
 
 import { useBotsOn } from './bots'
+import { ConnectionModels } from './ConnectionModels'
+import { SearchableModelSelect } from './SearchableModelSelect'
 
 import type { CardsDraft } from './connectAiDraft'
 import type { LocalEngine } from '../engine/contract'
@@ -46,16 +47,15 @@ export function ManagedModelPicker({
 
   return (
     <Field label={t('Model')}>
-      <AppSelect
+      <SearchableModelSelect
         key={String(available)}
-        ariaLabel={t('Model')}
         disabled={saving}
-        placeholder={t('Model unavailable')}
+        unavailable={!available}
         value={available ? model : ''}
-        onValueChange={(next) => {
+        onChange={(next) => {
           if (next) choose(next)
         }}
-        options={models.map((id) => ({ value: id, label: id }))}
+        models={models}
       />
     </Field>
   )
@@ -67,6 +67,7 @@ export function ConnectedCard({
   teamId,
   ready,
   disabled,
+  canChooseModels,
   onRename,
   onReplace,
   onRemove,
@@ -75,11 +76,13 @@ export function ConnectedCard({
   teamId?: string
   ready: boolean
   disabled: boolean
+  canChooseModels: boolean
   onRename: (name: string) => Promise<boolean>
   onReplace: () => void
   onRemove: () => void
 }) {
   const [name, setName] = useState<string>()
+  const [modelsOpen, setModelsOpen] = useState(false)
   const bots = useBotsOn(teamId, profile.runtimeId)
 
   return (
@@ -92,6 +95,18 @@ export function ConnectedCard({
           </div>
         </div>
         <span className="flex flex-wrap gap-1">
+          {canChooseModels && (
+            <Button
+              size="sm"
+              variant="ghost"
+              type="button"
+              disabled={disabled}
+              aria-expanded={modelsOpen}
+              onClick={() => setModelsOpen(!modelsOpen)}
+            >
+              {t('Models')}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"
@@ -155,6 +170,9 @@ export function ConnectedCard({
             </Button>
           </div>
         </div>
+      )}
+      {canChooseModels && modelsOpen && !disabled && (
+        <ConnectionModels instanceId={profile.instanceId} teamId={teamId} />
       )}
       <p className="text-xs text-tertiary">
         {bots.length

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
 import { externalMention } from '../../../mexerica/bot-bridge/useExternalBots'
+import { DEV_MENTION } from '../../../mexerica/support/dev-mention'
 
 import { sessionMentionUrl } from './composerMention'
 import { MENTION_ATTR, createMentionSegmenter, mentionSegments } from './messageMentionText'
@@ -44,6 +45,8 @@ export type MentionOption =
   | { kind: 'member'; member: TeamMember }
   | { kind: 'device'; device: AgentCredentialOptions['devices'][number] }
   | { kind: 'session'; session: MentionSession }
+  /** Mexerica: `@dev`, a report to the Mexerica team. */
+  | { kind: 'dev' }
 
 /** A chip that sends as its `@Name` text; a teammate's also carries their id. */
 export function nameChip(name: string, userId?: string): HTMLElement {
@@ -160,6 +163,8 @@ export function optionKey(option: MentionOption): string {
       return option.device.deviceId
     case 'session':
       return option.session.sessionId
+    case 'dev':
+      return 'mexerica:dev'
   }
 }
 
@@ -182,5 +187,7 @@ export function optionChip(
         : chatAgentIds.includes(option.session.sessionId)
           ? nameChip(option.session.title || option.session.sessionId)
           : renderMentionChip(sessionMentionUrl(teamId, option.session.sessionId))
+    case 'dev':
+      return nameChip(DEV_MENTION)
   }
 }

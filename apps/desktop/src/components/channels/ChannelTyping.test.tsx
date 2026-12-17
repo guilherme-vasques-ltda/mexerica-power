@@ -63,6 +63,13 @@ test('a chat shows the agent typing only for the turn that answers it', () => {
   assert.ok(render().includes('data-open="true"'))
 })
 
+test('the thinking line waits 550 ms before opening, but never delays closing', () => {
+  states.set('bot', running())
+  assert.equal(times(render(), 'transition-delay:550ms'), 2)
+  states.delete('bot')
+  assert.equal(times(render(), 'transition-delay:0ms'), 2)
+})
+
 test('the words of a turn answering elsewhere stay out of this chat', () => {
   states.set('bot', running({ channelIds: ['elsewhere'] }))
   const said = render()

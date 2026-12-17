@@ -56,6 +56,32 @@ describe('outOfUsageUntilReset', () => {
   const wrapped = (notice: string) =>
     new OpenAbRpcError(`**Internal Error** (code: -32603)\nInternal error: ${notice}`, -32603)
 
+  test('provider credit refusals do not wait for a reset or expose provider details', () => {
+    const codex = new OpenAbRpcError(
+      '**Internal Error** (code: -32603)\nInternal error\n> Your workspace is out of credits. Request sample-id.',
+      -32603,
+      { code: -32603, message: 'Internal error' },
+    )
+    const cases = [
+      [codex, 'Your workspace is out of credits'],
+      [
+        wrapped('The model provider refused the request: Free usage exceeded, subscribe to Go'),
+        'The model provider refused the request: Free usage exceeded',
+      ],
+      [
+        wrapped('This request requires more credits, or fewer max_tokens. Request sample-id.'),
+        'This request requires more credits',
+      ],
+    ] as const
+
+    for (const [error, message] of cases) {
+      expect(turnFailureCause(error)).toBe('usage_limit')
+      expect(runtimeUsageExhaustedMessage(error)).toBe(message)
+      expect(outOfUsageUntilReset(error)).toBe(false)
+    }
+    expect(turnFailureCause(wrapped('Tool says: Free usage exceeded'))).toBe('other')
+  })
+
   test('DeepSeek balance needs a top-up, not a wait, and exposes no request details', () => {
     for (const notice of [
       'Insufficient Balance',
