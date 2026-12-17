@@ -27,7 +27,7 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L99-L136",
+          "resource": "repo://apps/backend/src/index-app.ts#L100-L137",
           "version": "repo-lines-v1:sha256:a068dc0929a35b24394ed04a2c458381df5d63d0a7935572acb8a9cb2aa43a52:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYjIwODI3MTRiM2NlNDQzYzVlNjBjZDI1MmE1N2Y0NTVhZjg0MTdlNGE3NGEyMjQwZDRhN2VkOGE4NmYzMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjODIzMDBjNDVlMzg2ZTg2YzhhNWYxNDM1ZDg4MGE3ODUyNzdiNmU0OTg1OWZlNDk4YmIwZmE5Y2UyZWJjODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4NzY4YWViNjkyMGM4NmE5ZWJmNjZmOTA3NDNkZDU3NTFiMDVhOTM2MDAxOGViYjUyZDFjNWY0NDYzNTljOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3ODYwYmZlYmFhNGI3YzBmODZiZTQ4NjZjMDJlZjVlYTUzYmE3MGZhY2Y5ODcyMGRkOWFlOGM1NzQzZmEwMmIifQ"
         }
       ]
@@ -103,7 +103,7 @@
       "statement": "The external Bot bridge mounts before standard middleware.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L99-L102",
+          "resource": "repo://apps/backend/src/index-app.ts#L100-L103",
           "version": "repo-lines-v1:sha256:1d0400ab21436fbf2692a48f79cd0190af5f1316c908c5586f4ff30d4c91da99:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBiMjA4MjcxNGIzY2U0NDNjNWU2MGNkMjUyYTU3ZjQ1NWFmODQxN2U0YTc0YTIyNDBkNGE3ZWQ4YTg2ZjMyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNhNzRjNDE3OTkxOGVkN2Y3Yzc0MmFmYmI1YTZhM2RjNzlhYmZkZmIyM2Q5OWMwMTdjZWMyMTk5NTIxODk4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTg3NjhhZWI2OTIwYzg2YTllYmY2NmY5MDc0M2RkNTc1MWIwNWE5MzYwMDE4ZWJiNTJkMWM1ZjQ0NjM1OWM5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTg5ZDViZmYzNTU3ZjdmZjc0ODE0ODNiMWFlZDBjNGIzYmRkZTkwMjZmOTUyZjEyOTNjYTQ1MmRjODdjZjJiMyJ9"
         }
       ]

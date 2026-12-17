@@ -1,4 +1,4 @@
-import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, ShieldCheck } from 'lucide-react'
+import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, Puzzle, ShieldCheck } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'
@@ -15,6 +15,8 @@ export const ENGINES_SECTION = 'ai.engines'
 export const CONNECTORS_SECTION = 'connections.connectors'
 export const HELP_SECTION = 'help.main'
 export const APPEARANCE_SECTION = 'device.appearance'
+/** Personal areas (My tasks, People, Notes, the calendar) each person turns on or off. */
+export const PLUGINS_SECTION = 'you.plugins'
 
 /** Sections that live inside Appearance now, each with the anchor it scrolls to there. */
 export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
@@ -43,6 +45,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     keys: [
       'account.profile',
       APPEARANCE_SECTION,
+      PLUGINS_SECTION,
       'preferences.instructions',
       'preferences.localSetup',
       FILES_SECTION,
@@ -90,6 +93,7 @@ const LABELS: Partial<Record<string, string>> = {
 const KEYWORDS: Partial<Record<string, string[]>> = {
   'account.profile': [t('Name'), t('Username'), t('Email'), t('Log out'), t('User settings')],
   'device.appearance': [t('Theme'), t('Language'), t('Light'), t('Dark')],
+  [PLUGINS_SECTION]: [t('My tasks'), t('People'), t('Notes'), t('Automation calendar')],
   [NOTICES_SECTION]: [
     t('Focus'),
     t('Quiet hours'),
@@ -158,6 +162,7 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
     ...(offers.files
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
+    { key: PLUGINS_SECTION, label: t('Plugins'), icon: Puzzle },
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },
   ]
