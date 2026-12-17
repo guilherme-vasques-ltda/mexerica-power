@@ -97,6 +97,8 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['port_forward_start', 'port_forward_stop', 'get_kubeconfig', 'slack_list_destinations'],
   ...['slack_post', 'slack_read', 'slack_members', 'lark_list_destinations', 'lark_post'],
   ...['skyberga_show', 'skyberga_act', 'skyberga_browser'],
+  ...['personal_tasks_list', 'personal_task_create', 'personal_people_find'],
+  ...['personal_person_create', 'personal_notes_find', 'personal_note_create'],
   ...[
     'local_cua',
     'local_browser',
