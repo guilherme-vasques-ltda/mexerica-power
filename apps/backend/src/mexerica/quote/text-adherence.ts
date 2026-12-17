@@ -130,12 +130,11 @@ function stripMarkdownLinkTargets(value: string): string {
   return out
 }
 
-function normalizeForAdherence(value: string): { spaced: string; compact: string } {
+function normalizeCompact(value: string): string {
   const withoutLinks = stripMarkdownLinkTargets(value)
   const stripped = withoutLinks.replace(/[`*_~#>|]/g, ' ').toLowerCase()
-  const spaced = stripped.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
-  return { spaced, compact: spaced.replace(/ /g, '') }
+  return stripped.replace(/[^\p{L}\p{N}]+/gu, '')
 }
 
 /**
@@ -156,17 +155,12 @@ export function isQuoteAdherentToOriginal(
 
   if (!originalRaw) return false
 
-  const orig = normalizeForAdherence(originalRaw)
-  const pieces = candidateRaw
-    .split(/[\r\n\t]+/)
-    .map((piece) => ({ raw: piece.trim(), compact: normalizeForAdherence(piece).compact }))
-    .filter((piece) => piece.raw.length > 0)
+  const candidateCompact = normalizeCompact(candidateRaw)
 
-  if (pieces.length === 0) return false
-  if (pieces.every((piece) => !piece.compact)) {
+  if (!candidateCompact) {
     return originalRaw.toLowerCase().includes(candidateRaw.toLowerCase())
   }
-  if (!orig.compact) return false
+  const origCompact = normalizeCompact(originalRaw)
 
-  return orig.compact.includes(pieces.map((piece) => piece.compact).join(''))
+  return Boolean(origCompact) && origCompact.includes(candidateCompact)
 }
