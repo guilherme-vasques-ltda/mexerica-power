@@ -41,6 +41,14 @@ test('search covers the grouped catalogue without making unsupported entries sel
     assert.match(node.textContent ?? '', /Connect with Mexerica/)
     assert.match(node.textContent ?? '', /Sign in with an account/)
     assert.match(node.textContent ?? '', /Maritaca AI2 connections/)
+    const logo = (name: string) =>
+      [...node.querySelectorAll('button[role=radio]')]
+        .find((row) => row.textContent.includes(name))
+        ?.querySelector('img')
+
+    assert.match(logo('Fireworks')?.getAttribute('src') ?? '', /fireworks-color\.svg/)
+    assert.match(logo('Ant Ling')?.getAttribute('src') ?? '', /ling-color\.svg/)
+    assert.equal(logo('Maritaca AI'), null)
     const input = node.querySelector('input')
     const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
 

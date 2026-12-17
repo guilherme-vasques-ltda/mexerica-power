@@ -6,7 +6,21 @@ import { Plug } from 'lucide-react'
 
 import { BRAND_SYMBOL } from '../../brandAssets'
 
+import experiential from './experiential.svg?url'
 import huggingface from './huggingface.svg?url'
+import baseten from './lobe/baseten.svg?url'
+import cerebras from './lobe/cerebras-color.svg?url'
+import deepseek from './lobe/deepseek-color.svg?url'
+import fireworks from './lobe/fireworks-color.svg?url'
+import ling from './lobe/ling-color.svg?url'
+import mistral from './lobe/mistral-color.svg?url'
+import moonshot from './lobe/moonshot.svg?url'
+import opencode from './lobe/opencode.svg?url'
+import qwen from './lobe/qwen-color.svg?url'
+import together from './lobe/together-color.svg?url'
+import typesafe from './lobe/typesafeai.svg?url'
+import xai from './lobe/xai.svg?url'
+import verboo from './verboo.png?url'
 import vercel from './vercel.svg?url'
 
 import type { CardId } from '../connectAiDraft'
@@ -16,14 +30,29 @@ export type LogoId = CardId | (typeof PENDING_PI_PROVIDERS)[number][0]
 
 const INITIALS: Partial<Record<LogoId, { letter: string; color: string }>> = {
   maritaca: { letter: 'M', color: '#1f8a4c' },
-  fireworks: { letter: 'F', color: '#6720ff' },
   glm: { letter: 'G', color: '#2d5bff' },
 }
 
 const TILE = 'flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg'
 const assets: Partial<Record<LogoId, string>> = {
+  'ant-ling': ling,
+  baseten,
+  cerebras,
+  deepseek,
+  'experiential-labs': experiential,
+  fireworks,
   huggingface,
+  mistral,
+  'moonshotai-cn': moonshot,
+  opencode,
+  'opencode-go': opencode,
+  'qwen-token-plan': qwen,
+  'qwen-token-plan-cn': qwen,
+  together,
+  typesafe,
+  verboo,
   'vercel-ai-gateway': vercel,
+  xai,
 }
 
 const kimi = (id: LogoId) => id === 'kimi' || id === 'kimi-coding' || id === 'moonshotai-cn'
@@ -117,7 +146,14 @@ export function ProviderMark({ id, className }: { id: LogoId; className?: string
     )
   if (id === 'openrouter') return <OpenRouterGlyph className={className} />
   if (kimi(id)) return <KimiMark className={className} />
-  if (asset) return <img src={asset} alt="" className={className} />
+  if (asset)
+    return (
+      <img
+        src={asset}
+        alt=""
+        className={`${className ?? ''} rounded-[3px] bg-white object-contain p-px`}
+      />
+    )
 
   return <Plug aria-hidden="true" className={className} />
 }
