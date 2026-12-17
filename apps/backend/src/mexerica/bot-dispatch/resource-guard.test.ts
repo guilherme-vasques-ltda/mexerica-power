@@ -208,6 +208,20 @@ function makeFindDeliveriesCursor(filter: Record<string, unknown>) {
   }
 }
 
+const failedResourceInspect = () =>
+  Promise.resolve({
+    kind: 'failed' as const,
+    source: 'resource_webhook' as const,
+    state: 'failed' as const,
+  })
+
+const unknownResourceInspect = () =>
+  Promise.resolve({
+    kind: 'inconclusive' as const,
+    source: 'resource_webhook' as const,
+    state: 'unknown',
+  })
+
 useDb({
   db: () => ({
     collection: (name: string) => {
@@ -740,7 +754,11 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
       },
       tExpired,
       (id) =>
-        Promise.resolve(id === jobId ? { source: 'resource_webhook', state: 'waiting' } : null),
+        Promise.resolve(
+          id === jobId
+            ? { kind: 'admitted' as const, source: 'resource_webhook' as const, state: 'waiting' }
+            : { kind: 'missing' as const },
+        ),
     )
 
     expect(blockedTakeover).toEqual({
@@ -772,6 +790,77 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
       admittedBy: 'resource_webhook',
     })
 
+    // Failed or unknown BullMQ job state MUST NOT be promoted to dispatched and MUST NOT allow producer overwrite.
+    const failedJobId = canonicalGithubDeliveryMessageId('sub-task-2', 'del-failed-state')
+
+    await claimSessionDelivery(
+      {
+        provider: 'github',
+        deliveryId: 'del-failed-state',
+        sessionId: 'sub-task-2',
+        resourceKey: RESOURCE.key,
+        botId: 'private-bot',
+        teamId: TEAM_ID,
+        ownerId: OWNER_ID,
+        source: 'resource_webhook',
+        jobId: failedJobId,
+      },
+      t0,
+    )
+    expect(
+      await claimSessionDelivery(
+        {
+          provider: 'github',
+          deliveryId: 'del-failed-state',
+          sessionId: 'sub-task-2',
+          resourceKey: RESOURCE.key,
+          botId: 'private-bot',
+          teamId: TEAM_ID,
+          ownerId: OWNER_ID,
+          source: 'bot_dispatch',
+          jobId: failedJobId,
+        },
+        tExpired,
+        failedResourceInspect,
+      ),
+    ).toEqual({ kind: 'in_flight', admittedBy: 'resource_webhook', jobId: failedJobId })
+    expect(
+      deliveries.get(buildSessionDeliveryKey('github', 'del-failed-state', 'sub-task-2')),
+    ).toMatchObject({ status: 'pending', admittedBy: 'resource_webhook' })
+    expect(
+      await findAdmittedDeliveryForBot(
+        {
+          provider: 'github',
+          deliveryId: 'del-failed-state',
+          resourceKey: RESOURCE.key,
+          botId: 'private-bot',
+        },
+        tExpired,
+        failedResourceInspect,
+      ),
+    ).toEqual({ kind: 'in_flight', sessionId: 'sub-task-2', admittedBy: 'resource_webhook' })
+
+    expect(
+      await claimSessionDelivery(
+        {
+          provider: 'github',
+          deliveryId: 'del-failed-state',
+          sessionId: 'sub-task-2',
+          resourceKey: RESOURCE.key,
+          botId: 'private-bot',
+          teamId: TEAM_ID,
+          ownerId: OWNER_ID,
+          source: 'bot_dispatch',
+          jobId: failedJobId,
+        },
+        tExpired,
+        unknownResourceInspect,
+      ),
+    ).toEqual({ kind: 'in_flight', admittedBy: 'resource_webhook', jobId: failedJobId })
+    expect(
+      deliveries.get(buildSessionDeliveryKey('github', 'del-failed-state', 'sub-task-2')),
+    ).toMatchObject({ status: 'pending', admittedBy: 'resource_webhook' })
+
     // When NO BullMQ job exists for an expired pending lease, reclamation proceeds normally.
     const orphanJobId = canonicalGithubDeliveryMessageId('sub-task-2', 'del-orphan')
 
@@ -802,7 +891,7 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
         jobId: orphanJobId,
       },
       tExpired,
-      () => Promise.resolve(null),
+      () => Promise.resolve({ kind: 'missing' as const }),
     )
 
     expect(reclaimed.kind).toBe('claimed')

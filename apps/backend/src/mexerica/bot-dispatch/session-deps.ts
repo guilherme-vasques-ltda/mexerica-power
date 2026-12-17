@@ -2,12 +2,15 @@ import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
-import { enqueueBotDispatchTurn } from '@/lib/agent/thread-queue'
+import { enqueueBotDispatchTurn, inspectQueuedJob } from '@/lib/agent/thread-queue'
 import { logEvent } from '@/lib/observability'
 
 import { canActorDispatchBot } from './auth'
+import { QueuedJobProducerConflictError } from './bullmq-job-guard'
+import { BotDispatchAuthorizationRevokedError } from './deferred-requeue'
 import {
   BotDispatchTransientError,
   claimBotDispatchConfirmation,
@@ -24,6 +27,7 @@ import {
   renewBotDispatchLease,
 } from './idempotency'
 import { canonicalGithubDeliveryMessageId } from './resource-guard'
+import { revalidateBotDispatchJob } from './turn-executor'
 import { ensureBotWorkSession } from './work-session'
 
 import type {
@@ -34,6 +38,7 @@ import type {
   ClaimConfirmationOutcome,
   ClaimDeliveryOutcome,
   ClaimSessionDeliveryOutcome,
+  InspectQueuedJobFn,
   SessionDeliveryClaimInput,
 } from './idempotency'
 import type { EnsureBotWorkSessionResult, SessionResourceDraft } from './work-session'
@@ -86,6 +91,8 @@ export type BotTurnDeps = {
     firstMessage: string,
   ) => Promise<EnsureBotWorkSessionResult>
   enqueueTurn?: (job: BotDispatchTurnJob) => Promise<void>
+  inspectQueuedJob?: InspectQueuedJobFn
+  revalidateSyncTurn: (job: BotDispatchTurnJob) => Promise<boolean>
   startTurn: typeof startConversationTurn
 }
 
@@ -142,8 +149,16 @@ export function defaultTurnDeps(): BotTurnDeps {
       ensureBotWorkSession(bot, resource, title, firstMessage),
     // Read config directly so process-wide redis mocks in shared test buckets cannot pollute this choice.
     ...(config.redis.enabled
-      ? { enqueueTurn: (job: BotDispatchTurnJob) => enqueueBotDispatchTurn(job) }
+      ? {
+          enqueueTurn: (job: BotDispatchTurnJob) => enqueueBotDispatchTurn(job),
+          inspectQueuedJob: (jobId: string) => inspectQueuedJob(jobId),
+        }
       : {}),
+    revalidateSyncTurn: async (job) => {
+      const fresh = await getConversationBySessionId(job.sessionId)
+
+      return await revalidateBotDispatchJob(fresh, job)
+    },
     startTurn: (...args) => startConversationTurn(...args),
   }
 }
@@ -200,50 +215,62 @@ export async function authorizeTurnDispatch(
   return null
 }
 
-/**
- * Durably persist or finish admission of the turn BEFORE marking the webhook
- * delivery dispatched and returning HTTP 200/204, so process shutdown right
- * after ACK can never lose an idle session's turn.
- */
+/** Durably enqueue or run synchronously under lock with deferRequeue before marking dispatched. */
 export async function admitTurnDurably(
   input: DispatchTurnInput,
   deps: BotTurnDeps,
   session: AgentConversation & { teamId: string },
   messageId: string,
 ): Promise<void> {
+  if (!input.verifiedActorUserId || !input.externalActor) {
+    throw new BotDispatchTransientError(
+      'Verified external actor identity is required for bot dispatch',
+    )
+  }
   const senderName = input.provider === 'github' ? 'GitHub Webhook' : 'Linear Webhook'
   const locale = session.metadata?.locale ?? 'en-US'
+  const job: BotDispatchTurnJob = {
+    sessionId: session.sessionId,
+    userId: session.userId,
+    teamId: session.teamId,
+    messageId,
+    locale,
+    promptText: input.promptText,
+    provider: input.provider,
+    senderName,
+    botSessionId: input.bot.sessionId,
+    deliveryId: input.deliveryId,
+    resourceKey: input.resourceKey,
+    verifiedActorUserId: input.verifiedActorUserId,
+    externalActor: input.externalActor,
+    resourceScope: {
+      key: input.resource.key,
+      provider: input.provider,
+      integrationId: input.resource.integrationId,
+    },
+  }
 
   if (deps.enqueueTurn) {
-    if (!input.verifiedActorUserId || !input.externalActor) {
+    await deps.enqueueTurn(job)
+    if (deps.inspectQueuedJob) {
+      const inspected = await deps.inspectQueuedJob(messageId)
+
+      if (inspected.kind === 'admitted' && inspected.source === 'bot_dispatch') return
+      if (
+        (inspected.kind === 'admitted' || inspected.kind === 'failed') &&
+        inspected.source !== 'bot_dispatch'
+      ) {
+        throw new QueuedJobProducerConflictError('bot_dispatch', inspected.source, messageId)
+      }
       throw new BotDispatchTransientError(
-        'Verified external actor identity is required for durable bot dispatch',
+        `Queued bot dispatch job could not be verified (${inspected.kind})`,
       )
     }
-    await deps.enqueueTurn({
-      sessionId: session.sessionId,
-      userId: session.userId,
-      teamId: session.teamId,
-      messageId,
-      locale,
-      promptText: input.promptText,
-      provider: input.provider,
-      senderName,
-      botSessionId: input.bot.sessionId,
-      deliveryId: input.deliveryId,
-      resourceKey: input.resourceKey,
-      verifiedActorUserId: input.verifiedActorUserId,
-      externalActor: input.externalActor,
-      resourceScope: {
-        key: input.resource.key,
-        provider: input.provider,
-        integrationId: input.resource.integrationId,
-      },
-    })
 
     return
   }
-  // Omit provider resourceUrl from systemSender metadata so no external URL renders before fenceUntrusted.
+  // Synchronous no-Redis path: enforce deferRequeue + full revalidation under the exclusive
+  // session lock so a busy session or runtime refusal NEVER falls back to pending-messages.
   const { status, run } = await deps.startTurn(
     {
       userId: session.userId,
@@ -251,6 +278,12 @@ export async function admitTurnDurably(
       targetSessionId: session.sessionId,
       messageId,
       locale,
+      deferRequeue: true,
+      beforeRun: async () => {
+        if (!(await deps.revalidateSyncTurn(job))) {
+          throw new BotDispatchAuthorizationRevokedError()
+        }
+      },
     },
     session,
     input.promptText,
@@ -258,7 +291,5 @@ export async function admitTurnDurably(
     systemSender(`mexerica-webhook:${input.provider}`, senderName),
   )
 
-  // Idle sessions are not yet parked in a durable queue when startTurn returns 'started':
-  // await completion before ACKing so shutdown post-ACK cannot drop the turn.
   if (status === 'started') await run
 }

@@ -5,9 +5,9 @@ const MAX_DEFERRED_REQUEUE_DELAY_MS = 60 * 60_000
 /**
  * Thrown by `conversation-turn.ts` when `deferRequeue` is set and the target
  * session is busy or the runtime temporarily refuses the turn. Signals the
- * BullMQ worker to reschedule via `moveToDelayed` + `DelayedError` instead of
- * parking the prompt in the generic `pending-messages` / `queued-turn` queue
- * under the session owner's identity.
+ * BullMQ worker (or synchronous webhook caller) to defer/retry via HTTP 503
+ * instead of parking the prompt in `pending-messages` / `queued-turn` under
+ * the session owner's identity.
  */
 export class TurnRequeueDeferredError extends Error {
   constructor(
@@ -16,6 +16,18 @@ export class TurnRequeueDeferredError extends Error {
   ) {
     super(causeError instanceof Error ? causeError.message : 'Turn deferred for worker retry')
     this.name = 'TurnRequeueDeferredError'
+  }
+}
+
+/**
+ * Thrown by synchronous no-Redis bot-dispatch when revalidation under the
+ * exclusive session run lock detects that external or internal authorization
+ * was revoked before turn execution began.
+ */
+export class BotDispatchAuthorizationRevokedError extends Error {
+  constructor(message = 'Bot dispatch authorization revoked under session lock') {
+    super(message)
+    this.name = 'BotDispatchAuthorizationRevokedError'
   }
 }
 
@@ -34,6 +46,7 @@ export function throwDeferredRefusal(error: unknown, usageUntil?: string): never
 export async function claimOrDeferTurn(
   claim: () => Promise<(() => void) | null>,
   run: () => Promise<string | undefined>,
+  beforeRun?: () => Promise<void>,
 ): Promise<{ status: 'started'; run: Promise<string | undefined> }> {
   const release = await claim()
 
@@ -44,5 +57,15 @@ export async function claimOrDeferTurn(
     )
   }
 
-  return { status: 'started', run: run().finally(release) }
+  const execute = async (): Promise<string | undefined> => {
+    try {
+      if (beforeRun) await beforeRun()
+
+      return await run()
+    } finally {
+      release()
+    }
+  }
+
+  return { status: 'started', run: execute() }
 }

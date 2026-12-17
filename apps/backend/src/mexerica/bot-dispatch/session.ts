@@ -1,4 +1,9 @@
-import { BotDispatchTransientError } from './idempotency'
+import { BotDispatchAuthorizationRevokedError } from './deferred-requeue'
+import {
+  BotDispatchTransientError,
+  buildSessionDeliveryKey,
+  reconcileFailedDurableEnqueue,
+} from './idempotency'
 import {
   admitTurnDurably,
   authorizeTurnDispatch,
@@ -19,21 +24,22 @@ function ignoreNonFatalError(): void {
   return
 }
 
-async function recoverAdmittedBotDispatchReceipt(
+async function finalizeDispatchedReceipt(
   deps: BotTurnDeps,
   deliveryKey: BotDispatchDeliveryKey,
   sessionId: string,
   leaseToken: string,
+  dispatched: boolean,
 ): Promise<DispatchBotTurnResult> {
   const marked = await deps.markDispatched(deliveryKey, sessionId, leaseToken)
 
   if (marked) {
     return {
-      dispatched: false,
+      dispatched,
       sessionId,
       handledSessionId: sessionId,
       commentNeeded: true,
-      reason: 'duplicate_delivery',
+      ...(!dispatched ? { reason: 'duplicate_delivery' as const } : {}),
     }
   }
   const accepted = await deps.findAcceptedDelivery(deliveryKey)
@@ -47,37 +53,11 @@ async function recoverAdmittedBotDispatchReceipt(
       reason: 'duplicate_delivery',
     }
   }
-  throw new BotDispatchTransientError('Failed to recover webhook dispatch receipt after admission')
-}
-
-async function commitDispatchedReceipt(
-  deps: BotTurnDeps,
-  deliveryKey: BotDispatchDeliveryKey,
-  sessionId: string,
-  leaseToken: string,
-): Promise<DispatchBotTurnResult> {
-  const marked = await deps.markDispatched(deliveryKey, sessionId, leaseToken)
-
-  if (marked) {
-    return {
-      dispatched: true,
-      sessionId,
-      handledSessionId: sessionId,
-      commentNeeded: true,
-    }
-  }
-  const accepted = await deps.findAcceptedDelivery(deliveryKey)
-
-  if (accepted) {
-    return {
-      dispatched: false,
-      sessionId: accepted.sessionId,
-      handledSessionId: accepted.sessionId,
-      commentNeeded: !accepted.commentPosted,
-      reason: 'duplicate_delivery',
-    }
-  }
-  throw new BotDispatchTransientError('Lost webhook dispatch lease before committing receipt')
+  throw new BotDispatchTransientError(
+    dispatched
+      ? 'Lost webhook dispatch lease before committing receipt'
+      : 'Failed to recover webhook dispatch receipt after admission',
+  )
 }
 
 async function runWithSessionClaim(
@@ -107,11 +87,12 @@ async function runWithSessionClaim(
 
   if (sessionClaim.kind === 'already_admitted') {
     if (sessionClaim.admittedBy === 'bot_dispatch') {
-      return await recoverAdmittedBotDispatchReceipt(
+      return await finalizeDispatchedReceipt(
         deps,
         deliveryKey,
         session.sessionId,
         leaseToken,
+        false,
       )
     }
     await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
@@ -128,12 +109,51 @@ async function runWithSessionClaim(
     throw new BotDispatchTransientError('Webhook session delivery is currently in flight')
   }
 
+  if (!(await deps.renewLease(deliveryKey, leaseToken))) {
+    await deps
+      .releaseSessionDelivery(
+        input.provider,
+        input.deliveryId,
+        session.sessionId,
+        sessionClaim.leaseToken,
+      )
+      .catch(ignoreNonFatalError)
+    throw new BotDispatchTransientError('Lost webhook dispatch lease before starting turn')
+  }
+
   try {
-    if (!(await deps.renewLease(deliveryKey, leaseToken))) {
-      throw new BotDispatchTransientError('Lost webhook dispatch lease before starting turn')
-    }
     await admitTurnDurably(input, deps, session, messageId)
   } catch (error) {
+    if (deps.enqueueTurn) {
+      const action = await reconcileFailedDurableEnqueue({
+        error,
+        provider: input.provider,
+        deliveryId: input.deliveryId,
+        sessionId: session.sessionId,
+        sessionDeliveryId: buildSessionDeliveryKey(
+          input.provider,
+          input.deliveryId,
+          session.sessionId,
+        ),
+        leaseToken: sessionClaim.leaseToken,
+        jobId: messageId,
+        inspectExistingJob: deps.inspectQueuedJob,
+        release: deps.releaseSessionDelivery,
+      })
+
+      if (action === 'producer_conflict') {
+        await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
+
+        return {
+          dispatched: false,
+          sessionId: session.sessionId,
+          handledSessionId: session.sessionId,
+          commentNeeded: false,
+          reason: 'duplicate_delivery',
+        }
+      }
+      throw error
+    }
     await deps
       .releaseSessionDelivery(
         input.provider,
@@ -156,7 +176,7 @@ async function runWithSessionClaim(
     throw new BotDispatchTransientError('Lost webhook session delivery lease after admission')
   }
 
-  return await commitDispatchedReceipt(deps, deliveryKey, session.sessionId, leaseToken)
+  return await finalizeDispatchedReceipt(deps, deliveryKey, session.sessionId, leaseToken, true)
 }
 
 async function runClaimedTurn(
@@ -169,11 +189,12 @@ async function runClaimedTurn(
 
   if (priorAdmitted?.kind === 'already_admitted') {
     if (priorAdmitted.admittedBy === 'bot_dispatch') {
-      return await recoverAdmittedBotDispatchReceipt(
+      return await finalizeDispatchedReceipt(
         deps,
         deliveryKey,
         priorAdmitted.sessionId,
         leaseToken,
+        false,
       )
     }
     await deps.releaseDelivery(deliveryKey, leaseToken).catch(ignoreNonFatalError)
@@ -265,6 +286,9 @@ export async function dispatchTurnToBot(input: DispatchTurnInput): Promise<Dispa
     return await runClaimedTurn(input, deps, deliveryKey, claim.leaseToken)
   } catch (error) {
     await deps.releaseDelivery(deliveryKey, claim.leaseToken).catch(ignoreNonFatalError)
+    if (error instanceof BotDispatchAuthorizationRevokedError) {
+      return { dispatched: false, commentNeeded: false, reason: 'actor_denied' }
+    }
     if (error instanceof BotDispatchTransientError) throw error
     throw new BotDispatchTransientError(
       error instanceof Error ? error.message : 'Failed to enqueue webhook bot turn',

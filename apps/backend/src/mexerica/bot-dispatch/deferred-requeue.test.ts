@@ -14,7 +14,10 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import { useSessionReleased } from '@/lib/test/doubles/session-released'
 
 import { TurnRequeueDeferredError } from './deferred-requeue'
+import { BotDispatchTransientError } from './idempotency'
+import { dispatchTurnToBot } from './session'
 
+import type { BotTurnDeps } from './session'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ResourceTurn } from '@/lib/agent/resource-webhook'
 
@@ -182,5 +185,136 @@ describe('deferRequeue — zero fallback into pending-messages / queued-turn on 
 
     expect(delayedUntil).toHaveLength(1)
     expect(deletedRedisKeys).toEqual([])
+  })
+
+  test('synchronous no-Redis dispatchTurnToBot enforces deferRequeue and lock-scoped revalidation without ever writing pending-messages', async () => {
+    const bot: AgentConversation = {
+      ...SESSION,
+      sessionId: 'bot-qa',
+      avatar: '05-rembrandt',
+      agentRuntime: 'claude-code',
+    }
+    let sessionBusy = true
+    let runtimeRefuses = false
+    let syncAuthAllowed = true
+    let agentRuns = 0
+    let releasedDeliveries = 0
+    let releasedSessionDeliveries = 0
+
+    installTurnRunner({
+      claimAgentRunForSession: () =>
+        Promise.resolve(
+          sessionBusy
+            ? null
+            : () => {
+                return
+              },
+        ),
+      claimAgentRunOrEnqueue: () => {
+        claimOrEnqueueCalls += 1
+
+        return Promise.resolve({ mode: 'queued' as const })
+      },
+      runAgentForTrigger: () => {
+        if (runtimeRefuses) {
+          return Promise.reject(new AppError(503, 'server_draining', 'Server is draining'))
+        }
+        agentRuns += 1
+
+        return Promise.resolve({ status: 'completed', finishReason: 'end_turn' })
+      },
+    })
+
+    const makeSyncDeps = (): Partial<BotTurnDeps> => ({
+      checkCredentialAllowed: () => Promise.resolve(true),
+      findAcceptedDelivery: () => Promise.resolve(null),
+      findAdmittedDelivery: () => Promise.resolve(null),
+      claimDelivery: () => Promise.resolve({ kind: 'claimed' as const, leaseToken: 'dl-1' }),
+      renewLease: () => Promise.resolve(true),
+      releaseDelivery: () => {
+        releasedDeliveries += 1
+
+        return Promise.resolve()
+      },
+      markDispatched: () => Promise.resolve(true),
+      claimSessionDelivery: () => Promise.resolve({ kind: 'claimed' as const, leaseToken: 'sd-1' }),
+      markSessionDeliveryAdmitted: () => Promise.resolve(true),
+      releaseSessionDelivery: () => {
+        releasedSessionDeliveries += 1
+
+        return Promise.resolve()
+      },
+      ensureLinkedSession: () => Promise.resolve({ kind: 'ok' as const, session: SESSION }),
+      revalidateSyncTurn: () => Promise.resolve(syncAuthAllowed),
+      enqueueTurn: undefined,
+      startTurn: (...args) => startConversationTurn(...args),
+    })
+
+    const baseInput = {
+      provider: 'github' as const,
+      deliveryId: 'del-sync-1',
+      resourceKey: 'github/77/900/56',
+      resource: {
+        key: 'github/77/900/56',
+        provider: 'github' as const,
+        integrationId: '77',
+        resourceId: '900/56',
+        repository: 'acme/app',
+        number: 56,
+        title: 'PR #56',
+        state: 'open',
+        url: 'https://github.com/acme/app/pull/56',
+      },
+      bot,
+      verifiedActorUserId: SESSION.userId,
+      externalActor: {
+        provider: 'github' as const,
+        providerUserId: '5001',
+        login: 'alice',
+        installationId: 77,
+        repository: 'acme/app',
+      },
+      sessionTitle: 'PR #56',
+      promptText: 'fenced sync prompt',
+    }
+
+    // 1. Busy session without Redis: aborts transiently (503), NEVER queues in pending-messages!
+    await expect(dispatchTurnToBot({ ...baseInput, deps: makeSyncDeps() })).rejects.toBeInstanceOf(
+      BotDispatchTransientError,
+    )
+    expect(claimOrEnqueueCalls).toBe(0)
+    expect(agentRuns).toBe(0)
+    expect(releasedDeliveries).toBe(1)
+    expect(releasedSessionDeliveries).toBe(1)
+    expect(await hasPendingUserMessages(SESSION.userId, SESSION.sessionId)).toBe(false)
+
+    // 2. Runtime refusal without Redis: aborts transiently (503), NEVER calls requeueTurnQueue or pending-messages!
+    sessionBusy = false
+    runtimeRefuses = true
+    await expect(dispatchTurnToBot({ ...baseInput, deps: makeSyncDeps() })).rejects.toBeInstanceOf(
+      BotDispatchTransientError,
+    )
+    expect(requeueCalls).toBe(0)
+    expect(agentRuns).toBe(0)
+    expect(await hasPendingUserMessages(SESSION.userId, SESSION.sessionId)).toBe(false)
+
+    // 3. Authorization revoked before acquiring lock: returns actor_denied cleanly without running a turn or posting confirmation!
+    runtimeRefuses = false
+    syncAuthAllowed = false
+    const revoked = await dispatchTurnToBot({ ...baseInput, deps: makeSyncDeps() })
+
+    expect(revoked).toEqual({ dispatched: false, commentNeeded: false, reason: 'actor_denied' })
+    expect(agentRuns).toBe(0)
+
+    // 4. Valid auth + free session runs synchronously under lock and dispatches cleanly.
+    syncAuthAllowed = true
+    const ok = await dispatchTurnToBot({ ...baseInput, deps: makeSyncDeps() })
+
+    expect(ok).toMatchObject({
+      dispatched: true,
+      sessionId: SESSION.sessionId,
+      commentNeeded: true,
+    })
+    expect(agentRuns).toBe(1)
   })
 })

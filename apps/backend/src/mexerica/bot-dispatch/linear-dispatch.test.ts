@@ -10,9 +10,11 @@ import { dispatchLinearBotWebhook } from './linear-dispatch'
 import { formatConfirmationComment, MEXERICA_DISPATCH_MARKER_PREFIX } from './parser'
 import { MAX_TOTAL_PROMPT_CHARS } from './prompt'
 
+import type { BotDispatchDeliveryKey, SessionDeliveryClaimInput } from './idempotency'
 import type { LinearDispatchDeps } from './linear-dispatch'
 import type { SessionResourceDraft } from './session'
 import type { AgentConversation } from '@/lib/agent/db'
+import type { BotDispatchTurnJob } from '@/lib/agent/thread-queue'
 import type { LinearWorkspaceBinding } from '@/models'
 
 const TEAM_OID = new ObjectId('65f000000000000000000002')
@@ -507,5 +509,168 @@ describe('Linear bot dispatch — full rendered fencing, labels, retries, and an
     await dispatchLinearBotWebhook(payload, 'd-lin-rec', makeDeps())
     expect(state.postedComments).toHaveLength(1)
     expect(state.ownCommentIds.has('lin-comment-1')).toBe(true)
+  })
+
+  test('preserves pending reservation on uncertain post-queue.add error, prevents duplicate job on another session, and rejects producer conflict', async () => {
+    const payload = {
+      type: 'Comment',
+      action: 'create',
+      organizationId: ORG_ID,
+      actor: { id: 'linear-user-2', type: 'user' },
+      data: { id: COMMENT_ID, issueId: ISSUE_ID, body: '@mexerica triage-bot preserve pending' },
+    }
+    const persistedJobs = new Map<
+      string,
+      { source: 'bot_dispatch' | 'resource_webhook'; state: string }
+    >()
+    const pendingByKey = new Map<string, { sessionId: string; jobId: string }>()
+    let releaseSessionCalls = 0
+    let ensureCalls = 0
+    let enqueuedCount = 0
+
+    const makeDurableDeps = (opts: {
+      throwAfterPersist?: boolean
+      throwWithoutPersist?: boolean
+      redisInspectUnavailable?: boolean
+      otherProducerOwnsJob?: boolean
+    }): Partial<LinearDispatchDeps> => {
+      const base = makeDeps()
+
+      return {
+        ...base,
+        turnDeps: {
+          ...base.turnDeps,
+          ensureLinkedSession: (
+            bot: AgentConversation,
+            resource: SessionResourceDraft,
+            title: string,
+            firstMessage: string,
+          ) => {
+            ensureCalls += 1
+
+            return base.turnDeps!.ensureLinkedSession!(bot, resource, title, firstMessage)
+          },
+          findAdmittedDelivery: (key: BotDispatchDeliveryKey) => {
+            const pending = pendingByKey.get(buildDeliveryKey(key))
+
+            if (!pending) return Promise.resolve(null)
+            const job = persistedJobs.get(pending.jobId)
+
+            if (job) {
+              return Promise.resolve({
+                kind: 'already_admitted' as const,
+                sessionId: pending.sessionId,
+                admittedBy: job.source,
+              })
+            }
+
+            return Promise.resolve(null)
+          },
+          claimSessionDelivery: (input: SessionDeliveryClaimInput) => {
+            if (input.jobId) {
+              pendingByKey.set(
+                buildDeliveryKey({
+                  provider: input.provider,
+                  deliveryId: input.deliveryId,
+                  resourceKey: input.resourceKey,
+                  botId: input.botId,
+                }),
+                { sessionId: input.sessionId, jobId: input.jobId },
+              )
+            }
+
+            return Promise.resolve({ kind: 'claimed' as const, leaseToken: 'sd-dur-1' })
+          },
+          releaseSessionDelivery: () => {
+            releaseSessionCalls += 1
+            pendingByKey.clear()
+
+            return Promise.resolve()
+          },
+          enqueueTurn: (job: BotDispatchTurnJob) => {
+            enqueuedCount += 1
+            if (opts.throwAfterPersist) {
+              persistedJobs.set(job.messageId, { source: 'bot_dispatch', state: 'waiting' })
+
+              return Promise.reject(new Error('ECONNRESET after Redis write'))
+            }
+            if (opts.throwWithoutPersist) {
+              return Promise.reject(new Error('Redis rejected before write'))
+            }
+            if (opts.otherProducerOwnsJob) {
+              persistedJobs.set(job.messageId, { source: 'resource_webhook', state: 'delayed' })
+
+              return Promise.resolve()
+            }
+            persistedJobs.set(job.messageId, { source: 'bot_dispatch', state: 'waiting' })
+
+            return Promise.resolve()
+          },
+          inspectQueuedJob: (jobId: string) => {
+            if (opts.redisInspectUnavailable) {
+              return Promise.reject(new Error('Redis temporarily unreachable'))
+            }
+            const job = persistedJobs.get(jobId)
+
+            return Promise.resolve(
+              job ? { kind: 'admitted' as const, ...job } : { kind: 'missing' as const },
+            )
+          },
+        },
+      }
+    }
+
+    // 1. Uncertain failure AFTER Redis persisted the job (and inspect is also unreachable):
+    // MUST NOT delete the pending reservation!
+    await expect(
+      dispatchLinearBotWebhook(
+        payload,
+        'd-lin-uncertain',
+        makeDurableDeps({ throwAfterPersist: true, redisInspectUnavailable: true }),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(releaseSessionCalls).toBe(0)
+    expect(pendingByKey.size).toBe(1)
+    expect(enqueuedCount).toBe(1)
+
+    // Original session is archived before retry (so ensureLinkedSession would create lin-work-2 if called!).
+    state.reservedSessions.clear()
+
+    // 2. Retry finds preserved pending reservation -> inspects original jobId -> recovers lin-work-1 WITHOUT creating a 2nd session or 2nd job!
+    const recovered = await dispatchLinearBotWebhook(
+      payload,
+      'd-lin-uncertain',
+      makeDurableDeps({}),
+    )
+
+    expect(ensureCalls).toBe(1)
+    expect(enqueuedCount).toBe(1)
+    expect(state.reservedSessions.size).toBe(0)
+    expect(recovered.dispatched).toHaveLength(0)
+    expect(state.postedComments).toHaveLength(1)
+    expect(state.postedComments[0]!.body).toContain('mexerica://thread/lin-work-1')
+
+    // 3. When enqueue fails AND inspect conclusively confirms `missing`, pending reservation IS released cleanly.
+    pendingByKey.clear()
+    await expect(
+      dispatchLinearBotWebhook(
+        payload,
+        'd-lin-missing',
+        makeDurableDeps({ throwWithoutPersist: true }),
+      ),
+    ).rejects.toBeInstanceOf(BotDispatchTransientError)
+    expect(releaseSessionCalls).toBe(1)
+    expect(pendingByKey.size).toBe(0)
+
+    // 4. Post-queue.add producer conflict (BullMQ silently retained resource_webhook under same jobId):
+    // treated as duplicate_delivery with commentNeeded: false (never confirms false bot_dispatch admission!).
+    const conflict = await dispatchLinearBotWebhook(
+      payload,
+      'd-lin-conflict',
+      makeDurableDeps({ otherProducerOwnsJob: true }),
+    )
+
+    expect(conflict.dispatched).toEqual([])
+    expect(state.postedComments).toHaveLength(1)
   })
 })

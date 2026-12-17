@@ -43,6 +43,7 @@ type ConversationTurn = {
   /** The Trigger fire this turn answers, when it came from one. */
   trigger?: ConversationTriggerRun
   deferRequeue?: true
+  beforeRun?: () => Promise<void>
   // `answers`: the question this message answers, when it carries a person's answer to one.
 } & Pick<PendingUserMessage, 'answers' | 'speaksIn' | 'scheduledFor'>
 
@@ -66,9 +67,7 @@ export async function startConversationTurn(
   // Also the answer for a redelivery already accepted, not only for a busy target.
   const queued = { status: 'queued' as const, run: Promise.resolve(undefined) }
 
-  // A stalled queue delivery may have reached an active turn before its ACK.
   if (await hasPendingUserMessage(data.userId, data.targetSessionId, data.messageId)) return queued
-
   if (
     await agentMessages().findOne(
       { sessionId: data.targetSessionId, userId: data.userId, messageId: data.messageId },
@@ -88,6 +87,7 @@ export async function startConversationTurn(
     return await claimOrDeferTurn(
       () => turnRunner.claimAgentRunForSession(data.userId, data.targetSessionId),
       () => runTurn(data, target, source, [message]),
+      data.beforeRun,
     )
   }
   const claim = await turnRunner.claimAgentRunOrEnqueue({

@@ -6,9 +6,12 @@ import { fenceUntrusted } from '@/lib/agent/untrusted-content'
 
 import {
   BotDispatchTransientError,
+  buildSessionDeliveryKey,
   claimSessionDelivery,
+  defaultInspectQueuedJob,
   markSessionDeliveryAdmitted,
   markSessionDeliveryConfirmed,
+  reconcileFailedDurableEnqueue,
   reconcilePendingSessionDelivery,
   recordBatchDeliveryReceipt,
   releaseSessionDelivery,
@@ -81,15 +84,7 @@ export function buildResourceTurnJob(
   }
 }
 
-function ignoreReleaseError(): void {
-  return
-}
-
-/**
- * Atomically reserve `(github, deliveryId, sessionId)` in MongoDB BEFORE
- * durably enqueuing a Bot-scoped resource turn so a concurrent direct
- * bot-dispatch cannot race the resource-window batch.
- */
+/** Reserve `(github, deliveryId, sessionId)` in MongoDB before durably enqueuing a Bot resource turn. */
 export async function enqueueGuardedResourceTurn(
   conversation: AgentConversation,
   resource: SessionResource,
@@ -129,12 +124,19 @@ export async function enqueueGuardedResourceTurn(
   try {
     await enqueue(job)
   } catch (error) {
-    await releaseSessionDelivery(
-      'github',
-      job.deliveryId,
-      conversation.sessionId,
-      claim.leaseToken,
-    ).catch(ignoreReleaseError)
+    const action = await reconcileFailedDurableEnqueue({
+      error,
+      provider: 'github',
+      deliveryId: job.deliveryId,
+      sessionId: conversation.sessionId,
+      sessionDeliveryId: buildSessionDeliveryKey('github', job.deliveryId, conversation.sessionId),
+      leaseToken: claim.leaseToken,
+      jobId: job.messageId,
+      inspectExistingJob: defaultInspectQueuedJob,
+      release: releaseSessionDelivery,
+    })
+
+    if (action === 'producer_conflict') return false
     throw error
   }
 

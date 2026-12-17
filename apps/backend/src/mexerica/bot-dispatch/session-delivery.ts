@@ -5,6 +5,7 @@ import { MongoServerError } from 'mongodb'
 import { botDispatchDeliveries } from './idempotency'
 import {
   defaultInspectQueuedJob,
+  inspectExistingSessionDelivery,
   probeQueuedJob,
   promotePendingFromQueuedJob,
 } from './session-delivery-lookup'
@@ -12,7 +13,11 @@ import {
 import type { BotDispatchProvider } from './idempotency'
 import type { InspectQueuedJobFn } from './session-delivery-lookup'
 
-export { findAdmittedDeliveryForBot } from './session-delivery-lookup'
+export {
+  defaultInspectQueuedJob,
+  findAdmittedDeliveryForBot,
+  reconcileFailedDurableEnqueue,
+} from './session-delivery-lookup'
 export type { AdmittedBotDeliveryLookup, InspectQueuedJobFn } from './session-delivery-lookup'
 
 export type SessionDeliverySource = 'bot_dispatch' | 'resource_webhook'
@@ -49,30 +54,6 @@ export function buildSessionDeliveryKey(
     .digest('hex')
 }
 
-async function inspectExistingSessionDelivery(
-  id: string,
-  fallbackSessionId: string,
-): Promise<Exclude<ClaimSessionDeliveryOutcome, { kind: 'claimed' }>> {
-  const existing = await botDispatchDeliveries().findOne(
-    { _id: id },
-    { projection: { status: 1, admittedBy: 1, sessionId: 1, jobId: 1 } },
-  )
-
-  if (existing && (existing.status === 'dispatched' || existing.status === 'confirmed')) {
-    return {
-      kind: 'already_admitted',
-      admittedBy: existing.admittedBy ?? 'bot_dispatch',
-      sessionId: existing.sessionId ?? fallbackSessionId,
-    }
-  }
-
-  return {
-    kind: 'in_flight',
-    ...(existing?.admittedBy ? { admittedBy: existing.admittedBy } : {}),
-    ...(existing?.jobId ? { jobId: existing.jobId } : {}),
-  }
-}
-
 type ResolveSessionDeliveryArgs = {
   _id: string
   input: SessionDeliveryClaimInput
@@ -87,24 +68,31 @@ async function reclaimExpiredPendingDelivery(
   existing: { jobId?: string; leaseToken?: string },
 ): Promise<ClaimSessionDeliveryOutcome> {
   const { _id, input, leaseToken, leaseExpiresAt, now, inspectExistingJob } = args
-  const queued = await probeQueuedJob(existing.jobId, input.jobId, inspectExistingJob)
+  const probed = await probeQueuedJob(existing.jobId, input.jobId, inspectExistingJob)
 
-  if (queued) {
+  if (probed.kind === 'admitted') {
     const promoted = await promotePendingFromQueuedJob(
       _id,
       existing.leaseToken,
-      queued.source,
-      queued.jobId,
+      probed.source,
+      probed.jobId,
       now,
     )
 
     return promoted
       ? {
           kind: 'already_admitted',
-          admittedBy: queued.source,
+          admittedBy: probed.source,
           sessionId: promoted.sessionId ?? input.sessionId,
         }
       : await inspectExistingSessionDelivery(_id, input.sessionId)
+  }
+  if (probed.kind === 'failed' || probed.kind === 'inconclusive') {
+    return {
+      kind: 'in_flight',
+      ...(probed.source ? { admittedBy: probed.source } : {}),
+      jobId: probed.jobId,
+    }
   }
 
   const reclaimed = await botDispatchDeliveries().findOneAndUpdate(
@@ -163,12 +151,7 @@ async function resolveExistingSessionDelivery(
   return await reclaimExpiredPendingDelivery(args, existing)
 }
 
-/**
- * Shared atomic per-(provider, deliveryId, sessionId) reservation contended by
- * BOTH direct bot-dispatch and the generic resource router BEFORE durable
- * turn admission. Before reclaiming an expired `pending` lease, inspects BullMQ
- * so an existing durable job's real producer is preserved instead of overwritten.
- */
+/** Atomic per-(provider, deliveryId, sessionId) reservation shared by bot-dispatch and resource router. */
 export async function claimSessionDelivery(
   input: SessionDeliveryClaimInput,
   now = new Date(),

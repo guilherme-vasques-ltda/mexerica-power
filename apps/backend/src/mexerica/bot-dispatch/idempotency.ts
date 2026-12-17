@@ -19,9 +19,11 @@ export type { ClaimConfirmationOutcome } from './confirmation-state'
 export {
   buildSessionDeliveryKey,
   claimSessionDelivery,
+  defaultInspectQueuedJob,
   findAdmittedDeliveryForBot,
   markSessionDeliveryAdmitted,
   markSessionDeliveryConfirmed,
+  reconcileFailedDurableEnqueue,
   reconcilePendingSessionDelivery,
   releaseSessionDelivery,
   SESSION_DELIVERY_LEASE_MS,
