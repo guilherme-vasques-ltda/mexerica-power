@@ -309,7 +309,11 @@ export function TaskEditor({
           </div>
         </div>
         {details && (
-          <div className="personal-task-choice" role="radiogroup" aria-label={t('Personal or work')}>
+          <div
+            className="personal-task-choice"
+            role="radiogroup"
+            aria-label={t('Personal or work')}
+          >
             <span>{t('Personal or work')}</span>
             {(['', 'personal', 'work'] as const).map((value) => (
               <label key={value}>

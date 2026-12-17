@@ -287,7 +287,12 @@ async function mountWith(capability: object, items: object[] = []) {
       applied.push(operation)
       revision += 1
       if (operation.kind === 'item.create')
-        state.items.push({ ...operation.fields, id: operation.id, rev: revision, completedAt: null })
+        state.items.push({
+          ...operation.fields,
+          id: operation.id,
+          rev: revision,
+          completedAt: null,
+        })
 
       return { ok: true, value: { revision } }
     }
@@ -327,7 +332,9 @@ test('quick add on Today saves with today’s date and says where it went', asyn
     assert.ok(input)
     await typeInto(input, 'Comprar pão fictício')
     await act(() => {
-      input.form?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
+      input.form?.dispatchEvent(
+        new dom.Event('submit', { bubbles: true, cancelable: true }) as never,
+      )
     })
     assert.equal(applied.length, 1)
     assert.equal(applied[0]?.kind, 'item.create')
@@ -386,7 +393,15 @@ test('the side detail sends type, area and repeat only to a server that offers t
 
 test('closing an edited detail asks before discarding the draft', async () => {
   const { view, applied } = await mountWith(v2, [
-    { id: 'task-1', rev: 1, title: 'Tarefa fictícia', listId: 'inbox', priority: 'high', due: null, completedAt: null },
+    {
+      id: 'task-1',
+      rev: 1,
+      title: 'Tarefa fictícia',
+      listId: 'inbox',
+      priority: 'high',
+      due: null,
+      completedAt: null,
+    },
   ])
 
   try {
@@ -407,7 +422,10 @@ test('closing an edited detail asks before discarding the draft', async () => {
     assert.match(view.container.textContent, /Discard the unsaved changes/u)
     assert.equal(title.value, 'Mudou')
     await act(() => button(view.container, 'Keep editing').click())
-    assert.equal(view.container.querySelector<HTMLInputElement>('dialog[open] input[name="title"]')?.value, 'Mudou')
+    assert.equal(
+      view.container.querySelector<HTMLInputElement>('dialog[open] input[name="title"]')?.value,
+      'Mudou',
+    )
     await act(() => detail?.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click())
     await act(() => button(view.container, 'Discard changes').click())
     assert.equal(view.container.querySelector('dialog[open]'), null)
@@ -419,7 +437,15 @@ test('closing an edited detail asks before discarding the draft', async () => {
 
 test('complete and archive from the detail, then find the task under Archived', async () => {
   const { view, applied } = await mountWith(v2, [
-    { id: 'task-2', rev: 1, title: 'Guardar recibo fictício', listId: 'inbox', priority: 'none', due: null, completedAt: null },
+    {
+      id: 'task-2',
+      rev: 1,
+      title: 'Guardar recibo fictício',
+      listId: 'inbox',
+      priority: 'none',
+      due: null,
+      completedAt: null,
+    },
   ])
 
   try {
@@ -430,7 +456,10 @@ test('complete and archive from the detail, then find the task under Archived', 
         ?.click(),
     )
     await act(() => button(view.container, 'Archive').click())
-    assert.deepEqual(applied.map(({ kind }) => kind), ['item.archive'])
+    assert.deepEqual(
+      applied.map(({ kind }) => kind),
+      ['item.archive'],
+    )
     assert.ok(button(view.container, 'Archived'))
   } finally {
     await view.close()

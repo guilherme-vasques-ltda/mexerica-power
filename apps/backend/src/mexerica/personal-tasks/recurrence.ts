@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto'
 
-export type Repeat = { every: 'day' | 'week' | 'month'; interval: number; until?: string; day?: number }
+export type Repeat = {
+  every: 'day' | 'week' | 'month'
+  interval: number
+  until?: string
+  day?: number
+}
 
 const daysIn = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
 

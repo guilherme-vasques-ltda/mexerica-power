@@ -79,7 +79,9 @@ export function AppRail({
 }: AppRailProps) {
   const tasksEntry =
     personalTasks?.active || sharedTasks?.active
-      ? (personalTasks?.active ? personalTasks : sharedTasks)
+      ? personalTasks?.active
+        ? personalTasks
+        : sharedTasks
       : (personalTasks ?? sharedTasks)
 
   return (

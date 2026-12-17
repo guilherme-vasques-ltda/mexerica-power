@@ -50,7 +50,8 @@ export function TasksHub({
               onKeyDown={(event) => {
                 if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
                 const at = tabs.findIndex(({ key }) => key === active)
-                const next = tabs[(at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]
+                const next =
+                  tabs[(at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]
 
                 if (next) onSelect(next.key)
               }}

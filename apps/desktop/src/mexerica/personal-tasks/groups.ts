@@ -116,8 +116,7 @@ export function todayProgress(items: readonly Item[], today: string, zone: strin
 
   for (const item of items) {
     if (item.archivedAt || !item.due) continue
-    const day =
-      'instant' in item.due ? formatter.format(new Date(item.due.instant)) : item.due.date
+    const day = 'instant' in item.due ? formatter.format(new Date(item.due.instant)) : item.due.date
     const finished = item.completedAt ? dayIn(new Date(item.completedAt), zone) === today : false
 
     if (day === today || (finished && (item.occurrence ?? day) === today)) {

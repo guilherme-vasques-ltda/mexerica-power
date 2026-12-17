@@ -193,10 +193,12 @@ function advanceDue(current: NonNullable<Due>, date: string): NonNullable<Due> {
   return { date, time, zone, offset: before, instant: new Date(at).toISOString() }
 }
 
-function seriesRepeat(input: z.infer<typeof repeat> | null | undefined, resolved: Due): Repeat | null {
+function seriesRepeat(
+  input: z.infer<typeof repeat> | null | undefined,
+  resolved: Due,
+): Repeat | null {
   if (!input) return null
-  if (!resolved)
-    throw new AppError(400, 'personal_tasks_repeat', 'A repeating task needs a date.')
+  if (!resolved) throw new AppError(400, 'personal_tasks_repeat', 'A repeating task needs a date.')
   if (input.until && input.until < resolved.date)
     throw new AppError(400, 'personal_tasks_repeat', 'The repeat ends before the first date.')
   const day = Number(resolved.date.slice(8, 10))
@@ -213,7 +215,8 @@ function itemFields(snapshot: Snapshot, input: z.infer<typeof fields>, previous?
   if (!('area' in input) && previous?.area !== undefined) result.area = previous.area
   if ('repeat' in input) result.repeat = seriesRepeat(input.repeat, resolved)
   else if (previous?.repeat) {
-    if (!resolved) throw new AppError(400, 'personal_tasks_repeat', 'A repeating task needs a date.')
+    if (!resolved)
+      throw new AppError(400, 'personal_tasks_repeat', 'A repeating task needs a date.')
     result.repeat =
       previous.repeat.every === 'month'
         ? { ...previous.repeat, day: Number(resolved.date.slice(8, 10)) }
