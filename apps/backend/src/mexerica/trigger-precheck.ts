@@ -1,5 +1,8 @@
 // Mexerica (MEP-902): zero-token HTTP SHA-256 precheck orchestration for cron triggers.
+import { randomUUID } from 'node:crypto'
+
 import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
+import { resolveExecutionAuthorization } from '@/lib/agent/trigger-executor-authorization'
 import { logEvent } from '@/lib/observability'
 
 import { countingTriggerFailures } from './trigger-auto-pause'
@@ -16,28 +19,42 @@ export {
   fetchPrecheckHash,
   parseTriggerPrecheck,
   precheckUrlReason,
+  redactPrecheckForHistory,
   sanitizePrecheckError,
 } from './trigger-precheck-http'
 
 export type { PrecheckFetchDeps, TriggerPrecheck } from './trigger-precheck-http'
 
+export const PRECHECK_LEASE_MS = 60_000
+
 export type TriggerPrecheckStatus = 'changed' | 'unchanged' | 'error'
+
+export type TriggerPrecheckLease = {
+  token: string
+  hash: string
+  expiresAt: Date
+}
 
 export type TriggerPrecheckState = {
   lastHash?: string
   lastCheckedAt: Date
   lastStatus: TriggerPrecheckStatus
   lastError?: string
+  /** Internal in-flight reservation preventing duplicate concurrent fires. */
+  inFlight?: TriggerPrecheckLease
 }
 
 export type CronPrecheckDeps = PrecheckFetchDeps & {
   triggers?: Pick<Collection<AgentTrigger>, 'updateOne'>
+  authorize?: (trigger: AgentTrigger) => Promise<unknown>
+  leaseMs?: number
   now?: () => Date
 }
 
 export type PrecheckEvaluation =
   | { status: 'changed'; hash: string }
   | { status: 'unchanged'; hash: string }
+  | { status: 'skipped'; hash: string }
   | { status: 'error'; error: string }
 
 /** Runs the HTTP precheck and compares its SHA-256 digest against `lastHash`. */
@@ -57,32 +74,41 @@ export async function evaluateTriggerPrecheck(
   }
 }
 
-/**
- * Evaluates a cron Trigger's HTTP precheck and dispatches `dispatch` only when
- * the response SHA-256 changed. Persists `lastHash` via `onAccepted` only once
- * the trigger fire has been accepted, so an early dispatch error never swallows
- * a change.
- */
-export async function runCronTriggerPrecheck(
-  trigger: AgentTrigger,
-  dispatch: (onAccepted: () => Promise<void>) => Promise<unknown>,
-  deps?: CronPrecheckDeps,
-): Promise<PrecheckEvaluation> {
-  if (!trigger._id || !trigger.precheck) {
-    throw new Error('runCronTriggerPrecheck requires a trigger id and precheck config')
-  }
-  const triggers = deps?.triggers ?? agentTriggers()
-  const now = (deps?.now ?? (() => new Date()))()
+function buildClaimFilter(trigger: AgentTrigger, now: Date) {
   const revision = trigger.configRevision ?? 0
-  const outcome = await evaluateTriggerPrecheck(
-    trigger.precheck,
-    trigger.precheckState?.lastHash,
-    deps,
-  )
+  const previousHash = trigger.precheckState?.lastHash
+
+  return {
+    _id: trigger._id,
+    enabled: true,
+    ...triggerConfigRevisionFilter(revision),
+    $and: [
+      { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] },
+      previousHash === undefined
+        ? { 'precheckState.lastHash': { $exists: false } }
+        : { 'precheckState.lastHash': previousHash },
+      {
+        $or: [
+          { 'precheckState.inFlight': { $exists: false } },
+          { 'precheckState.inFlight.expiresAt': { $lte: now } },
+        ],
+      },
+    ],
+  }
+}
+
+async function recordPassivePrecheckOutcome(
+  triggers: Pick<Collection<AgentTrigger>, 'updateOne'>,
+  trigger: AgentTrigger,
+  triggerId: string,
+  outcome: { status: 'unchanged'; hash: string } | { status: 'error'; error: string },
+  now: Date,
+): Promise<void> {
+  const revision = trigger.configRevision ?? 0
 
   if (outcome.status === 'unchanged') {
     await triggers.updateOne(
-      { _id: trigger._id, ...triggerConfigRevisionFilter(revision) },
+      { _id: trigger._id, enabled: true, ...triggerConfigRevisionFilter(revision) },
       {
         $set: {
           lastFiredAt: now,
@@ -93,45 +119,135 @@ export async function runCronTriggerPrecheck(
       },
     )
 
-    return outcome
+    return
   }
 
-  if (outcome.status === 'error') {
-    await triggers.updateOne(
-      { _id: trigger._id, ...triggerConfigRevisionFilter(revision) },
-      {
-        $set: {
-          lastFiredAt: now,
-          'precheckState.lastCheckedAt': now,
-          'precheckState.lastStatus': 'error',
-          'precheckState.lastError': outcome.error,
-        },
+  await triggers.updateOne(
+    { _id: trigger._id, enabled: true, ...triggerConfigRevisionFilter(revision) },
+    {
+      $set: {
+        lastFiredAt: now,
+        'precheckState.lastCheckedAt': now,
+        'precheckState.lastStatus': 'error',
+        'precheckState.lastError': outcome.error,
       },
-    )
-    logEvent('warn', 'agent.trigger.precheck_error', {
-      trigger_id: trigger._id.toHexString(),
-      team_id: trigger.teamId,
-    })
+    },
+  )
+  logEvent('warn', 'agent.trigger.precheck_error', {
+    trigger_id: triggerId,
+    team_id: trigger.teamId,
+  })
+}
 
-    return outcome
-  }
+type ClaimDispatchInput = {
+  triggers: Pick<Collection<AgentTrigger>, 'updateOne'>
+  trigger: AgentTrigger
+  hash: string
+  now: Date
+  leaseMs: number
+  dispatch: (onAccepted: () => Promise<void>) => Promise<unknown>
+}
 
-  await triggers.updateOne({ _id: trigger._id }, { $set: { lastFiredAt: now } })
-  await dispatch(async () => {
-    await triggers.updateOne(
-      { _id: trigger._id, ...triggerConfigRevisionFilter(revision) },
-      {
-        $set: {
-          'precheckState.lastHash': outcome.hash,
-          'precheckState.lastCheckedAt': now,
-          'precheckState.lastStatus': 'changed',
-        },
-        $unset: { 'precheckState.lastError': '' },
+async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<PrecheckEvaluation> {
+  const { triggers, trigger, hash, now, leaseMs, dispatch } = input
+  const revision = trigger.configRevision ?? 0
+  const leaseToken = randomUUID()
+  const leaseExpiresAt = new Date(now.getTime() + leaseMs)
+  const claim = await triggers.updateOne(buildClaimFilter(trigger, now), {
+    $set: {
+      lastFiredAt: now,
+      'precheckState.inFlight': {
+        token: leaseToken,
+        hash,
+        expiresAt: leaseExpiresAt,
       },
-    )
+    },
   })
 
-  return outcome
+  if (claim.matchedCount === 0) {
+    return { status: 'skipped', hash }
+  }
+
+  const accepted = { value: false }
+
+  try {
+    await dispatch(async () => {
+      accepted.value = true
+      await triggers.updateOne(
+        {
+          _id: trigger._id,
+          ...triggerConfigRevisionFilter(revision),
+          'precheckState.inFlight.token': leaseToken,
+        },
+        {
+          $set: {
+            'precheckState.lastHash': hash,
+            'precheckState.lastCheckedAt': now,
+            'precheckState.lastStatus': 'changed',
+          },
+          $unset: {
+            'precheckState.lastError': '',
+            'precheckState.inFlight': '',
+          },
+        },
+      )
+    })
+  } catch (error) {
+    if (!accepted.value) {
+      await triggers
+        .updateOne(
+          { _id: trigger._id, 'precheckState.inFlight.token': leaseToken },
+          { $unset: { 'precheckState.inFlight': '' } },
+        )
+        .catch(() => null)
+    }
+    throw error
+  }
+
+  return { status: 'changed', hash }
+}
+
+/**
+ * Verifies execution authorization before any outbound precheck GET, evaluates
+ * the HTTP SHA-256, and atomically reserves the change under `precheckState.inFlight`
+ * (checked against `enabled`, `expiresAt`, `configRevision`, and expected `lastHash`)
+ * before invoking `dispatch`. Commits `lastHash` only after `onAccepted`, and releases
+ * the lease on early failure so a detected change is never swallowed.
+ */
+export async function runCronTriggerPrecheck(
+  trigger: AgentTrigger,
+  dispatch: (onAccepted: () => Promise<void>) => Promise<unknown>,
+  deps?: CronPrecheckDeps,
+): Promise<PrecheckEvaluation> {
+  if (!trigger._id || !trigger.precheck) {
+    throw new Error('runCronTriggerPrecheck requires a trigger id and precheck config')
+  }
+  const authorize = deps?.authorize ?? resolveExecutionAuthorization
+
+  await authorize(trigger)
+
+  const triggers = deps?.triggers ?? agentTriggers()
+  const outcome = await evaluateTriggerPrecheck(
+    trigger.precheck,
+    trigger.precheckState?.lastHash,
+    deps,
+  )
+  const now = (deps?.now ?? (() => new Date()))()
+
+  if (outcome.status === 'unchanged' || outcome.status === 'error') {
+    await recordPassivePrecheckOutcome(triggers, trigger, trigger._id.toHexString(), outcome, now)
+
+    return outcome
+  }
+
+  return await claimAndDispatchPrecheck({
+    triggers,
+    trigger,
+    hash: outcome.hash,
+    now,
+    leaseMs: deps?.leaseMs ?? PRECHECK_LEASE_MS,
+    dispatch,
+  })
 }
 
 /** Scheduler entrypoint: guards a cron fire with its precheck and failure counter. */

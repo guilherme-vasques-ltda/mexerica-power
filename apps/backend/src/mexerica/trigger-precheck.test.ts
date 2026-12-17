@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { serializeTrigger } from '@/lib/agent/trigger-service/shared'
 import { AppError } from '@/lib/errors'
 import { OutboundBlockedError } from '@/lib/net/safe-outbound'
 
@@ -14,6 +15,7 @@ import {
   fetchPrecheckHash,
   parseTriggerPrecheck,
   precheckUrlReason,
+  redactPrecheckForHistory,
   runCronTriggerPrecheck,
   sanitizePrecheckError,
 } from './trigger-precheck'
@@ -22,7 +24,8 @@ import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { HostLookup, PinnedRequestInput } from '@/lib/net/safe-outbound'
 
 const sha256 = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex')
-const publicLookup: HostLookup = async () => [{ address: '93.184.216.34', family: 4 }]
+const publicLookup: HostLookup = () => Promise.resolve([{ address: '93.184.216.34', family: 4 }])
+const allowAuthorized = () => Promise.resolve({ target: { sessionId: 'session-1' } })
 
 function makeCronTrigger(overrides: Partial<AgentTrigger> = {}): AgentTrigger {
   return {
@@ -43,8 +46,128 @@ function makeCronTrigger(overrides: Partial<AgentTrigger> = {}): AgentTrigger {
   }
 }
 
+function cloneTrigger(trigger: AgentTrigger): AgentTrigger {
+  return {
+    ...trigger,
+    ...(trigger._id ? { _id: new ObjectId(trigger._id.toHexString()) } : {}),
+    ...(trigger.precheck ? { precheck: { ...trigger.precheck } } : {}),
+    ...(trigger.precheckState
+      ? {
+          precheckState: {
+            ...trigger.precheckState,
+            ...(trigger.precheckState.inFlight
+              ? { inFlight: { ...trigger.precheckState.inFlight } }
+              : {}),
+          },
+        }
+      : {}),
+  }
+}
+
+/** Minimal atomic in-memory trigger store enforcing claim filters used by runCronTriggerPrecheck. */
+function createInMemoryTriggerStore(initial: AgentTrigger) {
+  let doc: AgentTrigger = cloneTrigger(initial)
+  const writes: { filter: Record<string, unknown>; update: Record<string, unknown> }[] = []
+
+  const getPath = (obj: Record<string, unknown>, path: string): unknown =>
+    path.split('.').reduce<unknown>((acc, key) => {
+      if (acc && typeof acc === 'object') return (acc as Record<string, unknown>)[key]
+
+      return undefined
+    }, obj)
+
+  const setPath = (obj: Record<string, unknown>, path: string, value: unknown) => {
+    const parts = path.split('.')
+    let cursor = obj
+
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      const key = parts[i]!
+
+      if (!cursor[key] || typeof cursor[key] !== 'object') cursor[key] = {}
+      cursor = cursor[key] as Record<string, unknown>
+    }
+    cursor[parts.at(-1)!] = value
+  }
+
+  const unsetPath = (obj: Record<string, unknown>, path: string) => {
+    const parts = path.split('.')
+    let cursor: unknown = obj
+
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      if (!cursor || typeof cursor !== 'object') return
+      cursor = (cursor as Record<string, unknown>)[parts[i]!]
+    }
+    if (cursor && typeof cursor === 'object') {
+      Reflect.deleteProperty(cursor as Record<string, unknown>, parts.at(-1)!)
+    }
+  }
+
+  const matchesClause = (
+    target: Record<string, unknown>,
+    clause: Record<string, unknown>,
+  ): boolean =>
+    Object.entries(clause).every(([key, expected]) => {
+      if (key === '$and') {
+        return (expected as Record<string, unknown>[]).every((sub) => matchesClause(target, sub))
+      }
+      if (key === '$or') {
+        return (expected as Record<string, unknown>[]).some((sub) => matchesClause(target, sub))
+      }
+      const actual = getPath(target, key)
+
+      if (
+        expected &&
+        typeof expected === 'object' &&
+        !(expected instanceof Date) &&
+        !(expected instanceof ObjectId)
+      ) {
+        const ops = expected as Record<string, unknown>
+
+        if ('$exists' in ops) return Boolean(ops.$exists) === (actual !== undefined)
+        if ('$gt' in ops)
+          return actual instanceof Date && actual.getTime() > (ops.$gt as Date).getTime()
+        if ('$lte' in ops)
+          return actual instanceof Date && actual.getTime() <= (ops.$lte as Date).getTime()
+      }
+      if (expected instanceof ObjectId) {
+        return actual instanceof ObjectId && actual.equals(expected)
+      }
+
+      return actual === expected
+    })
+
+  return {
+    get doc() {
+      return doc
+    },
+    set doc(next: AgentTrigger) {
+      doc = next
+    },
+    writes,
+    collection: {
+      updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+        writes.push({ filter, update })
+        if (!matchesClause(doc as unknown as Record<string, unknown>, filter)) {
+          return Promise.resolve({ matchedCount: 0, modifiedCount: 0 }) as never
+        }
+        const $set = (update.$set ?? {}) as Record<string, unknown>
+        const $unset = (update.$unset ?? {}) as Record<string, unknown>
+
+        for (const [key, value] of Object.entries($set)) {
+          setPath(doc as unknown as Record<string, unknown>, key, value)
+        }
+        for (const key of Object.keys($unset)) {
+          unsetPath(doc as unknown as Record<string, unknown>, key)
+        }
+
+        return Promise.resolve({ matchedCount: 1, modifiedCount: 1 }) as never
+      },
+    },
+  }
+}
+
 describe('precheck URL and config validation', () => {
-  test('accepts valid public https URLs for cron triggers', () => {
+  test('accepts valid public https URLs on default or explicit port 443 for cron triggers', () => {
     expect(
       parseTriggerPrecheck('cron', {
         kind: 'http',
@@ -53,6 +176,15 @@ describe('precheck URL and config validation', () => {
     ).toEqual({
       kind: 'http',
       url: 'https://status.example.com/health?format=json',
+    })
+    expect(
+      parseTriggerPrecheck('cron', {
+        kind: 'http',
+        url: 'https://status.example.com:443/health',
+      }),
+    ).toEqual({
+      kind: 'http',
+      url: 'https://status.example.com/health',
     })
   })
 
@@ -67,6 +199,9 @@ describe('precheck URL and config validation', () => {
   test.each([
     'http://example.com/status',
     'file:///etc/passwd',
+    'https://example.com:8443/status',
+    'https://example.com:9200/status',
+    'https://example.com:80/status',
     'https://user:secret@example.com/status',
     'https://token@example.com/status',
     'https://localhost/status',
@@ -79,7 +214,13 @@ describe('precheck URL and config validation', () => {
     'https://172.16.0.1/status',
     'https://192.168.1.10/status',
     'https://[::1]/status',
+    'https://[::127.0.0.1]/status',
     'https://[::ffff:127.0.0.1]/status',
+    'https://[3fff::1]/status',
+    'https://[5f00::1]/status',
+    'https://[2001:2::1]/status',
+    'https://[fec0::1]/status',
+    'https://[4000::1]/status',
     'not-a-url',
     '',
   ])('rejects disallowed URL: %s', (url) => {
@@ -107,37 +248,59 @@ describe('precheck URL and config validation', () => {
       }),
     ).toThrow(AppError)
   })
+
+  test('redacts query strings, fragments, secret prefixes and opaque tokens for trigger history', () => {
+    expect(
+      redactPrecheckForHistory({
+        kind: 'http',
+        url: 'https://status.example.com/v1/whsec_abc123456789/a1b2c3d4e5f6a1b2c3d4e5f6/health?token=secret#frag',
+      }),
+    ).toEqual({
+      kind: 'http',
+      url: 'https://status.example.com/v1/[redacted]/[redacted]/health',
+    })
+  })
 })
 
 describe('fetchPrecheckHash runtime protections', () => {
-  test('blocks DNS resolution to loopback or private IPs before sending any request', async () => {
+  test('blocks DNS resolution to private, loopback or IANA special-purpose IPv6 before any HTTP call', async () => {
     let requested = 0
-    const fakeRequest = async () => {
+    const fakeRequest = () => {
       requested += 1
 
-      return new Response('ok', { status: 200 })
+      return Promise.resolve(new Response('ok', { status: 200 }))
     }
 
-    for (const ip of ['127.0.0.1', '10.0.0.8', '169.254.169.254', '::1']) {
+    for (const ip of [
+      '127.0.0.1',
+      '10.0.0.8',
+      '169.254.169.254',
+      '::1',
+      '::127.0.0.1',
+      '3fff::1',
+      '5f00::1',
+      '2001:2::1',
+      '4000::1',
+    ]) {
       await expect(
         fetchPrecheckHash('https://rebind.example.com/status', {
-          lookup: async () => [{ address: ip, family: ip.includes(':') ? 6 : 4 }],
+          lookup: () => Promise.resolve([{ address: ip, family: ip.includes(':') ? 6 : 4 }]),
           request: fakeRequest,
         }),
       ).rejects.toBeInstanceOf(OutboundBlockedError)
     }
 
-    // Even when global allowPrivateHosts is enabled, cron precheck still blocks private IPs.
     const previous = config.byos.outbound.allowPrivateHosts
 
     config.byos.outbound.allowPrivateHosts = true
     try {
       await expect(
         fetchPrecheckHash('https://rebind.example.com/status', {
-          lookup: async () => [
-            { address: '93.184.216.34', family: 4 },
-            { address: '127.0.0.1', family: 4 },
-          ],
+          lookup: () =>
+            Promise.resolve([
+              { address: '93.184.216.34', family: 4 },
+              { address: '127.0.0.1', family: 4 },
+            ]),
           request: fakeRequest,
         }),
       ).rejects.toBeInstanceOf(OutboundBlockedError)
@@ -155,13 +318,15 @@ describe('fetchPrecheckHash runtime protections', () => {
       await expect(
         fetchPrecheckHash('https://status.example.com/redirect', {
           lookup: publicLookup,
-          request: async () => {
+          request: () => {
             calls += 1
 
-            return new Response(null, {
-              status,
-              headers: { location: 'https://169.254.169.254/latest' },
-            })
+            return Promise.resolve(
+              new Response(null, {
+                status,
+                headers: { location: 'https://169.254.169.254/latest' },
+              }),
+            )
           },
         }),
       ).rejects.toThrow(`redirect (${String(status)})`)
@@ -173,11 +338,13 @@ describe('fetchPrecheckHash runtime protections', () => {
     await expect(
       fetchPrecheckHash('https://status.example.com/large-header', {
         lookup: publicLookup,
-        request: async () =>
-          new Response('small', {
-            status: 200,
-            headers: { 'content-length': String(PRECHECK_MAX_BODY_BYTES + 1) },
-          }),
+        request: () =>
+          Promise.resolve(
+            new Response('small', {
+              status: 200,
+              headers: { 'content-length': String(PRECHECK_MAX_BODY_BYTES + 1) },
+            }),
+          ),
       }),
     ).rejects.toThrow('1 MiB')
 
@@ -193,12 +360,12 @@ describe('fetchPrecheckHash runtime protections', () => {
     await expect(
       fetchPrecheckHash('https://status.example.com/large-stream', {
         lookup: publicLookup,
-        request: async (input: PinnedRequestInput) => {
+        request: (input: PinnedRequestInput) => {
           input.signal?.addEventListener('abort', () => {
             aborted = true
           })
 
-          return new Response(oversizedStream, { status: 200 })
+          return Promise.resolve(new Response(oversizedStream, { status: 200 }))
         },
       }),
     ).rejects.toThrow('1 MiB')
@@ -209,19 +376,34 @@ describe('fetchPrecheckHash runtime protections', () => {
     const payload = new Uint8Array(PRECHECK_MAX_BODY_BYTES).fill(65)
     const digest = await fetchPrecheckHash('https://status.example.com/exact', {
       lookup: publicLookup,
-      request: async () => new Response(payload, { status: 200 }),
+      request: () => Promise.resolve(new Response(payload, { status: 200 })),
     })
 
     expect(digest).toBe(sha256(payload))
   })
 
-  test('aborts and rejects when the request exceeds timeout', async () => {
+  test('enforces the single deadline across DNS lookup, headers, and body stream without opening a socket after DNS timeout', async () => {
+    let httpStarted = 0
+
+    await expect(
+      fetchPrecheckHash('https://slow-dns.example.com/status', {
+        timeoutMs: 25,
+        lookup: () => new Promise(() => {}),
+        request: () => {
+          httpStarted += 1
+
+          return Promise.resolve(new Response('ok', { status: 200 }))
+        },
+      }),
+    ).rejects.toThrow('timed out')
+    expect(httpStarted).toBe(0)
+
     await expect(
       fetchPrecheckHash('https://status.example.com/slow-headers', {
         lookup: publicLookup,
         timeoutMs: 25,
-        request: async (input: PinnedRequestInput) =>
-          await new Promise<Response>((_resolve, reject) => {
+        request: (input: PinnedRequestInput) =>
+          new Promise<Response>((_resolve, reject) => {
             input.signal?.addEventListener('abort', () => {
               reject(new Error('aborted'))
             })
@@ -239,7 +421,7 @@ describe('fetchPrecheckHash runtime protections', () => {
       fetchPrecheckHash('https://status.example.com/slow-body', {
         lookup: publicLookup,
         timeoutMs: 25,
-        request: async () => new Response(stalledBody, { status: 200 }),
+        request: () => Promise.resolve(new Response(stalledBody, { status: 200 })),
       }),
     ).rejects.toThrow('timed out')
   })
@@ -258,7 +440,44 @@ describe('fetchPrecheckHash runtime protections', () => {
   })
 })
 
-describe('runCronTriggerPrecheck orchestration', () => {
+describe('runCronTriggerPrecheck orchestration, authorization and concurrency', () => {
+  test('aborts before any DNS or HTTP request when execution authorization fails', async () => {
+    let lookupCalls = 0
+    let requestCalls = 0
+    let dispatchCalls = 0
+    const trigger = makeCronTrigger()
+
+    await expect(
+      runCronTriggerPrecheck(
+        trigger,
+        async (onAccepted) => {
+          dispatchCalls += 1
+          await onAccepted()
+        },
+        {
+          authorize: () =>
+            Promise.reject(
+              new AppError(409, 'trigger_execution_principal_invalid', 'Owner removed'),
+            ),
+          lookup: () => {
+            lookupCalls += 1
+
+            return Promise.resolve([{ address: '93.184.216.34', family: 4 }])
+          },
+          request: () => {
+            requestCalls += 1
+
+            return Promise.resolve(new Response('ok', { status: 200 }))
+          },
+        },
+      ),
+    ).rejects.toMatchObject({ code: 'trigger_execution_principal_invalid' })
+
+    expect(lookupCalls).toBe(0)
+    expect(requestCalls).toBe(0)
+    expect(dispatchCalls).toBe(0)
+  })
+
   test('skips executeTrigger and clears prior error when SHA-256 is unchanged', async () => {
     const body = '{"status":"operational"}'
     const hash = sha256(body)
@@ -271,7 +490,7 @@ describe('runCronTriggerPrecheck orchestration', () => {
         lastError: 'Previous transient error',
       },
     })
-    const writes: { filter: unknown; update: unknown }[] = []
+    const store = createInMemoryTriggerStore(trigger)
     let executeCalls = 0
 
     const outcome = await runCronTriggerPrecheck(
@@ -281,33 +500,24 @@ describe('runCronTriggerPrecheck orchestration', () => {
         await onAccepted()
       },
       {
+        authorize: allowAuthorized,
         lookup: publicLookup,
-        request: async () => new Response(body, { status: 200 }),
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
         now: () => now,
-        triggers: {
-          updateOne: async (filter, update) => {
-            writes.push({ filter, update })
-
-            return { matchedCount: 1, modifiedCount: 1 } as never
-          },
-        },
+        triggers: store.collection,
       },
     )
 
     expect(outcome).toEqual({ status: 'unchanged', hash })
     expect(executeCalls).toBe(0)
-    expect(writes).toHaveLength(1)
-    expect(writes[0]?.update).toEqual({
-      $set: {
-        lastFiredAt: now,
-        'precheckState.lastCheckedAt': now,
-        'precheckState.lastStatus': 'unchanged',
-      },
-      $unset: { 'precheckState.lastError': '' },
+    expect(store.doc.precheckState).toEqual({
+      lastHash: hash,
+      lastCheckedAt: now,
+      lastStatus: 'unchanged',
     })
   })
 
-  test('dispatches executeTrigger and saves new lastHash once accepted when SHA-256 changes', async () => {
+  test('allows only one concurrent worker to dispatch the same detected change via atomic lease', async () => {
     const body = '{"status":"degraded"}'
     const nextHash = sha256(body)
     const now = new Date('2026-12-16T12:05:00.000Z')
@@ -318,7 +528,63 @@ describe('runCronTriggerPrecheck orchestration', () => {
         lastStatus: 'unchanged',
       },
     })
-    const writes: { filter: unknown; update: unknown }[] = []
+    const store = createInMemoryTriggerStore(trigger)
+    let executeCalls = 0
+    let releaseFirst!: () => void
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve
+    })
+
+    const worker1 = runCronTriggerPrecheck(
+      cloneTrigger(trigger),
+      async (onAccepted) => {
+        executeCalls += 1
+        await firstGate
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => now,
+        triggers: store.collection,
+      },
+    )
+
+    // Give worker1 a tick to acquire the lease before worker2 finishes its check.
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    const worker2Outcome = await runCronTriggerPrecheck(
+      cloneTrigger(trigger),
+      async (onAccepted) => {
+        executeCalls += 1
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => now,
+        triggers: store.collection,
+      },
+    )
+
+    expect(worker2Outcome).toEqual({ status: 'skipped', hash: nextHash })
+    releaseFirst()
+    expect(await worker1).toEqual({ status: 'changed', hash: nextHash })
+    expect(executeCalls).toBe(1)
+    expect(store.doc.precheckState).toEqual({
+      lastHash: nextHash,
+      lastCheckedAt: now,
+      lastStatus: 'changed',
+    })
+  })
+
+  test('does not dispatch when trigger configRevision changed concurrently while precheck ran', async () => {
+    const body = '{"status":"changed"}'
+    const now = new Date('2026-12-16T12:06:00.000Z')
+    const trigger = makeCronTrigger({ configRevision: 2 })
+    const store = createInMemoryTriggerStore(trigger)
     let executeCalls = 0
 
     const outcome = await runCronTriggerPrecheck(
@@ -328,72 +594,80 @@ describe('runCronTriggerPrecheck orchestration', () => {
         await onAccepted()
       },
       {
+        authorize: allowAuthorized,
         lookup: publicLookup,
-        request: async () => new Response(body, { status: 200 }),
-        now: () => now,
-        triggers: {
-          updateOne: async (filter, update) => {
-            writes.push({ filter, update })
+        request: () => {
+          // Simulate an edit bumping configRevision while the HTTP GET was in flight.
+          store.doc.configRevision = 3
 
-            return { matchedCount: 1, modifiedCount: 1 } as never
-          },
+          return Promise.resolve(new Response(body, { status: 200 }))
         },
+        now: () => now,
+        triggers: store.collection,
       },
     )
 
-    expect(outcome).toEqual({ status: 'changed', hash: nextHash })
-    expect(executeCalls).toBe(1)
-    expect(writes).toHaveLength(2)
-    expect(writes[0]?.update).toEqual({ $set: { lastFiredAt: now } })
-    expect(writes[1]?.update).toEqual({
-      $set: {
-        'precheckState.lastHash': nextHash,
-        'precheckState.lastCheckedAt': now,
-        'precheckState.lastStatus': 'changed',
-      },
-      $unset: { 'precheckState.lastError': '' },
-    })
+    expect(outcome).toEqual({ status: 'skipped', hash: sha256(body) })
+    expect(executeCalls).toBe(0)
+    expect(store.doc.precheckState).toBeUndefined()
   })
 
-  test('does not save new lastHash when dispatch fails before acceptance', async () => {
+  test('releases the lease and preserves previous lastHash when dispatch fails before acceptance', async () => {
     const body = '{"status":"outage"}'
+    const oldHash = sha256('{"status":"operational"}')
+    const now = new Date('2026-12-16T12:07:00.000Z')
     const trigger = makeCronTrigger({
       precheckState: {
-        lastHash: sha256('{"status":"operational"}'),
+        lastHash: oldHash,
         lastCheckedAt: new Date('2026-12-16T12:00:00.000Z'),
         lastStatus: 'unchanged',
       },
     })
-    const writes: { filter: unknown; update: unknown }[] = []
+    const store = createInMemoryTriggerStore(trigger)
 
     await expect(
       runCronTriggerPrecheck(
         trigger,
-        async () => {
-          throw new Error('target session unavailable')
-        },
+        () => Promise.reject(new Error('target session unavailable')),
         {
+          authorize: allowAuthorized,
           lookup: publicLookup,
-          request: async () => new Response(body, { status: 200 }),
-          triggers: {
-            updateOne: async (filter, update) => {
-              writes.push({ filter, update })
-
-              return { matchedCount: 1, modifiedCount: 1 } as never
-            },
-          },
+          request: () => Promise.resolve(new Response(body, { status: 200 })),
+          now: () => now,
+          triggers: store.collection,
         },
       ),
     ).rejects.toThrow('target session unavailable')
 
-    expect(writes).toHaveLength(1)
-    expect(JSON.stringify(writes)).not.toContain('precheckState.lastHash')
+    expect(store.doc.precheckState?.lastHash).toBe(oldHash)
+    expect(store.doc.precheckState?.inFlight).toBeUndefined()
+
+    // Because the lease was released and lastHash kept intact, the next tick retries cleanly.
+    let retryDispatched = 0
+    const retryOutcome = await runCronTriggerPrecheck(
+      cloneTrigger(store.doc),
+      async (onAccepted) => {
+        retryDispatched += 1
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => now,
+        triggers: store.collection,
+      },
+    )
+
+    expect(retryOutcome).toEqual({ status: 'changed', hash: sha256(body) })
+    expect(retryDispatched).toBe(1)
+    expect(store.doc.precheckState?.lastHash).toBe(sha256(body))
   })
 
   test('records sanitized error state and skips executeTrigger on non-2xx HTTP status', async () => {
     const now = new Date('2026-12-16T12:10:00.000Z')
     const trigger = makeCronTrigger()
-    const writes: { filter: unknown; update: unknown }[] = []
+    const store = createInMemoryTriggerStore(trigger)
     let executeCalls = 0
 
     const outcome = await runCronTriggerPrecheck(
@@ -403,29 +677,20 @@ describe('runCronTriggerPrecheck orchestration', () => {
         await onAccepted()
       },
       {
+        authorize: allowAuthorized,
         lookup: publicLookup,
-        request: async () => new Response('upstream failure', { status: 503 }),
+        request: () => Promise.resolve(new Response('upstream failure', { status: 503 })),
         now: () => now,
-        triggers: {
-          updateOne: async (filter, update) => {
-            writes.push({ filter, update })
-
-            return { matchedCount: 1, modifiedCount: 1 } as never
-          },
-        },
+        triggers: store.collection,
       },
     )
 
     expect(outcome).toEqual({ status: 'error', error: 'Precheck returned HTTP 503' })
     expect(executeCalls).toBe(0)
-    expect(writes).toHaveLength(1)
-    expect(writes[0]?.update).toEqual({
-      $set: {
-        lastFiredAt: now,
-        'precheckState.lastCheckedAt': now,
-        'precheckState.lastStatus': 'error',
-        'precheckState.lastError': 'Precheck returned HTTP 503',
-      },
+    expect(store.doc.precheckState).toEqual({
+      lastCheckedAt: now,
+      lastStatus: 'error',
+      lastError: 'Precheck returned HTTP 503',
     })
   })
 
@@ -436,10 +701,35 @@ describe('runCronTriggerPrecheck orchestration', () => {
       undefined,
       {
         lookup: publicLookup,
-        request: async () => new Response(body, { status: 200 }),
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
       },
     )
 
     expect(outcome).toEqual({ status: 'changed', hash: sha256(body) })
+  })
+
+  test('serializeTrigger omits internal precheckState.inFlight lease', () => {
+    const checkedAt = new Date('2026-12-16T12:15:00.000Z')
+    const trigger = makeCronTrigger({
+      precheckState: {
+        lastHash: sha256('prev'),
+        lastCheckedAt: checkedAt,
+        lastStatus: 'changed',
+        inFlight: {
+          token: 'secret-lease-token',
+          hash: sha256('next'),
+          expiresAt: new Date('2026-12-16T12:16:00.000Z'),
+        },
+      },
+    })
+
+    const serialized = serializeTrigger(trigger)
+
+    expect(serialized.precheckState).toEqual({
+      lastHash: sha256('prev'),
+      lastCheckedAt: checkedAt,
+      lastStatus: 'changed',
+    })
+    expect('inFlight' in (serialized.precheckState ?? {})).toBe(false)
   })
 })

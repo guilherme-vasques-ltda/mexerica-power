@@ -1,4 +1,4 @@
-// Mexerica (MEP-902): safe public HTTPS validation and SHA-256 fetching for cron trigger prechecks.
+// Mexerica (MEP-902): safe public HTTPS validation, redaction, and SHA-256 fetching for cron prechecks.
 import { createHash } from 'node:crypto'
 import dns from 'node:dns/promises'
 
@@ -33,16 +33,19 @@ export type PrecheckFetchDeps = {
 
 const CONTROL_CHARS_RE = /\p{Cc}/u
 const MAX_ERROR_LENGTH = 240
+const MAX_HISTORY_PATH_LENGTH = 120
+const SECRET_SEGMENT_PREFIX_RE =
+  /^(?:sk|pk|rk|ghp|gho|ghu|ghs|ghr|xox[a-z]|whsec|pat|tok|key|secret)[_-]|^eyJ[a-z\d_-]{10,}/iu
+const OPAQUE_TOKEN_SEGMENT_RE = /^[A-Za-z\d._~-]{24,}$/u
 const defaultLookup: HostLookup = async (hostname, options) => await dns.lookup(hostname, options)
 
-/** Why `raw` cannot be used as a cron precheck URL, or null when it is safe and public HTTPS. */
+/** Why `raw` cannot be used as a cron precheck URL, or null when it is safe and public HTTPS on port 443. */
 export function precheckUrlReason(raw: string): string | null {
   const trimmed = raw.trim()
 
   if (!trimmed) return 'precheck.url is required'
-  if (trimmed.length > PRECHECK_MAX_URL_LENGTH) {
+  if (trimmed.length > PRECHECK_MAX_URL_LENGTH)
     return `precheck.url must be at most ${String(PRECHECK_MAX_URL_LENGTH)} characters`
-  }
   if (CONTROL_CHARS_RE.test(trimmed)) return 'precheck.url must not contain control characters'
 
   let url: URL
@@ -52,48 +55,61 @@ export function precheckUrlReason(raw: string): string | null {
   } catch {
     return 'precheck.url must be a valid URL'
   }
-
-  if (url.href.length > PRECHECK_MAX_URL_LENGTH) {
+  if (url.href.length > PRECHECK_MAX_URL_LENGTH)
     return `precheck.url must be at most ${String(PRECHECK_MAX_URL_LENGTH)} characters`
-  }
   if (url.username || url.password) return 'precheck.url must not contain embedded credentials'
   if (url.protocol !== 'https:') return 'precheck.url must use https://'
+  if (url.port !== '' && url.port !== '443')
+    return 'precheck.url must use the default HTTPS port (443)'
 
-  const privateReason = privateHostReason(url)
-
-  if (privateReason) return privateReason
-  const blocked = blockedUrlReason(url.href)
-
-  if (blocked) return blocked
-
-  return null
+  return privateHostReason(url) ?? blockedUrlReason(url.href)
 }
 
 /** Validates and normalizes `precheck` on trigger creation and update. */
 export function parseTriggerPrecheck(triggerType: TriggerType, raw: unknown): TriggerPrecheck {
-  if (triggerType !== 'cron') {
+  if (triggerType !== 'cron')
     throw new AppError(400, 'invalid_request', 'precheck is only valid for cron triggers')
-  }
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new AppError(400, 'invalid_request', 'precheck must be an object with kind and url')
-  }
   const record = raw as Record<string, unknown>
   const unknownKeys = Object.keys(record).filter((key) => key !== 'kind' && key !== 'url')
 
-  if (unknownKeys.length > 0) {
+  if (unknownKeys.length > 0)
     throw new AppError(400, 'invalid_request', `Unknown precheck field: ${String(unknownKeys[0])}`)
-  }
-  if (record.kind !== 'http') {
+  if (record.kind !== 'http')
     throw new AppError(400, 'invalid_request', 'precheck.kind must be "http"')
-  }
-  if (typeof record.url !== 'string') {
+  if (typeof record.url !== 'string')
     throw new AppError(400, 'invalid_request', 'precheck.url must be a string')
-  }
   const reason = precheckUrlReason(record.url)
 
   if (reason) throw new AppError(400, 'invalid_request', reason)
 
   return { kind: 'http', url: new URL(record.url.trim()).href }
+}
+
+function redactSegment(segment: string): string {
+  if (!segment) return ''
+  if (SECRET_SEGMENT_PREFIX_RE.test(segment)) return '[redacted]'
+  if (OPAQUE_TOKEN_SEGMENT_RE.test(segment) && /\d/u.test(segment)) return '[redacted]'
+
+  return segment
+}
+
+/** Redacts userinfo, query strings, fragments and token-like path segments for trigger audit history. */
+export function redactPrecheckForHistory(precheck: TriggerPrecheck): TriggerPrecheck {
+  try {
+    const parsed = new URL(precheck.url)
+    const redactedPath = parsed.pathname.split('/').map(redactSegment).join('/')
+    const chars = Array.from(redactedPath)
+    const safePath =
+      chars.length > MAX_HISTORY_PATH_LENGTH
+        ? `${chars.slice(0, MAX_HISTORY_PATH_LENGTH).join('')}…`
+        : redactedPath
+
+    return { kind: precheck.kind, url: `${parsed.origin}${safePath}` }
+  } catch {
+    return { kind: precheck.kind, url: '[redacted-url]' }
+  }
 }
 
 /** Redacts URLs, tokens and control characters before storing `precheckState.lastError`. */
@@ -125,20 +141,21 @@ type ChunkReader = {
   cancel: () => Promise<unknown>
 }
 
-async function readChunkWithSignal(
-  reader: ChunkReader,
+async function withAbortSignal<T>(
+  promise: Promise<T>,
   signal: AbortSignal,
-): Promise<{ done: boolean; value?: Uint8Array }> {
+  onAbortCleanup?: () => void,
+): Promise<T> {
   if (signal.aborted) throw new Error('Precheck timed out')
 
-  return await new Promise<{ done: boolean; value?: Uint8Array }>((resolve, reject) => {
+  return await new Promise<T>((resolve, reject) => {
     const onAbort = () => {
-      void reader.cancel().catch(() => null)
+      onAbortCleanup?.()
       reject(new Error('Precheck timed out'))
     }
 
     signal.addEventListener('abort', onAbort, { once: true })
-    reader.read().then(
+    promise.then(
       (result) => {
         signal.removeEventListener('abort', onAbort)
         resolve(result)
@@ -176,7 +193,13 @@ async function hashResponseBody(
 
   try {
     for (;;) {
-      const { done, value } = await readChunkWithSignal(reader, controller.signal)
+      const { done, value } = await withAbortSignal(
+        (reader as ChunkReader).read(),
+        controller.signal,
+        () => {
+          void reader.cancel().catch(() => null)
+        },
+      )
 
       if (done || !value) break
       totalBytes += value.byteLength
@@ -194,15 +217,18 @@ async function hashResponseBody(
   return hasher.digest('hex')
 }
 
-async function resolveCheckedTarget(url: URL, lookup: HostLookup) {
+async function resolveCheckedTarget(url: URL, lookup: HostLookup, signal: AbortSignal) {
   let resolvedAddresses: string[] = []
-  const target = await resolvePublicTarget(url.href, async (hostname, options) => {
-    const entries = await lookup(hostname, options)
+  const target = await withAbortSignal(
+    resolvePublicTarget(url.href, async (hostname, options) => {
+      const entries = await lookup(hostname, options)
 
-    resolvedAddresses = entries.map((entry) => entry.address)
+      resolvedAddresses = entries.map((entry) => entry.address)
 
-    return entries
-  })
+      return entries
+    }),
+    signal,
+  )
 
   if (
     isBlockedAddress(target.address) ||
@@ -229,16 +255,15 @@ async function assertOkResponse(response: Response): Promise<void> {
 }
 
 /**
- * Fetches `rawUrl` over a DNS-pinned public HTTPS connection without following
- * redirects, enforcing strict timeout and body-size ceilings, and returns the
- * lowercase hex SHA-256 digest of the response body.
+ * Fetches `rawUrl` over a fresh DNS-pinned public HTTPS connection (port 443,
+ * no redirects), sharing a single strict timeout across DNS + HTTP + body read
+ * and a 1 MiB body ceiling, returning the lowercase hex SHA-256 digest.
  */
 export async function fetchPrecheckHash(rawUrl: string, deps?: PrecheckFetchDeps): Promise<string> {
   const reason = precheckUrlReason(rawUrl)
 
   if (reason) throw new OutboundBlockedError(reason, 400)
   const url = new URL(rawUrl.trim())
-  const target = await resolveCheckedTarget(url, deps?.lookup ?? defaultLookup)
   const timeoutMs = deps?.timeoutMs ?? PRECHECK_TIMEOUT_MS
   const maxBodyBytes = deps?.maxBodyBytes ?? PRECHECK_MAX_BODY_BYTES
   const controller = new AbortController()
@@ -249,6 +274,9 @@ export async function fetchPrecheckHash(rawUrl: string, deps?: PrecheckFetchDeps
   }, timeoutMs)
 
   try {
+    const target = await resolveCheckedTarget(url, deps?.lookup ?? defaultLookup, controller.signal)
+
+    if (controller.signal.aborted) throw new Error('Precheck timed out')
     const response = await (deps?.request ?? pinnedRequest)({
       url,
       method: 'GET',

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import type { ApiOperation } from './registry'
@@ -8,6 +9,12 @@ const configSchema = z
     triggerType: z.string().optional().describe('`cron`, `webhook` or `composio`.'),
     cronExpression: z.string().optional(),
     timeZone: z.string().optional(),
+    precheck: z
+      .object({
+        kind: z.literal('http'),
+        url: z.string(),
+      })
+      .optional(),
     targetSessionId: z.string().optional().describe('The Task it runs in.'),
     messageTemplate: z.string().optional(),
     enabled: z.boolean().optional(),

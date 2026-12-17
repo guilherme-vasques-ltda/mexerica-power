@@ -157,4 +157,19 @@ describe('PATCH persists precheck', () => {
     expect(afterRemove).not.toHaveProperty('precheck')
     expect(afterRemove).not.toHaveProperty('precheckState')
   })
+
+  test('rejects non-443 precheck port and rejects precheck: null on non-cron triggers', async () => {
+    expect(
+      (await patch({ precheck: { kind: 'http', url: 'https://status.example.com:8443/health' } }))
+        .status,
+    ).toBe(400)
+
+    row.triggerType = 'webhook'
+    delete row.cronExpression
+    expect((await patch({ precheck: null })).status).toBe(400)
+    expect(
+      (await patch({ precheck: { kind: 'http', url: 'https://status.example.com/health' } }))
+        .status,
+    ).toBe(400)
+  })
 })

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the session checkpoint field adds its lines */
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
 import type { AgentChannelPost, AgentMessageMention, AgentMessageReply } from './mention-types.ts'
@@ -123,6 +124,12 @@ export type AgentConversation = AgentDecisionCardState & {
   archivedAt?: string
   /** The conversation that opened this one as a thread; the sidebar nests it there. */
   parentSessionId?: string
+  /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
+  checkpoint?: {
+    status: 'working' | 'waiting' | 'blocked' | 'done'
+    summary: string
+    updatedAt: string
+  }
   workspace?: { kind: 'folder'; path: string; runtimeId: string } // Its project folder
   /** This viewer gets its push notifications. Absent from a backend that predates watching. */
   watching?: boolean

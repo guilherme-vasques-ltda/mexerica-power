@@ -23,6 +23,7 @@ function makeContext(overrides: Partial<PreviewToolContext> = {}): PreviewToolCo
     userId: 'user-1',
     teamId: 'team-1',
     sessionId: 'session-own',
+    turnKey: 'turn-active-1',
     turnOrigin: 'user',
     locale: 'en-US',
     ...overrides,
@@ -38,18 +39,34 @@ function parseToolText(result: ToolResult) {
 }
 
 describe('session checkpoint sanitization and normalization', () => {
-  test('sanitizes multiline, tab and control characters deterministically into one line', () => {
-    const raw = '  Step 1:\r\n\tRunning\u0000 tests\u001b[31m   on\t\nbackend\u007f  '
+  test('sanitizes multiline, tab, control, format and bidi-control characters into one NFC line', () => {
+    const raw =
+      '  Step 1:\r\n\tCafe\u0301\u200B\u2060\uFEFF\u202E\u0000 tests\u001b[31m   on\t\nbackend\u007f  '
 
-    expect(sanitizeCheckpointSummary(raw)).toBe('Step 1: Running tests[31m on backend')
+    expect(sanitizeCheckpointSummary(raw)).toBe('Step 1: Café tests[31m on backend')
   })
 
-  test('truncates sanitized summary at 240 characters', () => {
-    const raw = `${'a'.repeat(235)}   ${'b'.repeat(40)}`
-    const sanitized = sanitizeCheckpointSummary(raw)
+  test('truncates at 240 Unicode code points without splitting UTF-16 surrogate pairs', () => {
+    const fitsEmoji = `${'a'.repeat(239)}🚀tail`
+    const sanitizedFits = sanitizeCheckpointSummary(fitsEmoji)
 
-    expect(sanitized.length).toBeLessThanOrEqual(SESSION_CHECKPOINT_MAX_SUMMARY_LENGTH)
-    expect(sanitized).toBe(`${'a'.repeat(235)} bbbb`)
+    expect(Array.from(sanitizedFits)).toHaveLength(SESSION_CHECKPOINT_MAX_SUMMARY_LENGTH)
+    expect(sanitizedFits).toBe(`${'a'.repeat(239)}🚀`)
+    expect(sanitizedFits.toWellFormed()).toBe(sanitizedFits)
+
+    const boundaryEmoji = `${'a'.repeat(240)}🚀`
+    const sanitizedBoundary = sanitizeCheckpointSummary(boundaryEmoji)
+
+    expect(sanitizedBoundary).toBe('a'.repeat(240))
+    expect(sanitizedBoundary.toWellFormed()).toBe(sanitizedBoundary)
+  })
+
+  test('repairs lone UTF-16 surrogates and drops invisible-only summaries', () => {
+    const withLoneSurrogate = `Working \uD800 on step 2`
+    const cleaned = sanitizeCheckpointSummary(withLoneSurrogate)
+
+    expect(cleaned.toWellFormed()).toBe(cleaned)
+    expect(sanitizeCheckpointSummary('\u200B\u2060\uFEFF\u202E\u200E\u200F   ')).toBe('')
   })
 
   test('normalizes valid checkpoints and rejects malformed ones', () => {
@@ -80,7 +97,11 @@ describe('session checkpoint sanitization and normalization', () => {
       normalizeSessionCheckpoint({ status: 'unknown', summary: 'x', updatedAt: at }),
     ).toBeNull()
     expect(
-      normalizeSessionCheckpoint({ status: 'working', summary: '\r\n\t\u0000', updatedAt: at }),
+      normalizeSessionCheckpoint({
+        status: 'working',
+        summary: '\r\n\t\u0000\u200B',
+        updatedAt: at,
+      }),
     ).toBeNull()
     expect(
       normalizeSessionCheckpoint({ status: 'working', summary: 'ok', updatedAt: 'not-a-date' }),
@@ -88,17 +109,17 @@ describe('session checkpoint sanitization and normalization', () => {
   })
 })
 
-describe('update_session_checkpoint tool authorization and validation', () => {
-  test('updates only the current session with sanitized checkpoint and owner scope', async () => {
+describe('update_session_checkpoint tool authorization and active-turn enforcement', () => {
+  test('updates only the current session with active turnKey, turnOrigin and owner scope', async () => {
     const now = new Date('2026-12-16T16:00:00.000Z')
     const calls: { filter: unknown; update: unknown }[] = []
     const module = sessionCheckpointToolModule({
       now: () => now,
       conversations: {
-        updateOne: async (filter, update) => {
+        updateOne: (filter, update) => {
           calls.push({ filter, update })
 
-          return { matchedCount: 1, modifiedCount: 1 } as never
+          return Promise.resolve({ matchedCount: 1, modifiedCount: 1 }) as never
         },
       },
     })
@@ -108,6 +129,7 @@ describe('update_session_checkpoint tool authorization and validation', () => {
         conversationOwnerUserId: 'owner-1',
         sessionId: 'session-current',
         teamId: 'team-9',
+        turnKey: 'turn-trigger-7',
         turnOrigin: 'trigger',
       }),
     )[SESSION_CHECKPOINT_TOOL]!
@@ -133,6 +155,8 @@ describe('update_session_checkpoint tool authorization and validation', () => {
         sessionId: 'session-current',
         teamId: 'team-9',
         userId: 'owner-1',
+        'claudeCodePreviewContext.activeTurnKey': 'turn-trigger-7',
+        'claudeCodePreviewContext.activeTurnOrigin': 'trigger',
         archivedAt: { $exists: false },
         kind: { $ne: 'channel' },
       },
@@ -148,14 +172,74 @@ describe('update_session_checkpoint tool authorization and validation', () => {
     })
   })
 
+  test('refuses checkpoint updates without an active turn or after the turn has ended', async () => {
+    let activeTurnKey: string | undefined = 'turn-live-1'
+    let activeTurnOrigin: 'user' | 'trigger' | undefined = 'user'
+    let dbAttempts = 0
+    const deps = {
+      conversations: {
+        updateOne: (filter: Record<string, unknown>) => {
+          dbAttempts += 1
+          const matched =
+            filter['claudeCodePreviewContext.activeTurnKey'] === activeTurnKey &&
+            filter['claudeCodePreviewContext.activeTurnOrigin'] === activeTurnOrigin
+
+          return Promise.resolve({
+            matchedCount: matched ? 1 : 0,
+            modifiedCount: matched ? 1 : 0,
+          }) as never
+        },
+      },
+    }
+
+    // Missing turnKey (after clearConversationPreviewTurn) is refused before touching DB.
+    const noTurnKey = await updateSessionCheckpoint(
+      makeContext({ turnKey: undefined, turnOrigin: undefined }),
+      { status: 'working', summary: 'Late write' },
+      deps,
+    )
+
+    expect(noTurnKey.isError).toBe(true)
+
+    const noOrigin = await updateSessionCheckpoint(
+      makeContext({ turnKey: 'turn-live-1', turnOrigin: undefined }),
+      { status: 'working', summary: 'Origin missing' },
+      deps,
+    )
+
+    expect(noOrigin.isError).toBe(true)
+    expect(dbAttempts).toBe(0)
+
+    // Active turn succeeds.
+    const duringTurn = await updateSessionCheckpoint(
+      makeContext({ turnKey: 'turn-live-1', turnOrigin: 'user' }),
+      { status: 'working', summary: 'In flight' },
+      deps,
+    )
+
+    expect(duringTurn.isError).toBeUndefined()
+
+    // Turn ends (clearConversationPreviewTurn unsets activeTurnKey/activeTurnOrigin):
+    // even a racing call holding the old turnKey fails the DB filter.
+    activeTurnKey = undefined
+    activeTurnOrigin = undefined
+    const afterTurnEnd = await updateSessionCheckpoint(
+      makeContext({ turnKey: 'turn-live-1', turnOrigin: 'user' }),
+      { status: 'done', summary: 'After turn ended' },
+      deps,
+    )
+
+    expect(afterTurnEnd.isError).toBe(true)
+  })
+
   test('rejects attempts to target another session or pass unknown fields', async () => {
     let called = 0
     const deps = {
       conversations: {
-        updateOne: async () => {
+        updateOne: () => {
           called += 1
 
-          return { matchedCount: 1, modifiedCount: 1 } as never
+          return Promise.resolve({ matchedCount: 1, modifiedCount: 1 }) as never
         },
       },
     }
@@ -186,14 +270,14 @@ describe('update_session_checkpoint tool authorization and validation', () => {
     expect(called).toBe(0)
   })
 
-  test('rejects invalid status, empty/control-only summary, and oversized payloads', async () => {
+  test('rejects invalid status, invisible/control-only summary, and oversized payloads', async () => {
     let called = 0
     const deps = {
       conversations: {
-        updateOne: async () => {
+        updateOne: () => {
           called += 1
 
-          return { matchedCount: 1, modifiedCount: 1 } as never
+          return Promise.resolve({ matchedCount: 1, modifiedCount: 1 }) as never
         },
       },
     }
@@ -206,13 +290,13 @@ describe('update_session_checkpoint tool authorization and validation', () => {
 
     expect(invalidStatus.isError).toBe(true)
 
-    const controlOnly = await updateSessionCheckpoint(
+    const invisibleOnly = await updateSessionCheckpoint(
       makeContext(),
-      { status: 'blocked', summary: '\u0000\u0007\r\n\t   ' },
+      { status: 'blocked', summary: '\u0000\u0007\u200B\u2060\u202E\uFEFF\r\n\t   ' },
       deps,
     )
 
-    expect(controlOnly.isError).toBe(true)
+    expect(invisibleOnly.isError).toBe(true)
 
     const tooLong = await updateSessionCheckpoint(
       makeContext(),
@@ -235,10 +319,10 @@ describe('update_session_checkpoint tool authorization and validation', () => {
       { status: 'working', summary: 'Should fail' },
       {
         conversations: {
-          updateOne: async () => {
+          updateOne: () => {
             called += 1
 
-            return { matchedCount: 1, modifiedCount: 1 } as never
+            return Promise.resolve({ matchedCount: 1, modifiedCount: 1 }) as never
           },
         },
       },
@@ -252,7 +336,7 @@ describe('update_session_checkpoint tool authorization and validation', () => {
       { status: 'done', summary: 'Finished' },
       {
         conversations: {
-          updateOne: async () => ({ matchedCount: 0, modifiedCount: 0 }) as never,
+          updateOne: () => Promise.resolve({ matchedCount: 0, modifiedCount: 0 }) as never,
         },
       },
     )

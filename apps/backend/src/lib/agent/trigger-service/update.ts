@@ -87,9 +87,14 @@ export async function updateTrigger(
   }
   let nextPrecheck = trigger.precheck
 
-  if (patch.precheck === null) nextPrecheck = undefined
-  else if (patch.precheck !== undefined) {
-    nextPrecheck = parseTriggerPrecheck(trigger.triggerType, patch.precheck)
+  if (patch.precheck !== undefined) {
+    if (trigger.triggerType !== 'cron') {
+      throw new AppError(400, 'invalid_request', 'precheck is only valid for cron triggers')
+    }
+    nextPrecheck =
+      patch.precheck === null
+        ? undefined
+        : parseTriggerPrecheck(trigger.triggerType, patch.precheck)
   }
   const precheckChanged =
     JSON.stringify(nextPrecheck ?? null) !== JSON.stringify(trigger.precheck ?? null)

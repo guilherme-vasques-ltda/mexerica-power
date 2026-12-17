@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -204,4 +205,44 @@ test('a change its config cannot show is recorded by its reason, still without t
   expect(records).toHaveLength(1)
   expect(records[0]).toMatchObject({ action: 'updated', reason: 'webhook_secret_rotated' })
   expect(JSON.stringify(records)).not.toContain('whsec_')
+})
+
+test('precheck-only changes are recorded with redacted URLs (no query, fragment or token segments)', async () => {
+  const base: AgentTrigger = {
+    ...trigger('owners-task'),
+    triggerType: 'cron',
+    cronExpression: '*/5 * * * *',
+    webhookSecret: undefined,
+  }
+  const by = { actorId: 'owner', via: 'request' as const }
+  const firstPrecheck = {
+    kind: 'http' as const,
+    url: 'https://status.example.com/hooks/whsec_supersecret123456/feed?token=secret_q1#frag',
+  }
+  const secondPrecheck = {
+    kind: 'http' as const,
+    url: 'https://status.example.com/hooks/whsec_supersecret123456/feed?token=secret_q2',
+  }
+
+  await writeTrigger({ before: base, after: { ...base, precheck: firstPrecheck }, by }, () =>
+    Promise.resolve(true),
+  )
+  await writeTrigger(
+    {
+      before: { ...base, precheck: firstPrecheck },
+      after: { ...base, precheck: secondPrecheck },
+      by,
+    },
+    () => Promise.resolve(true),
+  )
+
+  expect(records).toHaveLength(2)
+  expect(records[0]?.after?.precheck).toEqual({
+    kind: 'http',
+    url: 'https://status.example.com/hooks/[redacted]/feed',
+  })
+  expect(records[1]?.action).toBe('updated')
+  expect(JSON.stringify(records)).not.toContain('secret_q1')
+  expect(JSON.stringify(records)).not.toContain('secret_q2')
+  expect(JSON.stringify(records)).not.toContain('whsec_supersecret')
 })

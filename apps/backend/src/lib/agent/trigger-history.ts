@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db, withTransaction } from '@/lib/db'
+import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 
 import { assertTeamMember, readsTriggerConversation } from './trigger-access'
 
@@ -12,6 +14,7 @@ export const TRIGGER_CONFIG = [
   'triggerType',
   'cronExpression',
   'timeZone',
+  'precheck',
   'targetSessionId',
   'messageTemplate',
   'enabled',
@@ -78,7 +81,16 @@ export const triggerHistory = (): Collection<TriggerChange> =>
 
 const config = (trigger: AgentTrigger): TriggerConfig =>
   Object.fromEntries(
-    TRIGGER_CONFIG.flatMap((key) => (trigger[key] === undefined ? [] : [[key, trigger[key]]])),
+    TRIGGER_CONFIG.flatMap((key) => {
+      const value = trigger[key]
+
+      if (value === undefined) return []
+      if (key === 'precheck' && trigger.precheck) {
+        return [[key, redactPrecheckForHistory(trigger.precheck)]]
+      }
+
+      return [[key, value]]
+    }),
   )
 
 /**
@@ -101,8 +113,12 @@ export async function writeTrigger(
   if (!before) action = 'created'
   else if (!after) action = 'deleted'
   // A write that leaves what the Trigger runs with as it was has nothing to record.
+  // Compare raw precheck too so changing only redacted query/token parts still logs an update.
   const unchanged =
-    before && after && JSON.stringify(config(before)) === JSON.stringify(config(after))
+    before &&
+    after &&
+    JSON.stringify(config(before)) === JSON.stringify(config(after)) &&
+    JSON.stringify(before.precheck ?? null) === JSON.stringify(after.precheck ?? null)
   let applied = false
 
   await withTransaction(async (session) => {

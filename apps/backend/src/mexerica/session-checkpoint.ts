@@ -62,18 +62,21 @@ const checkpointToolInputSchema = z
   .strict()
 
 /**
- * Deterministic single-line sanitization for a checkpoint summary: converts
- * line breaks and tabs to single spaces, strips remaining control characters,
- * collapses whitespace, trims, and caps length at 240 characters.
+ * Deterministic single-line sanitization for a checkpoint summary: repairs lone
+ * surrogates, normalizes to NFC, converts line breaks and tabs to spaces,
+ * strips control/format/bidi-control characters, collapses whitespace, and
+ * truncates to 240 Unicode code points without splitting surrogate pairs.
  */
 export function sanitizeCheckpointSummary(raw: string): string {
-  return raw
+  const cleaned = raw
+    .toWellFormed()
+    .normalize('NFC')
     .replace(/[\r\n\t]+/gu, ' ')
-    .replace(/\p{Cc}+/gu, '')
+    .replace(/[\p{Cc}\p{Cf}\p{Bidi_Control}]+/gu, '')
     .replace(/\s+/gu, ' ')
     .trim()
-    .slice(0, SESSION_CHECKPOINT_MAX_SUMMARY_LENGTH)
-    .trimEnd()
+
+  return Array.from(cleaned).slice(0, SESSION_CHECKPOINT_MAX_SUMMARY_LENGTH).join('').trimEnd()
 }
 
 export function isSessionCheckpointStatus(value: unknown): value is SessionCheckpointStatus {
@@ -123,28 +126,40 @@ export function serializeSessionCheckpoint(raw: unknown): SerializedSessionCheck
 }
 
 type CheckpointScopeResult =
-  | { ok: true; sessionId: string; teamId: string; ownerUserId: string }
+  | {
+      ok: true
+      sessionId: string
+      teamId: string
+      ownerUserId: string
+      turnKey: string
+      turnOrigin: 'user' | 'trigger'
+    }
   | { ok: false; error: string }
 
 function resolveCheckpointScope(ctx: PreviewToolContext): CheckpointScopeResult {
   const sessionId = ctx.sessionId.trim()
   const teamId = ctx.teamId.trim()
   const ownerUserId = (ctx.conversationOwnerUserId ?? ctx.userId).trim()
+  const turnKey = ctx.turnKey?.trim()
+  const { turnOrigin } = ctx
 
   if (!sessionId || !teamId || !ownerUserId) {
     return { ok: false, error: 'Current conversation scope is missing.' }
   }
-  if (ctx.turnOrigin !== undefined && !ALLOWED_ORIGINS.has(ctx.turnOrigin)) {
+  if (!turnKey) {
+    return { ok: false, error: 'Session checkpoint updates require an active turn.' }
+  }
+  if (!turnOrigin || !ALLOWED_ORIGINS.has(turnOrigin)) {
     return {
       ok: false,
-      error: 'Session checkpoint updates are not permitted for this turn origin.',
+      error: 'Session checkpoint updates require an authorized active turn origin.',
     }
   }
 
-  return { ok: true, sessionId, teamId, ownerUserId }
+  return { ok: true, sessionId, teamId, ownerUserId, turnKey, turnOrigin }
 }
 
-/** Updates the checkpoint of the current conversation only, never another session. */
+/** Updates the checkpoint of the current conversation only during an active turn. */
 export async function updateSessionCheckpoint(
   ctx: PreviewToolContext,
   rawArgs: unknown,
@@ -180,6 +195,8 @@ export async function updateSessionCheckpoint(
       sessionId: scope.sessionId,
       teamId: scope.teamId,
       userId: scope.ownerUserId,
+      'claudeCodePreviewContext.activeTurnKey': scope.turnKey,
+      'claudeCodePreviewContext.activeTurnOrigin': scope.turnOrigin,
       archivedAt: { $exists: false },
       kind: { $ne: 'channel' },
     },

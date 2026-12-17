@@ -146,12 +146,21 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     credentialId: rest.composio.credentialId,
     config: rest.composio.config,
   }
+  const precheckState = rest.precheckState && {
+    ...(rest.precheckState.lastHash !== undefined ? { lastHash: rest.precheckState.lastHash } : {}),
+    lastCheckedAt: rest.precheckState.lastCheckedAt,
+    lastStatus: rest.precheckState.lastStatus,
+    ...(rest.precheckState.lastError !== undefined
+      ? { lastError: rest.precheckState.lastError }
+      : {}),
+  }
 
   return {
     id: _id?.toString(),
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
     ...(composio ? { composio } : {}),
+    ...(precheckState ? { precheckState } : {}),
     ...(exposeSecret && webhookSecret ? { webhookSecret } : {}),
   }
 }

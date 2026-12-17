@@ -16831,6 +16831,25 @@
                               "timeZone": {
                                 "type": "string"
                               },
+                              "precheck": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "http"
+                                    ]
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "url"
+                                ],
+                                "additionalProperties": false
+                              },
                               "targetSessionId": {
                                 "type": "string",
                                 "description": "The Task it runs in."
@@ -16883,6 +16902,25 @@
                               },
                               "timeZone": {
                                 "type": "string"
+                              },
+                              "precheck": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "http"
+                                    ]
+                                  },
+                                  "url": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "url"
+                                ],
+                                "additionalProperties": false
                               },
                               "targetSessionId": {
                                 "type": "string",
