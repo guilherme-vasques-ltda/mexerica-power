@@ -52,11 +52,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:5384b75d5ec02abb7c54497d91cb5b650b37885babc421928702d7ac943c7d2f"
+          "version": "repo-file-v1:sha256:f18fb7d3c1acae2e1d2b6c9fa705ae26ffca948ee3ab511239405fb880cf928b"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L198",
-          "version": "repo-lines-v1:sha256:3f7138112b1385cfd7e56b8ce88f2bd25fe5cba63c19bd9e8e5d466b0db6fe76:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3ZGNjZmNmMGIxNzhjMzliYmY3MzhkOTZlYTQ0OTI1YWQyZTc3ODFhNjY4ZGRjODgxNmM2NjY0OGJhMDNkYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYTBiNzEwNjY1NzY2N2FhYTFlZTBlYzAxYzQ5MTAxODk5MGRhYTM4YTZhYzdkNmIzNDJjZTRjMDRlN2YxNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZTE4NGE1ZTQxMDRmNTFmNDUzZTFiMDE4Y2M2YzMxMzcyZTgyMzA0NWFhZjU4MWFhYjVkMjBhYWNiMjQ4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjMzFmZDMzNDlhM2M5OTdiZjljNGNkNmVjNjdkMjczM2Q2OGU1MmMxNWNjODVkNzAwMGNlZmY0MzUzODJiYjEifQ"
+          "version": "repo-lines-v1:sha256:b03c45dd02385b70b32881e9c23b31ed8614e04df15180a7c521c9ed02ae8259:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYTMxOWJiODMxMWM1ZmMyMzM4ZDRkODdjZDg3OWVhNTcyN2E0MDJmYWIwOGZkOWJlNjYwOTcxYmJkMTMxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNTAyNGRhOWQ4NjUwNjU2ZTE1ZGVkYzhiOTJhMWM3N2JhNzE4MmIyOTg1NDJjMjhjNzU5NDMxYzNhNzJiNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYzdhNzRhNTQzMzA2OGYxMGYwMDNjMTg0MzI3NjkwNmYwZjkwMTVjZGYxMDA5Zjc0NmZmMTUwNDEyNmVhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MGRlMDQzNzMyM2FkNzZkZDc3OTk0OTY3ODYwYzFjYmQ3NjM4NGQ2ODdmYjVkMTY5MzgyN2VlMTVhNmY0MTQifQ"
         }
       ]
     },
@@ -66,7 +66,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
-          "version": "repo-file-v1:sha256:3829e865e97e1d01a172df2c4c310e1c20c83df10c5523d771889ffdb3d9d841"
+          "version": "repo-file-v1:sha256:b1d4086fafde585257d603f4b48ea001d63360b75203e57859e89fff599a45b6"
         }
       ]
     },
@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
-          "version": "repo-file-v1:sha256:ae7944549926ecb15aa5ee98cb1c0027388ed6dfeda9cdc789125c7f4a52f6b1"
+          "version": "repo-file-v1:sha256:8cacc6c707fe1c9e8befc55ef22a50745802f32c7eebc8e96502c201c42ae85e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
-          "version": "repo-file-v1:sha256:d46b167d7794f3f9f50f85b706ea2282a90bb0d429a75a01aae7c313163b55da"
+          "version": "repo-file-v1:sha256:1f483bc35969c3b82ea5b611f4e65c20db890a31d82f52f1495c4bb10158de9f"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
@@ -128,7 +128,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:c4c2d88fe33b025a29c60f11b7c254ce437d56a65698261cbffd28a0596832dc"
+          "version": "repo-file-v1:sha256:910cba52962258f39fbe69368b4ac46f71178aec0135d2c487e363fbfe6c3300"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts",
@@ -411,6 +411,48 @@
         {
           "resource": "repo://apps/backend/src/lib/meetings/join-availability.test.ts",
           "version": "repo-file-v1:sha256:cc4953c2d8b7d8d1abca20b06549f9b3cb7fb0704cc409ffe2442b3ad89a9f0f"
+        }
+      ]
+    },
+    {
+      "id": "claim_614e72125a245b39af6a30998dc64a0e",
+      "statement": "Outside guarded turns, permission requests can be allowed under Full Access or for safe unattended operations. The live wait is bounded; an admitted message supersedes only eligible approvals for its sender.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
+          "version": "repo-file-v1:sha256:f18fb7d3c1acae2e1d2b6c9fa705ae26ffca948ee3ab511239405fb880cf928b"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L198",
+          "version": "repo-lines-v1:sha256:b03c45dd02385b70b32881e9c23b31ed8614e04df15180a7c521c9ed02ae8259:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYTMxOWJiODMxMWM1ZmMyMzM4ZDRkODdjZDg3OWVhNTcyN2E0MDJmYWIwOGZkOWJlNjYwOTcxYmJkMTMxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNTAyNGRhOWQ4NjUwNjU2ZTE1ZGVkYzhiOTJhMWM3N2JhNzE4MmIyOTg1NDJjMjhjNzU5NDMxYzNhNzJiNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYzdhNzRhNTQzMzA2OGYxMGYwMDNjMTg0MzI3NjkwNmYwZjkwMTVjZGYxMDA5Zjc0NmZmMTUwNDEyNmVhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MGRlMDQzNzMyM2FkNzZkZDc3OTk0OTY3ODYwYzFjYmQ3NjM4NGQ2ODdmYjVkMTY5MzgyN2VlMTVhNmY0MTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94b63495e58d766c16c3983cd3e0ece4",
+      "statement": "Every session receives a `nuphos-tools` MCP surface of host-control tools (memory, decisions, artifacts, threads, channels, Boxes, connectors, local Desktop actions, meetings); Antigravity sees a dispatcher instead.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
+          "version": "repo-file-v1:sha256:b1d4086fafde585257d603f4b48ea001d63360b75203e57859e89fff599a45b6"
+        }
+      ]
+    },
+    {
+      "id": "claim_12169e37c410682507f498f8201f3103",
+      "statement": "After a plugin read, runtime-initiated turns require confirmation for native and MCP calls while the marker is active and the owner has not sent a standalone typed request from a signed-in app.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
+          "version": "repo-file-v1:sha256:8cacc6c707fe1c9e8befc55ef22a50745802f32c7eebc8e96502c201c42ae85e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
+          "version": "repo-file-v1:sha256:1f483bc35969c3b82ea5b611f4e65c20db890a31d82f52f1495c4bb10158de9f"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
+          "version": "repo-file-v1:sha256:36a85e7a9076432b7cd4766bbbf0c2d7169fa94534820129527db1223b89101b"
         }
       ]
     }

@@ -5,6 +5,11 @@ import { useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText } from '../../../lib/platform'
+import {
+  approvalAction,
+  approvalSentence,
+  approveButtonText,
+} from '../../../mexerica/chat/approval-copy'
 import { externalMcpCopy } from '../../../mexerica/mcp-external-copy'
 import { Button } from '../../ui/button'
 
@@ -17,11 +22,15 @@ export function AuthorizationApprovalActions({
   toolCallId,
   reason,
   nativeApprovalId,
+  action: label,
 }: {
   toolCallId: string
   reason?: string
   nativeApprovalId?: string
+  /** What the call does, as its line shows it: the card and its button name it (MEP-983). */
+  action?: string
 }) {
+  const action = approvalAction(label)
   const ctx = useContext(AuthorizationActionContext)
   const cardRef = useRef<HTMLDivElement | null>(null)
   // Read-only sessions never expose approve/deny. Otherwise only the latest
@@ -75,7 +84,7 @@ export function AuthorizationApprovalActions({
                 )
               : reason
                 ? t('Authorization required — {reason}', { reason })
-                : t('Authorization required')}
+                : approvalSentence(action)}
         </span>
       </div>
       {nativeApprovalId && (
@@ -112,7 +121,7 @@ export function AuthorizationApprovalActions({
           title={t('Approve once ({shortcut})', { shortcut: comboText('mod+enter') })}
           onClick={() => act(() => decide('once'))}
         >
-          {t('Approve once')}
+          <span className="max-w-[36ch] truncate">{approveButtonText(action)}</span>
         </Button>
         <button
           type="button"
@@ -120,7 +129,7 @@ export function AuthorizationApprovalActions({
           onClick={() => act(() => decide('deny'))}
           className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
         >
-          {t('Deny')}
+          {t('Not now')}
         </button>
       </div>
     </div>

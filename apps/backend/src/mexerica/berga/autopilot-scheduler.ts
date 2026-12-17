@@ -19,6 +19,7 @@ import {
 } from './autopilot-settings'
 import { inQuietHours, localDay, MINUTE } from './brief-policy'
 import { readPreferences } from './brief-store'
+import { setupDirectorScheduler, tickDirectors } from './director-scheduler'
 
 import type { AutopilotSkipReason, ClaimedSchedule, FinishClaimInput } from './autopilot-settings'
 import type { BriefPreferences } from './brief-policy'
@@ -253,13 +254,27 @@ export function scanDueAutopilot(overrides: Partial<SchedulerDeps> = {}): Promis
 }
 
 export function startAutopilotScheduler(): void {
-  if (timer || !config.mexericaBergaAutopilot.schedulerEnabled) return
-  void setupAutopilotSettings().catch((error: unknown) => {
-    logError('mexerica.berga.autopilot_settings_index_failed', error)
-  })
+  const { schedulerEnabled, directorEnabled } = config.mexericaBergaAutopilot
+
+  if (timer || (!schedulerEnabled && !directorEnabled)) return
+  if (schedulerEnabled) {
+    void setupAutopilotSettings().catch((error: unknown) => {
+      logError('mexerica.berga.autopilot_settings_index_failed', error)
+    })
+  }
+  if (directorEnabled) {
+    void setupDirectorScheduler().catch((error: unknown) => {
+      logError('mexerica.berga.director_index_failed', error)
+    })
+  }
   timer = setInterval(() => {
-    void scanDueAutopilot().catch((error: unknown) => {
-      logError('mexerica.berga.autopilot_scheduler_tick_failed', error)
+    if (schedulerEnabled) {
+      void scanDueAutopilot().catch((error: unknown) => {
+        logError('mexerica.berga.autopilot_scheduler_tick_failed', error)
+      })
+    }
+    void tickDirectors().catch((error: unknown) => {
+      logError('mexerica.berga.director_tick_failed', error)
     })
   }, SCHEDULER_TICK_MS)
   timer.unref()

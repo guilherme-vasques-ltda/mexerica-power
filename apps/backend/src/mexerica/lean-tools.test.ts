@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { createTeamMemoryTools } from '@/lib/agent/memory-native/tools'
 import { createTodoTools } from '@/lib/agent/todos'
 import { createSessionTools } from '@/lib/agent/tools-sessions'
-import { nuphosToolsSurface } from '@/lib/claude-code-preview/nuphos-tools-mcp'
+import { nuphosToolsSurface, toolsHash } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { toolModuleFromAiSdkTools } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
@@ -14,7 +14,7 @@ import { kubeconfigToolModule } from '@/lib/claude-code-preview/preview-tools/ku
 import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/threads'
 import { toolResult } from '@/lib/mcp/protocol'
 
-import { EAGER_TOOLS } from './lean-tools'
+import { EAGER_TOOLS, LEAN_TOOLS_EPOCH, leanToolModules } from './lean-tools'
 
 import type {
   PreviewToolContext,
@@ -108,5 +108,20 @@ describe('lean tools on OpenCode', () => {
     expect(await dispatch({ tool: 'no_such_tool' })).toMatchObject({ isError: true })
     expect(typeof handlers.request_user_decision).toBe('function')
     expect(typeof handlers.todos).toBe('function')
+  })
+})
+
+const leanHash = (runtime: string | undefined, epoch?: number) =>
+  toolsHash(nuphosToolsSurface(leanToolModules(modules(), runtime, epoch), runtime).toolDefinitions)
+
+describe('the lean tools epoch', () => {
+  test('changes the tools hash of a lean runtime', () => {
+    expect(leanHash('opencode', LEAN_TOOLS_EPOCH + 1)).not.toBe(leanHash('opencode'))
+    expect(leanHash('opencode', LEAN_TOOLS_EPOCH)).toBe(leanHash('opencode'))
+    expect(leanHash('opencode')).toBe(toolsHash(declared('opencode')))
+  })
+  test("leaves every other runtime's hash as it was", () => {
+    for (const runtime of [undefined, 'claude-code', 'codex', 'antigravity'])
+      expect(leanHash(runtime, LEAN_TOOLS_EPOCH + 1)).toBe(leanHash(runtime))
   })
 })

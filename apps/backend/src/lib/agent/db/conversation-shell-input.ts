@@ -25,6 +25,7 @@ export type ConversationShellInput = {
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
+  initialModel?: string
   parentSessionId?: string
   webhookId?: string
   delegation?: { requestId: string; promptHash: string }

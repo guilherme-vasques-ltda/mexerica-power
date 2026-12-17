@@ -12,12 +12,14 @@ import { homePreloadApi } from './home-preload'
 import { skillLinksPreloadApi } from './skill-links-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
+import { pluginComponentsPreloadApi } from './plugin-components-preload'
 import { sealedPreloadApi } from './sealed-preload'
 import { personalAreasPreloadApi } from './personal-areas-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { storagePreloadApi } from './storage-preload'
+import { supportPreloadApi } from './support-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
@@ -247,6 +249,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    ...supportPreloadApi,
     mexericaAdmin: (op: AdminOp) => ipcRenderer.invoke('mexerica:admin', op),
     ...enginePreload,
     mexericaAiModels: (userId: string) => ipcRenderer.invoke('agent:mexericaAiModels', userId),
@@ -271,6 +274,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...whatsappPreloadApi(),
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
+    ...pluginComponentsPreloadApi,
   }
 }
 

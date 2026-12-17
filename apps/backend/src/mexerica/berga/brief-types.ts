@@ -1,6 +1,7 @@
 // Shapes of the BERGA brief: what the API returns and the reads it is built from.
 import type { BriefPreferences, BriefSource } from './brief-policy'
 import type { BriefScope, BriefSignal } from './brief-store'
+import type { DirectorLine } from './director-store'
 import type { PullHealth } from '@/lib/agent/github-pull-health'
 
 export type BergaBriefItem = {
@@ -24,12 +25,15 @@ export type BergaBriefItem = {
     | 'digest'
     | 'decisions'
     | 'source_limit'
+    | 'director'
   /** What the source confirmed. */
   verified: string[]
   /** What was not read or not confirmed, so the card claims nothing more. */
   unverified: string[]
   /** A next step to offer, already part of `detail`; never an action taken. */
   suggestion?: string
+  /** The Director's summary lines, on its card only. */
+  director?: { lines: DirectorLine[] }
 }
 
 export type BriefSourceState = 'off' | 'watching' | 'paused' | 'no_trigger' | 'no_links'
@@ -65,6 +69,7 @@ export type BriefDeps = {
   tasks(scope: BriefScope, now: Date): Promise<TaskCounts>
   decisions(scope: BriefScope, now: Date): Promise<Decisions>
   sources(scope: BriefScope, preferences: BriefPreferences): Promise<BergaBrief['sources']>
+  director(scope: BriefScope, now: Date): Promise<Draft | null>
 }
 
 /** A card before quiet hours, focus and dismissals are applied. */

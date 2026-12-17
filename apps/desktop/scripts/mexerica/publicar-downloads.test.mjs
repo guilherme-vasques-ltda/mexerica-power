@@ -474,10 +474,51 @@ test('the WhatsApp bridge component is published under its pinned version', () =
       'desktop/stable/whatsapp-bridge/0.1.0/LICENSE',
     ],
   )
+  assert.deepEqual(
+    plan.feeds.map((feed) => [feed.key, feed.signed]),
+    [['desktop/stable/whatsapp-bridge/latest.json', true]],
+  )
+  assert.deepEqual(JSON.parse(plan.feeds[0].bytes.toString('utf8')), {
+    version: '0.1.0',
+    files: [
+      { name: 'host.mjs', sha256: pin.hostSha256, size: host.length },
+      { name: 'LICENSE', sha256: pin.licenseSha256, size: license.length },
+    ],
+  })
   assert.throws(() => whatsappBridgePlan(Buffer.from('// other'), license, pin), /pinned sha256/u)
   assert.throws(
     () => whatsappBridgePin('export const WHATSAPP_BRIDGE_VERSION = "0.1.0"\n'),
     /cannot read/u,
+  )
+})
+
+test('a newer WhatsApp bridge is published under its own version, with the pin left alone', () => {
+  const pin = { version: '0.1.0', hostSha256: '0'.repeat(64), licenseSha256: '0'.repeat(64) }
+  const plan = whatsappBridgePlan(Buffer.from('// v2'), Buffer.from('GPL'), pin, '0.2.0')
+
+  assert.equal(plan.version, '0.2.0')
+  assert.equal(plan.files[0].key, 'desktop/stable/whatsapp-bridge/0.2.0/host.mjs')
+  assert.equal(JSON.parse(plan.feeds[0].bytes.toString('utf8')).version, '0.2.0')
+  assert.throws(() => whatsappBridgePlan(Buffer.from(''), Buffer.from(''), pin, '0.2'), /X\.Y\.Z/u)
+})
+
+test('a component feed already live at a newer version stops the publish', async () => {
+  const pin = { version: '0.1.0', hostSha256: '0'.repeat(64), licenseSha256: '0'.repeat(64) }
+  const plan = whatsappBridgePlan(Buffer.from('// v2'), Buffer.from('GPL'), pin, '0.2.0')
+  const site = bucket({
+    'desktop/stable/whatsapp-bridge/latest.json': {
+      body: JSON.stringify({ version: '0.3.0', files: [] }),
+      etag: '"live"',
+    },
+  })
+
+  Object.assign(process.env, env)
+  await assert.rejects(announcementState(plan, site.send), /0\.3\.0 is already published/u)
+  assert.equal(
+    (await announcementState({ ...plan, version: '0.4.0' }, site.send)).get(
+      'desktop/stable/whatsapp-bridge/latest.json',
+    ),
+    '"live"',
   )
 })
 
