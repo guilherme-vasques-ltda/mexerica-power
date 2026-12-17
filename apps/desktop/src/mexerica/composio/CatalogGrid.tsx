@@ -47,6 +47,7 @@ function PendingServices({ grid }: { grid: CatalogGridState }) {
               toolkit={service.slug}
               name={service.name}
               logoUrl={service.logoUrl}
+              lazyImage
             />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-medium text-main">
@@ -119,6 +120,7 @@ function ServiceCards({ grid, services }: { grid: CatalogGridState; services: Se
           name={service.name}
           logoUrl={service.logoUrl}
           size={20}
+          lazyImage
         />
       }
       accounts={accountsLines(grid.accountsOf(service.slug))}
@@ -160,7 +162,7 @@ export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
           </div>
         </section>
       )}
-      {grid.enabled && pages.hasNextPage && (
+      {grid.enabled && !grid.waitingToSearch && pages.hasNextPage && (
         <div className="flex justify-center">
           <Button
             type="button"

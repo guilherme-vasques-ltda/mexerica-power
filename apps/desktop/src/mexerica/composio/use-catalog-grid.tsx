@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { useDebouncedValue } from '../../components/agent/panel/historyPageHooks'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
 import { searchTerms } from '../../views/cloud/connector-suggestions'
@@ -37,7 +38,8 @@ import type { ExtraSuggestion } from '../../views/cloud/connector-search'
 import type { IntegrationPlatformRow } from '../../views/cloud/team-home-bind'
 import type { PersonalConnector } from '../../views/settings/personalCredentials'
 
-type Service = Pick<CatalogService, 'slug' | 'name' | 'logoUrl' | 'authState'> & {
+type Service = Pick<CatalogService, 'slug' | 'name' | 'authState'> & {
+  logoUrl?: string | null
   text: string
   category: PluginCategoryId | null
 }
@@ -92,7 +94,11 @@ export function useCatalogGrid({
   const enabled = caps?.connections === true
   const isAdmin = useTeamRole(teamId) === 'ADMINISTRATOR'
   const terms = searchTerms(filter)
-  const pages = useCatalogServicePages(teamId, filter.trim(), enabled)
+  const query = filter.trim()
+  const debouncedQuery = useDebouncedValue(query, 120)
+  const waitingToSearch = query !== '' && query !== debouncedQuery
+  const pages = useCatalogServicePages(teamId, query && debouncedQuery, enabled && !waitingToSearch)
+  const searching = enabled && (waitingToSearch || (pages.isPending && pages.isFetching))
   const connections = useCatalogConnections(teamId, enabled) ?? []
   const start = useStartCatalogConnection(teamId)
   const { credentials } = usePersonalCredentials(teamId)
@@ -105,8 +111,8 @@ export function useCatalogGrid({
 
   const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
-  const all = pages.data?.pages.flatMap((page) => page.items) ?? []
-  const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl ?? null
+  const all = waitingToSearch ? [] : (pages.data?.pages.flatMap((page) => page.items) ?? [])
+  const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
   const loaded = all.filter(({ slug }) => !isQueryCatalogCard(slug) && !nativeKeyOf(slug, notReady))
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
   const cards = caps ? queryCatalogCards.filter(({ id, name }) => matches(`${name} ${id}`)) : []
@@ -143,7 +149,6 @@ export function useCatalogGrid({
           return filed({
             slug: toolkit,
             name: serviceName,
-            logoUrl: null,
             authState,
             text: catalogServiceText({ slug: toolkit, authState }),
           })
@@ -257,6 +262,8 @@ export function useCatalogGrid({
     pending,
     adminCards,
     pages,
+    searching,
+    waitingToSearch,
     detail,
     busy: start.isPending,
     closeDetail: () => setDetail(null),
@@ -281,6 +288,7 @@ export function useCatalogGrid({
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({
       extra: suggestions,
+      searching,
       onPickPersonal: (provider: PersonalCredentialProvider) => {
         if (!pickPersonal(provider)) fallback(provider)
       },
