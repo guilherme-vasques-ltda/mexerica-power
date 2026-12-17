@@ -112,7 +112,13 @@ describe('lean tools on OpenCode', () => {
   })
 })
 
-const leader = ['berga_overview', 'berga_delegate', 'berga_propose_bot', 'berga_stop']
+const leader = [
+  'berga_overview',
+  'berga_delegate',
+  'berga_propose_bot',
+  'berga_stop',
+  'berga_tower',
+]
 const bergaModules = () => [...modules(), ...leaderTools()]
 const bergaDeclared = (runtime?: string) =>
   nuphosToolsSurface(toolModulesForRuntime(bergaModules(), runtime, true), runtime).toolDefinitions

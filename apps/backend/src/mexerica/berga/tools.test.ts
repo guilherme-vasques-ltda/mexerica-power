@@ -38,13 +38,14 @@ test('a title grants no privileges and a nested task gets no handoff tool', () =
 const coordinator = () =>
   withBergaFullAccess(false, () => nuphosToolsMcp({ ...ctx, bergaRole: 'leader' }))
 
-test('with full access off, the coordinator MCP offers and handles exactly the same six tools', async () => {
+test('with full access off, the coordinator MCP offers and handles exactly the same seven tools', async () => {
   const { surface, tools } = await coordinator()
   const names = [
     'berga_delegate',
     'berga_overview',
     'berga_propose_bot',
     'berga_stop',
+    'berga_tower',
     'list_agent_runtimes',
     'request_user_decision',
   ]

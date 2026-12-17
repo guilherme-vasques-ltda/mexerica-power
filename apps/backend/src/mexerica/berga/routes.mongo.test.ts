@@ -12,6 +12,7 @@ import { taskReports } from '@/lib/agent/task-reports'
 import { nuphosToolsMcp, toolsHash } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
+import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
@@ -26,6 +27,7 @@ import { refuseExecution } from './permission'
 import { listBergaProposals, proposeBerga } from './proposals'
 import { createBergaRoutes } from './routes'
 import { setupBergaIndexes } from './setup'
+import { leaderTools } from './tools'
 import { towerPage } from './tower'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -517,7 +519,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       Object.keys((await withBergaFullAccess(on, () => nuphosToolsMcp(context))).tools)
     const full = await names(true)
     const coordinator = await names(false)
-    const leader = ['berga_delegate', 'berga_overview', 'berga_propose_bot', 'berga_stop']
+    const leader = [
+      'berga_delegate',
+      'berga_overview',
+      'berga_propose_bot',
+      'berga_stop',
+      'berga_tower',
+    ]
 
     expect(context.bergaRole).toBe('leader')
     for (const name of [...leader, 'list_agent_runtimes', 'request_user_decision']) {
@@ -651,6 +659,48 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     })
     expect(JSON.stringify(items)).not.toContain('secret')
     expect(last.nextCursor).toBeNull()
+    // berga_tower reads exactly these pages, from the owner's own private Berga turn.
+    const { sessionId } = (await (
+      await app.request('/berga/chat', post({ locale: 'en' }))
+    ).json()) as { sessionId: string }
+
+    await agentConversations().updateOne(
+      { sessionId },
+      {
+        $set: {
+          'claudeCodePreviewContext.activeTurnOrigin': 'user',
+          'claudeCodePreviewContext.activeTurnKey': 'turn',
+        },
+      },
+    )
+    const run = { streamId: 'stream', actorUserId: scope.userId, startedAt: '', channelIds: [] }
+    const active = spyOn(admission, 'activeRunForSession').mockResolvedValue(run)
+    const channels = spyOn(runStore, 'knownRunChannels').mockResolvedValue([])
+
+    try {
+      const context = await resolvePreviewToolContext({ ...scope, sessionId })
+      const leader = mergeToolHandlers(leaderTools(), context)
+      const expected = await towerPage(scope)
+      const page = await leader.berga_tower!({})
+      const next = await leader.berga_tower!({ cursor: expected.nextCursor! })
+      const ready = [
+        await leader.berga_tower!({ status: 'ready' }),
+        await leader.berga_tower!({ cursor: expected.nextCursor!, status: 'ready' }),
+      ].flatMap(
+        (result) =>
+          (result.structuredContent as { items: { sessionId: string; status: string }[] }).items,
+      )
+
+      expect(page.structuredContent).toEqual(JSON.parse(JSON.stringify(expected)))
+      expect(next.structuredContent).toEqual(
+        JSON.parse(JSON.stringify(await towerPage(scope, expected.nextCursor!))),
+      )
+      expect(ready).toMatchObject([{ sessionId: task.sessionId, status: 'ready' }])
+      expect(JSON.stringify([page, next])).not.toContain('secret')
+    } finally {
+      active.mockRestore()
+      channels.mockRestore()
+    }
   })
 
   test('concurrent POST /autopilot/diagnose classifies an idle private task only once', async () => {

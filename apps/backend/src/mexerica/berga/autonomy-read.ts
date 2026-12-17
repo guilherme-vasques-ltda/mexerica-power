@@ -8,6 +8,7 @@ import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 
 import { readWaitId } from './autonomy-read-click'
 import { BERGA_MEMORY_TOOLS } from './memory'
+import { towerQuery } from './tower'
 
 import type { BergaRead } from './autonomy'
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
@@ -34,13 +35,17 @@ type Permission = {
 }
 
 type OwnerTool =
-  BergaRead['tool'] | keyof typeof PERSONAL_AREA_TOOLS | (typeof BERGA_MEMORY_TOOLS)[number]
+  | BergaRead['tool']
+  | 'berga_tower'
+  | keyof typeof PERSONAL_AREA_TOOLS
+  | (typeof BERGA_MEMORY_TOOLS)[number]
 
 // Reading what the person already sees, or adding to their own lists, never asks (MEP-983).
 const tools = new Map<string, OwnerTool>(
   [
     'berga_overview',
     'berga_directory',
+    'berga_tower',
     'list_agent_runtimes',
     ...(Object.keys(PERSONAL_AREA_TOOLS) as (keyof typeof PERSONAL_AREA_TOOLS)[]),
     ...BERGA_MEMORY_TOOLS,
@@ -78,6 +83,8 @@ function readArguments(tool: OwnerTool, rawInput: unknown) {
 
   // The personal area tools check their own arguments and owner on every call.
   if (!keys.length || personal(tool) || tool === 'memory_get') return tool
+  // A tower page, with or without a status: the same team view the owner already sees.
+  if (tool === 'berga_tower') return towerQuery.safeParse(rawInput).success ? tool : undefined
   // A personal memory is the person's own; a team memory still asks.
   if (tool === 'save_memory')
     return 'scope' in rawInput && rawInput.scope === 'personal' ? tool : undefined

@@ -1,8 +1,10 @@
+import { z } from 'zod'
+
 import { isBot } from '@/lib/agent/db/access'
 import { getConversations } from '@/lib/agent/db/conversations-list'
 import { attentionInputRequests } from '@/lib/agent/db/pending-decision'
 import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
-import { taskReportDelivery, taskReports } from '@/lib/agent/task-reports'
+import { TASK_STATUSES, taskReportDelivery, taskReports } from '@/lib/agent/task-reports'
 import { currentPick } from '@/lib/agent/thread-runtime'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -11,6 +13,20 @@ import type { TaskStatus } from '@/lib/agent/task-reports'
 type Scope = { userId: string; teamId: string }
 type Delivery = ReturnType<typeof taskReportDelivery>
 type TowerStatus = TaskStatus | 'working' | 'unknown' | 'attention'
+
+export const towerCursor = z
+  .string()
+  .max(64)
+  .regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z_[a-f0-9]{24}$/u)
+  .refine((value) => Number.isFinite(Date.parse(value.slice(0, 24))))
+/** What `berga_tower` reads: a page of the tower, optionally one status only. */
+export const towerQuery = z
+  .object({
+    label: z.string().max(200).optional(),
+    cursor: towerCursor.optional(),
+    status: z.enum([...TASK_STATUSES, 'working', 'attention', 'unknown']).optional(),
+  })
+  .strict()
 
 // Only follow links present in this viewer's listing. An inaccessible or archived parent
 // cuts the chain, even if a child's stored parentSessionId says more.

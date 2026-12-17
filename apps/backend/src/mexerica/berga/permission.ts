@@ -19,6 +19,7 @@ const coordination = new Set([
   'berga_overview',
   'berga_propose_bot',
   'berga_stop',
+  'berga_tower',
   'list_agent_runtimes',
   'request_user_decision',
   DISPATCH_TOOL,
