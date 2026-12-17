@@ -1,13 +1,14 @@
 import clsx from 'clsx'
-import { ExternalLink, MessageSquareReply } from 'lucide-react'
+import { ExternalLink, GitPullRequest, MessageSquareReply } from 'lucide-react'
 
 import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
+import { api } from '../../api'
 import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
 import { StatusIcon } from './StatusIcon'
 
-import type { TowerStatus } from './contract'
+import type { TowerPullRequest, TowerStatus } from './contract'
 
 /** One line of the tower's list: a Task, a Bot's work, or a request handed to several Bots. */
 export type FeedRow = {
@@ -19,12 +20,55 @@ export type FeedRow = {
   model?: string
   /** A short note beside the title, as a request's progress. */
   note?: string
+  /** Who asked for it, with their picture when the server has one. */
+  requester?: { name: string; avatarUrl?: string }
+  project?: string
+  prs?: TowerPullRequest[]
   updatedAt: string
   onOpen?: () => void
   onAnswer?: () => void
 }
 
 const initial = (name: string | undefined) => (name?.trim()[0] ?? '·').toUpperCase()
+
+const PR_TONE: Record<TowerPullRequest['state'], string> = {
+  open: 'border-status-success/30 text-status-success',
+  merged: 'border-action-primary/30 text-action-primary',
+  closed: 'border-line-subtle text-tertiary',
+}
+
+function prLabel(state: TowerPullRequest['state']) {
+  if (state === 'merged') return t('Merged')
+  if (state === 'closed') return t('Closed')
+
+  return t('Open|state')
+}
+
+/** Who asked, by picture or initial; without a requester, the Bot's initial. */
+function Face({ row }: { row: FeedRow }) {
+  const name = row.requester?.name ?? row.who
+  const className = 'size-5 shrink-0 rounded-full'
+
+  if (row.requester?.avatarUrl)
+    return (
+      <img
+        src={row.requester.avatarUrl}
+        alt=""
+        title={row.requester.name}
+        className={`${className} object-cover`}
+      />
+    )
+
+  return (
+    <span
+      aria-hidden
+      title={row.requester?.name}
+      className={`${className} flex items-center justify-center bg-surface-muted text-[10px] font-semibold text-secondary`}
+    >
+      {initial(name)}
+    </span>
+  )
+}
 
 function Chip({ children }: { children: string }) {
   return (
@@ -40,12 +84,7 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
       data-feed-row={row.key}
       className="group relative flex h-9 items-center gap-2 rounded-lg px-2 hover:bg-state-hover"
     >
-      <span
-        aria-hidden
-        className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[10px] font-semibold text-secondary"
-      >
-        {initial(row.who)}
-      </span>
+      <Face row={row} />
       <StatusIcon status={row.status} labelled />
       <button
         type="button"
@@ -56,6 +95,22 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
         {row.title}
       </button>
       {row.note && <Chip>{row.note}</Chip>}
+      {row.prs?.map((pr) => (
+        <button
+          key={pr.url}
+          type="button"
+          data-feed-pr={pr.state}
+          title={pr.repo ? `${pr.repo}#${String(pr.number)}` : `#${String(pr.number)}`}
+          onClick={() => void api.appOpenExternal(pr.url)}
+          className={clsx(
+            'flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-px text-[11px]',
+            PR_TONE[pr.state],
+          )}
+        >
+          <GitPullRequest aria-hidden className="size-3" />#{pr.number} {prLabel(pr.state)}
+        </button>
+      ))}
+      {row.project && <Chip>{row.project}</Chip>}
       {row.who && <Chip>{row.model ? `${row.who} · ${row.model}` : row.who}</Chip>}
       <span className="w-16 shrink-0 text-right text-[11px] tabular-nums text-tertiary group-hover:invisible">
         {relativeTimeFromNow(row.updatedAt)}

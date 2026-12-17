@@ -1,4 +1,5 @@
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
+import { withRowExtras } from './parse-tower-row.ts'
 import { AUTONOMY_ID, AUTONOMY_READS, AUTONOMY_STATUSES, TOWER_STATUSES } from './types.ts'
 
 import type { Raw } from './parse-raw.ts'
@@ -31,7 +32,7 @@ export function parseTowerItem(raw: Raw): TowerItem | null {
     ...(delivery ? { reportDelivery: delivery } : {}),
   }
 
-  return optional(item, raw, [
+  return optional(withRowExtras(item, raw), raw, [
     'botId',
     'botName',
     'parentSessionId',
