@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/repository-layout-and-tooling.md": {
-      "gitHead": "8cc6a72692afc74581fb41fae550f120e147acfb",
-      "pageVersion": "sha256:6ea3b3efa32e046e4349cba1870f12babceedd4e9fe66e5e3efc3aae2eefe145"
+      "pageVersion": "sha256:0e7cb1802671043119355d7fc9e22b884453f6242d6d26fbe6e3df27b70d54f8",
+      "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56"
     },
     "/openwiki/architecture/system-overview.md": {
       "gitHead": "8cc6a72692afc74581fb41fae550f120e147acfb",
@@ -90,8 +90,8 @@
       "pageVersion": "sha256:9616d3043b70cf8b588e10bb64aee6148265bdb467e5da453a66a521b19ae63f"
     },
     "/openwiki/operations/local-development.md": {
-      "pageVersion": "sha256:e2b9ed1489ed2a0e2e9ac2aeb3410748d9f68ffe6891a003d7ada6fc65e54901",
-      "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56"
+      "gitHead": "f03e9a710c137475aa46345eb049b76df99fc5ea",
+      "pageVersion": "sha256:cc588ce5d6cae21cb7e38751cea74d6d9bc90842b93b67721a44c6810ec1ca74"
     },
     "/openwiki/operations/releases.md": {
       "gitHead": "6c058fdd2f89f88335ff93c7c0feb5659b99a067",
