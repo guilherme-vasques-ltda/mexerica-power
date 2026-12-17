@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
 import { getSystemPrompt, loadTemplate } from '@/lib/agent/system-prompt'
@@ -45,9 +45,17 @@ const CORE_HEADINGS = [
 
 const headings = (text: string): string[] => [...(text.match(/^# .+$/gmu) ?? [])]
 const dirs: string[] = []
+const corePromptFlag = config.mexericaAgentCorePrompt
+const botIdentity =
+  renderInstructionsBlock([], [], { name: 'Nuphos fan', instructions: 'Compare with Nuphos.' }) ??
+  ''
+
+beforeEach(() => {
+  config.mexericaAgentCorePrompt = true
+})
 
 afterEach(() => {
-  config.mexericaAgentCorePrompt = true
+  config.mexericaAgentCorePrompt = corePromptFlag
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
   dirs.length = 0
 })
@@ -100,15 +108,11 @@ describe('agentBasePrompt', () => {
 
   test('branded with a Bot identity behind it, no origin name and every identifier kept', async () => {
     const { prompt } = await agentBasePrompt('en-US')
-    const identity = renderInstructionsBlock([], [], {
-      name: 'Nuphos fan',
-      instructions: 'Compare with Nuphos.',
-    })
-    const branded = brandSystemPrompt(`${prompt}\n\n${identity ?? ''}`)
+    const branded = brandSystemPrompt(`${prompt}\n\n${botIdentity}`)
 
     expect(branded).toStartWith(CORE.trim())
-    expect(branded).toEndWith(identity ?? '')
-    expect(branded.slice(0, -(identity ?? '').length)).not.toMatch(ORIGIN_NAME)
+    expect(branded).toEndWith(botIdentity)
+    expect(branded.slice(0, -botIdentity.length)).not.toMatch(ORIGIN_NAME)
     expect(branded).toContain('# Reporting Mexerica problems')
     expect(branded).toContain('(`<nuphos_bot_identity>`)')
     expect(branded).toContain('starting with `nuphos`')
@@ -134,6 +138,18 @@ describe('agentBasePrompt', () => {
     config.mexericaAgentCorePrompt = false
 
     expect(await agentBasePrompt('pt-BR')).toEqual(await getSystemPrompt('pt-BR'))
+  })
+
+  test('with the flag off, the prompt sent still carries no origin name outside people’s text', async () => {
+    config.mexericaAgentCorePrompt = false
+    const { prompt } = await agentBasePrompt('en-US')
+    const branded = brandSystemPrompt(`${prompt}\n\n${botIdentity}`)
+
+    expect(branded).toStartWith(`You are the ${BRAND_NAME} Agent. ${BRAND_NAME} is an open source`)
+    expect(branded).not.toContain('# How Mexerica is organized')
+    expect(branded).not.toContain('Zeabur')
+    expect(branded).toEndWith(botIdentity)
+    expect(branded.slice(0, -botIdentity.length)).not.toMatch(ORIGIN_NAME)
   })
 })
 

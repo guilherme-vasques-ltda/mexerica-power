@@ -162,9 +162,11 @@ describe.each(['claude-code', 'codex'] as const)('%s tooling description', (prov
   })
 
   test('states the Zeabur rule once, conditioned on an attached provider', async () => {
+    const corePromptFlag = config.mexericaAgentCorePrompt
+
     config.mexericaAgentCorePrompt = false
     const prompt = await build().finally(() => {
-      config.mexericaAgentCorePrompt = true
+      config.mexericaAgentCorePrompt = corePromptFlag
     })
 
     expect(prompt).toContain('When no Zeabur provider is listed, do not use either of them.')
