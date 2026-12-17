@@ -165,20 +165,20 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx
   - id: openwiki-source-8c0e8b085faa7196700e8985
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
-  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
-    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-a8bd2bf9ec943f3f69a6d905
     resource: repo://apps/desktop/src/mexerica/berga/RequestActions.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
-  - id: openwiki-source-05a59af18dc5914cf33cf871
-    resource: repo://apps/desktop/src/mexerica/shared-tasks/board.ts
+  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
+    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-bd4373cdd99f2ef1285853ff
     resource: repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.test.tsx
   - id: openwiki-source-0fb5cee436552a679ca452ac
     resource: repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.tsx
   - id: openwiki-source-5f8301d66b463f7135d4627a
     resource: repo://apps/desktop/src/mexerica/shared-tasks/TaskEditor.tsx
+  - id: openwiki-source-05a59af18dc5914cf33cf871
+    resource: repo://apps/desktop/src/mexerica/shared-tasks/board.ts
   - id: openwiki-source-b0fa202283f1abbd68123485
     resource: repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts
   - id: openwiki-source-a754b1fdfe58314365543c76

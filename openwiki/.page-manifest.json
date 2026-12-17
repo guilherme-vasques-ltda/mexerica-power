@@ -6,10 +6,8 @@
       "pageVersion": "sha256:087dc00e6ce003234af99964a35ad372fcfbb92dbc6c7bed8db58546d0b9b5a0"
     },
     "/openwiki/architecture/system-overview.md": {
-      "gitHead": "03d090b132f6f577127db79dbfa1f12b046ce66f",
-      "sourceFingerprint": "sha256:377d5e96dd53e52264727ca8f5ea26544183cfd8ba42c16dd8252271d1274d85",
-      "pageVersion": "sha256:ea4d2acf3c66e781c8c29a0aa19c30aa664202c8f941c10ec8bcc4ac59cdc394",
-      "completedBy": "openwiki/0.9.0"
+      "gitHead": "bf68f6b69300c75c07683d0b6e44b686c6e95975",
+      "pageVersion": "sha256:3131aefea770f4f00c0a79aeaa6df33accccd84d84a53215aeadf3029f65dda8"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "gitHead": "8a836c3425f384006e6c61664341a836a5e91d05",
@@ -20,8 +18,8 @@
       "gitHead": "8c02eeed00c79a31705841ff67ef59195004f58b"
     },
     "/openwiki/backend/bots.md": {
-      "gitHead": "8a836c3425f384006e6c61664341a836a5e91d05",
-      "pageVersion": "sha256:3d97f00220869cb322f1a22881e6677d218b5fd7322dceaa8b5e7753c88b34a4"
+      "pageVersion": "sha256:11d770bc6a3a40b8df953874a531940ab05b99b0f3e9b98005366a50628858b2",
+      "gitHead": "bf68f6b69300c75c07683d0b6e44b686c6e95975"
     },
     "/openwiki/backend/chat-platform-integrations.md": {
       "sourceFingerprint": "sha256:4394bb71cdd0ab53e4887b63268cdcfcedf3cee8f54a6d57698d764461ea3eb7",

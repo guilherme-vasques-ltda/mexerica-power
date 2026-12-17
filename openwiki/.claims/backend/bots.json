@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3d97f00220869cb322f1a22881e6677d218b5fd7322dceaa8b5e7753c88b34a4",
+  "pageVersion": "sha256:11d770bc6a3a40b8df953874a531940ab05b99b0f3e9b98005366a50628858b2",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -255,6 +255,28 @@
         {
           "resource": "repo://scripts/e2e/channel/dm-invite-refused.ts",
           "version": "repo-file-v1:sha256:68ad3649fd44bd06aea67a03953209c4b45f6187349fefa5e7caebb6318f9381"
+        }
+      ]
+    },
+    {
+      "id": "claim_2fddfcfa7ebae704db40123f6de0e621",
+      "statement": "Desktop opens Bot details in Settings with a separate chat action, ownership-aware controls and a return to the list.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotsSettings.test.tsx",
+          "version": "repo-file-v1:sha256:03bb011fe2f5c0b23f0cead42950db165731631cb06ac6c2cf23aed09aa4d9cc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx",
+          "version": "repo-file-v1:sha256:d180afded4a80c53350495d736cd4573e24282414d871b45df07dca19004561b"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx",
+          "version": "repo-file-v1:sha256:f89ef2199c571bf22acee3267d8b006bdba562d2cc80976621f62489c3c20549"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
+          "version": "repo-file-v1:sha256:65a17bb5fe8f8eff904981b85bd7cf911b98cb0007737c9ccbc11c309b760544"
         }
       ]
     }

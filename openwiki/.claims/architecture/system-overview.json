@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ea4d2acf3c66e781c8c29a0aa19c30aa664202c8f941c10ec8bcc4ac59cdc394",
+  "pageVersion": "sha256:3131aefea770f4f00c0a79aeaa6df33accccd84d84a53215aeadf3029f65dda8",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
+          "version": "repo-file-v1:sha256:8eeba17e1ed09969829f63aa7562e4e578ca1edf06253a226b2ccaec669ce201"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
@@ -360,7 +360,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
+          "version": "repo-file-v1:sha256:8eeba17e1ed09969829f63aa7562e4e578ca1edf06253a226b2ccaec669ce201"
         }
       ]
     },
@@ -418,7 +418,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
+          "version": "repo-file-v1:sha256:8eeba17e1ed09969829f63aa7562e4e578ca1edf06253a226b2ccaec669ce201"
         }
       ]
     },
