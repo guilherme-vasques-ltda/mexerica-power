@@ -1,5 +1,7 @@
 import { Suspense, lazy } from 'react'
 
+import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
+
 import type { ComponentProps } from 'react'
 
 const TowerInner = lazy(() => import('./TowerView').then((m) => ({ default: m.TowerView })))
@@ -7,8 +9,10 @@ const TowerInner = lazy(() => import('./TowerView').then((m) => ({ default: m.To
 /** The Control tower, loaded on first open. */
 export function LazyTower(props: ComponentProps<typeof TowerInner>) {
   return (
-    <Suspense fallback={<div className="h-full min-w-0 flex-1" />}>
-      <TowerInner {...props} />
-    </Suspense>
+    <PanelErrorBoundary panel="tower" resetKey={`${props.teamId}:${props.userId}`}>
+      <Suspense fallback={<div className="h-full min-w-0 flex-1" />}>
+        <TowerInner {...props} />
+      </Suspense>
+    </PanelErrorBoundary>
   )
 }

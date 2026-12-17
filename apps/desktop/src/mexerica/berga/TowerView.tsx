@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
 
 import { UrgentNotices } from './BriefPanel'
 import { useBergaEnabled } from './queries'
@@ -183,24 +184,31 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
           aria-label={open ? t('Details') : t('Overview')}
           className="min-h-0 overflow-y-auto border-t border-line-control/60 p-4 @[56rem]:w-[360px] @[56rem]:shrink-0 @[56rem]:border-l @[56rem]:border-t-0 @[56rem]:p-5"
         >
-          {item && (
-            <ItemDetail row={item} onOpenInbox={() => state.answerInInbox(item)} {...common} />
-          )}
-          {request && (
-            <RequestDetail request={request} teamId={teamId} refresh={refresh} {...common} />
-          )}
-          {!open && (
-            <TowerOverview
-              teamId={teamId}
-              userId={userId}
-              autonomy={page.autonomy}
-              bots={page.bots}
-              proposals={page.proposals}
-              refresh={refresh}
-              onOpenSession={onOpenConversation}
-              onShowWork={(botId) => state.change({ botId, tab: 'all' })}
-            />
-          )}
+          <PanelErrorBoundary
+            panel="tower-detail"
+            variant="compact"
+            resetKey={`${teamId}:${selected?.kind ?? 'overview'}:${selected?.id ?? ''}`}
+            onReset={() => setSelected(null)}
+          >
+            {item && (
+              <ItemDetail row={item} onOpenInbox={() => state.answerInInbox(item)} {...common} />
+            )}
+            {request && (
+              <RequestDetail request={request} teamId={teamId} refresh={refresh} {...common} />
+            )}
+            {!open && (
+              <TowerOverview
+                teamId={teamId}
+                userId={userId}
+                autonomy={page.autonomy}
+                bots={page.bots}
+                proposals={page.proposals}
+                refresh={refresh}
+                onOpenSession={onOpenConversation}
+                onShowWork={(botId) => state.change({ botId, tab: 'all' })}
+              />
+            )}
+          </PanelErrorBoundary>
         </aside>
       </div>
     </div>

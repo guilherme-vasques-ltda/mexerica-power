@@ -12,6 +12,7 @@ import { t } from '../../i18n'
 import { BRAND_NAME } from '../brand'
 import { BRAND_SYMBOL, brandLogo } from '../brandAssets'
 import { LocalDiagnosticsIndicator } from '../computers/LocalPressureNotice'
+import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
 
 import { TopBarSlotContext } from './topBarSlot'
 
@@ -190,7 +191,12 @@ export function TopBar({
 export function TopBarHost({ slot }: { slot: SidebarSlot }) {
   const node = useSyncExternalStore(slot.subscribe, slot.current, slot.current)
 
-  return <>{node ?? <TopBar />}</>
+  return (
+    // Keep the bare titlebar (drag region + brand strip) alive if a pane's custom bar throws.
+    <PanelErrorBoundary panel="topbar" fallback={<TopBar />} resetKey={node ? 'custom' : 'default'}>
+      {node ?? <TopBar />}
+    </PanelErrorBoundary>
+  )
 }
 
 /**

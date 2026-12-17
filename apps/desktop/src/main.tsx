@@ -17,6 +17,7 @@ import { initAnalytics, track } from './lib/analytics'
 import { isMac } from './lib/platform'
 import { queryClient } from './lib/query/client'
 import { EngineUpdateNotice } from './mexerica/engine-updates/EngineUpdateNotice'
+import { installChunkPreloadRecovery } from './mexerica/error-recovery/chunkReload'
 
 initAnalytics()
 track('app_ready')
@@ -49,8 +50,14 @@ const onZoomOrResize = () => {
 const offFullScreen = window.api.onWindowFullScreenChanged?.((fullScreen) => {
   document.documentElement.classList.toggle('window-fullscreen', fullScreen)
 })
+const offChunkRecovery = installChunkPreloadRecovery()
 
-if (import.meta.hot) import.meta.hot.dispose(() => offFullScreen?.())
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    offFullScreen?.()
+    offChunkRecovery()
+  })
+}
 
 onZoomOrResize()
 window.addEventListener('resize', onZoomOrResize)
