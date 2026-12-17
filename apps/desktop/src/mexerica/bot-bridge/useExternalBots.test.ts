@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { bridgeRequest } from '../../../shared/mexerica/bot-bridge'
-import { chooseExternalDestination, externalMention } from './useExternalBots'
+import {
+  bridgeRequest,
+  chooseExternalDestination,
+  externalMention,
+} from '../../../shared/mexerica/bot-bridge.ts'
 
 const team = 'a'.repeat(24)
 const id = '11111111-1111-4111-8111-111111111111'

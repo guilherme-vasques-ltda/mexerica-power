@@ -113,7 +113,7 @@ export function ExternalBotDialog({
                 maxLength={80}
                 required
                 disabled={busy || hasDraft}
-                className="rounded border border-border bg-appBg p-2"
+                className="rounded border border-border bg-appBg p-2 focus:border-line-focus"
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
@@ -124,7 +124,7 @@ export function ExternalBotDialog({
                 maxLength={80}
                 required
                 disabled={busy || hasDraft}
-                className="rounded border border-border bg-appBg p-2"
+                className="rounded border border-border bg-appBg p-2 focus:border-line-focus"
                 onChange={(event) => setAccount(event.target.value)}
               />
             </label>

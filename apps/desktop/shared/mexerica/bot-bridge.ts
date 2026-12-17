@@ -88,3 +88,36 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
 
   return { path: `/mexerica-bot-bridge/owner/${teamId}`, body }
 }
+
+export const externalMention = (id: string) => `bridge:${id}`
+export function externalMentionId(value: string) {
+  const id = value.startsWith('bridge:') ? value.slice('bridge:'.length) : ''
+
+  return isBridgeId(id) ? id : undefined
+}
+
+export function chooseExternalDestination(
+  links: BridgeLink[],
+  channel: string,
+  mentions: readonly string[],
+): { link?: BridgeLink; refused: boolean } {
+  const directed = [...new Set(mentions.filter((id) => id.startsWith('bridge:')))]
+  const direct = links.find((bot) =>
+    bot.conversations.some((c) => c.channel === channel && c.kind === 'direct'),
+  )
+  const linked =
+    directed.length === 1 ? links.find((bot) => bot.id === externalMentionId(directed[0]!)) : direct
+  const grant = linked?.conversations.find((c) => c.channel === channel)
+
+  if (
+    directed.length &&
+    (directed.length !== 1 ||
+      mentions.some((id) => !id.startsWith('bridge:')) ||
+      (direct && linked?.id !== direct.id) ||
+      !grant)
+  )
+    return { refused: true }
+  if (grant?.paused) return { refused: true }
+
+  return { link: linked && grant ? linked : undefined, refused: false }
+}
