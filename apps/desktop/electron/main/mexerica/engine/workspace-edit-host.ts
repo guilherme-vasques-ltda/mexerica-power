@@ -6,8 +6,10 @@ import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 import { editPackage } from './edit-inventory.ts'
+import { systemApproval } from './mac-system-approval.ts'
 import { workspaceEdits } from './workspace-edits.ts'
 import { compareAndSwapWorkspace, workspaceMutation } from './workspace-mutation.ts'
+import { nativePins } from './workspace-test-build.ts'
 import { workspaceUndoStore } from './workspace-undo.ts'
 
 import type { WorkspaceEditInput } from './workspace-edit-policy.ts'
@@ -16,6 +18,7 @@ import type { EditCall } from './workspace-tools.ts'
 
 type Authority = Omit<WorkspaceEditInput['scope'], 'requestId'>
 type Settings = Pick<EditHost, 'approve' | 'classify'> & {
+  driverActive?: () => boolean
   appRoot: string
   directory: string
   root: string
@@ -85,7 +88,7 @@ export function desktopEditor(settings: Settings) {
   const { directory, root, appRoot } = settings
 
   if (
-    process.platform !== 'linux' ||
+    (process.platform !== 'linux' && !(process.platform === 'darwin' && nativePins)) ||
     !path.isAbsolute(directory) ||
     realpathSync(root) !== root ||
     realpathSync(appRoot) !== appRoot ||
@@ -126,8 +129,29 @@ export function desktopEditor(settings: Settings) {
       read: (file) => workspaceMutation(directory, root, file, signal),
       plan: (operation, before, input) => planEdit(directory, { operation, before, input }, signal),
       apply: async (file, before, after) => {
+        const effect = {
+          kind: 'file' as const,
+          ownerTurn: initial.actor === initial.owner && initial.turnOrigin === 'owner',
+          ownDevice: initial.deviceOwner === initial.owner,
+          path: file,
+          executable: Boolean(((before?.mode ?? 0) | (after?.mode ?? 0)) & 0o111),
+        }
+        const hash = createHash('sha256')
+          .update(JSON.stringify([initial, requestId, root, file, before, after]))
+          .digest('hex')
+
+        if (!current()) throw refused()
+        const verify = await systemApproval(
+          directory,
+          effect,
+          { owner: initial.owner, hash, root, action: file },
+          signal,
+          settings.driverActive?.() ?? true,
+        )
+
         await call?.recheck()
         if (!current()) throw refused()
+        verify?.()
         await compareAndSwapWorkspace(directory, root, file, before, after, signal)
       },
     })

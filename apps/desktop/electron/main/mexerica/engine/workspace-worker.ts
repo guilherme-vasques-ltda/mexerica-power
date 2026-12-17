@@ -40,8 +40,8 @@ export function hostWorkspace(options: DesktopSelection & Sources, id: string) {
 
     return {
       ...desktopWorkspace(directory, selected.root, selected.folder, options.nativeReaderSha256),
-      change: process.platform === 'linux' ? selected.change : undefined,
-      command: process.platform === 'linux' ? selected.command : undefined,
+      change: process.platform !== 'win32' ? selected.change : undefined,
+      command: process.platform !== 'win32' ? selected.command : undefined,
     }
   }
 }

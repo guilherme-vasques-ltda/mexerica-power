@@ -92,4 +92,22 @@ async function choose(event: IpcMainInvokeEvent, input: WorkspaceChoice) {
   return true
 }
 
-export const workspaceChannels = { 'agent:engineWorkspace': choose }
+export const workspaceChannels = {
+  'agent:engineWorkspace': choose,
+  'agent:engineHistory': async (event: IpcMainInvokeEvent, team: string, chat: string) => {
+    if (!terminalTestBuild || !workspaceTrial || !appWindow(event)) return null
+    const account = await agentAccount()
+    const rows = await workspaceTrial.history(team, chat).list()
+
+    stillCurrent(account)
+    if (!appWindow(event)) throw unavailable()
+
+    return rows
+  },
+  'agent:engineStop': (event: IpcMainInvokeEvent, team: string, chat: string, id: string) => {
+    if (!terminalTestBuild || !workspaceTrial || !appWindow(event) || !/^[a-f0-9]{64}$/u.test(id))
+      return false
+
+    return workspaceTrial.history(team, chat).cancel(id)
+  },
+}

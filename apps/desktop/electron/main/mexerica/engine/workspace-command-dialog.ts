@@ -3,10 +3,11 @@ import { authSession } from '../../../auth-session.ts'
 import { t } from '../../i18n.ts'
 
 import { workspaceCommands } from './workspace-command-host.ts'
+import { commandHistory } from './workspace-history.ts'
 import { terminalTestBuild } from './workspace-test-build.ts'
 
-import type { CommandCard, CommandReport } from './workspace-command-host.ts'
 import type { Identity } from './profile.ts'
+import type { CommandCard, CommandReport } from './workspace-command-host.ts'
 import type { CommandCall } from './workspace-tools.ts'
 import type { BrowserWindow } from 'electron'
 
@@ -56,7 +57,10 @@ export function terminalForTrial(target: Target) {
       !signal.aborted && active() && !parent.isDestroyed() && authSession.context() === account
     const running = new AbortController()
     let external = call.readExternal
-    const report = (event: CommandReport) => {
+    const history = commandHistory(appRoot, { owner, device, team, chat })
+    const report = async (event: CommandReport) => {
+      await history.record(event)
+      if (valid()) parent.webContents.send('agent:engineHistoryChanged')
       if (event.state === 'running') {
         void showAppDialog(
           parent,
@@ -88,6 +92,7 @@ export function terminalForTrial(target: Target) {
       )
     }
     const commands = workspaceCommands({
+      driverActive: () => !terminalTestBuild,
       root,
       directory,
       appRoot,

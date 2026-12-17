@@ -6,9 +6,9 @@ import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
-import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
-
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
+import { CommandHistory } from '../../../mexerica/engine/CommandHistory'
+import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 
 import { ChatColumn } from './ChatColumn'
 import { useComposerOverlay } from './composerOverlay'
@@ -189,6 +189,19 @@ export function Conversation({
             onMessageFeedback={onMessageFeedback}
             onRequestFeedbackComment={setFeedbackCommentFor}
           />
+          {teamId &&
+            currentUserId &&
+            visible &&
+            !tab.foreign &&
+            !tab.readOnly &&
+            !tab.unsaved &&
+            !tab.slackThread && (
+              <CommandHistory
+                key={JSON.stringify([currentUserId, teamId, tab.sessionId])}
+                team={teamId}
+                chat={tab.sessionId}
+              />
+            )}
           {teamId &&
             visible &&
             !tab.foreign &&

@@ -6928,6 +6928,7 @@
   "The Google Cloud project with the Vertex AI API enabled.": "Project Google Cloud yang mengaktifkan Vertex AI API.",
   "The Internal Integration Secret from notion.so/my-integrations. Encrypted before storage.": "Internal Integration Secret dari notion.so/my-integrations. Dienkripsi sebelum disimpan.",
   "The MCP server response exceeded the 512 KiB limit.": "Respons server MCP melebihi batas 512 KiB.",
+  "The Mac approval key changed. No action was taken.": "Kunci persetujuan Mac berubah. Tidak ada tindakan yang dijalankan.",
   "The Mexerica CLI is already provisioned on this computer.": "CLI Mexerica sudah terpasang di komputer ini.",
   "The OAuth grant reports no scopes — reconnect the account to re-authorize.": "Izin OAuth tidak melaporkan cakupan apa pun — hubungkan ulang akun untuk mengotorisasi ulang.",
   "The TKE cluster's public endpoint has a CIDR allowlist that doesn't include your current IP — add it under {path}.": "Endpoint publik kluster TKE memiliki daftar izin CIDR yang tidak menyertakan IP Anda saat ini — tambahkan di {path}.",

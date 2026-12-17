@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { config } from '@/config'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
@@ -35,8 +35,15 @@ const ctx = {
   turnKey: 'turn',
   locale: 'en',
   turnOrigin: 'user' as const,
+  bergaRole: 'specialist' as const,
+  ownerRequestId: 'message',
 }
-const grant = { turn: 'turn', runtime, channels: [] }
+const grant = {
+  turn: 'turn',
+  runtime,
+  channels: [],
+  workspaceStamp: 'selection-revision:turn-nonce',
+}
 const scope = { ...ctx, ...grant, folder: 'ce70af35-0880-43df-bf7f-49fa8aa411ff' }
 const revision = 'selection-revision'
 const nonce = 'turn-nonce'
@@ -49,6 +56,7 @@ usePreviewToolContextResolve({ resolvePreviewToolContext: async () => ctx })
 const bot = {
   ...ctx,
   avatar: 'bot',
+  generalAccess: 'none',
   runtimeId: runtime,
   claudeCodePreviewContext: {
     activeTurnKey: grant.turn,
@@ -92,6 +100,43 @@ const catalog = useLocalRuntimeCatalog({
       },
     },
   ],
+})
+
+const originalWorkspace = config.agent.engineWorkspaceTest
+
+beforeEach(() => {
+  config.agent.engineWorkspaceTest = true
+})
+afterEach(() => {
+  config.agent.engineWorkspaceTest = originalWorkspace
+})
+
+test('the private checkpoint exists only for the specialist with a signed owner workspace', () => {
+  const current = { ...grant, workspace: workspaceOffer(scope) }
+  const check = 'engine_authorize'
+  const denied = { surface: expect.objectContaining({ toolDefinitions: [] }), tools: {} }
+
+  expect(Object.keys(engineChat(ctx, current, check).tools)).toEqual([check])
+  expect(engineChat(ctx, grant, check)).toEqual(denied)
+  expect(engineChat(ctx, current, 'channel_read')).toEqual(denied)
+  expect(engineChat(ctx, current)).toEqual(denied)
+  expect(engineChat(ctx, { ...current, workspaceStamp: undefined }, check)).toEqual(denied)
+  expect(engineChat(ctx, { ...current, channels: ['other'] }, check)).toEqual(denied)
+  for (const change of [
+    { bergaRole: 'leader' as const },
+    { bergaRole: undefined },
+    { ownerRequestId: undefined },
+    { userId: 'guest' },
+    { conversationOwnerUserId: 'other' },
+    { sessionId: 'other' },
+    { teamId: 'other' },
+    { turnOrigin: 'trigger' as const },
+    { agentRuntime: 'opencode' },
+    { slackThread: { teamId: 'team', channelId: 'channel', threadTs: 'thread' } },
+  ])
+    expect(engineChat({ ...ctx, ...change }, current, check)).toEqual(denied)
+  config.agent.engineWorkspaceTest = false
+  expect(engineChat(ctx, current, check)).toEqual(denied)
 })
 
 test('an absent or mismatched device cannot mint an offer', () => {
@@ -184,6 +229,7 @@ test('the signed workspace grant authorizes exactly the active read, never an ou
   const initialFlag = config.agent.engineWorkspaceTest
 
   try {
+    config.agent.engineWorkspaceTest = false
     expect(await check('engine_authorize', args)).toMatchObject(denied)
     config.agent.engineWorkspaceTest = true
     expect(await check('engine_authorize', args)).toMatchObject({
@@ -210,6 +256,12 @@ test('the signed workspace grant authorizes exactly the active read, never an ou
     ])
       expect(await check(name, {})).toMatchObject(denied)
     for (const change of [
+      { public: true },
+      { external: true },
+      { generalAccess: 'view' },
+      { participantIds: ['guest'] },
+      { parentSessionId: 'other' },
+      { claudeCodePreviewContext: { ...bot.claudeCodePreviewContext, ownerRequestId: 'other' } },
       { archivedAt: new Date() },
       { mexericaEngineWorkspace: undefined },
       { mexericaEngineWorkspace: { ...bot.mexericaEngineWorkspace, revision: 'new' } },

@@ -188,6 +188,24 @@ test('the route refuses other accounts, agent tokens, invalid teams, paths and u
   expect(stored()).not.toHaveProperty('mexericaEngineWorkspace')
 })
 
+test('a local Mac requires its own test permission and immediately loses access when it is removed', async () => {
+  const original = config.agent.engineMacWorkspaceTest
+
+  try {
+    devices({ getAgentDevice: async () => ({ ...device, platform: 'darwin' }) })
+    config.agent.engineMacWorkspaceTest = false
+    expect((await select()).status).toBe(409)
+    config.agent.engineMacWorkspaceTest = true
+    expect((await select({ ...body, version: 2 })).status).toBe(200)
+    expect((await prepare())?.workspace?.version).toBe(2)
+    config.agent.engineMacWorkspaceTest = false
+    expect(await prepare()).not.toHaveProperty('workspace')
+  } finally {
+    config.agent.engineMacWorkspaceTest = original
+    devices()
+  }
+})
+
 test('only a live Linux Desktop runtime owned by the account is eligible, in Automatic mode', async () => {
   for (const change of [
     { online: false },

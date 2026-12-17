@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import react from '@vitejs/plugin-react'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import electron from 'vite-plugin-electron/simple'
 
+import { macPins } from './electron/main/mexerica/engine/mac-workspace-pins.ts'
 import { buildSidebarGestures } from './scripts/build-sidebar-gestures.ts'
 import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
 
@@ -74,6 +76,15 @@ export default defineConfig(({ command }) => ({
         vite: {
           // The usage-analytics project key is a build option; without it none is sent.
           define: {
+            __MEXERICA_WORKSPACE_MAC_PINS__: JSON.stringify(
+              process.platform === 'darwin' && process.env.MEXERICA_WORKSPACE_TEST_BUILD === '1'
+                ? macPins(
+                    JSON.parse(
+                      readFileSync('build/local-runtime/.cache/mac-workspace/pins.json', 'utf8'),
+                    ),
+                  )
+                : null,
+            ),
             __MEXERICA_TERMINAL_TEST__: JSON.stringify(
               process.env.MEXERICA_TERMINAL_TEST_BUILD === '1',
             ),
