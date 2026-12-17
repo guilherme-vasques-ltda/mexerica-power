@@ -7,6 +7,8 @@ import path from 'node:path'
 
 import { envValue } from '../local-runtime/agent-cli-apps.ts'
 
+type Rank = [number, number, number]
+
 const NUMBER = /^v?(\d+)\.(\d+)\.(\d+)$/u
 
 /** The bin folder of each Node that nvm keeps, newest first. */
@@ -21,12 +23,10 @@ function nvmBins(root: string): string[] {
   const parsed = names.flatMap((name) => {
     const match = NUMBER.exec(name)
 
-    return match ? [{ name, parts: match.slice(1).map(Number) }] : []
+    return match ? [{ name, rank: [match[1], match[2], match[3]].map(Number) as Rank }] : []
   })
 
-  parsed.sort(
-    (a, b) => b.parts[0] - a.parts[0] || b.parts[1] - a.parts[1] || b.parts[2] - a.parts[2],
-  )
+  parsed.sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2])
 
   return parsed.map(({ name }) => path.join(root, 'versions', 'node', name, 'bin'))
 }
