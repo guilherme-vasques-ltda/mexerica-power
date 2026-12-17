@@ -11,6 +11,7 @@ import {
   deleteTeamComposioConnections,
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
+import { SHARED_TASK_DATA } from '../shared-tasks/erasure'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -74,6 +75,7 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  SHARED_TASK_DATA,
   ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,

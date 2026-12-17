@@ -44,6 +44,7 @@ import type { ProjectOperation, ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { SealedWindowApi } from './sealed-window-api'
+import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type {
   SkillPack,
   SkillPackPreview,
@@ -51,6 +52,7 @@ import type {
   SkillPackUpdate,
 } from './skill-packs/contract'
 import type { PlanRequest } from './task-plan/contract'
+import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
@@ -69,6 +71,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi &
+  SessionRecentsWindowApi &
   StorageWindowApi &
   DraftWindowApi &
   CatalogWindowApi &
@@ -196,6 +199,9 @@ type MexericaBridge = AiBridge & {
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse>
   mexericaTaskPlan: PlanRequest
+  mexericaSharedTaskEpoch: () => Promise<number | null>
+  onMexericaSharedTaskScope: (listener: (epoch: number) => void) => () => void
+  mexericaSharedTasks: (scope: TaskScope, op: TaskOperation) => Promise<TaskResult>
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,

@@ -35,6 +35,7 @@ import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
 import { createGmailReviewRoutes } from '@/mexerica/gmail-review-routes'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
+import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 
@@ -58,6 +59,7 @@ agent.route('/', createNotebookRoutes())
 agent.route('/', createMethodRoutes())
 agent.route('/', createSharedProjectRoutes())
 agent.route('/', createReactionRoutes())
+agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())
 agent.route('/', createGmailReviewRoutes())
 
