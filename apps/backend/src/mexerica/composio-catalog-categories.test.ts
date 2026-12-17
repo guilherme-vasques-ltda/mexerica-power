@@ -26,6 +26,8 @@ test.each<[unknown, string, CatalogCategory]>([
   [named('education'), 'classroom', 'research'],
   [['Developer Tools & DevOps', 'Video & Audio'], 'x', 'media'],
   [[{ id: 'crm', name: 'CRM' }], 'x', 'sales'],
+  [named('ai-chatbots'), 'some_chatbot', 'ai'],
+  [named('ai-chatbots', 'email'), 'perplexityai', 'ai'],
 ])('the categories %j of %s file it under %s', (raw, slug, expected) => {
   expect(catalogCategory(raw, slug)).toBe(expected)
 })

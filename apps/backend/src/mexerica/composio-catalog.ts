@@ -6,8 +6,8 @@ import { AppError } from '@/lib/errors'
 
 import { pluginsBrandText } from './brand'
 import { catalogCategory } from './composio-catalog-categories'
-import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { migratedCatalogToolkits, refusedCatalogAction } from './composio-google-toolkits'
+import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { PAUSED_CONNECTOR_PROVIDERS } from './connector-availability'
 import { isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
@@ -25,7 +25,8 @@ const maxCachedPages = 100
 const maxInFlight = 8
 const pageSize = 25
 const maxFillPages = 4
-const lookupSize = 1000
+
+export const lookupSize = 1000
 
 export const toolkitSlug = z
   .string()
@@ -41,6 +42,8 @@ const cursorSchema = z
 export const catalogQuery = z.object({
   q: z.string().trim().max(120).optional(),
   cursor: cursorSchema.optional(),
+  /** `1` asks for the whole catalog in one list, when the server keeps it. */
+  all: z.literal('1').optional().catch(undefined),
   /** The team the screen is open on: only the "already requested" mark reads it. */
   team: z
     .string()
@@ -73,7 +76,7 @@ const toolSchema = z.object({
   input_parameters: z.record(z.string(), z.unknown()),
 })
 
-const pageSchema = <T>(item: z.ZodType<T, z.ZodTypeDef, unknown>, limit: number) =>
+export const pageSchema = <T>(item: z.ZodType<T, z.ZodTypeDef, unknown>, limit: number) =>
   z.object({
     items: z.array(item).max(limit),
     next_cursor: cursorSchema.nullish().transform((value) => value ?? null),

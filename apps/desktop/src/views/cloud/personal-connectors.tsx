@@ -15,6 +15,7 @@ import { OverflowMarquee } from './overflow-marquee'
 import { usePersonalCredentials } from './use-personal-credentials'
 
 import type { PersonalConnector } from '../settings/personalCredentials'
+import type { ReactNode } from 'react'
 
 /**
  * The member's own accounts, listed beside the team's connectors so Connectors is the one place
@@ -27,7 +28,9 @@ export function PersonalConnectors({
   onOpenAccount,
   connectedOnly = false,
   hideHeading = false,
+  tag,
 }: {
+  tag?: ReactNode
   teamId: string
   items: PersonalConnector[]
   onOpenAccount: (provider: PersonalConnector['provider']) => void
@@ -81,8 +84,9 @@ export function PersonalConnectors({
                     <CloudLogo provider={provider} size={20} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13.5px] font-medium text-main">
-                      {name}
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-[13.5px] font-medium text-main">{name}</span>
+                      {tag}
                     </span>
                     {active.length > 0 ? (
                       <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-secondary">

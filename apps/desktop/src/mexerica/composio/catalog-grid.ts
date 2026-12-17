@@ -1,3 +1,5 @@
 export { CatalogCategoryCards, CatalogGrid } from './CatalogGrid.tsx'
 export { CatalogPersonal } from './CatalogPersonal.tsx'
 export { useCatalogGrid } from './use-catalog-grid.tsx'
+export { CategoryChips } from './CategoryChips.tsx'
+export { SourceTag } from './SourceTag.tsx'

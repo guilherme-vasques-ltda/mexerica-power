@@ -7,6 +7,7 @@ import { CATALOG_GRID, accountsLines } from './catalog-card'
 import { googleSlugOf } from './catalog-dedupe'
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogServiceAccounts, ServiceRow } from './CatalogServiceRow'
+import { SourceTag } from './SourceTag'
 import { useCatalogCapabilities, useStartCatalogConnection } from './use-catalog'
 import { useGoogleService } from './use-catalog-grid'
 
@@ -15,7 +16,8 @@ import type { PersonalConnector } from '../../views/settings/personalCredentials
 import type { CatalogGridState } from './use-catalog-grid'
 
 /**
- * Gmail, Google Drive and Google Calendar in their native spot. With the catalog announced, one
+ * The member's own accounts as cards of the category's grid, after the others in it, so the grid
+ * leaves no empty cell between them. Gmail, Google Drive and Google Calendar in their native spot. With the catalog announced, one
  * line counts the direct accounts and the Mexerica Plugins ones, and a new account connects
  * through Mexerica Plugins; otherwise the native row stays as it was.
  */
@@ -32,8 +34,10 @@ export function CatalogPersonal({
   const direct = items.filter((item) => !routed.some((row) => row.item === item))
 
   return (
-    <>
-      {direct.length > 0 && <PersonalConnectors {...props} items={direct} />}
+    <div className="contents [&>div]:contents [&>section>div]:contents [&>section]:contents">
+      {direct.length > 0 && (
+        <PersonalConnectors {...props} items={direct} tag={<SourceTag source="native" />} />
+      )}
       {routed.length > 0 && (
         <div className={CATALOG_GRID}>
           {routed.map(({ item, route }) => (
@@ -47,7 +51,7 @@ export function CatalogPersonal({
           ))}
         </div>
       )}
-    </>
+    </div>
   )
 }
 

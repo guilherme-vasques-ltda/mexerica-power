@@ -11,6 +11,7 @@ export function byosIntegrationsConfig() {
     mexericaGmailGeneric: bool('MEXERICA_GMAIL_GENERIC', false),
     mexericaGoogleDirectOAuth: bool('MEXERICA_GOOGLE_DIRECT_OAUTH', false),
     mexericaComposioCatalog: bool('MEXERICA_COMPOSIO_CATALOG', false),
+    mexericaComposioCatalogIndex: bool('MEXERICA_COMPOSIO_CATALOG_INDEX', true),
     mexericaComposioCatalogGoogledrive: bool('MEXERICA_COMPOSIO_CATALOG_GOOGLEDRIVE', false),
     mexericaComposioCatalogGooglecalendar: bool('MEXERICA_COMPOSIO_CATALOG_GOOGLECALENDAR', false),
     mexericaComposioCatalogGmail: bool('MEXERICA_COMPOSIO_CATALOG_GMAIL', false),

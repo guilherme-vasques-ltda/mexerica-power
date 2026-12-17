@@ -1,4 +1,4 @@
-import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, Plug, ShieldCheck } from 'lucide-react'
+import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, ShieldCheck } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'
@@ -69,7 +69,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
   },
   {
     title: t('Connections'),
-    keys: [CONNECTORS_SECTION, 'workspace.webhooks'],
+    keys: ['workspace.webhooks'],
   },
   {
     title: t('Privacy and security'),
@@ -130,7 +130,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Protect against low memory'),
     'vCPU',
   ],
-  [CONNECTORS_SECTION]: [t('Connectors'), t('Mexerica Plugins'), 'Gmail', 'Slack', 'GitHub'],
   'device.updates': [
     t('Install updates automatically'),
     t('Check for updates'),
@@ -160,7 +159,6 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
-    { key: CONNECTORS_SECTION, label: t('Connectors and Mexerica Plugins'), icon: Plug },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },
   ]
 }

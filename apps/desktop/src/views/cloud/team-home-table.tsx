@@ -92,7 +92,8 @@ export function IntegrationCatalog({
   const terms = useMemo(() => searchTerms(filter), [filter])
   const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
   const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows, onAdd, onOpen })
-  const visibleCategories = plugins.categories(withVisibleConnectors(catalog, terms, personal))
+  const allCategories = plugins.categories(withVisibleConnectors(catalog, terms, personal))
+  const { sections: visibleCategories, rest: showRest } = plugins.pickFrom(allCategories)
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
     queryKey: ['catalog-personal-credentials', personalProvider],
@@ -228,6 +229,7 @@ export function IntegrationCatalog({
         {catalogTab === 'browse' &&
         (visibleCategories.length > 0 || personal.length > 0 || plugins.hasRows) ? (
           <div className="space-y-8 pt-4">
+            <Plugins.CategoryChips grid={plugins} sections={allCategories} />
             {visibleCategories.map((category) => (
               <section key={category.id}>
                 <h2 className="mb-1.5 border-b border-line-control/55 pb-2.5 text-[13px] font-medium text-main">
@@ -267,20 +269,20 @@ export function IntegrationCatalog({
                       />
                     )
                   })}
+                  {category.personalItems.length > 0 && (
+                    <Plugins.CatalogPersonal
+                      grid={plugins}
+                      hideHeading
+                      teamId={teamId}
+                      items={category.personalItems}
+                      onOpenAccount={openPersonalCredentials}
+                    />
+                  )}
                   <Plugins.CatalogCategoryCards grid={plugins} category={category.id} />
                 </div>
-                {category.personalItems.length > 0 && (
-                  <Plugins.CatalogPersonal
-                    grid={plugins}
-                    hideHeading
-                    teamId={teamId}
-                    items={category.personalItems}
-                    onOpenAccount={openPersonalCredentials}
-                  />
-                )}
               </section>
             ))}
-            <Plugins.CatalogGrid grid={plugins} />
+            <Plugins.CatalogGrid grid={plugins} showRest={showRest} />
           </div>
         ) : catalogTab === 'browse' ? (
           <div

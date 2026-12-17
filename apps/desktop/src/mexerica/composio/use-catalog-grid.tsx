@@ -10,6 +10,7 @@ import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 
 import { catalogCardState, accountsLines } from './catalog-card'
+import { categoryFilter } from './catalog-pick'
 import { categoryOf, categoryOrder } from './catalog-categories'
 import { googleSlugOf, nativeKeyOf } from './catalog-dedupe'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
@@ -17,17 +18,17 @@ import { ConnectionLogo } from './ConnectionLogo'
 import { catalogStartRoute, isQueryCatalogCard, queryCatalogCards } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 import { SHOW_SETUP_SERVICES } from './setup-services'
+import { connectable, useCatalogSource } from './use-catalog-source'
 import {
   useCatalogCapabilities,
   useCatalogConnections,
-  useCatalogServicePages,
-  useCatalogServices,
   useStartCatalogConnection,
 } from './use-catalog'
 
 import type { PluginCategoryId } from './catalog-categories'
+import type { CategoryPick } from './catalog-pick'
 import type { QueryCardId } from './catalog-text'
-import type { CatalogAuthState, CatalogCapabilities, CatalogService } from './contract'
+import type { CatalogAuthState, CatalogService } from './contract'
 import type { PersonalCredentialProvider } from '../../types'
 import type {
   AddIntegrationKey,
@@ -46,25 +47,11 @@ type Service = Pick<CatalogService, 'slug' | 'name' | 'authState'> & {
 type Visible = CatalogCategory & { personalItems: PersonalConnector[] }
 type Detail = { slug: string; name: string; key: boolean; native?: () => void }
 
+export type { CategoryPick } from './catalog-pick'
+export { useGoogleService } from './use-catalog-source'
+
 const MCP_CARDS: ReadonlySet<QueryCardId> = new Set(['context7', 'firecrawl'])
 const SUGGESTION_LIMIT = 5
-
-const connectable = (service: CatalogService, caps: CatalogCapabilities | undefined) =>
-  service.authState === 'composio_managed' ||
-  (caps?.genericKeys === true && service.authState === 'personal_key')
-
-export function useGoogleService(
-  teamId: string,
-  slug: string,
-  enabled: boolean,
-  caps?: CatalogCapabilities,
-) {
-  const found = useCatalogServices(teamId, slug, undefined, enabled).data?.items.find(
-    (service) => service.slug === slug,
-  )
-
-  return found && connectable(found, caps) ? found : null
-}
 
 /**
  * The Mexerica Plugins catalog inside the Connectors grid: each service the grid has no card for,
@@ -97,24 +84,28 @@ export function useCatalogGrid({
   const query = filter.trim()
   const debouncedQuery = useDebouncedValue(query, 120)
   const waitingToSearch = query !== '' && query !== debouncedQuery
-  const pages = useCatalogServicePages(teamId, query && debouncedQuery, enabled && !waitingToSearch)
-  const searching = enabled && (waitingToSearch || (pages.isPending && pages.isFetching))
+  const { indexed, pages, searching, all, google } = useCatalogSource({
+    teamId,
+    caps,
+    search: query && debouncedQuery,
+    waitingToSearch,
+  })
   const connections = useCatalogConnections(teamId, enabled) ?? []
   const start = useStartCatalogConnection(teamId)
   const { credentials } = usePersonalCredentials(teamId)
-  const google = {
-    gmail: useGoogleService(teamId, 'gmail', enabled, caps),
-    googlecalendar: useGoogleService(teamId, 'googlecalendar', enabled, caps),
-    googledrive: useGoogleService(teamId, 'googledrive', enabled, caps),
-  } as Record<string, CatalogService | null>
   const [detail, setDetail] = useState<Detail | null>(null)
+  const [picked, setPicked] = useState<CategoryPick | null>(null)
 
   const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
-  const all = waitingToSearch ? [] : (pages.data?.pages.flatMap((page) => page.items) ?? [])
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
-  const loaded = all.filter(({ slug }) => !isQueryCatalogCard(slug) && !nativeKeyOf(slug, notReady))
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
+  const loaded = all.filter(
+    ({ slug, name }) =>
+      !isQueryCatalogCard(slug) &&
+      !nativeKeyOf(slug, notReady) &&
+      (!indexed || matches(`${name} ${slug}`)),
+  )
   const cards = caps ? queryCatalogCards.filter(({ id, name }) => matches(`${name} ${id}`)) : []
   const startable = queryCatalogCards.filter(
     ({ id }) => enabled && !MCP_CARDS.has(id) && catalogStartRoute(id, caps),
@@ -168,7 +159,8 @@ export function useCatalogGrid({
   const byName = (a: Service, b: Service) => a.name.localeCompare(b.name)
   const inCategory = (id: PluginCategoryId) =>
     services.filter(({ category }) => category === id).sort(byName)
-  const rest = services.filter(({ category }) => !placed.has(category))
+  const rest = services.filter(({ category }) => !placed.has(category)).sort(byName)
+  const filterState = categoryFilter({ indexed: indexed !== undefined, picked, rest, inCategory })
 
   const accountsOf = (slug: string) => connections.filter(({ toolkit }) => toolkit === slug)
   const connect = (slug: string, authState: CatalogAuthState) =>
@@ -210,7 +202,7 @@ export function useCatalogGrid({
     const slug = googleSlugOf(provider)
 
     if (!enabled || !slug) return null
-    const service = google[slug]
+    const service = google(slug)
     const plugin = accountsOf(slug)
 
     if (!service && plugin.length === 0) return null
@@ -259,6 +251,11 @@ export function useCatalogGrid({
     services,
     rest,
     inCategory,
+    /** Whether the whole catalog is at hand, so the category filter can count it. */
+    indexed: indexed !== undefined,
+    picked,
+    pick: setPicked,
+    ...filterState,
     pending,
     adminCards,
     pages,
