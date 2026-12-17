@@ -102,7 +102,8 @@ test('opening the screen looks at once, and each program shows its version and s
   const view = await render()
 
   try {
-    assert.deepEqual(calls.slice(0, 2).sort(), ['refresh', 'scan'])
+    // Only the look that runs with the minimal environment; the runtime is not asked again.
+    assert.deepEqual(calls, ['scan'])
     const rows = [...view.container.querySelectorAll('li')].map((row) => row.textContent)
 
     assert.match(rows[0] ?? '', /Codex.*version 0\.160\.0.*Could not update Codex.*Try again/)
@@ -127,7 +128,7 @@ test('with nothing found it says so in plain words, and Look again looks again',
     assert.match(view.container.textContent, /We found no AI program on this computer/)
     calls.length = 0
     await click(view.buttons().find((b) => b.textContent === 'Look again'))
-    assert.deepEqual(calls.sort(), ['refresh', 'scan'])
+    assert.deepEqual(calls, ['scan'])
   } finally {
     await view.done()
   }

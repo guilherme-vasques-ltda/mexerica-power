@@ -8,12 +8,12 @@ import path from 'node:path'
 import { app, BrowserWindow } from 'electron'
 
 import { isDev } from '../main/env.ts'
-import { locateAgentCli } from '../main/local-runtime/agent-cli-find.ts'
 import { LOCAL_AGENT_NAMES, LOCAL_AGENT_PROVIDERS } from '../main/local-runtime/providers.ts'
 import { taskActivity } from '../main/local-runtime/sleep-prevention-electron.ts'
 
 import { engineMode } from './engine-update-mode.ts'
-import { engineBusy, engineVersion, updateEngine } from './engine-update-run.ts'
+import { probeEnv, probeProgram, probeVersion } from './engine-probe.ts'
+import { engineBusy, updateEngine } from './engine-update-run.ts'
 import { EngineUpdates } from './engine-updates.ts'
 
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
@@ -42,13 +42,13 @@ function updates(): EngineUpdates {
       freshLook = false
       const found = await Promise.all(
         LOCAL_AGENT_PROVIDERS.filter((provider) => provider !== 'custom').map(async (provider) => {
-          const file = await locateAgentCli(provider, env).catch(() => null)
+          const file = await probeProgram(provider, env)
 
           return file
             ? ({
                 provider,
                 name: LOCAL_AGENT_NAMES[provider],
-                mode: engineMode(provider, file, env),
+                mode: engineMode(provider, file, probeEnv(env)),
               } satisfies InstalledEngine)
             : null
         }),
@@ -56,7 +56,8 @@ function updates(): EngineUpdates {
 
       return found.filter((engine) => engine !== null)
     },
-    version: async (provider) => engineVersion(provider, await envOf()),
+    // Looking never runs a program with the person's whole environment (engine-probe.ts).
+    version: async (provider) => probeVersion(provider, await envOf()),
     update: async (provider, mode) => updateEngine(provider, mode, await envOf()),
     busy: () => engineBusy(taskActivity),
     load: () => {

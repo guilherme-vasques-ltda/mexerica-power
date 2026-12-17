@@ -53,13 +53,8 @@ const showState = (request: Promise<EngineUpdatesState>) =>
     toast.apiError(t('Could not change automatic updates'), err),
   )
 
-/** Looks again now: the engines, and what the runtime reads of each program. */
-async function lookAgain(): Promise<void> {
-  await Promise.all([
-    showState(window.api.mexericaEngineUpdatesScan()),
-    api.localRuntimeRefresh().catch(() => {}),
-  ])
-}
+/** Looks again now, with the minimal environment the look runs with (engine-probe.ts). */
+const lookAgain = () => showState(window.api.mexericaEngineUpdatesScan())
 
 type Props = {
   /** Opens This computer, where a program is added with a sign-in of its own. */
