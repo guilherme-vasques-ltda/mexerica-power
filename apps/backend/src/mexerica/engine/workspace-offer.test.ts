@@ -35,9 +35,8 @@ const ctx = {
   turnKey: 'turn',
   locale: 'en',
   turnOrigin: 'user' as const,
-  bergaRole: 'specialist' as const,
-  ownerRequestId: 'message',
 }
+const specialist = { ...ctx, bergaRole: 'specialist' as const, ownerRequestId: 'message' }
 const grant = {
   turn: 'turn',
   runtime,
@@ -48,11 +47,117 @@ const scope = { ...ctx, ...grant, folder: 'ce70af35-0880-43df-bf7f-49fa8aa411ff'
 const revision = 'selection-revision'
 const nonce = 'turn-nonce'
 
+test('the isolated resource audience binds catalog, actor and revision and exposes no general tool', async () => {
+  const { engineWorkspaceTest, engineTerminalTest, engineResourcesTest } = config.agent
+  const signal = new AbortController().signal
+
+  try {
+    config.agent.engineWorkspaceTest = true
+    config.agent.engineTerminalTest = true
+    config.agent.engineResourcesTest = false
+    const digest = 'e'.repeat(64)
+
+    expect(() => workspaceOffer(scope, 4, digest)).toThrow()
+    config.agent.engineResourcesTest = true
+    expect(() => workspaceOffer(scope, 4)).toThrow()
+    const workspace = workspaceOffer(scope, 4, digest)
+    const engine = { ...grant, workspace, workspaceStamp: `${revision}:${nonce}` }
+    const route = 'engine_resource'
+
+    expect(workspace.hash).not.toBe(workspaceOffer(scope, 4, 'f'.repeat(64)).hash)
+    expect(engineChat(specialist, engine, route, signal).tools).toEqual({})
+    expect(engineChat(specialist, engine, 'engine_authorize', signal).tools).toEqual({})
+    expect(engineChat(ctx, engine, route, signal).tools[route]).toBeFunction()
+    expect(engineChat(ctx, engine, route).tools).toEqual({})
+    expect(
+      engineChat(
+        ctx,
+        { ...engine, workspace: { ...workspace, catalog: 'f'.repeat(64) } },
+        route,
+        signal,
+      ).tools,
+    ).toEqual({})
+    for (const action of [
+      'update_self',
+      'bash',
+      'get_credential',
+      'channel_post',
+      'read',
+      'send_message_to_thread',
+    ]) {
+      expect(engineChat(ctx, engine, action, signal).tools).toEqual({})
+    }
+    for (const change of [
+      { turnOrigin: 'trigger' as const },
+      { turnKey: 'changed' },
+      { conversationOwnerUserId: 'guest' },
+    ])
+      expect(engineChat({ ...ctx, ...change }, engine, route, signal).tools).toEqual({})
+    const args = { runtimeId: runtime, hash: workspace.hash, action: 'list_resources' }
+    const authorize = engineChat(ctx, engine, 'engine_authorize', signal).tools.engine_authorize!
+
+    expect((await authorize(args)).isError).toBeTrue()
+    conversations({
+      getConversationBySessionId: async () => ({
+        ...bot,
+        mexericaEngineWorkspace: { ...bot.mexericaEngineWorkspace, version: 4 },
+      }),
+    })
+    expect((await authorize(args)).structuredContent).toMatchObject({ authorized: true })
+    expect((await authorize({ ...args, action: 'bash' })).isError).toBeTrue()
+    const { resourceCatalog } = await import('./resource-access')
+    const snapshot = await resourceCatalog(ctx, signal)
+    const offered = workspaceOffer(scope, 4, snapshot.hash)
+    const token = await mintPreviewMcpToken({
+      ...ctx,
+      engine: { ...engine, workspace: offered },
+      apiOrigin: 'https://example.invalid',
+    })
+    const read = async (request: object) => {
+      const response = await agentSessions.request(`/bot/teams/${ctx.teamId}/mcp-tools`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: 1,
+          jsonrpc: '2.0',
+          method: 'tools/call',
+          params: { name: route, arguments: { runtimeId: runtime, hash: offered.hash, request } },
+        }),
+      })
+
+      return response.json()
+    }
+
+    expect(await read({ action: 'list_resources' })).toMatchObject({
+      result: {
+        structuredContent: {
+          hash: offered.hash,
+          action: 'list_resources',
+          value: snapshot.catalog,
+        },
+      },
+    })
+    expect(await read({ action: 'list_resources', headers: {} })).toMatchObject({
+      result: { isError: true },
+    })
+    expect(
+      await read({ action: 'call_connector', id: digest, hash: digest, args: {} }),
+    ).toMatchObject({ result: { isError: true } })
+    config.agent.engineResourcesTest = false
+    expect(await read({ action: 'list_resources' })).toMatchObject({ result: { isError: true } })
+    expect((await authorize(args)).isError).toBeTrue()
+    expect(engineChat(ctx, engine, route, signal).tools).toEqual({})
+  } finally {
+    conversations()
+    Object.assign(config.agent, { engineWorkspaceTest, engineTerminalTest, engineResourcesTest })
+  }
+})
+
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useTokenRevocation({ isTokenRevoked: async () => false, waitPastSessionCutoffs: async () => {} })
 useAgentsIdentity({ verifyAgentForActor: async () => ctx })
 useIdentity({ getTeamMembership: async () => ({ role: 'EDITOR', team: { id: ctx.teamId } }) })
-usePreviewToolContextResolve({ resolvePreviewToolContext: async () => ctx })
+const resolve = usePreviewToolContextResolve({ resolvePreviewToolContext: async () => ctx })
 const bot = {
   ...ctx,
   avatar: 'bot',
@@ -116,12 +221,12 @@ test('the private checkpoint exists only for the specialist with a signed owner 
   const check = 'engine_authorize'
   const denied = { surface: expect.objectContaining({ toolDefinitions: [] }), tools: {} }
 
-  expect(Object.keys(engineChat(ctx, current, check).tools)).toEqual([check])
-  expect(engineChat(ctx, grant, check)).toEqual(denied)
-  expect(engineChat(ctx, current, 'channel_read')).toEqual(denied)
-  expect(engineChat(ctx, current)).toEqual(denied)
-  expect(engineChat(ctx, { ...current, workspaceStamp: undefined }, check)).toEqual(denied)
-  expect(engineChat(ctx, { ...current, channels: ['other'] }, check)).toEqual(denied)
+  expect(Object.keys(engineChat(specialist, current, check).tools)).toEqual([check])
+  expect(engineChat(specialist, grant, check)).toEqual(denied)
+  expect(engineChat(specialist, current, 'channel_read')).toEqual(denied)
+  expect(engineChat(specialist, current)).toEqual(denied)
+  expect(engineChat(specialist, { ...current, workspaceStamp: undefined }, check)).toEqual(denied)
+  expect(engineChat(specialist, { ...current, channels: ['other'] }, check)).toEqual(denied)
   for (const change of [
     { bergaRole: 'leader' as const },
     { bergaRole: undefined },
@@ -134,9 +239,9 @@ test('the private checkpoint exists only for the specialist with a signed owner 
     { agentRuntime: 'opencode' },
     { slackThread: { teamId: 'team', channelId: 'channel', threadTs: 'thread' } },
   ])
-    expect(engineChat({ ...ctx, ...change }, current, check)).toEqual(denied)
+    expect(engineChat({ ...specialist, ...change }, current, check)).toEqual(denied)
   config.agent.engineWorkspaceTest = false
-  expect(engineChat(ctx, current, check)).toEqual(denied)
+  expect(engineChat(specialist, current, check)).toEqual(denied)
 })
 
 test('an absent or mismatched device cannot mint an offer', () => {
@@ -152,15 +257,21 @@ test('an inspection turn has no outbound actions, even with a fresh grant', () =
   expect(workspaceOffer({ ...scope, turn: 'next' }).hash).not.toBe(workspace.hash)
   expect(workspaceOffer({ ...scope, sessionId: 'another' }).hash).not.toBe(workspace.hash)
   for (const action of ['channel_post', 'update_self', 'request_user_decision', 'bash', 'read'])
-    expect(engineChat(ctx, access, action).tools).toEqual({})
-  expect(engineChat(ctx, access, 'engine_authorize').tools.engine_authorize).toBeFunction()
+    expect(engineChat(specialist, access, action).tools).toEqual({})
+  expect(engineChat(specialist, access, 'engine_authorize').tools.engine_authorize).toBeFunction()
   for (const bad of [
     { ...workspace, hash: '0'.repeat(64) },
     { ...workspace, tools: ['bash'] },
   ])
-    expect(engineChat(ctx, { ...grant, workspace: bad }, 'engine_authorize').tools).toEqual({})
-  expect(engineChat({ ...ctx, userId: 'guest' }, access, 'engine_authorize').tools).toEqual({})
-  expect(engineChat({ ...ctx, turnKey: 'old' }, access, 'engine_authorize').tools).toEqual({})
+    expect(engineChat(specialist, { ...grant, workspace: bad }, 'engine_authorize').tools).toEqual(
+      {},
+    )
+  expect(engineChat({ ...specialist, userId: 'guest' }, access, 'engine_authorize').tools).toEqual(
+    {},
+  )
+  expect(engineChat({ ...specialist, turnKey: 'old' }, access, 'engine_authorize').tools).toEqual(
+    {},
+  )
 })
 
 test('only the signed offer and authored instructions contribute to inspection policy', () => {
@@ -179,7 +290,7 @@ test('an explicit editing grant does not upgrade inspection or allow external ac
   expect(workspace.tools).toEqual(['read', 'ls', 'find', 'grep', 'edit', 'write'])
   expect(workspace.hash).not.toBe(workspaceOffer(scope).hash)
   expect(workspacePrompt(workspace, 'Team instructions')).toContain('Only change files')
-  expect(engineChat(ctx, access, 'engine_authorize').tools.engine_authorize).toBeFunction()
+  expect(engineChat(specialist, access, 'engine_authorize').tools.engine_authorize).toBeFunction()
   for (const action of [
     'edit',
     'write',
@@ -188,25 +299,35 @@ test('an explicit editing grant does not upgrade inspection or allow external ac
     'channel_post',
     'plugin_destinations',
   ])
-    expect(engineChat(ctx, access, action).tools).toEqual({})
+    expect(engineChat(specialist, access, action).tools).toEqual({})
   const changed = { ...access, workspace: { ...workspace, version: 1 as const } }
 
-  expect(engineChat(ctx, changed, 'engine_authorize').tools).toEqual({})
+  expect(engineChat(specialist, changed, 'engine_authorize').tools).toEqual({})
 })
 
 test('the signed workspace grant authorizes exactly the active read, never an outbound tool', async () => {
   const workspace = workspaceOffer(scope)
   const engine = { ...grant, workspace, workspaceStamp: `${revision}:${nonce}` }
-  const access = await previewSessionAccess(ctx.sessionId, ctx.teamId, userId, userId, {
-    engine,
-    agentRuntime: ctx.agentRuntime,
-    backendUrl: 'https://example.invalid',
-  })
+  const access = await previewSessionAccess(
+    specialist.sessionId,
+    specialist.teamId,
+    userId,
+    userId,
+    {
+      engine,
+      agentRuntime: specialist.agentRuntime,
+      backendUrl: 'https://example.invalid',
+    },
+  )
 
   expect(access.mcpServers).toEqual([])
   expect(access.runtimeEnv?.MEXERICA_WORKSPACE_OFFER).toBe(JSON.stringify(workspace))
-  const token = await mintPreviewMcpToken({ ...ctx, engine, apiOrigin: 'https://example.invalid' })
-  const path = `/bot/teams/${ctx.teamId}/mcp-tools`
+  const token = await mintPreviewMcpToken({
+    ...specialist,
+    engine,
+    apiOrigin: 'https://example.invalid',
+  })
+  const path = `/bot/teams/${specialist.teamId}/mcp-tools`
   const check = async (name: string, args: object, bearer = token) => {
     const response = await agentSessions.request(path, {
       method: 'POST',
@@ -229,6 +350,7 @@ test('the signed workspace grant authorizes exactly the active read, never an ou
   const initialFlag = config.agent.engineWorkspaceTest
 
   try {
+    resolve({ resolvePreviewToolContext: async () => specialist })
     config.agent.engineWorkspaceTest = false
     expect(await check('engine_authorize', args)).toMatchObject(denied)
     config.agent.engineWorkspaceTest = true
@@ -278,7 +400,7 @@ test('the signed workspace grant authorizes exactly the active read, never an ou
     }
     const v2 = workspaceOffer(scope, 2)
     const editing = await mintPreviewMcpToken({
-      ...ctx,
+      ...specialist,
       engine: { ...engine, workspace: v2 },
       apiOrigin: 'https://example.invalid',
     })
@@ -306,6 +428,7 @@ test('the signed workspace grant authorizes exactly the active read, never an ou
   } finally {
     conversations()
     catalog()
+    resolve()
     config.agent.engineWorkspaceTest = initialFlag
   }
 })

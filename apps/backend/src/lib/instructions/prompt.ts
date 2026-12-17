@@ -90,11 +90,17 @@ export function renderInstructionsBlock(
 }
 
 type Conversation = Awaited<ReturnType<typeof getConversationBySessionId>>
+type RestrictedRenderer = (
+  team: InstructionSnippet[],
+  personal: InstructionSnippet[],
+  conversation: NonNullable<Conversation>,
+) => Promise<string>
 
 async function renderFor(
   teamOid: ObjectId,
   userId: string | null | undefined,
   pending: Promise<Conversation>,
+  restricted?: RestrictedRenderer,
 ): Promise<string | null> {
   const [team, personal, conversation] = await Promise.all([
     findScopeInstructions(teamOid, 'team', ''),
@@ -102,9 +108,19 @@ async function renderFor(
     pending,
   ])
 
+  const enabledTeam = team.filter((doc) => doc.enabled)
+  const enabledPersonal = personal.filter((doc) => doc.enabled)
+
+  if (restricted) {
+    if (conversation?.teamId !== teamOid.toHexString() || conversation.userId !== userId)
+      return null
+
+    return restricted(enabledTeam, enabledPersonal, conversation)
+  }
+
   const block = renderInstructionsBlock(
-    team.filter((doc) => doc.enabled),
-    personal.filter((doc) => doc.enabled),
+    enabledTeam,
+    enabledPersonal,
     conversation?.avatar
       ? {
           name: conversation.title,
@@ -155,6 +171,7 @@ export async function loadInstructionsBlock(
   teamId: string,
   userId: string | null | undefined,
   sessionId?: string,
+  restricted?: RestrictedRenderer,
 ): Promise<string | null> {
   if (!ObjectId.isValid(teamId)) return null
   try {
@@ -163,8 +180,10 @@ export async function loadInstructionsBlock(
       userId,
       // Losing the Bot section must never cost the team and personal ones.
       sessionId ? getConversationBySessionId(sessionId).catch(() => null) : Promise.resolve(null),
+      restricted,
     )
   } catch (error) {
+    if (restricted) return null
     logEvent('warn', 'agent.instructions.load_failed', {
       teamId,
       message: error instanceof Error ? error.message : String(error),

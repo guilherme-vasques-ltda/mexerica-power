@@ -25,15 +25,23 @@ export type EditCall = {
 }
 export type CommandCall = Omit<EditCall, 'args' | 'operation'> & {
   command: string
+  script?: Readonly<{ source: string; hash: string }>
   readExternal: boolean
 }
 export type Workspace = {
+  approveResource?: (request: {
+    name: string
+    hash: string
+    details: string
+    signal: AbortSignal
+    script: boolean
+  }) => Promise<() => void>
   folder: string
   run: (name: WorkspaceName, args: unknown, signal: AbortSignal) => Promise<string>
   change?: (call: EditCall) => Promise<void>
   command?: (call: CommandCall) => Promise<{ output: string; exitCode: number; truncated: boolean }>
 }
-type Context = {
+export type Context = {
   identity: Identity
   instance: string
   team: string

@@ -391,7 +391,14 @@ export async function preparePreviewTurn(
       memory?.turnMemory.resolution,
     ),
     attachments,
-    systemPrompt: workspace ? workspacePrompt(workspace.workspace, systemPrompt) : systemPrompt,
+    systemPrompt:
+      workspace?.workspace.version === 4
+        ? await import('@/mexerica/engine/resource-prompt').then(({ resourcePrompt }) =>
+            resourcePrompt({ teamId, userId: args.userId, sessionId }, workspace.workspace.tools),
+          )
+        : workspace
+          ? workspacePrompt(workspace.workspace, systemPrompt)
+          : systemPrompt,
     accessOptions: {
       humanTurn: args.humanTurn,
       ...(coordinationOnly ? { coordinationOnly } : {}),

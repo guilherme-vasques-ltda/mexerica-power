@@ -71,7 +71,7 @@ function containsAuthOutput(text: string) {
   return false
 }
 
-function isSafeQueryText(profile: McpQueryProfile, text: string, hidden: string[]) {
+function isSafeQueryText(profile: McpQueryProfile | 'external', text: string, hidden: string[]) {
   let current = text
 
   for (let i = 0; i <= 3; i++) {
@@ -79,7 +79,7 @@ function isSafeQueryText(profile: McpQueryProfile, text: string, hidden: string[
 
     if (hidden.some((secret) => current.includes(secret) || unwrapped.includes(secret)))
       return false
-    if (profile === 'context7' && containsAuthOutput(current)) return false
+    if (profile !== 'firecrawl' && containsAuthOutput(current)) return false
     const next = normalizeReflectedText(current)
 
     if (next === current) return true
@@ -89,10 +89,20 @@ function isSafeQueryText(profile: McpQueryProfile, text: string, hidden: string[
   return false
 }
 
-function canPublishBlocks(profile: McpQueryProfile, blocks: string[], hidden: string[]) {
+function canPublishBlocks(
+  profile: McpQueryProfile | 'external',
+  blocks: string[],
+  hidden: string[],
+) {
   const forms = [...blocks, blocks.join(''), blocks.join('\n')]
 
   return forms.every((text) => isSafeQueryText(profile, text, hidden))
+}
+
+export function mcpReflectionGuard(protectedValues: string[]) {
+  const hidden = [...new Set(protectedValues.filter(Boolean).flatMap(secretEncodings))]
+
+  return (blocks: string[]) => canPublishBlocks('external', blocks, hidden)
 }
 
 function projectReply(

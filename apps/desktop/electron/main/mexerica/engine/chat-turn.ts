@@ -3,6 +3,7 @@ import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { unavailable } from './bindings.ts'
 import { chatTools, fields } from './chat-tools.ts'
 import { managedPermission, managedTurn } from './grant.ts'
+import { resourceTools } from './resource-tools.ts'
 import { workspaceTools } from './workspace-tools.ts'
 
 import type { EngineHost } from './host.ts'
@@ -92,9 +93,12 @@ export function chatTurn(
     return current
   }
   const encoded = env.MEXERICA_WORKSPACE_OFFER
+  const resources =
+    typeof systemPrompt === 'string' && systemPrompt.startsWith('[Mexerica resources v1]\n')
+  const build = resources ? resourceTools : workspaceTools
   const workspace =
     encoded !== undefined
-      ? workspaceTools(encoded, {
+      ? build(encoded, {
           identity,
           instance: instanceId,
           team,
@@ -107,7 +111,14 @@ export function chatTurn(
   const marker =
     typeof systemPrompt === 'string' && /^\[Mexerica workspace v(\d+)\]\n/u.exec(systemPrompt)
 
-  if (workspace ? !marker || marker[1] !== String(workspace.version) : marker) throw unavailable()
+  if (
+    resources
+      ? workspace?.version !== 4
+      : workspace
+        ? !marker || marker[1] !== String(workspace.version)
+        : marker
+  )
+    throw unavailable()
   const grant = runtime.managed ? managedTurn(identity, instanceId, session.id, meta) : undefined
 
   const cancel = () => {

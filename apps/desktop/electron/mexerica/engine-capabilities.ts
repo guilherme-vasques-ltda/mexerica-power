@@ -4,6 +4,7 @@ import { callJson } from '../agent/http.ts'
 import { acceptEngineOffer } from '../main/mexerica/engine/activation.ts'
 import { serverSupportsEngine } from '../main/mexerica/engine/platform.ts'
 import {
+  resourceTestBuild,
   terminalTestBuild,
   workspaceTestBuild,
 } from '../main/mexerica/engine/workspace-test-build.ts'
@@ -13,15 +14,18 @@ import type { SignedIn } from '../account-request.ts'
 import type { EngineCapabilities } from '../main/mexerica/engine/platform.ts'
 
 export async function workspaceCapability(account: SignedIn) {
-  const features = await callJson<{ mexericaEngineWorkspace?: unknown }>(
-    'GET',
-    '/agent/bots/capabilities',
-    undefined,
-    5000,
-    account,
-  ).catch(() => null)
+  const features = await callJson<{
+    mexericaEngineWorkspace?: unknown
+    mexericaEngineResources?: unknown
+  }>('GET', '/agent/bots/capabilities', undefined, 5000, account).catch(() => null)
 
   stillCurrent(account)
+  if (
+    features?.mexericaEngineWorkspace === 3 &&
+    features.mexericaEngineResources === 1 &&
+    resourceTestBuild
+  )
+    return 4
   if (features?.mexericaEngineWorkspace === 3) return terminalTestBuild ? 3 : 2
 
   return features?.mexericaEngineWorkspace === 2

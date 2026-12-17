@@ -11,7 +11,9 @@ import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useLocalRuntimeCatalog } from '@/lib/test/doubles/local-runtime-catalog'
+import { useModels } from '@/lib/test/doubles/models'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { createFakeInstructionsCollection } from '@/lib/test/fake-instructions-collection'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { agent } from '@/routes/agent/router'
@@ -54,6 +56,7 @@ const flag = config.agent.engineWorkspaceTest
 let memory = portabilityDb()
 
 useDb({ db: () => memory })
+useModels({ agentInstructions: () => createFakeInstructionsCollection() })
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useIdentity({
   authenticateToken: async (token: string) => ({
@@ -167,6 +170,43 @@ test('terminal requires its own test flag and cannot be inferred from file acces
     expect((await select({ ...body, folder: null, version: 3 })).status).toBe(200)
   } finally {
     config.agent.engineTerminalTest = saved
+  }
+})
+
+test('resources require explicit selection and do not upgrade the terminal capability of older clients', async () => {
+  const { engineResourcesTest, engineTerminalTest } = config.agent
+  const selection = { ...body, version: 4 }
+
+  try {
+    config.agent.engineResourcesTest = false
+    config.agent.engineTerminalTest = true
+    expect(await capabilities()).not.toHaveProperty('mexericaEngineResources')
+    expect((await select(selection)).status).toBe(400)
+    config.agent.engineResourcesTest = true
+    expect(await capabilities()).toMatchObject({
+      mexericaEngineWorkspace: 3,
+      mexericaEngineResources: 1,
+    })
+    expect((await select(selection, 'agent')).status).toBe(403)
+    expect((await select(selection, 'guest')).status).toBe(404)
+    expect((await select(selection)).status).toBe(200)
+    expect(stored()?.mexericaEngineWorkspace).toHaveProperty(
+      'connectorDigest',
+      expect.stringMatching(/^[a-f0-9]{64}$/u),
+    )
+    expect((await prepare())?.workspace?.tools).toEqual([
+      'list_resources',
+      'call_connector',
+      'read_skill',
+      'run_skill_script',
+    ])
+    expect(await prepare({ origin: 'trigger' })).not.toHaveProperty('workspace')
+    expect(await prepare({ signedIn: false })).not.toHaveProperty('workspace')
+    config.agent.engineResourcesTest = false
+    expect(await prepare()).not.toHaveProperty('workspace')
+    expect((await select({ ...selection, folder: null })).status).toBe(200)
+  } finally {
+    Object.assign(config.agent, { engineResourcesTest, engineTerminalTest })
   }
 })
 

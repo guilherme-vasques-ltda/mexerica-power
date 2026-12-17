@@ -180,11 +180,9 @@ teamScoped.post('/mcp-tools', (c) =>
       sessionId: agent.sessionId,
     })
 
-    return chatTools(
-      { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') },
-      payload,
-      c.get('engineGrant'),
-    )
+    const context = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
+
+    return chatTools(context, payload, c.get('engineGrant'), c.req.raw.signal)
   }),
 )
 

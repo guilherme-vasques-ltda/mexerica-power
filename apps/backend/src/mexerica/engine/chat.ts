@@ -14,13 +14,18 @@ import { engineActions } from './actions'
 import { checkTurn } from './turn-check'
 import { validWorkspace } from './workspace-offer'
 
+import type { ChatGrant } from './actions'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
-import type { ChatGrant } from './actions'
 
-export function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
+export function chatTools(
+  ctx: PreviewToolContext,
+  payload: unknown,
+  grant?: ChatGrant,
+  signal?: AbortSignal,
+) {
   if (grant || ctx.agentRuntime === 'mexerica-engine')
-    return engineChat(ctx, grant, calledToolName(payload))
+    return engineChat(ctx, grant, calledToolName(payload), signal)
 
   return usesTools(payload)
     ? nuphosToolsMcp(ctx)
@@ -44,6 +49,7 @@ export function engineChat(
   ctx: PreviewToolContext,
   grant: ChatGrant | undefined,
   call?: string,
+  signal?: AbortSignal,
 ): { surface: McpSurface; tools: Record<string, ToolHandler> } {
   const surface = {
     serverName: 'mexerica-engine',
@@ -58,7 +64,7 @@ export function engineChat(
     ctx.turnKey !== grant.turn
   )
     return { surface, tools: {} }
-  if (grant.workspace !== undefined) {
+  if (grant.workspace && grant.workspace.version <= 3) {
     if (
       call !== 'engine_authorize' ||
       !config.agent.engineWorkspaceTest ||
@@ -66,11 +72,23 @@ export function engineChat(
       !ctx.ownerRequestId ||
       ctx.slackThread ||
       grant.channels.length !== 0 ||
-      !grant.workspaceStamp ||
-      !validWorkspace(ctx, grant)
+      !grant.workspaceStamp
     )
       return { surface, tools: {} }
   } else if (ctx.bergaRole) return { surface, tools: {} }
+  if (grant.workspace && !validWorkspace(ctx, grant)) return { surface, tools: {} }
+  if (grant.workspace?.version === 4 && call === 'engine_resource' && signal)
+    return {
+      surface,
+      tools: {
+        engine_resource: async (args) => {
+          const { resourceAccess } = await import('./resource-access')
+
+          return resourceAccess(ctx, grant, signal, checkTurn(ctx, grant))(args)
+        },
+      },
+    }
+  if (grant.workspace && call !== 'engine_authorize') return { surface, tools: {} }
 
   if (call === 'engine_authorize')
     return { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }

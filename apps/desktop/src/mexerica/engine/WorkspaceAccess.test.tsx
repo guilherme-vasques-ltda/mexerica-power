@@ -7,6 +7,15 @@ import { WorkspaceAccess } from './WorkspaceAccess'
 
 const target = { teamId: 'team', sessionId: 'bot', runtimeId: 'fixture' }
 
+test('the connector and skill choice is separate from terminal and absent on older servers', () => {
+  const terminal = renderToStaticMarkup(<WorkspaceAccess {...target} version={3} />)
+  const resources = renderToStaticMarkup(<WorkspaceAccess {...target} version={4} />)
+
+  assert.doesNotMatch(terminal, /MCP servers/u)
+  assert.match(resources, /MCP servers · Skills/u)
+  assert.match(resources, />Terminal</u)
+})
+
 test('a reader-only server cannot offer edits and a busy bot cannot grant or revoke', () => {
   const reader = renderToStaticMarkup(<WorkspaceAccess {...target} version={1} />)
   const editor = renderToStaticMarkup(<WorkspaceAccess {...target} version={2} disabled />)

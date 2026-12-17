@@ -44,7 +44,7 @@ export function WorkspaceAccess({ teamId, sessionId, runtimeId, version, disable
           {t('Edit')}
         </Button>
       )}
-      {version === 3 && (
+      {version >= 3 && (
         <Button
           type="button"
           variant="secondary"
@@ -53,6 +53,17 @@ export function WorkspaceAccess({ teamId, sessionId, runtimeId, version, disable
           onClick={() => choose('select', 3)}
         >
           {t('Terminal')}
+        </Button>
+      )}
+      {version === 4 && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          onClick={() => choose('select', 4)}
+        >
+          {`${t('MCP servers')} · ${t('Skills')}`}
         </Button>
       )}
       <Button

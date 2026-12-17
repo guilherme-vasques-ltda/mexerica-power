@@ -85,6 +85,9 @@ export default defineConfig(({ command }) => ({
                   )
                 : null,
             ),
+            __MEXERICA_RESOURCES_TEST__: JSON.stringify(
+              process.env.MEXERICA_RESOURCES_TEST_BUILD === '1',
+            ),
             __MEXERICA_TERMINAL_TEST__: JSON.stringify(
               process.env.MEXERICA_TERMINAL_TEST_BUILD === '1',
             ),

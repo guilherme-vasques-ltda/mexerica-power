@@ -32,6 +32,11 @@ export function agentConfig() {
       (environment === 'development' || environment === 'test') &&
       bool('MEXERICA_ENGINE_WORKSPACE_TEST', false) &&
       bool('MEXERICA_ENGINE_MAC_WORKSPACE_TEST', false),
+    engineResourcesTest:
+      (environment === 'development' || environment === 'test') &&
+      bool('MEXERICA_ENGINE_WORKSPACE_TEST', false) &&
+      bool('MEXERICA_ENGINE_TERMINAL_TEST', false) &&
+      bool('MEXERICA_ENGINE_RESOURCES_TEST', false),
     engineTerminalTest:
       (environment === 'development' || environment === 'test') &&
       bool('MEXERICA_ENGINE_WORKSPACE_TEST', false) &&

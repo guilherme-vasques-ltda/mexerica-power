@@ -20,7 +20,7 @@ const account = new AbortController()
 mock.module('electron', { namedExports: { BrowserWindow: { fromWebContents: () => parent } } })
 mock.module('./app-window.ts', { namedExports: { appWindow: () => (valid ? sender : null) } })
 mock.module('../main/mexerica/engine/workspace-test-build.ts', {
-  namedExports: { workspaceTestBuild: true, terminalTestBuild: false },
+  namedExports: { workspaceTestBuild: true, terminalTestBuild: false, resourceTestBuild: false },
 })
 mock.module('../main/mexerica/engine/bindings.ts', {
   namedExports: { unavailable: () => new Error('refused') },
@@ -110,6 +110,9 @@ test('workspace selection requires the app, a supported version, a native pick a
   assert.deepEqual(trace.splice(0), ['pick', 'ask', 'save', 'commit'])
   assert.equal(await choose(event, { ...input, action: 'disconnect' }), true)
   assert.deepEqual(trace.splice(0), ['clear', 'save'])
+  support = 3
+  await assert.rejects(choose(event, { ...input, version: 4 }))
+  assert.deepEqual(trace, [])
   account.abort()
   await assert.rejects(choose(event, input))
   assert.deepEqual(trace, [])

@@ -30,6 +30,7 @@ function description(card: CommandCard) {
     ),
     `${t('Folder')}: ${card.root}`,
     `${t('Command')}:\n${card.command}`,
+    ...(card.scriptHash ? [`SHA-256: ${card.scriptHash}`] : []),
   ].join('\n\n')
 }
 
@@ -138,6 +139,6 @@ export function terminalForTrial(target: Target) {
       safeOutput: () => '',
     })
 
-    return commands.run(call.command, 30000, signal)
+    return commands.run(call.command, 30000, signal, call.script)
   }
 }

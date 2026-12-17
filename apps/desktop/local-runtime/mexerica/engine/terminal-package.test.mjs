@@ -107,6 +107,29 @@ test('published terminal bundle and notices match the pinned inventory', async (
     )
 })
 
+test('the isolated worker refuses any mismatch between script bytes, digest and approved plan', async () => {
+  const source = '#!/bin/bash\ngit diff --cached\n'
+  const scriptHash = createHash('sha256').update(source).digest('hex')
+  const approved = { ...request('bash', 'git diff --cached', 3), source, scriptHash }
+  const result = executed('')
+  const [first] = await run(approved, { result })
+  assert.deepEqual(first, {
+    type: 'authorize-and-execute',
+    shell: 'bash',
+    command: 'git diff --cached',
+    timeout: 3,
+    scriptHash,
+  })
+  for (const change of [
+    { source: source + 'echo changed' },
+    { scriptHash: '0'.repeat(64) },
+    { command: 'git diff' },
+    { shell: 'powershell' },
+    { timeout: -1 },
+  ])
+    assert.deepEqual(await run({ ...approved, ...change }, { result }), [refused])
+})
+
 test('real Pi factories request execution exactly once and format host output without running either shell', async () => {
   const bash = 'printf test > terminal-canary\n '
   const powershell = "Set-Content terminal-canary 'test'\r\n"
