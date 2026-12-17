@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
+import type { LastWebhookDelivery } from '@/mexerica/webhook-delivery-status'
 import type { TriggerCredentialMode } from './trigger-credential-access'
 import type { PayloadFilter } from './trigger-payload-filter'
 import type { ObjectId } from 'mongodb'
@@ -119,6 +120,8 @@ export type AgentTrigger = {
   archiveEpoch?: number
   /** Webhook deliveries that arrived inside the minimum-interval window, oldest first. */
   heldDeliveries?: unknown[]
+  /** Mexerica (MEP-906): compact diagnostics of the latest webhook delivery. */
+  lastWebhookDelivery?: LastWebhookDelivery
   /** When a scheduled fire last reached the worker, whatever the turn's outcome. */
   lastFiredAt?: Date
   /** Time of the latest fire that never ran; unset by the next turn that runs. */

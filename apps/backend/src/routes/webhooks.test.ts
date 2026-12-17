@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -23,8 +24,8 @@ useDb({
   db: () => ({
     collection: () => ({
       findOne: () => Promise.resolve(stored),
-      updateOne: () => {
-        held.pop()
+      updateOne: (_filter: unknown, update?: Record<string, unknown>) => {
+        if (update && '$pop' in update) held.pop()
 
         return Promise.resolve({})
       },
