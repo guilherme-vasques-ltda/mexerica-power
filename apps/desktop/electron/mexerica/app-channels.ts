@@ -4,11 +4,12 @@ import { shell } from 'electron'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { areaPreferenceChannels } from './area-preferences'
+import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
+import { botBridgeChannels } from './bot-bridge'
 import { botStorageChannels } from './bot-storage'
 import { chatConnectChannels } from './chat-connect-channels'
-import { attachmentUploadChannels } from './attachment-upload'
-import { offlineOutboxChannels } from './offline-outbox-channels'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
@@ -24,20 +25,20 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
-import { pluginChannels } from './plugins'
-import { botBridgeChannels } from './bot-bridge'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
-import { privateRoomChannels } from './private-room-channels'
-import { vaultEntryChannels } from './vault-entries/channels'
-import { vaultRestartChannels } from './vault-restart'
-import { vaultFileChannels } from './vault-entries/file-channels'
-import { vaultTotpChannels } from './vault-totp/channels'
-import { vaultTrustChannels } from './vault-trust-channels'
+import { offlineOutboxChannels } from './offline-outbox-channels'
 import { personalNotesChannels } from './personal-notes'
 import { personalPeopleChannels } from './personal-people'
-import { projectChannels } from './projects'
 import { personalTasksChannels } from './personal-tasks'
+import { pluginChannels } from './plugins'
+import { privateRoomChannels } from './private-room-channels'
+import { projectChannels } from './projects'
+import { vaultEntryChannels } from './vault-entries/channels'
+import { vaultFileChannels } from './vault-entries/file-channels'
+import { vaultRestartChannels } from './vault-restart'
+import { vaultTotpChannels } from './vault-totp/channels'
+import { vaultTrustChannels } from './vault-trust-channels'
 import { voiceChannels } from './voice-realtime'
 
 import type {
@@ -62,6 +63,7 @@ export const mexericaAppChannels = {
   ...personalTasksChannels,
   ...personalPeopleChannels,
   ...personalNotesChannels,
+  ...areaPreferenceChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),

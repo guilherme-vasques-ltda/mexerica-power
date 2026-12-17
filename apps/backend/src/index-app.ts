@@ -20,14 +20,13 @@ import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
-import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
+import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { renameGuideBots } from '@/mexerica/guide-bot-name'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
-import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
@@ -45,6 +44,7 @@ import { requestLog } from '@/middleware/request-log'
 import { otelHono } from '@/otel'
 import { adminRoutes } from '@/routes/admin'
 import * as agentRoutes from '@/routes/agent'
+import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { botImportRoutes } from '@/routes/agent/routes-bot-imports'
 import { agentJournal } from '@/routes/agent-journal'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
@@ -74,6 +74,7 @@ import { larkRoutes } from '@/routes/lark'
 import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
 import { meetingsRoutes } from '@/routes/meetings'
+import { createAreaPreferenceRoutes } from '@/routes/mexerica-areas'
 import { oauthRoutes } from '@/routes/oauth'
 import { personalCredentialRoutes } from '@/routes/personal-credentials'
 import { plaudAppRoutes } from '@/routes/plaud-app'
@@ -157,6 +158,7 @@ app.route('/mexerica-chrome', createChromeExtensionRoutes())
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
+app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(
   '/mexerica-settings',

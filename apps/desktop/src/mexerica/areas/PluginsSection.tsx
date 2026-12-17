@@ -59,7 +59,7 @@ export function PluginsSection({ userId }: { userId: string }) {
             <Switch
               label={label()}
               checked={!hidden.has(key)}
-              onChange={(on) => setAreaHidden(userId, key, !on)}
+              onChange={(on) => void setAreaHidden(userId, key, !on)}
             />
           </li>
         ))}

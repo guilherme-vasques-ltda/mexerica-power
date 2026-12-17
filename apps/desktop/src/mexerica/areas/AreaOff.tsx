@@ -15,7 +15,10 @@ export function AreaOff({ userId, area, name }: { userId: string; area: AreaKey;
       icon={EyeOff}
       title={t('{name} is turned off', { name })}
       description={t('You turned this area off in Settings → Plugins. Its data is kept.')}
-      primaryAction={{ label: t('Turn on'), onClick: () => setAreaHidden(userId, area, false) }}
+      primaryAction={{
+        label: t('Turn on'),
+        onClick: () => void setAreaHidden(userId, area, false),
+      }}
     />
   )
 }

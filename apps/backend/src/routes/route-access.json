@@ -366,6 +366,8 @@
   "GET /mexerica-chrome/links/:linkId/events": "user",
   "POST /mexerica-chrome/links": "user",
   "POST /mexerica-chrome/links/:linkId/results/:callId": "user",
+  "GET /mexerica-areas": "user",
+  "PUT /mexerica-areas": "user",
   "GET /mexerica-private/capabilities": "user",
   "POST /mexerica-private/rooms": "user",
   "GET /mexerica-private/rooms/:id/keys": "user",

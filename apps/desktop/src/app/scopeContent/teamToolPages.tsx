@@ -17,7 +17,6 @@ import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
-import { AreaGate } from '../../mexerica/areas/AreaOff'
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
 import { renderBergaTower } from '../../mexerica/berga/TowerPage'
 import { renderMexericaTeamPage } from '../../mexerica/team-pages'
@@ -85,14 +84,12 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
       'team.schedule',
       t('Automation calendar'),
       <CalendarDays className="size-3.5 text-tertiary" strokeWidth={1.8} />,
-      <AreaGate userId={currentUserId} area="agenda" name={t('Automation calendar')}>
-        <LazyAutomationCalendarView
-          key={JSON.stringify([scope.teamId, currentUserId])}
-          teamId={scope.teamId}
-          userId={currentUserId}
-          onOpenConversation={onOpenConversation}
-        />
-      </AreaGate>,
+      <LazyAutomationCalendarView
+        key={JSON.stringify([scope.teamId, currentUserId])}
+        teamId={scope.teamId}
+        userId={currentUserId}
+        onOpenConversation={onOpenConversation}
+      />,
     )
   }
 
