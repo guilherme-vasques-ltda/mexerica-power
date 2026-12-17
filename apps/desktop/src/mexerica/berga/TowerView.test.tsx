@@ -507,6 +507,7 @@ test('reviewing shows the full handoff, consent is explicit, and enabling refres
     { kind: 'autonomy', id: handoff.id, revision: 4, decision: 'enable' },
   ])
   assert.ok(briefs() > before)
+  await view.click('Rules and notices')
   assert.match(view.text(), /1 of 1 active/)
   assert.match(view.text(), /2 of 10 uses/)
   assert.ok(view.text().includes(`Expires ${shortTime('2027-01-03T08:00:00Z')}`))
@@ -553,6 +554,7 @@ test('a read names the lookup and a stale dismissal refreshes without retrying',
     { kind: 'autonomy', id: read.id, revision: 4, decision: 'dismiss' },
   ])
   assert.equal(view.button('Review'), undefined)
+  await view.click('Rules and notices')
   assert.match(view.text(), /I’ll ask before approving it for you/)
   await act(() => view.root.unmount())
 })
@@ -585,6 +587,7 @@ test('history and inactive rules disclose status but never offer authorization',
   answer = (op) => (op.kind === 'tower' ? withRules(rules) : serve(op))
   const view = await render()
 
+  await view.click('Rules and notices')
   assert.match(view.text(), /0 of 3 active/)
   assert.match(view.text(), /Paused/)
   assert.match(view.text(), /Expired/)
@@ -712,6 +715,7 @@ test('stalled tasks panel surfaces total failure, partial failure, runtime error
   }
   const view = await render()
 
+  await view.click('Rules and notices')
   assert.match(view.text(), /Could not load stalled tasks\./)
   listFailed = false
   await view.click('Retry')
@@ -787,6 +791,8 @@ test('assisted replies require an explicit nonblank edit or suggestion and retai
     return serve(op)
   }
   const view = await render()
+
+  await view.click('Rules and notices')
   const textarea = view.container.querySelector('textarea') as HTMLTextAreaElement | null
 
   assert.ok(textarea)
@@ -895,6 +901,7 @@ test('an assisted server without schedule capability never receives a settings r
   }
   const view = await render()
 
+  await view.click('Rules and notices')
   assert.ok(view.button('Check now'))
   assert.equal(view.button('Schedule'), undefined)
   assert.equal(view.button('Automatic checks'), undefined)
@@ -961,6 +968,7 @@ test('schedule opt-in, conflict refresh, pause and cadence use the latest revisi
 
   const view = await render()
 
+  await view.click('Rules and notices')
   assert.ok(view.button('Schedule'))
   await view.click('Schedule')
   await settle()
@@ -1065,6 +1073,8 @@ test('schedule summary and details reflect quiet, focus, cap and offline respons
     return serve(op)
   }
   const view = await render()
+
+  await view.click('Rules and notices')
   const refresh = async (patch: Partial<AutopilotSettings>) => {
     Object.assign(settings, patch)
     await act(async () => {
@@ -1158,6 +1168,7 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
 
   const view = await render()
 
+  await view.click('Rules and notices')
   await view.click('Schedule')
   await settle()
   assert.match(view.text(), /Bounded automatic replies/)
@@ -1251,6 +1262,7 @@ test('a schedule-only server can still pause checks without exposing autonomy', 
   }
   const view = await render()
 
+  await view.click('Rules and notices')
   await view.click('Schedule')
   assert.doesNotMatch(view.text(), /Bounded automatic replies/)
   assert.equal(view.button('Pause'), undefined)
@@ -1289,6 +1301,7 @@ for (const [code, notice] of [
     const view = await render()
     const writes = () => calls.filter((op) => op.kind === 'autopilotSetSettings')
 
+    await view.click('Rules and notices')
     await view.click('Schedule')
     await view.click('Bounded automatic replies')
     await view.click('Cancel')
@@ -1330,6 +1343,7 @@ test('singular consent and paused or disabled copy stay consistent with the empt
   }
   const view = await render()
 
+  await view.click('Rules and notices')
   await view.click('Schedule')
   await view.click('Bounded automatic replies')
   const consent = dom.document.querySelector('[role="alertdialog"]')?.textContent
@@ -1415,6 +1429,7 @@ test('operational rules panel learns from private tasks, links evidence, enables
 
   const view = await render()
 
+  await view.click('Rules and notices')
   assert.ok(view.button('Rules'))
   await view.click('Rules')
   await settle()
@@ -1465,6 +1480,7 @@ test('a server with diagnostics but no rules capability never receives a rules r
   }
   const view = await render()
 
+  await view.click('Rules and notices')
   assert.ok(view.button('Check now'))
   assert.equal(view.button('Rules'), undefined)
   await act(() =>
@@ -1526,6 +1542,7 @@ async function renderRules(
   }
   const view = await render()
 
+  await view.click('Rules and notices')
   await view.click('Rules')
   await settle()
 
@@ -1642,5 +1659,126 @@ test('Open task buttons distinguish multiple quotes even across rules with ident
     await view.click(label)
   }
   assert.deepEqual(view.opened, ['one', 'two', 'three', 'four', 'five', 'six'])
+  await act(() => view.root.unmount())
+})
+
+test('default screen hides technical clutter and unifies brief notices into Needs you', async () => {
+  answer = (op) => {
+    if (op.kind === 'tower')
+      return {
+        ok: true,
+        value: {
+          ...tower,
+          items: [tower.items[1]],
+          requests: [],
+          proposals: [],
+          autonomy: { rules: [], days: 30, maxUses: 10 },
+          bots: [
+            {
+              botId: 'inbox',
+              name: 'Especialista em Inbox',
+              summary: 'Designer',
+              ready: true,
+              busy: false,
+              runtime: 'Codex in MacBook-Pro.local',
+              provider: 'codex',
+              model: 'gpt-6.3-astra',
+              rule: 'Uses the Bot default',
+              capabilities: ['design'],
+            },
+          ],
+        },
+      }
+    if (op.kind === 'brief')
+      return {
+        ok: true,
+        value: {
+          items: [
+            {
+              id: 'notice-1',
+              title: '1 decision awaits you',
+              detail: 'Reply in Inbox.',
+              sessionId: 'chat-decision',
+              at: '2026-12-12T23:52:00Z',
+              urgent: false,
+              held: false,
+              source: 'tasks',
+              verified: [],
+              unverified: [],
+            },
+          ],
+          preferences: {
+            calendar: false,
+            email: false,
+            git: false,
+            quietStart: 1320,
+            quietEnd: 480,
+            timeZone: 'America/Sao_Paulo',
+            focus: false,
+            digest: true,
+          },
+          preferencesSaved: true,
+          sources: { calendar: 'off', email: 'off', git: 'off' },
+          quiet: false,
+          interrupt: true,
+          cadence: { everyDays: 1, ignored: 0 },
+          generatedAt: '2026-12-12T23:52:00Z',
+        },
+      }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  // Unified header count includes the brief notice, never contradicting "Needs you now".
+  assert.match(view.text(), /1 need you/)
+  assert.match(view.text(), /1 decision awaits you/)
+  // Technical details and empty rules stay out of the main screen until opened.
+  assert.doesNotMatch(view.text(), /Codex in MacBook-Pro\.local/)
+  assert.doesNotMatch(view.text(), /Automatic approvals/)
+  assert.doesNotMatch(view.text(), /Calendar · Off/)
+
+  // Clicking the specialist opens its drawer with technical details and "Show its work".
+  const specialistBtn = [...dom.document.querySelectorAll('button')].find((node) =>
+    node.textContent?.includes('Especialista em Inbox'),
+  ) as HTMLButtonElement | undefined
+
+  assert.ok(specialistBtn)
+  await act(async () => specialistBtn.click())
+  await settle()
+  assert.match(view.text(), /Codex in MacBook-Pro\.local/)
+  assert.ok(view.button('Show its work'))
+  assert.ok(view.button('Computer and rule'))
+
+  await act(() => view.root.unmount())
+})
+
+test('when nothing waits on the user, the Control tower shows a calm all-clear status', async () => {
+  answer = (op) => {
+    if (op.kind === 'tower')
+      return {
+        ok: true,
+        value: {
+          ...tower,
+          items: [
+            {
+              sessionId: 'work-1',
+              title: 'Revisar relatório',
+              source: 'task',
+              status: 'working',
+              owned: true,
+              updatedAt: '2026-12-11T10:00:00Z',
+            },
+          ],
+          requests: [],
+          proposals: [],
+        },
+      }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /All clear — nothing waiting on you\./)
   await act(() => view.root.unmount())
 })

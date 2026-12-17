@@ -26,14 +26,14 @@ export function AutopilotHeader({
   onDiagnose: () => void
 }) {
   return (
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-primary">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="min-w-0 shrink-0 text-[13px] font-semibold text-primary">
         {t('Stalled tasks')}
         {count > 0 && (
           <span className="ml-1.5 font-medium tabular-nums text-secondary">{count}</span>
         )}
       </h2>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {rulesSupported && (
           <Button
             size="xs"

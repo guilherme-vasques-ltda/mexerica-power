@@ -1,17 +1,13 @@
 import clsx from 'clsx'
-import { RefreshCw, TowerControl } from 'lucide-react'
+import { RefreshCw, SlidersHorizontal, TowerControl } from 'lucide-react'
 
-import { SearchBox } from '../../components/toolbar-search'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
-import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
-import { shortTime, tabLabel } from './labels'
-import { EMPTY_FILTER, TOWER_TABS } from './tower-model'
+import { shortTime } from './labels'
 
-import type { TowerFilter, TowerTab } from './tower-model'
 import type { ReactNode } from 'react'
 
 export function TowerNotice({ children }: { children: ReactNode }) {
@@ -24,37 +20,96 @@ export function TowerNotice({ children }: { children: ReactNode }) {
   )
 }
 
-export function TowerHeader({
-  counts,
-  asOf,
-  fetching,
-  chatPending,
-  onRefresh,
-  onChat,
+function HeaderSummary({
+  needsCount,
+  activeCount,
+  blockedCount,
 }: {
-  counts: Record<TowerTab, number>
+  needsCount: number
+  activeCount: number
+  blockedCount: number
+}) {
+  const parts: ReactNode[] = []
+
+  if (needsCount > 0) {
+    parts.push(
+      <span key="needs" className="font-semibold text-status-attention">
+        {t('{n} need you', { n: needsCount })}
+      </span>,
+    )
+  } else if (blockedCount === 0) {
+    parts.push(
+      <span key="clear" className="font-medium text-status-success">
+        {t('All clear')}
+      </span>,
+    )
+  }
+  parts.push(<span key="active">{t('{n} in progress', { n: activeCount })}</span>)
+  if (blockedCount > 0) {
+    parts.push(
+      <span key="blocked" className="font-medium text-status-danger">
+        {t('{n} blocked', { n: blockedCount })}
+      </span>,
+    )
+  }
+
+  return (
+    <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-secondary">
+      {parts.map((part, index) => (
+        <span key={index} className="inline-flex items-center gap-1.5">
+          {index > 0 && <span aria-hidden>·</span>}
+          {part}
+        </span>
+      ))}
+    </p>
+  )
+}
+
+type HeaderProps = {
+  needsCount: number
+  activeCount: number
+  blockedCount: number
   asOf: string
   fetching: boolean
   chatPending: boolean
+  settingsOpen: boolean
+  settingsHighlight?: boolean
   onRefresh: () => void
+  onToggleSettings: () => void
   onChat: () => void
-}) {
+}
+
+export function TowerHeader({
+  needsCount,
+  activeCount,
+  blockedCount,
+  asOf,
+  fetching,
+  chatPending,
+  settingsOpen,
+  settingsHighlight,
+  onRefresh,
+  onToggleSettings,
+  onChat,
+}: HeaderProps) {
   return (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pb-2 pt-4 @[40rem]:px-5">
-      <div className="min-w-0 flex-1">
-        <h1 className="flex items-center gap-2 text-lg font-semibold text-primary">
-          <TowerControl aria-hidden className="size-5 text-secondary" strokeWidth={1.75} />
-          {t('Control tower')}
-        </h1>
-        <p className="mt-0.5 text-[12.5px] text-secondary">
-          {[
-            t('{n} need you', { n: counts.needs }),
-            t('{n} in progress', { n: counts.active }),
-            t('{n} blocked', { n: counts.blocked }),
-          ].join(' · ')}
-        </p>
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-control/60 px-4 py-3 @[40rem]:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-secondary">
+          <TowerControl aria-hidden className="size-4" strokeWidth={1.85} />
+        </span>
+        <div className="min-w-0">
+          <h1 className="truncate text-[16px] font-semibold tracking-tight text-primary">
+            {t('Control tower')}
+          </h1>
+          <HeaderSummary
+            needsCount={needsCount}
+            activeCount={activeCount}
+            blockedCount={blockedCount}
+          />
+        </div>
       </div>
-      <span className="text-[12px] text-tertiary" aria-live="polite">
+      <span className="hidden text-[12px] text-tertiary @[48rem]:inline" aria-live="polite">
         {asOf ? t('Updated {time}', { time: shortTime(asOf) }) : ''}
       </span>
       <IconButton
@@ -63,6 +118,18 @@ export function TowerHeader({
         disabled={fetching}
         onClick={onRefresh}
       />
+      <Button
+        size="sm"
+        variant={settingsOpen ? 'primary' : 'secondary'}
+        aria-expanded={settingsOpen}
+        onClick={onToggleSettings}
+      >
+        <SlidersHorizontal aria-hidden className="size-3.5" />
+        {t('Rules and notices')}
+        {settingsHighlight && !settingsOpen && (
+          <span aria-hidden className="size-1.5 rounded-full bg-status-attention" />
+        )}
+      </Button>
       <Button size="sm" disabled={chatPending} onClick={onChat}>
         <MexeriquinhaImage art="berga" state="livre" size={20} className="size-5 object-contain" />
         {t('Chat with Berga')}
@@ -90,7 +157,7 @@ export function TowerBanners({
       {needsComputer && (
         <div
           role="status"
-          className="mx-4 mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-line-control/70 bg-surface-raised px-3 py-2 text-[12.5px] @[40rem]:mx-5"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-line-control/70 bg-surface-raised px-3.5 py-2.5 text-[12.5px]"
         >
           <span className="min-w-0 flex-1 text-secondary">
             {t(
@@ -107,7 +174,7 @@ export function TowerBanners({
       {stale && (
         <div
           role="status"
-          className="mx-4 mb-2 flex items-center gap-2 rounded-lg bg-status-warning/10 px-3 py-2 text-[12.5px] text-primary @[40rem]:mx-5"
+          className="flex items-center gap-2 rounded-xl border border-status-warning/30 bg-status-warning/10 px-3.5 py-2.5 text-[12.5px] text-primary"
         >
           <span className="min-w-0 flex-1">
             {t('Could not refresh. Showing what was confirmed at {time}.', {
@@ -119,107 +186,6 @@ export function TowerBanners({
           </Button>
         </div>
       )}
-    </>
-  )
-}
-
-function TowerTabs({
-  tab,
-  counts,
-  onTab,
-}: {
-  tab: TowerTab
-  counts: Record<TowerTab, number>
-  onTab: (tab: TowerTab) => void
-}) {
-  return (
-    <div
-      role="tablist"
-      aria-label={t('Filter by state')}
-      className="flex gap-1 overflow-x-auto border-b border-line-control/60 px-4 @[40rem]:px-5"
-    >
-      {TOWER_TABS.map((each) => (
-        <button
-          key={each}
-          type="button"
-          role="tab"
-          aria-selected={tab === each}
-          onClick={() => onTab(each)}
-          className={clsx(
-            '-mb-px flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-2 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-line-focus',
-            tab === each
-              ? 'border-action-primary font-semibold text-primary'
-              : 'border-transparent text-secondary hover:text-primary',
-          )}
-        >
-          {tabLabel(each)}
-          <span className="rounded bg-surface-sunken px-1 text-[11px] tabular-nums text-secondary">
-            {counts[each]}
-          </span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** The state tabs, the search and the executor and origin filters. */
-export function TowerFilters({
-  filter,
-  counts,
-  names,
-  change,
-  setFilter,
-}: {
-  filter: TowerFilter
-  counts: Record<TowerTab, number>
-  names: ReadonlyMap<string, string>
-  change: (next: Partial<TowerFilter>) => void
-  setFilter: (filter: TowerFilter) => void
-}) {
-  const filtering =
-    filter.query !== '' || filter.botId !== '' || filter.source !== '' || filter.tab !== 'all'
-  const executors = [...names].toSorted((a, b) => a[1].localeCompare(b[1]))
-
-  return (
-    <>
-      <TowerTabs tab={filter.tab} counts={counts} onTab={(tab) => change({ tab })} />
-      <div className="flex flex-wrap items-center gap-2 px-4 py-2 @[40rem]:px-5">
-        <div className="w-full @[40rem]:w-60">
-          <SearchBox
-            fill
-            filter={filter.query}
-            onFilterChange={(query) => change({ query })}
-            label={t('Search work')}
-          />
-        </div>
-        <AppSelect
-          size="sm"
-          ariaLabel={t('Executor')}
-          value={filter.botId}
-          onValueChange={(botId) => change({ botId })}
-          options={[
-            { value: '', label: t('Every executor') },
-            ...executors.map(([value, label]) => ({ value, label })),
-          ]}
-        />
-        <AppSelect
-          size="sm"
-          ariaLabel={t('Origin')}
-          value={filter.source}
-          onValueChange={(source) => change({ source: source as TowerFilter['source'] })}
-          options={[
-            { value: '', label: t('Every origin') },
-            { value: 'request', label: t('Requests') },
-            { value: 'bot', label: t('Bot conversations') },
-            { value: 'task', label: t('Tasks') },
-          ]}
-        />
-        {filtering && (
-          <Button size="xs" variant="ghost" onClick={() => setFilter(EMPTY_FILTER)}>
-            {t('Clear filters')}
-          </Button>
-        )}
-      </div>
     </>
   )
 }
