@@ -1442,7 +1442,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           ...(group ? { group: true } : {}),
           agentSessionIds: [BOT],
           generalAccess: 'none',
-          title: 'Chat',
+          title: '',
           firstMessage: '',
           messageCount: 0,
           createdAt: new Date(),
@@ -1479,7 +1479,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           } as never,
         ],
         { sessionId: OTHER, userId: OWNER, teamId: TEAM, turnKey: 'turn' } as never,
-        { readInTurn: async () => true },
+        { readInTurn: async () => true, sessionReadAt: async () => undefined },
       )
       const post = afterRead!.handlers({} as never).channel_post!
 
@@ -1495,7 +1495,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             ...(isGroup ? { group: true } : {}),
             agentSessionIds: [OTHER],
             generalAccess: 'none',
-            title: 'Chat',
+            title: '',
             firstMessage: '',
             messageCount: 0,
             createdAt: new Date(),

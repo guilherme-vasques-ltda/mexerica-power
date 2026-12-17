@@ -11,6 +11,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { newComputerWaitsAllowed } from './computer-wait/maintenance'
 import { COMPUTER_WAIT_CAPABILITY } from './computer-wait/routes'
 import { reorderOwnQueued } from './message-queue-store'
 
@@ -80,13 +81,24 @@ async function sendableConversation(c: Context<{ Variables: AuthVariables }>) {
 
 export function createMessageQueueRoutes(
   flags: () => MessageQueueFlags = () => config.mexericaMessageQueue,
+  waitsAllowed: () => boolean = newComputerWaitsAllowed,
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
-  // Held sends for an offline computer (MEP-796) need no flag: an app that never asks keeps the short grace.
-  app.get('/mexerica-queue/capabilities', (c) =>
-    c.json({ ...messageQueueCapabilities(flags()), computerWait: COMPUTER_WAIT_CAPABILITY }),
-  )
+  app.get('/mexerica-queue/capabilities', (c) => {
+    const allowNew = waitsAllowed()
+    c.header('Cache-Control', 'no-store')
+
+    return c.json({
+      ...messageQueueCapabilities(flags()),
+      computerWait: {
+        ...COMPUTER_WAIT_CAPABILITY,
+        firstMessage: allowNew,
+        promote: allowNew,
+        offer: allowNew,
+      },
+    })
+  })
 
   app.post('/conversations/:sessionId/mexerica-queue/order', async (c) => {
     if (!flags().reorder) unavailable()
