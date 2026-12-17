@@ -6,7 +6,10 @@ import {
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { dispatchedToolName } from '@/mexerica/dispatched-tool/permission-name'
 
+import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
+
 import { isBergaSession } from './marker'
+import { BERGA_MEMORY_TOOLS } from './memory'
 
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
@@ -19,6 +22,8 @@ const coordination = new Set([
   'list_agent_runtimes',
   'request_user_decision',
   DISPATCH_TOOL,
+  ...Object.keys(PERSONAL_AREA_TOOLS),
+  ...BERGA_MEMORY_TOOLS,
 ])
 
 // This only refuses a permission request. The runtime can still ask its usual

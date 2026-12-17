@@ -15,7 +15,7 @@ import { canonicalize } from '@/lib/journal/canonical'
 import { computerWaitRecheckAt, unwrapUploadPart } from './rules'
 
 import type { PromotionOriginal } from './rules'
-import type { ClientSession } from 'mongodb'
+import type { ClientSession, CreateIndexesOptions, IndexSpecification } from 'mongodb'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
@@ -105,7 +105,7 @@ export const computerWaits = () => db().collection<ComputerWait>('mexerica_compu
 
 export async function setupComputerWaitIndexes(): Promise<void> {
   const col = computerWaits()
-  const specs: Parameters<typeof col.createIndex>[] = [
+  const specs: [IndexSpecification, CreateIndexesOptions][] = [
     [
       { teamId: 1, sessionId: 1, actorUserId: 1, intentId: 1 },
       { unique: true, name: 'computer_wait_intent_unique' },

@@ -326,7 +326,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -344,7 +344,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -362,7 +362,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -428,7 +428,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -442,7 +442,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f87443d9df00e09ec6baf7aabb251d8465ea5541dcdf0f57e2ba4494cc7debe"
+          "version": "repo-file-v1:sha256:d4bc91fe0f08e43314dfb74fa395bae858cea99ffa18a17b6a94be35b36dbfbd"
         }
       ]
     },
@@ -578,7 +578,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
-          "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
+          "version": "repo-file-v1:sha256:ff0a15e2babeb34e348ac443672b9228bc75762e8495fa744786b74a925bb674"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/barrier.ts",
@@ -620,11 +620,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.ts",
-          "version": "repo-file-v1:sha256:987d6995e6a9b99023f57fe05f7f58716df57166f4af92ea0382197b7a0eb735"
+          "version": "repo-file-v1:sha256:d7f3b6c3ed8e7ff407d7a420c550db5eb63c1dd427cb6923598fa913a9c66d35"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
-          "version": "repo-file-v1:sha256:2d184370f4dba1a81b9ef4685f7fa87118897f249f9e0f365a835c58bd4e237f"
+          "version": "repo-file-v1:sha256:00473ef9dca0ce395b5356f1b54f81517d86bedb6e27912a66567e50153543a9"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",

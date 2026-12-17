@@ -155,6 +155,16 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
     ["Internal error: You've hit your 5-hour limit · resets 3pm", 'Usage limit reached'],
     ['Insufficient Balance', 'Usage limit reached'],
     [
+      'Internal error\n> Your workspace is out of credits. Request sample-id.',
+      'Usage limit reached',
+    ],
+    [
+      'The model provider refused the request: Free usage exceeded, subscribe to Go',
+      'Usage limit reached',
+    ],
+    ['This request requires more credits, or fewer max_tokens.', 'Usage limit reached'],
+    ['Tool says: Free usage exceeded', 'Something went wrong'],
+    [
       'Internal error: turn failed: Insufficient Balance (request_id: sample-request)',
       'Usage limit reached',
     ],

@@ -9,6 +9,7 @@ import { messageQueueChannels } from './message-queue'
 import { reactionChannels } from './reactions'
 import { sessionRecentsChannels } from './session-recents'
 import { sharedTaskChannels } from './shared-tasks'
+import { supportChannels } from './support'
 import { taskPlanChannels } from './task-plan'
 import { visionChannels } from './vision'
 
@@ -21,6 +22,7 @@ export const mexericaAgentChannels = {
   ...sharedTaskChannels,
   ...adminChannels,
   ...reactionChannels,
+  ...supportChannels,
   ...sessionRecentsChannels,
   ...connectAiChannels,
   ...engineChannels,
