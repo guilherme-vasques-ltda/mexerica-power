@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { approvalAction, approvalSentence, approveButtonText, detailsInput } from './approval-copy.ts'
+import {
+  approvalAction,
+  approvalSentence,
+  approveButtonText,
+  detailsInput,
+} from './approval-copy.ts'
 import { readCreatedItem } from './created-item.ts'
 import { runtimeLabelText } from './runtime-labels.ts'
 

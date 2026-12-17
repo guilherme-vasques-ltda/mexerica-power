@@ -9,7 +9,9 @@ import type { CreatedItem } from './created-item'
 function when(due: NonNullable<CreatedItem['due']>): string {
   const day = new Date(`${due.date}T12:00:00`)
   const date = Number.isFinite(day.getTime())
-    ? new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(day)
+    ? new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(
+        day,
+      )
     : due.date
 
   return due.time ? `${date}, ${due.time}` : date
@@ -25,6 +27,7 @@ function sentence({ area, title }: CreatedItem): string {
 /** One line for an item a Bot or Berga created in the person's own area, with a way to open it. */
 export function CreatedItemLine({ item }: { item: CreatedItem }) {
   const links = useContext(ChatLinkMenuContext)
+  const { open } = item
 
   return (
     <div
@@ -36,10 +39,10 @@ export function CreatedItemLine({ item }: { item: CreatedItem }) {
         {sentence(item)}
         {item.due && <span className="text-tertiary"> · {when(item.due)}</span>}
       </span>
-      {item.open && links && (
+      {open && links && (
         <button
           type="button"
-          onClick={() => links.open(item.open as string, false)}
+          onClick={() => links.open(open, false)}
           className="flex-shrink-0 text-[12px] font-medium text-tertiary underline-offset-2 hover:text-main hover:underline"
         >
           {t('Open')}

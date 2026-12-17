@@ -9,9 +9,7 @@ export function approvalAction(label: string | null | undefined): string | null 
   const text = label?.replace(/\s+/gu, ' ').trim()
 
   if (!text) return null
-  const [first = '', second = ''] = [...text]
-  const lead = second && second === second.toLocaleLowerCase() ? first.toLocaleLowerCase() : first
-  const action = lead + text.slice(first.length)
+  const action = text.replace(/^\p{Lu}(?=\p{Ll})/u, (first) => first.toLocaleLowerCase())
 
   return action.length > MAX_ACTION ? `${action.slice(0, MAX_ACTION - 1).trimEnd()}…` : action
 }
