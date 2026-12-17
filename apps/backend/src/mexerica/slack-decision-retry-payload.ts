@@ -1,4 +1,8 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
+import {
+  recordClosedInputRequestSlackMessage,
+  recordInputRequestSlackMessage,
+} from '@/lib/agent/db/pending-decision'
 import { AppError } from '@/lib/errors'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 
@@ -90,29 +94,6 @@ function buildClosedJobPayload(args: {
   }
 }
 
-export function buildOrphanClosedJobPayload(
-  job: SlackDecisionReconcileJob,
-  effectiveTeamId: string | undefined,
-  conversationTeamId: string | undefined,
-): UpdatePayload {
-  const copy = {
-    question: job.sensitive ? undefined : job.question,
-    sensitive: Boolean(job.sensitive),
-    statusText: 'This question is no longer open.',
-    chosenOption: undefined,
-    fallbackText: 'This question is no longer open.',
-  }
-
-  return {
-    kind: 'update',
-    text: copy.fallbackText,
-    blocks: buildResolvedDecisionBlocks(copy),
-    effectiveTeamId,
-    conversationTeamId,
-    closed: true,
-  }
-}
-
 function resolveClosedPayloadFromRecord(
   job: SlackDecisionReconcileJob,
   closed: {
@@ -185,9 +166,14 @@ function resolveOpenOrFallbackPayload(
     if (matchesRecordedSlackMessage(open.slackMessages, job.ref)) {
       return buildOpenJobPayload(job.sessionId, open, effectiveTeamId, conversationTeamId)
     }
-    if (job.kind === 'orphan_open') {
+    if (isOrphanRetryJob(job)) {
       return { kind: 'attach_orphan_open', open, effectiveTeamId, conversationTeamId }
     }
+
+    return { kind: 'drop' }
+  }
+  if (isOrphanRetryJob(job)) {
+    return { kind: 'drop' }
   }
   if (job.fallbackResolution) {
     return buildClosedJobPayload({
@@ -197,9 +183,6 @@ function resolveOpenOrFallbackPayload(
       effectiveTeamId,
       conversationTeamId,
     })
-  }
-  if (job.kind === 'orphan_open' || job.kind === 'orphan_closed') {
-    return buildOrphanClosedJobPayload(job, effectiveTeamId, conversationTeamId)
   }
 
   return { kind: 'drop' }
@@ -254,4 +237,46 @@ export async function hasMatchingOrphanThreadBinding(
   if (effectiveTeamId && thread.teamId && thread.teamId !== effectiveTeamId) return false
 
   return true
+}
+
+export async function persistOrphanOpenRef(
+  job: SlackDecisionReconcileJob,
+  expectedRevision: number,
+): Promise<boolean> {
+  try {
+    return await recordInputRequestSlackMessage(
+      job.sessionId,
+      job.ownerUserId,
+      job.requestId,
+      job.ref,
+      expectedRevision,
+    )
+  } catch (error) {
+    throw new AppError(
+      503,
+      'slack_reconcile_db_error',
+      'Transient error persisting Slack decision card reference',
+      undefined,
+      { cause: error },
+    )
+  }
+}
+
+export async function persistOrphanClosedRef(job: SlackDecisionReconcileJob): Promise<boolean> {
+  try {
+    return await recordClosedInputRequestSlackMessage(
+      job.sessionId,
+      job.ownerUserId,
+      job.requestId,
+      job.ref,
+    )
+  } catch (error) {
+    throw new AppError(
+      503,
+      'slack_reconcile_db_error',
+      'Transient error persisting closed Slack decision card reference',
+      undefined,
+      { cause: error },
+    )
+  }
 }

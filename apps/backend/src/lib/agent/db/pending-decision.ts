@@ -372,12 +372,24 @@ export async function recordInputRequestSlackMessage(
   )
 
   if (result.matchedCount > 0) return true
-  await agentConversations().updateOne(
+  await recordClosedInputRequestSlackMessage(sessionId, userId, id, ref)
+
+  return false
+}
+
+/** Records a Slack message ref on an already-closed decision; false if the closed record no longer exists. */
+export async function recordClosedInputRequestSlackMessage(
+  sessionId: string,
+  userId: string,
+  id: string,
+  ref: SlackDecisionMessageRef,
+): Promise<boolean> {
+  const result = await agentConversations().updateOne(
     { sessionId, userId, 'closedInputRequests.id': id },
     { $addToSet: { 'closedInputRequests.$.slackMessages': ref } },
   )
 
-  return false
+  return result.matchedCount > 0
 }
 
 /** An answer whose agent could not be told: the question goes back on the list. */

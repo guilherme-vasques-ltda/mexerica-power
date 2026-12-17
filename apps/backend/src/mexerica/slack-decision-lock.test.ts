@@ -229,6 +229,7 @@ let onSlackUpdate: ((args: { signal?: AbortSignal }) => Promise<void>) | null = 
 let onGetConversation: (() => Promise<void>) | null = null
 let failNextConversationWrite = false
 let failNextClosedAttachWrite = false
+let onBeforeClosedAttach: (() => void) | null = null
 let activeSlackThread:
   | {
       slackWorkspaceId: string
@@ -281,6 +282,12 @@ const agentConversationsDouble = {
         failNextClosedAttachWrite = false
 
         return Promise.reject(new Error('MongoNetworkError: closed attach write interrupted'))
+      }
+      if (onBeforeClosedAttach) {
+        const hook = onBeforeClosedAttach
+
+        onBeforeClosedAttach = null
+        hook()
       }
       const closed = sharedConversation.closedInputRequests?.find((entry) => entry.id === closedId)
 
@@ -378,6 +385,7 @@ beforeEach(() => {
   failNextLockRenew = false
   failNextConversationWrite = false
   failNextClosedAttachWrite = false
+  onBeforeClosedAttach = null
   activeSlackThread = undefined
 })
 
@@ -1502,5 +1510,180 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(sharedConversation.closedInputRequests?.[0]?.slackMessages).toEqual([closedRef])
     expect(slackMessagesSent).toHaveLength(1)
     expect(slackMessagesSent[0]?.text).toBe('Dismissed in Mexerica')
+  })
+
+  test('orphan_closed retry transitions to open attach/render when reopened before sweep or concurrently right before $addToSet, and drops when gone', async () => {
+    // 1) Request reopened BEFORE sweep runs on orphan_closed -> attaches to live open revision & renders open card.
+    const refBefore: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.reopen-before',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    sharedConversation = {
+      sessionId: 'sess-reopen',
+      userId: 'owner-reopen',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-reopen-before',
+          category: 'approval',
+          question: 'Reopened question v2?',
+          options: ['Proceed', 'Stop'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 2,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-reopen-before',
+      sessionId: 'sess-reopen',
+      ownerUserId: 'owner-reopen',
+      teamId: 'team-1',
+      kind: 'orphan_closed',
+      ref: refBefore,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([refBefore])
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Decision needed: Reopened question v2?')
+    const actionsBefore = (
+      slackMessagesSent[0]?.blocks as { type: string; elements?: { value: string }[] }[]
+    ).find((block) => block.type === 'actions')
+
+    expect(parseDecisionChoiceValue(actionsBefore?.elements?.[0]?.value ?? '')?.revision).toBe(2)
+
+    // 2) Request reopened CONCURRENTLY right before closedInputRequests.$addToSet (matchedCount === 0):
+    // must NOT send Dismissed in Mexerica; re-resolves under lock to attach & render the open revision.
+    slackMessagesSent.length = 0
+    const refRace: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.reopen-race',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    sharedConversation = {
+      sessionId: 'sess-reopen-race',
+      userId: 'owner-reopen',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-reopen-race',
+          question: 'Concurrent reopen?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [],
+        },
+      ],
+    } as unknown as AgentConversation
+
+    onBeforeClosedAttach = () => {
+      // Simulate reopenInputRequest pulling from closedInputRequests into inputRequests right before $addToSet.
+      sharedConversation = {
+        sessionId: 'sess-reopen-race',
+        userId: 'owner-reopen',
+        teamId: 'team-1',
+        inputRequests: [
+          {
+            id: 'req-reopen-race',
+            category: 'approval',
+            question: 'Concurrent reopen v3?',
+            options: ['Approve', 'Reject'],
+            askedAt: new Date(),
+            status: 'open',
+            revision: 3,
+            slackMessages: [],
+          },
+        ],
+        closedInputRequests: [],
+      } as unknown as AgentConversation
+    }
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-reopen-race',
+      sessionId: 'sess-reopen-race',
+      ownerUserId: 'owner-reopen',
+      teamId: 'team-1',
+      kind: 'orphan_closed',
+      ref: refRace,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([refRace])
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Decision needed: Concurrent reopen v3?')
+    expect(slackMessagesSent.some((m) => m.text.includes('Dismissed'))).toBe(false)
+    const actionsRace = (
+      slackMessagesSent[0]?.blocks as { type: string; elements?: { value: string }[] }[]
+    ).find((block) => block.type === 'actions')
+
+    expect(parseDecisionChoiceValue(actionsRace?.elements?.[0]?.value ?? '')?.revision).toBe(3)
+
+    // 3) Closed record vanishes before $addToSet and request is genuinely gone -> CAS drop with 0 Slack calls.
+    slackMessagesSent.length = 0
+    const refGone: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.reopen-gone',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    sharedConversation = {
+      sessionId: 'sess-reopen-gone',
+      userId: 'owner-reopen',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-reopen-gone',
+          question: 'Vanished?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [],
+        },
+      ],
+    } as unknown as AgentConversation
+
+    onBeforeClosedAttach = () => {
+      sharedConversation = {
+        sessionId: 'sess-reopen-gone',
+        userId: 'owner-reopen',
+        teamId: 'team-1',
+        inputRequests: [],
+        closedInputRequests: [],
+      } as unknown as AgentConversation
+    }
+
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: 'req-reopen-gone',
+      sessionId: 'sess-reopen-gone',
+      ownerUserId: 'owner-reopen',
+      teamId: 'team-1',
+      kind: 'orphan_closed',
+      ref: refGone,
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+      delayMs: 0,
+    })
+
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(slackMessagesSent).toEqual([])
   })
 })

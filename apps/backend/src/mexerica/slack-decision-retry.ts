@@ -1,4 +1,3 @@
-import { recordInputRequestSlackMessage } from '@/lib/agent/db/pending-decision'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
@@ -8,6 +7,8 @@ import {
   buildOpenJobPayload,
   hasMatchingOrphanThreadBinding,
   isOrphanRetryJob,
+  persistOrphanClosedRef,
+  persistOrphanOpenRef,
   resolveAuthoritativePayload,
 } from './slack-decision-retry-payload'
 import {
@@ -46,39 +47,16 @@ function isRetryableReconcileError(error: unknown): boolean {
   )
 }
 
-async function persistOrphanSlackMessageRef(
-  job: SlackDecisionReconcileJob,
-  expectedRevision: number,
-): Promise<boolean> {
-  try {
-    return await recordInputRequestSlackMessage(
-      job.sessionId,
-      job.ownerUserId,
-      job.requestId,
-      job.ref,
-      expectedRevision,
-    )
-  } catch (error) {
-    throw new AppError(
-      503,
-      'slack_reconcile_db_error',
-      'Transient error persisting Slack decision card reference',
-      undefined,
-      { cause: error },
-    )
-  }
-}
-
 async function attachOrphanRefIfNeeded(
   job: SlackDecisionReconcileJob,
   resolved: AttachOrphanOpenPayload | UpdatePayload,
   lease: SlackCardLeaseGuard,
-): Promise<UpdatePayload | 'retry'> {
+): Promise<UpdatePayload | 'retry' | 're_resolve'> {
   if (resolved.kind === 'attach_orphan_open') {
     if (!(await lease.verifyLease()) || lease.isLost()) return 'retry'
-    const attached = await persistOrphanSlackMessageRef(job, resolved.open.revision ?? 0)
+    const attached = await persistOrphanOpenRef(job, resolved.open.revision ?? 0)
 
-    if (!attached) return 'retry'
+    if (!attached) return 're_resolve'
 
     return buildOpenJobPayload(
       job.sessionId,
@@ -89,17 +67,23 @@ async function attachOrphanRefIfNeeded(
   }
   if (resolved.attachClosedOrphan) {
     if (!(await lease.verifyLease()) || lease.isLost()) return 'retry'
-    await persistOrphanSlackMessageRef(job, -1)
+    const persisted = await persistOrphanClosedRef(job)
+
+    if (!persisted) return 're_resolve'
   }
 
   return resolved
 }
 
-async function executeLockedReconcileJob(
-  key: string,
+async function resolveAndAttachUnderLock(
   job: SlackDecisionReconcileJob,
-): Promise<JobExecutionOutcome> {
-  return runSerializedForCard(key, async (lease) => {
+  lease: SlackCardLeaseGuard,
+): Promise<
+  | { action: 'drop' }
+  | { action: 'retry' }
+  | { action: 'ready'; botToken: string; payload: UpdatePayload }
+> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
     const resolved = await resolveAuthoritativePayload(job)
 
     if (resolved.kind === 'drop') return { action: 'drop' }
@@ -139,14 +123,30 @@ async function executeLockedReconcileJob(
     const payload = await attachOrphanRefIfNeeded(job, resolved, lease)
 
     if (payload === 'retry') return { action: 'retry' }
+    if (payload === 're_resolve') continue
+
+    return { action: 'ready', botToken: bot.botToken, payload }
+  }
+
+  return { action: 'retry' }
+}
+
+async function executeLockedReconcileJob(
+  key: string,
+  job: SlackDecisionReconcileJob,
+): Promise<JobExecutionOutcome> {
+  return runSerializedForCard(key, async (lease) => {
+    const prepared = await resolveAndAttachUnderLock(job, lease)
+
+    if (prepared.action !== 'ready') return prepared
     if (!(await lease.verifyLease()) || lease.isLost()) return { action: 'retry' }
     try {
       await updateSlackMessage({
-        token: bot.botToken,
+        token: prepared.botToken,
         channel: job.ref.channel,
         ts: job.ref.ts,
-        text: payload.text,
-        blocks: payload.blocks,
+        text: prepared.payload.text,
+        blocks: prepared.payload.blocks,
         signal: lease.signal,
       })
     } catch (error) {
@@ -155,7 +155,7 @@ async function executeLockedReconcileJob(
     }
     if (lease.isLost()) return { action: 'retry' }
 
-    return { action: 'sent', payload }
+    return { action: 'sent', payload: prepared.payload }
   })
 }
 
