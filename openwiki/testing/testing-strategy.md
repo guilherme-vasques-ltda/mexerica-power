@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts
   - id: openwiki-source-4a2bfda8786cb5a368da17b0
     resource: repo://apps/backend/scripts/agent-eval/README.md
+  - id: openwiki-source-d42beab3a8cf93ae1c7cef87
+    resource: repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts
   - id: openwiki-source-bbbb84f318a9473507902382
     resource: repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts
   - id: openwiki-source-f556f0439cf71c56a1dda765
@@ -167,6 +169,11 @@ file in its own `bun test` process (`scripts/test-ui.mjs`), discovered by name.
 unsuccessfully if any file failed.
 
 ### Embedded engine checks
+
+In `apps/backend/src/mexerica/agent-prompt/`, `engine.test.ts` checks
+[embedded prompt assembly](../backend/conversations-and-turns.md#embedded-bot-turns)
+and fallback behavior. `scenarios.test.ts` requires each scenario to be
+covered by the Engine or explicitly excluded with a reason.
 
 The Desktop `local-runtime/engine-package.test.mjs` suite checks packaged
 resources and integrity across targets. `engine-upgrade.test.mjs` checks

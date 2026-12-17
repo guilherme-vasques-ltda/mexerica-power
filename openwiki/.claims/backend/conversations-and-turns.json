@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e1730708529a2901c8ec8c80fae0f6bc7c37777c9ac5df7a81545ab8b063f1a9",
+  "pageVersion": "sha256:c2b317fb675a9b10e025c4d2ab6cca9fec1d3ea9d6232775f1f690c7b7544eb2",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -136,7 +136,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/chat.test.ts",
-          "version": "repo-file-v1:sha256:6180f2a619aeeb728558ca279cec8b6096ecd1f501947704faeb3750acaf9c18"
+          "version": "repo-file-v1:sha256:95be12a634c64cdb6697e9dc7d176a1e08d23ceeab5fdea8d51f15100d72c445"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/actions.test.ts",
@@ -620,7 +620,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.ts",
-          "version": "repo-file-v1:sha256:9627b231e8a5281f72d9526b874cdd6ebfd5ad4e3357654f229e0e9a5896c9a0"
+          "version": "repo-file-v1:sha256:a071b3e7d5446c5c393fd6d61a17375ccab00dafdfea48ffaba98b71f3d7f825"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
@@ -651,6 +651,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts",
           "version": "repo-file-v1:sha256:289d31695828af907c0bb91c197d68dd1fa951979dced75f6ed3cbb3d371b11c"
+        }
+      ]
+    },
+    {
+      "id": "claim_86ed263d11817483a18dbe9290ef892d",
+      "statement": "The embedded Engine uses a separate core between the chat marker and instructions. A missing or disabled core preserves the original flow, and core-only changes do not update open sessions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts",
+          "version": "repo-file-v1:sha256:fa547f0c4452d7f288f825e35d46b9bab4caa6b2975bb07d93eef60af6b0c574"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/instructions.ts",
+          "version": "repo-file-v1:sha256:ee5325ebe9301d4e1367b709a1caf163e1fb2d82c38ac323270973f278e32ab8"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/chat-turn.test.ts",
+          "version": "repo-file-v1:sha256:3c269662ff1527e0ad57b889503ea54dc4ffb4b87aee694df1aef224f6ef2fec"
         }
       ]
     }
