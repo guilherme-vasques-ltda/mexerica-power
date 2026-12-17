@@ -11,6 +11,7 @@ import type { ResolvedPrompt } from '@/lib/agent/system-prompt'
 const UPSTREAM_FILE = 'atlas-agent-system.md'
 const CORE_FILE = 'core.md'
 const CORE_DIR = new URL('./', import.meta.url)
+const ENGINE_FILE = 'core-engine.md'
 
 export const UPSTREAM_OPENING = 'You are the Nuphos Agent.'
 export const UPSTREAM_ZEABUR_HEADING = '# Nuphos ≠ Zeabur'
@@ -32,11 +33,30 @@ export function withMexericaCore(upstream: string, core: string): string {
   return `${core.trim()}\n\n${rest}`
 }
 
-/** The Mexerica core alone, for a runtime that reads none of the origin's base prompt. */
+// The Engine has four chat actions, so it reads a short map of its own and, from the core, only
+// the sections that hold without Tasks, cards or files. Once it has the other runtimes' tools,
+// it reads the whole core instead.
+export const ENGINE_CORE_HEADINGS = ['# How to answer', '# Truth', '# What counts as permission']
+
+/** The Engine's opening and map, then the core sections it can follow, picked by heading. */
+export function withEngineCore(head: string, core: string): string {
+  const sections = ENGINE_CORE_HEADINGS.map((heading) => {
+    const start = core.indexOf(`\n${heading}\n`)
+    const end = core.indexOf('\n# ', start + 1)
+
+    if (start < 0) throw new Error(`Core prompt anchor missing: ${heading}`)
+
+    return (end < 0 ? core.slice(start + 1) : core.slice(start + 1, end)).trim()
+  })
+
+  return [head.trim(), ...sections].join('\n\n')
+}
+
+/** The Mexerica core for the Engine, a runtime that reads none of the origin's base prompt. */
 export function agentCorePrompt(): string {
   if (!config.mexericaAgentCorePrompt) return ''
   try {
-    return loadTemplate(CORE_FILE, CORE_DIR).trim()
+    return withEngineCore(loadTemplate(ENGINE_FILE, CORE_DIR), loadTemplate(CORE_FILE, CORE_DIR))
   } catch (error) {
     logEvent('error', 'mexerica.agent_prompt.core_missing', { error: String(error) })
 

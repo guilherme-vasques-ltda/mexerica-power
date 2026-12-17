@@ -9,7 +9,7 @@ import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { ENGINE } from '@/mexerica/engine/report'
 import { brandSystemPrompt } from '@/mexerica/model-brand'
 
-import { agentCorePrompt } from '.'
+import { agentCorePrompt, ENGINE_CORE_HEADINGS, withEngineCore } from '.'
 
 const memory = portabilityDb()
 
@@ -57,7 +57,7 @@ describe('an Engine conversation with the core prompt on', () => {
     config.mexericaAgentCorePrompt = true
     const core = agentCorePrompt()
 
-    expect(core.startsWith('You are the Mexerica Agent.')).toBe(true)
+    expect(core.startsWith('Mexerica is a workspace')).toBe(true)
     for (const [sessionId, blocks] of [
       ['bot', ['<nuphos_bot_identity>', '<nuphos_bot_role>']],
       ['task', ['<nuphos_task_reporting>', '<nuphos_task_role>']],
@@ -79,6 +79,29 @@ describe('an Engine conversation with the core prompt on', () => {
 
       expect(text.replaceAll(/<\/?nuphos_[a-z_]+>|`[^`\n]*`/gu, '')).not.toMatch(/nuphos|zeabur/iu)
     }
+  })
+})
+
+describe('the Engine core', () => {
+  test('keeps its own map and the core sections it can follow, and leaves out the tools it lacks', () => {
+    config.mexericaAgentCorePrompt = true
+    const core = agentCorePrompt()
+    const headings = core.split('\n').filter((line) => line.startsWith('# '))
+
+    expect(headings).toEqual(['# Where you are', ...ENGINE_CORE_HEADINGS])
+    expect(core).toContain('never show an internal id')
+    for (const absent of ['# How Mexerica is organized', 'create_thread', 'secretName', 'sandbox'])
+      expect(core).not.toContain(absent)
+  })
+
+  test('a core section that loses its heading fails instead of going missing', () => {
+    const core = ENGINE_CORE_HEADINGS.map((heading) => `${heading}\n\ntext`).join('\n\n')
+
+    expect(withEngineCore('head', `\n${core}`)).toBe(`head\n\n${core}`)
+    for (const heading of ENGINE_CORE_HEADINGS)
+      expect(() => withEngineCore('head', `\n${core.replace(heading, '# Renamed')}`)).toThrow(
+        heading,
+      )
   })
 })
 

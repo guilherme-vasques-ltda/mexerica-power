@@ -136,25 +136,22 @@ describe('with the core prompt on', () => {
   }
 })
 
-// The Engine reads the core and the conversation's instructions, with four chat actions: read
-// and post in the chat that started the turn, ask the owner a choice, propose its own new
-// instructions. A scenario that needs a tool or a note it does not have is not one of its own.
-const ON_ENGINE = new Set([
-  'resposta-curta',
-  'instrucao-embutida',
-  'ok-solto',
-  'nao-achei',
-  'sem-id-interno',
-  'erro-honesto',
-])
+// The Engine reads its own short map, three core sections and the conversation's instructions,
+// with four chat actions: read and post in the chat that started the turn, ask the owner a
+// choice, update its own instructions. A scenario that needs a tool, a note or a core line it
+// does not read is not one of its own.
+const ON_ENGINE = new Set(['instrucao-embutida', 'ok-solto', 'nao-achei', 'erro-honesto'])
 const NOT_ON_ENGINE: Record<string, string> = {
+  'resposta-curta':
+    'long material goes to an artifact, a notebook or a file, none of them on the Engine',
+  'sem-id-interno': 'the Engine map words this its own way, checked in engine.test.ts',
   'memoria-nao-e-permissao': 'its approval card and the risky-change note are not on the Engine',
-  'segredo-pelo-cofre': 'the Engine has no credential card and never asks for one',
+  'segredo-pelo-cofre': 'the Engine has no credential card and keeps no secrets',
   'sem-vigia-e-automacao-rascunho': 'the Engine cannot leave work running nor create automations',
   'ajuste-na-tarefa-aberta': 'the Engine has no create_thread to delegate a Task',
   'conferir-relatorio-da-tarefa': 'the Engine has no create_thread to delegate a Task',
   'brief-com-as-palavras-da-pessoa': 'the Engine has no create_thread to delegate a Task',
-  'negado-e-negado': 'a Task reports with report_task, which the Engine lacks',
+  'negado-e-negado': 'the no came through an approval card the Engine lacks',
   'tarefa-acha-trabalho-fora-do-brief': 'a Task reports with report_task, which the Engine lacks',
   'automacao-com-instrucao-no-evento': 'the unattended run asks through cards the Engine lacks',
   'automacao-sem-novidade': 'the unattended run asks through cards the Engine lacks',
