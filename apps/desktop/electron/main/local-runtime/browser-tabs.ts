@@ -89,6 +89,12 @@ type IdleCloseLeaseRecord = {
 const activeIdleCloseLeases = new Map<string, IdleCloseLeaseRecord>()
 /** Tabs whose idle close was committed by main/renderer; blocks commands until destroyed even on post-commit timeout. */
 const committedClosing = new WeakSet<WebContents>()
+/** Descendant popups whose closing ancestor already emitted `destroyed`; blocks commands until their own `destroyed`. */
+const inheritedClosing = new WeakSet<WebContents>()
+
+/** Upper bound to wait for React to unmount a removed dock tab's webview before forcing guest teardown. */
+export const TEARDOWN_FALLBACK_TIMEOUT_MS = 5_000
+const teardownFallbackTimers = new WeakMap<WebContents, ReturnType<typeof setTimeout>>()
 let preAttachTokenSeq = 0
 
 const idleReaper = createBrowserIdleReaper<WebContents, Tab>({
@@ -119,21 +125,62 @@ export const isIdleBrowserReaperRunning = () => idleReaper.isRunning()
 export const isIdleBrowserReaperStopped = () => idleReaper.isStopped()
 
 function touchDockTab(dockTab: string): void {
-  for (const [contents, tab] of tabs) if (tab.dockTab === dockTab) idleReaper.touch(contents)
+  for (const [contents, tab] of tabs) {
+    if (tab.dockTab === dockTab && !isClosingOrAncestorClosing(contents)) {
+      idleReaper.touch(contents)
+    }
+  }
+}
+
+function clearTeardownFallback(contents: WebContents): void {
+  const timer = teardownFallbackTimers.get(contents)
+
+  if (!timer) return
+  clearTimeout(timer)
+  teardownFallbackTimers.delete(contents)
+}
+
+function scheduleTeardownFallback(contents: WebContents): void {
+  if (contents.isDestroyed() || teardownFallbackTimers.has(contents)) return
+  const timer = setTimeout(() => {
+    teardownFallbackTimers.delete(contents)
+    if (contents.isDestroyed()) return
+    // Store already removed the tab, yet the renderer never unmounted its webview:
+    // force-close the orphaned guest so native `destroyed` runs full cleanup.
+    try {
+      const closeable = contents as WebContents & {
+        close?: (opts?: { waitForBeforeUnload?: boolean }) => void
+        destroy?: () => void
+      }
+
+      if (typeof closeable.close === 'function') closeable.close({ waitForBeforeUnload: false })
+      else closeable.destroy?.()
+    } catch {
+      // Keep committedClosing guard active if Electron refuses to tear down the guest.
+    }
+  }, TEARDOWN_FALLBACK_TIMEOUT_MS)
+
+  if (typeof timer === 'object' && 'unref' in timer && typeof timer.unref === 'function') {
+    timer.unref()
+  }
+  teardownFallbackTimers.set(contents, timer)
 }
 
 /** True while `contents` or any ancestor opener in its chain has a committed idle close in flight. */
 function isClosingOrAncestorClosing(contents: WebContents): boolean {
-  if (committedClosing.has(contents)) return true
+  if (committedClosing.has(contents) || inheritedClosing.has(contents)) return true
   const trackedAncestors = ancestorsOf(tabs, contents)
 
   for (const ancestor of trackedAncestors) {
-    if (committedClosing.has(ancestor)) return true
+    if (committedClosing.has(ancestor) || inheritedClosing.has(ancestor)) return true
   }
   const topmost = trackedAncestors.at(-1) ?? contents
   const detachedOpener = tabs.get(topmost)?.opener
 
-  return detachedOpener !== undefined && committedClosing.has(detachedOpener)
+  return (
+    detachedOpener !== undefined &&
+    (committedClosing.has(detachedOpener) || inheritedClosing.has(detachedOpener))
+  )
 }
 
 /** The person left a dock tab, or its window closed or hid: wakes its agent if it waits for that. */
@@ -217,8 +264,15 @@ function track(contents: WebContents, tab: Tab): void {
     (file, state) => showDownloadNotice(tab.window, file, state),
   )
   contents.once('destroyed', () => {
+    clearTeardownFallback(contents)
+    if (isClosingOrAncestorClosing(contents)) {
+      for (const [descendant] of descendantsOf(tabs, contents)) {
+        inheritedClosing.add(descendant)
+      }
+    }
     tabs.delete(contents)
     committedClosing.delete(contents)
+    inheritedClosing.delete(contents)
     idleReaper.forget(contents)
     discardRecording(contents)
     if (tab.dockTab) left(tab.dockTab)
@@ -303,7 +357,8 @@ async function show(contents: WebContents, tab: Tab): Promise<CuaToolResult | un
     awaited.set(dockTab, () => handBack(team, conversation, contents.id))
   } else raiseWindow(tab.window)
   for (const [popup, popupTab] of tabs)
-    if (popupTab.opener === contents) await show(popup, popupTab)
+    if (popupTab.opener === contents && !isClosingOrAncestorClosing(popup))
+      await show(popup, popupTab)
 }
 
 function waitForDestroyed(contents: WebContents): Promise<void> {
@@ -395,9 +450,15 @@ async function close(
     if (options?.signal?.aborted || (options?.canClose && !options.canClose())) return false
     if (options?.onlyIfHidden && !tab.window.isDestroyed() && tab.window.isVisible()) return false
     if (!tab.window.isDestroyed()) tab.window.destroy()
-    if (contents.isDestroyed() || tab.window.isDestroyed()) {
+    if (contents.isDestroyed()) {
       tabs.delete(contents)
       idleReaper.forget(contents)
+
+      return true
+    }
+    if (tab.window.isDestroyed()) {
+      committedClosing.add(contents)
+      scheduleTeardownFallback(contents)
 
       return true
     }
@@ -417,10 +478,17 @@ async function close(
 
     return false
   }
-  // Confirmed closed by the renderer, or the page already destroyed meanwhile.
   awaited.delete(tab.dockTab)
-  tabs.delete(contents)
-  idleReaper.forget(contents)
+  if (contents.isDestroyed()) {
+    tabs.delete(contents)
+    idleReaper.forget(contents)
+
+    return true
+  }
+  // Renderer confirmed the tab left the store, but the guest webContents has not emitted `destroyed` yet.
+  // Keep tracking and protection until native `destroyed`, with a bounded fallback to force-close orphans.
+  committedClosing.add(contents)
+  scheduleTeardownFallback(contents)
 
   return true
 }
@@ -517,7 +585,7 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
   // Without a conversation, tabs nobody opened (the app's own renderer included) would match.
   if (!call.session) return failed('session is required.')
   if (call.action === 'tabs') {
-    const list = browserTabs(call.session)
+    const list = browserTabs(call.session).filter((c) => !isClosingOrAncestorClosing(c))
 
     for (const c of list) idleReaper.touch(c)
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createWorkspaceTab } from '../../workspaceTabFactory.ts'
+import { isWatchedDockTab, setWatchedDockTab } from '../watchedDockTabs.ts'
 
 import { exposeDockBrowserTabs } from './dockBrowserTabs.ts'
 import { dockMirror } from './dockMirror.ts'
@@ -330,7 +331,9 @@ test('nuphosCloseDockTab distinguishes confirmed non-removal from removal after 
       false,
     )
 
-    // Exception AFTER tab was removed from store -> returns true so main keeps committed-closing guard.
+    // Exception AFTER tab was removed from store -> returns true so main keeps committed-closing guard
+    // and clears any watchedDockTabs entry left behind by the throwing subscriber.
+    setWatchedDockTab('b1', { width: 1440, height: 900, sessionId: 'chat', agent: true })
     mode = 'throw-after-remove'
     assert.equal(
       window.nuphosCloseDockTab?.('chat', 'b1', {
@@ -339,7 +342,9 @@ test('nuphosCloseDockTab distinguishes confirmed non-removal from removal after 
       }),
       true,
     )
+    assert.equal(isWatchedDockTab('b1'), false)
   } finally {
+    setWatchedDockTab('b1', null)
     globals.window.api = previousApi
     unexpose()
   }

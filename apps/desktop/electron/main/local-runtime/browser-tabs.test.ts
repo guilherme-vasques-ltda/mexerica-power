@@ -15,6 +15,7 @@ import type {
   runBrowserCall as RunBrowserCall,
   stopIdleBrowserReaper as StopIdleBrowserReaper,
   sweepIdleBrowserTabs as SweepIdleBrowserTabs,
+  TEARDOWN_FALLBACK_TIMEOUT_MS as TeardownFallbackTimeoutMs,
 } from './browser-tabs.ts'
 import type { CloseDockTabOptions } from './dock-mirror.ts'
 
@@ -49,6 +50,7 @@ let stopIdleBrowserReaper: typeof StopIdleBrowserReaper
 let resumeIdleBrowserReaper: typeof ResumeIdleBrowserReaper
 let isIdleBrowserReaperRunning: typeof IsIdleBrowserReaperRunning
 let isIdleBrowserReaperStopped: typeof IsIdleBrowserReaperStopped
+let teardownFallbackTimeoutMs: typeof TeardownFallbackTimeoutMs
 let closeDockTabOverride:
   | ((
       call: { dockTab: string },
@@ -126,7 +128,13 @@ class Page extends EventEmitter {
     this.loading = false
     this.emit('did-stop-loading')
   }
+  closeCalls: ({ waitForBeforeUnload?: boolean } | undefined)[] = []
+  close(opts?: { waitForBeforeUnload?: boolean }): void {
+    this.closeCalls.push(opts)
+    this.destroy()
+  }
   destroy(): void {
+    if (this.destroyed) return
     this.destroyed = true
     this.emit('destroyed')
   }
@@ -288,6 +296,7 @@ before(async () => {
     resumeIdleBrowserReaper,
     isIdleBrowserReaperRunning,
     isIdleBrowserReaperStopped,
+    TEARDOWN_FALLBACK_TIMEOUT_MS: teardownFallbackTimeoutMs,
   } = await import('./browser-tabs.ts'))
   appWindow = new Window({})
 })
@@ -1723,6 +1732,271 @@ test('confirmed post-commit non-removal clears committedClosing while lost-respo
     closeDockTabOverride = null
     confirmedFailTab.page.destroy()
     lostResponseTab.page.destroy()
+  }
+})
+
+test('opener destroyed before descendant popups preserves committedClosing on child and grandchild until their own destroyed (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const opener = await opened('cascade-destroy-1')
+  const popup = new Window({ show: false, opacity: 0, webPreferences: { session: browserSession } })
+  const grandchild = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== opener.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    assert.ok(options?.closeRequestId)
+    assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+    // Opener emits `destroyed` FIRST while Electron has not yet destroyed child/grandchild popups.
+    opener.page.destroy()
+
+    return { content: [] }
+  }
+
+  try {
+    // Open popup tree and age every node past TTL so opener is eligible for idle close.
+    opener.page.emit('did-create-window', popup)
+    popup.webContents.emit('did-create-window', grandchild)
+    // Keep popups alive during sweep (override popup window destroy to simulate async Electron cascade).
+    const realPopupDestroy = popup.destroy.bind(popup)
+    const realGrandchildDestroy = grandchild.destroy.bind(grandchild)
+
+    popup.destroy = () => {}
+    grandchild.destroy = () => {}
+
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    await sweepIdleBrowserTabs()
+
+    // Opener is already destroyed, while popup and grandchild are still alive awaiting async teardown.
+    assert.equal(opener.page.destroyed, true)
+    assert.equal(popup.webContents.destroyed, false)
+    assert.equal(grandchild.webContents.destroyed, false)
+    assert.deepEqual(await listed('cascade-destroy-1'), [])
+
+    let popupEvalRan = false
+    let grandchildEvalRan = false
+
+    popup.webContents.executeJavaScript = () => {
+      popupEvalRan = true
+
+      return Promise.resolve('popup-ran')
+    }
+    grandchild.webContents.executeJavaScript = () => {
+      grandchildEvalRan = true
+
+      return Promise.resolve('grandchild-ran')
+    }
+
+    const popupEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'cascade-destroy-1',
+      tab: popup.webContents.id,
+      script: '1',
+    })
+    const grandchildEvalBeforePopupDestroy = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'cascade-destroy-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(popupEval.isError, true)
+    assert.match(textOf(popupEval), /closing after an idle sweep/)
+    assert.equal(popupEvalRan, false)
+    assert.equal(grandchildEvalBeforePopupDestroy.isError, true)
+    assert.match(textOf(grandchildEvalBeforePopupDestroy), /closing after an idle sweep/)
+    assert.equal(grandchildEvalRan, false)
+
+    // Child popup destroys next; grandchild MUST stay blocked until grandchild itself emits `destroyed`.
+    realPopupDestroy()
+    assert.equal(popup.webContents.destroyed, true)
+    assert.equal(grandchild.webContents.destroyed, false)
+
+    const grandchildEvalAfterPopupDestroy = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'cascade-destroy-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(grandchildEvalAfterPopupDestroy.isError, true)
+    assert.match(textOf(grandchildEvalAfterPopupDestroy), /closing after an idle sweep/)
+    assert.equal(grandchildEvalRan, false)
+
+    // Once grandchild emits its own `destroyed`, it is fully cleaned up.
+    realGrandchildDestroy()
+    const afterOwnDestroy = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'cascade-destroy-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(afterOwnDestroy.isError, true)
+    assert.match(textOf(afterOwnDestroy), /not one this conversation opened/)
+  } finally {
+    closeDockTabOverride = null
+    if (!grandchild.destroyed) grandchild.webContents.destroy()
+    if (!popup.destroyed) popup.webContents.destroy()
+    opener.page.destroy()
+  }
+})
+
+test('renderer returning true without immediate webContents destroy keeps guest guarded until native destroyed or fallback teardown (MEP-909)', async (t) => {
+  const asyncTab = await opened('teardown-async-1')
+  const orphanTab = await opened('teardown-orphan-1')
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start })
+  const orphanPopup = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab === asyncTab.dockTab || call.dockTab === orphanTab.dockTab) {
+      // Renderer commits and confirms store removal (`stillPresent() === false`), yet guest is NOT destroyed yet.
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+
+      return { content: [{ type: 'text', text: JSON.stringify({ closed: call.dockTab }) }] }
+    }
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return { content: [] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 2)
+
+    // Both guests are still alive in Electron; neither is exposed in `tabs`, and both reject eval/focus.
+    assert.equal(asyncTab.page.destroyed, false)
+    assert.equal(orphanTab.page.destroyed, false)
+    assert.deepEqual(await listed('teardown-async-1'), [])
+    assert.deepEqual(await listed('teardown-orphan-1'), [])
+
+    // Even a popup attached to the tearing-down orphanTab cannot execute commands.
+    orphanTab.page.emit('did-create-window', orphanPopup)
+
+    let asyncEvalRan = false
+    let orphanEvalRan = false
+    let popupEvalRan = false
+
+    asyncTab.page.executeJavaScript = () => {
+      asyncEvalRan = true
+
+      return Promise.resolve('should-not-run')
+    }
+    orphanTab.page.executeJavaScript = () => {
+      orphanEvalRan = true
+
+      return Promise.resolve('should-not-run')
+    }
+    orphanPopup.webContents.executeJavaScript = () => {
+      popupEvalRan = true
+
+      return Promise.resolve('should-not-run')
+    }
+
+    const asyncEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-async-1',
+      tab: asyncTab.page.id,
+      script: '1',
+    })
+    const orphanEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      tab: orphanTab.page.id,
+      script: '1',
+    })
+    const orphanFocus = await runBrowserCall({
+      action: 'focus',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      dockTab: orphanTab.dockTab,
+    })
+    const popupEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      tab: orphanPopup.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(asyncEval.isError, true)
+    assert.match(textOf(asyncEval), /closing after an idle sweep/)
+    assert.equal(asyncEvalRan, false)
+    assert.equal(orphanEval.isError, true)
+    assert.match(textOf(orphanEval), /closing after an idle sweep/)
+    assert.equal(orphanEvalRan, false)
+    assert.equal(orphanFocus.isError, true)
+    assert.match(textOf(orphanFocus), /closing after an idle sweep/)
+    assert.equal(popupEval.isError, true)
+    assert.match(textOf(popupEval), /closing after an idle sweep/)
+    assert.equal(popupEvalRan, false)
+
+    // Subcase A: asyncTab finishes native unmount before fallback timeout -> cancels fallback timer cleanly.
+    asyncTab.page.destroy()
+    assert.deepEqual(asyncTab.page.closeCalls, [])
+    const afterAsyncDestroy = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-async-1',
+      tab: asyncTab.page.id,
+      script: '1',
+    })
+
+    assert.equal(afterAsyncDestroy.isError, true)
+    assert.match(textOf(afterAsyncDestroy), /not one this conversation opened/)
+
+    // Subcase B: orphanTab never unmounts (e.g. store subscriber threw) -> bounded fallback force-closes it.
+    t.mock.timers.tick(teardownFallbackTimeoutMs)
+    assert.deepEqual(asyncTab.page.closeCalls, [])
+    assert.deepEqual(orphanTab.page.closeCalls, [{ waitForBeforeUnload: false }])
+    assert.equal(orphanTab.page.destroyed, true)
+
+    // After fallback destroys orphanTab, orphanTab is fully removed while orphanPopup stays guarded until its own destroy.
+    const afterFallbackOrphan = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      tab: orphanTab.page.id,
+      script: '1',
+    })
+    const popupAfterFallback = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'teardown-orphan-1',
+      tab: orphanPopup.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(afterFallbackOrphan.isError, true)
+    assert.match(textOf(afterFallbackOrphan), /not one this conversation opened/)
+    assert.equal(popupAfterFallback.isError, true)
+    assert.match(textOf(popupAfterFallback), /closing after an idle sweep/)
+  } finally {
+    closeDockTabOverride = null
+    orphanPopup.destroy()
+    asyncTab.page.destroy()
+    orphanTab.page.destroy()
     stopIdleBrowserReaper()
   }
 })

@@ -112,6 +112,14 @@ function hasDockTab(store: PaneStore, sessionId: string, tabId: string): boolean
   return Object.hasOwn(buckets, key) && buckets[key].tabs.some((tab) => tab.id === tabId)
 }
 
+function clearWatchedDockTab(tabId: string): void {
+  try {
+    setWatchedDockTab(tabId, null)
+  } catch {
+    // Best-effort cleanup so a throwing subscriber cannot mask confirmed store removal.
+  }
+}
+
 function closeDockTab(
   sessionId: string,
   tabId: string,
@@ -135,10 +143,17 @@ function closeDockTab(
     try {
       store.actions.closeTab(tabId)
     } catch {
-      return !stillPresent()
-    }
+      const removed = !stillPresent()
 
-    return !stillPresent()
+      if (removed) clearWatchedDockTab(tabId)
+
+      return removed
+    }
+    const removed = !stillPresent()
+
+    if (removed) clearWatchedDockTab(tabId)
+
+    return removed
   }
   store.actions.closeTab(tabId)
 
