@@ -417,6 +417,7 @@ stops being used and the next connection reads it again.
 
 The Plugins page shows a grid with logos and tabs. A downloadable component,
 such as WhatsApp, can be installed from the page when the server offers it.
+WhatsApp appears in a Bot's panel only after its plugin is installed.
 
 ### Downloadable plugin components
 
