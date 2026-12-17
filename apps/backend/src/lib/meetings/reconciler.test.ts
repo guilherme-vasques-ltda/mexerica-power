@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
 import * as turns from '@/lib/agent/conversation-turn'
@@ -39,6 +39,11 @@ const turn = spyOn(turns, 'startConversationTurn')
 const metered = spyOn(meteringSources, 'meterMeetingBot')
 
 const realRecall = config.meetings.recall
+const newJoinsPaused = config.meetings.newJoinsPaused
+
+afterEach(() => {
+  config.meetings.newJoinsPaused = newJoinsPaused
+})
 const actor = (sessionId: string) => ({ userId: 'owner', teamId: 'team', sessionId, locale: 'en' })
 
 beforeEach(() => {
@@ -51,6 +56,10 @@ beforeEach(() => {
     apiKey: 'global-key',
     region: 'us-west-2' as const,
     webhookSecret: 'whsec_test',
+    sttProvider: 'deepgram' as const,
+    deepgramModel: 'nova-3',
+    sttLanguage: 'multi',
+    useSeparateStreams: false,
     allowedTeams: ['team'],
     botsPerTeamPerDay: 10,
     maxConcurrentBotsPerTeam: 1,
@@ -252,6 +261,7 @@ describe('end-of-call metering & unified reconciler', () => {
   })
 
   test('reconciler settles bots whose end webhook was lost and cuts bots past capSeconds (2h)', async () => {
+    config.meetings.newJoinsPaused = true
     const start = Date.parse('2026-12-16T10:00:00Z')
     const endedOnRecall = await createPendingMeetingBot({
       teamId: 'team',
@@ -390,6 +400,7 @@ describe('end-of-call metering & unified reconciler', () => {
 
 describe('per-bot credential resolution', () => {
   test('leaveMeetingByBotId and chatInMeeting resolve BYOK credentials from the bot record', async () => {
+    config.meetings.newJoinsPaused = true
     registerOwnMeetingCredentialsResolver(async (record) =>
       record.bindingId === 'byok-eu'
         ? { apiKey: 'byok-secret-key', region: 'eu-central-1' }

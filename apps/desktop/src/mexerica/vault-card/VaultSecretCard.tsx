@@ -113,7 +113,7 @@ export function VaultSecretCard({
         <div>{t('Saves to your Vault, encrypted on this computer.')}</div>
         <div>
           {t(
-            'Who can use it: you, and Bots on this computer. Share it with other computers in Settings › Vault.',
+            'You can use it. Bots need access to this item on their computer. Manage access in Settings › Vault.',
           )}
         </div>
         {reason && <div className="mt-1 font-mono text-[12px] text-tertiary"># {reason}</div>}

@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A send to an offline computer waits in the session queue while it reconnects, or resumes.
 import { stampConversationRuntimeInstance } from '@/lib/agent/db'
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
 import { AppError } from '@/lib/errors'
+import { offerComputerWait } from '@/mexerica/computer-wait/admission'
 
 import { admitQueueableChat } from './session-queue-turn'
 
@@ -34,6 +36,10 @@ export async function queueForOfflineComputer(
   const placement = offlinePlacement(error)
   const conversation = args.conversation
 
+  // Mexerica (MEP-796): a capable client is asked first, before anything is queued; a first
+  // message can then open its conversation by waiting (computer-wait/admission.ts).
+  if (placement && placement.runtimeId === args.body.runtimeId)
+    offerComputerWait(args, 'computer_offline', placement.runtimeLabel)
   if (!placement || !conversation) throw error
   await wakeOfflineBox(placement.runtimeId)
   // The queue starts the turn from the conversation's placement: keep the one chosen here.

@@ -16,6 +16,10 @@
 mod automation;
 pub use automation::{observe_runtime_reply, SessionAutomation};
 
+#[path = "computer_wait.rs"]
+pub(crate) mod computer_wait;
+pub use computer_wait::PendingDeliveries;
+
 #[path = "runtime_login.rs"]
 pub(crate) mod runtime_login;
 pub use runtime_login::LoginCommand;
@@ -2415,6 +2419,7 @@ async fn handle_acp_connection(
                     | "_openab/runtime/job"
                     | "_openab/runtime/job/cancel"
                     | "_openab/session/requests"
+                    | computer_wait::RECEIPT_METHOD
             )
         {
             debug!(method = %req.method, "ACP request-only method sent without id (notification) — ignored");
@@ -2796,6 +2801,19 @@ async fn handle_acp_connection(
                     )
                 } else {
                     JsonRpcResponse::error(id, -32601, "Runtime inventory unavailable")
+                };
+                let _ = out_tx.send(serde_json::to_string(&response).unwrap());
+            }
+            computer_wait::RECEIPT_METHOD => {
+                let response = if !runtime_control {
+                    JsonRpcResponse::error(id, -32003, "Runtime operator credential required")
+                } else if !initialized {
+                    JsonRpcResponse::error(id, -32002, "Not initialized")
+                } else {
+                    match computer_wait::receipt(req.params.as_ref()) {
+                        Ok(state) => JsonRpcResponse::success(id, json!({ "state": state })),
+                        Err(error) => JsonRpcResponse::error(id, -32602, error),
+                    }
                 };
                 let _ = out_tx.send(serde_json::to_string(&response).unwrap());
             }
@@ -3949,6 +3967,7 @@ fn version_handshake_meta(
 ) -> serde_json::Map<String, Value> {
     let mut meta = serde_json::Map::new();
     meta.insert("dev.openab/permissionRelay".into(), json!(true));
+    meta.insert(computer_wait::CAPABILITY.into(), json!(1));
     for (value, key) in [
         (build_sha, "dev.openab/buildSha"),
         (adapter_version, "dev.openab/adapterVersion"),
@@ -4275,6 +4294,15 @@ async fn handle_session_prompt(
                 event.channel.session_meta.clone(),
             )
         });
+    let mut delivery = match computer_wait::Delivery::from_prompt(params) {
+        Ok(delivery) => delivery,
+        Err(error) => {
+            let response = JsonRpcResponse::error(id, -32602, error);
+            let _ = out_tx.send(serde_json::to_string(&response).unwrap());
+            release_prompt(sessions, &session_id).await;
+            return;
+        }
+    };
     let mut admitted = false;
     let dispatch = state.acp_session_automation.dispatch(
         &channel_id,
@@ -4302,23 +4330,54 @@ async fn handle_session_prompt(
                     return Err("ACP session output sink is unavailable".into());
                 }
             }
+            let payload =
+                serde_json::to_string(&event).map_err(|_| "Internal error".to_string())?;
+            if let Some(delivery) = &delivery {
+                delivery.admit().map_err(str::to_string)?;
+            }
             admitted = true;
             state.acp_session_requests.open(&channel_id);
             state.acp_session_operations.accepted(&channel_id);
-            if params.and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt")).and_then(Value::as_bool) == Some(true) {
-                let _ = out_tx.send(json!({"jsonrpc":"2.0","method":"_openab/session/prompt_accepted","params":{"sessionId":session_id,"requestId":id}}).to_string());
-            }
-            let payload =
-                serde_json::to_string(&event).map_err(|_| "Internal error".to_string())?;
-            state
+            let ack = (params
+                .and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt"))
+                .and_then(Value::as_bool)
+                == Some(true))
+            .then(|| {
+                json!({"jsonrpc":"2.0","method":"_openab/session/prompt_accepted","params":{"sessionId":session_id,"requestId":id}}).to_string()
+            });
+            let deferred_ack = if let Some(delivery) = delivery.take() {
+                state.acp_wait_deliveries.track(
+                    turn_id.clone(),
+                    delivery,
+                    ack.as_ref().map(|p| (out_tx.clone(), p.clone())),
+                );
+                true
+            } else {
+                false
+            };
+            let sent = state
                 .event_tx
                 .send(payload)
-                .map_err(|_| "No agent backend connected".to_string())?;
+                .map_err(|_| "No agent backend connected".to_string());
+            if sent.is_err() && deferred_ack {
+                state.acp_wait_deliveries.abort(&turn_id);
+            }
+            sent?;
+            if !deferred_ack {
+                if let Some(ack_payload) = ack {
+                    let _ = out_tx.send(ack_payload);
+                }
+            }
             Ok(())
         },
     );
     if let Err(error) = dispatch {
-        let response = JsonRpcResponse::error(id, -32603, error);
+        let code = if error == computer_wait::EXPIRED {
+            -32036
+        } else {
+            -32603
+        };
+        let response = JsonRpcResponse::error(id, code, error);
         if admitted {
             state
                 .acp_session_operations

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 
 import { t } from '../../../i18n'
+import { ComputerWaitStatus } from '../../../mexerica/computer-wait/ComputerWaitStatus'
 
 import { sendingDraftIds } from './queuedAutoSend'
 import { fileNameFromPath } from './textUtils'
@@ -29,6 +30,7 @@ export function QueuedStrip({
   onMoveUp,
   onSteer,
   onRetry,
+  onPromote,
   canSteer = false,
   canSteerItem,
   approval,
@@ -41,6 +43,8 @@ export function QueuedStrip({
   onSteer: (queuedId: string) => void
   /** Send a message that was not sent again. */
   onRetry?: (item: QueuedMessage) => void
+  /** Hold one waiting for its offline computer up to 24 hours instead (MEP-796). */
+  onPromote?: (item: QueuedMessage) => void
   canSteer?: boolean
   canSteerItem?: (queuedId: string) => boolean
   /** On a teammate's computer shared at "Ask me first": these wait for its owner, or were
@@ -98,15 +102,24 @@ export function QueuedStrip({
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[12.5px] text-secondary">{label}</div>
                 <div className="flex flex-wrap gap-x-2 text-[11px] text-tertiary">
-                  {item.failed ? (
+                  {item.failed && (
                     <span role="status" className="text-error">
-                      {t('Your message was not sent: {reason}', { reason: item.failed })}
+                      {item.pendingComputerWait
+                        ? t('Delivery could not be confirmed.')
+                        : t('Your message was not sent: {reason}', { reason: item.failed })}
                     </span>
-                  ) : (
+                  )}
+                  {/* Held on the server for its offline computer (MEP-796). */}
+                  {!item.failed && item.computerWait && (
+                    <ComputerWaitStatus wait={item.computerWait} />
+                  )}
+                  {!item.failed && !item.computerWait && (
                     <span>
                       {approval?.status === 'pending'
                         ? t('Waiting')
-                        : t('Runs after the turn ahead')}
+                        : item.offlineSince
+                          ? t('The computer is offline')
+                          : t('Runs after the turn ahead')}
                     </span>
                   )}
                   {item.filePaths.length > 0 && (
@@ -121,6 +134,9 @@ export function QueuedStrip({
               {index > 0 &&
                 !item.failed &&
                 !items[index - 1]!.failed &&
+                // A send held for its computer keeps its place, and nothing moves past it (MEP-796).
+                !item.computerWait &&
+                !items[index - 1]!.computerWait &&
                 !sending.has(item.id) &&
                 !sending.has(items[index - 1]!.id) && (
                   <button
@@ -133,40 +149,69 @@ export function QueuedStrip({
                     <ArrowUp className="h-3 w-3" strokeWidth={2.2} />
                   </button>
                 )}
-              {item.failed ? (
+              {/* Waiting for its offline computer: its sender may hold it up to 24 hours (MEP-796). */}
+              {onPromote && item.offlineSince && !item.failed && !item.computerWait && (
                 <button
                   type="button"
-                  onClick={() => onRetry?.(item)}
-                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors hover:bg-state-hover hover:text-main"
-                  title={t('Retry')}
-                  aria-label={t('Retry')}
+                  onClick={() => onPromote(item)}
+                  disabled={item.promotingComputerWait}
+                  className="flex h-7 flex-shrink-0 items-center gap-1 rounded px-1.5 text-[11px] text-tertiary transition-colors enabled:hover:bg-state-hover enabled:hover:text-main disabled:opacity-40"
+                  title={t('Wait up to 24 hours for the computer to come back online')}
                 >
-                  <RotateCw className="h-3 w-3" strokeWidth={2.2} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onSteer(item.id)}
-                  disabled={item.steering || !canSteer || canSteerItem?.(item.id) === false}
-                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors enabled:hover:bg-state-hover enabled:hover:text-main disabled:opacity-40"
-                  title={steerLabel}
-                  aria-label={steerLabel}
-                >
-                  {item.steering ? (
+                  {item.promotingComputerWait ? (
                     <LoaderCircle className="h-3 w-3 animate-spin" strokeWidth={2.2} />
                   ) : (
-                    <CornerDownRight className="h-3 w-3" strokeWidth={2.2} />
+                    <Hourglass className="h-3 w-3" strokeWidth={2.2} />
                   )}
+                  {t('Wait up to 24 hours')}
                 </button>
               )}
+              {/* A held send runs on its own turn: no retry or steer, only cancel (MEP-796). */}
+              {!item.computerWait &&
+                !item.pendingComputerWait &&
+                (item.failed ? (
+                  <button
+                    type="button"
+                    onClick={() => onRetry?.(item)}
+                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors hover:bg-state-hover hover:text-main"
+                    title={t('Retry')}
+                    aria-label={t('Retry')}
+                  >
+                    <RotateCw className="h-3 w-3" strokeWidth={2.2} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onSteer(item.id)}
+                    disabled={item.steering || !canSteer || canSteerItem?.(item.id) === false}
+                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors enabled:hover:bg-state-hover enabled:hover:text-main disabled:opacity-40"
+                    title={steerLabel}
+                    aria-label={steerLabel}
+                  >
+                    {item.steering ? (
+                      <LoaderCircle className="h-3 w-3 animate-spin" strokeWidth={2.2} />
+                    ) : (
+                      <CornerDownRight className="h-3 w-3" strokeWidth={2.2} />
+                    )}
+                  </button>
+                ))}
               <button
                 type="button"
                 onClick={() => onRemove(item.id)}
+                disabled={
+                  item.pendingComputerWait ||
+                  item.cancellingComputerWait ||
+                  item.computerWait?.sending
+                }
                 className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors hover:bg-state-hover hover:text-main"
-                title={t('Take back')}
-                aria-label={t('Take back')}
+                title={item.computerWait ? t('Cancel wait') : t('Take back')}
+                aria-label={item.computerWait ? t('Cancel wait') : t('Take back')}
               >
-                <X className="h-3 w-3" strokeWidth={2.2} />
+                {item.cancellingComputerWait ? (
+                  <LoaderCircle className="h-3 w-3 animate-spin" strokeWidth={2.2} />
+                ) : (
+                  <X className="h-3 w-3" strokeWidth={2.2} />
+                )}
               </button>
             </div>
           )

@@ -12,6 +12,7 @@ import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
+import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 import { agent } from '@/routes/agent/router'
@@ -31,6 +32,7 @@ const conversation = { sessionId: SESSION, userId: OWNER, teamId: 'team' } as Ag
 let caller = OWNER
 let flags: MessageQueueFlags = { queueFirst: true, reorder: true }
 
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useIdentity({ authenticateToken: async () => ({ user: { id: caller } }) })
 useAgentDb({ getReadableConversation: async () => conversation })
 useConversationComputer({ canReplyIn: async () => true })
@@ -82,7 +84,18 @@ test('capabilities are additive and absent by default, so an old app sees nothin
     queueFirst: true,
   })
   flags = { queueFirst: false, reorder: false }
-  expect(await (await call('/mexerica-queue/capabilities')).json()).toEqual({})
+  expect(await (await call('/mexerica-queue/capabilities')).json()).toEqual({
+    computerWait: {
+      version: 3,
+      maxWaitSeconds: 86_400,
+      cancel: true,
+      prepareDraft: true,
+      firstMessage: true,
+      attachments: true,
+      promote: true,
+      offer: true,
+    },
+  })
   expect((await call('/mexerica-queue/capabilities', 'GET', undefined, real)).status).toBe(200)
 })
 
@@ -152,4 +165,19 @@ test('a queue over the byte budget is refused even with few messages', async () 
 
   expect(response.status).toBe(413)
   expect(await ids()).toEqual(['a', 'b'])
+})
+
+test('reordering swaps queueSequence with slots so later promotion keeps the dragged order', async () => {
+  await park({ ...chat('a', '1'), queueSequence: 1 }, { ...chat('b', '2'), queueSequence: 2 })
+  const response = await call(`/conversations/${SESSION}/mexerica-queue/order`, 'POST', {
+    ids: ['b', 'a'],
+  })
+
+  expect(response.status).toBe(200)
+  const queue = await listPendingUserMessages(OWNER, SESSION)
+
+  expect(queue.map((entry) => [entry.id, entry.queueSequence])).toEqual([
+    ['b', 1],
+    ['a', 2],
+  ])
 })

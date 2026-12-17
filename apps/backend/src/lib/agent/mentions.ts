@@ -16,6 +16,7 @@ import type { MessageMention, MessageMetadata } from './message-metadata'
 
 /** More than a message can sensibly address; the rest are dropped. */
 const MAX_MENTIONS = 20
+const MAX_MENTION_SPANS = MAX_MENTIONS * 4
 const PUSH_BODY_CHARS = 180
 
 /** What the composer's chip says for a member, and so what `@…` the text carries. */
@@ -24,7 +25,7 @@ export const mentionName = (member: { name?: string; email?: string }) =>
 
 /**
  * The ids the composer claims it mentioned, narrowed to the team's members and
- * named by the server, so the stored metadata never carries a client's names.
+ * named by the server, preserving occurrence order so duplicate names round-trip.
  */
 export async function resolveMentions(
   teamId: string | undefined,
@@ -32,22 +33,39 @@ export async function resolveMentions(
   authorId?: string,
 ): Promise<MessageMention[]> {
   if (!teamId || !Array.isArray(claimed)) return []
-  // An id, or a chip as the composer previews it; only the id is taken from it.
-  const ids = new Set(
-    claimed.flatMap((item: unknown) => {
-      const id = typeof item === 'string' ? item : (item as { id?: unknown } | null)?.id
+  const ordered = claimed.flatMap((item: unknown) => {
+    const raw = item as { id?: unknown; offset?: unknown } | null
+    const id = typeof item === 'string' ? item : raw?.id
+    const offset =
+      typeof raw?.offset === 'number' && Number.isSafeInteger(raw.offset) && raw.offset >= 0
+        ? raw.offset
+        : undefined
 
-      return typeof id === 'string' && id !== authorId ? [id] : []
-    }),
-  )
+    return typeof id === 'string' && id !== authorId ? [{ id, offset }] : []
+  })
 
-  if (ids.size === 0) return []
-  const members = await getTeamMembers(teamId)
+  if (ordered.length === 0) return []
+  const byId = new Map<string, MessageMention>()
 
-  return members
-    .filter((member) => ids.has(member.id) && mentionName(member))
-    .slice(0, MAX_MENTIONS)
-    .map((member) => ({ id: member.id, displayName: mentionName(member) }))
+  for (const member of await getTeamMembers(teamId)) {
+    const displayName = mentionName(member)
+
+    if (displayName) byId.set(member.id, { id: member.id, displayName })
+  }
+  const seen = new Set<string>()
+  const resolved: MessageMention[] = []
+
+  for (const { id, offset } of ordered) {
+    const mention = byId.get(id)
+
+    if (!mention) continue
+    if (!seen.has(id) && seen.size >= MAX_MENTIONS) continue
+    seen.add(id)
+    resolved.push(offset !== undefined ? { ...mention, offset } : mention)
+    if (resolved.length >= MAX_MENTION_SPANS) break
+  }
+
+  return resolved
 }
 
 /** An agent's post has no chips: who its `@Name` text names among the team. */

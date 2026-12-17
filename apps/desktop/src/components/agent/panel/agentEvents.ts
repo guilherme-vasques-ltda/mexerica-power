@@ -40,8 +40,17 @@ export function followSideSend(
   const evType = ev.type as string | undefined
   const tabId = takeSideSend(streamId)
 
-  if (!tabId || !evType || evType === 'queued' || evType === 'end') return
+  if (!tabId || !evType) return
   const draft = dispatchedDraft(streamId)
+
+  if (draft?.completeWait) {
+    draft.completeWait(evType === 'queued')
+    // Held: the server has the conversation now, even one this send opened (MEP-796).
+    if (evType === 'queued')
+      ctx.setTabs((tabs) => tabs.map((t) => (t.id === tabId ? { ...t, stored: true } : t)))
+    if (evType === 'queued' || evType === 'end') return
+  }
+  if (evType === 'queued' || evType === 'end') return
 
   // Not queued: the message stays in the strip with why, to be sent again (#5951).
   if (SIDE_SEND_FAILED.has(evType)) {

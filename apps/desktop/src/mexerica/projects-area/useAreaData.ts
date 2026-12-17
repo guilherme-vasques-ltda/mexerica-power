@@ -17,7 +17,7 @@ import { usePlugins } from '../plugins/queries'
 import { loadArea } from '../projects/client'
 import { conversationProjectId } from '../projects/sidebar'
 
-import { externalTask, nativeState } from './model'
+import { externalTask, nativeState, waitingFor } from './model'
 
 import type { AreaTask } from './model'
 import type { AgentConversation } from '../../api'
@@ -43,15 +43,18 @@ export function nativeTask(
   const state = live ?? conversation.runtimeState
   const provider = conversation.agentRuntime
   const runtime = provider ? (AGENT_PROVIDER[provider]?.label ?? provider) : undefined
+  const asks = {
+    question: waitingInputRequests(conversation).length > 0,
+    'sign-in': Boolean(conversation.signInRequest),
+    approval: awaitsToolApproval(live),
+  }
+  const kind = waitingFor(asks)
 
   return {
     ref: `task:${conversation.sessionId}`,
     title: conversation.title || conversation.firstMessage || '',
     state: nativeState({
-      waiting:
-        waitingInputRequests(conversation).length > 0 ||
-        Boolean(conversation.signInRequest) ||
-        awaitsToolApproval(live),
+      waiting: asks.question || asks['sign-in'] || asks.approval,
       working:
         runtimeTurnActive(state) ||
         runtimeBackgroundRunning(state) ||
@@ -72,6 +75,7 @@ export function nativeTask(
     source: 'native',
     ...(conversation.isOwner && { own: true }),
     sessionId: conversation.sessionId,
+    ...(kind && { waitingFor: kind }),
   }
 }
 

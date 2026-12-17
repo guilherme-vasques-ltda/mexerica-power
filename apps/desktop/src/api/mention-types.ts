@@ -19,7 +19,7 @@ export type ChannelMention = {
 }
 
 /** A teammate a message @mentions, as the server resolved them. */
-export type AgentMessageMention = { id: string; displayName: string }
+export type AgentMessageMention = { id: string; displayName: string; offset?: number }
 
 /** The message a message replies to, e.g. a Discord reply; `id` is a channel post's. */
 export type AgentMessageReply = { id?: string; authorName: string; text: string }
