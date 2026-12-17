@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import {
   isDuplicateKeyError,
@@ -138,6 +139,19 @@ export async function getSlackUserMapping(
     teamId,
     slackUserId,
     enabled: true,
+  })
+}
+
+/** Looks up a Slack user mapping regardless of `enabled`, so disabled links are never silently reactivated. */
+export async function getAnySlackUserMapping(
+  slackWorkspaceId: string,
+  teamId: string,
+  slackUserId: string,
+): Promise<SlackUserMapping | null> {
+  return await slackUserMappings().findOne({
+    slackWorkspaceId,
+    teamId,
+    slackUserId,
   })
 }
 

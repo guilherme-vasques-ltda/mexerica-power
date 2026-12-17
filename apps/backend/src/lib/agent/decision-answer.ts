@@ -9,14 +9,16 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import * as chatConnect from '@/mexerica/chat-connect-publisher'
-import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-cards'
+import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'
+import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
 
-import { reopenInputRequest, resolveInputRequest } from './db/pending-decision'
+import { reopenInputRequest, resolveInputRequestRecord } from './db/pending-decision'
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
 import { systemSender } from './message-metadata'
 import { COMPUTER_OPTIONS, ownBody } from './tools-skilled/decision-tools'
 
 import type { AgentConversation } from './db'
+import type { DecisionClosureMeta } from './db/closed-input-requests'
 import type { InputRequest } from './db/pending-decision'
 import type { Actor, DecisionAnswer } from './decision-channel-reply'
 
@@ -124,6 +126,12 @@ export async function answerDecision(args: {
   teamId: string
   /** Given only by the server once it checked a Mexerica Plugins card: it closes it, or null. */
   verifiedChatConnect?: chatConnect.VerifiedChatConnect
+  /** Mexerica: atomic revision guard for Slack inline decisions. */
+  expectedRevision?: number
+  /** Mexerica: requires the conversation to be unarchived in the atomic close filter. */
+  requireUnarchived?: boolean
+  /** Mexerica: persisted closure origin/kind for bidirectional Slack reconciliation. */
+  resolution?: DecisionClosureMeta
   /** Mexerica: skips Mexerica-origin Slack reconciliation when answered directly from Slack. */
   skipSlackReconcile?: boolean
 }): Promise<void> {
@@ -144,13 +152,18 @@ export async function answerDecision(args: {
   const asked = await placed(conversation, request)
   const who = { displayName: actor.displayName, owner: actor.id === conversation.userId }
   const notice = (said: DecisionAnswer) => answerNotice(asked, said, who)
-  const answer = withHandBack(request, await chatConnect.closeAnswer(args, asked, notice))
+  const closed = await chatConnect.closeAnswer(args, asked, notice)
+  const answer = withHandBack(request, closed.answer)
+  const freshSlackMessages = closed.slackMessages ?? request.slackMessages
+  const askedWithRefs = freshSlackMessages?.length
+    ? { ...asked, slackMessages: freshSlackMessages }
+    : asked
 
   if (args.verifiedChatConnect) await chatConnect.deliver(args, () => import('./conversation-turn'))
   // Only the original conversation may see the full card. Related conversations and
   // the model still receive only the excerpt in the notice.
   else
-    await wakeAsker(conversation, asked, teamId, notice(answer), {
+    await wakeAsker(conversation, askedWithRefs, teamId, notice(answer), {
       body: ownBody(asked.body, asked.questions),
       options: asked.questions?.length
         ? asked.questions.map((q) => q.options ?? [])
@@ -164,8 +177,16 @@ export async function answerDecision(args: {
     await recordInChannel(conversation, asked, visible, actor, teamId)
   }
   if (!args.verifiedChatConnect) await tellAbout(conversation, asked, answer, who, teamId)
-  if (!args.skipSlackReconcile && request.slackMessages?.length) {
-    void reconcileSlackDecisionCards(request, 'answered').catch((error: unknown) => {
+  if (!args.skipSlackReconcile && freshSlackMessages?.length) {
+    void reconcileSlackDecisionCards(
+      {
+        id: request.id,
+        question: request.question,
+        slackMessages: freshSlackMessages,
+        sensitive: isSensitiveSecretRequest(request),
+      },
+      args.resolution ?? { source: 'mexerica', kind: 'answered' },
+    ).catch((error: unknown) => {
       logError('agent.decision.slack_reconcile_failed', error, {
         session_id: conversation.sessionId,
         request_id: request.id,
@@ -208,13 +229,24 @@ export async function dismissDecision(args: {
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
   const asked = await placed(conversation, request)
 
-  if (!(await resolveInputRequest(conversation.sessionId, conversation.userId, requestId)))
+  const closed = await resolveInputRequestRecord(
+    conversation.sessionId,
+    conversation.userId,
+    requestId,
+    { resolution: { source: 'mexerica', kind: 'dismissed' }, skipSlackReconcile: true },
+  )
+
+  if (!closed)
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
+  const freshSlackMessages = closed.slackMessages ?? request.slackMessages
+  const askedWithRefs = freshSlackMessages?.length
+    ? { ...asked, slackMessages: freshSlackMessages }
+    : asked
   const by = `${JSON.stringify(actor.displayName)}, ${actor.id === conversation.userId ? "this conversation's owner" : 'a teammate'}`
 
   await wakeAsker(
     conversation,
-    asked,
+    askedWithRefs,
     teamId,
     [
       `Your question (requestId ${request.id}) was dismissed by ${by}: no answer is coming.`,
@@ -223,8 +255,16 @@ export async function dismissDecision(args: {
       'Carry on without it as far as you can and say what you assumed. Do not ask it again unless something has changed.',
     ].join('\n'),
   )
-  if (request.slackMessages?.length) {
-    void reconcileSlackDecisionCards(request, 'dismissed').catch((error: unknown) => {
+  if (freshSlackMessages?.length) {
+    void reconcileSlackDecisionCards(
+      {
+        id: request.id,
+        question: request.question,
+        slackMessages: freshSlackMessages,
+        sensitive: isSensitiveSecretRequest(request),
+      },
+      { source: 'mexerica', kind: 'dismissed' },
+    ).catch((error: unknown) => {
       logError('agent.decision.slack_reconcile_failed', error, {
         session_id: conversation.sessionId,
         request_id: request.id,

@@ -167,11 +167,12 @@ async function handleSlackInteraction(
     void handleDecisionChoiceInteraction({
       slackWorkspaceId,
       slackUserId,
+      actionId: action.action_id,
       value: action.value ?? '',
       responseUrl: payload.response_url,
-      channelId: payload.channel?.id,
-      messageTs: payload.message?.ts,
-      threadTs: payload.message?.thread_ts ?? payload.message?.ts,
+      channelId: payload.channel?.id ?? payload.container?.channel_id,
+      messageTs: payload.message?.ts ?? payload.container?.message_ts,
+      threadTs: payload.message?.thread_ts ?? payload.container?.thread_ts,
     }).catch((err: unknown) => {
       logError('slack.decision.decide.error', err, {
         slack_workspace_id: slackWorkspaceId,

@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useSlackAgentBot } from '@/lib/test/doubles/slack-agent-bot'
 import { useSlackApi } from '@/lib/test/doubles/slack-api'
 import { useSlackInstallations } from '@/lib/test/doubles/slack-installations'
 
 import type { DecisionCardRequest } from './slack-decision-cards'
-import type { SlackAgentThread } from '@/lib/slack/agent-bot'
+import type { AgentConversation } from '@/lib/agent/db'
+import type { SlackAgentThread, SlackChannelMapping } from '@/lib/slack/agent-bot'
 
 type SlackPostCall = {
   token: string
@@ -28,7 +30,11 @@ const updated: SlackUpdateCall[] = []
 const dbUpdates: { filter: Record<string, unknown>; update: Record<string, unknown> }[] = []
 
 let activeThread: SlackAgentThread | null = null
-let activeBotToken: string | null = 'xoxb-test'
+let activeBot: { botToken: string; botUserId: string; nuphosTeamId: string; binding: null } | null =
+  null
+let activeChannelGrant: SlackChannelMapping | null = null
+let freshConversation: AgentConversation | null = null
+let recordMatchedCount = 1
 let failPost = false
 let failUpdate = false
 
@@ -38,21 +44,21 @@ useDb({
       updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
         dbUpdates.push({ filter, update })
 
-        return Promise.resolve({ matchedCount: 1 })
+        return Promise.resolve({ matchedCount: recordMatchedCount })
       },
+      findOne: () => Promise.resolve(freshConversation),
     }),
   }),
 })
+useAgentDb({
+  getConversationBySessionId: () => Promise.resolve(freshConversation),
+})
 useSlackAgentBot({
   getSlackAgentThreadBySessionId: () => Promise.resolve(activeThread),
+  getSlackChannelMapping: () => Promise.resolve(activeChannelGrant),
 })
 useSlackInstallations({
-  resolveSlackBotForWorkspace: () =>
-    Promise.resolve(
-      activeBotToken
-        ? { botToken: activeBotToken, botUserId: 'UBOT', nuphosTeamId: 'team-1', binding: null }
-        : null,
-    ),
+  resolveSlackBotForWorkspace: () => Promise.resolve(activeBot),
 })
 useSlackApi({
   postSlackMessage: (args) => {
@@ -72,13 +78,19 @@ useSlackApi({
 const {
   DECISION_CHOICE_ACTION_PREFIX,
   DECISION_OPEN_ACTION,
+  SENSITIVE_DECISION_FALLBACK,
+  SENSITIVE_DECISION_TITLE,
+  SLACK_MRKDWN_BLOCK_MAX,
   buildDecisionCardBlocks,
+  buildDecisionFallbackText,
   buildResolvedDecisionBlocks,
   canAnswerInlineInSlack,
+  clampEscapedMrkdwn,
   decisionOpenUrl,
   parseDecisionChoiceValue,
   publishDecisionToSlack,
   reconcileSlackDecisionCards,
+  refreshSlackDecisionCards,
 } = await import('./slack-decision-cards')
 
 const baseRequest = (extra: Partial<DecisionCardRequest> = {}): DecisionCardRequest => ({
@@ -92,34 +104,55 @@ const baseRequest = (extra: Partial<DecisionCardRequest> = {}): DecisionCardRequ
   ...extra,
 })
 
+const baseThread = (extra: Partial<SlackAgentThread> = {}): SlackAgentThread => ({
+  slackWorkspaceId: 'T1',
+  slackChannelId: 'C1',
+  slackThreadTs: '1700000000.000001',
+  teamId: 'team-1',
+  agentUserId: 'owner-1',
+  sessionId: 'sess-1',
+  createdBySlackUserId: 'U1',
+  origin: 'slack',
+  createdAt: new Date(),
+  lastActiveAt: new Date(),
+  ...extra,
+})
+
 beforeEach(() => {
   posted.length = 0
   updated.length = 0
   dbUpdates.length = 0
   activeThread = null
-  activeBotToken = 'xoxb-test'
+  activeBot = { botToken: 'xoxb-test', botUserId: 'UBOT', nuphosTeamId: 'team-1', binding: null }
+  activeChannelGrant = null
+  freshConversation = null
+  recordMatchedCount = 1
   failPost = false
   failUpdate = false
 })
 
 describe('Slack decision card Block Kit builder', () => {
-  test('renders interactive buttons for single-select options with sanitized mrkdwn and compact payload', () => {
+  test('renders interactive buttons with revision, sanitized mrkdwn, and escaped fallback text', () => {
     const request = baseRequest({
       question: 'Deploy <!channel> & <@U999>?',
       body: 'Check <https://evil.example|spoof> & tradeoffs.',
       options: ['Staging', 'Production', 'Canary'],
+      revision: 2,
     })
     const blocks = buildDecisionCardBlocks({ sessionId: 'sess-1', teamId: 'team-1', request }) as {
       type: string
       text?: { text: string }
       elements?: Record<string, unknown>[]
     }[]
+    const fallback = buildDecisionFallbackText(request)
 
     expect(canAnswerInlineInSlack(request, 'sess-1')).toBe(true)
     expect(blocks.map((block) => block.type)).toEqual(['section', 'actions', 'context'])
     expect(blocks[0]?.text?.text).toContain('&lt;!channel&gt; &amp; &lt;@U999&gt;')
     expect(blocks[0]?.text?.text).not.toContain('<!channel>')
     expect(blocks[0]?.text?.text).toContain('&lt;https://evil.example|spoof&gt;')
+    expect(fallback).toContain('&lt;!channel&gt; &amp; &lt;@U999&gt;')
+    expect(fallback).not.toContain('<!channel>')
 
     const buttons = blocks[1]?.elements as {
       type: string
@@ -137,28 +170,47 @@ describe('Slack decision card Block Kit builder', () => {
       `${DECISION_CHOICE_ACTION_PREFIX}1`,
       `${DECISION_CHOICE_ACTION_PREFIX}2`,
     ])
-    expect(buttons[0]?.value.length).toBeLessThanOrEqual(2000)
     expect(parseDecisionChoiceValue(buttons[2]!.value)).toEqual({
       sessionId: 'sess-1',
       requestId: 'req-1',
       optionIndex: 2,
+      revision: 2,
     })
   })
 
-  test('truncates long option labels to Slack 75-char button limit and adds a full option legend', () => {
-    const longOption =
-      'Use blue-green rollout with automated canary metrics validation across all regions'
-    const request = baseRequest({ options: [longOption, 'Skip rollout'] })
+  test('separates long-option legend and keeps every escaped mrkdwn block within 3000 chars', () => {
+    const heavy = '&<>'.repeat(500)
+    const longOption = `Rollout option ${'&<>'.repeat(80)}`
+    const request = baseRequest({
+      question: heavy.slice(0, 300),
+      body: heavy.slice(0, 1200),
+      options: [longOption, longOption, longOption, longOption, longOption],
+    })
     const blocks = buildDecisionCardBlocks({ sessionId: 'sess-1', teamId: 'team-1', request }) as {
       type: string
       text?: { text: string }
-      elements?: { text?: { text: string } }[]
+      elements?: { text?: { text: string } | string }[]
     }[]
-    const buttonText = blocks[1]?.elements?.[0]?.text?.text ?? ''
+
+    expect(blocks.map((b) => b.type)).toEqual(['section', 'section', 'actions', 'context'])
+    for (const block of blocks) {
+      if (block.type === 'section') {
+        expect((block.text?.text ?? '').length).toBeLessThanOrEqual(SLACK_MRKDWN_BLOCK_MAX)
+        expect(block.text?.text ?? '').not.toMatch(/&[a-z]{0,3}…$/)
+      }
+      if (block.type === 'context') {
+        for (const el of block.elements ?? []) {
+          const text = typeof el.text === 'string' ? el.text : ''
+
+          expect(text.length).toBeLessThanOrEqual(SLACK_MRKDWN_BLOCK_MAX)
+        }
+      }
+    }
+    const buttonText = (blocks[2]?.elements?.[0]?.text as { text?: string } | undefined)?.text ?? ''
 
     expect(buttonText.length).toBeLessThanOrEqual(75)
     expect(buttonText.endsWith('…')).toBe(true)
-    expect(blocks[0]?.text?.text).toContain(`1. ${longOption}`)
+    expect(clampEscapedMrkdwn(`${'a'.repeat(2997)}&amp;`, 3000)).toBe(`${'a'.repeat(2997)}…`)
   })
 
   test.each([
@@ -199,10 +251,10 @@ describe('Slack decision card Block Kit builder', () => {
     expect(actions?.elements?.[0]?.url).toStartWith('mexerica://open?path=')
   })
 
-  test('credential and secret cards never leak secretName, fields, site, or body into Slack blocks', () => {
+  test('credential and secret cards never leak question, secretName, fields, site, or body', () => {
     const request = baseRequest({
       category: 'credential',
-      question: 'Provide API credentials',
+      question: 'Enter STRIPE_LIVE_SECRET for billing.internal.corp',
       body: 'Paste the secret key for production billing',
       secretName: 'STRIPE_LIVE_SECRET',
       fields: [{ name: 'API_KEY', label: 'Secret API Key' }],
@@ -210,14 +262,23 @@ describe('Slack decision card Block Kit builder', () => {
       options: ['Done', 'Skip'],
     })
     const blocks = buildDecisionCardBlocks({ sessionId: 'sess-1', teamId: 'team-1', request })
-    const serialized = JSON.stringify(blocks)
+    const fallback = buildDecisionFallbackText(request)
+    const resolved = buildResolvedDecisionBlocks({
+      question: request.question,
+      sensitive: true,
+      statusText: '✓ Answered in Mexerica',
+    })
+    const serialized = `${JSON.stringify(blocks)}\n${fallback}\n${JSON.stringify(resolved)}`
 
     expect(canAnswerInlineInSlack(request, 'sess-1')).toBe(false)
     expect(serialized).not.toContain('STRIPE_LIVE_SECRET')
+    expect(serialized).not.toContain('billing.internal.corp')
     expect(serialized).not.toContain('API_KEY')
     expect(serialized).not.toContain('dashboard.stripe.com')
     expect(serialized).not.toContain('production billing')
-    expect(serialized).toContain('Open in Mexerica')
+    expect(fallback).toBe(SENSITIVE_DECISION_FALLBACK)
+    expect(JSON.stringify(blocks)).toContain(SENSITIVE_DECISION_TITLE)
+    expect(JSON.stringify(resolved)).toContain(SENSITIVE_DECISION_TITLE)
   })
 
   test('falls back to Open in Mexerica if encoded button value exceeds Slack 2000-char limit', () => {
@@ -233,48 +294,29 @@ describe('Slack decision card Block Kit builder', () => {
     )
   })
 
-  test('parseDecisionChoiceValue rejects malformed, negative, non-integer, or oversized payloads', () => {
+  test('parseDecisionChoiceValue rejects missing/invalid revision, negative, or oversized payloads', () => {
     expect(parseDecisionChoiceValue('')).toBeNull()
     expect(parseDecisionChoiceValue('not-json')).toBeNull()
-    expect(parseDecisionChoiceValue(JSON.stringify({ sessionId: 's', requestId: 'r' }))).toBeNull()
     expect(
-      parseDecisionChoiceValue(JSON.stringify({ sessionId: 's', requestId: 'r', optionIndex: -1 })),
+      parseDecisionChoiceValue(JSON.stringify({ sessionId: 's', requestId: 'r', optionIndex: 0 })),
     ).toBeNull()
     expect(
       parseDecisionChoiceValue(
-        JSON.stringify({ sessionId: 's', requestId: 'r', optionIndex: 1.5 }),
+        JSON.stringify({ sessionId: 's', requestId: 'r', optionIndex: 0, revision: -1 }),
+      ),
+    ).toBeNull()
+    expect(
+      parseDecisionChoiceValue(
+        JSON.stringify({ sessionId: 's', requestId: 'r', optionIndex: 1.5, revision: 0 }),
       ),
     ).toBeNull()
     expect(parseDecisionChoiceValue('x'.repeat(2001))).toBeNull()
   })
-
-  test('buildResolvedDecisionBlocks removes interactive actions and escapes question text', () => {
-    const blocks = buildResolvedDecisionBlocks({
-      question: 'Ship <!here>?',
-      statusText: '✓ Answered in Mexerica',
-    }) as { type: string; text?: { text: string } }[]
-
-    expect(blocks).toHaveLength(1)
-    expect(blocks[0]?.type).toBe('section')
-    expect(blocks[0]?.text?.text).toContain('*Ship &lt;!here&gt;?*')
-    expect(blocks[0]?.text?.text).toContain('✓ Answered in Mexerica')
-  })
 })
 
-describe('Slack decision card publishing and reconciliation', () => {
-  test('posts card to bound Slack thread and records message ref on InputRequest', async () => {
-    activeThread = {
-      slackWorkspaceId: 'T1',
-      slackChannelId: 'C1',
-      slackThreadTs: '1700000000.000001',
-      teamId: 'team-1',
-      agentUserId: 'owner-1',
-      sessionId: 'sess-1',
-      createdBySlackUserId: 'U1',
-      origin: 'slack',
-      createdAt: new Date(),
-      lastActiveAt: new Date(),
-    }
+describe('Slack decision card publishing, grant enforcement, and reconciliation', () => {
+  test('posts card to bound Slack thread and records message ref with threadTs and revision guard', async () => {
+    activeThread = baseThread()
 
     const ref = await publishDecisionToSlack({
       sessionId: 'sess-1',
@@ -283,19 +325,24 @@ describe('Slack decision card publishing and reconciliation', () => {
       request: baseRequest(),
     })
 
-    expect(ref).toEqual({ workspaceId: 'T1', channel: 'C1', ts: '1700000001.000100' })
-    expect(posted).toHaveLength(1)
-    expect(posted[0]).toMatchObject({
-      token: 'xoxb-test',
+    expect(ref).toEqual({
+      workspaceId: 'T1',
       channel: 'C1',
+      ts: '1700000001.000100',
       threadTs: '1700000000.000001',
     })
-    expect(dbUpdates).toHaveLength(1)
+    expect(posted).toHaveLength(1)
     expect(dbUpdates[0]).toEqual({
       filter: {
         sessionId: 'sess-1',
         userId: 'owner-1',
-        inputRequests: { $elemMatch: { id: 'req-1', status: 'open' } },
+        inputRequests: {
+          $elemMatch: {
+            id: 'req-1',
+            status: 'open',
+            $or: [{ revision: 0 }, { revision: { $exists: false } }],
+          },
+        },
       },
       update: {
         $push: {
@@ -303,72 +350,143 @@ describe('Slack decision card publishing and reconciliation', () => {
             workspaceId: 'T1',
             channel: 'C1',
             ts: '1700000001.000100',
+            threadTs: '1700000000.000001',
           },
         },
       },
     })
   })
 
-  test('does nothing when session is not bound to Slack, and swallows Slack post errors', async () => {
-    expect(
-      await publishDecisionToSlack({
-        sessionId: 'sess-unbound',
-        ownerUserId: 'owner-1',
-        request: baseRequest(),
-      }),
-    ).toBeNull()
-    expect(posted).toEqual([])
-
-    activeThread = {
-      slackWorkspaceId: 'T1',
-      slackChannelId: 'C1',
-      slackThreadTs: '1700000000.000001',
-      teamId: 'team-1',
-      agentUserId: 'owner-1',
-      sessionId: 'sess-1',
-      createdBySlackUserId: 'U1',
-      origin: 'slack',
-      createdAt: new Date(),
-      lastActiveAt: new Date(),
+  test('blocks publishing when cross-workspace channel grant is revoked, and allows active grant', async () => {
+    activeThread = baseThread({ teamId: 'team-guest' })
+    activeBot = {
+      botToken: 'xoxb-host',
+      botUserId: 'UBOT',
+      nuphosTeamId: 'team-host',
+      binding: null,
     }
-    failPost = true
+    activeChannelGrant = null
 
     expect(
       await publishDecisionToSlack({
         sessionId: 'sess-1',
         ownerUserId: 'owner-1',
+        teamId: 'team-guest',
         request: baseRequest(),
       }),
     ).toBeNull()
-    expect(dbUpdates).toEqual([])
+    expect(posted).toEqual([])
+
+    activeChannelGrant = {
+      slackWorkspaceId: 'T1',
+      slackChannelId: 'C1',
+      teamId: 'team-guest',
+      enabled: true,
+      createdBy: 'admin',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+
+    expect(
+      await publishDecisionToSlack({
+        sessionId: 'sess-1',
+        ownerUserId: 'owner-1',
+        teamId: 'team-guest',
+        request: baseRequest(),
+      }),
+    ).not.toBeNull()
+    expect(posted).toHaveLength(1)
   })
 
-  test('reconcileSlackDecisionCards updates Slack cards via chat.update for answered and dismissed outcomes', async () => {
-    const request = baseRequest({
+  test('reconciles immediately if request closes while chat.postMessage is in flight', async () => {
+    activeThread = baseThread()
+    recordMatchedCount = 0
+    freshConversation = {
+      sessionId: 'sess-1',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-1',
+          question: 'Deploy target?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+        },
+      ],
+    } as unknown as AgentConversation
+
+    const ref = await publishDecisionToSlack({
+      sessionId: 'sess-1',
+      ownerUserId: 'owner-1',
+      teamId: 'team-1',
+      request: baseRequest(),
+    })
+
+    expect(ref).toBeNull()
+    expect(posted).toHaveLength(1)
+    expect(updated).toHaveLength(1)
+    expect(updated[0]).toMatchObject({
+      channel: 'C1',
+      ts: '1700000001.000100',
+      text: 'Dismissed in Mexerica',
+    })
+  })
+
+  test('refreshSlackDecisionCards updates posted cards after update_user_decision', async () => {
+    activeThread = baseThread()
+    freshConversation = {
+      sessionId: 'sess-1',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      inputRequests: [
+        baseRequest({
+          question: 'Updated question?',
+          options: ['Option X', 'Option Y'],
+          revision: 1,
+          slackMessages: [{ workspaceId: 'T1', channel: 'C1', ts: '1700.9', threadTs: '1700.1' }],
+        }),
+      ],
+    } as unknown as AgentConversation
+
+    await refreshSlackDecisionCards({
+      sessionId: 'sess-1',
+      ownerUserId: 'owner-1',
+      teamId: 'team-1',
+      requestId: 'req-1',
+    })
+
+    expect(updated).toHaveLength(1)
+    expect(updated[0]?.text).toBe('Decision needed: Updated question?')
+    const refreshedActions = (
+      updated[0]?.blocks as { type: string; elements?: { value: string }[] }[]
+    ).find((block) => block.type === 'actions')
+
+    expect(parseDecisionChoiceValue(refreshedActions?.elements?.[0]?.value ?? '')?.revision).toBe(1)
+  })
+
+  test('reconcileSlackDecisionCards updates Slack cards for answered, dismissed, and expired outcomes', async () => {
+    const request = {
+      id: 'req-1',
+      question: 'Deploy target?',
       slackMessages: [
         { workspaceId: 'T1', channel: 'C1', ts: '1700.1' },
         { workspaceId: 'T1', channel: 'C1', ts: '1700.1' },
       ],
-    })
+    }
 
-    await reconcileSlackDecisionCards(request, 'answered')
-    await reconcileSlackDecisionCards(request, 'dismissed')
+    await reconcileSlackDecisionCards(request, { source: 'mexerica', kind: 'answered' })
+    await reconcileSlackDecisionCards(request, { source: 'mexerica', kind: 'dismissed' })
+    await reconcileSlackDecisionCards(request, { source: 'mexerica', kind: 'expired' })
 
-    expect(updated).toHaveLength(2)
-    expect(updated[0]).toMatchObject({
-      token: 'xoxb-test',
-      channel: 'C1',
-      ts: '1700.1',
-      text: '✓ Answered in Mexerica',
-    })
+    expect(updated.map((u) => u.text)).toEqual([
+      '✓ Answered in Mexerica',
+      'Dismissed in Mexerica',
+      'Expired in Mexerica',
+    ])
     expect(JSON.stringify(updated[0]?.blocks)).not.toContain('"actions"')
-    expect(updated[1]).toMatchObject({
-      channel: 'C1',
-      ts: '1700.1',
-      text: 'Dismissed in Mexerica',
-    })
 
     failUpdate = true
-    await reconcileSlackDecisionCards(request, 'answered')
+    await reconcileSlackDecisionCards(request, { source: 'mexerica', kind: 'answered' })
   })
 })

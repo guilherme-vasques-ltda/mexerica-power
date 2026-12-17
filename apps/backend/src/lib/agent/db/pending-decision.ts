@@ -3,14 +3,20 @@
 import { ownBody, withQuestionsInBody } from '@/lib/agent/tools-skilled/decision-tools'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 
-import { closeInputRequest, closeInputRequestsWhere } from './closed-input-requests'
+import {
+  closeInputRequest,
+  closeInputRequestRecord,
+  closeInputRequestsWhere,
+} from './closed-input-requests'
 import { agentConversations } from './shared'
 
-import type { ClosedInputRequest } from './closed-input-requests'
+import type { ClosedInputRequest, DecisionClosureMeta } from './closed-input-requests'
+import type { AgentConversation } from './shared'
 import type { SecretField } from '@/lib/agent/tools-skilled/decision-secrets'
 import type { PersonalCredentialRef } from '@/lib/agent/tools-skilled/decision-tools'
 import type { ExplicitUserDecision } from '@/lib/agent/tools-skilled/types'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
+import type { Filter } from 'mongodb'
 
 /**
  * A request_user_decision card the owner has to answer, kept on the conversation
@@ -48,6 +54,8 @@ export type InputRequest = ExplicitUserDecision & {
   snoozedUntil?: Date
   /** When it stops mattering: then it is withdrawn unanswered. */
   expiresAt?: Date
+  /** Mexerica: incremented on update_user_decision so stale Slack buttons cannot confirm outdated options. */
+  revision?: number
   /** Mexerica: Slack decision card message(s) posted for bidirectional reconciliation. */
   slackMessages?: SlackDecisionMessageRef[]
   /** Always 'open': clients still filter on it. */
@@ -58,6 +66,14 @@ export type SlackDecisionMessageRef = {
   workspaceId: string
   channel: string
   ts: string
+  threadTs?: string
+}
+
+export type ResolveInputRequestOptions = {
+  expectedRevision?: number
+  requireUnarchived?: boolean
+  resolution?: DecisionClosureMeta
+  skipSlackReconcile?: boolean
 }
 
 export type ComputerDesktop = { deviceId: string; display: number; title: string }
@@ -153,7 +169,7 @@ export async function updateInputRequest(
   )
   const result = await agentConversations().updateOne(
     { sessionId, userId, 'inputRequests.id': id },
-    { $set: set },
+    { $set: set, $inc: { 'inputRequests.$.revision': 1 } },
   )
 
   return result.matchedCount > 0
@@ -206,13 +222,61 @@ export async function findInputRequest(
   return conversation?.inputRequests?.[0]
 }
 
+function buildResolveFilter(
+  sessionId: string,
+  userId: string,
+  id: string,
+  options?: ResolveInputRequestOptions,
+): Filter<AgentConversation> {
+  if (options?.expectedRevision === undefined && !options?.requireUnarchived) {
+    return { sessionId, userId, 'inputRequests.id': id }
+  }
+  const elemMatch: Record<string, unknown> = { id, status: 'open' }
+
+  if (options.expectedRevision !== undefined) {
+    if (options.expectedRevision === 0) {
+      elemMatch.$or = [{ revision: 0 }, { revision: { $exists: false } }]
+    } else {
+      elemMatch.revision = options.expectedRevision
+    }
+  }
+
+  return {
+    sessionId,
+    userId,
+    ...(options.requireUnarchived ? { archivedAt: { $exists: false } } : {}),
+    'inputRequests.id': id,
+    inputRequests: { $elemMatch: elemMatch },
+  }
+}
+
+/** An answer, dismissal or withdrawal takes the request off the list and returns its closed record. */
+export async function resolveInputRequestRecord(
+  sessionId: string,
+  userId: string,
+  id: string,
+  options?: ResolveInputRequestOptions,
+): Promise<ClosedInputRequest | null> {
+  return closeInputRequestRecord(
+    buildResolveFilter(sessionId, userId, id, options),
+    id,
+    'answered',
+    undefined,
+    undefined,
+    options
+      ? { resolution: options.resolution, skipSlackReconcile: options.skipSlackReconcile }
+      : undefined,
+  )
+}
+
 /** An answer, dismissal or withdrawal takes the request off the list; false when it was not on it. */
 export async function resolveInputRequest(
   sessionId: string,
   userId: string,
   id: string,
+  options?: ResolveInputRequestOptions,
 ): Promise<boolean> {
-  return closeInputRequest({ sessionId, userId, 'inputRequests.id': id }, id, 'answered')
+  return Boolean(await resolveInputRequestRecord(sessionId, userId, id, options))
 }
 
 /**
@@ -233,6 +297,9 @@ export async function withdrawInputRequest(
     },
     id,
     'withdrawn',
+    undefined,
+    undefined,
+    { resolution: { source: 'mexerica', kind: 'withdrawn' } },
   )
 }
 
@@ -242,6 +309,7 @@ export async function withdrawExpiredInputRequests(now = new Date()): Promise<vo
     { 'inputRequests.expiresAt': { $lte: now } },
     (request) => Boolean(request.expiresAt && request.expiresAt <= now),
     'withdrawn',
+    { source: 'mexerica', kind: 'expired' },
   )
 }
 
@@ -270,9 +338,19 @@ export async function recordInputRequestSlackMessage(
   userId: string,
   id: string,
   ref: SlackDecisionMessageRef,
+  expectedRevision?: number,
 ): Promise<boolean> {
+  const elemMatch: Record<string, unknown> = { id, status: 'open' }
+
+  if (expectedRevision !== undefined) {
+    if (expectedRevision === 0) {
+      elemMatch.$or = [{ revision: 0 }, { revision: { $exists: false } }]
+    } else {
+      elemMatch.revision = expectedRevision
+    }
+  }
   const result = await agentConversations().updateOne(
-    { sessionId, userId, inputRequests: { $elemMatch: { id, status: 'open' } } },
+    { sessionId, userId, inputRequests: { $elemMatch: elemMatch } },
     { $push: { 'inputRequests.$.slackMessages': ref } },
   )
 
@@ -296,6 +374,7 @@ export async function resolvePlanInputRequests(sessionId: string, planId: string
     { sessionId, 'inputRequests.planId': planId },
     (request) => request.planId === planId,
     'answered',
+    { source: 'mexerica', kind: 'answered' },
   )
 }
 

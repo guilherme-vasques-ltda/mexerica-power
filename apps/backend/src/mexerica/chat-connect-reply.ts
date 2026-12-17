@@ -1,5 +1,5 @@
 import { getConversationBySessionId, resolveInputRequest } from '@/lib/agent/db'
-import { agentConversations } from '@/lib/agent/db/shared'
+import { closeInputRequest } from '@/lib/agent/db/closed-input-requests'
 import { markCarried } from '@/lib/agent/retract-marks'
 import { releaseSettingsCard } from '@/mexerica/chat-settings/release'
 import { logEvent } from '@/lib/observability'
@@ -73,10 +73,12 @@ export async function resolveByReply(
   if (only && only !== (guarded(card) ? 'connect' : 'plain')) return false
   if (!guarded(card)) return resolveInputRequest(sessionId, userId, id)
   if (!(await releaseSettingsCard(card))) return false
-  const result = await agentConversations().updateOne(
+
+  return closeInputRequest(
     {
       sessionId,
       userId,
+      'inputRequests.id': id,
       inputRequests: {
         $elemMatch: {
           id,
@@ -85,10 +87,12 @@ export async function resolveByReply(
         },
       },
     },
-    { $pull: { inputRequests: { id } } },
+    id,
+    'answered',
+    undefined,
+    undefined,
+    { resolution: { source: 'mexerica', kind: 'answered' } },
   )
-
-  return result.matchedCount > 0
 }
 
 type TurnReply = {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export {
   SLACK_THREAD_WINDOW,
   slackAgentThreads,
@@ -24,6 +25,7 @@ export {
   getSlackChannelMapping,
   getSlackChannelMappingByExternalChat,
   setSlackChannelExternalChat,
+  getAnySlackUserMapping,
   getSlackUserMapping,
   getSlackUserMappingForNuphosUser,
   listSlackChannelMappings,

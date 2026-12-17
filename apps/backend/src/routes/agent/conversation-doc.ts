@@ -32,7 +32,9 @@ export function serializeConversationDoc(
     waitingAnswers,
     ...rest
   } = conversation
-  const open = openInputRequests(conversation as ConversationInputRequests, answering)
+  const open = openInputRequests(conversation as ConversationInputRequests, answering).map(
+    ({ slackMessages: _slackMessages, revision: _revision, ...publicRequest }) => publicRequest,
+  )
 
   if (open.length > 0) rest.inputRequests = open
   const answeredInChat = (closedInputRequests as ClosedInputRequest[] | undefined)
