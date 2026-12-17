@@ -156,6 +156,51 @@ describe('the memory tools refuse a direct write in an unattended turn', () => {
   })
 })
 
+describe('the owner’s own post in their private chat with a Bot counts as their turn', () => {
+  const run = (ownerPost: () => Promise<boolean>, audience: 'private' | 'team' = 'private') => {
+    const p = provider()
+    const tools = guardedMemoryTools(
+      'native',
+      p.provider,
+      ctx,
+      async () => audience,
+      async () => {},
+      'turn',
+      { origin: 'trigger', human: false, ownerPost },
+    )
+
+    return { calls: p.calls, save: () => tools.save_memory!.execute!(save, {} as never) }
+  }
+
+  test('a trigger turn the server proved is the owner’s post saves', async () => {
+    const { calls, save: execute } = run(async () => true)
+
+    expect(await execute()).toEqual({ ok: true, scope: 'personal', memoryId: 'm1' })
+    expect(calls).toHaveLength(1)
+  })
+
+  test('without that proof, or when the proof fails, it is still refused', async () => {
+    for (const ownerPost of [
+      async () => false,
+      async () => {
+        throw new Error('db down')
+      },
+    ]) {
+      const { calls, save: execute } = run(ownerPost)
+
+      expect(((await execute()) as { ok: boolean }).ok).toBe(false)
+      expect(calls).toEqual([])
+    }
+  })
+
+  test('the proof does not open a group audience', async () => {
+    const { calls, save: execute } = run(async () => true, 'team')
+
+    expect(((await execute()) as { ok: boolean }).ok).toBe(false)
+    expect(calls).toEqual([])
+  })
+})
+
 describe('save_memory never replaces what the owner wrote', () => {
   test('superseding an owner memory is refused before anything is written', async () => {
     storedOrigin = 'human'
