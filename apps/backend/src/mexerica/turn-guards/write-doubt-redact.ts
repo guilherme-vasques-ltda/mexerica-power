@@ -11,7 +11,7 @@ const SENSITIVE_AUTH_RE =
 const CONTROL_CHARS = /\p{Cc}+/gu
 const INLINE_BEARER_RE = /\bbearer\s+[^\s"']{6,}/giu
 const INLINE_URL_TOKEN_RE = /(https?:\/\/)[^/\s:@]+@/giu
-const INLINE_URL_CREDS_RE = /([a-z][a-z0-9+.-]*:\/\/[^/\s:@]*:)[^@\s/]+@/giu
+const INLINE_URL_CREDS_RE = /(\b[a-z][a-z0-9+.-]{0,19}:\/\/[^/\s:@]{0,64}:)[^@\s/]+@/giu
 const INLINE_HEADER_KEY_RE =
   /\b(x-api-key|x-auth-token|x-secret-key|x-api-secret)\s*:\s*(?:"[^"]*"|'[^']*'|[^\s"',}]+)/giu
 const INLINE_HEADER_AUTH_RE =

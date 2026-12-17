@@ -22,18 +22,7 @@ import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { MEMORY_DATA } from './memory-data'
-import {
-  eraseDepartureMarks,
-  eraseTeamLock,
-  escape,
-  noRevocationLeft,
-  prefix,
-  pullNames,
-  sameTeam,
-  signInErasers,
-  sweepErasedAccounts,
-  teamPrefix,
-} from './sign-in-erasure'
+import * as signIn from './sign-in-erasure'
 import { SKYBERGA_TEAM_DATA } from './skyberga-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
@@ -65,7 +54,7 @@ export type TeamDataEntry = {
 const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
 
-export { signInErasers }
+export const { signInErasers } = signIn
 
 const signIns = signInErasers(deleteTeamComposioConnections, deleteAllComposioConnections)
 
@@ -87,14 +76,19 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     why: 'Each name belongs to a connection, and connections are not migrated',
     eraseTeam: async (teamId) => {
       await collection('mexerica_connection_names').deleteMany({
-        _id: { $in: [teamPrefix(`team:${teamId}:`), new RegExp(`^mcp:${escape(teamId)}$`, 'i')] },
+        _id: {
+          $in: [
+            signIn.teamPrefix(`team:${teamId}:`),
+            new RegExp(`^mcp:${signIn.escape(teamId)}$`, 'i'),
+          ],
+        },
       })
       // A person's own names list holds the names of their connections in every team.
-      await pullNames(teamPrefix(`team:${teamId}:`))
+      await signIn.pullNames(signIn.teamPrefix(`team:${teamId}:`))
     },
     eraseAccount: (userId) =>
       collection('mexerica_connection_names').deleteMany({
-        _id: prefix(`personal:${userId}:`),
+        _id: signIn.prefix(`personal:${userId}:`),
       }),
   },
   {
@@ -105,7 +99,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     // One line for the whole team: the exporter does not see which services each member connected.
     reconnect: async (teamId, session) =>
       (await composioConnections().findOne(
-        { teamId: sameTeam(teamId) },
+        { teamId: signIn.sameTeam(teamId) },
         { session, projection: { _id: 1 } },
       ))
         ? [
@@ -131,19 +125,21 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Work in progress against another service',
     // A revocation the provider has not confirmed holds the receipt, failed ones included.
-    eraseTeam: (teamId) => noRevocationLeft({ teamId: sameTeam(teamId) }),
-    eraseAccount: (userId) => noRevocationLeft({ userId: sameTeam(userId) }),
+    eraseTeam: (teamId) => signIn.noRevocationLeft({ teamId: signIn.sameTeam(teamId) }),
+    eraseAccount: (userId) => signIn.noRevocationLeft({ userId: signIn.sameTeam(userId) }),
   },
   {
     collection: 'mexerica_composio_departures',
     holds: 'When each person left each team, so a late sign-in is refused',
     exported: false,
     why: 'Internal guard',
-    eraseTeam: eraseDepartureMarks,
-    sweep: sweepErasedAccounts,
+    eraseTeam: signIn.eraseDepartureMarks,
+    sweep: signIn.sweepErasedAccounts,
     eraseAccount: async (userId) => {
       if (await identityGone(userId))
-        await collection('mexerica_composio_departures').deleteMany({ userId: sameTeam(userId) })
+        await collection('mexerica_composio_departures').deleteMany({
+          userId: signIn.sameTeam(userId),
+        })
     },
   },
   {
@@ -151,7 +147,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     holds: 'A counter per person, and per team, that serializes their sign-ins',
     exported: false,
     why: 'Internal lock',
-    eraseTeam: eraseTeamLock,
+    eraseTeam: signIn.eraseTeamLock,
     // Its removal mark blocks new sign-ins, so it stays while the account can still sign in.
     eraseAccount: async (userId) => {
       if (await identityGone(userId))
@@ -164,7 +160,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Audit record of the source server',
     eraseTeam: (teamId) =>
-      collection('mexerica_composio_action_log').deleteMany({ teamId: sameTeam(teamId) }),
+      collection('mexerica_composio_action_log').deleteMany({ teamId: signIn.sameTeam(teamId) }),
     eraseAccount: (userId) =>
       collection('mexerica_composio_action_log').deleteMany({ ownerUserId: userId }),
     expiresWithin: '180 days',
@@ -183,7 +179,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     why: 'Each rule names a connection, and connections are not migrated',
     reconnect: async (teamId, session) =>
       (await collection('mexerica_connection_policies').findOne(
-        { teamId: sameTeam(teamId) },
+        { teamId: signIn.sameTeam(teamId) },
         { session },
       ))
         ? [
@@ -197,7 +193,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
           ]
         : [],
     eraseTeam: (teamId) =>
-      collection('mexerica_connection_policies').deleteMany({ teamId: sameTeam(teamId) }),
+      collection('mexerica_connection_policies').deleteMany({ teamId: signIn.sameTeam(teamId) }),
   },
   {
     collection: 'mexerica_gmail_account_owners',
@@ -208,8 +204,8 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
       db()
         .collection<{ _id: string; legacy?: { teamId: string }[] }>('mexerica_gmail_account_owners')
         .updateMany(
-          { 'legacy.teamId': sameTeam(teamId) },
-          { $pull: { legacy: { teamId: sameTeam(teamId) } } },
+          { 'legacy.teamId': signIn.sameTeam(teamId) },
+          { $pull: { legacy: { teamId: signIn.sameTeam(teamId) } } },
         ),
     eraseAccount: (userId) =>
       collection('mexerica_gmail_account_owners').deleteOne({ _id: userId }),
@@ -221,7 +217,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     why: 'Internal upgrade marker',
     eraseTeam: (teamId) =>
       collection('mexerica_gmail_policy_migrations').deleteMany({
-        _id: teamPrefix(`${teamId}:`),
+        _id: signIn.teamPrefix(`${teamId}:`),
       }),
   },
   {
@@ -230,7 +226,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Usage record of the source server',
     eraseTeam: (teamId) =>
-      collection('mexerica_ai_gateway_usage').deleteMany({ teamId: sameTeam(teamId) }),
+      collection('mexerica_ai_gateway_usage').deleteMany({ teamId: signIn.sameTeam(teamId) }),
     eraseAccount: (userId) => collection('mexerica_ai_gateway_usage').deleteMany({ userId }),
   },
   {
@@ -262,7 +258,9 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A request for this server, about services set up on it',
     eraseTeam: (teamId) =>
-      collection('mexerica_composio_setup_requests').deleteMany({ teamId: sameTeam(teamId) }),
+      collection('mexerica_composio_setup_requests').deleteMany({
+        teamId: signIn.sameTeam(teamId),
+      }),
     eraseAccount: (userId) => collection('mexerica_composio_setup_requests').deleteMany({ userId }),
   },
   {
