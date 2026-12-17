@@ -998,7 +998,7 @@
   "POST /desktop/crash-reports": "public",
   "POST /desktop/download-email": "user",
   "POST /discord/interactions": "public",
-  "POST /feedback": "public",
+  "POST /feedback": "user",
   "POST /github-app/confirm": "public",
   "POST /github-app/webhook": "public",
   "POST /gitlab-app/webhook": "public",
@@ -1449,5 +1449,11 @@
   "POST /teams/:teamId/personal-notes/v1/apply": "member",
   "POST /teams/:teamId/personal-notes/v1/search": "member",
   "POST /teams/:teamId/personal-people/v1/apply": "member",
-  "POST /teams/:teamId/personal-tasks/v1/apply": "member"
+  "POST /teams/:teamId/personal-tasks/v1/apply": "member",
+  "GET /agent/mexerica-support/capabilities": "user",
+  "GET /agent/mexerica-support/reports/:id": "user",
+  "POST /agent/mexerica-support/reports/:id/dismiss": "user",
+  "POST /agent/mexerica-support/reports/:id/send": "user",
+  "GET /admin/mexerica/support-tickets": "user",
+  "POST /admin/mexerica/support-tickets/:id/status": "user"
 }

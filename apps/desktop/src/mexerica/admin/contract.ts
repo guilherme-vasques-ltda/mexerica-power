@@ -1,12 +1,18 @@
 import { accountsPath, parseAccounts } from './accounts-contract.ts'
+import { parseFinops } from './finops-contract.ts'
 import { parseMetering } from './metering-contract.ts'
 import { list, MONTH, num, record, str } from './parse.ts'
+import { parseTickets, ticketsPath } from './tickets-contract.ts'
 
 import type { AccountsPage, AccountsQuery } from './accounts-contract.ts'
+import type { FinopsSummary } from './finops-contract.ts'
 import type { MeteringReport } from './metering-contract.ts'
+import type { TicketsPage, TicketStatus } from './tickets-contract.ts'
 
 export type { CostRow, KeySource, MeteringReport } from './metering-contract.ts'
 export * from './accounts-contract.ts'
+export * from './tickets-contract.ts'
+export * from './finops-contract.ts'
 
 /**
  * What the management panel reads from the server's admin routes, and the one way the renderer
@@ -27,6 +33,7 @@ export type AdminOp =
   | { kind: 'audit'; before?: string }
   | { kind: 'person'; userId: string }
   | ({ kind: 'accounts' } & AccountsQuery)
+  | { kind: 'tickets'; status?: TicketStatus; before?: string }
 
 export type Windows = { today: number; last7d: number; last30d: number }
 
@@ -68,12 +75,6 @@ export type MonthUsage = {
   topPeople: PersonUsage[]
 }
 
-export type FinopsSummary = {
-  totals: { costUsd: number; totalTokens: number; hasUnpricedModel: boolean }
-  providers: { provider: string; costUsd: number; totalTokens: number; modelIds: string[] }[]
-  teams: { name: string; costUsd: number; totalTokens: number; userCount: number }[]
-}
-
 export type AuditEntry = {
   id: string
   at: string
@@ -102,6 +103,7 @@ export type AdminResults = {
   audit: AuditEntry[]
   person: PersonRecord
   accounts: AccountsPage
+  tickets: TicketsPage
 }
 
 const ID = /^[a-f0-9]{24}$/
@@ -139,6 +141,8 @@ export function adminPath(op: AdminOp): string {
       return `/admin/directory/users/${op.userId}`
     case 'accounts':
       return accountsPath(op)
+    case 'tickets':
+      return ticketsPath(op)
     default:
       throw new Error('Unknown admin read')
   }
@@ -227,36 +231,6 @@ export function parseUsage(value: unknown): MonthUsage {
   }
 }
 
-/** Only the totals and team names: the FinOps answer also names people, which the panel leaves out. */
-export function parseFinops(value: unknown): FinopsSummary {
-  const body = record(value)
-  const totals = record(body.totals)
-
-  return {
-    totals: {
-      costUsd: num(totals.costUsd),
-      totalTokens: num(totals.totalTokens),
-      hasUnpricedModel: totals.hasUnpricedModel === true,
-    },
-    providers: list(body.providers)
-      .map(record)
-      .map((row) => ({
-        provider: str(row.provider),
-        costUsd: num(row.costUsd),
-        totalTokens: num(row.totalTokens),
-        modelIds: list(row.modelIds).filter((m): m is string => typeof m === 'string'),
-      })),
-    teams: list(body.teams)
-      .map(record)
-      .map((row) => ({
-        name: str(row.name),
-        costUsd: num(row.costUsd),
-        totalTokens: num(row.totalTokens),
-        userCount: num(row.userCount),
-      })),
-  }
-}
-
 export function parseAudit(value: unknown): AuditEntry[] {
   return list(record(value).entries)
     .map(record)
@@ -297,4 +271,5 @@ export const ADMIN_PARSERS: {
   audit: parseAudit,
   person: parsePerson,
   accounts: parseAccounts,
+  tickets: parseTickets,
 }
