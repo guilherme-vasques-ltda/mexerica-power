@@ -28,7 +28,7 @@ import { fileNameFromPath } from './textUtils.ts'
 import { useQueueActions } from './useQueueActions.ts'
 import { useSteering } from './useSteering.ts'
 
-import type { AgentMessageMention } from '../../../api/agent-types'
+import type { AgentMessageMention, AgentMessageReply } from '../../../api/agent-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { ComposerSendMode } from './composerMentionChips'
 import type { PanelCtx } from './ctx'
@@ -258,13 +258,17 @@ export function useTurnDispatch(acc: Acc) {
       mentions?: AgentMessageMention[],
       outbox?: OutboxDelivery,
       completeWait?: (accepted: boolean) => void,
+      replyTo?: AgentMessageReply,
+      onSendFailed?: () => void,
     ) =>
       runDispatchTurn(
         {
           currentUser,
           decisionReplyTo: questionId,
+          replyTo,
           outbox,
           completeWait,
+          onSendFailed,
           teamId,
           tabsRef,
           uploadingTabsRef,
@@ -322,6 +326,8 @@ export function useTurnDispatch(acc: Acc) {
       mode?: ComposerSendMode,
       handoff?: CloudSetupHandoffPart,
       completeWait?: (accepted: boolean) => void,
+      replyTo?: AgentMessageReply,
+      onSendFailed?: () => void,
       // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
       // eslint-disable-next-line sonarjs/function-return-type
     ): boolean | Promise<boolean> => {
@@ -390,7 +396,7 @@ export function useTurnDispatch(acc: Acc) {
           text,
           filePaths,
           teamId!,
-          { turnKind, currentUser, mentions, handoff },
+          { turnKind, currentUser, mentions, replyTo, handoff },
         )
 
         return startChatWith(
@@ -408,8 +414,13 @@ export function useTurnDispatch(acc: Acc) {
       )
         return false
       const send = () => {
-        // A send held for an offline computer (MEP-796) waits its own turn, as a queued one does.
-        const route = routeSend(tab.runtimeState, turnKind, questionId, mode && 'queue')
+        // A send held for an offline computer (MEP-796) or carrying a quote waits its own turn so /chat persists it.
+        const route = routeSend(
+          tab.runtimeState,
+          turnKind,
+          questionId,
+          mode || replyTo ? 'queue' : undefined,
+        )
 
         // A refused steer falls back to the same server queue as an explicit queued send.
         if (route.steer) {
@@ -453,7 +464,9 @@ export function useTurnDispatch(acc: Acc) {
           mentions,
           undefined,
           completeWait,
-        )
+          replyTo,
+          onSendFailed,
+        ).catch(() => onSendFailed?.())
 
         return true
       }

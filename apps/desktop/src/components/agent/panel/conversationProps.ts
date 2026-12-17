@@ -1,3 +1,4 @@
+import type { QuoteSelectionTarget } from '../../../mexerica/chat-quote/contract'
 import type { Message, MessageRating, Tab } from './model'
 
 export type ConversationProps = {
@@ -37,4 +38,6 @@ export type ConversationProps = {
   }
   /** Opens Settings directly on the workspace Agent setup section. */
   onOpenAgentSettings?: () => void
+  /** Quotes a selected text excerpt from a message into the active composer. */
+  onQuote?: (quote: QuoteSelectionTarget) => void
 }

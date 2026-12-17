@@ -6,6 +6,8 @@ import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
+import { QuoteJumpContext, useScopedQuoteJump } from '../../../mexerica/chat-quote/jumpToMessage'
+import { QuotePopover } from '../../../mexerica/chat-quote/QuotePopover'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
@@ -48,6 +50,7 @@ export function Conversation({
   isTeamAdmin = false,
   onLoadEarlier,
   onMessageFeedback,
+  onQuote,
 }: ConversationProps) {
   const ref = useRef<HTMLDivElement>(null)
   const shouldFollowRef = useRef(true)
@@ -119,6 +122,14 @@ export function Conversation({
   useConversationRead(tab.sessionId, visible)
   useChatSwitchShown(tab.sessionId, 'task', visible)
   useTranscriptPageKeys(ref, lockScrollToHistory, handleUserScrollIntent)
+  const jumpToQuoted = useScopedQuoteJump({
+    scrollRootRef: ref,
+    onBeforeJump: lockScrollToHistory,
+    hasEarlier,
+    loadingEarlier: tab.loadingEarlier,
+    onLoadEarlier,
+    revision: tab.messages.length,
+  })
 
   useEffect(() => {
     if (!hasRunningTool) return
@@ -156,6 +167,7 @@ export function Conversation({
       )}
       <div
         ref={ref}
+        data-quote-scroll-root=""
         onScroll={handleScroll}
         onWheel={handleWheel}
         onPointerDown={handleUserScrollIntent}
@@ -168,43 +180,50 @@ export function Conversation({
         // Room at the end for the bars floating above the composer, so the last message stays whole.
         style={{ paddingBottom: `calc(1rem + ${String(room)}px)` }}
       >
-        <ChatColumn sidebar={sidebar}>
-          {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
-          <ConversationMessageList
-            tab={tab}
-            teamId={teamId}
-            currentUrl={currentUrl}
-            lastMsg={lastMsg}
-            now={now}
-            statusLabel={displayStatusLabel}
-            sendingFeedback={sendingFeedback}
-            hasEarlier={hasEarlier}
-            captureEarlierAnchor={captureEarlierAnchor}
-            onLoadEarlier={onLoadEarlier}
-            activePlanCanAct={activePlanCanAct}
-            onOpenNuphosLink={onOpenNuphosLink}
-            onOpenAgentSettings={onOpenAgentSettings}
-            onEditMessage={onEditMessage}
-            isTeamAdmin={isTeamAdmin}
-            onMessageFeedback={onMessageFeedback}
-            onRequestFeedbackComment={setFeedbackCommentFor}
-          />
-          {teamId &&
-            visible &&
-            !tab.foreign &&
-            !tab.readOnly &&
-            !tab.unsaved &&
-            !tab.slackThread && (
-              <DirectBotPluginPlans
-                key={`${teamId}:${tab.sessionId}`}
-                teamId={teamId}
-                sessionId={tab.sessionId}
-                visible={visible}
-                responseRevision={`${tab.messages.length}:${lastMsg?.id ?? ''}:${tab.streaming}`}
-              />
-            )}
-        </ChatColumn>
+        <QuoteJumpContext.Provider value={jumpToQuoted}>
+          <ChatColumn sidebar={sidebar}>
+            {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
+            <ConversationMessageList
+              tab={tab}
+              teamId={teamId}
+              currentUrl={currentUrl}
+              lastMsg={lastMsg}
+              now={now}
+              statusLabel={displayStatusLabel}
+              sendingFeedback={sendingFeedback}
+              hasEarlier={hasEarlier}
+              captureEarlierAnchor={captureEarlierAnchor}
+              onLoadEarlier={onLoadEarlier}
+              activePlanCanAct={activePlanCanAct}
+              onOpenNuphosLink={onOpenNuphosLink}
+              onOpenAgentSettings={onOpenAgentSettings}
+              onEditMessage={onEditMessage}
+              isTeamAdmin={isTeamAdmin}
+              onMessageFeedback={onMessageFeedback}
+              onRequestFeedbackComment={setFeedbackCommentFor}
+            />
+            {teamId &&
+              visible &&
+              !tab.foreign &&
+              !tab.readOnly &&
+              !tab.unsaved &&
+              !tab.slackThread && (
+                <DirectBotPluginPlans
+                  key={`${teamId}:${tab.sessionId}`}
+                  teamId={teamId}
+                  sessionId={tab.sessionId}
+                  visible={visible}
+                  responseRevision={`${tab.messages.length}:${lastMsg?.id ?? ''}:${tab.streaming}`}
+                />
+              )}
+          </ChatColumn>
+        </QuoteJumpContext.Provider>
       </div>
+      <QuotePopover
+        rootRef={ref}
+        active={visible && !tab.readOnly && Boolean(onQuote)}
+        onQuote={onQuote}
+      />
       <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />
       <JumpToLatestButton
         unseen={jump.unseen}

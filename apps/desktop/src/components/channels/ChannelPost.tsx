@@ -6,6 +6,7 @@ import { memo } from 'react'
 
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
+import { quotableMessageAttrs } from '../../mexerica/chat-quote/contract'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
@@ -139,6 +140,7 @@ export const ChannelMessage = memo(function ChannelMessage({
   const room = <div className={clsx('shrink-0', reactTo ? 'w-16' : 'w-7')} />
   const post = {
     'data-post-id': message.id,
+    ...quotableMessageAttrs(message.id, sender.displayName),
     title: exactTime(at),
     // Desktop has no native menu to copy a selection from, so the post's menu offers it (#5107).
     onContextMenu: (event: ReactMouseEvent) => {

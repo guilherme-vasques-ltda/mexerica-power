@@ -10,6 +10,7 @@ import type {
   TeamDirectoryMember,
 } from '../../src/api/bot-directory-types'
 import type { EntityRef, ResolvedEntityRef } from '../../src/api/entity-ref-types'
+import type { ChannelReplyPayload } from '../../src/api/mention-types'
 import type { FileTransferGroup } from '../../src/types'
 
 const at = (sessionId: string) => `/agent/conversations/${encodeURIComponent(sessionId)}`
@@ -112,7 +113,7 @@ export async function postChannelMessage(
   id: string,
   upload?: string,
   mentions?: string[],
-  replyTo?: string,
+  replyTo?: ChannelReplyPayload,
 ): Promise<{ id: string }> {
   return callJson('POST', `${at(channelId)}/channel-messages${teamQuery(teamId)}`, {
     text,
