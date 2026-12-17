@@ -167,6 +167,8 @@ export type DeviceMetrics = {
   disk: { used: number; total: number }
   /** When this host last saw the kernel's OOM kill count rise (Linux): it stopped a process for memory. */
   oomKilledAt?: string
+  /** Mexerica (MEP-997): what uses the most RAM, by Bot runtime, largest first. */
+  sessions?: { label: string; bytes: number }[]
 }
 
 export type DeviceMetricsStatus = 'offline' | 'unsupported' | 'waiting' | 'stale' | 'live'
@@ -202,6 +204,11 @@ export type AgentDevice = {
   /** Whether it updates itself when idle or reclaims memory under pressure; absent on older hosts. */
   autoInstall?: boolean
   memoryProtection?: { enabled: boolean; stopDocker: boolean }
+  /** Mexerica (MEP-997): its RAM limit for new sessions, and whether it is above it now. */
+  memoryLimit?: { enabled: boolean; percent: number }
+  memoryLimitAdjustable?: boolean
+  memoryPercent?: number | null
+  memoryBlocked?: boolean
   computerAccess?: { screen?: boolean; apps?: boolean; terminal?: boolean } // MEP-393; absent = off
 }
 

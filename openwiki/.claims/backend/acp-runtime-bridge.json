@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:008eb13d96eeab2d6cf65e42ab80f8cda200ceb19a1f839ed32bea8002ae5410",
+  "pageVersion": "sha256:47f1e5489d97991d4051e14cce4b12a1ffc29745f0990ec0edf4e3fc4d174ab7",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -118,7 +118,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
-          "version": "repo-file-v1:sha256:36a85e7a9076432b7cd4766bbbf0c2d7169fa94534820129527db1223b89101b"
+          "version": "repo-file-v1:sha256:7910314cfaca95f1c9d5cd05d3da649dd833751245a0548c25f03ad4f1293f86"
         }
       ]
     },
@@ -150,7 +150,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:dd77a7c31db6575f81d6463f75af2afcf81787e714000eceb740ca1a4a0b1ec1"
+          "version": "repo-file-v1:sha256:243cff2916a22c46727d756c4477470b9f41908da7c04ab147fc6a5d105673f1"
         }
       ]
     },
@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts",
-          "version": "repo-file-v1:sha256:4331d8850c751ca9604a1f56a712a63c20f7a1168ff8a3a27fce9c18bfbb6061"
+          "version": "repo-file-v1:sha256:90253e0a6a15d04bbc252f9fc383c1cfa99b985e6ba3e658e985544cff9d3a41"
         }
       ]
     },
@@ -452,7 +452,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
-          "version": "repo-file-v1:sha256:36a85e7a9076432b7cd4766bbbf0c2d7169fa94534820129527db1223b89101b"
+          "version": "repo-file-v1:sha256:7910314cfaca95f1c9d5cd05d3da649dd833751245a0548c25f03ad4f1293f86"
         }
       ]
     },
@@ -463,6 +463,38 @@
         {
           "resource": "repo://apps/runtime/README.md",
           "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+        }
+      ]
+    },
+    {
+      "id": "claim_656a42fa29f60ee31a618ddd4f8892a6",
+      "statement": "Browser and screen control are gated by the conversation’s approval settings for runtimes that do not prompt for permission themselves.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts",
+          "version": "repo-file-v1:sha256:bf7ebb43e9a9100dfe507a10de4f8259b3d6ca09cfac9362c04366334bd28e99"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
+          "version": "repo-file-v1:sha256:20f1453ed396e6b7dbce7f0edd77a9d40742971d1fc86b45eb0f855b5dca4355"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
+          "version": "repo-file-v1:sha256:243cff2916a22c46727d756c4477470b9f41908da7c04ab147fc6a5d105673f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc0b476db4535b41f974de8c50b558cf",
+      "statement": "For Codex, the server checks the approval itself before the runtime runs the action.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
+          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
+          "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
         }
       ]
     }

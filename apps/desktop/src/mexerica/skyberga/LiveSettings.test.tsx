@@ -179,7 +179,7 @@ test('nothing about Live is chosen for the person: no provider, no credential, n
   assert.equal(page.status().getAttribute('data-live-ready'), 'false')
   assert.equal(
     page.status().textContent,
-    'Not set up yet. Missing: the provider, where the credential comes from, voice or screen.',
+    'Available · setup required Missing: the provider, where the credential comes from, voice or screen.',
   )
   // The permission cannot be given for nothing.
   assert.equal(page.toggle('Allow Live mode').disabled, true)
@@ -200,7 +200,7 @@ test('a config is saved only when it is whole, and always without the permission
   assert.deepEqual(side.updates(), [])
   assert.deepEqual(page.checked('provider'), ['gemini_live'])
   assert.deepEqual(page.checked('credential'), ['cloud'])
-  assert.equal(page.status().textContent, 'Not set up yet. Missing: voice or screen.')
+  assert.equal(page.status().textContent, 'Available · setup required Missing: voice or screen.')
   await page.click(page.toggle('Voice'))
   assert.deepEqual(side.updates(), [
     {
@@ -489,6 +489,9 @@ test('with Skyberga off, every Live control is off too', async () => {
   const side = main({ enabled: false, liveConfig: { ...configs.openai } })
   const page = await mount(side)
   const live = page.status().closest('section') as unknown as HTMLElement
+
+  assert.equal(page.status().textContent, 'Skyberga is off')
+  assert.equal(page.status().getAttribute('data-live-ready'), 'false')
   const controls = [...live.querySelectorAll('button, [role="radio"]')]
 
   assert.ok(controls.length >= 7)
@@ -534,7 +537,7 @@ test('from a main that does not save Live, the page says so and shows nothing as
   )
   // Not saved is not chosen: the page is not ready, and the permission cannot be given.
   assert.equal(page.status().getAttribute('data-live-ready'), 'false')
-  assert.match(page.status().textContent, /^Not set up yet/)
+  assert.match(page.status().textContent, /^Available · setup required/)
   assert.equal(page.toggle('Allow Live mode').disabled, true)
 })
 

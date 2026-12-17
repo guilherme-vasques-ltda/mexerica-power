@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 export const skybergaEnabled = (
   platform = process.platform,
   flag = process.env.MEXERICA_SKYBERGA_ENABLED,
-) => platform === 'darwin' && (!flag || /^(1|true|yes|on)$/i.test(flag))
+) => desktopFeatures.panel && platform === 'darwin' && (!flag || /^(1|true|yes|on)$/i.test(flag))
 
 type Link = {
   locked: () => boolean

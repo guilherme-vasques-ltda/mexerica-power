@@ -53,6 +53,8 @@ import { withHostProvider } from './host-provider.ts'
 import { cliMacScreenHost, enableMacScreen, macScreenDeps } from './mac-screen.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
+import { collectRunningRuntimes } from './memory-protection-host.ts'
+import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import { agentHostDeps } from './vault-token.ts'
@@ -175,7 +177,9 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
     const storage = botStorageHost(runtimeStatus)
     const [agentStatus, agentInstances] = agentUpdates.wrap(storage.status, runtimeInstances)
     const [autoStatus, autoInstances] = autoUpdate.wrap(agentStatus, agentInstances)
-    const guarded = memoryGuard.wrap(runtime, runtimeStatus, autoStatus, autoInstances)
+    const guarded = memoryLimit.wrap(
+      ...memoryGuard.wrap(runtime, runtimeStatus, autoStatus, autoInstances),
+    )
     const { status, instances, ...access } = cliAccess(guarded, dataDir, bundleRoot, () => tunnel)
 
     const hostStatus = () => ({ ...status(), ...engine?.status() })
@@ -183,7 +187,10 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
     tunnel = new RuntimeTunnelClient({
       instances,
       activity: autoUpdate.activity,
-      sampleMetrics: readDeviceMetrics,
+      sampleMetrics: memoryLimit.sample(readDeviceMetrics, () =>
+        collectRunningRuntimes(runtimeStatus(), runtime),
+      ),
+      refuseData: memoryLimit.refuse,
       connectBackend: (reclaim) => {
         const fresh = deviceCredential?.credential ?? currentToken()
 
@@ -261,6 +268,7 @@ const macScreenHost = cliMacScreenHost(bundleRoot, () => owner)
 // Keeps this computer's Nuphos current when idle (cli-auto-update.ts) and an agent CLI on request.
 const autoUpdate = cliAutoUpdate(apiUrl, sendStatus)
 const agentUpdates = npmAgentUpdate(deps.ownsMachine, deps.userEnv, controller, sendStatus)
+const memoryLimit = hostMemoryLimit(() => dataDir, sendStatus)
 const memoryGuard = hostMemoryProtection(() => dataDir, sendStatus, {
   ownsMachine: ownsMachine(deviceCredential),
   log,
