@@ -1,8 +1,9 @@
-import { BrowserWindow, clipboard, shell, systemPreferences } from 'electron'
+import { BrowserWindow, clipboard, shell } from 'electron'
 
 import { showAppDialog } from '../../../app-dialog.ts'
 import { authSession } from '../../../auth-session.ts'
 import { t } from '../../i18n.ts'
+import { askMacPermission, readMacPermissions } from '../../mac-permissions.ts'
 
 import { allowForegroundInput, chromeBridge, foregroundInputAllowed } from './controller.ts'
 import { chromeExtensionPath } from './install.ts'
@@ -14,6 +15,7 @@ const state = () => ({
   connected: Boolean(chromeBridge.session),
   mac: process.platform === 'darwin',
   foreground: foregroundInputAllowed(),
+  accessibility: readMacPermissions()?.accessibility === true,
 })
 
 type Action = 'status' | 'open' | 'pair' | 'disconnect' | 'accessibility' | 'foreground'
@@ -97,7 +99,7 @@ async function macPermission(
 
   if (!confirmed || !inFront(event)) return
   if (action === 'foreground') allowForegroundInput(true)
-  else systemPreferences.isTrustedAccessibilityClient(true)
+  else await askMacPermission('accessibility')
 }
 
 export const chromeAgentChannels = {
