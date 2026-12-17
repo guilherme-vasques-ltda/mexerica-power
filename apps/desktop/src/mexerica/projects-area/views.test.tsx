@@ -202,7 +202,8 @@ test('who does it: the Bot with its face and the agent as a detail, or the capta
   )
 
   try {
-    assert.match(capy.container.textContent ?? '', /CaMexerica Powers/)
+    assert.match(capy.container.textContent ?? '', /Mexerica Powers/)
+    assert.ok(capy.container.querySelector('[data-provider="capy"] img'), 'the Capy logo')
   } finally {
     await capy.close()
   }

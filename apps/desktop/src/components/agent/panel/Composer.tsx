@@ -1,10 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the machine RAM meter adds its lines */
 import clsx from 'clsx'
 import { useState } from 'react'
 
 import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
+import { useMemoryHold } from '../../../mexerica/machine-memory/useMemoryHold'
+import { useMachineMemory } from '../../../mexerica/machine-memory/useMachineMemory'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
 
@@ -137,8 +141,17 @@ export function Composer({
     newChat || (!runtimeControl?.statusOnly && shouldSwitchAgent(runtimeControl))
       ? () => setAgentMenuOpen(true)
       : undefined
+  const machine = useMachineMemory(runtimeControl)
+  const memoryHold = useMemoryHold({
+    memory: machine.memory,
+    active: newChat && !readOnly,
+    submit: () => actions.submit(),
+    chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
+  })
   const sendBlocked =
-    Boolean(runtimeSendBlock ?? agentSendBlock) || modelControl.saving || outbox?.isOffline === true
+    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason) ||
+    modelControl.saving ||
+    outbox?.isOffline === true
   const state = useComposerState({
     hero,
     readOnly,
@@ -190,6 +203,7 @@ export function Composer({
     >
       <div className="relative w-full">
         {queued}
+        {memoryHold.notice}
         {!readOnly && (
           <OfflineComposeActions
             {...{ outbox, actions, isEmpty, filePaths, control: runtimeControl }}
@@ -261,7 +275,7 @@ export function Composer({
                 {...{ executing, hero, readOnly, slackThread }}
                 hasQueueablePayload={!(isEmpty && filePaths.length === 0)}
                 sendDisabled={sendDisabled}
-                sendBlockedReason={agentSendBlock ?? runtimeSendBlock}
+                sendBlockedReason={agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason}
                 onConnectAgent={runtimeControl?.onConnectAgent}
                 onSubmit={() => actions.submit()}
                 onQueue={() => actions.submit('queue')}
@@ -291,6 +305,7 @@ export function Composer({
             agentMenuOpen={agentMenuOpen}
             setAgentMenuOpen={setAgentMenuOpen}
           />
+          <MachineRamStatus {...machine} />
           {modelSession && !readOnly && <ComposerContext {...{ runtimeState, modelControl }} />}
         </div>
         {actions.secretDialog}

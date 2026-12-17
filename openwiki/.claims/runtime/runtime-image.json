@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:70d76b6742ca9ff95d6b60380acd81093c2238854e9b686badaab12f31407d26",
+  "pageVersion": "sha256:4e7e93e65da76e521d6086741b338681d6381f72cbbbb24d51ea1cbe0f30d9e8",
   "claims": [
     {
       "id": "claim_e81b743340a34cefb6a1d90015582cb4",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -78,7 +78,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -206,7 +206,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -216,7 +216,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -226,7 +226,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -246,7 +246,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -257,6 +257,16 @@
         {
           "resource": "repo://apps/runtime/README.md#L19-L41",
           "version": "repo-lines-v1:sha256:766d56f3cf48df8ff024cda5a74d4b7374db2470db45ecc42f3a5a0b115a7e96:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMzRjZWYyZWIxYTVhMzRhYTdlZmY3NDhkYTg4NWUzYjY4NTgyZDc5MDY5MzI5M2E3MTZhMmE0NTRhNGIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMDllNzcyODg1ODg2NjA1NTllNTIzNjFlODg0NDQ1NzIwYjAwY2NhY2VkNDc3YjU3ZDQ3ZjAzMWY3OTQ2MGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1MWJiOGQxNzc1OTgxNjlkMWVhYzYzNzdjZTAzY2I1NTdkNWU0NjdhY2I4ZjkwZGI5YzkzNmZjY2U2NGI1MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5MmM2MWY2ZGI5YzAwODliNzlmZGNkNmQ1YWMwZGY3NGVhMzg2YTA3MjMyMmRkNWFhYjFjNjk4MTk0YmNjZmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eee384adc5c72fc18717b7c204518891",
+      "statement": "The runtime image builds on a digest-pinned Node 26 trixie-slim base.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/image/Dockerfile",
+          "version": "repo-file-v1:sha256:44dcac7310bc49c87020393591b6a6f281d8b403bbe346f05fb817a909affccc"
         }
       ]
     }

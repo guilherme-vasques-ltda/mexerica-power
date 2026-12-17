@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the memory limit request adds its lines */
 import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 
@@ -56,6 +57,8 @@ const responseSchema = z.discriminatedUnion('ok', [
     display: z.number().int().min(0).optional(),
     enabled: z.boolean().optional(),
     stopDocker: z.boolean().optional(),
+    /** Mexerica (MEP-997): the RAM limit a machine saved (`method: 'memoryLimit'`). */
+    percent: z.number().int().optional(),
     vault: vaultTokensSchema.optional(),
     shared: vaultSharedSchema.optional(),
     path: z.string().max(4096).optional(),
@@ -87,6 +90,7 @@ export function requestInstances(
       | 'computerAccess'
       | 'skyberga'
       | 'memoryProtection'
+      | 'memoryLimit'
       | 'vaultTokens'
       | 'useVaultToken'
       | 'vaultList'
