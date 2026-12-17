@@ -509,6 +509,10 @@ else
   echo "ok   - receita: comandos que existem ou estao em admin_antigo passam"
 fi
 
+# ---- layer import ratchet ----------------------------------------------------
+expect 0 "layers: unit tests pass" node --test "$root/scripts/check-layer-imports.test.mjs"
+expect 0 "layers: repo stays within layer import ceilings" node "$root/scripts/check-layer-imports.mjs"
+
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
   exit 1
