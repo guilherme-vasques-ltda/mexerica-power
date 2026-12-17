@@ -32,8 +32,14 @@ function isCssWs(ch: string): boolean {
   return isInlineWs(ch) || isCssNewline(ch)
 }
 
+function isNonPrintable(ch: string): boolean {
+  const code = ch.charCodeAt(0)
+
+  return code <= 0x08 || code === 0x0b || (code >= 0x0e && code <= 0x1f) || code === 0x7f
+}
+
 function isBadUnquotedUrlChar(ch: string): boolean {
-  return ch === '"' || ch === "'" || ch === '('
+  return ch === '"' || ch === "'" || ch === '(' || isNonPrintable(ch)
 }
 
 function isIdentChar(ch: string): boolean {
@@ -84,8 +90,7 @@ function scanUnquotedUrl(input: string, afterParen: number): number {
     const ch = input[j] ?? ''
 
     if (ch === ')') return j + 1
-    if (isCssNewline(ch)) return -1
-    if (isInlineWs(ch)) {
+    if (isCssWs(ch)) {
       seenTrailingWs = true
       j += 1
       continue
