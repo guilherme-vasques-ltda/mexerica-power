@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:843aaae17518b709538bd589a922d21d4e27acee21ff07c87083fa944ee647c3",
+  "pageVersion": "sha256:0ee1b2215c546ea02eb532b00e283d82428f638482e6574b92e1d47cdc1277f5",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -523,6 +523,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.test.ts",
           "version": "repo-file-v1:sha256:157317f4c34da3dc5b9af1fd083453440792e54fd4d065f4e9f84fad708bec8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_4975164e3932ef08d9335888a0e78273",
+      "statement": "Berga and Bots can use the owner personal tasks, people and notes and read or save personal memories; the tools are listed only when the area is on and checked on each call.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-areas-tools/index.ts",
+          "version": "repo-file-v1:sha256:291f1d3bb2b340905ab7c83b29b7e099f686a538041366b1c7f3de0a10c4500e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-areas-tools/gate.ts",
+          "version": "repo-file-v1:sha256:85aa0282d93d991a18c385f5c6ba7926de5b7e934395d2dd2a41056e65c25142"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/memory.ts",
+          "version": "repo-file-v1:sha256:2d7707f0f0533d8398080a103a2b812e7cb59dc92314d35e89f80361ae649e95"
         }
       ]
     }

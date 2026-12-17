@@ -66,7 +66,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
-          "version": "repo-file-v1:sha256:3829e865e97e1d01a172df2c4c310e1c20c83df10c5523d771889ffdb3d9d841"
+          "version": "repo-file-v1:sha256:b1d4086fafde585257d603f4b48ea001d63360b75203e57859e89fff599a45b6"
         }
       ]
     },
@@ -425,6 +425,16 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L198",
           "version": "repo-lines-v1:sha256:b03c45dd02385b70b32881e9c23b31ed8614e04df15180a7c521c9ed02ae8259:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYTMxOWJiODMxMWM1ZmMyMzM4ZDRkODdjZDg3OWVhNTcyN2E0MDJmYWIwOGZkOWJlNjYwOTcxYmJkMTMxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNTAyNGRhOWQ4NjUwNjU2ZTE1ZGVkYzhiOTJhMWM3N2JhNzE4MmIyOTg1NDJjMjhjNzU5NDMxYzNhNzJiNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYzdhNzRhNTQzMzA2OGYxMGYwMDNjMTg0MzI3NjkwNmYwZjkwMTVjZGYxMDA5Zjc0NmZmMTUwNDEyNmVhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MGRlMDQzNzMyM2FkNzZkZDc3OTk0OTY3ODYwYzFjYmQ3NjM4NGQ2ODdmYjVkMTY5MzgyN2VlMTVhNmY0MTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94b63495e58d766c16c3983cd3e0ece4",
+      "statement": "Every session receives a `nuphos-tools` MCP surface of host-control tools (memory, decisions, artifacts, threads, channels, Boxes, connectors, local Desktop actions, meetings); Antigravity sees a dispatcher instead.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
+          "version": "repo-file-v1:sha256:b1d4086fafde585257d603f4b48ea001d63360b75203e57859e89fff599a45b6"
         }
       ]
     }
