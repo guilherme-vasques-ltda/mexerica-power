@@ -306,7 +306,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:1ec2f8d4a0debc4d54149405a0ee5f60fd91b2eeddd2ea4b92d7ccca101433c7"
+          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
         }
       ]
     },
@@ -338,7 +338,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:1ec2f8d4a0debc4d54149405a0ee5f60fd91b2eeddd2ea4b92d7ccca101433c7"
+          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
@@ -854,7 +854,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/permission.ts",
-          "version": "repo-file-v1:sha256:d9eccca98d1854bb8581d9e2fb4b7c7efe6e1066ea53d8be92223fc0e6c1eebc"
+          "version": "repo-file-v1:sha256:786797661ca6d4cb3400709162b46cad102b87419fcc0226e845e51f5ebe0090"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.ts",
