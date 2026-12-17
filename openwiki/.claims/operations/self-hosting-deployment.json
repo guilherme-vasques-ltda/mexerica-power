@@ -486,7 +486,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/pr-checks.test.sh",
-          "version": "repo-file-v1:sha256:dfafecc5f7eff9b43af2d6a759b02f4a15588e61b4a98c2e6ca39e1643c47bd9"
+          "version": "repo-file-v1:sha256:1333d74633d71b40fc7b3762a3426a22cc9779bb4f3bfb8f6dbf2b913489b0ae"
         }
       ]
     },
