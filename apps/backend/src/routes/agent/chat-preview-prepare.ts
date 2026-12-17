@@ -30,6 +30,7 @@ import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachment
 import { outsideSpansBody } from '@/mexerica/outside-content'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
+import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
@@ -268,7 +269,8 @@ export async function preparePreviewTurn(
   await persistPreviewTurnContext(args, requestId)
   const conversation = await getConversationBySessionId(sessionId).catch(() => null)
   // If the full read failed, check the marker separately before allowing ordinary tools.
-  const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const berga = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const coordinationOnly = coordinationOnlyFor(berga)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
@@ -355,7 +357,7 @@ export async function preparePreviewTurn(
         { teamId, userId: actorUserId, sessionId },
       )
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
-  const forModel = (value: string) => (coordinationOnly ? withoutQuestionIds(value) : value)
+  const forModel = (value: string) => (berga ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({
     resume: brandServerText(resumeMessage(args.resume)),
     inputs,

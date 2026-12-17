@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isBot } from '@/lib/agent/db/read-state'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
-import { isBerga } from '@/mexerica/berga/marker'
+import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { brandSystemPrompt } from '@/mexerica/model-brand'
 
 import { previewSessionAccess } from './credentials-mcp'
@@ -34,14 +34,14 @@ export async function sessionConfigRestoreContext(
       parentSessionId: conversation.parentSessionId,
       sessionHomeEpoch: conversation.sessionHomeEpoch,
       bot: isBot(conversation),
-      ...(isBerga(conversation) ? { coordinationOnly: true } : {}),
+      ...(coordinationOnlyFor(conversation) ? { coordinationOnly: true } : {}),
       agentRuntime: provider,
     },
   )
   const systemPrompt = appendMcpServerNotices(
     await buildPreviewSystemPrompt({
       provider,
-      coordinationOnly: isBerga(conversation),
+      coordinationOnly: coordinationOnlyFor(conversation),
       runtimeId: conversation.runtimeId,
       userId: conversation.userId,
       teamId,

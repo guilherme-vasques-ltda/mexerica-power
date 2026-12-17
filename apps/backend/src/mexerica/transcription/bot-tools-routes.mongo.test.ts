@@ -7,6 +7,8 @@ import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
+import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { requireAuth } from '@/middleware/auth'
 
 import { botToolsCollection, dropGoneBotTools } from './bot-tools'
@@ -22,9 +24,16 @@ const OTHER = '64b5f1c2e4b0a1d2c3e4f5a7'
 const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
 const BOT = `bot-${crypto.randomUUID()}`
 const CHAT = `chat-${crypto.randomUUID()}`
+const BERGA = `berga-${crypto.randomUUID()}`
 const conversations: Record<string, AgentConversation> = {
   [BOT]: { sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation,
   [CHAT]: { sessionId: CHAT, userId: OWNER, teamId: TEAM } as AgentConversation,
+  [BERGA]: {
+    sessionId: BERGA,
+    userId: OWNER,
+    teamId: TEAM,
+    metadata: { source: BERGA_SOURCE },
+  } as AgentConversation,
 }
 let caller = OWNER
 let agentRun = false
@@ -112,6 +121,25 @@ describe.skipIf(!mongoEnabled)("the bot's tool switches", () => {
       ownerId: OWNER,
       transcription: false,
       translation: true,
+    })
+  })
+
+  test('the owner’s Berga has its switches only with full access; nobody else or a run token', async () => {
+    await withBergaFullAccess(true, async () => {
+      expect(await (await call('GET', undefined, BERGA)).json()).toEqual({
+        tools: { transcription: false, translation: false },
+      })
+      expect(await (await call('PUT', both, BERGA)).json()).toEqual({ tools: both })
+      caller = OTHER
+      expect((await call('GET', undefined, BERGA)).status).toBe(404)
+      caller = OWNER
+      agentRun = true
+      expect((await call('PUT', both, BERGA)).status).toBe(403)
+      agentRun = false
+    })
+    await withBergaFullAccess(false, async () => {
+      expect((await call('GET', undefined, BERGA)).status).toBe(404)
+      expect((await call('PUT', both, BERGA)).status).toBe(404)
     })
   })
 

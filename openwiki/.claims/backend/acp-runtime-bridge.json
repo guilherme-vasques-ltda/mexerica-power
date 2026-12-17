@@ -260,7 +260,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:75d3a0d887c2cebbc4da3c18f84d2f17102987edd88384025ce85d31c41fe9d4"
+          "version": "repo-file-v1:sha256:c4d303271050944ee4a4ad002953f567001110b3fc635c7ff61ea1596ca5f133"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
@@ -278,7 +278,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
+          "version": "repo-file-v1:sha256:c13019639fc105477a7596506cd4535f6772dff2055d07f2272d8db2a48f2f73"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
@@ -286,7 +286,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:75d3a0d887c2cebbc4da3c18f84d2f17102987edd88384025ce85d31c41fe9d4"
+          "version": "repo-file-v1:sha256:c4d303271050944ee4a4ad002953f567001110b3fc635c7ff61ea1596ca5f133"
         }
       ]
     },
@@ -495,6 +495,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
           "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
+        }
+      ]
+    },
+    {
+      "id": "claim_af9d8508264926c72b082e49f2ee57e9",
+      "statement": "Ordinary meeting speech and chat are buffered. Explicit spoken or chat mentions can wake the Task and the end event requests one review. Private operations require owner approval even with Full Access.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
+          "version": "repo-file-v1:sha256:c13019639fc105477a7596506cd4535f6772dff2055d07f2272d8db2a48f2f73"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
+          "version": "repo-file-v1:sha256:6ac46e2e761444a2d8519ffd42d8e332478bfed134086eed5fac5714871eadf1"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
+          "version": "repo-file-v1:sha256:c4d303271050944ee4a4ad002953f567001110b3fc635c7ff61ea1596ca5f133"
         }
       ]
     }

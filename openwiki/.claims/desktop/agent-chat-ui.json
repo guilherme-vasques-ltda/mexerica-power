@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
-          "version": "repo-file-v1:sha256:9eae80b5200a3f816666406f9df262337bb0cf6a476bf172544e945e28d5e2d8"
+          "version": "repo-file-v1:sha256:371e5f7b6eb4751e1efbd1f7457d99cb3232b96e6c298d5ac2ca2e6d0723427b"
         }
       ]
     },
@@ -518,7 +518,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
-          "version": "repo-file-v1:sha256:3a76a61976bab7cea2acb5d00c138b66031440f11da8b9220da69266f4af6411"
+          "version": "repo-file-v1:sha256:da66a3c771a522e3fea7db4b13451ac46985d91e138c7a5e4f7cf8ef2105dc8a"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
