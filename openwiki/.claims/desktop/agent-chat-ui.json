@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6bc67d47668e6b78175ccb665fd6e6ef75a95cabd67873f9106a7d45f14cf175",
+  "pageVersion": "sha256:7db83ad639d65801b4dad432bfa65ec7147679e91efd5cf19d094f7906b7bf6a",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -420,7 +420,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:632d2fbeff0bb49827a381483828644c77ff1bd46f180c0c75a20704d0270e39"
+          "version": "repo-file-v1:sha256:efa17008e4246286da80ccee57bdacdbe0b68eb75dfbea62cf82104a493b14bc"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
@@ -768,17 +768,17 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/failedReplyReason.ts",
-          "version": "repo-file-v1:sha256:6d73f4e8f98637ce2fdfdd3ea8f36b309114abe573a8b8218a41dd2de9a95ee5"
+          "version": "repo-file-v1:sha256:aa33fa7ca3d5b702cf68ce48fbca9b3ab1505398e01a2eb47f95ca443291caab"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:632d2fbeff0bb49827a381483828644c77ff1bd46f180c0c75a20704d0270e39"
+          "version": "repo-file-v1:sha256:efa17008e4246286da80ccee57bdacdbe0b68eb75dfbea62cf82104a493b14bc"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-17T19:13:07.276Z"
+    "at": "2026-12-17T21:28:42.931Z"
   }
 }
