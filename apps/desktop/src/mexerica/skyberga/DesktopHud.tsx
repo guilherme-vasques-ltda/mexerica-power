@@ -51,6 +51,7 @@ export function DesktopHud() {
   return (
     <ThemeProvider isolated>
       <SkybergaHudApp
+        cornerStatus
         api={api}
         conversationId={conversationId}
         theme="inherit"

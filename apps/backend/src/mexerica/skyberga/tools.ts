@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
+import { mongoStore } from '@/mexerica/plugins/store'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import {
   isActionIntent,
   isActionResultFor,
@@ -31,6 +33,19 @@ export const skybergaTools = {
 } as const
 type Name = keyof typeof skybergaTools
 const turn = (value: string) => /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
+
+export async function markSkybergaRead(ctx: PreviewToolContext, turnId: string) {
+  const { teamId, userId, sessionId, conversationOwnerUserId } = ctx
+
+  if (
+    !config.byos.linear.encryptionKey ||
+    !turn(turnId) ||
+    turnId !== ctx.turnKey ||
+    (conversationOwnerUserId && conversationOwnerUserId !== userId)
+  )
+    throw new Error('Skyberga read guard unavailable')
+  await mongoStore.markRead({ teamId, userId }, turnId, [sessionId])
+}
 
 type Options = {
   enabled?: () => boolean

@@ -19,7 +19,7 @@ import { askChatCardOutcome, defaultAccessCardDeps } from './access-card'
 import type { LocalExecDevice, LocalExecTurn } from '@/lib/agent/tools-skilled/local-tools'
 
 /** Agents that send a permission request for each Mexerica tool call. Any other, or none known, is asked here. */
-const ASKS_PER_TOOL_CALL: ReadonlySet<string> = new Set(['claude-code', 'codex', 'antigravity'])
+const ASKS_PER_TOOL_CALL: ReadonlySet<string> = new Set(['claude-code', 'antigravity'])
 
 /** Agents whose own shell the runtime denies (MEP-497). */
 const SHELL_DENIED: ReadonlySet<string> = new Set(['opencode'])

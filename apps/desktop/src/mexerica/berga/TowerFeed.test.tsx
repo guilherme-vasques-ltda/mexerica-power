@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict'
+
+import { beforeEach, mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+const changes: unknown[] = []
+const answered: string[] = []
+let enabled = true
+
+const row = (sessionId: string, live: string, minutes: number, extra = {}) => ({
+  sessionId,
+  title: `Task ${sessionId}`,
+  botName: 'Inbox',
+  botId: 'inbox',
+  source: 'task',
+  status: live,
+  live,
+  updatedAt: new Date(Date.UTC(2026, 11, 17, 12, 0) - minutes * 60000).toISOString(),
+  owned: true,
+  ...extra,
+})
+const done = Array.from({ length: 7 }, (_, i) => row(`d${String(i)}`, 'done', 100 + i))
+const rows = [
+  row('w1', 'working', 5, { model: 'Sonnet' }),
+  row('a1', 'attention', 3),
+  row('f1', 'failed', 40),
+  ...done,
+]
+const page = {
+  items: rows,
+  requests: [],
+  bots: [
+    { botId: 'inbox', name: 'Inbox', summary: '', ready: true, busy: false, capabilities: [] },
+  ],
+  proposals: [{ id: 'p1', name: 'Agenda', role: 'Calendar', createdAt: '' }],
+  nextCursor: null,
+  asOf: '',
+}
+const groups = ['attention', 'failed', 'working', 'done'].map((status) => ({
+  status,
+  rows: rows.filter((r) => r.live === status),
+}))
+
+const realQueries = await import('./queries')
+
+mock.module('./queries', () => ({ ...realQueries, useBergaEnabled: () => enabled }))
+mock.module('./useTower', () => ({
+  useTower: () => ({
+    tower: { isPending: false, hasNextPage: false, refetch: () => Promise.resolve() },
+    page,
+    rows,
+    names: new Map(),
+    counts: { all: 10, needs: 1, active: 1, blocked: 1, done: 7 },
+    requests: [],
+    groups,
+    filter: { tab: 'all', query: '', botId: '', source: '' },
+    setFilter: () => {},
+    change: (next: unknown) => changes.push(next),
+    answerInInbox: (r: { sessionId: string }) => answered.push(r.sessionId),
+  }),
+}))
+mock.module('./TowerOverview', () => ({
+  TowerOverview: () => createElement('div', { 'data-overview': '' }),
+  ProposalCard: ({ proposal }: { proposal: { name: string } }) =>
+    createElement('li', { 'data-proposal': proposal.name }, proposal.name),
+}))
+
+const { TowerFeed, FEED_GROUP_LIMIT } = await import('./TowerFeed')
+const { createRoot } = await import('react-dom/client')
+
+beforeEach(() => {
+  changes.length = 0
+  answered.length = 0
+  enabled = true
+  dom.document.body.innerHTML = ''
+})
+
+async function render(expanded = false) {
+  const opened: string[] = []
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(
+      createElement(TowerFeed, {
+        teamId: 'team',
+        userId: 'u1',
+        expanded,
+        onOpenConversation: (id: string) => opened.push(id),
+        onOpenInbox: () => {},
+      }),
+    ),
+  )
+  const q = (selector: string) => [...dom.document.querySelectorAll(selector)]
+
+  return { opened, q, unmount: () => act(() => root.unmount()) }
+}
+
+const click = (node: unknown) => act(async () => (node as HTMLElement).click())
+
+test('what needs the person comes first, with pending decisions, then the other states in order', async () => {
+  const view = await render()
+  const order = view.q('[data-feed-group]').map((node) => node.getAttribute('data-feed-group'))
+
+  assert.deepEqual(order, ['attention', 'failed', 'working', 'done'])
+  const needs = view.q('[data-feed-group="attention"]')[0]
+
+  assert.ok(needs.querySelector('[data-proposal="Agenda"]'), 'the proposal waits on the person')
+  assert.ok(needs.querySelector('[data-feed-row="a1"]'))
+  assert.equal(needs.querySelector('button[aria-expanded]')?.textContent, 'Needs you2')
+  await view.unmount()
+})
+
+test('a long group shows its first rows and "Show more", and folds away', async () => {
+  const view = await render()
+  const doneRows = () => view.q('[data-feed-group="done"] [data-feed-row]').length
+  const group = view.q('[data-feed-group="done"]')[0]
+
+  assert.equal(doneRows(), FEED_GROUP_LIMIT)
+  const more = [...group.querySelectorAll('button')].find((b) => b.textContent === 'Show 2 more')
+
+  assert.ok(more)
+  await click(more)
+  assert.equal(doneRows(), 7)
+  await click(group.querySelector('button[aria-expanded]'))
+  assert.equal(doneRows(), 0)
+  await view.unmount()
+})
+
+test('a row opens its chat, and only a question offers Reply, which goes to the Inbox', async () => {
+  const view = await render()
+  const working = view.q('[data-feed-row="w1"]')[0]
+  const asking = view.q('[data-feed-row="a1"]')[0]
+
+  assert.ok(working.textContent?.includes('Inbox · Sonnet'))
+  assert.equal(working.querySelector('button[aria-label="Reply"]'), null)
+  await click(working.querySelector('button[aria-label="Open"]'))
+  await click(asking.querySelector('button[aria-label="Reply"]'))
+  assert.deepEqual(view.opened, ['w1'])
+  assert.deepEqual(answered, ['a1'])
+  await view.unmount()
+})
+
+test('the state chips, the search and a Bot filter the list', async () => {
+  const view = await render()
+  const chip = view.q('button[aria-pressed]').find((b) => b.textContent === 'Needs you1')
+
+  await click(chip)
+  await click(view.q('ul[aria-label="Bots"] button')[0])
+  assert.deepEqual(changes, [{ tab: 'needs' }, { botId: 'inbox' }])
+  await view.unmount()
+})
+
+test('notices and settings: behind a button beside the list, and beside it when expanded', async () => {
+  const side = await render(false)
+
+  assert.equal(side.q('[data-overview]').length, 0)
+  await click(side.q('button[title="Notices, Specialists and settings"]')[0])
+  assert.equal(side.q('[data-overview]').length, 1)
+  await side.unmount()
+  const wide = await render(true)
+
+  assert.equal(wide.q('[data-overview]').length, 1)
+  assert.equal(wide.q('button[title="Notices, Specialists and settings"]').length, 0)
+  await wide.unmount()
+})
+
+test('a server without BERGA says so', async () => {
+  enabled = false
+  const view = await render()
+
+  assert.equal(view.q('[data-feed-group]').length, 0)
+  assert.ok(dom.document.body.textContent?.includes('not available on this server'))
+  await view.unmount()
+})
