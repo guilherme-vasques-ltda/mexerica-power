@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { getConversationBySessionId } from '@/lib/agent/db'
+import { claimConversationHandoffAdoption, getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -12,6 +12,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
 import { isBerga } from '@/mexerica/berga/marker'
+import { confirmHandoffBeforeLoad, evaluateHandoffTurn } from '@/mexerica/handoff-turn-fence'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -100,33 +101,15 @@ export async function publishRuntimeHandoffs(): Promise<number> {
   return handoffs.length
 }
 
-/**
- * Resume the session on this replica. Its observer then carries the rest of
- * the turn: output opens an autonomous run clients attach to, and the runtime
- * going idle persists it as the next assistant message.
- */
+/** Resume the session on this replica so its observer carries the rest of the turn. */
 export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void> {
   const conversation = await getConversationBySessionId(handoff.conversationId)
 
   if (conversation?.teamId !== handoff.teamId || conversation.userId !== handoff.ownerUserId)
     throw new Error('The handed-off conversation is not in this team')
-  const activeTurnKey = conversation.claudeCodePreviewContext?.activeTurnKey
-  const activeTurnOrigin = conversation.claudeCodePreviewContext?.activeTurnOrigin
-  const handedOffTurnKey = conversation.claudeCodePreviewContext?.handedOffTurnKey
-  const activeTurnMatches = Boolean(
-    handoff.turnKey &&
-    activeTurnKey === handoff.turnKey &&
-    (!handoff.turnOrigin || activeTurnOrigin === handoff.turnOrigin),
-  )
-  const handedOffContinuationMatches = Boolean(
-    handoff.turnKey && !activeTurnKey && handedOffTurnKey === handoff.turnKey,
-  )
-  const turnMatches =
-    handoff.turnKey || handoff.turnOrigin
-      ? activeTurnMatches || handedOffContinuationMatches
-      : !activeTurnKey
+  const initialCheck = evaluateHandoffTurn(handoff, conversation)
 
-  if (!turnMatches) {
+  if (!initialCheck.ok) {
     logEvent('info', 'agent.runtime_handoff.stale_turn_skipped', {
       team_id: handoff.teamId,
       session_id: handoff.conversationId,
@@ -134,6 +117,9 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
 
     return
   }
+  const activeTurnMatches = initialCheck.mode === 'active'
+  const activeTurnOrigin = initialCheck.activeTurnOrigin
+
   if (handoff.abandonedStreamId) {
     // A new turn or a runtime move supersedes this stale lease. Never create a
     // replacement runtime session as a side effect of crash recovery.
@@ -183,11 +169,27 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
     (await withRedis((redis) => redis.get(ownerKey(handoff.ownerUserId, abandonedStreamId))))
   )
     return
-  // A replica that served this conversation before would reuse its entry
-  // without a session/load, and the output sink left with the draining one.
   const stale = sessionsByConversation.get(field(handoff))
 
-  if (stale && !stale.activeTurn) {
+  if (stale?.activeTurn) return
+  // Re-verify and atomically claim the DB fence right before loadSession.
+  const confirmed = await confirmHandoffBeforeLoad({
+    handoff,
+    expectedMode: initialCheck.mode,
+    readConversation: getConversationBySessionId,
+    hasActiveRun: getActiveAgentRunForSession,
+    claimAdoption: claimConversationHandoffAdoption,
+  })
+
+  if (!confirmed) {
+    logEvent('info', 'agent.runtime_handoff.stale_turn_skipped', {
+      team_id: handoff.teamId,
+      session_id: handoff.conversationId,
+    })
+
+    return
+  }
+  if (stale) {
     stale.stopObserving?.()
     sessionsByConversation.delete(field(handoff))
   }
@@ -202,11 +204,10 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
     { provider: endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
     undefined,
     handoff.ownerUserId,
+    { turnKey: handoff.turnKey, turnOrigin: handoff.turnOrigin },
   )
 
   session.conversationOwnerUserId = handoff.ownerUserId
-  session.turnKey = handoff.turnKey
-  session.turnOrigin = handoff.turnOrigin
   logEvent('info', 'agent.runtime_handoff.adopted', {
     team_id: handoff.teamId,
     session_id: handoff.conversationId,

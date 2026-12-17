@@ -40,7 +40,12 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.notebookSource': '',
         'claudeCodePreviewContext.pluginWake': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
-        ...(options?.preserveHandoff ? {} : { 'claudeCodePreviewContext.handedOffTurnKey': '' }),
+        ...(options?.preserveHandoff
+          ? {}
+          : {
+              'claudeCodePreviewContext.handedOffTurnKey': '',
+              'claudeCodePreviewContext.handoffAdoptionId': '',
+            }),
       },
     },
   )

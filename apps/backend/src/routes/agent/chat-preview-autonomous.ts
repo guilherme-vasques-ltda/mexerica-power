@@ -5,7 +5,7 @@
 // an interactive preview turn, without inventing a synthetic user message.
 import { randomUUID } from 'node:crypto'
 
-import { appendAutonomousConversationTurn } from '@/lib/agent/db'
+import { appendAutonomousConversationTurn, clearConversationHandedOffTurn } from '@/lib/agent/db'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/empty-turn'
 import {
@@ -65,6 +65,7 @@ function beginTurn(context: ClaudeCodeAutonomousContext, deps: AutonomousTurnDep
       userId: context.userId,
       conversationOwnerUserId: context.conversationOwnerUserId,
       locale: context.locale,
+      ...(context.handedOffTurnKey ? { handedOffTurnKey: context.handedOffTurnKey } : {}),
     },
     text: '',
     reasoning: '',
@@ -79,7 +80,13 @@ async function finishTurn(
 ): Promise<void> {
   // The transcript belongs to the conversation owner, not to whoever happened
   // to run the last interactive turn.
-  const { conversationId, teamId, conversationOwnerUserId: userId, locale } = turn.context
+  const {
+    conversationId,
+    teamId,
+    conversationOwnerUserId: userId,
+    locale,
+    handedOffTurnKey,
+  } = turn.context
   const steps =
     interrupted || toolError ? interruptToolSteps(turn.toolSteps(), toolError) : turn.toolSteps()
   const parts = [
@@ -111,6 +118,18 @@ async function finishTurn(
       session_id: conversationId,
       team_id: teamId,
     })
+  }
+  if (!toolError && handedOffTurnKey) {
+    try {
+      await trackAgentProducer(() =>
+        clearConversationHandedOffTurn(conversationId, teamId, handedOffTurnKey),
+      )
+    } catch (error) {
+      logError('agent.chat.preview_handoff_clear.error', error, {
+        session_id: conversationId,
+        team_id: teamId,
+      })
+    }
   }
 }
 
@@ -158,7 +177,26 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
             ? openTurn(update)
             : turns.get(key)
 
-        if (!turn) return
+        if (!turn) {
+          const staleHandedOffKey = update.handedOffTurnKey
+
+          if (update.update.kind === 'complete' && staleHandedOffKey) {
+            void trackAgentProducer(() =>
+              clearConversationHandedOffTurn(
+                update.conversationId,
+                update.teamId,
+                staleHandedOffKey,
+              ),
+            ).catch((error: unknown) => {
+              logError('agent.chat.preview_handoff_clear.error', error, {
+                session_id: update.conversationId,
+                team_id: update.teamId,
+              })
+            })
+          }
+
+          return
+        }
         if (update.update.runtimeSnapshot)
           turn.emit({ type: 'runtime-state', snapshot: update.update.runtimeSnapshot })
         turns.delete(key)

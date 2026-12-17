@@ -52,6 +52,8 @@ let activeStream: string | null = null
 let activePreviewContext:
   | { activeTurnKey?: string; activeTurnOrigin?: 'user' | 'trigger'; handedOffTurnKey?: string }
   | undefined
+let onResolveRuntime: (() => Promise<void>) | undefined
+let forceClaimFail = false
 let restoredOwner = false
 let emit: (update: OpenAbSessionUpdate) => void = noop
 let acquire: ReturnType<typeof spyOn>
@@ -125,9 +127,42 @@ useAgentDb({
   ) => {
     workLost.push({ sessionId, reason })
   },
+  claimConversationHandoffAdoption: async (input: {
+    mode: 'active' | 'handedOff' | 'untagged'
+    turnKey?: string
+    turnOrigin?: 'user' | 'trigger'
+  }) => {
+    if (forceClaimFail) return false
+    const ctx = activePreviewContext
+
+    if (input.mode === 'active') {
+      return (
+        ctx?.activeTurnKey === input.turnKey &&
+        (!input.turnOrigin || ctx?.activeTurnOrigin === input.turnOrigin)
+      )
+    }
+    if (input.mode === 'handedOff') {
+      return !ctx?.activeTurnKey && ctx?.handedOffTurnKey === input.turnKey
+    }
+
+    return !ctx?.activeTurnKey
+  },
+  clearConversationHandedOffTurn: async (_sessionId: string, _teamId: string, turnKey: string) => {
+    if (
+      activePreviewContext &&
+      !activePreviewContext.activeTurnKey &&
+      activePreviewContext.handedOffTurnKey === turnKey
+    ) {
+      delete activePreviewContext.handedOffTurnKey
+    }
+  },
 })
 useConversationChatRoute({
-  resolveConversationChatRuntime: async () => ({ endpoint }),
+  resolveConversationChatRuntime: async () => {
+    await onResolveRuntime?.()
+
+    return { endpoint }
+  },
 })
 
 async function until(check: () => boolean): Promise<void> {
@@ -150,6 +185,8 @@ beforeEach(() => {
   attachedRuntimeUrl = endpoint.url
   activeStream = null
   activePreviewContext = undefined
+  onResolveRuntime = undefined
+  forceClaimFail = false
   restoredOwner = false
   loads.length = 0
   persisted.length = 0
@@ -798,4 +835,76 @@ test('delayed handoff without abandonedStreamId is refused once a newer turn own
     if (prevBackendUrl === undefined) delete (endpoint as { backendUrl?: string }).backendUrl
     else (endpoint as { backendUrl?: string }).backendUrl = prevBackendUrl
   }
+})
+
+test('terminal finishTurn clears handedOffTurnKey so a second adoption of the same handoff is refused', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-resumed-1' }
+
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-resumed-1',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+
+  // Resumed turn emits output and completes terminally -> finishTurn clears handedOffTurnKey.
+  emit({ kind: 'status', status: 'active' })
+  emit({ kind: 'text', text: 'Completed after forced pause.' })
+  emit({ kind: 'status', status: 'idle' })
+  await until(() => persisted.length === 1 && activePreviewContext?.handedOffTurnKey === undefined)
+  expect(activePreviewContext.handedOffTurnKey).toBeUndefined()
+
+  // A second adoption attempt for the same completed handoff record must be refused (0 extra loadSession calls).
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-resumed-1',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+})
+
+test('stale adoption aborts before loadSession when a newer turn takes over during async runtime resolution', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-1' }
+  let releaseResolve!: () => void
+  let resolveEntered!: () => void
+  const entered = new Promise<void>((resolve) => {
+    resolveEntered = resolve
+  })
+  const gate = new Promise<void>((resolve) => {
+    releaseResolve = resolve
+  })
+
+  onResolveRuntime = async () => {
+    resolveEntered()
+    await gate
+  }
+
+  const adoption = adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-1',
+    turnOrigin: 'user',
+  })
+
+  await entered
+  // While runtime resolution is in flight, Turn 2 starts and replaces the turn binding in MongoDB.
+  activePreviewContext = { activeTurnKey: 'turn-2', activeTurnOrigin: 'user' }
+  releaseResolve()
+  await adoption
+
+  expect(loads).toHaveLength(0)
+
+  // Even if the atomic DB claim loses a tight race right before loadSession, loadSession is never called.
+  onResolveRuntime = undefined
+  activePreviewContext = { handedOffTurnKey: 'turn-3' }
+  forceClaimFail = true
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-3',
+    turnKey: 'turn-3',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(0)
 })

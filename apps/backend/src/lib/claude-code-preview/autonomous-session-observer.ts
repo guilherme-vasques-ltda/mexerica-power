@@ -1,6 +1,8 @@
-import { getConversationPreviewAttachment } from '@/lib/agent/db'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { clearConversationHandedOffTurn, getConversationPreviewAttachment } from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logError, logEvent } from '@/lib/observability'
+import { releaseIdleHandedOffSession } from '@/mexerica/handoff-turn-fence'
 
 import {
   clearCodexAsyncTaskState,
@@ -24,6 +26,7 @@ export type ClaudeCodeAutonomousContext = {
   /** Durable conversation owner; owner-scoped checks must use this. */
   conversationOwnerUserId: string
   locale: string
+  handedOffTurnKey?: string
 }
 
 export type ClaudeCodeAutonomousUpdate = ClaudeCodeAutonomousContext & {
@@ -68,6 +71,7 @@ function autonomousContext(session: TeamSession): ClaudeCodeAutonomousContext {
     userId: session.userId,
     conversationOwnerUserId: session.conversationOwnerUserId ?? session.userId,
     locale: session.locale,
+    ...(session.turnKey ? { handedOffTurnKey: session.turnKey } : {}),
   }
 }
 
@@ -265,21 +269,16 @@ export function observeAutonomousUpdates(session: TeamSession): void {
       return
     }
     if (!terminal) {
-      // A broadcast snapshot is not evidence of output ownership.
       if (update.kind !== 'status') session.autonomousTranscriptOpen = true
     } else if (!closeAutonomousTranscript(session, observedUpdate)) {
+      releaseIdleHandedOffSession(session, observedUpdate, clearConversationHandedOffTurn)
+
       return
     }
-
-    // attachmentIsCurrent is asynchronous. Preserve wire order across those
-    // checks so a fast idle/complete frame cannot overtake the content that
-    // opens its turn, and keep the chain usable after one handler failure.
     const delivery = updateChain.then(() => invokeUpdateHandler(session, observedUpdate))
     const settled = delivery.catch((error: unknown) => {
       logHandlerError(error, session)
-      if (updateChain === settled) {
-        session.autonomousTranscriptOpen = false
-      }
+      if (updateChain === settled) session.autonomousTranscriptOpen = false
     })
 
     updateChain = settled

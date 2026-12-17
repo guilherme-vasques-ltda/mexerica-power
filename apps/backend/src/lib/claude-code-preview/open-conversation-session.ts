@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 
 import { registry, sessionsByConversation, sessionCreations } from './agent-chat-registry'
@@ -9,6 +10,7 @@ import type { AcpHttpMcpServer } from './openab-acp-client'
 import type { OpenAbSessionRuntime } from './openab-acp-session'
 import type { RuntimeDefaults } from './openab-acp-session'
 import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 
 export async function openConversationSession(
   teamId: string,
@@ -21,6 +23,7 @@ export async function openConversationSession(
   runtime: OpenAbSessionRuntime | undefined,
   onFreshSession?: () => void,
   conversationOwnerUserId = userId,
+  turnIdentity?: { turnKey?: string; turnOrigin?: AgentSessionOrigin },
 ): Promise<TeamSession> {
   const key = `${teamId}:${conversationId}`
   const route = runtimeRoute(endpoint)
@@ -37,6 +40,7 @@ export async function openConversationSession(
       runtime,
       onFreshSession,
       conversationOwnerUserId,
+      turnIdentity,
     )
   const pending = sessionCreations.get(key)
 
@@ -80,6 +84,8 @@ export async function openConversationSession(
         endpoint,
         mcpServers,
         ...(systemPrompt ? { systemPrompt } : {}),
+        ...(turnIdentity?.turnKey ? { turnKey: turnIdentity.turnKey } : {}),
+        ...(turnIdentity?.turnOrigin ? { turnOrigin: turnIdentity.turnOrigin } : {}),
         runtime: { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) },
         contextDeliveredAt: Date.now(),
       }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export {
   getAdminConversations,
   getAdminConversationStats,
@@ -23,6 +24,10 @@ export {
   updateConversationCredentialAccess,
   upsertConversationShell,
 } from './db/conversations'
+export {
+  claimConversationHandoffAdoption,
+  clearConversationHandedOffTurn,
+} from '@/mexerica/handoff-turn-fence'
 export {
   archivedConversations,
   clearConversationPreviewLocalTools,
