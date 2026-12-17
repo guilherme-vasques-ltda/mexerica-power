@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Collection } from 'mongodb'
 
+import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-format'
 import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
-import { runSerializedForRequest } from '@/mexerica/slack-decision-sync'
+import { getHeldRequestLease, runSerializedForRequest } from '@/mexerica/slack-decision-sync'
 
 import {
   CLOSED_INPUT_REQUESTS_KEPT,
@@ -15,6 +16,7 @@ import { agentConversations } from './shared'
 import type { InputRequest, SlackDecisionMessageRef } from './pending-decision'
 import type { AgentConversation } from './shared'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
+import type { SlackCardLeaseGuard } from '@/mexerica/slack-decision-sync'
 import type { ClientSession, Filter, ObjectId } from 'mongodb'
 
 /** Mexerica: structured closure metadata for lossless bidirectional Slack reconciliation. */
@@ -71,10 +73,11 @@ export async function closeInputRequestRecord(
   options?: CloseInputRequestOptions,
 ): Promise<ClosedInputRequest | null> {
   const collection = agentConversations()
-  const runClose = async () => {
+  const isMongoCollection = (collection as unknown) instanceof Collection
+  const runClose = async (activeSession?: ClientSession, activeLease?: SlackCardLeaseGuard) => {
     const open = await collection.findOne(filter, {
       projection: { inputRequests: 1, sessionId: 1, teamId: 1, userId: 1 },
-      ...(session && { session }),
+      ...(activeSession && { session: activeSession }),
     })
     const request = open?.inputRequests?.find((entry) => entry.id === id)
 
@@ -102,8 +105,10 @@ export async function closeInputRequestRecord(
     let teamId = open?.teamId ?? strField(filter.teamId)
     let sessionId = open?.sessionId ?? strField(filter.sessionId)
     let ownerUserId = open?.userId ?? strField(filter.userId)
+    const fenceLease = activeLease ?? (sessionId ? getHeldRequestLease(sessionId, id) : undefined)
 
-    if ((collection as unknown) instanceof Collection) {
+    if (isMongoCollection) {
+      await fenceLease?.assertOwnedInSession(activeSession)
       const pipeline = buildAtomicClosePipeline({
         id,
         outcome,
@@ -115,7 +120,7 @@ export async function closeInputRequestRecord(
       const beforeDoc = await collection.findOneAndUpdate(filter, pipeline, {
         projection: { inputRequests: 1, sessionId: 1, teamId: 1, userId: 1 },
         returnDocument: 'before',
-        ...(session && { session }),
+        ...(activeSession && { session: activeSession }),
       })
 
       if (!beforeDoc) return null
@@ -133,6 +138,7 @@ export async function closeInputRequestRecord(
         }
       }
     } else {
+      await fenceLease?.assertOwnedInSession()
       const update = {
         $pull: { inputRequests: { id } },
         $push: {
@@ -140,20 +146,36 @@ export async function closeInputRequestRecord(
           ...(options?.waitingAnswer && { waitingAnswers: options.waitingAnswer }),
         },
       }
-      const result = await collection.updateOne(filter, update, ...(session ? [{ session }] : []))
+      const result = await collection.updateOne(
+        filter,
+        update,
+        ...(activeSession ? [{ session: activeSession }] : []),
+      )
 
       if (result.matchedCount === 0) return null
     }
 
     return { closed, actualRefs, sensitive, effectiveResolution, teamId, sessionId, ownerUserId }
   }
+  const runFencedClose = async (lease: SlackCardLeaseGuard) => {
+    if (!isMongoCollection) return runClose(undefined, lease)
+    const txState: { result: Awaited<ReturnType<typeof runClose>> } = { result: null }
+
+    await withTransaction(async (txSession) => {
+      txState.result = await runClose(txSession, lease)
+    })
+
+    return txState.result
+  }
   const lockSessionId = !session
     ? (strField(filter.sessionId) ??
       (await collection.findOne(filter, { projection: { sessionId: 1 } }))?.sessionId)
     : undefined
-  const outcomeRecord = lockSessionId
-    ? await runSerializedForRequest(lockSessionId, id, runClose)
-    : await runClose()
+  const outcomeRecord = session
+    ? await runClose(session)
+    : lockSessionId
+      ? await runSerializedForRequest(lockSessionId, id, runFencedClose)
+      : await runClose()
 
   if (!outcomeRecord) return null
   const { closed, actualRefs, sensitive, effectiveResolution, teamId, sessionId, ownerUserId } =

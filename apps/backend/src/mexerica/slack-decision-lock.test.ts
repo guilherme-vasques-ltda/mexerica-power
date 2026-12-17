@@ -232,6 +232,8 @@ let failNextClosedAttachWrite = false
 let onBeforeClosedAttach: (() => void) | null = null
 let onAfterClosedAttach: (() => Promise<void> | void) | null = null
 let onAfterOpenAttach: (() => Promise<void> | void) | null = null
+let onConversationFindOne: (() => Promise<void> | void) | null = null
+let onWithTransaction: (() => Promise<void> | void) | null = null
 let activeSlackThread:
   | {
       slackWorkspaceId: string
@@ -242,17 +244,55 @@ let activeSlackThread:
   | null
   | undefined
 
+function applyConversationCloseOrWaiting(
+  conv: AgentConversation,
+  update: Record<string, unknown>,
+): boolean {
+  const push = update.$push as
+    | {
+        closedInputRequests?: { $each?: NonNullable<AgentConversation['closedInputRequests']> }
+        waitingAnswers?: unknown
+      }
+    | undefined
+  const pullInputId = (update.$pull as { inputRequests?: { id?: string } } | undefined)
+    ?.inputRequests?.id
+
+  if (pullInputId && push?.closedInputRequests?.$each) {
+    if (!conv.inputRequests?.some((entry) => entry.id === pullInputId)) return false
+    conv.inputRequests = conv.inputRequests.filter((entry) => entry.id !== pullInputId)
+    conv.closedInputRequests = [
+      ...(conv.closedInputRequests ?? []),
+      ...push.closedInputRequests.$each,
+    ]
+
+    return true
+  }
+  if (push?.waitingAnswers) {
+    conv.waitingAnswers = [...(conv.waitingAnswers ?? []), push.waitingAnswers as never]
+
+    return true
+  }
+
+  return false
+}
+
 const agentConversationsDouble = {
-  findOne: (filter: Record<string, unknown>) => {
+  findOne: async (filter: Record<string, unknown>) => {
+    if (onConversationFindOne) {
+      const hook = onConversationFindOne
+
+      onConversationFindOne = null
+      await hook()
+    }
     if (
       !sharedConversation ||
       sharedConversation.sessionId !== filter.sessionId ||
       sharedConversation.userId !== filter.userId
     ) {
-      return Promise.resolve(null)
+      return null
     }
 
-    return Promise.resolve(structuredClone(sharedConversation))
+    return structuredClone(sharedConversation)
   },
   updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
     if (failNextConversationWrite) {
@@ -267,6 +307,7 @@ const agentConversationsDouble = {
     ) {
       return { matchedCount: 0 }
     }
+    if (applyConversationCloseOrWaiting(sharedConversation, update)) return { matchedCount: 1 }
     const push = update.$push as
       | {
           'inputRequests.$.slackMessages'?: SlackDecisionMessageRef
@@ -353,7 +394,27 @@ const agentConversationsDouble = {
   },
 }
 
+function setSharedConversation(next: AgentConversation | null): void {
+  sharedConversation = next
+}
+
 useDb({
+  withTransaction: async (body) => {
+    if (onWithTransaction) {
+      const hook = onWithTransaction
+
+      onWithTransaction = null
+      await hook()
+    }
+    const snapshot = sharedConversation ? structuredClone(sharedConversation) : null
+
+    try {
+      await body({ id: 'tx-session' } as never)
+    } catch (error) {
+      setSharedConversation(snapshot)
+      throw error
+    }
+  },
   db: () => ({
     collection: (name: string) => {
       if (name === 'mexerica_slack_decision_card_locks') return lockCollectionDouble
@@ -405,7 +466,9 @@ useSlackApi({
   },
 })
 
+const { closeInputRequestRecord } = await import('@/lib/agent/db/closed-input-requests')
 const { reopenInputRequest } = await import('@/lib/agent/db/pending-decision')
+const { concludeChatConnect } = await import('./chat-connect-mcp-select')
 const { parseDecisionChoiceValue } = await import('./slack-decision-blocks')
 const { withDistributedSlackCardLock } = await import('./slack-decision-lock')
 const { reconcileSlackDecisionCards, updateVerifiedSlackDecisionMessages } =
@@ -438,6 +501,8 @@ beforeEach(() => {
   onBeforeClosedAttach = null
   onAfterClosedAttach = null
   onAfterOpenAttach = null
+  onConversationFindOne = null
+  onWithTransaction = null
   activeSlackThread = undefined
 })
 
@@ -1765,22 +1830,16 @@ describe('distributed Slack decision card lock across replicas', () => {
     } as unknown as AgentConversation
 
     // Right AFTER closedInputRequests.$addToSet succeeds (matchedCount: 1) and BEFORE chat.update,
-    // a concurrent reopenInputRequest starts with the original snapshot that had NO slackMessages ref.
-    let reopenPromise: Promise<void> | null = null
+    // a concurrent reopenInputRequest starts from an independent async context (no inherited ALS lock)
+    // with the original snapshot that had NO slackMessages ref.
+    let signalClosedAttached!: () => void
+    const closedAttached = new Promise<void>((resolve) => {
+      signalClosedAttached = resolve
+    })
     const reopenState = { committed: false }
 
     onAfterClosedAttach = () => {
-      reopenPromise = reopenInputRequest('sess-after-add', 'owner-after-add', {
-        id: 'req-after-add',
-        category: 'approval',
-        question: 'Deploy after reopen?',
-        options: ['Deploy', 'Cancel'],
-        askedAt: new Date(),
-        status: 'open',
-        revision: 4,
-      }).then(() => {
-        reopenState.committed = true
-      })
+      signalClosedAttached()
     }
 
     await enqueueSlackDecisionReconcileRetry({
@@ -1796,8 +1855,22 @@ describe('distributed Slack decision card lock across replicas', () => {
 
     // Worker holds the shared req lock through chat.update so reopen blocks until worker releases,
     // then reopen merges the attached ref from closedInputRequests and reconciles open revision 4.
-    await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
-    expect(reopenPromise).not.toBeNull()
+    const sweepPromise = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
+
+    await closedAttached
+    const reopenPromise = reopenInputRequest('sess-after-add', 'owner-after-add', {
+      id: 'req-after-add',
+      category: 'approval',
+      question: 'Deploy after reopen?',
+      options: ['Deploy', 'Cancel'],
+      askedAt: new Date(),
+      status: 'open',
+      revision: 4,
+    }).then(() => {
+      reopenState.committed = true
+    })
+
+    await sweepPromise
     expect(reopenState.committed).toBe(false)
     await reopenPromise
     expect(reopenState.committed).toBe(true)
@@ -2166,5 +2239,425 @@ describe('distributed Slack decision card lock across replicas', () => {
       { source: 'mexerica', kind: 'dismissed' },
     )
     expect(slackMessagesSent).toEqual([])
+  })
+
+  test('atomic lock-token fence rejects superseded reopenInputRequest and closeInputRequestRecord without mutating MongoDB', async () => {
+    const ref: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.fence-reopen',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+    const setShared = (next: AgentConversation) => {
+      sharedConversation = next
+    }
+
+    setShared({
+      sessionId: 'sess-fence-reopen',
+      userId: 'owner-fence',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-fence-reopen',
+          question: 'Fence reopen?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [ref],
+        },
+      ],
+    } as unknown as AgentConversation)
+
+    // Replica A acquires req lock, pauses during findOne, and Replica B steals the lock token.
+    onConversationFindOne = () => {
+      const reqKey = 'req:sess-fence-reopen:req-fence-reopen'
+
+      lockStore.set(reqKey, {
+        _id: reqKey,
+        owner: 'replica-b-owner',
+        until: new Date(Date.now() + 15_000),
+      })
+    }
+
+    await expect(
+      reopenInputRequest('sess-fence-reopen', 'owner-fence', {
+        id: 'req-fence-reopen',
+        category: 'approval',
+        question: 'Fence reopen?',
+        options: ['Yes', 'No'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 1,
+      }),
+    ).rejects.toMatchObject({ code: 'slack_card_lock_lost' })
+
+    expect(sharedConversation?.inputRequests).toEqual([])
+    expect(sharedConversation?.closedInputRequests).toHaveLength(1)
+    expect(retryStore.size).toBe(0)
+
+    // Same atomic lock-token fence on closeInputRequestRecord: stolen token aborts with zero mutation.
+    lockStore.clear()
+    setShared({
+      sessionId: 'sess-fence-close',
+      userId: 'owner-fence',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-fence-close',
+          category: 'approval',
+          question: 'Fence close?',
+          options: ['Yes', 'No'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [ref],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    onConversationFindOne = () => {
+      const reqKey = 'req:sess-fence-close:req-fence-close'
+
+      lockStore.set(reqKey, {
+        _id: reqKey,
+        owner: 'replica-b-owner',
+        until: new Date(Date.now() + 15_000),
+      })
+    }
+
+    await expect(
+      closeInputRequestRecord(
+        {
+          sessionId: 'sess-fence-close',
+          userId: 'owner-fence',
+          'inputRequests.id': 'req-fence-close',
+        },
+        'req-fence-close',
+        'answered',
+      ),
+    ).rejects.toMatchObject({ code: 'slack_card_lock_lost' })
+
+    expect(sharedConversation?.inputRequests).toHaveLength(1)
+    expect(sharedConversation?.closedInputRequests).toEqual([])
+  })
+
+  test('concludeChatConnect acquires request lock before withTransaction, avoids ALS deadlock, and fences stolen lease', async () => {
+    const ref: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.mcp-tx',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+    const setShared = (next: AgentConversation) => {
+      sharedConversation = next
+    }
+
+    setShared({
+      sessionId: 'sess-mcp-tx',
+      userId: 'owner-mcp',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-mcp-tx',
+          category: 'approval',
+          question: 'Connect MCP?',
+          options: ['Connect'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [ref],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    const txState = { entered: false }
+
+    onWithTransaction = () => {
+      txState.entered = true
+    }
+
+    // Hold the request lock externally (simulating an in-flight open refresh on another replica).
+    let releaseOuter!: () => void
+    const outerGate = new Promise<void>((resolve) => {
+      releaseOuter = resolve
+    })
+    let outerAcquired!: () => void
+    const outerReady = new Promise<void>((resolve) => {
+      outerAcquired = resolve
+    })
+
+    const outerHolder = withDistributedSlackCardLock(
+      'req:sess-mcp-tx:req-mcp-tx',
+      async () => {
+        outerAcquired()
+        await outerGate
+      },
+      { owner: 'replica-open-refresh' },
+    )
+
+    await outerReady
+    const concludePromise = concludeChatConnect({
+      sessionId: 'sess-mcp-tx',
+      requestId: 'req-mcp-tx',
+      serverId: null,
+      botIds: [],
+      userId: 'owner-mcp',
+      teamId: 'team-1',
+      pending: () => ({ text: 'Connected' }) as never,
+    })
+
+    await sleep(40)
+    expect(txState.entered).toBe(false)
+
+    releaseOuter()
+    await outerHolder
+    const selected = await concludePromise
+
+    expect(txState.entered).toBe(true)
+    expect(selected).toEqual([])
+    expect(sharedConversation?.inputRequests).toEqual([])
+    expect(sharedConversation?.closedInputRequests).toHaveLength(1)
+
+    // Also verify concludeChatConnect aborts cleanly if its request lease is stolen before tx commits.
+    lockStore.clear()
+    setShared({
+      sessionId: 'sess-mcp-stolen',
+      userId: 'owner-mcp',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-mcp-stolen',
+          category: 'approval',
+          question: 'Connect MCP stolen?',
+          options: ['Connect'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 1,
+          slackMessages: [ref],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    onWithTransaction = () => {
+      const reqKey = 'req:sess-mcp-stolen:req-mcp-stolen'
+
+      lockStore.set(reqKey, {
+        _id: reqKey,
+        owner: 'replica-b-takeover',
+        until: new Date(Date.now() + 15_000),
+      })
+    }
+
+    await expect(
+      concludeChatConnect({
+        sessionId: 'sess-mcp-stolen',
+        requestId: 'req-mcp-stolen',
+        serverId: null,
+        botIds: [],
+        userId: 'owner-mcp',
+        teamId: 'team-1',
+        pending: () => ({ text: 'Connected' }) as never,
+      }),
+    ).rejects.toMatchObject({ code: 'slack_card_lock_lost' })
+
+    expect(sharedConversation?.inputRequests).toHaveLength(1)
+    expect(sharedConversation?.closedInputRequests).toEqual([])
+  })
+
+  test('reconcileSlackDecisionCards retries on transient DB error without posting and uses live closed resolution instead of stale dismissed', async () => {
+    const ref: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.reconcile-live',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+    const setShared = (next: AgentConversation) => {
+      sharedConversation = next
+    }
+
+    setShared({
+      sessionId: 'sess-rec-err',
+      userId: 'owner-rec',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-rec-err',
+          category: 'approval',
+          question: 'Reopened question?',
+          options: ['Yes', 'No'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 2,
+          slackMessages: [ref],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    // Transient DB failure while reading conversation must NOT post Dismissed and must enqueue retry.
+    onGetConversation = () => Promise.reject(new Error('MongoNetworkError: connection reset'))
+    await reconcileSlackDecisionCards(
+      {
+        id: 'req-rec-err',
+        sessionId: 'sess-rec-err',
+        ownerUserId: 'owner-rec',
+        teamId: 'team-1',
+        question: 'Reopened question?',
+        slackMessages: [ref],
+      },
+      { source: 'mexerica', kind: 'dismissed' },
+    )
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+
+    // Request was dismissed -> reopened -> answered; delayed dismissed reconcile must preserve Answered.
+    onGetConversation = null
+    retryStore.clear()
+    setShared({
+      sessionId: 'sess-rec-answered',
+      userId: 'owner-rec',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-rec-answered',
+          question: 'Final decision?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'answered' },
+          slackMessages: [ref],
+        },
+      ],
+    } as unknown as AgentConversation)
+
+    await reconcileSlackDecisionCards(
+      {
+        id: 'req-rec-answered',
+        sessionId: 'sess-rec-answered',
+        ownerUserId: 'owner-rec',
+        teamId: 'team-1',
+        question: 'Final decision?',
+        slackMessages: [ref],
+      },
+      { source: 'mexerica', kind: 'dismissed' },
+    )
+
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('✓ Answered in Mexerica')
+    expect(slackMessagesSent[0]?.text).not.toContain('Dismissed')
+  })
+
+  test('reconcileOrphanedPost with allowRefreshOpen: false never overwrites a reopened live open card with This question is no longer open', async () => {
+    const refRecorded: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.orphan-open-recorded',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+    const setShared = (next: AgentConversation) => {
+      sharedConversation = next
+    }
+
+    // Case 1: ref is already recorded on the reopened live open request -> preserved untouched.
+    setShared({
+      sessionId: 'sess-orphan-open',
+      userId: 'owner-orphan',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-orphan-open',
+          category: 'approval',
+          question: 'Keep buttons open?',
+          options: ['Proceed', 'Stop'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 2,
+          slackMessages: [refRecorded],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    const kept = await reconcileOrphanedPost({
+      sessionId: 'sess-orphan-open',
+      ownerUserId: 'owner-orphan',
+      teamId: 'team-1',
+      request: {
+        id: 'req-orphan-open',
+        category: 'approval',
+        question: 'Keep buttons open?',
+        options: ['Proceed', 'Stop'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 2,
+      },
+      ref: refRecorded,
+      allowRefreshOpen: false,
+    })
+
+    expect(kept).toEqual(refRecorded)
+    expect(slackMessagesSent).toEqual([])
+
+    // Case 2: ref is NOT yet recorded on the reopened live open request -> attaches ref & renders open buttons.
+    const refUnrecorded: SlackDecisionMessageRef = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.orphan-open-unrecorded',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+
+    setShared({
+      sessionId: 'sess-orphan-open-2',
+      userId: 'owner-orphan',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-orphan-open-2',
+          category: 'approval',
+          question: 'Attach reopened buttons?',
+          options: ['Go', 'Wait'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 3,
+          slackMessages: [],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+
+    const attached = await reconcileOrphanedPost({
+      sessionId: 'sess-orphan-open-2',
+      ownerUserId: 'owner-orphan',
+      teamId: 'team-1',
+      request: {
+        id: 'req-orphan-open-2',
+        category: 'approval',
+        question: 'Attach reopened buttons?',
+        options: ['Go', 'Wait'],
+        askedAt: new Date(),
+        status: 'open',
+        revision: 1,
+      },
+      ref: refUnrecorded,
+      allowRefreshOpen: false,
+    })
+
+    expect(attached).toEqual(refUnrecorded)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages).toEqual([refUnrecorded])
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Decision needed: Attach reopened buttons?')
+    expect(slackMessagesSent[0]?.text).not.toContain('no longer open')
+    const actionsBlock = (
+      slackMessagesSent[0]?.blocks as { type: string; elements?: { value: string }[] }[]
+    ).find((block) => block.type === 'actions')
+
+    expect(parseDecisionChoiceValue(actionsBlock?.elements?.[0]?.value ?? '')?.revision).toBe(3)
   })
 })

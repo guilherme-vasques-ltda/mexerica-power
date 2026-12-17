@@ -4,6 +4,7 @@ import { agentConversations, withTeamScope } from '@/lib/agent/db/shared'
 import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
+import { runSerializedForRequest } from '@/mexerica/slack-decision-sync'
 
 import type { PendingAnswer } from './chat-connect-publisher'
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
@@ -33,61 +34,65 @@ export async function concludeChatConnect(args: {
   }
   const now = new Date()
 
-  await withTransaction(async (session) => {
-    state.selected = null
-    state.closed = null
-    const closed = await closeInputRequestRecord(
-      {
-        sessionId: args.sessionId,
-        userId: args.userId,
-        teamId: args.teamId,
-        inputRequests: { $elemMatch: { id: args.requestId, status: 'open' } },
-      },
-      args.requestId,
-      'answered',
-      session,
-      undefined,
-      { resolution: { source: 'mexerica', kind: 'answered' } },
-    )
-
-    if (!closed) return
-    state.closed = closed
-    const done: string[] = []
-
-    for (const botId of args.serverId === null ? [] : args.botIds) {
-      // Alone, so a concurrent edit to the rest of the selection survives.
-      const updated = await agentConversations().findOneAndUpdate(
-        withTeamScope({ sessionId: botId, userId: args.userId }, args.teamId),
+  await runSerializedForRequest(args.sessionId, args.requestId, async (lease) => {
+    await withTransaction(async (session) => {
+      state.selected = null
+      state.closed = null
+      await lease.assertOwnedInSession(session)
+      const closed = await closeInputRequestRecord(
         {
-          $addToSet: { 'credentialAccess.mcpServerIds': args.serverId },
-          $set: {
-            'credentialAccess.updatedAt': now,
-            'credentialAccess.updatedBy': args.userId,
-            lastActiveAt: now,
-          },
+          sessionId: args.sessionId,
+          userId: args.userId,
+          teamId: args.teamId,
+          inputRequests: { $elemMatch: { id: args.requestId, status: 'open' } },
         },
-        { returnDocument: 'after', session },
+        args.requestId,
+        'answered',
+        session,
+        undefined,
+        { resolution: { source: 'mexerica', kind: 'answered' } },
       )
 
-      if (updated) done.push(botId)
-    }
-    if (args.bindDevice) {
-      if (done.length !== 1 || done[0] !== args.sessionId) throw new Error('MCP selection changed')
-      await args.bindDevice(session)
-    }
-    const entry: WaitingAnswer = {
-      requestId: args.requestId,
-      cause: 'offline',
-      at: now,
-      message: args.pending(done),
-    }
+      if (!closed) return
+      state.closed = closed
+      const done: string[] = []
 
-    await agentConversations().updateOne(
-      { sessionId: args.sessionId, userId: args.userId, teamId: args.teamId },
-      { $push: { waitingAnswers: entry } },
-      { session },
-    )
-    state.selected = done
+      for (const botId of args.serverId === null ? [] : args.botIds) {
+        // Alone, so a concurrent edit to the rest of the selection survives.
+        const updated = await agentConversations().findOneAndUpdate(
+          withTeamScope({ sessionId: botId, userId: args.userId }, args.teamId),
+          {
+            $addToSet: { 'credentialAccess.mcpServerIds': args.serverId },
+            $set: {
+              'credentialAccess.updatedAt': now,
+              'credentialAccess.updatedBy': args.userId,
+              lastActiveAt: now,
+            },
+          },
+          { returnDocument: 'after', session },
+        )
+
+        if (updated) done.push(botId)
+      }
+      if (args.bindDevice) {
+        if (done.length !== 1 || done[0] !== args.sessionId)
+          throw new Error('MCP selection changed')
+        await args.bindDevice(session)
+      }
+      const entry: WaitingAnswer = {
+        requestId: args.requestId,
+        cause: 'offline',
+        at: now,
+        message: args.pending(done),
+      }
+
+      await agentConversations().updateOne(
+        { sessionId: args.sessionId, userId: args.userId, teamId: args.teamId },
+        { $push: { waitingAnswers: entry } },
+        { session },
+      )
+      state.selected = done
+    })
   })
   if (state.closed?.slackMessages?.length) {
     void reconcileSlackDecisionCards(

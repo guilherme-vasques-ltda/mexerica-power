@@ -138,7 +138,7 @@ export function buildOpenJobPayload(
   }
 }
 
-async function loadConversationForJob(sessionId: string) {
+export async function loadConversationForJob(sessionId: string) {
   try {
     return await getConversationBySessionId(sessionId)
   } catch (error) {

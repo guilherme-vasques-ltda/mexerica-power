@@ -1,9 +1,10 @@
-import { getConversationBySessionId } from '@/lib/agent/db'
 import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
 import { buildResolvedCopy, buildResolvedDecisionBlocks } from './slack-decision-format'
+import { loadConversationForJob } from './slack-decision-retry-payload'
 import {
+  handleVerifiedTargetError,
   queueReconcileRetry,
   sendCardWithLeaseGuard,
   shouldRetryCardUpdateError,
@@ -14,69 +15,58 @@ import {
   resolveVerifiedBotForTarget,
   runSerializedForRequestAndCard,
   slackCardKey,
-  tryClickedResponseUrlFallback,
 } from './slack-decision-sync'
 
 import type { ReconcileRetryArgs } from './slack-decision-retry-store'
-import type { CardLockOptions, ResolvedSlackBot, SlackCardLeaseGuard } from './slack-decision-sync'
-import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
+import type { CardLockOptions, ResolvedSlackBot } from './slack-decision-sync'
+import type { ClosedInputRequest, DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
 
 export { isTransientSlackUpdateError } from './slack-decision-sync'
 export type { CardLockOptions } from './slack-decision-sync'
 
-async function isReopenedOpenRequest(sessionId: string, requestId: string): Promise<boolean> {
-  const fresh = await getConversationBySessionId(sessionId).catch(() => null)
-
-  return Boolean(
-    fresh &&
-    !fresh.archivedAt &&
-    fresh.inputRequests?.some((entry) => entry.id === requestId) &&
-    !fresh.closedInputRequests?.some((entry) => entry.id === requestId),
-  )
+function buildCopyForClosedRecord(
+  closed: ClosedInputRequest,
+  fallback: { question?: string; sensitive?: boolean; resolution?: DecisionClosureMeta },
+) {
+  return buildResolvedCopy({
+    resolution: closed.resolution ?? fallback.resolution,
+    outcome: closed.outcome,
+    question: closed.question || fallback.question,
+    sensitive: fallback.sensitive ?? closed.resolution?.sensitive ?? fallback.resolution?.sensitive,
+  })
 }
 
-async function handleVerifiedTargetError(args: {
-  error: unknown
-  lease: SlackCardLeaseGuard
-  isClicked: boolean
-  slackWorkspaceId: string
-  target: { channel: string; ts: string; teamId: string }
-  conversationTeamId: string
+async function resolveClosedCardPayloadUnderLock(args: {
+  sessionId: string
   requestId: string
-  key: string
-  fallbackText: string
-  blocks: unknown[]
-  repliers: InteractionRepliers
-  retryPayload: ReconcileRetryArgs
-}): Promise<void> {
-  logError('slack.decision.update_error', args.error, {
-    slack_workspace_id: args.slackWorkspaceId,
-    slack_channel_id: args.target.channel,
-    slack_message_ts: args.target.ts,
-    request_id: args.requestId,
-  })
-  const fallback = args.isClicked
-    ? await tryClickedResponseUrlFallback({
-        error: args.error,
-        lease: args.lease,
-        slackWorkspaceId: args.slackWorkspaceId,
-        channel: args.target.channel,
-        teamId: args.target.teamId,
-        conversationTeamId: args.conversationTeamId,
-        requestId: args.requestId,
-        key: args.key,
-        fallbackText: args.fallbackText,
-        blocks: args.blocks,
-        repliers: args.repliers,
-      })
-    : 'skip'
+  fallbackQuestion?: string
+  fallbackSensitive?: boolean
+  fallbackResolution?: DecisionClosureMeta
+  fallbackCopy?: Parameters<typeof buildResolvedDecisionBlocks>[0] & { fallbackText: string }
+}): Promise<{ fallbackText: string; blocks: unknown[] } | null> {
+  const fresh = await loadConversationForJob(args.sessionId)
+  const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.requestId)
+  const isLiveOpen =
+    !closed &&
+    Boolean(fresh && !fresh.archivedAt && fresh.inputRequests?.some((e) => e.id === args.requestId))
 
-  if (fallback === 'sent' || fallback === 'revoked') return
-  if (fallback === 'retry' || shouldRetryCardUpdateError(args.error, args.lease.isLost())) {
-    await queueReconcileRetry(args.retryPayload)
-  }
+  if (isLiveOpen) return null
+  const copy = closed
+    ? buildCopyForClosedRecord(closed, {
+        question: args.fallbackQuestion,
+        sensitive: args.fallbackSensitive,
+        resolution: args.fallbackResolution,
+      })
+    : (args.fallbackCopy ??
+      buildResolvedCopy({
+        resolution: args.fallbackResolution,
+        question: args.fallbackQuestion,
+        sensitive: args.fallbackSensitive ?? args.fallbackResolution?.sensitive,
+      }))
+
+  return { fallbackText: copy.fallbackText, blocks: buildResolvedDecisionBlocks(copy) }
 }
 
 export async function updateVerifiedSlackDecisionMessages(args: {
@@ -98,7 +88,6 @@ export async function updateVerifiedSlackDecisionMessages(args: {
   requestId: string
   lockOptions?: CardLockOptions
 }): Promise<void> {
-  const blocks = buildResolvedDecisionBlocks(args)
   const targets = collectUniqueSlackCardTargets(
     args.slackWorkspaceId,
     args.teamId,
@@ -133,7 +122,16 @@ export async function updateVerifiedSlackDecisionMessages(args: {
         args.requestId,
         key,
         async (lease) => {
-          if (await isReopenedOpenRequest(args.sessionId, args.requestId)) return
+          const payload = await resolveClosedCardPayloadUnderLock({
+            sessionId: args.sessionId,
+            requestId: args.requestId,
+            fallbackQuestion: args.question,
+            fallbackSensitive: args.sensitive,
+            fallbackResolution: args.fallbackResolution,
+            fallbackCopy: args,
+          })
+
+          if (!payload) return
           const bot = await resolveVerifiedBotForTarget({
             workspaceId: args.slackWorkspaceId,
             channel: target.channel,
@@ -161,8 +159,8 @@ export async function updateVerifiedSlackDecisionMessages(args: {
               token: bot.botToken,
               channel: target.channel,
               ts: target.ts,
-              text: args.fallbackText,
-              blocks,
+              text: payload.fallbackText,
+              blocks: payload.blocks,
               signal: lease.signal,
             })
             if (lease.isLost()) {
@@ -181,8 +179,8 @@ export async function updateVerifiedSlackDecisionMessages(args: {
               conversationTeamId: args.teamId,
               requestId: args.requestId,
               key,
-              fallbackText: args.fallbackText,
-              blocks,
+              fallbackText: payload.fallbackText,
+              blocks: payload.blocks,
               repliers: args.repliers,
               retryPayload,
             })
@@ -218,12 +216,7 @@ export async function reconcileSlackDecisionCards(
   const refs = request.slackMessages
 
   if (!refs?.length) return
-  const copy = buildResolvedCopy({
-    resolution,
-    question: request.question,
-    sensitive: request.sensitive ?? resolution.sensitive,
-  })
-  const blocks = buildResolvedDecisionBlocks(copy)
+  const sensitive = Boolean(request.sensitive ?? resolution.sensitive)
   const seen = new Set<string>()
   const botCache = new Map<string, ResolvedSlackBot | null>()
 
@@ -239,7 +232,7 @@ export async function reconcileSlackDecisionCards(
       ownerUserId: request.ownerUserId,
       teamId: effectiveTeamId,
       question: request.question,
-      sensitive: copy.sensitive,
+      sensitive,
       ref,
       fallbackResolution: resolution,
     }
@@ -250,7 +243,15 @@ export async function reconcileSlackDecisionCards(
         request.id,
         key,
         async (lease) => {
-          if (await isReopenedOpenRequest(request.sessionId, request.id)) return
+          const payload = await resolveClosedCardPayloadUnderLock({
+            sessionId: request.sessionId,
+            requestId: request.id,
+            fallbackQuestion: request.question,
+            fallbackSensitive: sensitive,
+            fallbackResolution: resolution,
+          })
+
+          if (!payload) return
           const bot = await resolveVerifiedBotForTarget({
             workspaceId: ref.workspaceId,
             channel: ref.channel,
@@ -273,8 +274,8 @@ export async function reconcileSlackDecisionCards(
             lease,
             token: bot.botToken,
             ref,
-            text: copy.fallbackText,
-            blocks,
+            text: payload.fallbackText,
+            blocks: payload.blocks,
             retry: retryPayload,
           })
 

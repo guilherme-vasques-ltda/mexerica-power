@@ -27,7 +27,7 @@ import type { DecisionCardRequest } from './slack-decision-blocks'
 import type { CardLockOptions, SlackCardLeaseGuard } from './slack-decision-sync'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
-async function tryRefreshOpenOrphan(args: {
+type OpenOrphanArgs = {
   key: string
   botToken: string
   sessionId: string
@@ -37,7 +37,9 @@ async function tryRefreshOpenOrphan(args: {
   ref: SlackDecisionMessageRef
   freshOpen: DecisionCardRequest
   lease: SlackCardLeaseGuard
-}): Promise<boolean> {
+}
+
+async function tryRefreshOpenOrphan(args: OpenOrphanArgs): Promise<boolean> {
   const revision = args.freshOpen.revision ?? 0
 
   if (!canApplyOpenCardUpdate(args.key, revision, { liveOpenVerified: true })) return false
@@ -74,6 +76,17 @@ async function tryRefreshOpenOrphan(args: {
   noteCardProgress(args.key, { closed: false, revision })
 
   return true
+}
+
+async function handleLiveOpenOrphan(
+  args: OpenOrphanArgs & { allowRefreshOpen: boolean },
+): Promise<SlackDecisionMessageRef | null> {
+  const alreadyRecorded = matchesRecordedSlackMessage(args.freshOpen.slackMessages, args.ref)
+
+  if (!args.allowRefreshOpen && alreadyRecorded) return args.ref
+  if (await tryRefreshOpenOrphan(args)) return args.ref
+
+  return alreadyRecorded ? args.ref : null
 }
 
 export async function reconcileOrphanedPost(args: {
@@ -115,15 +128,18 @@ export async function reconcileOrphanedPost(args: {
         }
         const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.request.id)
         const freshOpen =
-          args.allowRefreshOpen && fresh && !fresh.archivedAt && !closed
+          fresh && !fresh.archivedAt && !closed
             ? fresh.inputRequests?.find((entry) => entry.id === args.request.id)
             : undefined
 
-        if (
-          freshOpen &&
-          (await tryRefreshOpenOrphan({ ...args, key, botToken: bot.botToken, freshOpen, lease }))
-        ) {
-          return args.ref
+        if (freshOpen) {
+          return await handleLiveOpenOrphan({
+            ...args,
+            key,
+            botToken: bot.botToken,
+            freshOpen,
+            lease,
+          })
         }
         const copy = resolveOrphanClosedCopy(args.request, closed, sensitive)
         const sent = await sendCardWithLeaseGuard({

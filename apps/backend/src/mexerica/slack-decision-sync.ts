@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+
 import { logError, logEvent } from '@/lib/observability'
 import { getSlackChannelMapping } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
@@ -8,11 +10,13 @@ import { withDistributedSlackCardLock } from './slack-decision-lock'
 import type { SlackCardLeaseGuard } from './slack-decision-lock'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
+import type { ClientSession } from 'mongodb'
 
 export { isTransientSlackUpdateError } from './slack-decision-errors'
 
 const cardQueues = new Map<string, Promise<unknown>>()
 const cardProgress = new Map<string, { closed: boolean; maxRevision: number }>()
+const heldLocksStore = new AsyncLocalStorage<ReadonlyMap<string, SlackCardLeaseGuard>>()
 const MAX_CARD_PROGRESS_ENTRIES = 2000
 
 export type ResolvedSlackBot = { botToken: string; nuphosTeamId: string }
@@ -31,11 +35,21 @@ export function slackRequestLockKey(sessionId: string, requestId: string): strin
   return `req:${sessionId}:${requestId}`
 }
 
+export function getHeldRequestLease(
+  sessionId: string,
+  requestId: string,
+): SlackCardLeaseGuard | undefined {
+  return heldLocksStore.getStore()?.get(slackRequestLockKey(sessionId, requestId))
+}
+
 export async function runSerializedForCard<T>(
   key: string,
   fn: (lease: SlackCardLeaseGuard) => Promise<T>,
   options?: CardLockOptions,
 ): Promise<T> {
+  const existing = heldLocksStore.getStore()?.get(key)
+
+  if (existing) return fn(existing)
   const previous = cardQueues.get(key) ?? Promise.resolve()
   let release: (() => void) | undefined
   const current = new Promise<number>((resolve) => {
@@ -48,7 +62,17 @@ export async function runSerializedForCard<T>(
   cardQueues.set(key, tail)
   await previous
   try {
-    return await withDistributedSlackCardLock(key, fn, options)
+    return await withDistributedSlackCardLock(
+      key,
+      (lease) => {
+        const nextHeld = new Map(heldLocksStore.getStore())
+
+        nextHeld.set(key, lease)
+
+        return heldLocksStore.run(nextHeld, () => fn(lease))
+      },
+      options,
+    )
   } finally {
     release?.()
     if (cardQueues.get(key) === tail) cardQueues.delete(key)
@@ -81,10 +105,16 @@ export function runSerializedForRequestAndCard<T>(
         cardKey,
         (cardLease) =>
           fn({
+            lockKey: cardLease.lockKey ?? reqLease.lockKey,
+            owner: cardLease.owner ?? reqLease.owner,
             signal: AbortSignal.any([reqLease.signal, cardLease.signal]),
             isLost: () => reqLease.isLost() || cardLease.isLost(),
             verifyLease: async () =>
               (await reqLease.verifyLease()) && (await cardLease.verifyLease()),
+            assertOwnedInSession: async (session?: ClientSession) => {
+              await reqLease.assertOwnedInSession(session)
+              await cardLease.assertOwnedInSession(session)
+            },
           }),
         options,
       ),

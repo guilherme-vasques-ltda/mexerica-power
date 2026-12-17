@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
@@ -8,12 +9,15 @@ import {
   isSlackCardLockError,
   isTransientSlackUpdateError,
   slackCardKey,
+  tryClickedResponseUrlFallback,
 } from './slack-decision-sync'
 import { sameTeam } from './team-data/sign-in-erasure'
 
 import type { SlackCardLeaseGuard } from './slack-decision-sync'
 import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
+import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
+import type { ClientSession } from 'mongodb'
 
 export type SlackDecisionReconcileJobKind = 'standard' | 'orphan_open' | 'orphan_closed'
 
@@ -121,6 +125,13 @@ export function jobCasFilter(job: SlackDecisionReconcileJob): Record<string, unk
  * (`mexerica_slack_decision_reconcile_jobs`). Stamps a fresh unique `enqueueToken` on every
  * upsert so older sweeps cannot delete or overwrite a recreated job on the same `_id`.
  */
+export async function ensureSlackDecisionRetryIndexes(): Promise<void> {
+  const resolved = resolveRetryCollection()
+
+  if (!resolved) return
+  await ensureRetryIndexes(resolved.col, resolved.canIndex)
+}
+
 export async function enqueueSlackDecisionReconcileRetry(args: {
   requestId: string
   sessionId: string
@@ -132,6 +143,7 @@ export async function enqueueSlackDecisionReconcileRetry(args: {
   ref: SlackDecisionMessageRef
   fallbackResolution?: DecisionClosureMeta
   delayMs?: number
+  session?: ClientSession
 }): Promise<boolean> {
   if (!args.sessionId.trim() || !args.ownerUserId.trim()) return false
   const resolved = resolveRetryCollection()
@@ -139,7 +151,7 @@ export async function enqueueSlackDecisionReconcileRetry(args: {
   if (!resolved) return false
   const { col, canIndex } = resolved
 
-  await ensureRetryIndexes(col, canIndex)
+  if (!args.session) await ensureRetryIndexes(col, canIndex)
   const now = Date.now()
   const effectiveTeamId = args.teamId ?? args.ref.teamId
 
@@ -163,32 +175,32 @@ export async function enqueueSlackDecisionReconcileRetry(args: {
         updatedAt: new Date(now),
       },
     },
-    { upsert: true },
+    { upsert: true, ...(args.session && { session: args.session }) },
   )
 
   return true
 }
 
-export function eraseTeamSlackDecisionReconcileJobs(teamId: string): Promise<unknown> {
-  const teamPattern = sameTeam(teamId)
-
-  return reconcileJobs().deleteMany({
-    $or: [{ teamId: teamPattern }, { 'ref.teamId': teamPattern }],
+export const eraseTeamSlackDecisionReconcileJobs = (teamId: string) =>
+  reconcileJobs().deleteMany({
+    $or: [{ teamId: sameTeam(teamId) }, { 'ref.teamId': sameTeam(teamId) }],
   })
-}
 
-export function eraseAccountSlackDecisionReconcileJobs(userId: string): Promise<unknown> {
-  return reconcileJobs().deleteMany({ ownerUserId: userId })
-}
+export const eraseAccountSlackDecisionReconcileJobs = (userId: string) =>
+  reconcileJobs().deleteMany({ ownerUserId: userId })
 
-export function eraseSessionSlackDecisionReconcileJobs(sessionId: string): Promise<unknown> {
-  return reconcileJobs().deleteMany({ sessionId })
-}
+export const eraseSessionSlackDecisionReconcileJobs = (sessionId: string) =>
+  reconcileJobs().deleteMany({ sessionId })
 
 export type ReconcileRetryArgs = Parameters<typeof enqueueSlackDecisionReconcileRetry>[0]
 
 export function shouldRetryCardUpdateError(error: unknown, leaseLost = false): boolean {
-  return leaseLost || isSlackCardLockError(error) || isTransientSlackUpdateError(error)
+  return (
+    leaseLost ||
+    isSlackCardLockError(error) ||
+    isTransientSlackUpdateError(error) ||
+    (error instanceof AppError && error.code === 'slack_reconcile_db_error')
+  )
 }
 
 export async function queueReconcileRetry(args: ReconcileRetryArgs): Promise<void> {
@@ -240,4 +252,46 @@ export async function sendCardWithLeaseGuard(args: {
   }
 
   return true
+}
+
+export async function handleVerifiedTargetError(args: {
+  error: unknown
+  lease: SlackCardLeaseGuard
+  isClicked: boolean
+  slackWorkspaceId: string
+  target: { channel: string; ts: string; teamId: string }
+  conversationTeamId: string
+  requestId: string
+  key: string
+  fallbackText: string
+  blocks: unknown[]
+  repliers: InteractionRepliers
+  retryPayload: ReconcileRetryArgs
+}): Promise<void> {
+  logError('slack.decision.update_error', args.error, {
+    slack_workspace_id: args.slackWorkspaceId,
+    slack_channel_id: args.target.channel,
+    slack_message_ts: args.target.ts,
+    request_id: args.requestId,
+  })
+  const fallback = args.isClicked
+    ? await tryClickedResponseUrlFallback({
+        error: args.error,
+        lease: args.lease,
+        slackWorkspaceId: args.slackWorkspaceId,
+        channel: args.target.channel,
+        teamId: args.target.teamId,
+        conversationTeamId: args.conversationTeamId,
+        requestId: args.requestId,
+        key: args.key,
+        fallbackText: args.fallbackText,
+        blocks: args.blocks,
+        repliers: args.repliers,
+      })
+    : 'skip'
+
+  if (fallback === 'sent' || fallback === 'revoked') return
+  if (fallback === 'retry' || shouldRetryCardUpdateError(args.error, args.lease.isLost())) {
+    await queueReconcileRetry(args.retryPayload)
+  }
 }

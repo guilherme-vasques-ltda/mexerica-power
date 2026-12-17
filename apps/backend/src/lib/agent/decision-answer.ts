@@ -1,7 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A person answers an agent's question. The answer is not a message: the
 // question is resolved, the person's reply is recorded where it was asked, and
 // the asking agent is woken with the card and the answer, as a Trigger fire is.
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 
 import { randomUUID } from 'node:crypto'

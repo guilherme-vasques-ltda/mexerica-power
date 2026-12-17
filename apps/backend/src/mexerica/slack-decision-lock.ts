@@ -4,6 +4,8 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
+import type { ClientSession } from 'mongodb'
+
 type SlackDecisionCardLockDoc = {
   _id: string
   owner: string
@@ -24,15 +26,12 @@ type LockCollection = {
 }
 
 export type SlackCardLeaseGuard = {
-  /** Aborted immediately if lease renewal fails or loses ownership (`matchedCount === 0`). */
+  lockKey?: string
+  owner?: string
   signal: AbortSignal
-  /** True once lease ownership was lost or the local lease deadline elapsed. */
   isLost: () => boolean
-  /**
-   * Atomically verifies and extends ownership in MongoDB immediately before sending `chat.update`.
-   * Returns `false` (and aborts `signal`) if the lease no longer belongs to this holder.
-   */
   verifyLease: () => Promise<boolean>
+  assertOwnedInSession: (session?: ClientSession) => Promise<void>
 }
 
 const LOCK_LEASE_MS = 15_000
@@ -137,6 +136,7 @@ function createNoopLeaseGuard(): SlackCardLeaseGuard {
     signal: controller.signal,
     isLost: () => false,
     verifyLease: () => Promise.resolve(true),
+    assertOwnedInSession: () => Promise.resolve(),
   }
 }
 
@@ -204,11 +204,12 @@ export async function withDistributedSlackCardLock<T>(
   }
   const scheduleExpiry = (untilMs: number) => {
     clearExpiry()
-    const remainingMs = Math.max(0, untilMs - Date.now())
-
-    expiryTimer = setTimeout(() => {
-      if (Date.now() >= leaseUntilMs) markLost()
-    }, remainingMs)
+    expiryTimer = setTimeout(
+      () => {
+        if (Date.now() >= leaseUntilMs) markLost()
+      },
+      Math.max(0, untilMs - Date.now()),
+    )
     if (typeof expiryTimer === 'object' && 'unref' in expiryTimer) expiryTimer.unref()
   }
   const advanceLeaseUntil = (nextMs: number) => {
@@ -216,11 +217,13 @@ export async function withDistributedSlackCardLock<T>(
     leaseUntilMs = nextMs
     scheduleExpiry(leaseUntilMs)
   }
-
   const isAbortedOrLost = () => lost || controller.signal.aborted
   const isLeaseExpiredOrLost = () => isAbortedOrLost() || Date.now() >= leaseUntilMs
 
-  const extendOwnership = async (eventOnError: string): Promise<boolean> => {
+  const extendOwnership = async (
+    eventOnError: string,
+    session?: ClientSession,
+  ): Promise<boolean> => {
     if (isLeaseExpiredOrLost()) {
       markLost()
 
@@ -232,6 +235,7 @@ export async function withDistributedSlackCardLock<T>(
       const res = (await col.updateOne(
         { _id: key, owner, until: { $gt: now } },
         { $set: { until: nextUntil } },
+        ...(session ? [{ session }] : []),
       )) as { matchedCount?: number } | undefined
 
       if (res?.matchedCount !== 1) {
@@ -264,6 +268,8 @@ export async function withDistributedSlackCardLock<T>(
   scheduleExpiry(leaseUntilMs)
 
   const lease: SlackCardLeaseGuard = {
+    lockKey: key,
+    owner,
     signal: controller.signal,
     isLost: () => {
       if (lost || controller.signal.aborted || Date.now() >= leaseUntilMs) {
@@ -275,6 +281,11 @@ export async function withDistributedSlackCardLock<T>(
       return false
     },
     verifyLease: () => extendOwnership('slack.decision.card_lock_verify_error'),
+    assertOwnedInSession: async (session?: ClientSession) => {
+      if (!(await extendOwnership('slack.decision.card_lock_fence_error', session))) {
+        throw new AppError(409, 'slack_card_lock_lost', `Lost Slack decision card lock (${key})`)
+      }
+    },
   }
 
   try {
