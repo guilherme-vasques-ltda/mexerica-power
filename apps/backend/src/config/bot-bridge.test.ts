@@ -5,7 +5,7 @@ import { grokBridgeScopes } from './bot-bridge'
 const scope = { teamId: 'a'.repeat(24), userId: 'b'.repeat(24) }
 const other = { teamId: 'c'.repeat(24), userId: 'd'.repeat(24) }
 const entry = (pair: typeof scope) => `${pair.teamId}:${pair.userId}`
-const prod = { nodeEnv: 'production', localStack: false, server: {} }
+const prod = { nodeEnv: 'production', localStack: false, server: { listenHost: undefined } }
 const dev = { nodeEnv: 'development', localStack: true, server: { listenHost: 'localhost' } }
 
 test('Grok stays off unless explicitly enabled, even with a populated allowlist', () => {
@@ -31,7 +31,7 @@ test('production and loopback development require exact team and holder pairs', 
   for (const core of [
     { ...prod, localStack: true },
     { ...dev, localStack: false },
-    { ...dev, server: {} },
+    { ...dev, server: { listenHost: undefined } },
     { ...prod, nodeEnv: 'test' },
   ])
     expect(() => grokBridgeScopes(core, 'true', entry(scope))).toThrow('environment')

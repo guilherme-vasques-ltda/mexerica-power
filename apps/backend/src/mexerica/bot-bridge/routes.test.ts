@@ -40,7 +40,7 @@ test('only the exact POST reaches the global quota; Origin and oversized bodies 
     [`${mcp}?x=1`, 'POST'],
     [`${GROK_BRIDGE_PATH}/%6Dcp`, 'POST'],
     [`${GROK_BRIDGE_PATH}/health`, 'POST'],
-  ])
+  ] as const)
     expect((await app.request(path, { method })).status).toBe(404)
 
   expect((await app.request(mcp, { method: 'POST', headers: { Origin: '' } })).status).toBe(403)

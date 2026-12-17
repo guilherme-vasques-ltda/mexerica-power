@@ -8,9 +8,9 @@ test.skipIf(!process.env.TEST_REDIS_SOCKET)(
   'two clients share one MCP burst and recover at five requests per second',
   async () => {
     const path = process.env.TEST_REDIS_SOCKET!
-    const clients = [new Redis({ path }), new Redis({ path })]
+    const clients = [new Redis({ path }), new Redis({ path })] as const
     const key = `test:grok-bridge:${randomUUID()}`
-    const take = (i: number) => clients[i % 2].eval(consumeMcpSlotScript, 1, key)
+    const take = (i: number) => clients[i % 2 === 0 ? 0 : 1].eval(consumeMcpSlotScript, 1, key)
     try {
       await Promise.all(clients.map((client) => client.ping()))
       const results = await Promise.all(Array.from({ length: 32 }, (_, index) => take(index)))
