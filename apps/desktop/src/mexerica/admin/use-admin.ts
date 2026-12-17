@@ -122,8 +122,8 @@ export function useAdminTickets(status: TicketStatus | undefined) {
 }
 
 /** Moves a report to another state, then reads every list again. */
-export async function moveTicket(id: string, status: TicketStatus) {
-  await window.api.mexericaAdminTicketStatus(id, status)
+export async function moveTicket(id: string, status: TicketStatus, fixedIn?: string) {
+  await window.api.mexericaAdminTicketStatus(id, status, fixedIn)
   await queryClient.invalidateQueries({ queryKey: ['user'], predicate: isTicketQuery })
 }
 

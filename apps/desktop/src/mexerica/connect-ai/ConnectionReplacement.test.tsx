@@ -73,7 +73,12 @@ mock.module('../../hooks/useLocalRuntimeState', () => ({
 mock.module('../engine/useEngineOffer', () => ({
   useEngineOffer: () => ({ data: engine, isError: false, isLoading: false, refetch: mock() }),
 }))
-mock.module('./state', () => ({ useConnectAiLinks: () => [link], setConnectAiLinks: mock() }))
+mock.module('./state', () => ({
+  useConnectAiLinks: () => [link],
+  useConnectAiCard: () => undefined,
+  useLegacyAiLinks: () => ({ data: [link] }),
+  setConnectAiLinks: mock(),
+}))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
 mock.module('../engine/useEngineEnabled', () => ({
   useEngineCapability: () => ({ available: enabled, checking: false }),
@@ -245,7 +250,7 @@ test('the provider counts both profiles and edits only the selected connection',
 
   try {
     assert.match(ui.container.textContent ?? '', /2 connections/)
-    const rows = [...ui.container.querySelectorAll('li')]
+    const rows = [...ui.container.querySelectorAll('ul[aria-label="Connections"] > li')]
 
     assert.equal(rows.length, 2)
     assert.match(rows[0].textContent ?? '', /Connection 1/)
@@ -278,7 +283,12 @@ test('an old saved key offers explicit Pi approval instead of a key form or an O
 
   try {
     assert.match(ui.container.textContent ?? '', /A saved key is ready to connect/)
-    assert.doesNotMatch(ui.container.textContent ?? '', /OpenCode/)
+    const action = [...ui.container.querySelectorAll('button')].find(
+      (row) => row.textContent === 'Use Mexerica Engine',
+    )
+
+    assert.ok(action)
+    assert.doesNotMatch(action.parentElement?.textContent ?? '', /OpenCode/)
     assert.equal(ui.container.querySelector('input[type=password]'), null)
     await ui.click('Use Mexerica Engine')
     assert.deepEqual(engineAdoptLegacy.mock.calls, [['fixture-team', 'legacy-card']])

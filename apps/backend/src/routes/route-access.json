@@ -1256,6 +1256,7 @@
   "PUT /teams/:teamId/cloudflare-accounts/:accountId/zones/:zoneId/dns-records/:recordId": "admin",
   "PUT /teams/:teamId/computers/:deviceId/auto-install": "member",
   "PUT /teams/:teamId/computers/:deviceId/memory-protection": "member",
+  "PUT /teams/:teamId/computers/:deviceId/memory-limit": "member",
   "PUT /teams/:teamId/cost-dashboards/:dashboardId": "member",
   "PUT /teams/:teamId/cost-dashboards/:dashboardId/panels/:panelId": "member",
   "PUT /teams/:teamId/cost-dashboards/:dashboardId/panels/:panelId/alert": "member",
@@ -1455,5 +1456,6 @@
   "POST /agent/mexerica-support/reports/:id/dismiss": "user",
   "POST /agent/mexerica-support/reports/:id/send": "user",
   "GET /admin/mexerica/support-tickets": "user",
+  "GET /admin/mexerica/support-tickets/:id/images/:index": "user",
   "POST /admin/mexerica/support-tickets/:id/status": "user"
 }

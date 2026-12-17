@@ -5,7 +5,7 @@ description: The Mexerica Android client (Kotlin + Jetpack Compose) — package 
 tags: [android, kotlin, compose, mobile, client]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-17T22:15:55.269Z
+    at: 2026-12-01T18:49:58.420Z
 sources:
   - id: openwiki-source-117684dcb27da584db2e0329
     resource: repo://apps/android/README.md

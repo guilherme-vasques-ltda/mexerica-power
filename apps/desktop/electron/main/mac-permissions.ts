@@ -5,9 +5,10 @@
 
 import path from 'node:path'
 
-import { app, desktopCapturer, shell, systemPreferences } from 'electron'
+import { app, shell, systemPreferences } from 'electron'
 
 import { askAccessibility } from './local-runtime/mac-screen-app.ts'
+import { screenPermission } from './local-runtime/screen-permission-probe.ts'
 
 export type MacPermission = 'screen' | 'accessibility'
 
@@ -28,19 +29,29 @@ export function readMacPermissions(): MacPermissions {
   }
 }
 
+let pendingScreenCheck: Promise<boolean> | undefined
+
+export async function readDesktopMacPermissions(binary: string): Promise<MacPermissions> {
+  if (process.platform !== 'darwin') return null
+  pendingScreenCheck ??= screenPermission(binary, false).finally(() => {
+    pendingScreenCheck = undefined
+  })
+
+  return {
+    screen: await pendingScreenCheck,
+    accessibility: systemPreferences.isTrustedAccessibilityClient(false),
+  }
+}
+
 /**
  * Asks macOS for the grant, then opens its list in System Settings, where the person turns
  * Nuphos on. macOS lists an app only once it has asked: Accessibility through the trust
  * prompt, Screen Recording through a first capture.
  */
-export async function askMacPermission(permission: MacPermission): Promise<void> {
+export async function askMacPermission(permission: MacPermission, binary?: string): Promise<void> {
   if (process.platform !== 'darwin') return
   if (permission === 'accessibility') askAccessibility()
-  else
-    // 1x1, not 0x0: at 0x0 Electron skips the capture, so macOS would never see one.
-    void desktopCapturer
-      .getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } })
-      .catch(() => undefined)
+  else if (binary) void screenPermission(binary, true)
   await shell.openExternal(PANES[permission])
 }
 

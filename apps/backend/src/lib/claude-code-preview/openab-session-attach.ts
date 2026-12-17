@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   agentConversations,
   getConversationPreviewAttachment,
@@ -6,6 +7,7 @@ import {
 } from '@/lib/agent/db'
 import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logEvent } from '@/lib/observability'
+import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
 
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
 import { storedPick } from './session-config-options'
@@ -77,6 +79,8 @@ export async function attachOpenAbSession(
 
     return { openabSessionId: stored.openabSessionId, fresh: !alive, defaults, workingDirectory }
   }
+  // Mexerica (MEP-997): a machine above its RAM limit starts no new session.
+  await assertMachineMemoryRoom(endpoint.runtimeId)
   const { sessionId: openabSessionId } = await client.createSession(
     RUNTIME_CWD,
     mcpServers,

@@ -3,7 +3,11 @@ import { EventEmitter } from 'node:events'
 import { createServer } from 'node:http'
 import { mock, test } from 'node:test'
 
-import { CONNECT_AI_PROVIDERS } from '../../../../src/mexerica/connect-ai/catalog.ts'
+import {
+  CONNECT_AI_PROVIDERS,
+  keyProofUrl,
+  providerModelList,
+} from '../../../../src/mexerica/connect-ai/catalog.ts'
 import { authSession } from '../../../auth-session.ts'
 
 import { providerChecks } from './provider-checks.ts'
@@ -208,13 +212,17 @@ mock.module('../../../app-dialog.ts', {
 })
 const { modelCheck } = await import('../../../mexerica/model-check.ts')
 
-function proofReply(body: string, messages: boolean) {
+function proofReply(
+  body: string,
+  messages: boolean,
+  limit: 'max_tokens' | 'max_completion_tokens',
+) {
   const input = JSON.parse(body)
   const code = /"([0-9a-f]{16})"/u.exec(input.messages[0].content)?.[1]
   const tool = { name: 'confirm_sample', id: 'fixture-call' }
 
   assert.ok(code)
-  assert.equal(input.max_tokens, 128)
+  assert.equal(input[limit], 128)
   assert.equal(input.stream, false)
   assert.equal(input.tools.length, 1)
   assert.equal((messages ? input.tools[0] : input.tools[0].function).name, tool.name)
@@ -264,6 +272,8 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
     const run = (action: 'list' | 'key' | 'tools') => modelCheck(event, { ...input, action })
     const messages = shape === 'anthropic-messages'
     const route = messages ? '/messages' : '/chat/completions'
+    const list = providerModelList(baseUrl)
+    const proof = keyProofUrl(baseUrl)
     const calls: string[] = []
     const originalFetch = globalThis.fetch
     let refused = false
@@ -273,17 +283,29 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
     t.after(() => authSession.set(null, null))
     t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
       if (new URL(url).hostname === '127.0.0.1') return originalFetch(url, init)
-      const actualRoute = url.startsWith(baseUrl) ? url.slice(baseUrl.length) : 'unexpected'
+      const actualRoute =
+        url === list.url
+          ? 'list'
+          : url === proof
+            ? 'proof'
+            : url === baseUrl + route
+              ? route
+              : 'unexpected'
       const header = new Headers(init.headers)
-      const hasKey = header.has(messages ? 'x-api-key' : 'authorization')
+      const credential =
+        list.format === 'google' && actualRoute === 'list'
+          ? 'x-goog-api-key'
+          : messages
+            ? 'x-api-key'
+            : 'authorization'
+      const hasKey = header.has(credential)
 
-      assert.ok(actualRoute === '/models' || actualRoute === '/key' || actualRoute === route)
+      assert.notEqual(actualRoute, 'unexpected')
       assert.equal(header.has(messages ? 'authorization' : 'x-api-key'), false)
       if (messages) assert.equal(header.get('anthropic-version'), '2023-06-01')
       if (hasKey) {
         assert.ok(
-          header.get(messages ? 'x-api-key' : 'authorization') ===
-            (messages ? apiKey : `Bearer ${apiKey}`),
+          header.get(credential) === (credential === 'authorization' ? `Bearer ${apiKey}` : apiKey),
         )
       }
       calls.push(`${init.method ?? 'GET'} ${actualRoute} ${hasKey ? 'keyed' : 'anonymous'}`)
@@ -293,17 +315,33 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
         assert.ok(hasKey && typeof init.body === 'string' && !init.body.includes(apiKey))
         assert.equal(JSON.parse(init.body).model, model)
 
-        return proofReply(init.body, messages)
+        return proofReply(
+          init.body,
+          messages,
+          id === 'openai' ? 'max_completion_tokens' : 'max_tokens',
+        )
       }
-      if (refused || (!hasKey && id !== 'openrouter')) return new Response(null, { status: 401 })
-      if (actualRoute === '/key') return Response.json({ data: { label: 'fixture' } })
+      if (refused || (!hasKey && !proof)) return new Response(null, { status: 401 })
+      if (actualRoute === 'proof') return Response.json({ data: { label: 'fixture' } })
+      const ids = ['fixture-alternate', model]
 
-      return Response.json({ data: [{ id: 'fixture-alternate' }, { id: model }] })
+      if (list.format === 'workers')
+        return Response.json({
+          result: ids.map((name) => ({ name, task: { name: 'Text Generation' } })),
+        })
+      if (list.format === 'google')
+        return Response.json({
+          models: ids.map((name) => ({
+            name: `models/${name}`,
+            supportedGenerationMethods: ['generateContent'],
+          })),
+        })
+
+      return Response.json({ data: ids.map((id) => ({ id, api: { 'chat-completions': {} } })) })
     })
     assert.deepEqual(await run('list'), { status: 'ok', models: ['fixture-alternate', model] })
-    const proofCalls =
-      id === 'openrouter' ? ['GET /key keyed'] : ['GET /models keyed', 'GET /models anonymous']
-    const beforeTools = ['GET /models keyed', ...proofCalls]
+    const proofCalls = proof ? ['GET proof keyed'] : ['GET list keyed', 'GET list anonymous']
+    const beforeTools = ['GET list keyed', ...proofCalls]
 
     assert.deepEqual(await run('key'), { status: 'ok' })
     assert.deepEqual(calls, beforeTools)

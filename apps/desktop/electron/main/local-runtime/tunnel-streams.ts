@@ -47,6 +47,8 @@ export type TunnelClientDeps = {
   projectMemory?: ProjectMemoryReader
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
+  /** Mexerica (MEP-997): a reply in place of a frame that would start a session on a full machine. */
+  refuseData?: (data: unknown) => string | null
   status: () => LocalRuntimeTunnelStatus
   /**
    * `connected` is exactly whether Nuphos holds this computer's tunnel right now; `revoked`, that

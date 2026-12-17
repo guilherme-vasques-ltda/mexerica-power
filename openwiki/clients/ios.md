@@ -5,7 +5,7 @@ description: The Mexerica SwiftUI iOS client — app structure, services (chat s
 tags: [ios, swiftui, mobile, client]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-17T22:15:55.331Z
+    at: 2026-12-01T18:49:58.420Z
 sources:
   - id: openwiki-source-fbe1892c082dc24e373f7a11
     resource: repo://.github/workflows/ios-ui.yml
