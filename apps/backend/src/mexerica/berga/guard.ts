@@ -3,8 +3,8 @@
 // token or an MCP tool) never reaches it at all. The person's own chat keeps working.
 import { toolError } from '@/lib/mcp/protocol'
 
-import { bergaFullAccess } from './full-access'
-import { bergaProtected, isBergaSession } from './marker'
+import { bergaFullAccess, botLike } from './full-access'
+import { bergaProtected, isBerga, isBergaSession } from './marker'
 
 import type { BergaProtectedAction } from './marker'
 import type { ToolHandler } from '@/lib/mcp/protocol'
@@ -20,6 +20,12 @@ export { fromSignedInApp, withSessionProof } from '../owner-typed'
 /** An agent's run token or a Bot's agent token, rather than a person. */
 export function isAgentCaller(c: AgentCaller): boolean {
   return c.get('agentRun') === true || c.get('cliToken')?.kind === 'agent'
+}
+
+/** Whether a Bot route opens this conversation: a Bot, or the person's own Berga with full
+ * access, which no agent opens. */
+export function opensAsBot(c: AgentCaller, conversation: Parameters<typeof botLike>[0]): boolean {
+  return botLike(conversation) && !(isBerga(conversation) && isAgentCaller(c))
 }
 
 /** What a person may not do to their BERGA chat, by the route below `/conversations/:id`. */

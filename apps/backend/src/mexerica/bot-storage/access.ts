@@ -2,12 +2,13 @@
 // already has: a bot is its owner's alone; a group follows who may read or post in the channel;
 // a team space follows the member's role. A team admin does not open another person's bot.
 import { getReadableConversation } from '@/lib/agent/db'
-import { conversationAccess, isBot } from '@/lib/agent/db/access'
+import { conversationAccess } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isTeamIdShape } from '@/lib/team-id'
+import { opensAsBot } from '@/mexerica/berga/guard'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { botSpace, ensureSpace } from './files'
@@ -47,7 +48,7 @@ async function readable(c: Ctx) {
 export async function botAccess(c: Ctx): Promise<SpaceAccess> {
   const { userId, conversation: bot } = await readable(c)
 
-  if (!bot?.teamId || !isBot(bot) || conversationAccess(bot, userId) !== 'owner')
+  if (!bot?.teamId || !opensAsBot(c, bot) || conversationAccess(bot, userId) !== 'owner')
     return notFound('Bot')
 
   return {

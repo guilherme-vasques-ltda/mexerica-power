@@ -7,9 +7,9 @@ import {
   newBergaCredentials,
   ownerBergaCredentials,
 } from './connections'
-import { bergaFullAccess, coordinatesOnly, coordinationOnlyFor } from './full-access'
+import { bergaFullAccess, botLike, coordinatesOnly, coordinationOnlyFor } from './full-access'
 import { withBergaFullAccess } from './full-access-test-support'
-import { personRefusal } from './guard'
+import { opensAsBot, personRefusal } from './guard'
 import { BERGA_SOURCE } from './marker'
 import { refuseExecution } from './permission'
 import { emptyBergaCredentials } from './permissions'
@@ -89,6 +89,28 @@ describe('MEXERICA_BERGA_FULL_ACCESS', () => {
     expect(on).toContain('never run in Full Access')
     expect(off).toContain('do not execute the work yourself')
     for (const text of [on, off]) expect(text).toContain('never authorize an action')
+  })
+})
+
+describe('Bot routes (B3)', () => {
+  const bot = { avatar: 'robot', metadata: { source: 'app' } }
+  const person = { get: (): unknown => null } as never
+  const agent = { get: (key: string) => (key === 'agentRun' ? true : undefined) } as never
+
+  test('open the person’s Berga as a Bot only with full access, and never for an agent', async () => {
+    await withBergaFullAccess(true, () => {
+      expect(botLike(berga)).toBe(true)
+      expect(opensAsBot(person, berga)).toBe(true)
+      expect(opensAsBot(agent, berga)).toBe(false)
+      expect(opensAsBot(agent, bot)).toBe(true)
+      expect(botLike(chat)).toBe(false)
+    })
+    await withBergaFullAccess(false, () => {
+      expect(botLike(berga)).toBe(false)
+      expect(opensAsBot(person, berga)).toBe(false)
+      expect(botLike(bot)).toBe(true)
+      expect(opensAsBot(person, bot)).toBe(true)
+    })
   })
 })
 

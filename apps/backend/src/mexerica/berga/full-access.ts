@@ -2,6 +2,7 @@
 // the person's own Bots get: their tools, connections, memory and approval cards, plus its own
 // coordination tools. Off, it is the coordinator only, as before. Full Access stays off either way.
 import { config } from '@/config'
+import { isBot } from '@/lib/agent/db/access'
 
 import { isBerga } from './marker'
 
@@ -23,4 +24,9 @@ export function coordinationOnlyFor(
 /** Whether this tool context is Berga's coordinator-only one. */
 export function coordinatesOnly(role: PreviewToolContext['bergaRole']): boolean {
   return role === 'leader' && !bergaFullAccess()
+}
+
+/** What the person's Bot routes open as a Bot: one of their Bots, or their Berga with the switch on. */
+export function botLike(conversation: Parameters<typeof isBot>[0] & Parameters<typeof isBerga>[0]) {
+  return isBot(conversation) || (bergaFullAccess() && isBerga(conversation))
 }

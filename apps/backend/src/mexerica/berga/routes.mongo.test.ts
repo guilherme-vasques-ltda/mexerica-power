@@ -357,17 +357,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     ]) {
       expect((await appFor(auth).request('/berga/capabilities')).status).toBe(403)
     }
-    const ready = await app.request('/berga/capabilities')
-
-    expect(ready.headers.get('cache-control')).toBe('private, no-store')
-    expect(await ready.json()).toEqual({
+    const ready = await withBergaFullAccess(false, () => app.request('/berga/capabilities'))
+    const before = {
       berga: 1,
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
       autopilotAuto: 1,
       autopilotRules: 1,
-    })
+    }
+
+    expect(ready.headers.get('cache-control')).toBe('private, no-store')
+    expect(await ready.json()).toEqual(before)
+    const full = await withBergaFullAccess(true, () => app.request('/berga/capabilities'))
+
+    expect(await full.json()).toEqual({ ...before, botSections: 1 })
     expect((await app.request('/berga/tower?cursor=oops')).status).toBe(400)
     expect((await app.request('/berga/chat', post(other))).status).toBe(400)
     expect(

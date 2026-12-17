@@ -33,6 +33,7 @@ import {
   stopBerga,
 } from './dispatch'
 import { pauseBerga, resumePausedBerga, towerPauseRequests } from './dispatch-pause'
+import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
 import { openBerga } from './identity'
@@ -142,6 +143,7 @@ export function createBergaRoutes(options?: {
       autopilotSchedule: 1,
       ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
       autopilotRules: 1,
+      ...(bergaFullAccess() ? { botSections: 1 } : {}),
     }),
   )
   app.post('/chat', zv('json', chat), async (c) =>
