@@ -1,10 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Fail-closed CSS inline-style, `<style>` stylesheet, and `<link>` stylesheet checks (MEP-900).
+// Fail-closed CSS inline-style, `<style>` stylesheet, `<link>` stylesheet & HTML5 entity checks (MEP-900).
 
 const CSS_COMMENT = /\/\*[\s\S]*?\*\//gu
 const HIDDEN_DISPLAY = /display\s*:\s*none/iu
 const HIDDEN_VISIBILITY = /visibility\s*:\s*(?:hidden|collapse)/iu
-const HIDDEN_OPACITY = /opacity\s*:\s*0(?:\.0+)?(?:\s*[;!}"']|$)/iu
 const HIDDEN_FONT_SIZE = /font-size\s*:\s*0(?:\.0+)?(?:px|em|rem|pt|%)?(?:\s*[;!}"']|$)/iu
 const HIDDEN_ZERO_DIM =
   /(?:max-)?(?:height|width)\s*:\s*0(?:\.0+)?(?:px|em|rem|pt|%)?(?:\s*[;!}"']|$)/iu
@@ -20,55 +19,46 @@ const CSS_NEG_OFFSET = /(?:left|right|top|bottom)\s*:\s*-/iu
 const CSS_IMPORTANT = /!important/iu
 const CSS_ANCESTOR_VISUAL_EFFECT =
   /(?:filter|backdrop-filter|zoom|mix-blend-mode|mask(?:-image)?|transform)\s*:/iu
-const CSS_PARTIAL_OPACITY = /opacity\s*:\s*(?:0(?:\.\d+)?|\.\d+)(?:\s*[;!}"']|$)/iu
-const HTML_ENTITY_REF = /&(?:#[xX]([0-9a-fA-F]{1,6})|#(\d{1,7})|([a-zA-Z]{2,12}));?/gu
-const NAMED_HTML_ENTITIES: Readonly<Record<string, string>> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  colon: ':',
-  semi: ';',
-  tab: '\t',
-  newline: '\n',
-  nbsp: '\u00a0',
-  sol: '/',
-  bsol: '\\',
-  lpar: '(',
-  rpar: ')',
-  lsqb: '[',
-  rsqb: ']',
-  lcub: '{',
-  rcub: '}',
-  excl: '!',
-  num: '#',
-  percnt: '%',
-  ast: '*',
-  plus: '+',
-  comma: ',',
-  period: '.',
-  equals: '=',
-  tilde: '~',
-  lowbar: '_',
-  hyphen: '-',
-  dash: '-',
+const CSS_OPACITY_DECL = /(?:^|[;{\s])opacity\s*:\s*([^;}"']+)/giu
+const CSS_ALPHA_NUMBER = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/iu
+const CSS_ALPHA_PERCENT = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?%$/iu
+const HTML_ENTITY_REF = /&(?:#[xX]([0-9a-fA-F]+);?|#(\d+);?|([a-zA-Z][a-zA-Z\d]*)(;?))/gu
+const UNRESOLVED_NAMED_ENTITY = /&[a-zA-Z][a-zA-Z\d]*;/u
+const ATTR_CONTINUATION = /^[a-zA-Z\d=]/u
+const LEGACY_UNTERMINATED_ENTITIES = new Set(
+  'amp AMP lt LT gt GT quot QUOT nbsp copy COPY reg REG'.split(' '),
+)
+
+function buildCodePointMap(spec: string): Map<number, number> {
+  return new Map(
+    spec.split(' ').map((pair) => {
+      const [k, v] = pair.split(':')
+
+      return [Number.parseInt(k ?? '0', 16), Number.parseInt(v ?? '0', 16)]
+    }),
+  )
 }
-const UNSAFE_CSS_SELECTOR_FRAGMENTS = [
-  '*',
-  '~',
-  '+',
-  '[data-',
-  '[style',
-  ':root',
-  ':last-child',
-  ':last-of-type',
-  ':nth-last-child',
-  ':nth-last-of-type',
-  ':is(',
-  ':where(',
-  ':has(',
-]
+
+function buildEntityMap(spec: string): Map<string, string> {
+  return new Map(
+    spec.split(' ').map((pair) => {
+      const [k, hex] = pair.split(':')
+
+      return [k ?? '', String.fromCodePoint(Number.parseInt(hex ?? '0', 16))]
+    }),
+  )
+}
+
+const WHATWG_C1_MAP = buildCodePointMap(
+  '80:20ac 82:201a 83:192 84:201e 85:2026 86:2020 87:2021 88:2c6 89:2030 8a:160 8b:2039 8c:152 8e:17d 91:2018 92:2019 93:201c 94:201d 95:2022 96:2013 97:2014 98:2dc 99:2122 9a:161 9b:203a 9c:153 9e:17e 9f:178',
+)
+const NAMED_HTML_ENTITIES = buildEntityMap(
+  'amp:26 AMP:26 lt:3c LT:3c gt:3e GT:3e quot:22 QUOT:22 apos:27 colon:3a semi:3b Tab:9 NewLine:a nbsp:a0 sol:2f bsol:5c lpar:28 rpar:29 lsqb:5b rsqb:5d lcub:7b rcub:7d excl:21 num:23 percnt:25 ast:2a plus:2b comma:2c period:2e equals:3d tilde:7e lowbar:5f hyphen:2010 dash:2010 copy:a9 COPY:a9 reg:ae REG:ae trade:2122 mdash:2014 ndash:2013 hellip:2026 aacute:e1 Aacute:c1 agrave:e0 Agrave:c0 acirc:e2 Acirc:c2 atilde:e3 Atilde:c3 ccedil:e7 Ccedil:c7 eacute:e9 Eacute:c9 ecirc:ea Ecirc:ca iacute:ed Iacute:cd ntilde:f1 Ntilde:d1 oacute:f3 Oacute:d3 ocirc:f4 Ocirc:c4 otilde:f5 Otilde:d5 uacute:fa Uacute:da uuml:fc Uuml:dc',
+)
+const UNSAFE_CSS_SELECTOR_FRAGMENTS =
+  '* ~ + [data- [style :root :last-child :last-of-type :nth-last-child :nth-last-of-type :is( :where( :has('.split(
+    ' ',
+  )
 const UNSAFE_CSS_TYPE_TAGS = new Set(['html', 'body', 'p'])
 
 /** 1:1 ASCII-only lowercasing so UTF-16 offsets stay exact (e.g. Turkish 'İ' never expands). */
@@ -77,29 +67,53 @@ export function asciiLower(value: string): string {
 }
 
 function codePointFromEntity(raw: string, radix: number): string {
-  const cp = Number.parseInt(raw, radix)
+  const stripped = raw.replace(/^0+/u, '') || '0'
+  const maxDigits = radix === 16 ? 6 : 7
+
+  if (stripped.length > maxDigits) return '\ufffd'
+  const cp = Number.parseInt(stripped, radix)
 
   if (!Number.isFinite(cp) || cp <= 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
     return '\ufffd'
   }
 
-  return String.fromCodePoint(cp)
+  return String.fromCodePoint(WHATWG_C1_MAP.get(cp) ?? cp)
 }
 
-/** Linear WHATWG HTML5 character-reference decoder for attribute normalization. */
+function decodeSingleEntityMatch(match: RegExpExecArray, source: string): string {
+  const full = match[0]
+  const [, hex, dec, named, semi] = match
+
+  if (hex) return codePointFromEntity(hex, 16)
+  if (dec) return codePointFromEntity(dec, 10)
+  if (!named) return full
+  if (!semi) {
+    const nextCh = source[match.index + full.length] ?? ''
+
+    if (ATTR_CONTINUATION.test(nextCh) || !LEGACY_UNTERMINATED_ENTITIES.has(named)) return full
+
+    return NAMED_HTML_ENTITIES.get(named) ?? full
+  }
+
+  return NAMED_HTML_ENTITIES.get(named) ?? full
+}
+
+/**
+ * WHATWG HTML5 attribute-context character-reference decoder: consumes unlimited leading zeros on
+ * numeric refs, applies C1 control/surrogate clamping, and leaves unterminated `&name` followed by
+ * `[A-Za-z0-9=]` literal (e.g. `&amp=` stays `&amp=`).
+ */
 export function decodeHtmlEntities(value: string): string {
   if (!value.includes('&')) return value
+  let out = ''
+  let cursor = 0
 
-  return value.replace(
-    HTML_ENTITY_REF,
-    (full, hex?: string, dec?: string, named?: string): string => {
-      if (hex) return codePointFromEntity(hex, 16)
-      if (dec) return codePointFromEntity(dec, 10)
-      if (named) return NAMED_HTML_ENTITIES[asciiLower(named)] ?? full
+  for (const match of value.matchAll(HTML_ENTITY_REF)) {
+    out += value.slice(cursor, match.index) + decodeSingleEntityMatch(match, value)
+    cursor = match.index + match[0].length
+  }
 
-      return full
-    },
-  )
+  return out + value.slice(cursor)
 }
 
 /** Rejects `<link>` tags that load external stylesheets or CSS resources (after entity decoding). */
@@ -108,15 +122,23 @@ export function isUnsafeExternalStyleLink(
   asAttr: string | null,
   typeAttr: string | null,
 ): boolean {
-  const relTokens = asciiLower(decodeHtmlEntities(rel ?? ''))
-    .trim()
-    .split(/\s+/u)
-    .filter(Boolean)
+  const decodedRel = decodeHtmlEntities(rel ?? '')
+  const decodedAs = decodeHtmlEntities(asAttr ?? '')
+  const decodedType = decodeHtmlEntities(typeAttr ?? '')
+
+  if (
+    UNRESOLVED_NAMED_ENTITY.test(decodedRel) ||
+    UNRESOLVED_NAMED_ENTITY.test(decodedAs) ||
+    UNRESOLVED_NAMED_ENTITY.test(decodedType)
+  ) {
+    return true
+  }
+  const relTokens = asciiLower(decodedRel).trim().split(/\s+/u).filter(Boolean)
 
   if (relTokens.includes('stylesheet')) return true
-  if (asciiLower(decodeHtmlEntities(asAttr ?? '')).trim() === 'style') return true
+  if (asciiLower(decodedAs).trim() === 'style') return true
 
-  return asciiLower(decodeHtmlEntities(typeAttr ?? '')).includes('css')
+  return asciiLower(decodedType).includes('css')
 }
 
 function stripCssCommentsOrFail(value: string): string | null {
@@ -134,6 +156,31 @@ function hasHiddenColor(clean: string): boolean {
   )
 }
 
+function isOpaqueAlphaValue(raw: string): boolean {
+  const val = raw.trim()
+
+  if (CSS_ALPHA_PERCENT.test(val)) {
+    const pct = Number.parseFloat(val.slice(0, -1))
+
+    return Number.isFinite(pct) && pct >= 100
+  }
+  if (CSS_ALPHA_NUMBER.test(val)) {
+    const num = Number.parseFloat(val)
+
+    return Number.isFinite(num) && num >= 1
+  }
+
+  return false
+}
+
+function hasUnsafeOpacity(clean: string): boolean {
+  for (const match of clean.matchAll(CSS_OPACITY_DECL)) {
+    if (!isOpaqueAlphaValue(match[1] ?? '')) return true
+  }
+
+  return false
+}
+
 function hasUnsafeCssDeclarations(clean: string): boolean {
   const offscreen =
     HIDDEN_TEXT_INDENT.test(clean) || (CSS_POSITION_OUT.test(clean) && CSS_NEG_OFFSET.test(clean))
@@ -141,8 +188,7 @@ function hasUnsafeCssDeclarations(clean: string): boolean {
   return (
     HIDDEN_DISPLAY.test(clean) ||
     HIDDEN_VISIBILITY.test(clean) ||
-    HIDDEN_OPACITY.test(clean) ||
-    CSS_PARTIAL_OPACITY.test(clean) ||
+    hasUnsafeOpacity(clean) ||
     HIDDEN_FONT_SIZE.test(clean) ||
     HIDDEN_ZERO_DIM.test(clean) ||
     HIDDEN_CONTENT_VISIBILITY.test(clean) ||
@@ -154,17 +200,14 @@ function hasUnsafeCssDeclarations(clean: string): boolean {
   )
 }
 
-/**
- * Checks inline `style="..."` attribute values (after HTML character-reference decoding) for any
- * hiding or ancestor-propagating visual effect (`filter`, `backdrop-filter`, `zoom`, `mask`,
- * `mix-blend-mode`, `transform`, `opacity < 1`, `display:none`, `visibility`, CSS escapes, etc.).
- */
+/** Checks inline `style="..."` attributes (after HTML entity decoding) for hiding or visual effects. */
 export function hasHiddenStyleValue(value: string): boolean {
-  const clean = stripCssCommentsOrFail(decodeHtmlEntities(value))
+  const decoded = decodeHtmlEntities(value)
 
-  if (clean === null) return true
+  if (UNRESOLVED_NAMED_ENTITY.test(decoded)) return true
+  const clean = stripCssCommentsOrFail(decoded)
 
-  return hasUnsafeCssDeclarations(clean)
+  return clean === null || hasUnsafeCssDeclarations(clean)
 }
 
 function isUnsafeCssSelector(selector: string): boolean {
@@ -173,7 +216,7 @@ function isUnsafeCssSelector(selector: string): boolean {
   if (!trimmed) return false
   if (UNSAFE_CSS_SELECTOR_FRAGMENTS.some((frag) => trimmed.includes(frag))) return true
   for (const part of trimmed.split(/[\s>]+/u)) {
-    const match = /^[a-z][a-z0-9-]*/u.exec(part)
+    const match = /^[a-z][a-z\d-]*/u.exec(part)
 
     if (match && UNSAFE_CSS_TYPE_TAGS.has(match[0])) return true
   }
@@ -215,12 +258,7 @@ function hasUnsafeStyleSelectors(lowered: string): boolean {
   return false
 }
 
-/**
- * Returns true if a `<style>` sheet contains CSS rules that could hide, obscure, or override the
- * stamped provenance footer or its ancestor chain (`html`, `body`, `:root`, `*`, `p`, sibling
- * combinators, `:last-child`, `!important`, `@import`, escapes, unclosed comments, or hiding
- * declarations). Benign scoped styles (e.g. `.x{color:red}`) pass.
- */
+/** Rejects `<style>` sheets that target ancestors/footer or contain hiding/obfuscation rules. */
 export function hasUnsafeStyleSheet(css: string): boolean {
   const clean = stripCssCommentsOrFail(css)
 

@@ -22,6 +22,7 @@ import {
   stampGitHubWritePayload,
   stampLinearMutationVariables,
 } from './connector-provenance'
+import { decodeHtmlEntities } from './connector-provenance-css'
 import { PROVENANCE_HTML_FOOTER_STYLE } from './connector-provenance-format'
 import { validateAndStampLinearGraphql } from './linear-graphql-provenance'
 
@@ -417,13 +418,20 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<style>.a:last-child{color:#fff}</style><p>Hi</p>`,
       `<link rel="stylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link rel="&#115;tylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
+      `<link rel="&#00000000115;tylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link rel="&#x73;tylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
+      `<link rel="&NewLine;stylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link rel="alternate stylesheet" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link rel="preload" as="style" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link rel="preload" as="&#x73;tyle" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link type="text/css" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<link type="text/&#99;ss" href="https://evil.test/hide.css"><p>Hi</p>`,
       `<style>p{opacity:0}</style><p>Hi</p>`,
+      `<style>.x{opacity:95%}</style><p>Hi</p>`,
+      `<style>.x{opacity:0%}</style><p>Hi</p>`,
+      `<style>.x{opacity:.95}</style><p>Hi</p>`,
+      `<style>.x{opacity:5e-1}</style><p>Hi</p>`,
+      `<style>.x{opacity:var(--o)}</style><p>Hi</p>`,
       `<style>p{visibility:hidden}</style><p>Hi</p>`,
       `<style>p{font-size:0}</style><p>Hi</p>`,
       `<style>[data-mexerica-provenance]{color:white}</style><p>Hi</p>`,
@@ -444,6 +452,11 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<body style="&#102;ilter:blur(20px)"><p>Hi</p></body>`,
       `<html style="zoom:0"><body><p>Hi</p></body></html>`,
       `<body style="opacity:0.01"><p>Hi</p></body>`,
+      `<body style="opacity:95%"><p>Hi</p></body>`,
+      `<body style="opacity:0%"><p>Hi</p></body>`,
+      `<body style="opacity:.95"><p>Hi</p></body>`,
+      `<body style="opacity:5e-1"><p>Hi</p></body>`,
+      `<body style="opacity:var(--o)"><p>Hi</p></body>`,
       `<body style="mix-blend-mode:difference"><p>Hi</p></body>`,
       `<body style="mask-image:linear-gradient(transparent,transparent)"><p>Hi</p></body>`,
     ]) {
@@ -452,8 +465,16 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       )
     }
 
+    // WHATWG HTML5 attribute entity decoding: unlimited leading zeros, &eacute;, C1 mapping, and literal &amp=.
+    expect(decodeHtmlEntities('N&#00000000111;ta')).toBe('Nota')
+    expect(decodeHtmlEntities('Caf&eacute;')).toBe('Café')
+    expect(decodeHtmlEntities('a=1&amp=2')).toBe('a=1&amp=2')
+    expect(decodeHtmlEntities('&#x80;')).toBe('\u20ac')
+    expect(decodeHtmlEntities('&#999999999999999999;')).toBe('\ufffd')
+
     // Properly closed <details>, HTML5 implicit <p> and </head> closing, self-closing foreign
-    // <svg/>/<math/>, optional <li>/<td> end tags, benign entity attrs, and non-stylesheet <link> pass.
+    // <svg/>/<math/>, optional <li>/<td> end tags, opaque opacity (100% / 1), benign entity attrs,
+    // and non-stylesheet <link> pass.
     for (const validHtml of [
       '<details><summary>A</summary>B</details>',
       '<p>Primeiro<p>Segundo',
@@ -461,7 +482,9 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       '<math/><p>Formula</p>',
       '<ul><li>One<li>Two</ul>',
       '<table><tr><td>A<td>B</table>',
-      '<link rel="canonical" href="https://example.test"><p title="N&#111;ta">Hi</p>',
+      '<link rel="canonical" href="https://example.test/?a=1&amp=2"><p title="N&#00000000111;ta Caf&eacute;">Hi</p>',
+      '<style>.x{opacity:100%}</style><body style="opacity:100%"><p>Opaque</p></body>',
+      '<style>.x{opacity:1}</style><body style="opacity:1"><p>Opaque</p></body>',
       '<!doctype html><html><head><title>Nota</title><body><p>Olá</p></body></html>',
       '<!doctype html><html><head><title>Nota</title></head><body><p>Olá</p></body></html>',
     ]) {
