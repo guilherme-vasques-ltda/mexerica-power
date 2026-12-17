@@ -24,6 +24,7 @@
   },
   "include": [
     "src",
+    "shared/**/*.ts",
     "test-fixtures/appearance/*.tsx",
     "test-fixtures/bot-pins/*.tsx",
     "test-fixtures/plugins/*.tsx",

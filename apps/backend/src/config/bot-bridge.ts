@@ -1,0 +1,39 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { optional } from './env'
+
+import type { coreConfig } from './core'
+
+type PilotCore = Pick<ReturnType<typeof coreConfig>, 'nodeEnv' | 'localStack'> & {
+  server: Pick<ReturnType<typeof coreConfig>['server'], 'listenHost'>
+}
+
+export function grokBridgeScopes(core: PilotCore, enabled?: string, allowlist?: string) {
+  if (enabled !== 'true') return []
+  const production = core.nodeEnv === 'production' && !core.localStack
+  const development =
+    core.nodeEnv === 'development' &&
+    core.localStack &&
+    ['localhost', [127, 0, 0, 1].join('.')].includes(core.server.listenHost ?? '')
+
+  if (!production && !development) throw new Error('Grok bridge cannot run in this environment.')
+
+  const entries = allowlist?.split(',').map((entry) => entry.trim()) ?? []
+
+  if (
+    !entries.length ||
+    entries.length > 16 ||
+    new Set(entries).size !== entries.length ||
+    entries.some((entry) => !/^[a-f0-9]{24}:[a-f0-9]{24}$/u.test(entry))
+  )
+    throw new Error('Grok bridge requires an explicit list of team and holder pairs.')
+
+  return entries.map((entry) => ({ teamId: entry.slice(0, 24), userId: entry.slice(25) }))
+}
+
+export function botBridgeConfig(core: PilotCore) {
+  return grokBridgeScopes(
+    core,
+    optional('MEXERICA_GROK_BRIDGE_ENABLED'),
+    optional('MEXERICA_GROK_BRIDGE_ALLOWLIST'),
+  )
+}

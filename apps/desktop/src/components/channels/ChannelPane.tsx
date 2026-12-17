@@ -5,6 +5,13 @@ import { useAgentSessions } from '../sidebar/agentSessions'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
+import { ExternalBotContext } from '../../mexerica/bot-bridge/ExternalBotContext'
+import {
+  bridgeCall,
+  chooseExternalDestination,
+  externalMention,
+  useExternalBots,
+} from '../../mexerica/bot-bridge/useExternalBots'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
@@ -84,17 +91,37 @@ export function ChannelPane({
   onOpenAgentSettings?: () => void
 }) {
   const { detail, chat, agents, refresh } = useChannel(teamId, channelId)
+  const externalBots = useExternalBots(teamId)
+  const bridgeBots = externalBots.links.filter((item) =>
+    item.conversations.some((grant) => grant.channel === channelId),
+  )
+  const externalDirect =
+    detail?.externalBotDirect ||
+    chat?.externalBotDirect ||
+    bridgeBots.some((bot) =>
+      bot.conversations.some((grant) => grant.channel === channelId && grant.kind === 'direct'),
+    )
+  const virtualAgents = bridgeBots.map((bot) => ({
+    id: bot.id,
+    sessionId: externalMention(bot.id),
+    title: bot.name,
+    name: bot.name,
+    ownerId: user.id,
+    externalLinkId: bot.id,
+  }))
 
   useConversationRead(channelId, visible)
   const [restore, setRestore] = useState<AgentPromptSeed | null>(null)
   const unsent = useRef<{ key: string; id: string } | null>(null)
+  const externalPending = useRef(false)
+  const externalRequest = useRef<{ stamp: string; id: string } | undefined>(undefined)
   const [sending, setSending] = useState<AgentPersistedMessage[]>([])
   const [replying, setReplying] = useState<AgentMessageReply | null>(null)
   const [composer, setComposer] = useState<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const dropRef = useRef<((dt: DataTransfer) => void) | null>(null)
   const title = chat ? chat.title || t('New Group Chat') : ''
-  const bot = botOfChannel(chat)
+  const bot = externalDirect ? undefined : botOfChannel(chat)
   const [named, openBot] = useNamedBot(bot)
   const paneBot = bot ?? named?.bot
   const botState = useSyncExternalStore(subscribeRuntimeStates, () => runtimeStateOf(bot))
@@ -154,9 +181,48 @@ export function ChannelPane({
     focusComposer()
   })
   const send: ComposerSend = (text, filePaths, mentions, options) => {
-    void postDraft(text, filePaths, mentions, options)
+    const destination = chooseExternalDestination(
+      externalBots.links,
+      channelId,
+      (mentions ?? []).map(({ id }) => id),
+    )
+    let accepted: ReturnType<ComposerSend> = false
 
-    return true
+    if (destination.refused || (externalDirect && !destination.link)) {
+      toast.error(t('This external Bot is unavailable in this conversation.'))
+    } else if (!destination.link) {
+      void postDraft(text, filePaths, mentions, options)
+      accepted = true
+    } else if (filePaths.length || replying || options?.mode === 'queue' || !text.trim()) {
+      toast.error(t('External Bots accept directed text only.'))
+    } else if (!externalPending.current) {
+      accepted = sendExternal(destination.link.id, text)
+    }
+
+    return accepted
+  }
+
+  async function sendExternal(id: string, text: string) {
+    const stamp = JSON.stringify([teamId, channelId, id, text])
+    const request =
+      externalRequest.current?.stamp === stamp ? externalRequest.current.id : crypto.randomUUID()
+
+    externalRequest.current = { stamp, id: request }
+    externalPending.current = true
+    try {
+      await bridgeCall(teamId, { kind: 'ask', id, channel: channelId, request, text: text.trim() })
+      externalRequest.current = undefined
+      stickToBottom()
+      refresh()
+
+      return true
+    } catch (error) {
+      toast.apiError(t('Could not send the message'), error)
+
+      return false
+    } finally {
+      externalPending.current = false
+    }
   }
 
   async function postDraft(...[text, paths, mentions, options]: Parameters<ComposerSend>) {
@@ -231,13 +297,30 @@ export function ChannelPane({
         teamId={teamId}
         channelId={channelId}
         user={user}
-        channel={{ detail, chat, agents, refresh }}
+        channel={{ detail, chat, agents: [...agents, ...virtualAgents], refresh }}
+        externalDirect={externalDirect}
         title={title}
         bot={bot}
         visible={visible}
         dockOpen={dockOpen}
         grip={grip}
-        leading={titlebarLeading}
+        leading={
+          <>
+            {titlebarLeading}
+            {bridgeBots.length > 0 ? (
+              <ExternalBotContext
+                teamId={teamId}
+                channel={channelId}
+                bots={bridgeBots}
+                refresh={externalBots.refresh}
+              />
+            ) : (
+              externalDirect && (
+                <span className="text-xs text-tertiary">{t('External Bot unavailable')}</span>
+              )
+            )}
+          </>
+        }
         className={titlebarClassName}
         scrollRef={scrollRef}
         onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
@@ -304,7 +387,7 @@ export function ChannelPane({
                 }
                 onSend={send}
                 onStop={() => {}}
-                readOnly={detail?.readOnly === true}
+                readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
                 pendingSeed={prompt.seed}
                 onSeedConsumed={prompt.consumed}
                 draftKey={composerDraftKey(teamId, channelId)}
@@ -312,7 +395,7 @@ export function ChannelPane({
                 mentionScope={{
                   teamId,
                   sessionId: channelId,
-                  only: { agents, selfId: user.id },
+                  only: { agents: [...agents, ...virtualAgents], selfId: user.id },
                 }}
                 placeholder={t('Message {name}', { name: title })}
                 runtimeControl={controls.runtimeControl}
