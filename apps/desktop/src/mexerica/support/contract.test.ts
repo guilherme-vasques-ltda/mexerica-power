@@ -4,10 +4,13 @@ import { test } from 'node:test'
 import { parseTickets } from '../admin/contract.ts'
 
 import {
+  hasFix,
+  isJpeg,
   isSupportReportCardPart,
   parseSupportCapabilities,
   parseSupportReport,
   supportCardReportId,
+  supportImagesReady,
   supportReady,
 } from '../../../shared/mexerica/support.ts'
 import { offersDevMention } from './dev-mention.ts'
@@ -80,4 +83,67 @@ test('Management reads tickets, drops unknown ones and keeps only https issue li
   })
   assert.equal(page.tickets[1]?.issue, undefined)
   assert.equal(page.next, null)
+})
+
+test('screenshots and the follow-up come only from a server of version 2 up', () => {
+  assert.equal(supportImagesReady(parseSupportCapabilities({ supportTickets: 1 })), false)
+  assert.equal(supportImagesReady(parseSupportCapabilities({ supportTickets: 2 })), true)
+  assert.equal(supportReady(parseSupportCapabilities({ supportTickets: 3 })), true)
+})
+
+test('a sent report reads where it stands; anything strange is left out', () => {
+  const sent = { ...REPORT, status: 'sent' }
+
+  assert.deepEqual(
+    parseSupportReport({ ...sent, images: 2, progress: { state: 'resolved', fixedIn: '1.2.3' } }),
+    { ...sent, images: 2, progress: { state: 'resolved', fixedIn: '1.2.3' } },
+  )
+  assert.deepEqual(
+    parseSupportReport({ ...sent, progress: { state: 'resolved', fixedIn: '<b>1</b>' } }).progress,
+    { state: 'resolved' },
+  )
+  assert.equal(parseSupportReport({ ...sent, progress: { state: 'done' } }).progress, undefined)
+  assert.equal(parseSupportReport({ ...sent, images: 9 }).images, undefined)
+  assert.equal(
+    parseSupportReport({ ...REPORT, progress: { state: 'received' } }).progress,
+    undefined,
+  )
+})
+
+test('the fix reached the app only at its version or a later one', () => {
+  assert.equal(hasFix('mexerica-desktop/0.173.0', '0.173.0'), true)
+  assert.equal(hasFix('mexerica-desktop/0.180.2', '0.173.0'), true)
+  assert.equal(hasFix('mexerica-desktop/1.0.0', '0.173.0'), true)
+  assert.equal(hasFix('mexerica-desktop/0.172.9', '0.173.0'), false)
+  assert.equal(hasFix(null, '0.173.0'), false)
+  assert.equal(hasFix('mexerica-desktop/0.173.0', 'latest'), false)
+})
+
+test('a screenshot is a JPEG by its bytes', () => {
+  assert.equal(isJpeg(Uint8Array.from([0xff, 0xd8, 0, 0xff, 0xd9])), true)
+  assert.equal(isJpeg(Uint8Array.from([0x89, 0x50, 0x4e, 0x47])), false)
+})
+
+test('Management reads the fix version and how many screenshots came, and nothing else', () => {
+  const row = {
+    id: ID,
+    kind: 'bug',
+    origin: 'bot',
+    title: 'T',
+    description: 'D',
+    status: 'resolved',
+    userId: 'u',
+    sentAt: '2026-12-17T12:00:00.000Z',
+  }
+  const [good, odd] = parseTickets({
+    tickets: [
+      { ...row, fixedIn: '0.173.0', images: 2 },
+      { ...row, fixedIn: '1.2.3; drop', images: -1 },
+    ],
+  }).tickets
+
+  assert.equal(good?.fixedIn, '0.173.0')
+  assert.equal(good?.images, 2)
+  assert.equal(odd?.fixedIn, undefined)
+  assert.equal(odd?.images, undefined)
 })

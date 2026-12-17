@@ -1456,5 +1456,6 @@
   "POST /agent/mexerica-support/reports/:id/dismiss": "user",
   "POST /agent/mexerica-support/reports/:id/send": "user",
   "GET /admin/mexerica/support-tickets": "user",
+  "GET /admin/mexerica/support-tickets/:id/images/:index": "user",
   "POST /admin/mexerica/support-tickets/:id/status": "user"
 }
