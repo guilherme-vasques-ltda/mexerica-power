@@ -395,15 +395,6 @@ fn read_json_map_strict<T: serde::de::DeserializeOwned>(
     }
 }
 
-fn read_json_set_strict(path: &Path) -> std::io::Result<std::collections::HashSet<String>> {
-    match std::fs::read_to_string(path) {
-        Ok(raw) => serde_json::from_str::<std::collections::HashSet<String>>(&raw)
-            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(std::collections::HashSet::new()),
-        Err(error) => Err(error),
-    }
-}
-
 fn reconciled_state_for_restored_pre_commit(
     mapping_path: &Path,
     record: &PendingMapRollbackRecord,
@@ -746,6 +737,7 @@ fn resolve_pending_map_rollback_for_write(
     mapping_path: &Path,
     order: &OrderedFile,
     allow_state_sync_return: bool,
+    skip_meta_reset_reconcile: bool,
 ) -> std::io::Result<Option<ReconciledDiskState>> {
     // Snapshot in-memory pending state briefly and release `pending_rollback`
     // *before* any disk I/O so `has_pending_rollback()` and Tokio workers never
@@ -821,7 +813,9 @@ fn resolve_pending_map_rollback_for_write(
             // Reconcile any pending metadata resets or fresh-marker restorations
             // first, then read active disk state strictly (only `NotFound` -> empty),
             // leaving `CorruptOrUnreadable` intact until every file is healthy.
-            reconcile_pending_meta_resets_blocking(mapping_path)?;
+            if !skip_meta_reset_reconcile {
+                reconcile_pending_meta_resets_blocking(mapping_path)?;
+            }
             reconcile_pending_fresh_markers_blocking(mapping_path)?;
             let reconciled = reconciled_state_from_active_disk(mapping_path)?;
             *order
@@ -842,7 +836,9 @@ fn resolve_pending_map_rollback_for_write(
     };
 
     let Some(record) = record else {
-        reconcile_pending_meta_resets_blocking(mapping_path)?;
+        if !skip_meta_reset_reconcile {
+            reconcile_pending_meta_resets_blocking(mapping_path)?;
+        }
         reconcile_pending_fresh_markers_blocking(mapping_path)?;
         return Ok(None);
     };
@@ -902,7 +898,9 @@ fn resolve_pending_map_rollback_for_write(
         }
         RollbackDiskState::NeedsRecovery | RollbackDiskState::UnchangedPreCommit => None,
     };
-    reconcile_pending_meta_resets_blocking(mapping_path)?;
+    if !skip_meta_reset_reconcile {
+        reconcile_pending_meta_resets_blocking(mapping_path)?;
+    }
     reconcile_pending_fresh_markers_blocking(mapping_path)?;
 
     if let Some(ref backup) = record.prev_map_backup {
@@ -969,7 +967,6 @@ enum MappingWriteStatus {
 enum PrevMetaCapture {
     None,
     ReadFromDisk,
-    Provided(bool, Option<Vec<u8>>),
 }
 
 struct StagedMappingFiles {
@@ -1365,34 +1362,58 @@ fn write_json_atomic_or_remove<T: serde::Serialize>(
 fn record_pending_meta_reset_blocking(
     mapping_path: &Path,
     thread_key: &str,
+    old_sid: Option<&str>,
 ) -> std::io::Result<()> {
     let pending_path = meta_reset_pending_path_for(mapping_path);
-    let mut keys = read_json_set_strict(&pending_path)?;
-    keys.insert(thread_key.to_string());
-    write_json_atomic_or_remove(&pending_path, "session_meta.pending_reset", &keys, false)
+    let mut entries: HashMap<String, Option<String>> = read_json_map_strict(&pending_path)?;
+    entries.insert(thread_key.to_string(), old_sid.map(str::to_string));
+    write_json_atomic_or_remove(&pending_path, "session_meta.pending_reset", &entries, false)
 }
 
 fn clear_pending_meta_reset_blocking(mapping_path: &Path, thread_key: &str) -> std::io::Result<()> {
     let pending_path = meta_reset_pending_path_for(mapping_path);
-    let mut keys = read_json_set_strict(&pending_path)?;
-    if !keys.remove(thread_key) {
+    let mut entries: HashMap<String, Option<String>> = read_json_map_strict(&pending_path)?;
+    if entries.remove(thread_key).is_none() {
         return Ok(());
     }
-    let is_empty = keys.is_empty();
-    write_json_atomic_or_remove(&pending_path, "session_meta.pending_reset", &keys, is_empty)
+    let is_empty = entries.is_empty();
+    write_json_atomic_or_remove(
+        &pending_path,
+        "session_meta.pending_reset",
+        &entries,
+        is_empty,
+    )
 }
 
 fn reconcile_pending_meta_resets_blocking(mapping_path: &Path) -> std::io::Result<()> {
     let pending_path = meta_reset_pending_path_for(mapping_path);
-    let pending_keys = read_json_set_strict(&pending_path)?;
-    if pending_keys.is_empty() {
+    let pending_entries: HashMap<String, Option<String>> = read_json_map_strict(&pending_path)?;
+    if pending_entries.is_empty() {
         return Ok(());
     }
+    let current_map: HashMap<String, String> = read_json_map_strict(mapping_path)?;
     let meta_path = meta_path_for(mapping_path);
     let mut raw: HashMap<String, PersistedWorkdirValue> = read_json_map_strict(&meta_path)?;
     let mut changed = false;
-    for key in &pending_keys {
-        if raw.remove(key).is_some() {
+    for (key, old_sid) in &pending_entries {
+        // If `old_sid` is still the active persisted SID in `thread_map.json`,
+        // the reset aborted before removing the SID: preserve its valid `cwd`
+        // and clear only the stale pending intent.
+        let sid_still_active = old_sid.is_some() && current_map.get(key) == old_sid.as_ref();
+        if sid_still_active {
+            continue;
+        }
+        // `old_sid` was removed (or replaced by a newer SID): purge any legacy
+        // entry or entry bound to `old_sid`, while never deleting a `Bound`
+        // entry belonging to a different confirmed SID.
+        let should_remove = match raw.get(key) {
+            Some(PersistedWorkdirValue::Legacy(_)) => true,
+            Some(PersistedWorkdirValue::Bound { session_id, .. }) => {
+                old_sid.is_none() || old_sid.as_deref() == Some(session_id.as_str())
+            }
+            None => false,
+        };
+        if should_remove && raw.remove(key).is_some() {
             changed = true;
         }
     }
@@ -1466,12 +1487,24 @@ fn load_session_workdirs_strict(
     persisted: &HashMap<String, String>,
 ) -> std::io::Result<LoadedSessionWorkdirs> {
     let raw: HashMap<String, PersistedWorkdirValue> = read_json_map_strict(meta_path)?;
-    let pending_resets = read_json_set_strict(&meta_reset_pending_path_for(meta_path))?;
+    let pending_resets: HashMap<String, Option<String>> =
+        read_json_map_strict(&meta_reset_pending_path_for(meta_path))?;
     let mut session_workdirs = HashMap::new();
     let mut persisted_workdirs = HashMap::new();
     for (k, val) in raw {
-        if pending_resets.contains(&k) {
-            continue;
+        if let Some(old_sid) = pending_resets.get(&k) {
+            let sid_still_active = old_sid.is_some() && persisted.get(&k) == old_sid.as_ref();
+            if !sid_still_active {
+                let entry_is_stale = match &val {
+                    PersistedWorkdirValue::Legacy(_) => true,
+                    PersistedWorkdirValue::Bound { session_id, .. } => {
+                        old_sid.is_none() || old_sid.as_deref() == Some(session_id.as_str())
+                    }
+                };
+                if entry_is_stale {
+                    continue;
+                }
+            }
         }
         match val {
             PersistedWorkdirValue::Bound { session_id, cwd } => {
@@ -1833,6 +1866,43 @@ fn take_after_fresh_clear_pause(
     path: &Path,
 ) -> Option<(Arc<tokio::sync::Notify>, std::sync::mpsc::Receiver<()>)> {
     let mut guard = AFTER_FRESH_CLEAR_PAUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if guard.as_ref().is_some_and(|(p, _, _)| p == path) {
+        guard.take().map(|(_, reached, resume)| (reached, resume))
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+type PathHook = Box<dyn FnOnce(&Path) + Send>;
+
+#[cfg(test)]
+static BEFORE_PENDING_FRESH_CLEAR_HOOK: std::sync::Mutex<Option<(PathBuf, PathHook)>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(test)]
+fn take_before_pending_fresh_clear_hook(path: &Path) -> Option<PathHook> {
+    let mut guard = BEFORE_PENDING_FRESH_CLEAR_HOOK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if guard.as_ref().is_some_and(|(p, _)| p == path) {
+        guard.take().map(|(_, hook)| hook)
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+static AFTER_ACTIVE_META_WRITE_PAUSE: std::sync::Mutex<Option<FreshClearPauseEntry>> =
+    std::sync::Mutex::new(None);
+
+#[cfg(test)]
+fn take_after_active_meta_write_pause(
+    path: &Path,
+) -> Option<(Arc<tokio::sync::Notify>, std::sync::mpsc::Receiver<()>)> {
+    let mut guard = AFTER_ACTIVE_META_WRITE_PAUSE
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     if guard.as_ref().is_some_and(|(p, _, _)| p == path) {
@@ -3442,7 +3512,8 @@ impl SessionPool {
             if seq <= *written {
                 return Ok(MappingWriteStatus::Superseded);
             }
-            if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order, false) {
+            if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order, false, false)
+            {
                 warn!(path = %path.display(), %error, "cannot persist session state while pending map rollback remains unresolved");
                 return Err(error);
             }
@@ -3553,7 +3624,7 @@ impl SessionPool {
         tokio::spawn(async move {
             let blocking_order = Arc::clone(&order);
             let blocking_res = tokio::task::spawn_blocking(move || {
-                resolve_pending_map_rollback_for_write(&path, &blocking_order, true)
+                resolve_pending_map_rollback_for_write(&path, &blocking_order, true, false)
             })
             .await;
             let result = match blocking_res {
@@ -3612,6 +3683,7 @@ impl SessionPool {
                 Arc::clone(&order),
                 snapshot,
                 PrevMetaCapture::None,
+                false,
             )
             .await;
             if res.is_err() {
@@ -3642,6 +3714,7 @@ impl SessionPool {
                         order,
                         fresh_snapshot,
                         PrevMetaCapture::None,
+                        false,
                     )
                     .await;
                 }
@@ -3676,6 +3749,7 @@ impl SessionPool {
         order: Arc<OrderedFile>,
         snapshot: PersistedMappingSnapshot,
         prev_meta_capture: PrevMetaCapture,
+        skip_meta_reset_reconcile: bool,
     ) -> std::io::Result<MappingWriteStatus> {
         let cancelled = Arc::new(AtomicBool::new(false));
         let Some(staged) = Self::stage_mapping_snapshot_cancellable(
@@ -3684,6 +3758,7 @@ impl SessionPool {
             snapshot,
             cancelled,
             prev_meta_capture,
+            skip_meta_reset_reconcile,
         )
         .await?
         else {
@@ -3698,12 +3773,18 @@ impl SessionPool {
     /// Runs an active-session metadata (`cwd`) + mapping write inside a shielded
     /// `tokio::spawn` worker owning `persist_guard`.
     ///
-    /// Always confirms `session_meta.json` (`cwd`) **before** promoting the
-    /// staged two-file mapping pair (`thread_map.json` + `thread_resumable.json`),
-    /// so a failed `save_meta` (`EISDIR`, etc.) never publishes an orphaned SID
-    /// without its workspace directory. Mapping writes use
-    /// `stage_and_promote_mapping_once` with automatic rollback (of both
-    /// `thread_map.json` and `session_meta.json`) on second-rename failure.
+    /// When a mapping snapshot is present:
+    /// 1. Stages `(thread_map.json.tmp, thread_resumable.json.tmp)` and durably
+    ///    persists `thread_map.rollback.json` (capturing pre-commit
+    ///    `session_meta.json` bytes via `PrevMetaCapture::ReadFromDisk`) BEFORE
+    ///    modifying `session_meta.json`, so a crash/restart right after replacing
+    ///    `session_meta.json` recovers the previous `(SID, cwd)` cleanly.
+    /// 2. Confirms `session_meta.json` (`cwd`) before promoting the staged
+    ///    mapping pair (cleaning up staged files and aborting if `save_meta`
+    ///    fails, so disk never publishes an orphaned SID without its workspace).
+    /// 3. Promotes the staged mapping pair with automatic rollback of both
+    ///    `thread_map.json` and `session_meta.json` on failure.
+    ///
     /// `state.persisted` / `state.persisted_resumable` / `state.persisted_workdirs`
     /// are updated and `unpersisted_meta_sids` / `unpersisted_active` are cleared
     /// **only** after each respective disk write confirms `Ok(())` — always
@@ -3712,7 +3793,7 @@ impl SessionPool {
         &self,
         persist_guard: tokio::sync::OwnedMutexGuard<()>,
         snapshot: Option<PersistedMappingSnapshot>,
-        meta: Option<WorkdirMetaSnapshot>,
+        mut meta: Option<WorkdirMetaSnapshot>,
         commit: ActiveSessionCommit,
     ) -> std::io::Result<()> {
         let (done_tx, done_rx) = tokio::sync::oneshot::channel();
@@ -3724,57 +3805,99 @@ impl SessionPool {
         tokio::spawn(async move {
             let mut final_res: std::io::Result<()> = Ok(());
             let mut wrote_meta = false;
-            let mut prev_meta_capture = PrevMetaCapture::None;
+            let mut staged: Option<StagedMappingFiles> = None;
 
-            // 1. Confirm `session_meta.json` (`cwd`) FIRST so a meta write
-            // failure aborts before publishing any new SID to `thread_map.json`.
-            if let Some(meta_snapshot) = meta {
-                let capture_path = meta_path.clone();
-                if let Ok(Ok((exists, bytes))) = tokio::task::spawn_blocking(move || {
-                    read_prev_meta_snapshot_blocking(&capture_path)
-                })
-                .await
-                {
-                    prev_meta_capture = PrevMetaCapture::Provided(exists, bytes);
-                }
-                match Self::write_snapshot(
-                    meta_path.clone(),
-                    Arc::clone(&meta_order),
-                    meta_snapshot,
+            // 1. Stage `(thread_map.json.tmp, thread_resumable.json.tmp)` and
+            // sync `thread_map.rollback.json` (with pre-commit `session_meta.json`
+            // snapshot when `meta.is_some()`) FIRST, before touching `session_meta.json`.
+            if let Some(snapshot) = snapshot {
+                let prev_meta_capture = if meta.is_some() {
+                    PrevMetaCapture::ReadFromDisk
+                } else {
+                    PrevMetaCapture::None
+                };
+                let mut stage_res = Self::stage_mapping_snapshot_cancellable(
+                    path.clone(),
+                    Arc::clone(&order),
+                    snapshot,
+                    Arc::new(AtomicBool::new(false)),
+                    prev_meta_capture.clone(),
+                    false,
                 )
-                .await
-                {
-                    Ok(()) => {
-                        wrote_meta = true;
-                        let mut state = state_arc.write().await;
-                        if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
-                            && state
-                                .active
-                                .get(&commit.thread_id)
-                                .is_some_and(|current| Arc::ptr_eq(current, &commit.conn_handle))
-                        {
-                            if let Some(ref wd) = commit.target_workdir {
-                                state.persisted_workdirs.insert(
-                                    commit.thread_id.clone(),
-                                    (commit.session_id.clone(), wd.clone()),
-                                );
+                .await;
+                if stage_res.is_err() {
+                    let pending_sync = {
+                        let guard = order
+                            .pending_rollback
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner());
+                        match guard.as_ref() {
+                            Some(PendingRollbackState::PendingStateSync(reconciled)) => {
+                                Some(reconciled.clone())
                             }
-                            if state.unpersisted_meta_sids.get(&commit.thread_id)
-                                == Some(&commit.session_id)
-                            {
-                                state.unpersisted_meta_sids.remove(&commit.thread_id);
-                            }
-                            let remove_entry = state
-                                .unpersisted_active
-                                .get_mut(&commit.thread_id)
-                                .is_some_and(|entry| {
-                                    entry.needs_meta = false;
-                                    !entry.needs_mapping
-                                });
-                            if remove_entry {
-                                state.unpersisted_active.remove(&commit.thread_id);
-                            }
+                            _ => None,
                         }
+                    };
+                    if let Some(reconciled) = pending_sync {
+                        let fresh_snapshot = {
+                            let mut state = state_arc.write().await;
+                            apply_reconciled_disk_state_to_pool(&mut state, reconciled);
+                            *order
+                                .pending_rollback
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner()) = None;
+                            let mut persisted = state.persisted.clone();
+                            let mut resumable = state.persisted_resumable.clone();
+                            if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
+                                && state
+                                    .active
+                                    .get(&commit.thread_id)
+                                    .is_some_and(|c| Arc::ptr_eq(c, &commit.conn_handle))
+                            {
+                                match &commit.session_id {
+                                    Some(sid) => {
+                                        persisted.insert(commit.thread_id.clone(), sid.clone());
+                                        resumable
+                                            .insert(commit.thread_id.clone(), commit.resumable);
+                                    }
+                                    None => {
+                                        persisted.remove(&commit.thread_id);
+                                        resumable.remove(&commit.thread_id);
+                                    }
+                                }
+                                if meta.is_some() {
+                                    meta = Some(meta_order.snapshot(build_persisted_workdir_map(
+                                        &state,
+                                        Some((
+                                            commit.thread_id.as_str(),
+                                            commit.session_id.as_deref(),
+                                            commit.target_workdir.as_deref(),
+                                        )),
+                                    )));
+                                }
+                            }
+                            Self::build_mapping_snapshot(&order, persisted, &resumable)
+                        };
+                        stage_res = Self::stage_mapping_snapshot_cancellable(
+                            path.clone(),
+                            Arc::clone(&order),
+                            fresh_snapshot,
+                            Arc::new(AtomicBool::new(false)),
+                            prev_meta_capture,
+                            false,
+                        )
+                        .await;
+                    }
+                }
+                match stage_res {
+                    Ok(Some(staged_files)) => {
+                        staged = Some(staged_files);
+                    }
+                    Ok(None) => {
+                        final_res = Err(std::io::Error::new(
+                            std::io::ErrorKind::Interrupted,
+                            "active-session mapping stage superseded before commit",
+                        ));
                     }
                     Err(error) => {
                         final_res = Err(error);
@@ -3782,73 +3905,89 @@ impl SessionPool {
                 }
             }
 
-            // 2. Promote staged `(thread_map.json, thread_resumable.json)` ONLY
-            // after `session_meta.json` has been confirmed on disk. If mapping
-            // promotion fails after we wrote `session_meta.json`, roll back
-            // `session_meta.json` so no orphaned `cwd` survives without a SID.
+            // 2. Confirm `session_meta.json` (`cwd`) ONLY after Phase 1 staging
+            // has durably persisted `thread_map.rollback.json`, and BEFORE
+            // promoting `thread_map.json`.
             if final_res.is_ok() {
-                if let Some(snapshot) = snapshot {
-                    let mut map_res = Self::stage_and_promote_mapping_once(
-                        path.clone(),
-                        Arc::clone(&order),
-                        snapshot,
-                        prev_meta_capture.clone(),
+                if let Some(meta_snapshot) = meta {
+                    match Self::write_snapshot(
+                        meta_path.clone(),
+                        Arc::clone(&meta_order),
+                        meta_snapshot,
                     )
-                    .await;
-                    if map_res.is_err() {
-                        let pending_sync = {
-                            let guard = order
-                                .pending_rollback
-                                .lock()
-                                .unwrap_or_else(|e| e.into_inner());
-                            match guard.as_ref() {
-                                Some(PendingRollbackState::PendingStateSync(reconciled)) => {
-                                    Some(reconciled.clone())
+                    .await
+                    {
+                        Ok(()) => {
+                            wrote_meta = true;
+                            let mut state = state_arc.write().await;
+                            if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
+                                && state.active.get(&commit.thread_id).is_some_and(|current| {
+                                    Arc::ptr_eq(current, &commit.conn_handle)
+                                })
+                            {
+                                if let Some(ref wd) = commit.target_workdir {
+                                    state.persisted_workdirs.insert(
+                                        commit.thread_id.clone(),
+                                        (commit.session_id.clone(), wd.clone()),
+                                    );
                                 }
-                                _ => None,
-                            }
-                        };
-                        if let Some(reconciled) = pending_sync {
-                            let fresh_snapshot = {
-                                let mut state = state_arc.write().await;
-                                apply_reconciled_disk_state_to_pool(&mut state, reconciled);
-                                *order
-                                    .pending_rollback
-                                    .lock()
-                                    .unwrap_or_else(|e| e.into_inner()) = None;
-                                let mut persisted = state.persisted.clone();
-                                let mut resumable = state.persisted_resumable.clone();
-                                if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
-                                    && state
-                                        .active
-                                        .get(&commit.thread_id)
-                                        .is_some_and(|c| Arc::ptr_eq(c, &commit.conn_handle))
+                                if state.unpersisted_meta_sids.get(&commit.thread_id)
+                                    == Some(&commit.session_id)
                                 {
-                                    match &commit.session_id {
-                                        Some(sid) => {
-                                            persisted.insert(commit.thread_id.clone(), sid.clone());
-                                            resumable
-                                                .insert(commit.thread_id.clone(), commit.resumable);
-                                        }
-                                        None => {
-                                            persisted.remove(&commit.thread_id);
-                                            resumable.remove(&commit.thread_id);
-                                        }
-                                    }
+                                    state.unpersisted_meta_sids.remove(&commit.thread_id);
                                 }
-                                Self::build_mapping_snapshot(&order, persisted, &resumable)
-                            };
-                            map_res = Self::stage_and_promote_mapping_once(
-                                path.clone(),
-                                order,
-                                fresh_snapshot,
-                                prev_meta_capture,
-                            )
-                            .await;
+                                let remove_entry = state
+                                    .unpersisted_active
+                                    .get_mut(&commit.thread_id)
+                                    .is_some_and(|entry| {
+                                        entry.needs_meta = false;
+                                        !entry.needs_mapping
+                                    });
+                                if remove_entry {
+                                    state.unpersisted_active.remove(&commit.thread_id);
+                                }
+                            }
+                            #[cfg(test)]
+                            if staged.is_some() {
+                                if let Some((reached, resume)) =
+                                    take_after_active_meta_write_pause(&path)
+                                {
+                                    let _ = tokio::task::spawn_blocking(move || {
+                                        reached.notify_one();
+                                        let _ = resume.recv();
+                                    })
+                                    .await;
+                                }
+                            }
+                        }
+                        Err(error) => {
+                            if let Some(staged_files) = staged.take() {
+                                let _ = tokio::task::spawn_blocking(move || {
+                                    staged_files.cleanup();
+                                })
+                                .await;
+                            }
+                            final_res = Err(error);
                         }
                     }
-                    match map_res {
-                        Ok(MappingWriteStatus::Persisted) => {
+                }
+            }
+
+            // 3. Promote staged `(thread_map.json, thread_resumable.json)`.
+            // On failure, `promote_staged_mapping_blocking` rolls back both
+            // `thread_map.json` and `session_meta.json` (or preserves
+            // `thread_map.rollback.json` if rollback fails); restore in-memory
+            // metadata tracking so retry re-persists `session_meta.json`.
+            if final_res.is_ok() {
+                if let Some(staged_files) = staged.take() {
+                    let promote_order = Arc::clone(&order);
+                    let promote_res = tokio::task::spawn_blocking(move || {
+                        promote_staged_mapping_blocking(&promote_order, staged_files)
+                    })
+                    .await
+                    .unwrap_or_else(|e| Err(std::io::Error::other(e)));
+                    match promote_res {
+                        Ok(()) => {
                             let fresh_markers = {
                                 let mut state = state_arc.write().await;
                                 if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
@@ -3891,63 +4030,36 @@ impl SessionPool {
                                 .await;
                             }
                         }
-                        Ok(MappingWriteStatus::Superseded) => {
-                            final_res = Err(std::io::Error::new(
-                                std::io::ErrorKind::Interrupted,
-                                "active-session mapping stage superseded before commit",
-                            ));
-                        }
                         Err(error) => {
                             final_res = Err(error);
-                        }
-                    }
-                    if final_res.is_err() && wrote_meta {
-                        let rollback_meta = {
-                            let mut state = state_arc.write().await;
-                            if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
-                                && state.active.get(&commit.thread_id).is_some_and(|current| {
-                                    Arc::ptr_eq(current, &commit.conn_handle)
-                                })
-                            {
-                                state
-                                    .unpersisted_meta_sids
-                                    .insert(commit.thread_id.clone(), commit.session_id.clone());
-                                if let Some(entry) =
-                                    state.unpersisted_active.get_mut(&commit.thread_id)
+                            if wrote_meta {
+                                let mut state = state_arc.write().await;
+                                if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
+                                    && state.active.get(&commit.thread_id).is_some_and(|current| {
+                                        Arc::ptr_eq(current, &commit.conn_handle)
+                                    })
                                 {
-                                    entry.needs_meta = true;
-                                }
-                                match &commit.prev_persisted_workdir {
-                                    Some(prev) => {
-                                        state
-                                            .persisted_workdirs
-                                            .insert(commit.thread_id.clone(), prev.clone());
+                                    state.unpersisted_meta_sids.insert(
+                                        commit.thread_id.clone(),
+                                        commit.session_id.clone(),
+                                    );
+                                    if let Some(entry) =
+                                        state.unpersisted_active.get_mut(&commit.thread_id)
+                                    {
+                                        entry.needs_meta = true;
                                     }
-                                    None => {
-                                        state.persisted_workdirs.remove(&commit.thread_id);
+                                    match &commit.prev_persisted_workdir {
+                                        Some(prev) => {
+                                            state
+                                                .persisted_workdirs
+                                                .insert(commit.thread_id.clone(), prev.clone());
+                                        }
+                                        None => {
+                                            state.persisted_workdirs.remove(&commit.thread_id);
+                                        }
                                     }
                                 }
-                                let override_entry = match &commit.prev_persisted_workdir {
-                                    Some((prev_sid, prev_wd)) => Some((
-                                        commit.thread_id.as_str(),
-                                        prev_sid.as_deref(),
-                                        Some(prev_wd.as_str()),
-                                    )),
-                                    None => Some((commit.thread_id.as_str(), None, None)),
-                                };
-                                Some(
-                                    meta_order.snapshot(build_persisted_workdir_map(
-                                        &state,
-                                        override_entry,
-                                    )),
-                                )
-                            } else {
-                                None
                             }
-                        };
-                        if let Some(rollback_meta) = rollback_meta {
-                            let _ =
-                                Self::write_snapshot(meta_path, meta_order, rollback_meta).await;
                         }
                     }
                 }
@@ -4214,14 +4326,15 @@ impl SessionPool {
             };
             let Some((claimed_sid, origin_epoch, next_markers)) = claim_info else {
                 drop(persist_guard);
-                let (ack_tx, ack_rx) =
-                    tokio::sync::oneshot::channel::<tokio::sync::oneshot::Sender<()>>();
+                let (ack_tx, ack_rx) = tokio::sync::oneshot::channel::<
+                    tokio::sync::oneshot::Sender<std::io::Result<()>>,
+                >();
                 if let Err(Ok((dropped_guard, _))) = done_tx.send(Ok((guard, ack_tx))) {
                     if let Some(conn) = dropped_guard.into_conn_handle() {
                         drop_connections_blocking(vec![conn]).await;
                     }
                 } else if let Ok(cleared_tx) = ack_rx.await {
-                    let _ = cleared_tx.send(());
+                    let _ = cleared_tx.send(Ok(()));
                 }
                 return;
             };
@@ -4266,8 +4379,9 @@ impl SessionPool {
                 }
             }
             guard.is_fresh = true;
-            let (ack_tx, ack_rx) =
-                tokio::sync::oneshot::channel::<tokio::sync::oneshot::Sender<()>>();
+            let (ack_tx, ack_rx) = tokio::sync::oneshot::channel::<
+                tokio::sync::oneshot::Sender<std::io::Result<()>>,
+            >();
             let cleared_tx_opt = match done_tx.send(Ok((guard, ack_tx))) {
                 Ok(()) => ack_rx.await.ok(),
                 Err(Ok((cancelled_guard, _))) => {
@@ -4279,14 +4393,29 @@ impl SessionPool {
                 Err(Err(_)) => None,
             };
 
+            let mut failed_clear: Option<(
+                tokio::sync::oneshot::Sender<std::io::Result<()>>,
+                std::io::Error,
+            )> = None;
             let delivered = if let Some(cleared_tx) = cleared_tx_opt {
                 let clear_path = path.clone();
                 let clear_key = thread_key.clone();
-                let _ = tokio::task::spawn_blocking(move || {
+                let clear_res = tokio::task::spawn_blocking(move || {
+                    #[cfg(test)]
+                    if let Some(hook) = take_before_pending_fresh_clear_hook(&clear_path) {
+                        hook(&fresh_pending_path_for(&clear_path));
+                    }
                     clear_pending_fresh_claim_blocking(&clear_path, &clear_key)
                 })
-                .await;
-                cleared_tx.send(()).is_ok()
+                .await
+                .unwrap_or_else(|e| Err(std::io::Error::other(e)));
+                match clear_res {
+                    Ok(()) => cleared_tx.send(Ok(())).is_ok(),
+                    Err(error) => {
+                        failed_clear = Some((cleared_tx, error));
+                        false
+                    }
+                }
             } else {
                 false
             };
@@ -4319,7 +4448,7 @@ impl SessionPool {
                 .await
                 .unwrap_or_else(|e| Err(std::io::Error::other(e)));
                 if let Err(error) = restore_res {
-                    warn!(%error, "failed to restore thread_fresh.json after cancelled fresh claim; preserving durable thread_fresh.pending.json and blocking writes until reconciled");
+                    warn!(%error, "failed to restore thread_fresh.json after cancelled or failed fresh claim; preserving durable thread_fresh.pending.json and blocking writes until reconciled");
                     *mapping_order
                         .pending_rollback
                         .lock()
@@ -4328,14 +4457,37 @@ impl SessionPool {
                 }
             }
             drop(persist_guard);
+            if let Some((cleared_tx, error)) = failed_clear {
+                let _ = cleared_tx.send(Err(error));
+            }
         });
 
         match done_rx.await {
             Ok(Ok((guard, ack_tx))) => {
                 let (cleared_tx, cleared_rx) = tokio::sync::oneshot::channel();
-                let _ = ack_tx.send(cleared_tx);
-                let _ = cleared_rx.await;
-                Ok(guard)
+                if ack_tx.send(cleared_tx).is_err() {
+                    drop(guard);
+                    return Err(anyhow!(
+                        "Failed to clear fresh session marker: shielded worker terminated"
+                    )
+                    .into());
+                }
+                match cleared_rx.await {
+                    Ok(Ok(())) => Ok(guard),
+                    Ok(Err(error)) => {
+                        drop(guard);
+                        Err(anyhow::Error::new(error)
+                            .context("Failed to clear fresh session marker")
+                            .into())
+                    }
+                    Err(_) => {
+                        drop(guard);
+                        Err(anyhow!(
+                            "Failed to clear fresh session marker: shielded worker terminated"
+                        )
+                        .into())
+                    }
+                }
             }
             Ok(Err(error)) => Err(anyhow::Error::new(error)
                 .context("Failed to clear fresh session marker")
@@ -4357,6 +4509,7 @@ impl SessionPool {
         (seq, snapshot, resumable): PersistedMappingSnapshot,
         cancelled: Arc<AtomicBool>,
         prev_meta_capture: PrevMetaCapture,
+        skip_meta_reset_reconcile: bool,
     ) -> std::io::Result<Option<StagedMappingFiles>> {
         let task = tokio::task::spawn_blocking(
             move || -> std::io::Result<Option<StagedMappingFiles>> {
@@ -4378,7 +4531,12 @@ impl SessionPool {
                 if superseded {
                     return Ok(None);
                 }
-                if let Err(error) = resolve_pending_map_rollback_for_write(&path, &order, false) {
+                if let Err(error) = resolve_pending_map_rollback_for_write(
+                    &path,
+                    &order,
+                    false,
+                    skip_meta_reset_reconcile,
+                ) {
                     warn!(path = %path.display(), %error, "cannot stage session state while pending map rollback remains unresolved");
                     return Err(error);
                 }
@@ -4508,7 +4666,6 @@ impl SessionPool {
                                 }
                             }
                         }
-                        PrevMetaCapture::Provided(exists, bytes) => (true, exists, bytes),
                     };
 
                 let (rollback_record, rollback_record_path) = if let Some(expected_map_json) =
@@ -4524,22 +4681,19 @@ impl SessionPool {
                         prev_meta_exists,
                         prev_meta_bytes,
                     };
-                    if sidecar_src.is_some() {
+                    if sidecar_src.is_some() || prev_meta_recorded {
                         let record_path = rollback_record_path_for(&path);
-                        let record_tmp = path.with_file_name(format!(
-                            "thread_map.rollback.record.{}.{}.tmp",
-                            std::process::id(),
-                            seq
-                        ));
-                        let persist_rec = serde_json::to_string_pretty(&record)
+                        let persist_rec = serde_json::to_vec_pretty(&record)
                             .map_err(std::io::Error::other)
                             .and_then(|data| {
-                                std::fs::write(&record_tmp, data)
-                                    .and_then(|_| std::fs::rename(&record_tmp, &record_path))
+                                atomic_restore_bytes(
+                                    &record_path,
+                                    "thread_map.rollback.record",
+                                    &data,
+                                )
                             });
                         if let Err(error) = persist_rec {
                             warn!(path = %record_path.display(), %error, "failed to stage durable map rollback record");
-                            let _ = std::fs::remove_file(&record_tmp);
                             if let Some(ref map_tmp) = map_src {
                                 let _ = std::fs::remove_file(map_tmp);
                             }
@@ -4556,8 +4710,13 @@ impl SessionPool {
                         (Some(record), None)
                     }
                 } else if prev_meta_recorded {
-                    let existing_map_json =
-                        serde_json::to_string_pretty(&snapshot).map_err(std::io::Error::other)?;
+                    let existing_map_json = match prev_map_bytes.as_deref() {
+                        Some(bytes) => String::from_utf8(bytes.to_vec()).unwrap_or_else(|_| {
+                            serde_json::to_string_pretty(&snapshot).unwrap_or_default()
+                        }),
+                        None => serde_json::to_string_pretty(&snapshot)
+                            .map_err(std::io::Error::other)?,
+                    };
                     let record = PendingMapRollbackRecord {
                         expected_map_json: existing_map_json,
                         expected_sidecar_json,
@@ -4568,7 +4727,20 @@ impl SessionPool {
                         prev_meta_exists,
                         prev_meta_bytes,
                     };
-                    (Some(record), None)
+                    let record_path = rollback_record_path_for(&path);
+                    let persist_rec = serde_json::to_vec_pretty(&record)
+                        .map_err(std::io::Error::other)
+                        .and_then(|data| {
+                            atomic_restore_bytes(&record_path, "thread_map.rollback.record", &data)
+                        });
+                    if let Err(error) = persist_rec {
+                        warn!(path = %record_path.display(), %error, "failed to stage durable map rollback record");
+                        if let Some(ref sc_src) = sidecar_src {
+                            let _ = std::fs::remove_file(sc_src);
+                        }
+                        return Err(error);
+                    }
+                    (Some(record), Some(record_path))
                 } else {
                     (None, None)
                 };
@@ -4641,6 +4813,7 @@ impl SessionPool {
                 snapshot,
                 Arc::clone(&worker_cancelled),
                 PrevMetaCapture::ReadFromDisk,
+                false,
             )
             .await;
 
@@ -7347,8 +7520,9 @@ impl SessionPool {
         //    two-file rollback if the sidecar fails).
         // 3. Purge `PoolState`, promote `session_meta.json` (propagating any
         //    error instead of swallowing it!), and sync `thread_fresh.json`.
-        let (mapping, meta_stage_snap) = {
+        let (mapping, meta_stage_snap, old_sid) = {
             let state = self.state.read().await;
+            let old_sid = state.persisted.get(thread_id).cloned();
             let mut persisted = state.persisted.clone();
             persisted.remove(thread_id);
             let mut resumable = state.persisted_resumable.clone();
@@ -7360,6 +7534,7 @@ impl SessionPool {
             (
                 self.snapshot_mapping_parts(persisted, &resumable),
                 meta_snap,
+                old_sid,
             )
         };
         let (done_tx, done_rx) = tokio::sync::oneshot::channel();
@@ -7371,10 +7546,15 @@ impl SessionPool {
         let registrar = self.session_registrar.clone();
         let thread_key = thread_id.to_string();
         tokio::spawn(async move {
-            // 1. Preflight & stage `session_meta.json.tmp` before touching
-            // `thread_map.json` when this thread has metadata to clean.
+            // 1. Preflight & stage `session_meta.json.tmp` AND durably record
+            // `{ thread_key: old_sid }` in `session_meta.pending_reset.json`
+            // BEFORE touching `thread_map.json`. If either fails (e.g. `EISDIR`),
+            // abort cleanly while both SID and `cwd` remain coherent for retry.
             let staged_meta = if let Some((meta_seq, meta_map)) = meta_stage_snap {
                 let stage_path = meta_path.clone();
+                let map_path_for_pending = path.clone();
+                let pending_key = thread_key.clone();
+                let pending_old_sid = old_sid.clone();
                 let stage_res = tokio::task::spawn_blocking(move || -> std::io::Result<PathBuf> {
                     if stage_path.is_dir() {
                         return Err(std::io::Error::new(
@@ -7386,6 +7566,14 @@ impl SessionPool {
                     let data =
                         serde_json::to_string_pretty(&meta_map).map_err(std::io::Error::other)?;
                     std::fs::write(&meta_tmp, data)?;
+                    if let Err(error) = record_pending_meta_reset_blocking(
+                        &map_path_for_pending,
+                        &pending_key,
+                        pending_old_sid.as_deref(),
+                    ) {
+                        let _ = std::fs::remove_file(&meta_tmp);
+                        return Err(error);
+                    }
                     Ok(meta_tmp)
                 })
                 .await
@@ -7408,6 +7596,7 @@ impl SessionPool {
                 Arc::clone(&order),
                 mapping,
                 PrevMetaCapture::None,
+                true,
             )
             .await;
             if res.is_err() {
@@ -7424,26 +7613,58 @@ impl SessionPool {
                     }
                 };
                 if let Some(reconciled) = pending_sync {
-                    let fresh_snapshot = {
+                    let (fresh_snapshot, reconciled_old_sid) = {
                         let mut state = state_arc.write().await;
                         apply_reconciled_disk_state_to_pool(&mut state, reconciled);
                         *order
                             .pending_rollback
                             .lock()
                             .unwrap_or_else(|e| e.into_inner()) = None;
+                        let reconciled_old_sid = state.persisted.get(&thread_key).cloned();
                         let mut persisted = state.persisted.clone();
                         persisted.remove(&thread_key);
                         let mut resumable = state.persisted_resumable.clone();
                         resumable.remove(&thread_key);
-                        Self::build_mapping_snapshot(&order, persisted, &resumable)
+                        (
+                            Self::build_mapping_snapshot(&order, persisted, &resumable),
+                            reconciled_old_sid,
+                        )
                     };
-                    res = Self::stage_and_promote_mapping_once(
-                        path.clone(),
-                        Arc::clone(&order),
-                        fresh_snapshot,
-                        PrevMetaCapture::None,
-                    )
-                    .await;
+                    if staged_meta.is_some() && reconciled_old_sid != old_sid {
+                        let update_path = path.clone();
+                        let update_key = thread_key.clone();
+                        let update_sid = reconciled_old_sid;
+                        if let Err(error) = tokio::task::spawn_blocking(move || {
+                            record_pending_meta_reset_blocking(
+                                &update_path,
+                                &update_key,
+                                update_sid.as_deref(),
+                            )
+                        })
+                        .await
+                        .unwrap_or_else(|e| Err(std::io::Error::other(e)))
+                        {
+                            res = Err(error);
+                        } else {
+                            res = Self::stage_and_promote_mapping_once(
+                                path.clone(),
+                                Arc::clone(&order),
+                                fresh_snapshot,
+                                PrevMetaCapture::None,
+                                true,
+                            )
+                            .await;
+                        }
+                    } else {
+                        res = Self::stage_and_promote_mapping_once(
+                            path.clone(),
+                            Arc::clone(&order),
+                            fresh_snapshot,
+                            PrevMetaCapture::None,
+                            true,
+                        )
+                        .await;
+                    }
                 }
             }
             let outcome = match res {
@@ -7488,10 +7709,6 @@ impl SessionPool {
                         let map_path_for_pending = path.clone();
                         let pending_key = thread_key.clone();
                         tokio::task::spawn_blocking(move || -> std::io::Result<()> {
-                            record_pending_meta_reset_blocking(
-                                &map_path_for_pending,
-                                &pending_key,
-                            )?;
                             #[cfg(test)]
                             if let Some(hook) =
                                 take_before_reset_meta_rename_hook(&map_path_for_pending)
@@ -18848,6 +19065,555 @@ for line in sys.stdin:
             .unwrap();
         assert!(!guard_second.is_fresh());
         drop(guard_second);
+
+        restarted.shutdown().await;
+    }
+
+    /// Reproduces Important #1 (R29): if the process crashes/restarts right
+    /// after `save_active_session_mapping_owned` replaces `session_meta.json`
+    /// (bound to `new_sid`) and BEFORE promoting `thread_map.json` (still
+    /// holding `old_sid`), the pre-staged `thread_map.rollback.json` must
+    /// restore `(old_sid, old_cwd)` so `session/load` succeeds with `old_cwd`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn restart_between_meta_write_and_map_promotion_recovers_prev_sid_and_cwd_via_rollback() {
+        let dir = tempfile::tempdir().unwrap();
+        let crash_dir = tempfile::tempdir().unwrap();
+        let workdir = tempfile::tempdir().unwrap();
+        let old_cwd = std::fs::canonicalize(workdir.path())
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+        let mode_path = dir.path().join("load_mode.txt");
+        let counter_path = dir.path().join("sid_counter.txt");
+
+        let mock_script = format!(
+            r#"#!/usr/bin/env python3
+import json, os, sys
+
+mode_path = {mode_path:?}
+counter_path = {counter_path:?}
+expected_cwd = {old_cwd:?}
+
+def next_sid():
+    n = 0
+    if os.path.exists(counter_path):
+        n = int(open(counter_path).read().strip() or "0")
+    n += 1
+    with open(counter_path, "w") as f:
+        f.write(str(n))
+    return f"sess_r29_{{n}}"
+
+for raw in sys.stdin:
+    req = json.loads(raw)
+    mid = req.get("id")
+    method = req.get("method")
+    if method == "initialize":
+        resp = {{
+            "jsonrpc": "2.0",
+            "id": mid,
+            "result": {{
+                "protocolVersion": 1,
+                "agentCapabilities": {{"loadSession": True}},
+                "agentInfo": {{"name": "r29-meta-gap-mock", "version": "1.0"}},
+            }},
+        }}
+    elif method == "session/new":
+        resp = {{"jsonrpc": "2.0", "id": mid, "result": {{"sessionId": next_sid()}}}}
+    elif method == "session/load":
+        mode = open(mode_path).read().strip() if os.path.exists(mode_path) else "ok"
+        params = req.get("params") or {{}}
+        if mode == "lost":
+            resp = {{
+                "jsonrpc": "2.0",
+                "id": mid,
+                "error": {{"code": -32002, "message": "Resource not found: sess_r29_1"}},
+            }}
+        elif params.get("sessionId") == "sess_r29_1" and params.get("cwd") == expected_cwd:
+            resp = {{"jsonrpc": "2.0", "id": mid, "result": {{}}}}
+        else:
+            resp = {{
+                "jsonrpc": "2.0",
+                "id": mid,
+                "error": {{
+                    "code": -32603,
+                    "message": f"unexpected load params: {{params}}",
+                }},
+            }}
+    else:
+        resp = {{"jsonrpc": "2.0", "id": mid, "result": {{}}}}
+    sys.stdout.write(json.dumps(resp) + "\n")
+    sys.stdout.flush()
+"#
+        );
+
+        let build_restarted_pool = |state_dir: &tempfile::TempDir, script: &str| {
+            let base = test_pool_with_custom_agent(state_dir, script, 2, 60, None);
+            let mut pool = Arc::try_unwrap(base).ok().unwrap();
+            let (initial_state, mapping_order) =
+                super::SessionPool::load_initial_pool_state(&pool.mapping_path, &pool.meta_path);
+            pool.state = Arc::new(tokio::sync::RwLock::new(initial_state));
+            pool.mapping_order = mapping_order;
+            Arc::new(pool)
+        };
+
+        let key = "acp:r29_meta_write_gap";
+        let mapping_path = dir.path().join("thread_map.json");
+        let meta_path = super::meta_path_for(&mapping_path);
+        let rollback_path = super::rollback_record_path_for(&mapping_path);
+
+        // 1. Seed confirmed `(sess_r29_1, old_cwd)` on disk and shut down cleanly.
+        let pool1 = build_restarted_pool(&dir, &mock_script);
+        let g1 = pool1
+            .acquire_session(key, Some(old_cwd.as_str()), &[], None)
+            .await
+            .unwrap();
+        let old_sid = pool1
+            .with_leased_connection(&g1, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        assert_eq!(old_sid, "sess_r29_1");
+        drop(g1);
+        pool1.shutdown().await;
+
+        // 2. Restart with `load_mode = lost` so `acquire_session` falls back to
+        // `session/new` (`sess_r29_2`) and enters `save_active_session_mapping_owned`
+        // with BOTH `snapshot` (`sess_r29_2`) and `meta` (`sess_r29_2`, `old_cwd`).
+        // Pause right AFTER `session_meta.json` is replaced and BEFORE promoting `thread_map.json`.
+        std::fs::write(&mode_path, "lost").unwrap();
+        let pool2 = build_restarted_pool(&dir, &mock_script);
+        let reached = Arc::new(tokio::sync::Notify::new());
+        let (resume_tx, resume_rx) = std::sync::mpsc::channel();
+        *super::AFTER_ACTIVE_META_WRITE_PAUSE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) =
+            Some((mapping_path.clone(), Arc::clone(&reached), resume_rx));
+
+        let pool2_c = Arc::clone(&pool2);
+        let task2 =
+            tokio::spawn(async move { pool2_c.acquire_session(key, None, &[], None).await });
+        reached.notified().await;
+
+        // Verify exact crash window: `session_meta.json` already points to `sess_r29_2`,
+        // `thread_map.json` still points to `sess_r29_1`, and `thread_map.rollback.json`
+        // is already durably synced on disk with `prev_meta_recorded == true`.
+        assert_eq!(
+            super::SessionPool::load_mapping(&mapping_path).get(key),
+            Some(&old_sid)
+        );
+        let mid_meta: HashMap<String, super::PersistedWorkdirValue> =
+            serde_json::from_str(&std::fs::read_to_string(&meta_path).unwrap()).unwrap();
+        assert_eq!(
+            mid_meta.get(key),
+            Some(&super::PersistedWorkdirValue::Bound {
+                session_id: "sess_r29_2".to_string(),
+                cwd: old_cwd.clone(),
+            })
+        );
+        assert!(
+            rollback_path.exists(),
+            "thread_map.rollback.json must already exist on disk before session_meta.json is overwritten"
+        );
+        let rollback_rec: super::PendingMapRollbackRecord =
+            serde_json::from_slice(&std::fs::read(&rollback_path).unwrap()).unwrap();
+        assert!(rollback_rec.prev_meta_recorded);
+        assert!(rollback_rec.prev_meta_exists);
+
+        // Snapshot disk state into `crash_dir` to simulate an immediate process crash.
+        for entry in std::fs::read_dir(dir.path()).unwrap() {
+            let entry = entry.unwrap();
+            if entry.file_type().unwrap().is_file() {
+                let name = entry.file_name();
+                if name.to_string_lossy().ends_with(".json") {
+                    std::fs::copy(entry.path(), crash_dir.path().join(name)).unwrap();
+                }
+            }
+        }
+
+        // Release `pool2` so it finishes and shuts down cleanly.
+        resume_tx.send(()).unwrap();
+        let g2 = task2.await.unwrap().unwrap();
+        drop(g2);
+        pool2.shutdown().await;
+
+        // 3. Restart on `crash_dir` with `load_mode = require_old_cwd`: startup must
+        // reconcile `thread_map.rollback.json`, restoring `session_meta.json` back to
+        // `(sess_r29_1, old_cwd)` so `session/load(sess_r29_1, old_cwd)` succeeds!
+        std::fs::write(&mode_path, "require_old_cwd").unwrap();
+        let crash_mapping = crash_dir.path().join("thread_map.json");
+        let crash_meta = super::meta_path_for(&crash_mapping);
+        let crash_rollback = super::rollback_record_path_for(&crash_mapping);
+
+        let recovered = build_restarted_pool(&crash_dir, &mock_script);
+        assert!(
+            !crash_rollback.exists(),
+            "startup rollback reconciliation must clean up thread_map.rollback.json"
+        );
+        assert_eq!(
+            super::SessionPool::load_mapping(&crash_mapping).get(key),
+            Some(&old_sid)
+        );
+        let restored_meta: HashMap<String, super::PersistedWorkdirValue> =
+            serde_json::from_str(&std::fs::read_to_string(&crash_meta).unwrap()).unwrap();
+        assert_eq!(
+            restored_meta.get(key),
+            Some(&super::PersistedWorkdirValue::Bound {
+                session_id: old_sid.clone(),
+                cwd: old_cwd.clone(),
+            }),
+            "startup rollback must restore session_meta.json back to (old_sid, old_cwd)"
+        );
+        assert_eq!(
+            recovered.state.read().await.session_workdirs.get(key),
+            Some(&old_cwd)
+        );
+
+        let g_rec = recovered
+            .acquire_session(key, None, &[], None)
+            .await
+            .expect("session/load with recovered (old_sid, old_cwd) must succeed");
+        assert!(!g_rec.is_fresh());
+        let loaded_sid = recovered
+            .with_leased_connection(&g_rec, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        assert_eq!(loaded_sid, old_sid);
+        drop(g_rec);
+        recovered.shutdown().await;
+    }
+
+    /// Reproduces Important #2 (R29):
+    /// 1. `EISDIR` on `session_meta.pending_reset.json` during `reset_session()`
+    ///    must fail BEFORE removing `old_sid` from `thread_map.json`, leaving
+    ///    both `(old_sid, legacy_cwd)` intact for retry (never letting a
+    ///    successor inherit legacy `cwd`).
+    /// 2. If `session_meta.pending_reset.json` exists on disk while `old_sid`
+    ///    is STILL active in `thread_map.json` (e.g. crash right after writing
+    ///    the journal and before removing `old_sid`), reconciliation must clear
+    ///    only the stale intent and preserve `old_sid`'s valid `cwd`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn reset_pending_journal_eisdir_preserves_sid_and_reconcile_preserves_active_old_sid_cwd()
+    {
+        // Part 1: `EISDIR` on `session_meta.pending_reset.json` fails BEFORE removing `old_sid`.
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let meta_path = super::meta_path_for(&mapping_path);
+        let pending_reset_path = super::meta_reset_pending_path_for(&mapping_path);
+        let legacy_workdir = tempfile::tempdir().unwrap();
+        let legacy_workdir_str = std::fs::canonicalize(legacy_workdir.path())
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
+        let key = "acp:r29_reset_journal_eisdir";
+
+        let pool_seed = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
+        let guard_seed = pool_seed
+            .acquire_session(key, Some(legacy_workdir_str.as_str()), &[], None)
+            .await
+            .unwrap();
+        let old_sid = pool_seed
+            .with_leased_connection(&guard_seed, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        drop(guard_seed);
+        pool_seed.shutdown().await;
+
+        std::fs::write(
+            &meta_path,
+            serde_json::to_string_pretty(&HashMap::from([(key, legacy_workdir_str.as_str())]))
+                .unwrap(),
+        )
+        .unwrap();
+
+        let pool = Arc::new(test_pool_with_mock_agent_restarted(
+            &dir, 2, None, None, true,
+        ));
+        let guard_live = pool.acquire_session(key, None, &[], None).await.unwrap();
+        drop(guard_live);
+
+        // Obstruct `session_meta.pending_reset.json` with a directory (`EISDIR`).
+        std::fs::create_dir(&pending_reset_path).unwrap();
+        let err = pool
+            .reset_session(key)
+            .await
+            .expect_err("EISDIR on session_meta.pending_reset.json must fail reset_session");
+        assert!(err
+            .to_string()
+            .contains("Failed to persist reset session metadata"));
+        assert_eq!(
+            super::SessionPool::load_mapping(&mapping_path).get(key),
+            Some(&old_sid),
+            "old_sid must NOT be removed from thread_map.json when pending reset journaling fails"
+        );
+        assert_eq!(
+            super::load_raw_workdirs(&meta_path).get(key),
+            Some(&legacy_workdir_str)
+        );
+        assert_eq!(pool.state.read().await.persisted.get(key), Some(&old_sid));
+        assert!(!meta_path.with_extension("json.tmp").exists());
+
+        // Clear the obstruction and retry `reset_session`: now both SID and legacy cwd clear cleanly.
+        std::fs::remove_dir(&pending_reset_path).unwrap();
+        pool.reset_session(key).await.unwrap();
+        assert!(!pending_reset_path.exists());
+        assert_eq!(
+            super::SessionPool::load_mapping(&mapping_path).get(key),
+            None
+        );
+        assert_eq!(super::load_raw_workdirs(&meta_path).get(key), None);
+        pool.shutdown().await;
+
+        // Part 2: `session_meta.pending_reset.json` left on disk while `old_sid` is STILL active
+        // in `thread_map.json` clears only the stale intent and preserves valid `cwd` (Bound & Legacy).
+        let dir2 = tempfile::tempdir().unwrap();
+        let mapping2 = dir2.path().join("thread_map.json");
+        let sidecar2 = super::resumable_path_for(&mapping2);
+        let meta2 = super::meta_path_for(&mapping2);
+        let pending2 = super::meta_reset_pending_path_for(&mapping2);
+        let key_bound = "acp:r29_keep_bound";
+        let key_legacy = "acp:r29_keep_legacy";
+        let sid_bound = "sess_keep_bound".to_string();
+        let sid_legacy = "sess_keep_legacy".to_string();
+
+        std::fs::write(
+            &mapping2,
+            serde_json::to_string_pretty(&HashMap::from([
+                (key_bound, sid_bound.as_str()),
+                (key_legacy, sid_legacy.as_str()),
+            ]))
+            .unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            &sidecar2,
+            serde_json::to_string_pretty(&HashMap::from([
+                (
+                    key_bound,
+                    super::PersistedResumabilityEntry {
+                        session_id: sid_bound.clone(),
+                        resumable: true,
+                    },
+                ),
+                (
+                    key_legacy,
+                    super::PersistedResumabilityEntry {
+                        session_id: sid_legacy.clone(),
+                        resumable: true,
+                    },
+                ),
+            ]))
+            .unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            &meta2,
+            serde_json::to_string_pretty(&HashMap::from([
+                (
+                    key_bound,
+                    super::PersistedWorkdirValue::Bound {
+                        session_id: sid_bound.clone(),
+                        cwd: legacy_workdir_str.clone(),
+                    },
+                ),
+                (
+                    key_legacy,
+                    super::PersistedWorkdirValue::Legacy(legacy_workdir_str.clone()),
+                ),
+            ]))
+            .unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            &pending2,
+            serde_json::to_string_pretty(&HashMap::from([
+                (key_bound, Some(sid_bound.clone())),
+                (key_legacy, Some(sid_legacy.clone())),
+            ]))
+            .unwrap(),
+        )
+        .unwrap();
+
+        let reconciled = Arc::new(test_pool_with_mock_agent_restarted(
+            &dir2, 2, None, None, true,
+        ));
+        assert!(
+            !pending2.exists(),
+            "stale pending reset intent for still-active SIDs must be removed on reconciliation"
+        );
+        {
+            let state = reconciled.state.read().await;
+            assert_eq!(state.suspended.get(key_bound), Some(&sid_bound));
+            assert_eq!(state.suspended.get(key_legacy), Some(&sid_legacy));
+            assert_eq!(
+                state.session_workdirs.get(key_bound),
+                Some(&legacy_workdir_str),
+                "reconciliation must preserve Bound cwd when old_sid is still active in thread_map.json"
+            );
+            assert_eq!(
+                state.session_workdirs.get(key_legacy),
+                Some(&legacy_workdir_str),
+                "reconciliation must preserve Legacy cwd when old_sid is still active in thread_map.json"
+            );
+        }
+        assert_eq!(
+            super::load_raw_workdirs(&meta2).get(key_bound),
+            Some(&legacy_workdir_str)
+        );
+        assert_eq!(
+            super::load_raw_workdirs(&meta2).get(key_legacy),
+            Some(&legacy_workdir_str)
+        );
+        reconciled.shutdown().await;
+    }
+
+    /// Reproduces Important #3 (R29): if removing `thread_fresh.pending.json`
+    /// fails after caller ACK in `claim_fresh_for_guard`, the call must fail
+    /// closed with `Err` (never delivering `is_fresh == true` while the pending
+    /// file remains on disk), and after clearing the obstruction and restarting,
+    /// the first effective delivery receives `is_fresh == true` exactly once.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn fresh_pending_clear_failure_propagates_error_without_duplicating_is_fresh_on_restart()
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        struct DirPermGuard(std::path::PathBuf);
+        impl Drop for DirPermGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o755));
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let _perm_guard = DirPermGuard(dir.path().to_path_buf());
+        let mapping_path = dir.path().join("thread_map.json");
+        let fresh_path = super::fresh_path_for(&mapping_path);
+        let fresh_pending_path = super::fresh_pending_path_for(&mapping_path);
+        let key = "acp:r29_fresh_pending_clear_fail";
+
+        // 1. Seed a persisted resumable session and an unclaimed `thread_fresh.json`.
+        let pool_seed = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
+        let g_seed = pool_seed
+            .acquire_session(key, None, &[], None)
+            .await
+            .unwrap();
+        let sid1 = pool_seed
+            .with_leased_connection(&g_seed, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        drop(g_seed);
+        pool_seed.shutdown().await;
+
+        std::fs::write(
+            &fresh_path,
+            serde_json::to_string_pretty(&HashMap::from([(key, sid1.as_str())])).unwrap(),
+        )
+        .unwrap();
+
+        let pool = Arc::new(test_pool_with_mock_agent_restarted(
+            &dir, 2, None, None, true,
+        ));
+        assert_eq!(
+            pool.state.read().await.unclaimed_fresh_sids.get(key),
+            Some(&Some(sid1.clone()))
+        );
+
+        // 2. Inject a failure right before `clear_pending_fresh_claim_blocking` by making
+        // the state directory read-only (`0o500`) so removing `thread_fresh.pending.json`
+        // fails with `PermissionDenied` while leaving `thread_fresh.pending.json` on disk.
+        let hook_dir = dir.path().to_path_buf();
+        *super::BEFORE_PENDING_FRESH_CLEAR_HOOK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some((
+            mapping_path.clone(),
+            Box::new(move |pending_path| {
+                assert!(
+                    pending_path.exists(),
+                    "thread_fresh.pending.json must exist before cleanup"
+                );
+                std::fs::set_permissions(&hook_dir, std::fs::Permissions::from_mode(0o500))
+                    .unwrap();
+            }),
+        ));
+
+        let err = pool
+            .acquire_session(key, None, &[], None)
+            .await
+            .err()
+            .expect(
+                "failed thread_fresh.pending.json cleanup must return Err without delivering is_fresh == true",
+            );
+        assert!(err
+            .to_string()
+            .contains("Failed to clear fresh session marker"));
+        assert!(pool.has_pending_rollback());
+        assert!(
+            fresh_pending_path.exists(),
+            "thread_fresh.pending.json must survive on disk when cleanup fails"
+        );
+        assert_eq!(
+            super::SessionPool::load_mapping(&fresh_pending_path).get(key),
+            Some(&sid1)
+        );
+        assert!(!fresh_path.exists());
+        assert_eq!(
+            pool.state.read().await.unclaimed_fresh_sids.get(key),
+            Some(&Some(sid1.clone()))
+        );
+
+        // Shut down live child while directory is still read-only so shutdown does not reconcile.
+        pool.shutdown().await;
+
+        // 3. Remove the permission obstruction and restart: startup reconciles
+        // `thread_fresh.pending.json` into `thread_fresh.json`, and the first
+        // effective delivery receives `is_fresh == true` once (then `false`).
+        std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        let restarted = Arc::new(test_pool_with_mock_agent_restarted(
+            &dir, 2, None, None, true,
+        ));
+        assert!(!fresh_pending_path.exists());
+        assert_eq!(
+            restarted.state.read().await.unclaimed_fresh_sids.get(key),
+            Some(&Some(sid1.clone()))
+        );
+
+        let g1 = restarted
+            .acquire_session(key, None, &[], None)
+            .await
+            .expect("first effective acquire after restart must succeed");
+        assert!(
+            g1.is_fresh(),
+            "first effective delivery after restart must receive is_fresh == true"
+        );
+        let delivered_sid = restarted
+            .with_leased_connection(&g1, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        assert_eq!(delivered_sid, sid1);
+        assert!(!fresh_path.exists());
+        assert!(!fresh_pending_path.exists());
+        drop(g1);
+
+        let g2 = restarted
+            .acquire_session(key, None, &[], None)
+            .await
+            .unwrap();
+        assert!(
+            !g2.is_fresh(),
+            "second delivery must receive is_fresh == false (no duplicate)"
+        );
+        drop(g2);
 
         restarted.shutdown().await;
     }
