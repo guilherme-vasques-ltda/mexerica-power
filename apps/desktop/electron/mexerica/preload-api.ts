@@ -19,9 +19,9 @@ import { projectsPreloadApi } from './projects-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { storagePreloadApi } from './storage-preload'
 import { supportPreloadApi } from './support-preload'
+import { whatsappPreloadApi } from './whatsapp-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
-import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
 import type { CatalogProject } from '../../src/mexerica/composio/contract'
@@ -33,7 +33,6 @@ import type { ConnectionPolicyChange } from '../../src/mexerica/connection-polic
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { PlanArgs } from '../../src/mexerica/task-plan/contract'
-import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
@@ -273,30 +272,5 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
     ...pluginComponentsPreloadApi,
-  }
-}
-
-function whatsappPreloadApi() {
-  return {
-    mexericaWhatsappCapabilities: () => ipcRenderer.invoke('mexerica:whatsappCapabilities'),
-    mexericaWhatsapp: (teamId: string, botId: string, op: WhatsappOp) =>
-      ipcRenderer.invoke('mexerica:whatsapp', teamId, botId, op),
-    mexericaWhatsappPairStart: (teamId: string, botId: string) =>
-      ipcRenderer.invoke('mexerica:whatsappPairStart', teamId, botId),
-    mexericaWhatsappPairStop: (botId: string) =>
-      ipcRenderer.invoke('mexerica:whatsappPairStop', botId),
-    mexericaBotToolsOffer: () => ipcRenderer.invoke('mexerica:botToolsOffer'),
-    mexericaBotTools: (botId: string) => ipcRenderer.invoke('mexerica:botTools', botId),
-    mexericaSaveBotTools: (botId: string, tools: BotTools) =>
-      ipcRenderer.invoke('mexerica:saveBotTools', botId, tools),
-    onMexericaWhatsappPairing: (cb: (message: unknown) => void) => {
-      const handler = (_e: unknown, message: unknown) => cb(message)
-
-      ipcRenderer.on('mexerica:whatsappPairing', handler)
-
-      return () => {
-        ipcRenderer.removeListener('mexerica:whatsappPairing', handler)
-      }
-    },
   }
 }

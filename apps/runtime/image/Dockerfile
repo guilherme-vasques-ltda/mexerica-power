@@ -16,7 +16,7 @@ ARG RUNTIME_PROVIDER=claude-code
 
 FROM ${BASE_IMAGE:?BASE_IMAGE-build-arg-is-required-see-the-README} AS openab
 
-FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS common
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS common
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -203,7 +203,7 @@ ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs hermes" \
     HERMES_DISABLE_LAZY_INSTALLS=1
 
 # DeepSeek Harness (MIT, npm) needs Node 24, so this stage alone carries it beside the
-# image's Node 22, which every other process keeps using. `dsh` runs on Node 24.
+# image's Node 26, which every other process keeps using. `dsh` runs on Node 24.
 FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS node24
 FROM common AS dsh
 ARG DSH_VERSION=0.2.2-rc.1
@@ -223,7 +223,7 @@ ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs dsh" \
     DSH_HOME=/home/node/.dsh
 
 # Empty unless the build passes the nuphos-agent context (see below).
-FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS nuphos-agent
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS nuphos-agent
 RUN mkdir -p /linux-amd64 /linux-arm64
 
 FROM ${RUNTIME_PROVIDER}

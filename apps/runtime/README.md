@@ -82,7 +82,7 @@ Three things, in layers:
    DeepSeek Harness (`dsh --profile acp`) is open source and speaks ACP too, and
    runs behind the same shim. It needs Node 24, so the `dsh` image installs the
    pinned npm release at build time with its own Node 24 binary; everything else
-   keeps the image's Node 22. It signs in with a DeepSeek API key or a DeepSeek
+   keeps the image's Node 26. It signs in with a DeepSeek API key or a DeepSeek
    account. DSH has no `session/load`, so the shim turns OpenAB's load into a
    `session/resume`, which restores the session without replaying it.
 3. **The Mexerica toolset layer**, built from [`image/`](image) in this
@@ -194,7 +194,7 @@ over ACP, or fetched at startup. An image is the same for every workspace.
 
 Two builds, in order. The base is the gateway, built from `openab/`; the
 runtime image takes only the `openab` binary from it and builds everything
-else on `node:22-trixie-slim`. `BASE_IMAGE` must be set — there is no
+else on `node:26-trixie-slim`. `BASE_IMAGE` must be set — there is no
 default, so nothing bakes a registry path into the published image.
 
 ```sh
