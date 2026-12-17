@@ -1,6 +1,8 @@
 import {
   CONNECT_AI_PROVIDERS,
   keyProofRoute,
+  providerEndpoint,
+  providerModelList,
   validModel,
 } from '../../../../src/mexerica/connect-ai/catalog.ts'
 import { compatibleModels } from '../../local-runtime/custom-provider-probe.ts'
@@ -25,20 +27,23 @@ const refused = (response: Response) => response.status === 401 || response.stat
 
 async function catalog(
   action: 'list' | 'key',
-  url: string,
+  { url, format }: ReturnType<typeof providerModelList>,
   protocol: CompatibleProtocol,
   key: string,
   signal: AbortSignal,
 ): Promise<Result> {
-  const headers = compatibleHeaders(protocol, key)
+  const headers: Record<string, string> =
+    format === 'google' ? { 'x-goog-api-key': key } : compatibleHeaders(protocol, key)
   const response = await fetch(url, { headers, signal, redirect: 'manual' })
 
   if (response.status !== 200) {
     void response.body?.cancel().catch(() => undefined)
 
-    return { status: refused(response) ? 'key' : 'api' }
+    return {
+      status: refused(response) || (format === 'google' && response.status === 400) ? 'key' : 'api',
+    }
   }
-  const listed = await compatibleModels(response, key).catch(() => null)
+  const listed = await compatibleModels(response, key, format).catch(() => null)
 
   if (signal.aborted) return { status: 'unreached' }
   if (!listed) return { status: 'api' }
@@ -49,6 +54,7 @@ async function catalog(
 
   anonymous.delete('authorization')
   anonymous.delete('x-api-key')
+  anonymous.delete('x-goog-api-key')
   const check = await fetch(url, { headers: anonymous, signal, redirect: 'manual' })
 
   void check.body?.cancel().catch(() => undefined)
@@ -85,7 +91,7 @@ export async function providerChecks(
       return { status: proof.failure?.reason ?? 'unreached' }
     }
 
-    return await catalog(action, baseUrl + '/models', protocol, apiKey, deadline)
+    return await catalog(action, providerModelList(baseUrl), protocol, apiKey, deadline)
   } catch {
     return { status: 'unreached' }
   }
@@ -109,7 +115,9 @@ export async function verifiedCard(
     typeof label !== 'string' ||
     typeof value.baseUrl !== 'string' ||
     (value.type !== 'openai-chat' && value.type !== 'anthropic-messages') ||
-    (provider && (value.baseUrl !== provider.baseUrl || value.type !== provider.protocol)) ||
+    (provider &&
+      (providerEndpoint(provider, value.baseUrl) !== value.baseUrl ||
+        value.type !== provider.protocol)) ||
     containsProviderKey(value.baseUrl, key) ||
     containsProviderKey(label, key) ||
     !Array.isArray(value.models) ||

@@ -7,7 +7,12 @@
 // has no allow-popups, and the main process refuses the frame's navigations
 // (electron/main/visualize-frame-guard.ts).
 
-import { artifactBootstrap, withArtifactHead } from '../artifacts/artifactSandbox.ts'
+import {
+  SANDBOX_FRAME_GUARD,
+  artifactBootstrap,
+  stripDeclarativeShadowRoots,
+  withArtifactHead,
+} from '../artifacts/artifactSandbox.ts'
 import { SANDBOX_CDNS } from '../artifacts/sandboxCdns.ts'
 
 /** Scripts only: no popups, forms, same-origin or top navigation. */
@@ -115,7 +120,7 @@ window.addEventListener('load',size);
 document.documentElement.setAttribute('data-theme',api.theme);
 })();`
 
-  return `<script>${script}</script>`
+  return `<script>${script}${SANDBOX_FRAME_GUARD}</script>`
 }
 
 export function visualizeSrcDoc(html: string, channel: string, theme: VisualizeTheme): string {
@@ -123,7 +128,7 @@ export function visualizeSrcDoc(html: string, channel: string, theme: VisualizeT
     theme,
   )}${artifactBootstrap(channel)}${bridge(channel, theme.theme)}`
 
-  return withArtifactHead(html, head)
+  return withArtifactHead(stripDeclarativeShadowRoots(html), head)
 }
 
 /** A message from the page with `channel`, or null when it is not one we accept. */

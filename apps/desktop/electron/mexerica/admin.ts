@@ -1,6 +1,8 @@
+import { isJpeg, REPORT_MAX_BYTES } from '../../shared/mexerica/support.ts'
 import {
   ADMIN_PARSERS,
   adminPath,
+  FIXED_IN,
   parseTicket,
   TICKET_STATUSES,
 } from '../../src/mexerica/admin/contract.ts'
@@ -76,10 +78,17 @@ export async function readAdmin(op: AdminOp): Promise<unknown> {
 }
 
 /** The one change the panel makes: a sent report's state (MEP-991). */
-export async function setTicketStatus(id: string, status: TicketStatus) {
-  if (!/^[0-9a-f]{24}$/u.test(id) || !TICKET_STATUSES.includes(status))
+export async function setTicketStatus(id: string, status: TicketStatus, fixedIn?: string) {
+  if (
+    !/^[0-9a-f]{24}$/u.test(id) ||
+    !TICKET_STATUSES.includes(status) ||
+    (fixedIn !== undefined && (status !== 'resolved' || !FIXED_IN.test(fixedIn)))
+  )
     throw new Error('Invalid change')
-  const response = await adminRequest(`/admin/mexerica/support-tickets/${id}/status`, { status })
+  const response = await adminRequest(`/admin/mexerica/support-tickets/${id}/status`, {
+    status,
+    ...(fixedIn ? { fixedIn } : {}),
+  })
 
   if (!response.ok) throw await refusal(response)
   const ticket = parseTicket(await response.json())
@@ -89,9 +98,24 @@ export async function setTicketStatus(id: string, status: TicketStatus) {
   return ticket
 }
 
+/** One screenshot of a sent report, shown only when its bytes are a JPEG within 1 MB. */
+export async function ticketImage(id: string, index: number): Promise<string> {
+  if (!/^[0-9a-f]{24}$/u.test(id) || !Number.isInteger(index) || index < 0 || index > 2)
+    throw new Error('Invalid screenshot')
+  const response = await adminRequest(`/admin/mexerica/support-tickets/${id}/images/${index}`)
+
+  if (!response.ok) throw await refusal(response)
+  const bytes = new Uint8Array(await response.arrayBuffer())
+
+  if (bytes.length > REPORT_MAX_BYTES || !isJpeg(bytes)) throw new Error('Invalid screenshot')
+
+  return `data:image/jpeg;base64,${Buffer.from(bytes).toString('base64')}`
+}
+
 /** The management panel's IPC channels, spread into the app's (agent-channels.ts). */
 export const adminChannels = {
   'mexerica:admin': (_e: unknown, op: AdminOp) => readAdmin(op),
-  'mexerica:adminTicketStatus': (_e: unknown, id: string, status: TicketStatus) =>
-    setTicketStatus(id, status),
+  'mexerica:adminTicketStatus': (_e: unknown, id: string, status: TicketStatus, fixedIn?: string) =>
+    setTicketStatus(id, status, fixedIn),
+  'mexerica:adminTicketImage': (_e: unknown, id: string, index: number) => ticketImage(id, index),
 }

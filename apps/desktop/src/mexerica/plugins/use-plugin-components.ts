@@ -40,6 +40,10 @@ export function usePluginComponents(): ComponentStatus[] {
   return useSyncExternalStore(subscribe, () => current)
 }
 
+/** Whether a component is installed on this computer; false where there is no bridge (the web app). */
+export const useComponentInstalled = (id: ComponentId) =>
+  usePluginComponents().some((status) => status.id === id && Boolean(status.installed))
+
 export const problemText: Record<ComponentProblem, () => string> = {
   download: () => t('Could not download it. Check the connection and try again.'),
   unsigned: () => t('The download is not signed by Mexerica, so nothing was installed.'),

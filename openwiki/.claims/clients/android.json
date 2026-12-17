@@ -144,7 +144,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt",
-          "version": "repo-file-v1:sha256:5f49eff263bb0fa574ff103cf356bb20cc3fd8e8a87671aa452ecd6725995f98"
+          "version": "repo-file-v1:sha256:e3b6f9a1dff772f6a477c44d59a7c626bbcdc7e481deacaf77504734b0d277f1"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L230-L262",
@@ -152,7 +152,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
-          "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
+          "version": "repo-file-v1:sha256:79ba953f29486ec31979d70c8dee26b54ab87945f79e2da1dcd0763ccfe03158"
         }
       ]
     },
@@ -162,7 +162,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
-          "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
+          "version": "repo-file-v1:sha256:79ba953f29486ec31979d70c8dee26b54ab87945f79e2da1dcd0763ccfe03158"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L230-L262",
@@ -422,15 +422,15 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/VisualizeBlock.kt",
-          "version": "repo-file-v1:sha256:9b42c48b89f51b2162ec15e277744f79fbdd9ddca426e5c9676e34a5c69a345c"
+          "version": "repo-file-v1:sha256:da4110f73c7d8c567fb7b330fb01d849833f67e8990917cd7bb9bf35f648a5f8"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt",
-          "version": "repo-file-v1:sha256:5f49eff263bb0fa574ff103cf356bb20cc3fd8e8a87671aa452ecd6725995f98"
+          "version": "repo-file-v1:sha256:e3b6f9a1dff772f6a477c44d59a7c626bbcdc7e481deacaf77504734b0d277f1"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
-          "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
+          "version": "repo-file-v1:sha256:79ba953f29486ec31979d70c8dee26b54ab87945f79e2da1dcd0763ccfe03158"
         }
       ]
     },
