@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1786b399c4f3eb8680736c2ec8f8b8b1d2186f20841a611c023d2acf15217820",
+  "pageVersion": "sha256:008eb13d96eeab2d6cf65e42ab80f8cda200ceb19a1f839ed32bea8002ae5410",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -260,7 +260,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:c3b59485ce533fa2a008cf6fe49805e0cf44da3aec92ea9513430e5ed0a8cd62"
+          "version": "repo-file-v1:sha256:75d3a0d887c2cebbc4da3c18f84d2f17102987edd88384025ce85d31c41fe9d4"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
@@ -286,7 +286,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:c3b59485ce533fa2a008cf6fe49805e0cf44da3aec92ea9513430e5ed0a8cd62"
+          "version": "repo-file-v1:sha256:75d3a0d887c2cebbc4da3c18f84d2f17102987edd88384025ce85d31c41fe9d4"
         }
       ]
     },
@@ -336,7 +336,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts",
-          "version": "repo-file-v1:sha256:3eba099bc36b0c8beefa2dc81364aacefee90788df413a68aedb08320fc32226"
+          "version": "repo-file-v1:sha256:945f8b2a45aafc6b11a5d122b70b3e4f61919e0e021588dbe27cdd440b34405c"
         }
       ]
     },
@@ -397,6 +397,20 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts",
           "version": "repo-file-v1:sha256:655197ed29ba6e5bb65341adba2155e87569d6299c0cd1650939d0dc00f1d706"
+        }
+      ]
+    },
+    {
+      "id": "claim_65a8969a4abad1182a3b19b97fd39d2f",
+      "statement": "Meeting availability distinguishes maintenance, team accounts, managed access and unknown state.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/join-availability.ts",
+          "version": "repo-file-v1:sha256:b301b5fb07f2578568f6a372561afd517f26972437dd53ed91ad7e60d58d15c9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/join-availability.test.ts",
+          "version": "repo-file-v1:sha256:cc4953c2d8b7d8d1abca20b06549f9b3cb7fb0704cc409ffe2442b3ad89a9f0f"
         }
       ]
     }

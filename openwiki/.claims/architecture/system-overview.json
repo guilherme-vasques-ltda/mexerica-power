@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d07e263fdf8ce03a2b8762ccaef934920bc2109aadcd20c8cf529bbd9acc933b",
+  "pageVersion": "sha256:514e7475c2dc561d29f840551d18136696cad5fd40e6b415706dc8d854af0506",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:8eeba17e1ed09969829f63aa7562e4e578ca1edf06253a226b2ccaec669ce201"
+          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
@@ -360,7 +360,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:8eeba17e1ed09969829f63aa7562e4e578ca1edf06253a226b2ccaec669ce201"
+          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
         }
       ]
     },
@@ -418,7 +418,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:8eeba17e1ed09969829f63aa7562e4e578ca1edf06253a226b2ccaec669ce201"
+          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
         }
       ]
     },
@@ -508,7 +508,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:6e25b0a87f709445571f6bb53e4a593bd52ab9521d4ab4be19a7fafb4122b709"
+          "version": "repo-file-v1:sha256:bf4242c17783b66e6b395172466e26349b1fa590fff9774a27b8f0065f0aa111"
         }
       ]
     },
@@ -705,6 +705,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx",
           "version": "repo-file-v1:sha256:c0bcfbf93487cf2a9727f4cd8be9e0279cf21736b86aeb67c7d77898a49d54ba"
+        }
+      ]
+    },
+    {
+      "id": "claim_f83127cc98f17a51fdc6b99bdc8940d0",
+      "statement": "The meeting shortcut opens a ready owned Bot's chat without starting a handoff.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
+          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
+          "version": "repo-file-v1:sha256:5645290c3ede8368236d186c248c979db4d2bcb8a84815ae9e6d85cddb3b546c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
+          "version": "repo-file-v1:sha256:7f66c049426c35835c0680db94ceb67a52232f187afcb9db5422a26f8b0363e7"
         }
       ]
     }

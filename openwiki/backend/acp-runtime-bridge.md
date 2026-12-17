@@ -53,6 +53,10 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/credits.test.ts
   - id: openwiki-source-d2bd21ff519acfbee0c5ecfb
     resource: repo://apps/backend/src/lib/meetings/credits.ts
+  - id: openwiki-source-baeb360b05a209a658cab18a
+    resource: repo://apps/backend/src/lib/meetings/join-availability.test.ts
+  - id: openwiki-source-ea9619480beb25a987c368b7
+    resource: repo://apps/backend/src/lib/meetings/join-availability.ts
   - id: openwiki-source-7911ebeef16e0bddc6aced60
     resource: repo://apps/backend/src/lib/meetings/meetings.ts
   - id: openwiki-source-fe3d32dc3ad178dd4f1989bd
@@ -222,6 +226,11 @@ agent's ordinary tool-permission request is answered outside that exception:
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ### Meeting participation
+
+The availability check considers the maintenance pause first, then the
+team's meeting account. A rejected team account does not fall back to the
+managed account. Without a team account, the managed service must allow
+the team. A failed lookup reports unknown availability.
 
 Successful transcript reads include a [data notice](../operations/self-hosting-deployment.md#outside-content-notes)
 by default. It applies to the whole result without rewriting individual

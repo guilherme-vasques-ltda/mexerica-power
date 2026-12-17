@@ -45,9 +45,9 @@ import {
 } from './byok-store'
 import { checkMeetingCreditsBeforeJoin } from './credits'
 import { logJoinOutcome, meetingPlatform } from './join-outcomes'
+import { leaveMeetingByBotId } from './leave'
 import {
   createMeetingBot,
-  leaveMeeting,
   logMeetingBotFailure,
   meetingBotStatus,
   OUT_OF_CALL_CODES,
@@ -142,13 +142,7 @@ async function stillInCall(botId: string): Promise<boolean> {
   )
 }
 
-/** Leaves a call using the Recall account stored on the bot record. */
-export async function leaveMeetingByBotId(botId: string): Promise<void> {
-  const creds = await resolveMeetingBotCredentials(botId)
-
-  if (creds) await leaveMeeting(botId, creds)
-  else await leaveMeeting(botId)
-}
+export { leaveMeetingByBotId } from './leave'
 
 async function sendChatByBotId(botId: string, text: string): Promise<void> {
   const creds = await resolveMeetingBotCredentials(botId)

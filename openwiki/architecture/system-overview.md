@@ -93,6 +93,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts
   - id: openwiki-source-adb038859565fbb78a246d4c
     resource: repo://apps/backend/src/mexerica/berga/routes.ts
+  - id: openwiki-source-4071569e1bc1b8fabc8b2c1e
+    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts
+  - id: openwiki-source-311f4eee15f663a3a5e3cd7e
+    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.ts
   - id: openwiki-source-5c4e8d71471a2e1766ced4f2
     resource: repo://apps/backend/src/mexerica/berga/run-crash.mongo.test.ts
   - id: openwiki-source-09a724b345604678783c7503
@@ -494,6 +498,11 @@ pause and stop are not crashes.
 On a new or lost runtime session, Berga selects the original conversation’s active and paused requests before applying its limit. The recovery prompt retains complete request references, distinguishes a failed lookup from no pending requests, and does not grant permission to resume paused work. In a private owner turn, `berga_overview` puts those requests ahead of the usual recent history and uses the state returned by the later read; the Tower’s general list is unchanged.
 
 ### Pausing Berga dispatch
+
+For a ready Bot the person owns, the Tower can offer a meeting shortcut
+when a team or managed meeting account is available. Selecting it opens
+the specialist's chat. It does not delegate work or start a meeting.
+See [meeting availability](../backend/acp-runtime-bridge.md#meeting-participation).
 
 Desktop shows **Pause next steps** and **Resume request** in the Tower only
 for a signed-in owner on a server advertising `requestPause: 1`. The server

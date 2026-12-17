@@ -190,11 +190,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
-          "version": "repo-file-v1:sha256:50b1b32c8b684efc94be1345440caef2cc9cdf7a745c5df5b2550817b30e351b"
+          "version": "repo-file-v1:sha256:5645290c3ede8368236d186c248c979db4d2bcb8a84815ae9e6d85cddb3b546c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
-          "version": "repo-file-v1:sha256:dee17174cf94d29d345e43019c5b9925468217326dbe6835df838df7f924c7ec"
+          "version": "repo-file-v1:sha256:7f66c049426c35835c0680db94ceb67a52232f187afcb9db5422a26f8b0363e7"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/db/conversations.ts",
