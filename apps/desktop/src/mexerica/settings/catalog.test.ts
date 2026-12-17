@@ -5,10 +5,12 @@ import { filterSettingsNavGroups, settingsNavGroups } from '../../views/settings
 import { withManagementSettings } from '../admin/settings-nav.ts'
 import { withConnectAiSettings } from '../connect-ai/settings-nav.ts'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav.ts'
-import { withReactionSettings } from '../reactions/settings-nav.ts'
+import { BOT_REACTIONS_SECTION, withReactionSettings } from '../reactions/settings-nav.ts'
 import { withVoiceSettings } from '../voice/settings-nav.ts'
 
 import {
+  APPEARANCE_PARTS,
+  APPEARANCE_SECTION,
   APPROVALS_SECTION,
   BOTS_SECTION,
   CONNECTORS_SECTION,
@@ -16,6 +18,7 @@ import {
   FILES_SECTION,
   HELP_SECTION,
   NOTICES_SECTION,
+  resolveSection,
   unifiedSettingsGroups,
 } from './catalog.ts'
 
@@ -48,7 +51,8 @@ test('one Settings list holds every section of User and Team settings, each once
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const keys = keysOf(groups)
 
-  for (const key of old) assert.ok(keys.includes(key), `${key} is still in Settings`)
+  for (const key of old.filter((oldKey) => !(oldKey in APPEARANCE_PARTS)))
+    assert.ok(keys.includes(key), `${key} is still in Settings`)
   assert.equal(new Set(keys).size, keys.length)
   assert.ok(!groups.some((group) => group.title === 'More'), 'nothing falls outside the layout')
 })
@@ -76,7 +80,7 @@ test('what moved: preferences into You, engines into AI, the computers together'
   const groupOf = (key: string) => groups.find((g) => g.items.some((i) => i.key === key))?.title
 
   assert.equal(groupOf('preferences.instructions'), 'You')
-  assert.equal(groupOf(NOTICES_SECTION), 'You')
+  assert.equal(groupOf(APPEARANCE_SECTION), 'You')
   assert.equal(groupOf(ENGINES_SECTION), 'AI and engines')
   assert.equal(groupOf('account.voice'), 'AI and engines')
   assert.equal(groupOf('device.localExec'), 'Computers')
@@ -90,7 +94,7 @@ test('what moved: preferences into You, engines into AI, the computers together'
 test("BERGA's sections and Files show only when the server offers them", () => {
   const none = keysOf(unifiedSettingsGroups(everything(), { berga: false, files: false }))
 
-  for (const key of [NOTICES_SECTION, APPROVALS_SECTION, FILES_SECTION])
+  for (const key of [APPROVALS_SECTION, FILES_SECTION])
     assert.ok(!none.includes(key), `${key} hidden`)
   for (const key of [BOTS_SECTION, ENGINES_SECTION, CONNECTORS_SECTION, HELP_SECTION])
     assert.ok(none.includes(key), `${key} always there`)
@@ -103,7 +107,8 @@ test('the search finds a section by an option inside it and by its old place', (
   assert.ok(found('my preferences').includes('preferences.instructions'))
   assert.ok(found('local exec').includes('device.localExec'))
   assert.ok(found('terminal').includes('workspace.computers'))
-  assert.ok(found('quiet hours').includes(NOTICES_SECTION))
+  assert.ok(found('quiet hours').includes(APPEARANCE_SECTION))
+  assert.ok(found('emoji').includes(APPEARANCE_SECTION))
   assert.ok(found('claude code').includes(ENGINES_SECTION))
   assert.ok(found('keyboard').includes(HELP_SECTION))
   assert.deepEqual(found('privacy and security'), [
@@ -121,4 +126,23 @@ test('a word typed without its accents finds the accented one', () => {
   const unified = unifiedSettingsGroups(groups, { berga: false, files: false })
 
   assert.ok(keysOf(filterSettingsNavGroups(unified, 'aparencia')).includes('device.appearance'))
+})
+
+test('Notices and focus and Bot reactions are no longer in the list, and nothing falls under More', () => {
+  const keys = keysOf(unifiedSettingsGroups(everything(), ALL_OFFERS))
+
+  for (const key of [NOTICES_SECTION, BOT_REACTIONS_SECTION])
+    assert.ok(!keys.includes(key), `${key} left the list`)
+})
+
+test('an old link to those sections lands on Appearance, at the right part', () => {
+  assert.deepEqual(resolveSection(NOTICES_SECTION), {
+    section: APPEARANCE_SECTION,
+    anchor: 'settings-notices',
+  })
+  assert.deepEqual(resolveSection(BOT_REACTIONS_SECTION), {
+    section: APPEARANCE_SECTION,
+    anchor: 'settings-bot-reactions',
+  })
+  assert.deepEqual(resolveSection(HELP_SECTION), { section: HELP_SECTION })
 })
