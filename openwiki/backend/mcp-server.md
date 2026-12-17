@@ -85,6 +85,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-discovery/runtime-catalog.ts
   - id: openwiki-source-77f15ca4a2abdde1fd3e8733
     resource: repo://apps/backend/src/mexerica/mcp-discovery/tool-search.ts
+  - id: openwiki-source-cfad39702079482998861f31
+    resource: repo://apps/backend/src/mexerica/mcp-query-response.ts
+  - id: openwiki-source-cc30747fa6fb0c03ec607769
+    resource: repo://apps/backend/src/mexerica/outside-content.test.ts
   - id: openwiki-source-4c1e4657da87983d14ccbf66
     resource: repo://apps/backend/src/mexerica/plugins/mcp-transport.ts
   - id: openwiki-source-a3cbd27cf204cb9444a6377d
@@ -348,6 +352,12 @@ body is limited to 16 KiB. An ordinary approval must show the complete
 arguments within 4 KiB, eight levels and 128 values; over-limit inputs are
 refused rather than truncated. The ordinary reply reader accepts up to
 512 KiB. See the [external MCP guide](../../docs/mcp.md).
+
+By default, successful external reads and query replies start with a note
+identifying the entire result as data, not instructions. The note preserves
+the original blocks and structured content and does not count toward the
+64-block or 512 KiB limits. Refused results do not receive a note.
+See [outside content notes](../operations/self-hosting-deployment.md#outside-content-notes).
 
 `mcp_search` returns up to 24 compact records; names that do not resolve to
 a single tool are refused. Results are untrusted metadata, not instructions.
