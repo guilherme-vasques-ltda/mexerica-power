@@ -5,10 +5,14 @@ description: How the Mexerica backend, Desktop, agent runtimes, mobile apps and 
 tags: [architecture, overview, agent-turn, acp]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T15:50:29.255Z
+    at: 2026-12-16T23:44:49.584Z
 sources:
   - id: openwiki-source-59df317e89c1892d57549540
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
+  - id: openwiki-source-4465b58482dd9155464f2b85
+    resource: repo://apps/backend/src/config/mexerica-shared-tasks.test.ts
+  - id: openwiki-source-09ae6d9dcc614806593e4c27
+    resource: repo://apps/backend/src/config/mexerica-shared-tasks.ts
   - id: openwiki-source-db55fb884fc416664bb28299
     resource: repo://apps/backend/src/index-app.ts
   - id: openwiki-source-78369e1a6b03f9e3861b48e2
@@ -109,8 +113,26 @@ sources:
     resource: repo://apps/backend/src/mexerica/gestao/usage.ts
   - id: openwiki-source-fe224bd98b8625590a4a7d75
     resource: repo://apps/backend/src/mexerica/private-rooms/routes.ts
+  - id: openwiki-source-e611fc339047de6dd2e5d73e
+    resource: repo://apps/backend/src/mexerica/shared-tasks/access.ts
+  - id: openwiki-source-e9ad92bfce813c64664afdf0
+    resource: repo://apps/backend/src/mexerica/shared-tasks/collection.ts
+  - id: openwiki-source-26c0a67563705874a532e64f
+    resource: repo://apps/backend/src/mexerica/shared-tasks/departure.ts
+  - id: openwiki-source-316456ce2670dc84e07e82e3
+    resource: repo://apps/backend/src/mexerica/shared-tasks/erasure.ts
+  - id: openwiki-source-ae5f8f9fc1d98be717d23e47
+    resource: repo://apps/backend/src/mexerica/shared-tasks/reads.ts
+  - id: openwiki-source-f1fedb2db128dbfbdec20d1e
+    resource: repo://apps/backend/src/mexerica/shared-tasks/routes.ts
+  - id: openwiki-source-17b0a6d2ffc8de38383769d3
+    resource: repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts
+  - id: openwiki-source-9c1210536418c14e1e757172
+    resource: repo://apps/backend/src/mexerica/shared-tasks/store.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
+  - id: openwiki-source-77a5ec7690fe81e2f57031da
+    resource: repo://apps/backend/src/otel/metrics.ts
   - id: openwiki-source-6029c2798a2e2ad2dbb14f74
     resource: repo://apps/backend/src/routes/agent/chat-post-admission.ts
   - id: openwiki-source-104487670d1f73c0bce87ea8
@@ -127,6 +149,10 @@ sources:
     resource: repo://apps/desktop/electron/api-endpoint.ts
   - id: openwiki-source-1e2c1d54ae696a4005b981b0
     resource: repo://apps/desktop/electron/auth/passkey.ts
+  - id: openwiki-source-c3e96f7a7331121e1b2a2d9b
+    resource: repo://apps/desktop/src/lib/teamOverviewNav.test.ts
+  - id: openwiki-source-816248b78f771ce7a184df3b
+    resource: repo://apps/desktop/src/lib/teamOverviewNav.ts
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-e08f92b301f7df985ec582f1
@@ -139,12 +165,22 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx
   - id: openwiki-source-8c0e8b085faa7196700e8985
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
+  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
+    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-a8bd2bf9ec943f3f69a6d905
     resource: repo://apps/desktop/src/mexerica/berga/RequestActions.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
-  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
-    resource: repo://apps/desktop/src/mexerica/berga/name.ts
+  - id: openwiki-source-05a59af18dc5914cf33cf871
+    resource: repo://apps/desktop/src/mexerica/shared-tasks/board.ts
+  - id: openwiki-source-bd4373cdd99f2ef1285853ff
+    resource: repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.test.tsx
+  - id: openwiki-source-0fb5cee436552a679ca452ac
+    resource: repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.tsx
+  - id: openwiki-source-5f8301d66b463f7135d4627a
+    resource: repo://apps/desktop/src/mexerica/shared-tasks/TaskEditor.tsx
+  - id: openwiki-source-b0fa202283f1abbd68123485
+    resource: repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts
   - id: openwiki-source-d333aedc67e10982de271e9f
     resource: repo://apps/extension/README.md
   - id: openwiki-source-43be30e9c8082e9c93aec3bd
@@ -344,6 +380,42 @@ The backend owns visibility and persistence. When adding team or account data,
 check the export and deletion registry as well as normal request handlers.
 The management area has separate access checks, session and usage views, and
 an audit trail for reads. Do not infer management access from ordinary team membership.
+
+### Human shared tasks
+
+Desktop has a separate team view for work one person assigns to one other
+eligible member of the same team. The backend requires a human session,
+binds access to the participant’s current membership, and does not grant
+visibility to other members or administrators. Shared tasks do not become
+Bot tasks or calendar items. The read and write settings both default off;
+write also requires read. Team exports omit these records; team or account
+erasure removes the task and its embedded history and operation receipts.
+
+The pilot also needs an explicit pair of distinct eligible accounts for
+each participating team. The list defaults to empty; invalid or duplicate
+entries leave the pilot closed. Neither an unlisted team nor an unlisted
+account gets task access, and the recipient selector only offers the
+configured counterpart when eligible. The sidebar discovers availability
+on mount, scope change, focus or reconnection; periodic refresh is limited
+to the open, authorized page. Writes confirm the human session before
+starting and fence the session record in the task transaction; the response
+checks the session again.
+
+Task writes check both participants' account deletion deadlines, regardless
+of whether the login or membership still exists. The check uses the MongoDB clock, not the application server clock. The transaction checks
+again before commit, and account erasure uses the same account fence to
+serialize with in-flight writes. From either participant's deletion deadline,
+neither can read a task or obtain its history, even before account erasure.
+Closed tasks stop appearing after 90 days and the periodic erasure job removes
+their entire records, including history and receipts. Open tasks do not expire.
+New closures use a MongoDB timestamp; older closed rows fall back to their
+last update time. The Desktop leaves no item-specific notice after a refresh
+removes a task.
+
+The shared-task HTTP failure count has
+only two outcome labels, conflict and error, and carries no task content
+or identifiers. The assignment form uses the desktop's labeled, keyboard-
+operable person selector.
 
 ### Berga identity
 

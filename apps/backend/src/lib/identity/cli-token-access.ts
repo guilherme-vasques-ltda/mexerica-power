@@ -23,6 +23,8 @@ const SESSION_ONLY: [RegExp, RegExp][] = [
   [/^POST$/, /^\/agent\/conversations\/[^/]+\/channel-messages\/?$/],
   // A Gmail message the owner reviews is theirs to read and send, from their own sign-in (MEP-805).
   [/./, /^\/agent\/conversations\/[^/]+\/gmail-reviews(\/|$)/],
+  // Probing a team MCP server during setup can decrypt stored headers; requires an interactive sign-in (MEP-885).
+  [/^POST$/, /^\/teams\/[^/]+\/mcp-servers\/probe\/?$/],
 ]
 
 /**
@@ -66,6 +68,8 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/vault\/(devices|items)(\/|$)/],
   // Typed Vault entries are the person's alone, reads included (MEP-561).
   [/./, /^\/mexerica-vault\/(entries|files)(\/|$)/],
+  // Recent session history belongs to the signed-in person, never to bots or runs (MEP-886).
+  [/./, /^\/agent\/session-recents(\/|$)/],
 ]
 
 /**

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:54f57c2ed032457e50bb3b2213f9b39bba8857bd180f99cd6e4814da6c19ec2c",
+  "pageVersion": "sha256:ad3899202cf47bccd84b14e0cd5e454ba25e4ce40fd66f8ba9a91376f1ebc8e6",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -296,7 +296,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
-          "version": "repo-file-v1:sha256:d858a21ae9c5a72ba8ce788c824f2c38dc0b4a1937b55bb85ad8d49213fc5df9"
+          "version": "repo-file-v1:sha256:32cec364f97de9cbe3525070c2cbbaf9cfe0f3e247c77c55191f63a8cac84c80"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx",
@@ -495,6 +495,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/skill-problem.ts",
           "version": "repo-file-v1:sha256:a224dc84ea21f5b36831a8d7e75a316f3fbcebb2e96fe397f1bbfcfe5def1ea3"
+        }
+      ]
+    },
+    {
+      "id": "claim_84c1a376e8830d780ef829d9697e7230",
+      "statement": "A waiting native task names the next action for a single known request kind.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/useAreaData.ts",
+          "version": "repo-file-v1:sha256:3cf604c428c00ae7c2074759273b2bf59d8f827d7bb4bdd7571764a4d86669d7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/model.ts",
+          "version": "repo-file-v1:sha256:2b25392959c24a59518c5adc4a916bc51106fd4a2fc49682c54aaf26441a1cad"
         }
       ]
     }

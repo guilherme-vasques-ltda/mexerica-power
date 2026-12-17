@@ -2,8 +2,10 @@
 import containerQueries from '@tailwindcss/container-queries'
 
 import { tokenColors, tokenVariables } from '../../packages/design-tokens/src/tailwind.mjs'
+import { cssValue, cssVariable } from '../../packages/design-tokens/src/tokens.mjs'
 
 import { tailwindZIndex } from './src/lib/layers.ts'
+import { lightOverrides } from './src/mexerica/theme/lightPalette.ts'
 
 /** @type {import('tailwindcss').Config} */
 function withOpacity(variableName) {
@@ -77,6 +79,15 @@ export default {
     containerQueries,
     // Desktop defaults to dark on <html> and switches with `html.light`; a
     // `.theme-dark` subtree stays dark in both.
-    ({ addBase }) => addBase(tokenVariables({ light: 'html.light', dark: 'html, .theme-dark' })),
+    ({ addBase }) =>
+      addBase({
+        ...tokenVariables({ light: 'html.light', dark: 'html, .theme-dark' }),
+        "html.light:not([data-mexerica-style='classic'])": Object.fromEntries(
+          Object.entries(lightOverrides).map(([name, value]) => [
+            cssVariable(name),
+            cssValue(value),
+          ]),
+        ),
+      }),
   ],
 }
