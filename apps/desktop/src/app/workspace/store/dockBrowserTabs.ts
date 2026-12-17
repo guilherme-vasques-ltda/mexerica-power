@@ -105,14 +105,19 @@ function isDockTabVisible(state: WorkspaceState, sessionId: string, tabId: strin
   return currentSessionKey(state) === key && bucket.dockOpen && bucket.activeTabId === tabId
 }
 
+function hasDockTab(store: PaneStore, sessionId: string, tabId: string): boolean {
+  const { buckets } = store.getState()
+  const key = sessionKeyOf(sessionId)
+
+  return Object.hasOwn(buckets, key) && buckets[key].tabs.some((tab) => tab.id === tabId)
+}
+
 function closeDockTab(
   sessionId: string,
   tabId: string,
   options?: { onlyIfHidden?: boolean; closeRequestId?: string },
 ): boolean {
-  const store = [...stores].find((candidate) =>
-    candidate.getState().buckets[sessionKeyOf(sessionId)]?.tabs.some((tab) => tab.id === tabId),
-  )
+  const store = [...stores].find((candidate) => hasDockTab(candidate, sessionId, tabId))
 
   if (!store) return false
   if (options?.onlyIfHidden && isDockTabVisible(store.getState(), sessionId, tabId)) return false
@@ -124,6 +129,16 @@ function closeDockTab(
     ).api
 
     if (!bridge?.confirmIdleTabClose?.(tabId, options.closeRequestId)) return false
+    const stillPresent = () =>
+      [...stores].some((candidate) => hasDockTab(candidate, sessionId, tabId))
+
+    try {
+      store.actions.closeTab(tabId)
+    } catch {
+      return !stillPresent()
+    }
+
+    return !stillPresent()
   }
   store.actions.closeTab(tabId)
 

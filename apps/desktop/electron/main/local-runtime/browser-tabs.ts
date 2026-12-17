@@ -122,6 +122,20 @@ function touchDockTab(dockTab: string): void {
   for (const [contents, tab] of tabs) if (tab.dockTab === dockTab) idleReaper.touch(contents)
 }
 
+/** True while `contents` or any ancestor opener in its chain has a committed idle close in flight. */
+function isClosingOrAncestorClosing(contents: WebContents): boolean {
+  if (committedClosing.has(contents)) return true
+  const trackedAncestors = ancestorsOf(tabs, contents)
+
+  for (const ancestor of trackedAncestors) {
+    if (committedClosing.has(ancestor)) return true
+  }
+  const topmost = trackedAncestors.at(-1) ?? contents
+  const detachedOpener = tabs.get(topmost)?.opener
+
+  return detachedOpener !== undefined && committedClosing.has(detachedOpener)
+}
+
 /** The person left a dock tab, or its window closed or hid: wakes its agent if it waits for that. */
 function left(dockTab: string): void {
   awaited.get(dockTab)?.()
@@ -329,15 +343,20 @@ async function closeIdleTab(
   if (!tab.dockTab) {
     if (!lease.commit()) return false
     committedClosing.add(contents)
+    const closed = await close(contents, tab, { onlyIfHidden: true })
 
-    return close(contents, tab, { onlyIfHidden: true })
+    if (!closed) committedClosing.delete(contents)
+
+    return closed
   }
   const dockTabId = tab.dockTab
+  let committed = false
   const record: IdleCloseLeaseRecord = {
     dockTab: dockTabId,
     expectedSender: tab.window.webContents,
     commit: () => {
       if (!stillEligible() || !lease.commit()) return false
+      committed = true
       committedClosing.add(contents)
 
       return true
@@ -356,6 +375,9 @@ async function closeIdleTab(
       },
       onTimeout: () => lease.revoke(),
       waitForCommittedExit: () => waitForDestroyed(contents),
+      onConfirmedNotClosed: () => {
+        if (committed) committedClosing.delete(contents)
+      },
     })
   } finally {
     lease.revoke()
@@ -482,7 +504,7 @@ async function focusTrackedDockTab(call: BrowserCall): Promise<CuaToolResult> {
 
   if (!matched) return focusDockTab(call)
   if (idleReaper.hasPendingClose(matched)) await idleReaper.awaitPendingClose(matched)
-  if (committedClosing.has(matched)) {
+  if (isClosingOrAncestorClosing(matched)) {
     return failed(`Tab ${String(call.dockTab)} is closing after an idle sweep.`)
   }
   if (!tabs.has(matched) || matched.isDestroyed()) return focusDockTab(call)
@@ -524,7 +546,7 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
     )
   // Serialize with any pending idle close so a command never starts on a closing tab.
   if (idleReaper.hasPendingClose(contents)) await idleReaper.awaitPendingClose(contents)
-  if (committedClosing.has(contents)) {
+  if (isClosingOrAncestorClosing(contents)) {
     return failed(`Tab ${String(call.tab)} is closing after an idle sweep.`)
   }
   const tab = tabs.get(contents)

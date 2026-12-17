@@ -133,6 +133,8 @@ export type CloseDockTabOptions = {
   onTimeout?: () => boolean
   /** Resolves if a committed close destroys the page before executeJavaScript settles. */
   waitForCommittedExit?: () => Promise<void>
+  /** Called if the renderer explicitly confirms the tab was not removed (even after post-commit timeout). */
+  onConfirmedNotClosed?: () => void
   timeoutMs?: number
   postCommitTimeoutMs?: number
 }
@@ -143,9 +145,13 @@ async function askClose(
   options?: CloseDockTabOptions,
 ): Promise<boolean | null> {
   const call = `window.nuphosCloseDockTab?.(${args.map((arg) => JSON.stringify(arg)).join(', ')}) ?? null`
-  const answer = (window.webContents.executeJavaScript(call) as Promise<boolean | null>).catch(
-    () => null,
-  )
+  const answer = (window.webContents.executeJavaScript(call) as Promise<boolean | null>)
+    .then((result) => {
+      if (result === false) options?.onConfirmedNotClosed?.()
+
+      return result
+    })
+    .catch(() => null)
   let preCommitTimer: ReturnType<typeof setTimeout> | undefined
   let postCommitTimer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<boolean | null>((resolve) => {

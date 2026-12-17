@@ -285,3 +285,100 @@ test('closeDockTab revokes uncommitted lease on timeout and keeps waiting if alr
 
   assert.equal(hungResult.isError, true)
 })
+
+test('closeDockTab fires onConfirmedNotClosed only on explicit false and handles late confirmation (MEP-909)', async () => {
+  const docks = { mine: [browser] }
+
+  // Case 1: Renderer explicitly returns false after commit -> onConfirmedNotClosed fires immediately.
+  let notClosedCount = 0
+
+  window = {
+    ...appWindow(docks),
+    webContents: {
+      send: () => 0,
+      executeJavaScript: async (script: string) => {
+        if (script.includes('nuphosDockMirror')) {
+          return { tabs: docks.mine, activeTabId: 'b1', recent: [] }
+        }
+
+        return false
+      },
+    },
+  }
+  const confirmedFalse = await closeDockTab(call({ action: 'close', dockTab: 'b1' }), {
+    onlyIfHidden: true,
+    closeRequestId: 'req-explicit-false',
+    onTimeout: () => false,
+    onConfirmedNotClosed: () => {
+      notClosedCount += 1
+    },
+  })
+
+  assert.equal(confirmedFalse.isError, true)
+  assert.equal(notClosedCount, 1)
+
+  // Case 2: executeJavaScript rejects (crashed/lost response) -> indeterminate, does NOT fire onConfirmedNotClosed.
+  notClosedCount = 0
+  window = {
+    ...appWindow(docks),
+    webContents: {
+      send: () => 0,
+      executeJavaScript: async (script: string) => {
+        if (script.includes('nuphosDockMirror')) {
+          return { tabs: docks.mine, activeTabId: 'b1', recent: [] }
+        }
+
+        throw new Error('renderer crashed')
+      },
+    },
+  }
+  const crashedResult = await closeDockTab(call({ action: 'close', dockTab: 'b1' }), {
+    onlyIfHidden: true,
+    closeRequestId: 'req-crashed',
+    onTimeout: () => false,
+    onConfirmedNotClosed: () => {
+      notClosedCount += 1
+    },
+  })
+
+  assert.equal(crashedResult.isError, true)
+  assert.equal(notClosedCount, 0)
+
+  // Case 3: Post-commit timeout leaves result indeterminate (0 calls), then a late explicit false fires it.
+  notClosedCount = 0
+  let resolveLate!: (value: boolean | null) => void
+  const lateAnswer = new Promise<boolean | null>((resolve) => {
+    resolveLate = resolve
+  })
+
+  window = {
+    ...appWindow(docks),
+    webContents: {
+      send: () => 0,
+      executeJavaScript: async (script: string) => {
+        if (script.includes('nuphosDockMirror')) {
+          return { tabs: docks.mine, activeTabId: 'b1', recent: [] }
+        }
+
+        return lateAnswer
+      },
+    },
+  }
+  const timedOutResult = await closeDockTab(call({ action: 'close', dockTab: 'b1' }), {
+    onlyIfHidden: true,
+    closeRequestId: 'req-late-false',
+    timeoutMs: 10,
+    postCommitTimeoutMs: 20,
+    onTimeout: () => false,
+    onConfirmedNotClosed: () => {
+      notClosedCount += 1
+    },
+  })
+
+  assert.equal(timedOutResult.isError, true)
+  assert.equal(notClosedCount, 0)
+
+  resolveLate(false)
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(notClosedCount, 1)
+})

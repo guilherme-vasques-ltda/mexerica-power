@@ -1534,6 +1534,195 @@ test('post-commit renderer hang bounds eval/focus safely and never blocks sweepi
     closeDockTabOverride = null
     hungTarget.page.destroy()
     otherTarget.page.destroy()
+  }
+})
+
+test('opener in committedClosing rejects commands on descendant popups until close resolves (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const opener = await opened('ancestor-closing-1')
+  const popup = new Window({ show: false, opacity: 0, webPreferences: { session: browserSession } })
+  const grandchild = new Window({
+    show: false,
+    opacity: 0,
+    webPreferences: { session: browserSession },
+  })
+  let confirmNotClosedLate: (() => void) | undefined
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab !== opener.dockTab) {
+      dockTabs.get(call.dockTab)?.destroy()
+
+      return { content: [] }
+    }
+    // Renderer commits via IPC, then times out post-commit leaving opener in committedClosing.
+    assert.ok(options?.closeRequestId)
+    assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+    confirmNotClosedLate = options.onConfirmedNotClosed
+
+    return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 0)
+
+    // Popups opened from an opener stuck in committedClosing MUST also reject commands.
+    opener.page.emit('did-create-window', popup)
+    popup.webContents.emit('did-create-window', grandchild)
+
+    let popupEvalRan = false
+    let grandchildEvalRan = false
+
+    popup.webContents.executeJavaScript = () => {
+      popupEvalRan = true
+
+      return Promise.resolve('popup-ran')
+    }
+    grandchild.webContents.executeJavaScript = () => {
+      grandchildEvalRan = true
+
+      return Promise.resolve('grandchild-ran')
+    }
+
+    const popupEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'ancestor-closing-1',
+      tab: popup.webContents.id,
+      script: '1',
+    })
+    const popupNavigate = await runBrowserCall({
+      action: 'navigate',
+      team: 't1',
+      session: 'ancestor-closing-1',
+      tab: popup.webContents.id,
+      url: 'https://example.com/next',
+    })
+    const grandchildEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'ancestor-closing-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(popupEval.isError, true)
+    assert.match(textOf(popupEval), /closing after an idle sweep/)
+    assert.equal(popupEvalRan, false)
+    assert.equal(popupNavigate.isError, true)
+    assert.match(textOf(popupNavigate), /closing after an idle sweep/)
+    assert.equal(grandchildEval.isError, true)
+    assert.match(textOf(grandchildEval), /closing after an idle sweep/)
+    assert.equal(grandchildEvalRan, false)
+
+    // If a late explicit confirmation arrives that the opener was NOT removed, popups recover cleanly.
+    confirmNotClosedLate?.()
+    const recovered = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'ancestor-closing-1',
+      tab: grandchild.webContents.id,
+      script: '1',
+    })
+
+    assert.equal(recovered.isError, undefined)
+    assert.equal(grandchildEvalRan, true)
+    assert.equal(textOf(recovered), 'grandchild-ran')
+  } finally {
+    closeDockTabOverride = null
+    grandchild.destroy()
+    popup.destroy()
+    opener.page.destroy()
+  }
+})
+
+test('confirmed post-commit non-removal clears committedClosing while lost-response timeout preserves it (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const confirmedFailTab = await opened('post-commit-confirmed-fail-1')
+  const lostResponseTab = await opened('post-commit-lost-response-1')
+
+  closeDockTabOverride = async (call, options) => {
+    if (call.dockTab === confirmedFailTab.dockTab) {
+      // Renderer commits via IPC, then store.actions.closeTab throws/fails and confirms non-removal.
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+      options.onConfirmedNotClosed?.()
+
+      return { isError: true, content: [{ type: 'text', text: 'closeTab failed' }] }
+    }
+    if (call.dockTab === lostResponseTab.dockTab) {
+      // Renderer commits via IPC, then times out with no response (indeterminate -> no onConfirmedNotClosed).
+      assert.ok(options?.closeRequestId)
+      assert.equal(confirmIdleTabCloseIpc(call.dockTab, options.closeRequestId), true)
+
+      return { isError: true, content: [{ type: 'text', text: 'post-commit timeout' }] }
+    }
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return { content: [] }
+  }
+
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    assert.equal(await sweepIdleBrowserTabs(), 0)
+
+    // (a) Confirmed non-removal clears committedClosing so both eval and focus work again.
+    confirmedFailTab.page.script = Promise.resolve('recovered-ok')
+    const recoveredEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'post-commit-confirmed-fail-1',
+      tab: confirmedFailTab.page.id,
+      script: '1',
+    })
+
+    assert.equal(recoveredEval.isError, undefined)
+    assert.equal(textOf(recoveredEval), 'recovered-ok')
+
+    const recoveredFocus = await runBrowserCall({
+      action: 'focus',
+      team: 't1',
+      session: 'post-commit-confirmed-fail-1',
+      dockTab: confirmedFailTab.dockTab,
+    })
+
+    assert.equal(recoveredFocus.isError, undefined)
+
+    // (b) Lost-response timeout preserves committedClosing so eval and focus stay blocked.
+    let lostEvalRan = false
+
+    lostResponseTab.page.executeJavaScript = () => {
+      lostEvalRan = true
+
+      return Promise.resolve('should-not-run')
+    }
+    const blockedEval = await runBrowserCall({
+      action: 'eval',
+      team: 't1',
+      session: 'post-commit-lost-response-1',
+      tab: lostResponseTab.page.id,
+      script: '1',
+    })
+    const blockedFocus = await runBrowserCall({
+      action: 'focus',
+      team: 't1',
+      session: 'post-commit-lost-response-1',
+      dockTab: lostResponseTab.dockTab,
+    })
+
+    assert.equal(blockedEval.isError, true)
+    assert.equal(lostEvalRan, false)
+    assert.match(textOf(blockedEval), /closing after an idle sweep/)
+    assert.equal(blockedFocus.isError, true)
+    assert.match(textOf(blockedFocus), /closing after an idle sweep/)
+  } finally {
+    closeDockTabOverride = null
+    confirmedFailTab.page.destroy()
+    lostResponseTab.page.destroy()
     stopIdleBrowserReaper()
   }
 })

@@ -133,7 +133,19 @@ test('nuphosCloseDockTab with onlyIfHidden refuses to close a currently visible 
     getState: () => state,
     actions: {
       mountTab: () => {},
-      closeTab: (id) => closed.push(id),
+      closeTab: (id) => {
+        closed.push(id)
+        state = {
+          ...state,
+          buckets: {
+            ...state.buckets,
+            chat: {
+              ...state.buckets.chat,
+              tabs: state.buckets.chat.tabs.filter((tab) => tab.id !== id),
+            },
+          },
+        }
+      },
       openTabInSession: () => {},
     },
   })
@@ -177,7 +189,19 @@ test('nuphosCloseDockTab with closeRequestId requires synchronous main confirmat
     getState: () => state,
     actions: {
       mountTab: () => {},
-      closeTab: (id) => closed.push(id),
+      closeTab: (id) => {
+        closed.push(id)
+        state = {
+          ...state,
+          buckets: {
+            ...state.buckets,
+            chat: {
+              ...state.buckets.chat,
+              tabs: state.buckets.chat.tabs.filter((tab) => tab.id !== id),
+            },
+          },
+        }
+      },
       openTabInSession: () => {},
     },
   })
@@ -240,6 +264,81 @@ test('nuphosCloseDockTab with closeRequestId requires synchronous main confirmat
       ['b1', 'req-2'],
     ])
     assert.deepEqual(closed, ['b1'])
+  } finally {
+    globals.window.api = previousApi
+    unexpose()
+  }
+})
+
+test('nuphosCloseDockTab distinguishes confirmed non-removal from removal after confirmIdleTabClose (MEP-909)', () => {
+  let state = {
+    ...createWorkspaceState({
+      chat: {
+        ...bucket([pageTab('b1', 'team.browser')], 'b1'),
+        dockOpen: false,
+      },
+    }),
+    sessionId: 'chat',
+  }
+  let mode: 'throw-before-remove' | 'noop' | 'throw-after-remove' = 'throw-before-remove'
+  const globals = globalThis as unknown as {
+    window?: Window & { api?: { confirmIdleTabClose?: (id: string, requestId: string) => boolean } }
+  }
+
+  globals.window ??= {} as Window
+  const previousApi = globals.window.api
+  const unexpose = exposeDockBrowserTabs({
+    userId: 'u1',
+    getState: () => state,
+    actions: {
+      mountTab: () => {},
+      closeTab: (id) => {
+        if (mode === 'throw-before-remove') throw new Error('reducer exploded')
+        if (mode === 'noop') return
+        state = {
+          ...state,
+          buckets: {
+            ...state.buckets,
+            chat: {
+              ...state.buckets.chat,
+              tabs: state.buckets.chat.tabs.filter((tab) => tab.id !== id),
+            },
+          },
+        }
+        throw new Error('subscriber exploded after removal')
+      },
+      openTabInSession: () => {},
+    },
+  })
+
+  try {
+    globals.window.api = { confirmIdleTabClose: () => true }
+
+    // Exception before removal leaves tab in store -> explicitly returns false (confirmed not removed).
+    assert.equal(
+      window.nuphosCloseDockTab?.('chat', 'b1', {
+        onlyIfHidden: true,
+        closeRequestId: 'req-throw',
+      }),
+      false,
+    )
+
+    // Silent no-op leaving tab in store -> explicitly returns false (confirmed not removed).
+    mode = 'noop'
+    assert.equal(
+      window.nuphosCloseDockTab?.('chat', 'b1', { onlyIfHidden: true, closeRequestId: 'req-noop' }),
+      false,
+    )
+
+    // Exception AFTER tab was removed from store -> returns true so main keeps committed-closing guard.
+    mode = 'throw-after-remove'
+    assert.equal(
+      window.nuphosCloseDockTab?.('chat', 'b1', {
+        onlyIfHidden: true,
+        closeRequestId: 'req-removed',
+      }),
+      true,
+    )
   } finally {
     globals.window.api = previousApi
     unexpose()
