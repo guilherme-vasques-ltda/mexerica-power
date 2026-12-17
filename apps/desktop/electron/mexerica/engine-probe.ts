@@ -3,11 +3,15 @@
 // environment that carries where to look and nothing else, so no token or key of the person's
 // shell reaches a program before they chose it.
 
+import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
-import { locateAgentCli } from '../main/local-runtime/agent-cli-find.ts'
-import { readCliVersion } from '../main/local-runtime/agent-cli.ts'
+import { cmdLaunchOptions, cmdShell } from '../../../runtime/image/cmd-shell.mjs'
+import { findAgentCli } from '../main/local-runtime/agent-cli-find.ts'
+import { versionOf } from '../main/local-runtime/agent-cli-version.ts'
+import { withVersionEnv } from '../main/mexerica/engine/probe.ts'
 
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 
@@ -37,13 +41,15 @@ const ownerOk = (uid: number) => {
   return uid === 0 || me === undefined || uid === me
 }
 
+const VERSION_TIMEOUT_MS = 15_000
+
 /** A folder to look in: absolute, and on macOS and Linux one only its owner (you or the system) can write. */
 export function trustedDir(dir: string, platform: NodeJS.Platform = process.platform): boolean {
   if (!dir || !(platform === 'win32' ? path.win32 : path.posix).isAbsolute(dir)) return false
   if (platform === 'win32') return true
   const stat = statSync(dir, { throwIfNoEntry: false })
 
-  return Boolean(stat?.isDirectory() && (stat.mode & 0o002) === 0 && ownerOk(stat.uid))
+  return Boolean(stat?.isDirectory() && (stat.mode & 0o022) === 0 && ownerOk(stat.uid))
 }
 
 /** A program to run: an absolute file no other user can change, in a folder no other user can write. */
@@ -90,17 +96,56 @@ export async function probeProgram(
   provider: LocalAgentProvider,
   env: NodeJS.ProcessEnv,
 ): Promise<string | null> {
-  const file = await locateAgentCli(provider, probeEnv(env)).catch(() => null)
+  let file: string | null
+
+  // Not the Microsoft Store lookup, which starts PowerShell with the app's whole environment.
+  try {
+    file = findAgentCli(provider, probeEnv(env))
+  } catch {
+    return null
+  }
 
   return file && trustedFile(file) ? file : null
 }
 
-/** Its version, read with the minimal environment, without a shell and with a time limit. */
+/** Where a look runs: the person's home when it is trusted, else the system's temp folder. */
+export function probeCwd(env: NodeJS.ProcessEnv): string {
+  const home = env.HOME ?? env.USERPROFILE
+
+  return home && trustedDir(home) ? home : os.tmpdir()
+}
+
+function runVersion(file: string, env: NodeJS.ProcessEnv, cwd: string): Promise<string> {
+  const command = cmdShell(file, ['--version'])
+
+  return new Promise((resolve, reject) => {
+    execFile(
+      command.file,
+      command.args,
+      { ...cmdLaunchOptions(command, env), cwd, timeout: VERSION_TIMEOUT_MS, windowsHide: true },
+      (error, stdout, stderr) => {
+        const output = `${stdout}${stderr}`
+
+        if (error && !output.trim()) reject(new Error(error.message))
+        else resolve(output)
+      },
+    )
+  })
+}
+
+/** Its version, read with the minimal environment, from a trusted folder, without a shell and with a time limit. */
 export async function probeVersion(
   provider: LocalAgentProvider,
   env: NodeJS.ProcessEnv,
 ): Promise<string | undefined> {
   const file = await probeProgram(provider, env)
 
-  return file ? readCliVersion(provider, file, probeEnv(env)) : undefined
+  if (!file) return undefined
+  const minimal = probeEnv(env)
+  const cwd = probeCwd(minimal)
+  const output = await withVersionEnv({ provider, env: minimal, cliPath: file }, (scoped) =>
+    runVersion(file, scoped, cwd),
+  )
+
+  return versionOf(output)
 }

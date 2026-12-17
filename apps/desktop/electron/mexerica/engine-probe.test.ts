@@ -4,7 +4,14 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { probeEnv, probeProgram, probeVersion, trustedDir, trustedFile } from './engine-probe.ts'
+import {
+  probeCwd,
+  probeEnv,
+  probeProgram,
+  probeVersion,
+  trustedDir,
+  trustedFile,
+} from './engine-probe.ts'
 
 const posix = process.platform !== 'win32'
 
@@ -22,9 +29,11 @@ function fakeProgram(dir: string, name: string, record: string) {
   const file = path.join(dir, name)
 
   mkdirSync(dir, { recursive: true, mode: 0o755 })
-  writeFileSync(file, `#!/bin/sh\n/usr/bin/env > "${record}"\necho "${name} 1.2.3"\n`, {
-    mode: 0o755,
-  })
+  writeFileSync(
+    file,
+    `#!/bin/sh\n/usr/bin/env > "${record}"\n/bin/pwd >> "${record}"\necho "${name} 1.2.3"\n`,
+    { mode: 0o755 },
+  )
 
   return file
 }
@@ -124,6 +133,28 @@ test(
 
     assert.doesNotMatch(seen, /should-not-reach|OPENAI_API_KEY|GITHUB_TOKEN/)
     assert.match(seen, new RegExp(`HOME=${home}`))
+    assert.match(seen, new RegExp(`^${home}$`, 'm'), 'it runs from the home folder')
+  },
+)
+
+test('a folder its group can write to is not trusted either', { skip: !posix }, (t) => {
+  const home = tempHome(t)
+  const team = path.join(home, 'team')
+
+  mkdirSync(team)
+  chmodSync(team, 0o775)
+  assert.equal(trustedDir(team), false)
+})
+
+test(
+  'a look runs from the home folder, or the temp folder when home is not trusted',
+  { skip: !posix },
+  (t) => {
+    const home = tempHome(t)
+
+    assert.equal(probeCwd({ HOME: home }), home)
+    assert.equal(probeCwd({ HOME: 'relative' }), os.tmpdir())
+    assert.equal(probeCwd({}), os.tmpdir())
   },
 )
 
