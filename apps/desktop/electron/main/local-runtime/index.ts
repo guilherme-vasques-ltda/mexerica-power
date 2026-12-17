@@ -404,6 +404,7 @@ export function stopLocalRuntime(): Promise<void> {
   stopEngineUpdates()
   cancelLocalClaudeLogin()
   cancelLocalCodexLogin()
+  ;(browserStreams as { stop?: () => void }).stop?.()
 
   return controller.shutdown()
 }

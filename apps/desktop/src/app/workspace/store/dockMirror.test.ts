@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -116,4 +117,43 @@ test("the phone opens and closes pages only in this team and this conversation's
   assert.equal(window.nuphosCloseDockTab?.('chat', 't1'), true)
   assert.deepEqual(closed, ['t1'])
   unexpose()
+})
+
+test('nuphosCloseDockTab with onlyIfHidden refuses to close a currently visible dock tab (MEP-909)', () => {
+  const closed: string[] = []
+  let state = {
+    ...createWorkspaceState({ chat: bucket([pageTab('b1', 'team.browser')], 'b1') }),
+    sessionId: 'chat',
+  }
+  const globals = globalThis as unknown as { window?: Window }
+
+  globals.window ??= {} as Window
+  const unexpose = exposeDockBrowserTabs({
+    userId: 'u1',
+    getState: () => state,
+    actions: {
+      mountTab: () => {},
+      closeTab: (id) => closed.push(id),
+      openTabInSession: () => {},
+    },
+  })
+
+  try {
+    // Active tab in the visible open dock is not closed by an idle sweep.
+    assert.equal(window.nuphosCloseDockTab?.('chat', 'b1', { onlyIfHidden: true }), false)
+    assert.deepEqual(closed, [])
+
+    // Once the user switches away or closes the dock, onlyIfHidden closes it.
+    state = {
+      ...state,
+      buckets: {
+        ...state.buckets,
+        chat: { ...state.buckets.chat, dockOpen: false },
+      },
+    }
+    assert.equal(window.nuphosCloseDockTab?.('chat', 'b1', { onlyIfHidden: true }), true)
+    assert.deepEqual(closed, ['b1'])
+  } finally {
+    unexpose()
+  }
 })

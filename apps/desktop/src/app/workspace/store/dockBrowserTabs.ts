@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { emptyNavigation } from '../../../lib/app-routes/parseShared.ts'
 import { navigationFromAppPath } from '../../../lib/appRoutes.ts'
 import {
@@ -9,7 +10,7 @@ import { createWorkspaceTabFromNavigation } from '../../workspaceTabFactory.ts'
 import { browserViewId, isWatchedDockTab, setWatchedDockTab } from '../watchedDockTabs.ts'
 
 import { dockMirror } from './dockMirror.ts'
-import { sessionKeyOf } from './workspaceState.ts'
+import { currentSessionKey, selectBucket, sessionKeyOf } from './workspaceState.ts'
 
 import type { DockMirror } from './dockMirror'
 import type { OpenTabOptions } from './workspaceActions'
@@ -54,7 +55,11 @@ declare global {
   interface Window {
     /** Read by the main process (`dock-mirror.ts`) when the iPhone asks for a dock. */
     nuphosDockMirror?: (sessionId: string, teamId: string) => DockMirror | null
-    nuphosCloseDockTab?: (sessionId: string, tabId: string) => boolean
+    nuphosCloseDockTab?: (
+      sessionId: string,
+      tabId: string,
+      options?: { onlyIfHidden?: boolean },
+    ) => boolean
     nuphosOpenDockTab?: (sessionId: string, teamId: string, target: OpenTarget) => string | null
     /**
      * A phone starts watching a dock tab (`browser-view.ts`): its page is mounted and kept
@@ -92,12 +97,24 @@ function mirrorDock(sessionId: string, teamId: string): DockMirror | null {
   return dockMirror(store.getState(), sessionId, history)
 }
 
-function closeDockTab(sessionId: string, tabId: string): boolean {
+function isDockTabVisible(state: WorkspaceState, sessionId: string, tabId: string): boolean {
+  const key = sessionKeyOf(sessionId)
+  const bucket = selectBucket(state, key)
+
+  return currentSessionKey(state) === key && bucket.dockOpen && bucket.activeTabId === tabId
+}
+
+function closeDockTab(
+  sessionId: string,
+  tabId: string,
+  options?: { onlyIfHidden?: boolean },
+): boolean {
   const store = [...stores].find((candidate) =>
     candidate.getState().buckets[sessionKeyOf(sessionId)]?.tabs.some((tab) => tab.id === tabId),
   )
 
   if (!store) return false
+  if (options?.onlyIfHidden && isDockTabVisible(store.getState(), sessionId, tabId)) return false
   store.actions.closeTab(tabId)
 
   return true

@@ -1811,6 +1811,13 @@ Inherited files modified for Chrome profile and macOS keyboard control:
 - apps/desktop/src/components/agent/panel/useAuthorizationFlows.ts
 - apps/desktop/tsconfig.json
 
+Additional inherited files modified for local_browser idle tab cleanup and tracker blocking (MEP-909):
+
+- apps/desktop/electron/main/local-runtime/browser-streams.ts
+- apps/desktop/electron/main/local-runtime/dock-mirror.ts
+- apps/desktop/src/app/workspace/store/dockBrowserTabs.ts
+- apps/desktop/src/app/workspace/store/dockMirror.test.ts
+
 Mexerica Skyberga adapts background interaction and action verification
 patterns from Freefall (https://github.com/walidboulanouar/freefall).
 https://github.com/walidboulanouar/freefall/blob/main/LICENSE

@@ -8,6 +8,7 @@ import { DEFAULT_IDLE_TTL_MS } from '../../mexerica/browser-idle-reaper.ts'
 
 import type { BrowserCall } from './browser-stream.ts'
 import type {
+  isIdleBrowserReaperRunning as IsIdleBrowserReaperRunning,
   opensHiddenPopups as OpensHiddenPopups,
   runBrowserCall as RunBrowserCall,
   stopIdleBrowserReaper as StopIdleBrowserReaper,
@@ -42,6 +43,14 @@ let runBrowserCall: typeof RunBrowserCall
 let opensHiddenPopups: typeof OpensHiddenPopups
 let sweepIdleBrowserTabs: typeof SweepIdleBrowserTabs
 let stopIdleBrowserReaper: typeof StopIdleBrowserReaper
+let isIdleBrowserReaperRunning: typeof IsIdleBrowserReaperRunning
+let closeDockTabOverride:
+  | ((
+      call: { dockTab: string },
+      options?: { onlyIfHidden?: boolean },
+    ) => Promise<{ content: unknown[]; isError?: boolean }>)
+  | null = null
+let askHook: ((window: Window, url: string, page: Page) => Promise<void> | void) | null = null
 
 let nextId = 1
 
@@ -165,16 +174,17 @@ const dockTabs = new Map<string, Page>()
 const opens: { window: Window; args: unknown[] }[] = []
 
 /** The app window's renderer: opens an agent's page in a dock tab, as `nuphosOpenAgentTab` does. */
-function ask(window: Window, fn: string, args: unknown[]) {
-  if (window.isDestroyed() || fn !== 'nuphosOpenAgentTab') return Promise.resolve(null)
+async function ask(window: Window, fn: string, args: unknown[]) {
+  if (window.isDestroyed() || fn !== 'nuphosOpenAgentTab') return null
   opens.push({ window, args })
   const page = new Page(browserSession, window.webContents)
   const tab = `dock-${String(page.id)}`
 
   dockTabs.set(tab, page)
+  if (askHook) await askHook(window, args[2] as string, page)
   void page.loadURL(args[2] as string)
 
-  return Promise.resolve({ tab, id: page.id })
+  return { tab, id: page.id }
 }
 
 before(async () => {
@@ -221,7 +231,8 @@ before(async () => {
 
         return Promise.resolve({ content: [{ type: 'text', text: call.dockTab }] })
       },
-      closeDockTab: (call: { dockTab: string }) => {
+      closeDockTab: (call: { dockTab: string }, options?: { onlyIfHidden?: boolean }) => {
+        if (closeDockTabOverride) return closeDockTabOverride(call, options)
         closedDockTabs.push(call)
         dockTabs.get(call.dockTab)?.destroy()
 
@@ -240,8 +251,13 @@ before(async () => {
       teamQuery: (team?: string) => (team ? `?teamId=${team}` : ''),
     },
   })
-  ;({ runBrowserCall, opensHiddenPopups, sweepIdleBrowserTabs, stopIdleBrowserReaper } =
-    await import('./browser-tabs.ts'))
+  ;({
+    runBrowserCall,
+    opensHiddenPopups,
+    sweepIdleBrowserTabs,
+    stopIdleBrowserReaper,
+    isIdleBrowserReaperRunning,
+  } = await import('./browser-tabs.ts'))
   appWindow = new Window({})
 })
 
@@ -842,8 +858,197 @@ test('agent tabs attach tracker blocking once on browserSession without affectin
     },
   )
   assert.deepEqual(response, {})
+})
 
-  // Cleanup hook stops the idle reaper cleanly on app quit.
+test('tracker blocking activates on did-attach-webview before dom-ready and preserves Facebook SDK (MEP-909)', async () => {
+  let trackerBeforeDomReady: { cancel?: boolean } = {}
+  let fbSdkBeforeDomReady: { cancel?: boolean } = {}
+  let fbPixelBeforeDomReady: { cancel?: boolean } = {}
+
+  askHook = (window, url, page) => {
+    window.webContents.emit(
+      'will-attach-webview',
+      {},
+      {},
+      { partition: 'persist:browser', src: url },
+    )
+    window.webContents.emit('did-attach-webview', {}, page)
+    const [listener] = beforeRequestListeners
+
+    assert.ok(listener)
+    // Simulate <head> subresources firing during initial navigation BEFORE dom-ready resolves ask().
+    listener(
+      {
+        url: 'https://www.googletagmanager.com/gtag/js',
+        webContentsId: page.id,
+        resourceType: 'script',
+      },
+      (res) => {
+        trackerBeforeDomReady = res
+      },
+    )
+    listener(
+      {
+        url: 'https://connect.facebook.net/en_US/sdk.js',
+        webContentsId: page.id,
+        resourceType: 'script',
+      },
+      (res) => {
+        fbSdkBeforeDomReady = res
+      },
+    )
+    listener(
+      {
+        url: 'https://connect.facebook.net/en_US/fbevents.js',
+        webContentsId: page.id,
+        resourceType: 'script',
+      },
+      (res) => {
+        fbPixelBeforeDomReady = res
+      },
+    )
+  }
+  try {
+    await opened('pre-dom-ready-1', 'https://news.example.com/article')
+  } finally {
+    askHook = null
+  }
+  assert.deepEqual(trackerBeforeDomReady, { cancel: true })
+  assert.deepEqual(fbSdkBeforeDomReady, {})
+  assert.deepEqual(fbPixelBeforeDomReady, { cancel: true })
+})
+
+test('in-flight eval and active recordings protect a tab from idle reaping and refresh TTL on finish (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const evalTab = await opened('idle-inflight-1')
+  const recTab = await opened('idle-recording-1')
+
+  let finishEval = (_value: unknown) => {}
+
+  evalTab.page.script = new Promise((resolve) => {
+    finishEval = resolve
+  })
+  const pendingEval = runBrowserCall({
+    action: 'eval',
+    team: 't1',
+    session: 'idle-inflight-1',
+    tab: evalTab.page.id,
+    script: 'slow()',
+  })
+
+  await runBrowserCall({
+    action: 'record_start',
+    team: 't1',
+    session: 'idle-recording-1',
+    tab: recTab.page.id,
+  })
+
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS * 2)
+  await sweepIdleBrowserTabs()
+  assert.equal(evalTab.page.destroyed, false)
+  assert.equal(recTab.page.destroyed, false)
+
+  // Finishing eval refreshes activity so it stays open for a fresh TTL.
+  finishEval('done')
+  await pendingEval
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS - 1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(evalTab.page.destroyed, false)
+  t.mock.timers.tick(1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(evalTab.page.destroyed, true)
+  assert.equal(recTab.page.destroyed, false)
+
+  recTab.page.destroy()
+})
+
+test('idle opener is protected while any child popup is visible or recently active (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const opener = await opened('idle-tree-1')
+  const popup = new Window({ show: false, opacity: 0, webPreferences: { session: browserSession } })
+
+  opener.page.emit('did-create-window', popup)
+  popup.show()
+
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS * 2)
+  await sweepIdleBrowserTabs()
+  assert.equal(opener.page.destroyed, false)
+  assert.equal(popup.destroyed, false)
+
+  // Hiding the popup but keeping it recent still protects the opener until the popup also ages out.
+  popup.hide()
+  popup.webContents.script = Promise.resolve('active')
+  await runBrowserCall({
+    action: 'eval',
+    team: 't1',
+    session: 'idle-tree-1',
+    tab: popup.webContents.id,
+    script: '1',
+  })
+  t.mock.timers.tick(DEFAULT_IDLE_TTL_MS - 1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(opener.page.destroyed, false)
+  assert.equal(popup.destroyed, false)
+
+  t.mock.timers.tick(1_000)
+  await sweepIdleBrowserTabs()
+  assert.equal(opener.page.destroyed, true)
+  assert.equal(popup.destroyed, true)
+})
+
+test('failed closeDockTab keeps the tab tracked for retry and idle close passes onlyIfHidden (MEP-909)', async (t) => {
+  const start = Date.now()
+
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const { page } = await opened('idle-retry-1')
+  const seenOptions: ({ onlyIfHidden?: boolean } | undefined)[] = []
+  let failClose = true
+
+  closeDockTabOverride = (call, options) => {
+    seenOptions.push(options)
+    if (failClose) {
+      return Promise.resolve({ isError: true, content: [{ type: 'text', text: 'visible' }] })
+    }
+    closedDockTabs.push(call)
+    dockTabs.get(call.dockTab)?.destroy()
+
+    return Promise.resolve({ content: [] })
+  }
+  try {
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    await sweepIdleBrowserTabs()
+    assert.deepEqual(seenOptions, [{ onlyIfHidden: true }])
+    assert.equal(page.destroyed, false)
+    assert.deepEqual(await listed('idle-retry-1'), [page.id])
+
+    // Advance a full TTL after listed() and allow closeDockTab to succeed on retry.
+    failClose = false
+    t.mock.timers.tick(DEFAULT_IDLE_TTL_MS)
+    await sweepIdleBrowserTabs()
+    assert.equal(page.destroyed, true)
+    assert.deepEqual(await listed('idle-retry-1'), [])
+  } finally {
+    closeDockTabOverride = null
+  }
+})
+
+test('cancelled before-quit leaves the idle reaper running; will-quit stops it and activity resumes cleanly (MEP-909)', async () => {
+  const { page } = await opened('quit-lifecycle-1')
+
+  assert.equal(isIdleBrowserReaperRunning(), true)
   app.emit('before-quit')
+  assert.equal(isIdleBrowserReaperRunning(), true)
+  app.emit('will-quit')
+  assert.equal(isIdleBrowserReaperRunning(), false)
+
+  // If quit were aborted and a tab becomes active again, the reaper resumes cleanly.
+  await runBrowserCall({ action: 'tabs', team: 't1', session: 'quit-lifecycle-1' })
+  assert.equal(isIdleBrowserReaperRunning(), true)
+
+  page.destroy()
   stopIdleBrowserReaper()
 })

@@ -6,6 +6,7 @@ import {
   attachAgentAdblock,
   isBlockedTrackerUrl,
   isBrowserAdblockEnabled,
+  prepareAgentWebviewAdblock,
 } from './browser-adblock.ts'
 
 import type { AdblockSession, AdblockWebContents } from './browser-adblock.ts'
@@ -27,8 +28,12 @@ function makeSession() {
   return { session, registrations }
 }
 
-function makeContents(id: number, session?: AdblockSession): AdblockWebContents & EventEmitter {
-  return Object.assign(new EventEmitter(), { id, session })
+function makeContents(
+  id: number,
+  session?: AdblockSession,
+  url = '',
+): AdblockWebContents & EventEmitter {
+  return Object.assign(new EventEmitter(), { id, session, getURL: () => url })
 }
 
 function checkRequest(
@@ -55,6 +60,11 @@ test('isBlockedTrackerUrl blocks known tracker and ad domains and their subdomai
     'http://www.google-analytics.com/analytics.js',
     'https://www.googletagmanager.com/gtag/js?id=G-123',
     'https://connect.facebook.net/en_US/fbevents.js',
+    'https://connect.facebook.net/pt_BR/fbevents.js',
+    'https://connect.facebook.net/fbevents.js',
+    'https://connect.facebook.net/signals/config/123456?v=2.9',
+    'https://connect.facebook.net/signals/plugins/identity.js',
+    'https://connect.facebook.net/tr?id=123&ev=PageView',
     'https://sb.scorecardresearch.com/beacon.js',
     'https://static.hotjar.com/c/hotjar-1234.js',
     'https://WWW.DOUBLECLICK.NET./ad.js',
@@ -62,6 +72,23 @@ test('isBlockedTrackerUrl blocks known tracker and ad domains and their subdomai
     'https://www.clarity.ms/tag/abc',
   ]) {
     assert.equal(isBlockedTrackerUrl(url), true, url)
+  }
+})
+
+test('isBlockedTrackerUrl preserves Facebook Login SDK while blocking Meta tracking paths (MEP-909)', () => {
+  for (const allowed of [
+    'https://connect.facebook.net/en_US/sdk.js',
+    'https://connect.facebook.net/pt_BR/sdk.js',
+    'https://connect.facebook.net/en_US/all.js',
+  ]) {
+    assert.equal(isBlockedTrackerUrl(allowed), false, allowed)
+  }
+  for (const blocked of [
+    'https://connect.facebook.net/en_US/fbevents.js',
+    'https://connect.facebook.net/signals/config/999999',
+    'https://connect.facebook.net/tr?id=999999',
+  ]) {
+    assert.equal(isBlockedTrackerUrl(blocked), true, blocked)
   }
 })
 
@@ -136,6 +163,19 @@ test('attachAgentAdblock attaches once per session and filters only tracked agen
     { cancel: true },
   )
   assert.deepEqual(
+    checkRequest(registered.listener, 'https://connect.facebook.net/en_US/sdk.js', 101, 'script'),
+    {},
+  )
+  assert.deepEqual(
+    checkRequest(
+      registered.listener,
+      'https://connect.facebook.net/en_US/fbevents.js',
+      101,
+      'script',
+    ),
+    { cancel: true },
+  )
+  assert.deepEqual(
     checkRequest(registered.listener, 'https://accounts.google.com/signin', 101, 'script'),
     {},
   )
@@ -163,6 +203,54 @@ test('attachAgentAdblock attaches once per session and filters only tracked agen
     checkRequest(registered.listener, 'https://ad.doubleclick.net/ad.js', 102, 'script'),
     { cancel: true },
   )
+})
+
+test('prepareAgentWebviewAdblock registers agent guests on did-attach-webview before dom-ready (MEP-909)', () => {
+  const { session, registrations } = makeSession()
+  const host = new EventEmitter()
+  const dispose = prepareAgentWebviewAdblock(host, 'https://example.com', session, {})
+
+  assert.equal(registrations.length, 1)
+  const [registered] = registrations
+
+  assert.ok(registered)
+  // Concurrent user webview with a different URL is not captured.
+  const userGuest = makeContents(301, session, 'https://user-site.example/')
+
+  host.emit(
+    'will-attach-webview',
+    {},
+    {},
+    { partition: 'persist:browser', src: 'https://user-site.example/' },
+  )
+  host.emit('did-attach-webview', {}, userGuest)
+  assert.deepEqual(
+    checkRequest(registered.listener, 'https://ad.doubleclick.net/ad.js', 301, 'script'),
+    {},
+  )
+
+  // Agent webview matches normalized URL and is blocked immediately upon attach, prior to dom-ready.
+  const agentGuest = makeContents(302, session, 'https://example.com/')
+
+  host.emit(
+    'will-attach-webview',
+    {},
+    {},
+    { partition: 'persist:browser', src: 'https://example.com/' },
+  )
+  host.emit('did-attach-webview', {}, agentGuest)
+  assert.deepEqual(
+    checkRequest(registered.listener, 'https://www.googletagmanager.com/gtag/js', 302, 'script'),
+    { cancel: true },
+  )
+  assert.deepEqual(
+    checkRequest(registered.listener, 'https://connect.facebook.net/en_US/sdk.js', 302, 'script'),
+    {},
+  )
+
+  dispose()
+  assert.equal(host.listenerCount('will-attach-webview'), 0)
+  assert.equal(host.listenerCount('did-attach-webview'), 0)
 })
 
 test('attachAgentAdblock respects opt-out env and tolerates sessions without webRequest', () => {
