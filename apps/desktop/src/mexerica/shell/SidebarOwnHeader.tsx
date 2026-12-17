@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 export type SidebarHeaderProps = TopBarProps & {
   collapsed: boolean
   onSearch?: () => void
-  /** BERGA's row, drawn first in the list card, above the search. */
+  /** The area's title, and BERGA's row with the Bots, drawn first in the list card, above the search. */
   berga?: ReactNode
 }
 
