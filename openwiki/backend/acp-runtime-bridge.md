@@ -5,7 +5,7 @@ description: How the Mexerica backend connects to OpenAB runtimes over the Agent
 tags: [backend, acp, openab, runtime, permissions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-17T19:13:07.210Z
 sources:
   - id: openwiki-source-b834431503595edd8e94dcba
     resource: repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts

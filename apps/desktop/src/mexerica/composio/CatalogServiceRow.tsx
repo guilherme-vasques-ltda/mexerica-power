@@ -4,6 +4,7 @@ import { CatalogConnector } from '../../views/cloud/CatalogConnector'
 
 import { catalogCardState } from './catalog-card'
 import { CatalogConnectionList } from './CatalogConnections'
+import { SourceTag } from './SourceTag'
 import { useCatalogConnections } from './use-catalog'
 
 import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
@@ -34,6 +35,7 @@ export function ServiceRow({
       installed={[]}
       connectedSummary={state.summary}
       logo={logo}
+      tag={<SourceTag source="plugins" />}
       actionLabel={state.action}
       onActivate={onActivate}
       onAdd={onActivate}

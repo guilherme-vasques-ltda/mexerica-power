@@ -7,12 +7,13 @@ import { requireAuth } from '@/middleware/auth/core'
 
 import { chatConnectAvailable } from './chat-connect'
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
+import { createCatalogIndex } from './composio-catalog-index'
 import { composioConnectionCallbackUrl } from './composio-connections'
 import { genericKeysEnabled } from './composio-generic-keys'
 import { migratedCatalogToolkits } from './composio-google-toolkits'
 import { configuredPersonalKeyToolkits } from './composio-personal-key'
-import { teamConnectionsOn } from './composio-team-connections'
 import { requestedToolkits } from './composio-setup-requests'
+import { teamConnectionsOn } from './composio-team-connections'
 import { braveInputSchema, braveToolSlug, isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
 import type { PersonalKeyConfigs } from './composio-personal-key'
@@ -28,6 +29,7 @@ const requireCatalogSession = createMiddleware<{ Variables: AuthVariables }>(asy
 export function createComposioCatalogRoutes(
   flags: {
     mexericaComposioCatalog: boolean
+    mexericaComposioCatalogIndex?: boolean
     mexericaComposioCatalogGoogledrive?: boolean
     mexericaComposioCatalogGooglecalendar?: boolean
     mexericaComposioCatalogGmail?: boolean
@@ -50,6 +52,10 @@ export function createComposioCatalogRoutes(
     migrated: () => migratedCatalogToolkits(flags),
   }),
   requested: typeof requestedToolkits = requestedToolkits,
+  listIndex = createCatalogIndex(undefined, {
+    genericKeys: () => genericKeysEnabled(flags),
+    migrated: () => migratedCatalogToolkits(flags),
+  }),
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
   const available = () => flags.mexericaComposioCatalog && Boolean(flags.composio.apiKey?.trim())
@@ -77,6 +83,7 @@ export function createComposioCatalogRoutes(
       ...(available()
         ? {
             composioCatalog: true,
+            ...(flags.mexericaComposioCatalogIndex ? { composioCatalogIndex: 1 } : {}),
             ...(connections ? { composioConnections: true } : {}),
             ...(connections && genericKeysEnabled(flags) ? { composioGenericKeys: true } : {}),
             ...(connections && flags.mexericaComposioProjectConnectors
@@ -110,7 +117,10 @@ export function createComposioCatalogRoutes(
     }
 
     const query = catalogQuery.parse(c.req.query())
-    const page = await catalog.listServices(query)
+    const page =
+      query.all && flags.mexericaComposioCatalogIndex
+        ? await listIndex()
+        : await catalog.listServices(query)
 
     if (!connections() || !genericKeysEnabled(flags) || !query.team) return c.json(page)
     const asked = await requested(

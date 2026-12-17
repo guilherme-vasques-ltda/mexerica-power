@@ -88,7 +88,6 @@ const PROVIDER_CATEGORY: Record<string, CatalogCategory> = {
   'email-newsletters': 'messaging',
   'transactional-email': 'messaging',
   'drip-emails': 'messaging',
-  'ai-chatbots': 'messaging',
   documents: 'document',
   'documents-and-ocr': 'document',
   spreadsheets: 'document',
@@ -127,6 +126,7 @@ const PROVIDER_CATEGORY: Record<string, CatalogCategory> = {
   'ai-content-generation': 'ai',
   'ai-models': 'ai',
   'ai-assistants': 'ai',
+  'ai-chatbots': 'ai',
   'ai-safety-compliance-detection': 'ai',
   'developer-tools': 'source-control',
   'app-builder': 'source-control',
@@ -185,6 +185,7 @@ const SLUG_CATEGORY: Record<string, CatalogCategory> = {
   google_maps: 'maps',
   googletasks: 'project-management',
   youtube: 'media',
+  perplexityai: 'ai',
 }
 
 export function categoryKey(value: string) {

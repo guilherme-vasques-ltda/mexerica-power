@@ -12,6 +12,7 @@ export type FailedReplyCause =
   | 'agent_cli_unstartable'
   | 'provider_unreachable'
   | 'usage_limit'
+  | 'balance_exhausted'
   | 'auth'
   | 'other'
 
@@ -31,6 +32,10 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
     /\bspawn (?:[^\n]*[\\/](?:codex|claude)(?:\.exe)? )?(?:EINVAL|ENOENT|EACCES|UNKNOWN)\b|\bMissing optional dependency @openai\/codex-|\bClaude Code native binary\b/u,
   ],
   ['provider_unreachable', /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)/u],
+  [
+    'balance_exhausted',
+    /(?:^|\n)(?:Internal error: |> )?(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?(?=$|\n)/u,
+  ],
   [
     'usage_limit',
     new RegExp(
@@ -62,6 +67,7 @@ export function failedReplyReason(cause: FailedReplyCause): string {
     case 'provider_unreachable':
       return t('Couldn’t reach the model provider')
     case 'usage_limit':
+    case 'balance_exhausted':
       return t('Usage limit reached')
     case 'auth':
       return t('The API key or sign-in was rejected')
