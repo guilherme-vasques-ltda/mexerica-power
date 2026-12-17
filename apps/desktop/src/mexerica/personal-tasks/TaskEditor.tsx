@@ -111,7 +111,13 @@ export function TaskEditor({
           const until = fieldText(data, 'until')
 
           fields.repeat =
-            every !== 'none' && date ? { every, interval: 1, ...(until ? { until } : {}) } : null
+            every !== 'none' && date
+              ? {
+                  every,
+                  interval: item?.repeat?.every === every ? item.repeat.interval : 1,
+                  ...(until ? { until } : {}),
+                }
+              : null
         }
         if (!fields.title || (choices.length > 0 && !offset)) return
         setChooseOffset(true)

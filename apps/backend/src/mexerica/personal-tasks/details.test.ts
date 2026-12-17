@@ -176,3 +176,81 @@ describe('details and compatibility', () => {
     expect(() => run(state, { kind: 'item.archive', id: itemId, baseRev: 7 })).toThrow()
   })
 })
+
+describe('monthly anchor through edits', () => {
+  const monthly = { every: 'month', interval: 1 } as const
+  const complete = (state: Snapshot) =>
+    run(state, { kind: 'item.complete', id: itemId, baseRev: item(state)?.rev })
+  const edit = (state: Snapshot, extra: Record<string, unknown>) =>
+    run(state, {
+      kind: 'item.edit',
+      id: itemId,
+      baseRev: item(state)?.rev,
+      fields: { ...base, due: item(state)?.due, ...extra },
+    })
+
+  test.each([
+    ['older client (no repeat field)', {}],
+    ['current client (same repeat sent back)', { repeat: monthly }],
+  ])('%s editing only notes keeps 31/01 → 28/02 → 31/03', (_, extra) => {
+    let state = create({ due: { date: '2027-01-31' }, repeat: monthly })
+
+    state = complete(state)
+    expect(item(state)?.due).toEqual({ date: '2027-02-28' })
+    state = edit(state, { notes: 'Só a nota mudou', ...extra })
+    expect(item(state)?.repeat).toEqual({ ...monthly, day: 31 })
+    state = complete(state)
+    expect(item(state)?.due).toEqual({ date: '2027-03-31' })
+  })
+
+  test.each([
+    ['leap February', '2028-01-31', '2028-02-29', '2028-03-31'],
+    ['30-day month', '2027-03-31', '2027-04-30', '2027-05-31'],
+    ['day 30 through February', '2027-01-30', '2027-02-28', '2027-03-30'],
+  ])('%s keeps the anchor after an edit', (_, first, short, back) => {
+    let state = create({ due: { date: first }, repeat: monthly })
+
+    state = complete(state)
+    expect(item(state)?.due).toEqual({ date: short })
+    state = edit(state, { title: 'Título novo' })
+    state = complete(state)
+    expect(item(state)?.due).toEqual({ date: back })
+  })
+
+  test('an explicit new date sets a new anchor', () => {
+    let state = create({ due: { date: '2027-01-31' }, repeat: monthly })
+
+    state = complete(state)
+    state = edit(state, { due: { date: '2027-02-15' }, repeat: monthly })
+    expect(item(state)?.repeat).toEqual({ ...monthly, day: 15 })
+    state = complete(state)
+    expect(item(state)?.due).toEqual({ date: '2027-03-15' })
+  })
+
+  test('an older client moving the date also sets a new anchor', () => {
+    let state = create({ due: { date: '2027-01-31' }, repeat: monthly })
+
+    state = complete(state)
+    state = edit(state, { due: { date: '2027-02-20' } })
+    state = complete(state)
+    expect(item(state)?.due).toEqual({ date: '2027-03-20' })
+  })
+
+  test('an explicit new frequency restarts the anchor at the current date', () => {
+    let state = create({ due: { date: '2027-01-31' }, repeat: monthly })
+
+    state = complete(state)
+    state = edit(state, { repeat: { every: 'month', interval: 2 } })
+    expect(item(state)?.repeat).toEqual({ every: 'month', interval: 2, day: 28 })
+    state = complete(state)
+    expect(item(state)?.due).toEqual({ date: '2027-04-28' })
+  })
+
+  test('changing only the end date keeps the anchor', () => {
+    let state = create({ due: { date: '2027-01-31' }, repeat: monthly })
+
+    state = complete(state)
+    state = edit(state, { repeat: { ...monthly, until: '2027-12-31' } })
+    expect(item(state)?.repeat).toEqual({ ...monthly, until: '2027-12-31', day: 31 })
+  })
+})

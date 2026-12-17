@@ -465,3 +465,45 @@ test('complete and archive from the detail, then find the task under Archived', 
     await view.close()
   }
 })
+
+test('editing other fields of a repeating task keeps its frequency and interval', async () => {
+  const { view, applied } = await mountWith(v2, [
+    {
+      id: 'series-1',
+      rev: 3,
+      title: 'Pagar aluguel fictício',
+      listId: 'inbox',
+      priority: 'none',
+      due: { date: '2027-02-28' },
+      repeat: { every: 'month', interval: 2, day: 31 },
+      completedAt: null,
+    },
+  ])
+
+  try {
+    await act(() => button(view.container, 'All').click())
+    await act(() =>
+      view.container
+        .querySelector<HTMLButtonElement>('button[aria-label="Edit Pagar aluguel fictício"]')
+        ?.click(),
+    )
+    const detail = view.container.querySelector('dialog[open]')
+    const notes = detail?.querySelector<HTMLTextAreaElement>('textarea[name="notes"]')
+
+    assert.ok(notes)
+    notes.value = 'Só a nota'
+    await act(() => {
+      detail
+        ?.querySelector('form')
+        ?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }) as never)
+    })
+    const fields = applied[0]?.fields ?? {}
+
+    assert.equal(applied[0]?.kind, 'item.edit')
+    assert.deepEqual(fields.due, { date: '2027-02-28' })
+    assert.deepEqual(fields.repeat, { every: 'month', interval: 2 })
+    assert.equal(fields.notes, 'Só a nota')
+  } finally {
+    await view.close()
+  }
+})
