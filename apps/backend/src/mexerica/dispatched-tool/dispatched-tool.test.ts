@@ -15,6 +15,8 @@ const { handlePreviewToolUpdate } = await import('@/routes/agent/chat-preview-to
 const { handleOpenAbPermissionRequest } =
   await import('@/lib/claude-code-preview/openab-permission-bridge')
 const { refuseExecution } = await import('@/mexerica/berga/permission')
+const { EAGER_TOOLS, isLeanRuntime } = await import('@/mexerica/lean-tools')
+const { answerPermissionRequest } = await import('@/lib/claude-code-preview/openab-acp-permission')
 
 type ToolLog = Parameters<typeof handlePreviewToolUpdate>[1]
 type Payload = Record<string, unknown>
@@ -448,5 +450,145 @@ describe('the card shows the call as it was decided', () => {
     expect(result.decision).toBe('asked')
     expect(result.shown).toEqual(['once', 'reject'])
     expect(result.card?.title).toBe('mcp__nuphos-tools__nuphos_tool')
+  })
+})
+
+// codex-acp 1.1.4 names the call in its update, then asks by id alone with its own options
+// (CodexElicitationHandler.buildPermissionRequest), as the runtime receives it.
+const codexOptions = [
+  { optionId: 'allow_once', name: 'Allow', kind: 'allow_once' },
+  { optionId: 'allow_session', name: 'Allow for This Session', kind: 'allow_always' },
+  { optionId: 'allow_always', name: "Allow and Don't Ask Again", kind: 'allow_always' },
+  { optionId: 'decline', name: 'Decline', kind: 'reject_once' },
+]
+
+async function asReceived(toolCallId: string) {
+  let received: unknown
+
+  await answerPermissionRequest({
+    params: {
+      sessionId: 'session',
+      toolCall: { toolCallId, kind: 'execute', status: 'pending' },
+      _meta: { is_mcp_tool_approval: true },
+      options: codexOptions,
+    },
+    targets: [
+      {
+        sessionId: 'session',
+        onPermissionRequest: async (request) => {
+          received = request
+
+          return { outcome: { outcome: 'cancelled' } }
+        },
+      },
+    ],
+    send: () => {},
+  })
+
+  return received as { toolCall: Payload; options: typeof codexOptions }
+}
+
+async function codexDecides(
+  lean: boolean,
+  tool: string,
+  args: Payload,
+  setting: Parameters<typeof decide>[1],
+  answer?: string,
+) {
+  const dispatched = isLeanRuntime('codex', lean) && !EAGER_TOOLS.has(tool)
+  const form = runtimes[dispatched ? 'Codex dispatcher' : 'Codex direct']!(tool, args)
+  const id = `codex-${String(lean)}-${String(++calls)}`
+  const { toolCall, options: received } = await asReceived(id)
+  const { log, recorded } = toolLog()
+
+  for (const payload of form.updates) {
+    const update = parseToolUpdate(id, payload)
+
+    if (update.kind === 'tool') handlePreviewToolUpdate(() => {}, log, update)
+  }
+  const frames: Payload[] = []
+  let asked = false
+  const outcome = await handleOpenAbPermissionRequest(
+    {
+      userId: 'owner',
+      conversationId: setting.conversationId,
+      request: { sessionId: 'session', toolCall: toolCall as never, options: received },
+      knownTool: log.states.get(id),
+      emit: (frame) => frames.push(frame),
+      handleTool: () => {},
+      ...(setting.run ? { run: setting.run } : {}),
+    },
+    {
+      refuseExecution,
+      getSessionBypass: async () => setting.fullAccess === true,
+      hasPendingMessages: async () => false,
+      registerWait: async (wait) => {
+        asked = true
+
+        return { ...wait, waitId: 'wait-1', createdAt: 1 }
+      },
+      awaitDecision: async () =>
+        answer === undefined
+          ? { timedOut: true as const }
+          : {
+              timedOut: false as const,
+              decision: { payload: { decision: 'approved', selectedOptionId: answer } } as never,
+            },
+    },
+  )
+  const layer = frames.find((frame) => frame.type === 'authorization-decision')?.layer
+  const shown = frames.find((frame) => frame.type === 'tool-approval-request')?.options
+
+  return {
+    decision: asked ? 'asked' : ((layer as string | undefined) ?? JSON.stringify(outcome)),
+    recorded: recorded.at(-1),
+    outcome,
+    shown: (shown as { optionId: string }[] | undefined)?.map((option) => option.optionId),
+  }
+}
+
+describe('Codex, as codex-acp asks, decides each case alike with the lean tools on and off', () => {
+  for (const [name, { tool, args, setting }] of Object.entries(cases)) {
+    test(name, async () => {
+      const on = await codexDecides(true, tool, args, setting)
+      const off = await codexDecides(false, tool, args, setting)
+      const claudeCode = await decide(runtimes['Claude Code']!(tool, args), setting)
+
+      expect(on.decision).not.toBe('bypass')
+      expect({ decision: on.decision, recorded: on.recorded }).toEqual({
+        decision: off.decision,
+        recorded: off.recorded,
+      })
+      expect(on.decision.replace('allow_once', 'once').replace('decline', 'reject')).toBe(
+        claudeCode.decision as string,
+      )
+    })
+  }
+  test.each(['allow_session', 'allow_always'])(
+    'through the dispatcher, %s never reaches Codex',
+    async (answer) => {
+      const result = await codexDecides(
+        true,
+        'channel_read',
+        { channelId: 'channel-1' },
+        { conversationId: PLAIN },
+        answer,
+      )
+
+      expect(result.shown).toEqual(['allow_once', 'decline'])
+      expect(result.outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'allow_once' } })
+    },
+  )
+  test('a direct call keeps the options Codex offered', async () => {
+    const result = await codexDecides(
+      false,
+      'channel_read',
+      { channelId: 'channel-1' },
+      {
+        conversationId: PLAIN,
+      },
+    )
+
+    expect(result.shown).toEqual(['allow_once', 'allow_session', 'allow_always', 'decline'])
   })
 })

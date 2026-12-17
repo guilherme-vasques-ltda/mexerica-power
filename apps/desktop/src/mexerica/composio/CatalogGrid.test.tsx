@@ -462,12 +462,14 @@ test('the tabs keep every service, the connected ones, or the ones shared with t
   const text = () => view.container.textContent ?? ''
 
   try {
-    assert.deepEqual(tabs(), ['All4', 'Connected1', 'Shared1'])
+    assert.deepEqual(tabs(), ['All4', 'Connected2', 'Shared1'])
     assert.ok(text().includes('HubSpot') && text().includes('Acme App'))
+    assert.ok(text().includes('Shared with the team · Team'), 'a shared one is not "Only me"')
+    assert.ok(!text().includes('Only me · Team'))
 
-    await view.click('Connected1', '[role="tab"]')
-    assert.ok(text().includes('Google Sheets'))
-    assert.ok(!text().includes('HubSpot') && !text().includes('Acme App'))
+    await view.click('Connected2', '[role="tab"]')
+    assert.ok(text().includes('Google Sheets') && text().includes('HubSpot'))
+    assert.ok(!text().includes('Acme App'), 'a stopped team connection does not count')
 
     await view.click('Shared1', '[role="tab"]')
     assert.ok(text().includes('HubSpot'))

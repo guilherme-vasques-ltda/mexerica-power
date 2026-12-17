@@ -97,8 +97,8 @@ for nome in "${listas_exigidas[@]}"; do
 done
 
 # Configuracoes de reuniao (Recall.ai) lidas em config/meetings.ts. Sem elas no
-# override, o .env nao chega ao conteiner. As credenciais ficam vazias e o
-# controle de novas entradas fica pausado na receita.
+# override, o .env nao chega ao conteiner. As credenciais ficam vazias. A receita
+# abre novas entradas explicitamente; sem configuracao, o Compose mantem a pausa.
 reunioes="$root/apps/backend/src/config/meetings.ts"
 if [[ -f $reunioes ]]; then
   # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
@@ -111,8 +111,8 @@ if [[ -f $reunioes ]]; then
         echo "receita nao pausa novas entradas por padrao: $nome; use \${$nome:-true} no override do backend"
         faltam=$((faltam + 1))
       fi
-      if ! grep -qsx -- "$nome=true" "$exemplo"; then
-        echo "receita nao pausa novas entradas por padrao: $nome; deixe $nome=true no env.exemplo"
+      if ! grep -qsx -- "$nome=false" "$exemplo"; then
+        echo "receita nao libera novas entradas explicitamente: $nome; deixe $nome=false no env.exemplo"
         faltam=$((faltam + 1))
       fi
       continue

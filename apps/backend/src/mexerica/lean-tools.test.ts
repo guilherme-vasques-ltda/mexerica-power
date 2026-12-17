@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 
+import { config } from '@/config'
 import { createTeamMemoryTools } from '@/lib/agent/memory-native/tools'
 import { createTodoTools } from '@/lib/agent/todos'
 import { createSessionTools } from '@/lib/agent/tools-sessions'
@@ -15,7 +16,7 @@ import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/thread
 import { toolResult } from '@/lib/mcp/protocol'
 
 import { leaderTools } from './berga/tools'
-import { EAGER_TOOLS, LEAN_TOOLS_EPOCH, leanToolModules } from './lean-tools'
+import { EAGER_TOOLS, LEAN_TOOLS_EPOCH, isLeanRuntime, leanToolModules } from './lean-tools'
 
 import type {
   PreviewToolContext,
@@ -90,7 +91,7 @@ describe('lean tools on OpenCode', () => {
   test('leave every other runtime as it was', () => {
     const all = names(declared())
 
-    for (const runtime of [undefined, 'claude-code', 'codex', 'grok', 'hermes'])
+    for (const runtime of [undefined, 'claude-code', 'grok', 'hermes'])
       expect(names(declared(runtime))).toEqual(all)
     expect(names(declared('antigravity'))).toEqual([DISPATCH_TOOL])
   })
@@ -152,10 +153,83 @@ describe('lean tools for the Berga with full access (MEP-983)', () => {
   })
 })
 
-const leanHash = (runtime: string | undefined, epoch?: number) =>
+const leanHash = (runtime: string | undefined, epoch?: number, codex?: boolean) =>
   toolsHash(
-    nuphosToolsSurface(leanToolModules(modules(), runtime, false, epoch), runtime).toolDefinitions,
+    nuphosToolsSurface(leanToolModules(modules(), runtime, false, epoch, codex), runtime)
+      .toolDefinitions,
   )
+
+describe('lean tools on Codex', () => {
+  const codex = config.mexericaLeanToolsCodex
+
+  afterEach(() => {
+    config.mexericaLeanToolsCodex = codex
+  })
+
+  test('are on by default and declare what OpenCode declares', () => {
+    expect(codex).toBe(true)
+    expect(isLeanRuntime('codex')).toBe(true)
+    expect(declared('codex')).toEqual(declared('opencode'))
+    expect(leanHash('codex')).toBe(leanHash('opencode'))
+    expect(leanHash('codex')).not.toBe(toolsHash(declared()))
+  })
+
+  test('switched off, declare every tool exactly as before', () => {
+    config.mexericaLeanToolsCodex = false
+    const full = nuphosToolsSurface(modules(), 'codex')
+
+    expect(isLeanRuntime('codex')).toBe(false)
+    expect(
+      JSON.stringify(nuphosToolsSurface(toolModulesForRuntime(modules(), 'codex'), 'codex')),
+    ).toBe(JSON.stringify(full))
+    expect(leanHash('codex', LEAN_TOOLS_EPOCH, false)).toBe(toolsHash(full.toolDefinitions))
+    expect(leanHash('codex', LEAN_TOOLS_EPOCH + 1, false)).toBe(
+      leanHash('codex', LEAN_TOOLS_EPOCH, false),
+    )
+  })
+
+  test("never change OpenCode's surface or hash", () => {
+    const on = JSON.stringify(declared('opencode'))
+    const hash = leanHash('opencode')
+
+    config.mexericaLeanToolsCodex = false
+    expect(JSON.stringify(declared('opencode'))).toBe(on)
+    expect(leanHash('opencode')).toBe(hash)
+    expect(leanHash('opencode', LEAN_TOOLS_EPOCH, false)).toBe(hash)
+  })
+
+  test('log each dispatched call by tool name and step alone', async () => {
+    const lines: string[] = []
+    const log = spyOn(console, 'log').mockImplementation((line: unknown) => {
+      lines.push(String(line))
+    })
+
+    try {
+      const dispatch = mergeToolHandlers(toolModulesForRuntime(modules(), 'codex'), ctx)[
+        DISPATCH_TOOL
+      ]!
+
+      await dispatch({ query: 'secret query' })
+      await dispatch({ tool: 'probe' })
+      await dispatch({ tool: 'probe', arguments: { word: 'private-word' } })
+      await dispatch({ tool: 'private-name', arguments: {} })
+    } finally {
+      log.mockRestore()
+    }
+    const events = lines
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .filter((event) => event.event === 'mexerica.lean_tools.dispatched')
+      .map(({ ts: _ts, level: _level, event: _event, ...rest }) => rest)
+
+    expect(events).toEqual([
+      { runtime: 'codex', step: 'search', tool: 'unlisted' },
+      { runtime: 'codex', step: 'describe', tool: 'probe' },
+      { runtime: 'codex', step: 'run', tool: 'probe' },
+      { runtime: 'codex', step: 'run', tool: 'unlisted' },
+    ])
+    expect(lines.join('\n')).not.toMatch(/secret query|private-word|private-name/)
+  })
+})
 
 describe('the lean tools epoch', () => {
   test('changes the tools hash of a lean runtime', () => {
@@ -164,7 +238,8 @@ describe('the lean tools epoch', () => {
     expect(leanHash('opencode')).toBe(toolsHash(declared('opencode')))
   })
   test("leaves every other runtime's hash as it was", () => {
-    for (const runtime of [undefined, 'claude-code', 'codex', 'antigravity'])
+    for (const runtime of [undefined, 'claude-code', 'antigravity'])
       expect(leanHash(runtime, LEAN_TOOLS_EPOCH + 1)).toBe(leanHash(runtime))
+    expect(leanHash('codex', LEAN_TOOLS_EPOCH + 1)).not.toBe(leanHash('codex'))
   })
 })

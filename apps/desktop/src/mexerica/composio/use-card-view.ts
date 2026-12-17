@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { inView } from './browse-card'
+import { accountsLines } from './catalog-card'
 import { useTeamConnections } from './use-team-connections'
 
 import type { CardSort, CardView } from './browse-card'
@@ -27,10 +28,10 @@ export function useCardView<S extends { slug: string; name: string; category: st
   const [view, setView] = useState<CardView>('all')
   const [sort, setSort] = useState<CardSort>('default')
   const rows = useTeamConnections(teamId, teamConnections) ?? []
-  const shared = new Set(rows.filter(({ stopped }) => !stopped).map(({ toolkit }) => toolkit))
+  const team = rows.filter(({ stopped }) => !stopped)
   const flags = (slug: string) => ({
-    connected: connections.some(({ toolkit }) => toolkit === slug),
-    shared: shared.has(slug),
+    connected: [...connections, ...team].some(({ toolkit }) => toolkit === slug),
+    shared: team.some(({ toolkit }) => toolkit === slug),
   })
 
   const shown = (list: readonly S[]) => list.filter(({ slug }) => inView(flags(slug), view))
@@ -44,6 +45,14 @@ export function useCardView<S extends { slug: string; name: string; category: st
     sort,
     setSort,
     flags,
+    /** A service's accounts for its card: the member's own, then the ones shared with the team. */
+    linesOf: (slug: string) => [
+      ...accountsLines(connections.filter(({ toolkit }) => toolkit === slug)),
+      ...accountsLines(
+        team.filter(({ toolkit }) => toolkit === slug),
+        true,
+      ),
+    ],
     /** A category's services and the uncategorised ones, whatever the tab, for the counts. */
     allIn,
     allRest,

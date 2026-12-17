@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         }
       ]
     },
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts",
-          "version": "repo-file-v1:sha256:8759355eb20c9554bf505b3ccd43d4baa006559e9f2c885730024af18f786668"
+          "version": "repo-file-v1:sha256:51402e54fed53b630deff5844efa1a0ebff79ab8088119b8e0ee4f87bc7c0c00"
         }
       ]
     },
@@ -149,6 +149,16 @@
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/output_cap.rs",
           "version": "repo-file-v1:sha256:54fb3bef6b96257dd179aa29ed1860395b72410c550e9369d94beb7bfe228ea1"
+        }
+      ]
+    },
+    {
+      "id": "claim_f7646c5ffdc0bd1f2efdd4217147530b",
+      "statement": "The CLI accepts join credentials on standard input.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md",
+          "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
         }
       ]
     }
