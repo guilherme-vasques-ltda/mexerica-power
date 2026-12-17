@@ -4,7 +4,6 @@
 import {
   asciiLower,
   hasHiddenStyleValue,
-  hasOutOfBoxStyleValue,
   hasUnsafeStyleSheet,
   isUnsafeExternalStyleLink,
 } from './connector-provenance-css'
@@ -15,6 +14,7 @@ import {
   findRawTextClose,
   isAsciiAlpha,
   isTagBoundary,
+  isUnsafeGlobalHtmlElement,
   readHtmlTag,
   scanHtmlTagAttributes,
   skipHtmlComment,
@@ -260,15 +260,8 @@ export function isHtmlProbeVisible(
     .on('*', {
       element(el) {
         const tag = asciiLower(el.tagName)
-        const style = el.getAttribute('style')
 
-        if (
-          style !== null &&
-          el.getAttribute('data-mexerica-probe') !== probe &&
-          hasOutOfBoxStyleValue(style)
-        ) {
-          probeState.unsafeGlobal = true
-        }
+        if (isUnsafeGlobalHtmlElement(el, probe)) probeState.unsafeGlobal = true
         applyHtml5ImplicitClose(stack, tag)
         if (!el.canHaveContent || HTML5_VOID_ELEMENTS.has(tag)) return
         const frame: AncestorFrame = { tag, unsafe: isUnsafeAncestorElement(el) }

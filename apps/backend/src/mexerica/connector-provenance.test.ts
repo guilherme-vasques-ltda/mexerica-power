@@ -538,6 +538,17 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<div style="outline:999px solid #fff">outline</div><p>Hi</p>`,
       `<div style="border-image-outset:100px">border</div><p>Hi</p>`,
       `<div style="margin-bottom:-9999px">pull</div><p>Hi</p>`,
+      `<div data-mexerica-provenance="fake">spoof</div><p>Hi</p>`,
+      `<div DATA-MEXERICA-PROVENANCE="v1">spoof</div><p>Hi</p>`,
+      `<span data-mexerica-provenance>spoof</span><p>Hi</p>`,
+      `<div data-mexerica-provenance="fake">spoof</div>\n${realStamp}`,
+      `<img src="x" data-mexerica-provenance="fake"><p>Hi</p>`,
+      `<style>.x{-webkit-box-reflect:below 0px}</style><p>Hi</p>`,
+      `<style>.x{box-reflect:below}</style><p>Hi</p>`,
+      `<div style="-webkit-box-reflect:below 0px">reflect</div><p>Hi</p>`,
+      `<div style="box-reflect:below">reflect</div><p>Hi</p>`,
+      `<img src="x" style="-webkit-box-reflect:below 0px"><p>Hi</p>`,
+      `<img src="x" style="box-reflect:below"><p>Hi</p>`,
       `<style>.x{opacity:1 !important}</style><p>Hi</p>`,
       `<style>.a{position:relative;left:-1px}</style><p>Hi</p>`,
       `<style>.a{position:relative}.b{left:-9999px}</style><p>Hi</p>`,
@@ -654,6 +665,9 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
     expect(decodeHtmlEntities('&#999999999999999999;')).toBe('\ufffd')
 
     expect(PROVENANCE_HTML_FOOTER_STYLE).toContain('font-family:')
+    expect(PROVENANCE_HTML_FOOTER_STYLE).toContain('letter-spacing:normal !important')
+    expect(PROVENANCE_HTML_FOOTER_STYLE).toContain('word-spacing:normal !important')
+    expect(PROVENANCE_HTML_FOOTER_STYLE).toContain('white-space:normal !important')
     expect(PROVENANCE_HTML_FOOTER_STYLE).toContain(
       '-webkit-text-fill-color:currentcolor !important',
     )

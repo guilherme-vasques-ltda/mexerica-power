@@ -29,7 +29,7 @@ export const SAFE_FONT_SIZE_KEYWORDS = new Set(
   'xx-small x-small small medium large x-large xx-large xxx-large'.split(' '),
 )
 export const UNSAFE_ALWAYS_PROPS = new Set(
-  'all clip clip-path filter backdrop-filter zoom mix-blend-mode mask mask-image transform translate rotate offset text-stroke border-image'.split(
+  'all clip clip-path filter backdrop-filter zoom mix-blend-mode mask mask-image transform translate rotate offset text-stroke border-image box-reflect'.split(
     ' ',
   ),
 )
@@ -42,7 +42,7 @@ export const UNSAFE_PROP_PREFIXES = [
   'outline-',
 ]
 export const OUT_OF_BOX_PROPS = new Set(
-  'all position z-index box-shadow outline border-image transform translate rotate scale offset filter backdrop-filter zoom mix-blend-mode'.split(
+  'all position z-index box-shadow outline border-image box-reflect transform translate rotate scale offset filter backdrop-filter zoom mix-blend-mode'.split(
     ' ',
   ),
 )
@@ -69,7 +69,7 @@ export const GEOMETRY_PROPS = new Set(
   ),
 )
 export const SENSITIVE_STYLE_PROPS = new Set(
-  'display visibility content-visibility contain font-size-adjust box-shadow outline text-decoration text-decoration-line opacity all clip clip-path transform translate rotate offset text-stroke border-image scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position z-index left right top bottom inset overflow overflow-x overflow-y overflow-inline overflow-block pointer-events text-indent color text-fill-color box-sizing'.split(
+  'display visibility content-visibility contain font-size-adjust box-shadow outline text-decoration text-decoration-line opacity all clip clip-path transform translate rotate offset text-stroke border-image box-reflect scale filter backdrop-filter mix-blend-mode mask mask-image zoom width height max-width max-height min-width min-height inline-size block-size max-inline-size max-block-size min-inline-size min-block-size font font-size line-height position z-index left right top bottom inset overflow overflow-x overflow-y overflow-inline overflow-block pointer-events text-indent color text-fill-color box-sizing'.split(
     ' ',
   ),
 )

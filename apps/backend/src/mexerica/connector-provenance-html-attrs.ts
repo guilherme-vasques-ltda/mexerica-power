@@ -142,7 +142,23 @@ type TagAttrState = {
 function recordTagAttr(state: TagAttrState, name: string, value: string): void {
   recordLinkAttr(state.linkBag, name, value)
   if (isHidingAttr(name, value)) state.hasHiddenAttr = true
-  if (name === 'style' && hasOutOfBoxStyleValue(value)) state.hasOutOfBoxStyle = true
+  if (name === 'data-mexerica-provenance' || (name === 'style' && hasOutOfBoxStyleValue(value))) {
+    state.hasOutOfBoxStyle = true
+  }
+}
+
+export function isUnsafeGlobalHtmlElement(
+  el: {
+    hasAttribute: (name: string) => boolean
+    getAttribute: (name: string) => string | null
+  },
+  probe: string,
+): boolean {
+  if (el.getAttribute('data-mexerica-probe') === probe) return false
+  if (el.hasAttribute('data-mexerica-provenance')) return true
+  const style = el.getAttribute('style')
+
+  return style !== null && hasOutOfBoxStyleValue(style)
 }
 
 export function scanHtmlTagAttributes(

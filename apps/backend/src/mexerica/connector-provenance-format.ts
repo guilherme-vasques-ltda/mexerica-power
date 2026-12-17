@@ -119,7 +119,7 @@ export function formatProvenanceLine(provenance: ResolvedProvenance): string | n
 }
 
 export const PROVENANCE_HTML_FOOTER_STYLE =
-  'display:block !important;visibility:visible !important;opacity:1 !important;position:static !important;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif !important;font-size:12px !important;line-height:1.4 !important;color:#111827 !important;-webkit-text-fill-color:currentcolor !important;text-decoration:none !important;background-color:#ffffff !important;filter:none !important;clip:auto !important;clip-path:none !important;transform:none !important;max-height:none !important;overflow:visible !important'
+  'display:block !important;visibility:visible !important;opacity:1 !important;position:static !important;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif !important;font-size:12px !important;line-height:1.4 !important;letter-spacing:normal !important;word-spacing:normal !important;white-space:normal !important;color:#111827 !important;-webkit-text-fill-color:currentcolor !important;text-decoration:none !important;background-color:#ffffff !important;filter:none !important;clip:auto !important;clip-path:none !important;transform:none !important;max-height:none !important;overflow:visible !important'
 
 export function formatProvenanceStamp(
   provenance: ResolvedProvenance,
