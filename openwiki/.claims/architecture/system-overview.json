@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:27a38c2751ca859566ab578c6da396c44caa6a04edd19c4431691a77e385ee02",
+  "pageVersion": "sha256:d07e263fdf8ce03a2b8762ccaef934920bc2109aadcd20c8cf529bbd9acc933b",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -662,7 +662,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx",
-          "version": "repo-file-v1:sha256:f71c4eec8b2f11e388fc5a6694c47baf2c17b05e985fc677fcda3aebf042ba6e"
+          "version": "repo-file-v1:sha256:6bd4f6ad5613c87e69c3fd11b6fb653eddb2a9f571b3bde7287b7b13915e6f7e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-tasks/groups.test.ts",
@@ -670,11 +670,41 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx",
-          "version": "repo-file-v1:sha256:d6935561fa9dcae14457b080deb13b9b163e71d2ca89ddafcc42346e8a21fee3"
+          "version": "repo-file-v1:sha256:3da23c99238537eb4ff4ec3f7a1f635a08fb5bdb6bfe3e9130c337e51a123510"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx",
           "version": "repo-file-v1:sha256:dc44775adefdcdab46b872b40638a986a530b607d88c2f76ef1d01d5ca92f191"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a53d2ca3c3dda423449056ce679b905",
+      "statement": "Quick tasks go to Inbox without a date even from Today. People and Notes support categories and recheck availability before a write when needed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx",
+          "version": "repo-file-v1:sha256:6bd4f6ad5613c87e69c3fd11b6fb653eddb2a9f571b3bde7287b7b13915e6f7e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts",
+          "version": "repo-file-v1:sha256:e93cd5ded55302085cc3e087b4db72415a2eb3541bacb6b8f1ad27f73c42552f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
+          "version": "repo-file-v1:sha256:66376d893c90ccc1e4e9e2f6f1e2c8d1265b8faa0d314a558d7f2b944cbd8149"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
+          "version": "repo-file-v1:sha256:50c026b9c0b7cdd0ce42e43ffe5b8a0ce8dceebb161e4ee0e22ad8a595a0b788"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.safety.test.tsx",
+          "version": "repo-file-v1:sha256:b650fdecc4a38145b7820ddafcb754685d79a9c5858f6b34199444b0f8a1bd94"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx",
+          "version": "repo-file-v1:sha256:c0bcfbf93487cf2a9727f4cd8be9e0279cf21736b86aeb67c7d77898a49d54ba"
         }
       ]
     }

@@ -40,8 +40,27 @@ export function writable(scope: NotesScope): boolean {
   return access?.status === 'success' && access.data != null && data?.status === 'success'
 }
 
+/**
+ * When this window's last checks are not both green (a refetch still out, a page opened
+ * again, a session renewed), ask the server again before refusing. A refusal or an
+ * unanswered check still stops the write here.
+ */
+async function confirmWritable(scope: NotesScope): Promise<boolean> {
+  if (writable(scope)) return true
+  try {
+    const access = await queryClient.fetchQuery({ ...notesCapabilityQuery(scope), staleTime: 0 })
+
+    if (access == null) return false
+    await queryClient.fetchQuery({ ...notesListQuery(scope), staleTime: 0 })
+  } catch {
+    return false
+  }
+
+  return writable(scope)
+}
+
 export async function notesCall(scope: NotesScope, request: NotesRequest): Promise<unknown> {
-  if (request.kind === 'apply' && !writable(scope))
+  if (request.kind === 'apply' && !(await confirmWritable(scope)))
     throw new NotesError(423, 'personal_notes_blocked')
   if (!scope.server || !scope.userId || !scope.teamId || !window.api?.mexericaPersonalNotes)
     throw new NotesError(404)

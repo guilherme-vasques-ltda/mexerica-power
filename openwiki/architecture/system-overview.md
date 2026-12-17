@@ -181,8 +181,18 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
   - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
     resource: repo://apps/desktop/src/mexerica/berga/name.ts
+  - id: openwiki-source-d34a90247970166f6f310dc7
+    resource: repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts
+  - id: openwiki-source-b9045c09cde6c9748f312fea
+    resource: repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx
+  - id: openwiki-source-7a1b5b9b412cee2487bcb7c7
+    resource: repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.safety.test.tsx
   - id: openwiki-source-5aeea3147c73fd248efd19b0
     resource: repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx
+  - id: openwiki-source-fe3ac28127a0b6fbbb88cd84
+    resource: repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx
+  - id: openwiki-source-3cc2f1ec5442c0335caa7b7c
+    resource: repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx
   - id: openwiki-source-30c8d181165d1d7eb2019c40
     resource: repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx
   - id: openwiki-source-572b77200871efb9fc78fe6d
@@ -408,11 +418,17 @@ Desktop checks availability before showing **My tasks**, **People** and
 or administrator status does not grant access to another person's records.
 These are online views, not a local offline queue.
 
-- **My tasks** supports quick entry, dated repeats, progress and an archive.
-  Archiving is separate from completing or deleting a task.
+- **My tasks** saves a quick entry to **Inbox** with just its title and no
+  date, even from **Today**. Details support dated repeats. Archiving is
+  separate from completing or deleting a task.
 - **People** keeps personal contacts, important dates and routines.
 - **Notes** supports quick capture and search. A failed save keeps the
   draft, and a conflict presents both versions.
+
+People and Notes show category filters with counts. Open an entry to edit
+it in a sheet. Built-in categories use stable keys; custom categories use
+the names you enter. Before saving, a window without a recent availability
+check asks the server again. If access is denied, it does not send the edit.
 
 The server enables each area by default. An optional pilot list narrows
 access for that area. Account and team erasure remove the corresponding
