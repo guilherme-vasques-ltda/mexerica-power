@@ -151,6 +151,36 @@ describe('write-doubt classification', () => {
     expect(summary).toContain('[redacted]')
   })
 
+  test('redacts scheme auth headers, proxy auth, scheme URL creds, curl -u, and Cookie headers', () => {
+    const authSchemes = summarizeRedactedArgs({
+      command:
+        'curl -H "Authorization: token ghp_abcdefSECRET123" -H "Authorization: Digest SECRETDIGEST" -H "Authorization: ApiKey SECRET999" -H "Proxy-Authorization: Basic cHJveHlQdzE=" https://api.example',
+    })
+
+    expect(authSchemes).not.toContain('ghp_abcdefSECRET123')
+    expect(authSchemes).not.toContain('SECRETDIGEST')
+    expect(authSchemes).not.toContain('SECRET999')
+    expect(authSchemes).not.toContain('cHJveHlQdzE=')
+    expect(authSchemes).toContain('Authorization: [redacted]')
+    expect(authSchemes).toContain('Proxy-Authorization: [redacted]')
+
+    const uriAndFlags = summarizeRedactedArgs({
+      command:
+        'psql postgres://dbuser:dbpass77@db.internal/app && REDIS_URL=redis://:rdspw88@cache.internal && curl -u apiuser:apipw55 --user "u2:pw22" -H "Cookie: sid=sess_secret_42; csrf=tok" https://api.example',
+    })
+
+    expect(uriAndFlags).not.toContain('dbpass77')
+    expect(uriAndFlags).not.toContain('rdspw88')
+    expect(uriAndFlags).not.toContain('apipw55')
+    expect(uriAndFlags).not.toContain('pw22')
+    expect(uriAndFlags).not.toContain('sess_secret_42')
+    expect(uriAndFlags).toContain('postgres://dbuser:[redacted]@db.internal/app')
+    expect(uriAndFlags).toContain('redis://:[redacted]@cache.internal')
+    expect(uriAndFlags).toContain('curl -u [redacted]')
+    expect(uriAndFlags).toContain('--user [redacted]')
+    expect(uriAndFlags).toContain('Cookie: [redacted]')
+  })
+
   test('scopes verification reads and excludes ask_user and schema checks', () => {
     const ask = classifyToolUpdate({ title: 'ask_user', rawInput: { question: 'ok?' } })
     const search = classifyToolUpdate({ title: 'ToolSearch', rawInput: { query: 'slack' } })
