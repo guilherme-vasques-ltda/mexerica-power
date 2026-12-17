@@ -1,11 +1,12 @@
 import { decryptWebhookSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
 
 import { isTimestampWithinWindow, parseFlexibleTimestampSeconds, sha256Hex } from './crypto'
 import { parseProviderChallenge, resolveAuthScheme, verifyProviderChallenge } from './providers'
 import { MAX_WEBHOOK_BODY_BYTES, parseWebhookPayload, readRawWebhookBody } from './raw-body'
 
-import type { AuthScheme } from './providers'
+import type { AuthScheme, ProviderChallenge } from './providers'
 import type { VerifiedWebhookRequest, WebhookAuthMode, WebhookDeliveryMeta } from './types'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { Context } from 'hono'
@@ -154,18 +155,29 @@ function extractWebhookMeta(c: Context, scheme: AuthScheme, payload: unknown): W
 function resolveReplayKey(
   c: Context,
   scheme: AuthScheme,
+  challenge: ProviderChallenge,
   payload: unknown,
   rawBody: Uint8Array,
 ): string | undefined {
   switch (scheme) {
-    case 'stripe':
-      return payloadField(payload, 'id') ?? `body:${sha256Hex(rawBody)}`
+    case 'stripe': {
+      const signedId = payloadField(payload, 'id')
+
+      if (signedId) return signedId
+
+      return challenge.kind === 'timestamped-v1'
+        ? `sig:${challenge.timestamp}:${sha256Hex(rawBody)}`
+        : `body:${sha256Hex(rawBody)}`
+    }
     case 'standard-webhooks':
       return firstHeader(c, ['webhook-id']) ?? `body:${sha256Hex(rawBody)}`
+    case 'hmac':
+      return challenge.kind === 'timestamped-v1'
+        ? `sig:${challenge.timestamp}:${sha256Hex(rawBody)}`
+        : `body:${sha256Hex(rawBody)}`
     case 'github':
     case 'linear':
     case 'sentry':
-    case 'hmac':
       return `body:${sha256Hex(rawBody)}`
     case 'secret':
     case 'bearer':
@@ -178,10 +190,18 @@ function resolveHmacSecret(trigger: WebhookTriggerAuthTarget): string | undefine
   const { webhookSigningSecret, webhookSecret } = trigger
 
   if (!webhookSigningSecret) return webhookSecret
+  if (typeof webhookSigningSecret === 'string') return webhookSigningSecret
 
-  return typeof webhookSigningSecret === 'string'
-    ? webhookSigningSecret
-    : decryptWebhookSecret(webhookSigningSecret)
+  try {
+    return decryptWebhookSecret(webhookSigningSecret)
+  } catch (error) {
+    logError('webhook.signing_secret_decrypt_failed', error)
+    throw new AppError(
+      503,
+      'webhook_signing_unavailable',
+      'Webhook signature verification is temporarily unavailable',
+    )
+  }
 }
 
 export async function authenticateWebhookRequest(
@@ -221,7 +241,7 @@ export async function authenticateWebhookRequest(
     rawBody,
     payload,
     meta: extractWebhookMeta(c, scheme, payload),
-    replayKey: resolveReplayKey(c, scheme, payload, rawBody),
+    replayKey: resolveReplayKey(c, scheme, challenge, payload, rawBody),
     ...(snsMessageType ? { snsMessageType } : {}),
   }
 }

@@ -309,7 +309,7 @@ describe('POST /webhooks/:triggerId', () => {
 
     expect(res.status).toBe(202)
     expect(await res.json()).toEqual({ ok: true, held: true, firesInSeconds: 180 })
-    expect(held).toEqual([
+    expect(held).toMatchObject([
       { __held: true, payload: { action: 'synchronize' }, meta: { source: 'secret' } },
     ])
     expect(flushes).toEqual([{ triggerId: String(stored._id), delayMs: 180_000 }])
@@ -593,7 +593,7 @@ describe('multi-provider auth and anti-replay', () => {
     })
 
     expect(heldRes.status).toBe(202)
-    expect(held).toEqual([
+    expect(held).toMatchObject([
       {
         __held: true,
         payload: { id: 'evt_held_1', type: 'invoice.paid' },
@@ -625,5 +625,53 @@ describe('multi-provider auth and anti-replay', () => {
       runKind: 'webhook',
       deliveryIds: ['evt_held_1', 'evt_open_2'],
     })
+  })
+
+  test('fires two validly signed hmac t=,v1= deliveries with identical body and different signed timestamps', async () => {
+    stored = webhook({ webhookAuthMode: 'hmac' })
+    const raw = JSON.stringify({ event: 'heartbeat' })
+    const nowSec = Math.floor(Date.now() / 1000)
+    const ts1 = String(nowSec - 60)
+    const ts2 = String(nowSec)
+    const sig1 = createHmac('sha256', SECRET).update(`${ts1}.${raw}`).digest('hex')
+    const sig2 = createHmac('sha256', SECRET).update(`${ts2}.${raw}`).digest('hex')
+
+    const first = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Webhook-Signature': `t=${ts1},v1=${sig1}`,
+      },
+      body: raw,
+    })
+
+    expect(first.status).toBe(200)
+    expect(await first.json()).toEqual({ ok: true })
+
+    const second = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Webhook-Signature': `t=${ts2},v1=${sig2}`,
+      },
+      body: raw,
+    })
+
+    expect(second.status).toBe(200)
+    expect(await second.json()).toEqual({ ok: true })
+    expect(fires).toHaveLength(2)
+
+    const replayFirst = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Webhook-Signature': `t=${ts1},v1=${sig1}`,
+      },
+      body: raw,
+    })
+
+    expect(replayFirst.status).toBe(200)
+    expect(await replayFirst.json()).toEqual({ ok: true, skipped: true, reason: 'duplicate' })
+    expect(fires).toHaveLength(2)
   })
 })

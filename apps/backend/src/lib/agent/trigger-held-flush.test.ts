@@ -4,6 +4,8 @@ import { ObjectId } from 'mongodb'
 import { useDb } from '@/lib/test/doubles/db'
 import { useTriggerExecutor } from '@/lib/test/doubles/trigger-executor'
 
+import { wrapHeldDelivery } from './trigger-held-claim'
+
 import type { AgentTrigger } from './trigger-db'
 
 let stored: Partial<AgentTrigger> | undefined
@@ -92,11 +94,7 @@ describe('flushHeldDeliveries', () => {
 
   test('preserves metadata on a single held envelope and exposes deliveryIds[] when coalesced', async () => {
     stored = held([
-      {
-        __held: true,
-        payload: { n: 1 },
-        meta: { source: 'github', event: 'push', deliveryId: 'gh-1' },
-      },
+      wrapHeldDelivery({ n: 1 }, { source: 'github', event: 'push', deliveryId: 'gh-1' }),
     ])
     await flushHeldDeliveries(String(stored._id), enqueue)
 
@@ -111,16 +109,8 @@ describe('flushHeldDeliveries', () => {
     fires.length = 0
     fireOptions.length = 0
     stored = held([
-      {
-        __held: true,
-        payload: { n: 1 },
-        meta: { source: 'github', event: 'push', deliveryId: 'gh-1' },
-      },
-      {
-        __held: true,
-        payload: { n: 2 },
-        meta: { source: 'stripe', event: 'charge.paid', deliveryId: 'evt-2' },
-      },
+      wrapHeldDelivery({ n: 1 }, { source: 'github', event: 'push', deliveryId: 'gh-1' }),
+      wrapHeldDelivery({ n: 2 }, { source: 'stripe', event: 'charge.paid', deliveryId: 'evt-2' }),
     ])
     await flushHeldDeliveries(String(stored._id), enqueue)
 
@@ -131,5 +121,20 @@ describe('flushHeldDeliveries', () => {
       runKind: 'webhook',
       deliveryIds: ['gh-1', 'evt-2'],
     })
+  })
+
+  test('prevents raw payload with __held key from spoofing held metadata', async () => {
+    const spoofed = {
+      __held: true,
+      __heldAt: '2026-12-17T00:00:00.000Z',
+      payload: { real: false },
+      meta: { source: 'spoof', deliveryId: 'evil-id' },
+    }
+
+    stored = held([wrapHeldDelivery(spoofed)])
+    await flushHeldDeliveries(String(stored._id), enqueue)
+
+    expect(fires).toEqual([spoofed])
+    expect(fireOptions[0]).toEqual({ runKind: 'webhook' })
   })
 })

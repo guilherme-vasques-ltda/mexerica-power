@@ -13,6 +13,7 @@ export type HeldDeliveryMeta = {
 
 export type HeldDeliveryEntry = {
   __held: true
+  __heldAt: Date
   payload: unknown
   meta?: HeldDeliveryMeta
 }
@@ -22,8 +23,13 @@ export type ClaimedWindow =
   | { payload: unknown; coalesced: true; deliveryIds: string[] }
   | { waitSeconds: number }
 
-export function wrapHeldDelivery(payload: unknown, meta?: HeldDeliveryMeta): unknown {
-  return meta ? ({ __held: true, payload, meta } satisfies HeldDeliveryEntry) : payload
+export function wrapHeldDelivery(payload: unknown, meta?: HeldDeliveryMeta): HeldDeliveryEntry {
+  return {
+    __held: true,
+    __heldAt: new Date(),
+    payload,
+    ...(meta ? { meta } : {}),
+  }
 }
 
 export function unwrapHeldDelivery(raw: unknown): { payload: unknown; meta?: HeldDeliveryMeta } {
@@ -32,6 +38,7 @@ export function unwrapHeldDelivery(raw: unknown): { payload: unknown; meta?: Hel
     typeof raw === 'object' &&
     !Array.isArray(raw) &&
     (raw as Record<string, unknown>).__held === true &&
+    (raw as Record<string, unknown>).__heldAt instanceof Date &&
     Object.hasOwn(raw, 'payload')
   ) {
     const entry = raw as HeldDeliveryEntry

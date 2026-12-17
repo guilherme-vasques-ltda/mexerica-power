@@ -695,8 +695,59 @@ describe('webhookSigningSecret, pre-body validation, and signed replayKey', () =
 
     expect(stripeRes.status).toBe(200)
     expect(await stripeRes.json()).toMatchObject({
-      replayKey: `body:${sha256Hex(stripeNoIdRaw)}`,
+      replayKey: `sig:${String(NOW_SEC)}:${sha256Hex(stripeNoIdRaw)}`,
       meta: { deliveryId: 'unsigned-header-id' },
     })
+
+    const hmacTimestampedRaw = JSON.stringify({ event: 'heartbeat' })
+    const hmacTs = String(NOW_SEC - 60)
+    const hmacSig = hmacHex(SECRET, `${hmacTs}.${hmacTimestampedRaw}`)
+    const hmacRes = await app.request('/hook', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Webhook-Signature': `t=${hmacTs},v1=${hmacSig}`,
+      },
+      body: hmacTimestampedRaw,
+    })
+
+    expect(hmacRes.status).toBe(200)
+    expect(await hmacRes.json()).toMatchObject({
+      replayKey: `sig:${hmacTs}:${sha256Hex(hmacTimestampedRaw)}`,
+      meta: { source: 'hmac', event: 'heartbeat' },
+    })
+  })
+
+  test('maps missing encryption key on webhookSigningSecret decrypt to 503 without leaking env names', async () => {
+    const signingSecret = ['whsec', 'missing', 'key', 'test'].join('_')
+    const sealed = encryptWebhookSecret(signingSecret)
+    const app = makeApp({
+      webhookSecret: SECRET,
+      webhookSigningSecret: sealed,
+      webhookAuthMode: 'stripe',
+    })
+    const raw = JSON.stringify({ id: 'evt_missing_key', type: 'invoice.paid' })
+    const sig = hmacHex(signingSecret, `${String(NOW_SEC)}.${raw}`)
+    const prevKey = process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY
+
+    Reflect.deleteProperty(process.env, 'MEXERICA_WEBHOOK_ENCRYPTION_KEY')
+    try {
+      const res = await app.request('/hook', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'Stripe-Signature': `t=${String(NOW_SEC)},v1=${sig}`,
+        },
+        body: raw,
+      })
+
+      expect(res.status).toBe(503)
+      const bodyText = JSON.stringify(await res.json())
+
+      expect(bodyText).toContain('webhook_signing_unavailable')
+      expect(bodyText).not.toContain('ENCRYPTION_KEY')
+    } finally {
+      if (prevKey !== undefined) process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = prevKey
+    }
   })
 })
