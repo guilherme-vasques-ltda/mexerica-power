@@ -57,6 +57,7 @@ export function ConnectorSearch({
   onPick,
   onPickPersonal,
   extra = [],
+  searching = false,
 }: {
   catalog: CatalogCategory[]
   filter: string
@@ -67,6 +68,7 @@ export function ConnectorSearch({
   onPick: (item: CatalogItem) => void
   onPickPersonal: (provider: PersonalConnector['provider']) => void
   extra?: ExtraSuggestion[]
+  searching?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const items = useMemo<Suggestion[]>(
@@ -128,7 +130,9 @@ export function ConnectorSearch({
         />
       </div>
       <ComboboxContent className="p-1">
-        <ComboboxEmpty className="empty:hidden">{t('No connectors match.')}</ComboboxEmpty>
+        <ComboboxEmpty className="empty:hidden">
+          {searching ? t('Loading…') : t('No connectors match.')}
+        </ComboboxEmpty>
         <ComboboxList>
           {(suggestion: Suggestion) => (
             <ComboboxItem key={suggestion.key} value={suggestion} className="rounded-md">

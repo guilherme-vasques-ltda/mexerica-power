@@ -27,12 +27,14 @@ import type { CatalogService } from './contract'
 export function ServiceLogo({
   service,
   size,
+  lazyImage,
 }: {
   service: Pick<CatalogService, 'name' | 'logoUrl'>
   size?: number
+  lazyImage?: boolean
 }) {
-  const [failed, setFailed] = useState(false)
-  const logo = Boolean(service.logoUrl) && !failed
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const logo = service.logoUrl && service.logoUrl !== failedUrl ? service.logoUrl : null
 
   return (
     <span
@@ -50,11 +52,13 @@ export function ServiceLogo({
     >
       {logo ? (
         <img
-          src={service.logoUrl ?? undefined}
+          src={logo}
           alt=""
           referrerPolicy="no-referrer"
+          loading={lazyImage ? 'lazy' : undefined}
+          decoding={lazyImage ? 'async' : undefined}
           className={size ? 'h-full w-full object-contain' : 'h-5 w-5 object-contain'}
-          onError={() => setFailed(true)}
+          onError={() => setFailedUrl(logo)}
         />
       ) : (
         service.name.slice(0, 1).toUpperCase()

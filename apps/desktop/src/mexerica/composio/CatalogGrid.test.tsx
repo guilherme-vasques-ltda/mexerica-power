@@ -123,7 +123,7 @@ function Grid() {
 
   return createElement(
     'div',
-    null,
+    { 'data-searching': grid.searching },
     openSentry && createElement('button', { onClick: openSentry }, 'Native Sentry'),
     grid
       .searchProps(() => {})
@@ -198,7 +198,15 @@ async function render() {
     })
   }
 
-  return { container, click, unmount: () => act(() => root.unmount()) }
+  return {
+    container,
+    click,
+    changeFilter: async (value: string) => {
+      filter = value
+      await act(() => root.render(createElement(Harness)))
+    },
+    unmount: () => act(() => root.unmount()),
+  }
 }
 
 test('a server that does not announce the catalog shows nothing and lists no service', async () => {
@@ -339,6 +347,7 @@ test('with the setup key off, nothing that still needs setup shows in the grid o
 
   filter = 'some'
   const search = await render()
+  await waitForSearch()
   const suggested = [...search.container.querySelectorAll('[data-suggestion]')].map(
     (item) => item.textContent,
   )
@@ -361,4 +370,56 @@ test('with the setup key off, a read-only connector the server turned on still s
   assert.ok(!text.includes('Context7'))
   assert.ok(!text.includes('Setup guide'))
   await view.unmount()
+})
+
+async function waitForSearch() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 150))
+  })
+  await settle()
+}
+
+test('rapid search sends only the settled term and does not present stale service cards', async () => {
+  caps = { catalog: true, connections: true }
+  role = 'MEMBER'
+  const previous = known.atlasCatalogServices
+  const target = 'Acme beyond the first page'
+  known.atlasCatalogServices = async (query: { q: string }) => {
+    calls.push({ name: 'services', args: [query] })
+    if (query.q === 'acme buried') {
+      return { items: [{ ...page.items[3], name: target }], nextCursor: null }
+    }
+    if (query.q === 'failure') throw new Error('synthetic timeout')
+
+    return page
+  }
+  const view = await render()
+  const requests = () =>
+    calls.filter(({ name }) => name === 'services').map(({ args }) => (args[0] as { q: string }).q)
+  try {
+    assert.match(view.container.textContent ?? '', /Acme App/)
+    calls.length = 0
+    await view.changeFilter('ac')
+    await view.changeFilter('acme')
+    await view.changeFilter('acme buried')
+    assert.deepEqual(requests(), [])
+    assert.equal(view.container.firstElementChild?.getAttribute('data-searching'), 'true')
+    assert.doesNotMatch(view.container.textContent ?? '', /Acme App/)
+
+    await waitForSearch()
+    assert.deepEqual(requests(), ['acme buried'])
+    assert.match(view.container.textContent ?? '', new RegExp(target))
+
+    await view.changeFilter('failure')
+    await waitForSearch()
+    assert.equal(view.container.firstElementChild?.getAttribute('data-searching'), 'false')
+    assert.doesNotMatch(view.container.textContent ?? '', new RegExp(target))
+
+    await view.changeFilter('')
+    assert.match(view.container.textContent ?? '', /Acme App/)
+  } finally {
+    filter = ''
+    known.atlasCatalogServices = previous
+    await view.unmount()
+  }
 })
