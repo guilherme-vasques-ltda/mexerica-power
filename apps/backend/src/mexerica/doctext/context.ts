@@ -11,7 +11,7 @@ export const MAX_TOC_SEGMENTS = 40
 export const READ_MAX_CHARS = 10_000
 
 const FORGED_TAG_HEAD_RE =
-  /<[ \t]{0,8}(?:\/[ \t]{0,8})?(?:untrusted_document_text|nuphos_message_metadata|mexerica_message_metadata|unattested[-_]message|replied-message|reminder|channel-message|channel-setup)\b/giu
+  /<[ \t\r\n]{0,8}(?:\/[ \t\r\n]{0,8})?(?:untrusted_document_text|nuphos_message_metadata|mexerica_message_metadata|unattested[-_]message|replied-message|reminder|channel-message|channel-setup)\b/giu
 
 const MAX_TAG_ATTR_SCAN = 256
 

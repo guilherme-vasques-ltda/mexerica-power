@@ -58,12 +58,13 @@ export function parseCsvRows(
   delimiter: ',' | '\t',
   deadlineAt?: number,
   maxTotalChars?: number,
-): string[][] {
+): { rows: string[][]; truncated: boolean } {
   const rows: string[][] = []
   let row: string[] = []
   let cell = ''
   let inQuotes = false
   let totalChars = 0
+  let cellTruncated = false
 
   const flushCell = () => {
     const cleaned = cell.replace(/\s+/gu, ' ').trim()
@@ -75,7 +76,7 @@ export function parseCsvRows(
   const flushRow = (): boolean => {
     if (row.some(Boolean)) {
       rows.push(row)
-      totalChars += row.reduce((acc, c) => acc + c.length, 0) + row.length * 3
+      totalChars += row.reduce((acc, c) => acc + c.length, 0) + 3 * Math.max(0, row.length - 1) + 1
     }
     row = []
 
@@ -90,12 +91,15 @@ export function parseCsvRows(
       if (ch === '"') {
         if (input[i + 1] === '"') {
           if (cell.length < MAX_TABULAR_CELL_CHARS) cell += '"'
+          else cellTruncated = true
           i++
         } else {
           inQuotes = false
         }
       } else if (cell.length < MAX_TABULAR_CELL_CHARS) {
         cell += ch
+      } else {
+        cellTruncated = true
       }
       continue
     }
@@ -106,15 +110,17 @@ export function parseCsvRows(
     } else if (ch === '\r' || ch === '\n') {
       if (ch === '\r' && input[i + 1] === '\n') i++
       flushCell()
-      if (flushRow()) return rows
+      if (flushRow()) return { rows, truncated: true }
     } else if (cell.length < MAX_TABULAR_CELL_CHARS) {
       cell += ch
+    } else {
+      cellTruncated = true
     }
   }
   flushCell()
-  flushRow()
+  const truncated = flushRow() || cellTruncated
 
-  return rows
+  return { rows, truncated }
 }
 
 export function extractCsv(
@@ -127,9 +133,9 @@ export function extractCsv(
   const isTsv =
     fileName.toLowerCase().endsWith('.tsv') ||
     contentType?.toLowerCase().includes('tab-separated-values') === true
-  const rows = parseCsvRows(text, isTsv ? '\t' : ',', deadlineAt, limits.maxExtractedChars)
-  const lines = rows.map((cols) => cols.join(' | '))
-  const { segments, truncated } = splitTabularRows({
+  const parsed = parseCsvRows(text, isTsv ? '\t' : ',', deadlineAt, limits.maxExtractedChars)
+  const lines = parsed.rows.map((cols) => cols.join(' | '))
+  const split = splitTabularRows({
     rows: lines,
     makeLabel: (index) => `Section ${String(index)}`,
     maxTotalChars: limits.maxExtractedChars,
@@ -137,8 +143,8 @@ export function extractCsv(
 
   return finalizeDocument({
     kind: 'csv',
-    segments,
-    truncated,
+    segments: split.segments,
+    truncated: parsed.truncated || split.truncated,
     maxChars: limits.maxExtractedChars,
     emptyNote: 'The CSV/TSV file contains no rows.',
   })

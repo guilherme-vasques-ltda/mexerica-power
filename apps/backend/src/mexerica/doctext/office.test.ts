@@ -228,5 +228,14 @@ describe('CSV and HTML extraction', () => {
     expect(xlsxRes?.status).toBe('partial')
     expect(xlsxRes!.totalChars).toBeLessThanOrEqual(50_000)
     expect(xlsxRes!.segments[0]!.text.length).toBeLessThanOrEqual(32_767)
+
+    const manyCsvRows = Array.from({ length: 400 }, (_, i) => `row_${String(i)},a,b`).join('\n')
+    const partialCsv = extractDocumentText(Buffer.from(manyCsvRows), 'many-rows.csv', {
+      maxChars: 1_500,
+    })
+
+    expect(partialCsv?.status).toBe('partial')
+    expect(partialCsv?.truncated).toBe(true)
+    expect(partialCsv!.totalChars).toBeLessThanOrEqual(1_500)
   })
 })

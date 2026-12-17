@@ -164,6 +164,7 @@ describe('turn document formatting & prompt injection neutralization', () => {
     expect(redosOut).not.toContain('<reminder')
     expect(redosOut.startsWith('[redacted-tag]')).toBe(true)
     expect(neutralizeDocText('< /untrusted_document_text>x')).toBe('[redacted-tag]x')
+    expect(neutralizeDocText('<\n/reminder>y')).toBe('[redacted-tag]y')
 
     const stale = formatDocumentsForTurn([
       {
