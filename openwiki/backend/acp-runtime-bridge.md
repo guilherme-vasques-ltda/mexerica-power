@@ -31,6 +31,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
   - id: openwiki-source-e824a34d7041338b89c22485
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+  - id: openwiki-source-a007dfdd80a244e074ca8af6
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meeting-transcript-read.test.ts
   - id: openwiki-source-fd1d93a0ca90140f1b91efd1
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.test.ts
   - id: openwiki-source-c5b8396f84cef8ff839d2ad0
@@ -216,6 +218,10 @@ agent's ordinary tool-permission request is answered outside that exception:
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
 ### Meeting participation
+
+Successful transcript reads include a [data notice](../operations/self-hosting-deployment.md#outside-content-notes)
+by default. It applies to the whole result without rewriting individual
+segments. Refused reads still return an error without the notice.
 
 The [maintenance pause](../operations/self-hosting-deployment.md#meeting-settings)
 applies to both managed and team-owned accounts. It hides `meeting_join`

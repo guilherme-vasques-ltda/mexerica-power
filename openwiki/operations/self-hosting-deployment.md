@@ -65,6 +65,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
+  - id: openwiki-source-908eef8df792c1b29db82b37
+    resource: repo://apps/backend/src/mexerica/outside-content.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-ba4f6469bddeb1486b57063e
@@ -243,6 +245,12 @@ feature; a self-hosted deployment serves one team.
 For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
+
+### Outside content notes
+
+`MEXERICA_OUTSIDE_CONTENT_NOTES` defaults to `true` in the backend and
+Compose overlay. Set it to `false` to omit the notes on external MCP
+results and meeting transcript reads without changing the underlying data.
 
 ### Bot base prompt
 
