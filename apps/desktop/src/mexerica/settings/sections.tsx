@@ -12,13 +12,13 @@ import { queryClient } from '../../lib/query/client'
 import { CHANGELOG_INDEX_URL } from '../../lib/whatsNew'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { UpdatesSection } from '../../views/settings/UpdatesSection'
+import { AiForBotsSection } from '../ai-for-bots/AiForBotsSection'
 import { AutonomyPanel } from '../berga/AutonomyPanel'
 import { BriefSettings } from '../berga/BriefSettings'
 import { towerQuery } from '../berga/queries'
 import { mergePages } from '../berga/tower-model'
 import { useBrief } from '../berga/useBrief'
-import { EngineUpdatesCard } from '../engine-updates/EngineUpdatesCard'
-import { useEngineUpdates } from '../engine-updates/use-engine-updates'
+import { CONNECT_AI_SECTION } from '../connect-ai/settings-nav'
 import { StoragePlace } from '../files/StoragePlace'
 import { StorageUsageBar } from '../files/StorageUsageBar'
 import { useStorageCapabilities, useStorageQuota } from '../files/use-bot-files'
@@ -154,35 +154,15 @@ function BotsSection({ teamId, onOpenConversation }: SectionContext & { teamId: 
   )
 }
 
-function EnginesSection() {
-  const { engines } = useEngineUpdates()
-
-  return (
-    <div>
-      <SectionHeader
-        title={t('Engines')}
-        description={t('The programs your Bots run on this computer, and how they update.')}
-      />
-      {engines.length === 0 ? (
-        <p className="text-[13px] text-tertiary">
-          {t('No engine is installed on this computer yet.')}
-        </p>
-      ) : (
-        <EngineUpdatesCard />
-      )}
-    </div>
-  )
-}
-
 function UpdatesWithEngines({ onSelect }: SectionContext) {
   return (
     <div>
       <UpdatesSection />
       <div className={`${ROW} mt-6 border-t border-line-control`}>
         <span className="text-[13px] text-secondary">
-          {t('Bot engines update in AI and engines.')}
+          {t('AI programs on this computer update in AI for Bots.')}
         </span>
-        <Button size="sm" variant="secondary" onClick={() => onSelect(ENGINES_SECTION)}>
+        <Button size="sm" variant="secondary" onClick={() => onSelect(CONNECT_AI_SECTION)}>
           {t('Open')}
         </Button>
       </div>
@@ -263,7 +243,14 @@ export function MexericaSettingsSection({
 
   if (section === SKYBERGA_SECTION) return <DesktopSettings />
   if (section === HELP_SECTION) return <HelpSection {...context} />
-  if (section === ENGINES_SECTION) return <EnginesSection />
+  // Engines was its own screen before AI for Bots; a link to it still lands there.
+  if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
+    return (
+      <AiForBotsSection
+        teamId={teamId}
+        onOpenThisComputer={() => context.onSelect('device.localExec')}
+      />
+    )
   if (section === 'device.updates') return <UpdatesWithEngines {...context} />
   if (teamId && section === NOTICES_SECTION)
     return <NoticesSection teamId={teamId} userId={context.userId} />

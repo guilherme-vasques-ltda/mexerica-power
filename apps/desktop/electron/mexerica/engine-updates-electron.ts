@@ -16,14 +16,18 @@ import { engineMode } from './engine-update-mode.ts'
 import { engineBusy, engineVersion, updateEngine } from './engine-update-run.ts'
 import { EngineUpdates } from './engine-updates.ts'
 
-import type { EnginePersisted, InstalledEngine } from './engine-updates.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
+import type { EnginePersisted, InstalledEngine } from './engine-updates.ts'
 
 const TICK_MS = 2 * 60_000
 /** After launch, so a start is not slowed by it. */
 const LAUNCH_DELAY_MS = 30_000
 
-let envOf: () => Promise<NodeJS.ProcessEnv> = () => Promise.resolve(process.env)
+type UserEnv = (fresh?: boolean) => Promise<NodeJS.ProcessEnv>
+
+let envOf: UserEnv = (_fresh) => Promise.resolve(process.env)
+/** A look the person asked for reads the shell again, for a program installed since the app opened. */
+let freshLook = false
 let engineUpdates: EngineUpdates | undefined
 let timer: NodeJS.Timeout | undefined
 
@@ -33,7 +37,9 @@ function updates(): EngineUpdates {
   engineUpdates ??= new EngineUpdates({
     now: Date.now,
     installed: async () => {
-      const env = await envOf()
+      const env = await envOf(freshLook)
+
+      freshLook = false
       const found = await Promise.all(
         LOCAL_AGENT_PROVIDERS.filter((provider) => provider !== 'custom').map(async (provider) => {
           const file = await locateAgentCli(provider, env).catch(() => null)
@@ -88,10 +94,11 @@ const tick = () =>
     .catch((error: unknown) => console.warn(String(error)))
 
 /** Checks now and every few hours; `env` is the user's shell environment, so the engines are found as in a terminal. */
-export function startEngineUpdates(env: () => Promise<NodeJS.ProcessEnv>): boolean {
-  // Only the installed app: a development window, with whatever backend, leaves the developer's engines alone.
-  if (timer || isDev || !app.isPackaged) return false
+export function startEngineUpdates(env: UserEnv): boolean {
+  // Looking for the engines is only a read, so it works in every build.
   envOf = env
+  // Updating them is only the installed app's: a development window leaves the developer's engines alone.
+  if (timer || isDev || !app.isPackaged) return false
   updates().start()
   setTimeout(() => void tick(), LAUNCH_DELAY_MS).unref()
   timer = setInterval(() => void tick(), TICK_MS)
@@ -112,6 +119,11 @@ export const engineUpdatesChannels = {
   'mexerica:engineUpdates': () => updates().state(),
   'mexerica:engineUpdatesEnable': (_e: unknown, enabled: unknown) =>
     updates().setEnabled(enabled === true),
+  'mexerica:engineUpdatesScan': () => {
+    freshLook = true
+
+    return updates().scan()
+  },
   'mexerica:engineUpdatesRetry': (_e: unknown, provider?: unknown) => {
     if (provider !== undefined && !known(provider)) return updates().state()
     updates().retry(known(provider))

@@ -8,8 +8,8 @@ import {
   EngineUpdates,
 } from './engine-updates.ts'
 
-import type { EngineMode, EnginePersisted, InstalledEngine } from './engine-updates.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
+import type { EngineMode, EnginePersisted, InstalledEngine } from './engine-updates.ts'
 
 const HOUR = 60 * 60_000
 
@@ -294,4 +294,79 @@ test('OpenCode 2 on the computer is updated like any other engine', async () => 
   assert.equal(oc?.status, 'current')
   assert.equal(cc?.status, 'current')
   assert.equal(cc?.version, '2.2.0')
+})
+
+test('looking finds the engines at once, before any round and without updating them', async () => {
+  const { scheduler, log } = setup([claude, grokManual], {
+    'claude-code': ['2.1.0', '2.2.0'],
+    grok: ['0.9.0'],
+  })
+
+  assert.deepEqual(scheduler.state().engines, [])
+  const state = await scheduler.scan()
+
+  assert.deepEqual(
+    state.engines.map(({ name, version }) => `${name} ${version}`),
+    ['Claude Code 2.1.0', 'Grok Build 0.9.0'],
+  )
+  assert.equal(state.scanning, false)
+  assert.equal(state.scannedAt, '2026-12-11T12:00:00.000Z')
+  assert.deepEqual(log.updates, [])
+  assert.equal(log.saved.at(-1)?.scannedAt, Date.parse('2026-12-11T12:00:00Z'))
+})
+
+test('looking does not wait for the switch or a running task', async () => {
+  const { scheduler, control } = setup(
+    [opencode],
+    { opencode: ['1.19.6'] },
+    {
+      enabled: false,
+      engines: {},
+    },
+  )
+
+  control.busy = () => true
+  scheduler.start()
+  await scheduler.tick()
+  assert.deepEqual(scheduler.state().engines, [])
+  assert.deepEqual(
+    (await scheduler.scan()).engines.map(({ name }) => name),
+    ['OpenCode'],
+  )
+})
+
+test('an engine gone since the last look leaves the list, its failure with it', async () => {
+  const engines = [opencode, claude]
+  const { scheduler, control } = setup(engines, {
+    opencode: ['1.14.25', '1.19.6'],
+    'claude-code': ['2.1.0'],
+  })
+
+  control.failing.add('opencode')
+  scheduler.start()
+  await scheduler.tick()
+  assert.equal(scheduler.state().engines.find((e) => e.provider === 'opencode')?.status, 'failed')
+  engines.splice(0, 1)
+  const state = await scheduler.scan()
+
+  assert.deepEqual(
+    state.engines.map(({ provider }) => provider),
+    ['claude-code'],
+  )
+})
+
+test('the time of the last look survives a relaunch', () => {
+  const { scheduler } = setup([], {}, { enabled: true, scannedAt: 0, engines: {} })
+  const { scheduler: later } = setup(
+    [],
+    {},
+    {
+      enabled: true,
+      scannedAt: Date.parse('2026-12-10T08:00:00Z'),
+      engines: {},
+    },
+  )
+
+  assert.equal(scheduler.state().scannedAt, undefined)
+  assert.equal(later.state().scannedAt, '2026-12-10T08:00:00.000Z')
 })

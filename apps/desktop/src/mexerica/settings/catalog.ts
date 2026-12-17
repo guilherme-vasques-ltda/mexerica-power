@@ -1,13 +1,4 @@
-import {
-  Accessibility,
-  Bell,
-  Bot,
-  FolderOpen,
-  LifeBuoy,
-  Plug,
-  ShieldCheck,
-  Wrench,
-} from 'lucide-react'
+import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, Plug, ShieldCheck } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'
@@ -58,7 +49,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     ],
   },
   { title: t('Bots'), keys: [BOTS_SECTION, APPROVALS_SECTION] },
-  { title: t('AI and engines'), keys: ['device.connectAi', ENGINES_SECTION, 'account.voice'] },
+  { title: t('AI and voice'), keys: ['device.connectAi', 'account.voice'] },
   {
     title: t('Computers'),
     keys: ['device.localExec', 'device.deviceApps', SKYBERGA_SECTION, 'workspace.computers'],
@@ -77,6 +68,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
 ]
 
 const LABELS: Partial<Record<string, string>> = {
+  'device.connectAi': t('AI for Bots'),
   'device.localExec': t('This computer'),
   'workspace.computers': t('Computers & runtimes'),
 }
@@ -104,8 +96,16 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   'workspace.archived': [t('Archive')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
   [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), BERGA_NAME],
-  'device.connectAi': ['Mexerica AI'],
-  [ENGINES_SECTION]: [t('Update engines automatically'), 'Claude Code', 'Codex'],
+  // Engines and Connect your AI became this one screen.
+  'device.connectAi': [
+    t('Mexerica AI'),
+    t('Connect your AI'),
+    t('Engines'),
+    t('AI programs on this computer'),
+    'Claude Code',
+    'Codex',
+    'OpenCode',
+  ],
   'account.voice': [t('Audio and video transcription'), t('Live voice')],
   'device.localExec': [t('Local exec'), t('Computer name')],
   'workspace.computers': [
@@ -148,7 +148,6 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
-    { key: ENGINES_SECTION, label: t('Engines'), icon: Wrench },
     { key: CONNECTORS_SECTION, label: t('Connectors and Mexerica Plugins'), icon: Plug },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },
   ]

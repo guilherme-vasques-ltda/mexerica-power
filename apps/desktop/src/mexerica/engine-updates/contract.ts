@@ -21,12 +21,17 @@ export type EngineUpdatesState = {
   enabled: boolean
   /** A check is running now. */
   checking: boolean
+  /** The app is looking for the engines now, without updating them. */
+  scanning: boolean
+  /** When the app last looked for the engines, as an ISO date. */
+  scannedAt?: string
   engines: EngineUpdateEntry[]
 }
 
 export const EMPTY_ENGINE_UPDATES: EngineUpdatesState = {
   enabled: true,
   checking: false,
+  scanning: false,
   engines: [],
 }
 
@@ -34,6 +39,8 @@ export const EMPTY_ENGINE_UPDATES: EngineUpdatesState = {
 export type EngineUpdatesWindowApi = {
   mexericaEngineUpdates(): Promise<EngineUpdatesState>
   mexericaEngineUpdatesEnable(enabled: boolean): Promise<EngineUpdatesState>
+  /** Looks for the engines on this computer now, updating none. */
+  mexericaEngineUpdatesScan(): Promise<EngineUpdatesState>
   /** Tries again now: one engine, or every one that failed. */
   mexericaEngineUpdatesRetry(provider?: LocalAgentProvider): Promise<EngineUpdatesState>
   onMexericaEngineUpdates(cb: (state: EngineUpdatesState) => void): () => void
