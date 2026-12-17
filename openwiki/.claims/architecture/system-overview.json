@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:b373ae86e2761307d545046cb48d0579b6ac441feb4bb6d8e9f77f18fcfedcb1"
+          "version": "repo-file-v1:sha256:7f2423167b30011dbafb1eec4a0d2c6ec9a23a3462a307f574b3cb1f816afb5e"
         }
       ]
     },
