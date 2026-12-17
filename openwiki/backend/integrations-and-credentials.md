@@ -121,6 +121,14 @@ sources:
     resource: repo://apps/backend/src/routes/agent/routes-suggestions.test.ts
   - id: openwiki-source-c178a85fe33e26512e962dc4
     resource: repo://apps/backend/src/routes/agent/routes-suggestions.ts
+  - id: openwiki-source-39f43b4c4937e3480feaf218
+    resource: repo://apps/desktop/electron/mexerica/plugin-component-release.ts
+  - id: openwiki-source-8ceee3298347b9e9f4206ad5
+    resource: repo://apps/desktop/electron/mexerica/plugin-components.test.ts
+  - id: openwiki-source-b5484da4df1d81b5cbf734e2
+    resource: repo://apps/desktop/electron/mexerica/plugin-components.ts
+  - id: openwiki-source-474be2efcda39f51064f98a0
+    resource: repo://apps/desktop/shared/mexerica/plugin-components.ts
   - id: openwiki-source-a2cab3e9cbc5ed67a7f2bf3e
     resource: repo://apps/desktop/src/app/workspace/ConnectorsDialog.tsx
   - id: openwiki-source-b78eb51927461706d72972ff
@@ -399,6 +407,15 @@ A toolkit the provider marks as private to one user is never offered, even if
 the query asks for it. The server keeps a custom toolkit's provider auth
 configuration for at most ten minutes, so a replaced or disabled configuration
 stops being used and the next connection reads it again.
+
+### Downloadable plugin components
+
+Some Mexerica Plugins run as separately downloaded components. Desktop
+fetches them from a signed feed on demand. Only the installer chooses the
+component version, and running a component requires a signed proof that it
+matches the installed release. A component that cannot be verified is not run.
+Component contracts are shared between the Electron main process and the
+renderer without adding a new Electron dependency to the interface.
 
 ### Development plugins
 
