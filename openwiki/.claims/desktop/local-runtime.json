@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.swift",
-          "version": "repo-file-v1:sha256:6619e74c16e2c8f452cba2f56947d5250397a0b27074fad4cbda18f33790be6d"
+          "version": "repo-file-v1:sha256:4861016faad9c693c79a605cb5f3362bcbdeab29ca8380056065ae98e33d6a2a"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
-          "version": "repo-file-v1:sha256:7a72f4661834ded388e0fb5139666560e13a25a85ce3bd287c515284901fb8a5"
+          "version": "repo-file-v1:sha256:07e0aea72e8614cc5058e35e13e93ad364afc30db6295415a7763027fc29d846"
         }
       ]
     },
@@ -412,11 +412,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.swift",
-          "version": "repo-file-v1:sha256:6619e74c16e2c8f452cba2f56947d5250397a0b27074fad4cbda18f33790be6d"
+          "version": "repo-file-v1:sha256:4861016faad9c693c79a605cb5f3362bcbdeab29ca8380056065ae98e33d6a2a"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
-          "version": "repo-file-v1:sha256:7a72f4661834ded388e0fb5139666560e13a25a85ce3bd287c515284901fb8a5"
+          "version": "repo-file-v1:sha256:07e0aea72e8614cc5058e35e13e93ad364afc30db6295415a7763027fc29d846"
         }
       ]
     },

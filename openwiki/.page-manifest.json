@@ -6,11 +6,11 @@
       "pageVersion": "sha256:0e7cb1802671043119355d7fc9e22b884453f6242d6d26fbe6e3df27b70d54f8"
     },
     "/openwiki/architecture/system-overview.md": {
-      "gitHead": "a6a68219c9ed389a54dcf3a68abdf7519d0b4b2d",
+      "gitHead": "e171ef72af4010dcd4f1d4d0273efaaf573db3b3",
       "pageVersion": "sha256:6f21d1feb327b229a9ffb9124e122a10cb2e36f5102e15c2c9d6e12336b0eeba"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "gitHead": "da99fe32c707ea0c9f130d28f0fa4f9f070d04e5",
+      "gitHead": "e171ef72af4010dcd4f1d4d0273efaaf573db3b3",
       "pageVersion": "sha256:47f1e5489d97991d4051e14cce4b12a1ffc29745f0990ec0edf4e3fc4d174ab7"
     },
     "/openwiki/backend/auth-and-identity.md": {
@@ -74,7 +74,7 @@
       "pageVersion": "sha256:fe477eb6e1625c94de7c0ee795fb85c1ac4a0c324197de41a8748ced99f8568c"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
-      "gitHead": "c32c22f92fbc036bc7d11e4192cea27f429ec1dc",
+      "gitHead": "e171ef72af4010dcd4f1d4d0273efaaf573db3b3",
       "pageVersion": "sha256:1c621e17933cab3481e29db9979f0353a07528c23ceb0943b32e522031057e23"
     },
     "/openwiki/desktop/electron-architecture.md": {
@@ -86,8 +86,8 @@
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363",
-      "gitHead": "3fdbd46988e40d3ed1d0aeb282ab585105c70918"
+      "gitHead": "e171ef72af4010dcd4f1d4d0273efaaf573db3b3",
+      "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363"
     },
     "/openwiki/operations/local-development.md": {
       "pageVersion": "sha256:e2b9ed1489ed2a0e2e9ac2aeb3410748d9f68ffe6891a003d7ada6fc65e54901",
@@ -110,8 +110,8 @@
       "gitHead": "a6a68219c9ed389a54dcf3a68abdf7519d0b4b2d"
     },
     "/openwiki/runtime/runtime-image.md": {
-      "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56",
-      "pageVersion": "sha256:70d76b6742ca9ff95d6b60380acd81093c2238854e9b686badaab12f31407d26"
+      "pageVersion": "sha256:4e7e93e65da76e521d6086741b338681d6381f72cbbbb24d51ea1cbe0f30d9e8",
+      "gitHead": "e171ef72af4010dcd4f1d4d0273efaaf573db3b3"
     },
     "/openwiki/testing/testing-strategy.md": {
       "pageVersion": "sha256:e0e4761c30e2f3e472064301354a789d54057e0264754c05b3bd656142527d77",
