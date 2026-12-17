@@ -212,6 +212,7 @@ export type PanelCtx = {
     decisionReplyTo?: string,
     mentions?: AgentMessageMention[],
     outbox?: import('./dispatchTurn').OutboxDelivery,
+    completeWait?: (accepted: boolean) => void,
   ) => Promise<void>
   /** True once a message, queued entry or dispatch owns the draft. */
   sendInActive: (
@@ -220,8 +221,9 @@ export type PanelCtx = {
     turnKind?: Message['turnKind'],
     decisionReplyTo?: string,
     mentions?: AgentMessageMention[],
-    mode?: 'queue',
+    mode?: import('./composerMentionChips').ComposerSendMode,
     handoff?: CloudSetupHandoffPart,
+    completeWait?: (accepted: boolean) => void,
   ) => boolean | Promise<boolean>
   steerQueued: (tabId: string, queuedId: string) => Promise<void>
   decideAuthorization: (toolCallId: string, decision: AuthorizationDecisionAction) => void

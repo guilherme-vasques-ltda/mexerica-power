@@ -8,9 +8,10 @@ import { setupTeamMcpServerIndexes } from '@/lib/mcp/team-servers'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
-import { teamMcpServersRoutes } from './team-mcp-servers'
+import { createTeamMcpServersRoutes } from './team-mcp-servers'
 
 import type { NuphosTeamRole } from '@/lib/identity/types'
+import type { McpProbeInput, McpProbeResult } from '@/lib/mcp/probe'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 
 process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY = 'b'.repeat(64)
@@ -85,6 +86,15 @@ let role: NuphosTeamRole = 'ADMINISTRATOR'
 useIdentity({
   getTeamMembership: () => ({ role, team: {} }),
 })
+const probeCalls: McpProbeInput[] = []
+let nextProbeResult: McpProbeResult = {
+  ok: true,
+  status: 'ok',
+  latencyMs: 42,
+  tools: [{ name: 'search_docs', description: 'Search team docs' }],
+  toolCount: 1,
+}
+
 const app = new Hono()
 
 app.onError(errorHandler)
@@ -92,9 +102,19 @@ app.use('*', async (c, next) => {
   c.set('teamId' as never, 'team-1')
   c.set('userId' as never, 'admin-1')
   c.set('teamRole' as never, role)
+  c.set('sessionId' as never, 'session-1')
   await next()
 })
-app.route('/mcp-servers', teamMcpServersRoutes)
+app.route(
+  '/mcp-servers',
+  createTeamMcpServersRoutes({
+    probe: (input) => {
+      probeCalls.push(input)
+
+      return Promise.resolve(nextProbeResult)
+    },
+  }),
+)
 
 const call = (method: string, path: string, body?: unknown) =>
   app.request(`/mcp-servers${path}`, {
@@ -129,6 +149,14 @@ async function create(body: unknown = valid): Promise<{ id: string; raw: string 
 beforeEach(() => {
   tables.clear()
   createdIndexes.length = 0
+  probeCalls.length = 0
+  nextProbeResult = {
+    ok: true,
+    status: 'ok',
+    latencyMs: 42,
+    tools: [{ name: 'search_docs', description: 'Search team docs' }],
+    toolCount: 1,
+  }
   role = 'ADMINISTRATOR'
   config.byos.outbound.allowPrivateHosts = false
 })
@@ -143,9 +171,13 @@ describe('team MCP server routes', () => {
       role = denied
       expect((await call('GET', '')).status).toBe(403)
       expect((await call('POST', '', valid)).status).toBe(403)
+      expect(
+        (await call('POST', '/probe', { url: valid.url, headers: valid.headers })).status,
+      ).toBe(403)
       expect((await call('PATCH', '/abc', { name: 'x' })).status).toBe(403)
       expect((await call('DELETE', '/abc')).status).toBe(403)
     }
+    expect(probeCalls).toHaveLength(0)
     expect(table('team_mcp_servers')).toHaveLength(0)
   })
 
@@ -441,5 +473,114 @@ describe('team MCP server routes', () => {
     const selfCase = await call('PATCH', `/${first.id}`, { name: 'homelab' })
 
     expect(selfCase.status).toBe(200)
+  })
+
+  test('probes a server before saving without storing it or leaking header values', async () => {
+    const res = await call('POST', '/probe', {
+      url: valid.url,
+      headers: valid.headers,
+    })
+    const raw = await bodyOf(res)
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(JSON.parse(raw)).toEqual(nextProbeResult)
+    expect(raw).not.toContain(SECRET)
+    expect(table('team_mcp_servers')).toHaveLength(0)
+    expect(probeCalls).toEqual([{ url: valid.url, headers: valid.headers }])
+  })
+
+  test('rejects invalid URLs, headers or omitted header values on POST /probe without dialing', async () => {
+    for (const payload of [
+      { url: 'https://127.0.0.1/mcp', headers: valid.headers },
+      { url: 'https://localhost/mcp', headers: [] },
+      { url: PUBLIC_HTTP, headers: [] },
+      { url: 'https://mcp.example.com/mcp?token=abc', headers: [] },
+      { url: valid.url, headers: [{ name: 'Host', value: 'evil.example' }] },
+      {
+        url: valid.url,
+        headers: [
+          { name: 'X-Key', value: 'a' },
+          { name: 'x-key', value: 'b' },
+        ],
+      },
+      { url: valid.url, headers: [{ name: 'Authorization' }] },
+    ]) {
+      const res = await call('POST', '/probe', payload)
+      const raw = await bodyOf(res)
+
+      expect(res.status).toBe(400)
+      expect(raw).not.toContain(SECRET)
+    }
+    expect(probeCalls).toHaveLength(0)
+  })
+
+  test('probes an edited server using stored headers only when URL is unchanged', async () => {
+    const { id } = await create()
+
+    // Same URL with omitted header value decrypts and forwards the stored header.
+    const sameUrl = await call('POST', '/probe', {
+      serverId: id,
+      url: valid.url,
+      headers: [{ name: 'authorization' }, { name: 'X-Extra', value: 'fresh' }],
+    })
+    const sameRaw = await bodyOf(sameUrl)
+
+    expect(sameUrl.status).toBe(200)
+    expect(sameRaw).not.toContain(SECRET)
+    expect(sameRaw).not.toContain('fresh')
+    expect(probeCalls).toEqual([
+      {
+        url: valid.url,
+        headers: [
+          { name: 'authorization', value: SECRET },
+          { name: 'X-Extra', value: 'fresh' },
+        ],
+      },
+    ])
+
+    // Changed URL with omitted header value is refused so secrets are never sent to a new host.
+    probeCalls.length = 0
+    const changedUrl = await call('POST', '/probe', {
+      serverId: id,
+      url: 'https://other.example.com/mcp',
+      headers: [{ name: 'Authorization' }],
+    })
+
+    expect(changedUrl.status).toBe(400)
+    expect(await bodyOf(changedUrl)).not.toContain(SECRET)
+    expect(probeCalls).toHaveLength(0)
+
+    // Unknown or other-team serverId returns 404.
+    const unknown = await call('POST', '/probe', {
+      serverId: '65f000000000000000000099',
+      url: valid.url,
+      headers: [],
+    })
+
+    expect(unknown.status).toBe(404)
+    expect(probeCalls).toHaveLength(0)
+  })
+
+  test('returns structured probe failures safely with no-store', async () => {
+    nextProbeResult = {
+      ok: false,
+      status: 'auth_error',
+      errorCode: 'auth_unauthorized',
+      latencyMs: 18,
+      httpStatus: 401,
+      error: 'The server answered HTTP 401. Check your authentication headers or sign-in.',
+    }
+
+    const res = await call('POST', '/probe', {
+      url: valid.url,
+      headers: valid.headers,
+    })
+    const raw = await bodyOf(res)
+
+    expect(res.status).toBe(200)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(JSON.parse(raw)).toEqual(nextProbeResult)
+    expect(raw).not.toContain(SECRET)
   })
 })

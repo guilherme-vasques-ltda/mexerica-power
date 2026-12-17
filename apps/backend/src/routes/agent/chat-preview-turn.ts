@@ -23,7 +23,21 @@ import { noteOutdated, queuedRefusal, resentAfter } from '@/lib/claude-code-prev
 import { steeringReceipt } from '@/lib/claude-code-preview/steering-receipt'
 import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
 import { RunHandoff } from '@/lib/lifecycle'
+import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import {
+  authorizeComputerWaitPrompt,
+  COMPUTER_WAIT_EXPIRED_RPC,
+} from '@/mexerica/computer-wait/dispatch'
+import {
+  markComputerWaitDispatched,
+  settleComputerWait,
+} from '@/mexerica/computer-wait/transitions'
+import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
+import {
+  OpenAbConnectionLostError,
+  OpenAbRpcError,
+} from '@/lib/claude-code-preview/openab-acp-errors'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 
@@ -46,6 +60,7 @@ import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
 import { appendAgentRunError, appendAgentRunPhase } from './run-frames'
+import { appendAgentRunTurnStart } from './turn-start-frame'
 import { turnSnapshots } from './turn-snapshots'
 
 import type { PreviewChatTurnArgs, TurnEnd } from './chat-preview-run'
@@ -88,6 +103,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const steered: UIMessage[] = []
   const steer = trackSteerCutOff(state.emit, toolLog)
   const handOff = queuedHandOff(args, state)
+  const wait = args.queued?.computerWait
+  const receipt: { deliveryId?: string; accepted?: Promise<void | boolean> } = {}
 
   appendAgentRunPhase(run, 'connecting-model')
   const [prepared, desktops] = await Promise.all([
@@ -160,6 +177,39 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       renewRuntimeEnv: renewPreviewTurnEnv(args, prepared),
       ...(systemPrompt ? { systemPrompt } : {}),
       signal: state.signal,
+      authorizeComputerWait:
+        wait && args.queued
+          ? async () => {
+              const delivery = await authorizeComputerWaitPrompt(args.queued!, {
+                sessionId,
+                ownerUserId: userId,
+                teamId,
+                actorUserId,
+                runtimeId: args.endpoint.runtimeId,
+              })
+
+              receipt.deliveryId = delivery.id
+
+              return delivery
+            }
+          : undefined,
+      onPromptAccepted: wait
+        ? () => {
+            if (!receipt.deliveryId) return
+            appendAgentRunTurnStart(state.current(), args.messages)
+            receipt.accepted = markComputerWaitDispatched(
+              wait.waitId,
+              receipt.deliveryId,
+              new Date(),
+              args.onComputerWaitAccepted,
+            ).catch((error: unknown) =>
+              logError('agent.computer_wait.receipt_persist_failed', error, {
+                wait_id: wait.waitId,
+              }),
+            )
+            handOff.take()
+          }
+        : undefined,
       onTextDelta: (delta, metadata) => {
         diagnostic.progress()
         handOff.take()
@@ -245,21 +295,37 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       state.unbind()
       // The turn runs on here until shutdown hands it on with this replica's connection.
       prompt.catch(() => {})
-      await persistHandedOffPreviewTurn({
-        ...args,
-        provider: args.endpoint.provider ?? 'claude-code',
-        run: state.current(),
-        orderedParts: orderedParts.materialize(
-          interruptToolSteps(toolLog.list(), HANDED_OFF_TOOL_ERROR),
-        ),
-        steered,
-      })
+      await receipt.accepted
+      if (!wait || receipt.accepted)
+        await persistHandedOffPreviewTurn({
+          ...args,
+          provider: args.endpoint.provider ?? 'claude-code',
+          run: state.current(),
+          orderedParts: orderedParts.materialize(
+            interruptToolSteps(toolLog.list(), HANDED_OFF_TOOL_ERROR),
+          ),
+          steered,
+        })
       await clearActiveTurn()
 
       return
     }
   } catch (err) {
     pauses.abort()
+    await receipt.accepted
+    if (
+      wait &&
+      receipt.deliveryId &&
+      err instanceof OpenAbRpcError &&
+      err.code === COMPUTER_WAIT_EXPIRED_RPC
+    )
+      await settleComputerWait(
+        wait.waitId,
+        'expired',
+        'computer_wait_deadline',
+        new Date(),
+        receipt.deliveryId,
+      )
     if (lostToReattach(err, state.signal)) {
       await persistHandedOffPreviewTurn({
         ...args,
@@ -279,14 +345,21 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       return toolLog.list().length ? 'connection-lost-after-tools' : 'connection-lost'
     }
     await noteOutdated(err, args.endpoint.local)
-    const resent = resentAfter(err, args, { ...acc, tools: toolLog.list().length })
+    const resent =
+      !receipt.deliveryId &&
+      (Boolean(
+        wait &&
+        Date.now() < Date.parse(wait.expiresAt) &&
+        (agentHostAway(err) || err instanceof OpenAbConnectionLostError),
+      ) ||
+        resentAfter(err, args, { ...acc, tools: toolLog.list().length }))
     const requeued = resent && (await handOff.requeue(prepared.carried, steered, false, err))
 
-    if (!resent) await persistInterrupted(err)
+    if (!resent && (!wait || receipt.accepted)) await persistInterrupted(err)
 
     state.unbind()
     await clearActiveTurn()
-    if (!state.handedOff()) await fallBackAfterFailure(sessionId, err, actorUserId)
+    if (!wait && !state.handedOff()) await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (!state.handedOff()) throw queuedRefusal(err, requeued)
     appendAgentRunError(state.current(), queuedRefusal(err, requeued))
@@ -297,7 +370,13 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   if (state.signal.aborted && !(state.signal.reason instanceof RunHandoff)) {
     pauses.abort()
     try {
-      if (!(await prompt).unsent || !(await handOff.requeue(prepared.carried, steered, true)))
+      if (wait) {
+        await receipt.accepted
+        if (receipt.accepted) await persistInterrupted(state.signal.reason)
+      } else if (
+        !(await prompt).unsent ||
+        !(await handOff.requeue(prepared.carried, steered, true))
+      )
         await persistInterrupted(state.signal.reason)
     } finally {
       await clearActiveTurn()
@@ -307,6 +386,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     return
   }
   pauses.abort()
+  if (wait && !receipt.accepted) throw new Error('The runtime did not acknowledge the held message')
+  await receipt.accepted
   await prepared.openPromptSuggestion()
   try {
     await finishPreviewTurn({

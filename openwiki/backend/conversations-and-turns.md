@@ -77,6 +77,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts
   - id: openwiki-source-2eb74e91e36b4702dffa48d5
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval.ts
+  - id: openwiki-source-913f6afba69ef7763ba8643f
+    resource: repo://apps/backend/src/mexerica/computer-wait/barrier.ts
+  - id: openwiki-source-484123e3f5ceb2e904adbcea
+    resource: repo://apps/backend/src/mexerica/computer-wait/receipts.ts
+  - id: openwiki-source-23c31521c33893a245d161de
+    resource: repo://apps/backend/src/mexerica/computer-wait/rules.test.ts
+  - id: openwiki-source-db840d7b617c81380413682c
+    resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
   - id: openwiki-source-5ebd344764b97d41c11e9565
     resource: repo://apps/backend/src/mexerica/context-budget.test.ts
   - id: openwiki-source-a04cfcc540362afc28d73196
@@ -145,10 +153,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts
   - id: openwiki-source-a03f5011296e00e09f3609c3
     resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts
+  - id: openwiki-source-6029c2798a2e2ad2dbb14f74
+    resource: repo://apps/backend/src/routes/agent/chat-post-admission.ts
   - id: openwiki-source-639da5eadccc172dbaf1e7c4
     resource: repo://apps/backend/src/routes/agent/routes-auto-mode.test.ts
   - id: openwiki-source-d10fdd4aaf35cbabf90f65b0
     resource: repo://apps/backend/src/routes/agent/routes-auto-mode.ts
+  - id: openwiki-source-c764a6e3d27c4fd0844255c6
+    resource: repo://apps/backend/src/routes/agent/routes-chat-post-new-conversation.test.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
   - id: openwiki-source-0afb4a13a5b102a92aea9a63
@@ -169,6 +181,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
     resource: repo://apps/ios/nuphos-ios/Services/AgentStore.swift
+  - id: openwiki-source-e33bc93bcfb2a169fa7c4a1b
+    resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/computer_wait.rs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -270,6 +284,21 @@ session and carries the queued messages into a new turn.
 
 Eligible app messages may **steer** a running turn where supported.
 A waiting voice request stays queued until the typed turn releases.
+
+### Waiting for an offline computer
+
+The queue itself does not expire, but an individual send can have a deadline.
+With the sender's consent, the server holds a message for its selected
+computer for up to 24 hours. Ordinary sends keep the shorter offline grace
+period. Reconnection can wake a held send early; otherwise the server checks
+again within a minute or at the deadline, whichever comes first.
+
+The hold keeps its position. Reordering cannot move it or carry another
+message past it. If the queue loses the reference, later sends wait while
+the server restores it from the [durable record](data-model-and-persistence.md#computer-waits).
+After a lost acknowledgement the server checks the runtime receipt. An
+uncertain handoff requires manual draft recovery, not a blind resend.
+See the [Desktop flow](../desktop/agent-chat-ui.md#waiting-for-a-computer).
 
 ### Visual context
 

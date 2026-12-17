@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { linkMentions, parseMentions } from './messageMentionText.ts'
+import {
+  createMentionSegmenter,
+  linkMentions,
+  mentionSegments,
+  parseMentions,
+} from './messageMentionText.ts'
 
 const mei = { id: 'u-mei', displayName: 'Mei Chen' }
 const daniel = { id: 'u-daniel', displayName: 'daniel_t@example.com' }
@@ -67,4 +72,55 @@ test('text around fences keeps every line, and an unclosed fence stays code', ()
     linkMentions('@Mei Chen\n```html\n@Mei Chen', [mei]),
     '[@Mei Chen](#mention:u-mei)\n```html\n@Mei Chen',
   )
+})
+
+test('mentionSegments splits prose mentions while preserving fenced code blocks', () => {
+  assert.deepEqual(mentionSegments('Hi @Mei Chen\n```\n@Mei Chen\n```\nand @Mei Chen', [mei]), [
+    { type: 'text', text: 'Hi ' },
+    { type: 'mention', mention: mei },
+    { type: 'text', text: '\n```\n@Mei Chen\n```\nand ' },
+    { type: 'mention', mention: mei },
+  ])
+})
+
+test('createMentionSegmenter preserves duplicate display name order across multiple segments', () => {
+  const segment = createMentionSegmenter([
+    { id: 'u-alex-1', displayName: 'Alex' },
+    { id: 'u-alex-2', displayName: 'Alex' },
+  ])
+
+  assert.deepEqual(segment('Ask @Alex'), [
+    { type: 'text', text: 'Ask ' },
+    { type: 'mention', mention: { id: 'u-alex-1', displayName: 'Alex' } },
+  ])
+  assert.deepEqual(segment(' then @Alex'), [
+    { type: 'text', text: ' then ' },
+    { type: 'mention', mention: { id: 'u-alex-2', displayName: 'Alex' } },
+  ])
+})
+
+test('createMentionSegmenter tracks open code fences across segments separated by pasted blocks', () => {
+  const segment = createMentionSegmenter([
+    { id: 'u-alex-1', displayName: 'Alex' },
+    { id: 'u-alex-2', displayName: 'Alex' },
+  ])
+
+  assert.deepEqual(segment('Ask @Alex\n```ts'), [
+    { type: 'text', text: 'Ask ' },
+    { type: 'mention', mention: { id: 'u-alex-1', displayName: 'Alex' } },
+    { type: 'text', text: '\n```ts' },
+  ])
+  assert.deepEqual(segment('@Alex\n```\nand @Alex'), [
+    { type: 'text', text: '@Alex\n```\nand ' },
+    { type: 'mention', mention: { id: 'u-alex-2', displayName: 'Alex' } },
+  ])
+})
+
+test('linkMentions prefers a person mention over an earlier agent mention sharing the same name', () => {
+  const linked = linkMentions('@測試助手 hi and @測試助手 again', [
+    { id: 'agent:bot-1', displayName: '測試助手' },
+    { id: 'u2', displayName: '測試助手' },
+  ])
+
+  assert.equal(linked, '[@測試助手](#mention:u2) hi and [@測試助手](#mention:u2) again')
 })

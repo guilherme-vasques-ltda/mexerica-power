@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:399b95608764bba8877e145ff201a9263215dadbc19de3bf0efec04ff3d82cbf",
+  "pageVersion": "sha256:1489e7642dc5ac535f1aaa9610218923fed30b475c53960ba61bc7ec07e9c94e",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -119,6 +119,34 @@
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
           "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+        }
+      ]
+    },
+    {
+      "id": "claim_8c92531a977717138a34bceaa0d301da",
+      "statement": "The Chrome side panel in apps/extension is distinct from the Desktop profile integration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/extension/README.md",
+          "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
+        },
+        {
+          "resource": "repo://apps/desktop/chrome-extension/README.md",
+          "version": "repo-file-v1:sha256:564fae26ceb623db291d7f19c9a6f6c9c72d2cea3d520656b99b7640598916f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1de6bc0bdf5d2208e038c1de1e853d3",
+      "statement": "Desktop offers a server-side computer wait.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/computer-wait/contract.ts",
+          "version": "repo-file-v1:sha256:6250dc93f9cab546d5861ef0fe3fad2e565a17760e783ce80b66b9dcc3a8289d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
+          "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
         }
       ]
     }
