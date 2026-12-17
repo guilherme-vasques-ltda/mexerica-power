@@ -1,5 +1,5 @@
 #!/bin/sh
-# In $NDK_IMAGE (linux/amd64): Node.js for aarch64 Android from the official source tarball, with
+# In $NODE_IMAGE (linux/amd64): Node.js for aarch64 Android from the official source tarball, with
 # NDK r30 at API $ANDROID_API and 16 KB ELF alignment. Writes /work/out/arm64-v8a/libnodeexec.so,
 # libc++_shared_so.so (the NDK's libc++, which node links dynamically) and /work/out/licenses/.
 #

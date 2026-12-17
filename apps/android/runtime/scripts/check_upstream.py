@@ -104,6 +104,7 @@ def main() -> int:
         # refreshed by hand together with the tag.
         ("rust image", image_tag(pins["RUST_ALPINE_IMAGE"]).split("-", 1)[0], rust),
         ("ndk image", image_tag(pins["NDK_IMAGE"]).split("-", 1)[0], rust),
+        ("node image", image_tag(pins["NODE_IMAGE"]).split("-", 1)[0], rust),
         *[(name.lower(), pins[f"{name}_VERSION"], lambda spec=spec: latest_github(*spec)) for name, spec in GITHUB.items()],
     ]
     rows, outdated = [], 0
