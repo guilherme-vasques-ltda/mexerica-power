@@ -23,7 +23,7 @@ import { AppError } from '@/lib/errors'
 import { instructionsUpdate, loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { toolResult } from '@/lib/mcp/protocol'
 
-import { createdWithoutConnections, grantOwnerConnections } from './connections'
+import { grantOwnerConnections, settleBergaConnections } from './connections'
 import { withBergaFullAccess } from './full-access-test-support'
 import { bergaRouteGuard, withoutBergaSessions } from './guard'
 import {
@@ -36,6 +36,7 @@ import {
   resetBergaIdentityIndexCheck,
   setupBergaIdentity,
 } from './identity'
+import { emptyBergaCredentials } from './permissions'
 
 import type { OpenBergaDeps } from './identity'
 
@@ -426,7 +427,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
     expect(stored?.credentialAccess?.mcpServerIds).toEqual([])
   })
 
-  test('with full access, a Berga created empty takes its owner’s connections; an owner’s choice stays', async () => {
+  test('with full access, an unsettled Berga without connections takes its owner’s, once; one with a choice keeps it', async () => {
     const untouched = scope()
     const chosen = scope()
 
@@ -434,11 +435,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
       await openBerga(untouched, 'en-US', runtime)
       await openBerga(chosen, 'en-US', runtime)
     })
-    const later = new Date(Date.now() + 120_000)
-
     await agentConversations().updateOne(
       { teamId: chosen.teamId, userId: chosen.userId, 'metadata.source': BERGA_SOURCE },
-      { $set: { 'credentialAccess.updatedAt': later } },
+      { $set: { 'credentialAccess.linearWorkspaceIds': ['ws'] } },
     )
     // Off, nothing changes.
     await withBergaFullAccess(false, grantOwnerConnections)
@@ -448,14 +447,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
     const kept = await findBerga(chosen)
 
     expect(granted?.credentialAccess).toMatchObject({ allCredentials: true, allDevices: true })
-    expect(granted && createdWithoutConnections(granted)).toBe(false)
-    expect(kept?.credentialAccess).toMatchObject({ allCredentials: false, allDevices: false })
-    expect(kept?.credentialAccess?.updatedAt).toEqual(later)
+    expect(kept?.credentialAccess).toMatchObject({
+      allCredentials: false,
+      linearWorkspaceIds: ['ws'],
+    })
+    for (const berga of [granted, kept])
+      expect((berga?.metadata as Record<string, unknown>).bergaConnectionsSettled).toBe(true)
     // Running again changes nothing.
     await withBergaFullAccess(true, grantOwnerConnections)
     expect((await findBerga(untouched))?.credentialAccess?.updatedAt).toEqual(
       granted?.credentialAccess?.updatedAt,
     )
+  })
+
+  test('an owner’s choice of no connections in the first minute survives every restart', async () => {
+    const older = scope()
+    const fresh = scope()
+
+    await withBergaFullAccess(false, () => openBerga(older, 'en-US', runtime))
+    await withBergaFullAccess(true, () => openBerga(fresh, 'en-US', runtime))
+    expect(
+      ((await findBerga(fresh))?.metadata as Record<string, unknown>).bergaConnectionsSettled,
+    ).toBe(true)
+    for (const member of [older, fresh]) {
+      const berga = await findBerga(member)
+
+      // The route settles a Berga before the owner's edit is written (guard.ts).
+      await withBergaFullAccess(true, () => settleBergaConnections(berga!.sessionId))
+      await agentConversations().updateOne(
+        { sessionId: berga!.sessionId },
+        { $set: { credentialAccess: emptyBergaCredentials(member.userId) } },
+      )
+      await withBergaFullAccess(true, grantOwnerConnections)
+      await withBergaFullAccess(true, grantOwnerConnections)
+      expect((await findBerga(member))?.credentialAccess).toMatchObject({
+        allCredentials: false,
+        allDevices: false,
+      })
+    }
   })
 
   test('with full access, the person may choose its connections; its fixed role and Full Access stay refused', async () => {

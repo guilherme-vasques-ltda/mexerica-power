@@ -3,6 +3,7 @@
 // token or an MCP tool) never reaches it at all. The person's own chat keeps working.
 import { toolError } from '@/lib/mcp/protocol'
 
+import { settleBergaConnections } from './connections'
 import { bergaFullAccess, botLike } from './full-access'
 import { bergaProtected, isBerga, isBergaSession } from './marker'
 
@@ -95,7 +96,13 @@ const protectRoute: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, 
   const refusal = agent ? 'agent_access' : personRefusal(c.req.method, target.rest)
   const transcript = c.req.method === 'PUT' && target.rest === 'transcript'
 
-  if (!refusal && !transcript) return next()
+  if (!refusal && !transcript) {
+    // A Berga is settled before its owner's first edit of its connections (connections.ts).
+    if (!agent && c.req.method === 'PATCH' && target.rest === 'credentials')
+      await settleBergaConnections(target.sessionId)
+
+    return next()
+  }
   if (!(await isBergaSession(target.sessionId))) return next()
   if (refusal) throw bergaProtected(refusal)
 

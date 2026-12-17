@@ -21,54 +21,70 @@ export function newBergaCredentials(userId: string): AgentCredentialAccess {
   return bergaFullAccess() ? ownerBergaCredentials(userId) : emptyBergaCredentials(userId)
 }
 
-// The empty selection is written in the same instant as the chat; an owner's edit comes later.
-const CREATION_WINDOW_MS = 60_000
+/**
+ * Set once a Berga's connections are its owner's to choose: at creation with full access, or the
+ * first time full access settles an older Berga. Before that the person could never edit them,
+ * so an unsettled empty selection is the server's own; after it, nothing here touches them again.
+ */
+export const CONNECTIONS_SETTLED = 'metadata.bergaConnectionsSettled'
+
+type Stored = Pick<AgentConversation, 'sessionId' | 'userId' | 'credentialAccess'>
+
+/** Whether this selection holds no connection, computer or server at all. */
+export function withoutConnections(access: AgentConversation['credentialAccess']): boolean {
+  if (!access || access.allCredentials || access.allDevices) return false
+
+  return !Object.values(access).some((value) => Array.isArray(value) && value.length > 0)
+}
+
+async function settle(berga: Stored): Promise<boolean> {
+  const result = await agentConversations().updateOne(
+    {
+      sessionId: berga.sessionId,
+      'metadata.source': BERGA_SOURCE,
+      [CONNECTIONS_SETTLED]: { $ne: true },
+    },
+    {
+      $set: {
+        [CONNECTIONS_SETTLED]: true,
+        ...(withoutConnections(berga.credentialAccess)
+          ? { credentialAccess: ownerBergaCredentials(berga.userId) }
+          : {}),
+      },
+    },
+  )
+
+  return result.modifiedCount > 0 && withoutConnections(berga.credentialAccess)
+}
+
+const unsettled = { 'metadata.source': BERGA_SOURCE, [CONNECTIONS_SETTLED]: { $ne: true } }
+const projection = { _id: 0, sessionId: 1, userId: 1, credentialAccess: 1 }
 
 /**
- * Whether `berga` still holds the empty selection it was created with. Before full access the
- * panel could not change Berga's connections, so an empty selection stamped with the chat's own
- * creation time is the server's, never the owner's choice.
+ * Settle one Berga before its owner's first edit with full access, so that edit is never
+ * replaced later. A failure stops the edit.
  */
-export function createdWithoutConnections(
-  berga: Pick<AgentConversation, 'createdAt' | 'credentialAccess'>,
-): boolean {
-  const access = berga.credentialAccess
+export async function settleBergaConnections(sessionId: string): Promise<void> {
+  if (!bergaFullAccess()) return
+  const berga = await agentConversations().findOne<Stored>(
+    { ...unsettled, sessionId },
+    { projection },
+  )
 
-  if (!access || access.allCredentials || access.allDevices) return false
-  if (Object.values(access).some((value) => Array.isArray(value) && value.length > 0)) return false
-  const stamped = new Date(access.updatedAt).getTime() - new Date(berga.createdAt).getTime()
-
-  return Number.isFinite(stamped) && Math.abs(stamped) < CREATION_WINDOW_MS
+  if (berga) await settle(berga)
 }
 
 /**
- * With full access, a Berga still holding its creation-time empty selection takes the owner's
- * connections. Run at startup; an owner's own edit is never replaced.
+ * With full access, every Berga not yet settled takes its owner's connections when it holds none,
+ * and is settled either way. Run at startup; a settled Berga is never touched again.
  */
 export async function grantOwnerConnections(): Promise<void> {
   if (!bergaFullAccess()) return
   try {
-    const bergas = await agentConversations()
-      .find(
-        { 'metadata.source': BERGA_SOURCE },
-        { projection: { _id: 1, userId: 1, createdAt: 1, credentialAccess: 1 } },
-      )
-      .toArray()
+    const bergas = await agentConversations().find<Stored>(unsettled, { projection }).toArray()
     let granted = 0
 
-    for (const berga of bergas) {
-      if (!createdWithoutConnections(berga)) continue
-      const result = await agentConversations().updateOne(
-        {
-          _id: berga._id,
-          'metadata.source': BERGA_SOURCE,
-          'credentialAccess.updatedAt': berga.credentialAccess?.updatedAt,
-        },
-        { $set: { credentialAccess: ownerBergaCredentials(berga.userId) } },
-      )
-
-      granted += result.modifiedCount
-    }
+    for (const berga of bergas) if (await settle(berga)) granted += 1
     if (granted) logEvent('info', 'mexerica.berga.connections_granted', { count: granted })
   } catch (error) {
     logError('mexerica.berga.connections_grant_failed', error)

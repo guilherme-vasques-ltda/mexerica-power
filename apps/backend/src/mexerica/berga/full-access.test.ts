@@ -2,11 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
 
-import {
-  createdWithoutConnections,
-  newBergaCredentials,
-  ownerBergaCredentials,
-} from './connections'
+import { newBergaCredentials, withoutConnections, ownerBergaCredentials } from './connections'
 import { bergaFullAccess, botLike, coordinatesOnly, coordinationOnlyFor } from './full-access'
 import { withBergaFullAccess } from './full-access-test-support'
 import { opensAsBot, personRefusal } from './guard'
@@ -126,27 +122,15 @@ describe('Berga’s connections', () => {
     expect(ownerBergaCredentials('owner')).toMatchObject({ allCredentials: true, allDevices: true })
   })
 
-  test('only the empty selection stamped at creation counts as not chosen', () => {
-    const createdAt = new Date('2026-12-01T10:00:00Z')
-    const access = { ...emptyBergaCredentials('owner'), updatedAt: new Date(createdAt) }
+  test('only a selection with nothing in it counts as without connections', () => {
+    const access = emptyBergaCredentials('owner')
 
-    expect(createdWithoutConnections({ createdAt, credentialAccess: access })).toBe(true)
-    // An owner's later edit, even back to nothing, is a choice.
-    expect(
-      createdWithoutConnections({
-        createdAt,
-        credentialAccess: { ...access, updatedAt: new Date('2026-12-02T10:00:00Z') },
-      }),
-    ).toBe(false)
-    expect(
-      createdWithoutConnections({
-        createdAt,
-        credentialAccess: { ...access, linearWorkspaceIds: ['ws'] },
-      }),
-    ).toBe(false)
-    expect(
-      createdWithoutConnections({ createdAt, credentialAccess: { ...access, allDevices: true } }),
-    ).toBe(false)
-    expect(createdWithoutConnections({ createdAt, credentialAccess: undefined })).toBe(false)
+    expect(withoutConnections(access)).toBe(true)
+    expect(withoutConnections({ ...access, updatedAt: new Date('2030-01-01T00:00:00Z') })).toBe(
+      true,
+    )
+    expect(withoutConnections({ ...access, linearWorkspaceIds: ['ws'] })).toBe(false)
+    expect(withoutConnections({ ...access, allDevices: true })).toBe(false)
+    expect(withoutConnections(undefined)).toBe(false)
   })
 })

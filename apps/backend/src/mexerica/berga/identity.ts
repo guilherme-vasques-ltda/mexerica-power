@@ -12,6 +12,7 @@ import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
 import { newBergaCredentials } from './connections'
+import { bergaFullAccess } from './full-access'
 import { BERGA_NAME, BERGA_SOURCE } from './marker'
 
 import type { BergaScope } from './marker'
@@ -183,9 +184,13 @@ function bergaConversation(
           ...(runtime.runtimeLabel ? { runtimeLabel: runtime.runtimeLabel } : {}),
         }
       : {}),
-    metadata: { locale, source: BERGA_SOURCE },
+    metadata: { locale, source: BERGA_SOURCE, ...settledConnections() },
   }
 }
+
+// With full access a new Berga's connections are its owner's to choose from the start.
+const settledConnections = (): Record<string, true> =>
+  bergaFullAccess() ? { bergaConnectionsSettled: true } : {}
 
 /**
  * The member's BERGA chat in this team, created on first open. Two first opens at once
