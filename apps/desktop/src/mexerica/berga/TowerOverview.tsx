@@ -58,7 +58,7 @@ function Section({
   )
 }
 
-function ProposalCard({
+export function ProposalCard({
   proposal,
   teamId,
   refresh,

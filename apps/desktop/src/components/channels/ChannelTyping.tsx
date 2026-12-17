@@ -65,7 +65,7 @@ export function Typing({ agents, channelId }: { agents: ChannelAgent[]; channelI
   if (crew !== held.crew || words !== held.words) setHeld({ crew, words, faces })
   // Opens after a beat, so an agent that reads the post and has nothing to say
   // never flashes a line.
-  const transitionDelay = open ? '800ms' : '0ms'
+  const transitionDelay = open ? '550ms' : '0ms'
 
   return (
     <div

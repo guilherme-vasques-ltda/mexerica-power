@@ -97,7 +97,7 @@ export function liveStatus(
     return {
       tone: 'neutral',
       ready: false,
-      line: say('Not set up yet. Missing: {missing}.', { missing: missing.join(', ') }),
+      line: say('Missing: {missing}.', { missing: missing.join(', ') }),
     }
   }
   const names = {
