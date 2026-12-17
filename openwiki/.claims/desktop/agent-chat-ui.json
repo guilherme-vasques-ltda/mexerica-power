@@ -754,11 +754,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:0427fe8626168be09a2f43558510b4bbf1d2793c3952befc7cdc222ead1d006f"
+          "version": "repo-file-v1:sha256:8dbf3ca323b7162337972d15ef83359e1ae469e1cd5bbd3dbc463dde5672c160"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:dfb23c2cf0032d2c97982b137db2ac2c439a10794d9397452be6e09a2d4593bf"
+          "version": "repo-file-v1:sha256:8de8dfe724487cc4d536fd1b0afc80f326935408213cb396cd2b9614059697a6"
         }
       ]
     }

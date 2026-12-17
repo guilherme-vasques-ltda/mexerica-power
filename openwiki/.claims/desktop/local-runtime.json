@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cf0388f2452a3aafe64f859a60bc69424b7958756933704753c9651de388ee9d",
+  "pageVersion": "sha256:491605fce51bac8c6e83d13ca7c10a6e7eaf4696d1227be9f092c02c87039a29",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -148,7 +148,7 @@
     },
     {
       "id": "claim_517e56512f1a763c76569c538d771dc3",
-      "statement": "Connect your AI creates embedded profiles only and does not install OpenCode when the server does not offer the engine.",
+      "statement": "The embedded connection flow creates embedded profiles only and does not install OpenCode when the server does not offer the engine.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
@@ -295,6 +295,28 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/availability.ts",
           "version": "repo-file-v1:sha256:1565f8d567742198f6ee3cbb4d5e3fb9a7bc1becb04713e466de9eacee431835"
+        }
+      ]
+    },
+    {
+      "id": "claim_63c21aaafbb15fed5f02576d8511f559",
+      "statement": "AI for Bots combines connection and engine settings. Opening it checks installed programs without updating them, and adding a signed-in program requires confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
+          "version": "repo-file-v1:sha256:8dbf3ca323b7162337972d15ef83359e1ae469e1cd5bbd3dbc463dde5672c160"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/ProgramsPart.test.tsx",
+          "version": "repo-file-v1:sha256:ad916395547997e6dd2c3b31b8d737dcc586913a1d5ae4af4d21226a91bc4ecf"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/ProgramsPart.tsx",
+          "version": "repo-file-v1:sha256:683f50dc71dc8e9515708022084800631193811adf055eed730d60cdfcba05dc"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/engine-updates.test.ts",
+          "version": "repo-file-v1:sha256:8edd7ef2ba5bf33f670839664cbde065b66b0542de8dd685a64793037fec529f"
         }
       ]
     }

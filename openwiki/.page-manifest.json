@@ -70,8 +70,8 @@
       "pageVersion": "sha256:1129a946945b35631609a60be84bcb5c98dca19fc2cc3eabfb10c29bf5b32bdc"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "pageVersion": "sha256:8e67ce2ec1091100ea4d9631f7fe9c547e567e328a61598315d63e6a45b211d6",
-      "gitHead": "8a6d9e3cc5d9fde223c06048a19544c57b9b4a97"
+      "gitHead": "38c5dc711ef3772037bd424fa175f215da9e1d7a",
+      "pageVersion": "sha256:8e67ce2ec1091100ea4d9631f7fe9c547e567e328a61598315d63e6a45b211d6"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "gitHead": "c32c22f92fbc036bc7d11e4192cea27f429ec1dc",
@@ -86,8 +86,8 @@
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "gitHead": "c32c22f92fbc036bc7d11e4192cea27f429ec1dc",
-      "pageVersion": "sha256:cf0388f2452a3aafe64f859a60bc69424b7958756933704753c9651de388ee9d"
+      "pageVersion": "sha256:491605fce51bac8c6e83d13ca7c10a6e7eaf4696d1227be9f092c02c87039a29",
+      "gitHead": "38c5dc711ef3772037bd424fa175f215da9e1d7a"
     },
     "/openwiki/operations/local-development.md": {
       "gitHead": "ef2beebd2600c9b8ab1959dc02fd039c78c79dff",
