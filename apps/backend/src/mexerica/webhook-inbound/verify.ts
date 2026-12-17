@@ -22,8 +22,16 @@ export type AuthenticateWebhookOptions = {
   nowMs?: number
 }
 
+const MAX_META_VALUE_CHARS = 200
+
 function nonEmpty(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
+}
+
+function capMetaValue(value: string | undefined): string | undefined {
+  if (!value) return undefined
+
+  return value.length > MAX_META_VALUE_CHARS ? value.slice(0, MAX_META_VALUE_CHARS) : value
 }
 
 function firstHeader(c: Context, names: readonly string[]): string | undefined {
@@ -41,6 +49,18 @@ function payloadField(payload: unknown, key: string): string | undefined {
   if (!Object.hasOwn(payload, key)) return undefined
 
   return nonEmpty((payload as Record<string, unknown>)[key])
+}
+
+function extractStripeSignedId(rawBody: Uint8Array): string | undefined {
+  if (rawBody.byteLength === 0) return undefined
+
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(rawBody))
+
+    return payloadField(parsed, 'id')
+  } catch {
+    return undefined
+  }
 }
 
 function validateLinearPayloadTimestamp(
@@ -84,7 +104,12 @@ const GENERIC_DELIVERY_HEADERS = [
   'X-Request-Id',
 ] as const
 
-function extractWebhookMeta(c: Context, scheme: AuthScheme, payload: unknown): WebhookDeliveryMeta {
+function extractWebhookMeta(
+  c: Context,
+  scheme: AuthScheme,
+  payload: unknown,
+  stripeSignedId?: string,
+): WebhookDeliveryMeta {
   const extractors: Record<AuthScheme, () => WebhookDeliveryMeta> = {
     github: () => ({
       source: 'github',
@@ -94,7 +119,7 @@ function extractWebhookMeta(c: Context, scheme: AuthScheme, payload: unknown): W
     stripe: () => ({
       source: 'stripe',
       event: payloadField(payload, 'type'),
-      deliveryId: payloadField(payload, 'id') ?? firstHeader(c, ['Idempotency-Key']),
+      deliveryId: stripeSignedId ?? firstHeader(c, ['Idempotency-Key']),
     }),
     linear: () => ({
       source: 'linear',
@@ -143,7 +168,13 @@ function extractWebhookMeta(c: Context, scheme: AuthScheme, payload: unknown): W
     }),
   }
 
-  return extractors[scheme]()
+  const meta = extractors[scheme]()
+
+  return {
+    source: meta.source,
+    ...(meta.event ? { event: capMetaValue(meta.event) } : {}),
+    ...(meta.deliveryId ? { deliveryId: capMetaValue(meta.deliveryId) } : {}),
+  }
 }
 
 /**
@@ -156,14 +187,12 @@ function resolveReplayKey(
   c: Context,
   scheme: AuthScheme,
   challenge: ProviderChallenge,
-  payload: unknown,
   rawBody: Uint8Array,
+  stripeSignedId?: string,
 ): string | undefined {
   switch (scheme) {
     case 'stripe': {
-      const signedId = payloadField(payload, 'id')
-
-      if (signedId) return signedId
+      if (stripeSignedId) return stripeSignedId
 
       return challenge.kind === 'timestamped-v1'
         ? `sig:${challenge.timestamp}:${sha256Hex(rawBody)}`
@@ -237,11 +266,13 @@ export async function authenticateWebhookRequest(
     validateLinearPayloadTimestamp(payload, mode, nowMs)
   }
 
+  const stripeSignedId = scheme === 'stripe' ? extractStripeSignedId(rawBody) : undefined
+
   return {
     rawBody,
     payload,
-    meta: extractWebhookMeta(c, scheme, payload),
-    replayKey: resolveReplayKey(c, scheme, challenge, payload, rawBody),
+    meta: extractWebhookMeta(c, scheme, payload, stripeSignedId),
+    replayKey: resolveReplayKey(c, scheme, challenge, rawBody, stripeSignedId),
     ...(snsMessageType ? { snsMessageType } : {}),
   }
 }

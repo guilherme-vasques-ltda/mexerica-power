@@ -750,4 +750,43 @@ describe('webhookSigningSecret, pre-body validation, and signed replayKey', () =
       if (prevKey !== undefined) process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY = prevKey
     }
   })
+
+  test('extracts Stripe replayKey and deliveryId regardless of Content-Type and caps metadata length', async () => {
+    const app = makeApp({ webhookSecret: SECRET, webhookAuthMode: 'stripe' })
+    const raw = JSON.stringify({ id: 'evt_ct_bypass_1', type: 'invoice.paid' })
+    const sig = hmacHex(SECRET, `${String(NOW_SEC)}.${raw}`)
+
+    const res = await app.request('/hook', {
+      method: 'POST',
+      headers: {
+        'content-type': 'text/plain',
+        'Stripe-Signature': `t=${String(NOW_SEC)},v1=${sig}`,
+      },
+      body: raw,
+    })
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({
+      replayKey: 'evt_ct_bypass_1',
+      meta: { source: 'stripe', deliveryId: 'evt_ct_bypass_1' },
+    })
+
+    const ghApp = makeApp({ webhookSecret: SECRET })
+    const ghRes = await ghApp.request('/hook', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-Hub-Signature-256': `sha256=${hmacHex(SECRET, raw)}`,
+        'X-GitHub-Event': 'e'.repeat(250),
+        'X-GitHub-Delivery': 'd'.repeat(250),
+      },
+      body: raw,
+    })
+
+    expect(ghRes.status).toBe(200)
+    const ghBody = (await ghRes.json()) as { meta: { event?: string; deliveryId?: string } }
+
+    expect(ghBody.meta.event).toHaveLength(200)
+    expect(ghBody.meta.deliveryId).toHaveLength(200)
+  })
 })

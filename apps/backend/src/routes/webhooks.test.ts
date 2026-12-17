@@ -674,4 +674,37 @@ describe('multi-provider auth and anti-replay', () => {
     expect(await replayFirst.json()).toEqual({ ok: true, skipped: true, reason: 'duplicate' })
     expect(fires).toHaveLength(2)
   })
+
+  test('cannot bypass Stripe anti-replay by resending signed body with text/plain Content-Type', async () => {
+    stored = webhook({ webhookAuthMode: 'stripe' })
+    const ts = String(Math.floor(Date.now() / 1000))
+    const raw = JSON.stringify({ id: 'evt_ct_replay_1', type: 'invoice.paid' })
+    const sig = createHmac('sha256', SECRET).update(`${ts}.${raw}`).digest('hex')
+
+    const first = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'Stripe-Signature': `t=${ts},v1=${sig}`,
+      },
+      body: raw,
+    })
+
+    expect(first.status).toBe(200)
+    expect(await first.json()).toEqual({ ok: true })
+    expect(fires).toHaveLength(1)
+
+    const secondTextPlain = await app.request(`/${stored._id!.toHexString()}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'text/plain',
+        'Stripe-Signature': `t=${ts},v1=${sig}`,
+      },
+      body: raw,
+    })
+
+    expect(secondTextPlain.status).toBe(200)
+    expect(await secondTextPlain.json()).toEqual({ ok: true, skipped: true, reason: 'duplicate' })
+    expect(fires).toHaveLength(1)
+  })
 })
