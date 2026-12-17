@@ -29,6 +29,76 @@ export {
   slackCardKey,
 } from './slack-decision-sync'
 
+const TRANSIENT_SLACK_ERROR_CODES = new Set([
+  'rate_limited',
+  'ratelimited',
+  'internal_error',
+  'service_unavailable',
+  'fatal_error',
+  'request_timeout',
+])
+
+const TRANSIENT_NETWORK_ERROR_CODES = new Set([
+  'ECONNRESET',
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UND_ERR_HEADERS_TIMEOUT',
+  'UND_ERR_SOCKET',
+])
+
+export function isTransientSlackUpdateError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  if (error.name === 'AbortError' || error.name === 'TimeoutError') return true
+  const code = (error as { code?: unknown }).code
+
+  if (typeof code === 'string' && TRANSIENT_NETWORK_ERROR_CODES.has(code)) return true
+  const message = error.message.trim()
+
+  if (TRANSIENT_SLACK_ERROR_CODES.has(message.toLowerCase())) return true
+
+  return /^Slack chat\.update request failed(?::|$)/u.test(message)
+}
+
+async function tryClickedResponseUrlFallback(args: {
+  error: unknown
+  slackWorkspaceId: string
+  channel: string
+  teamId: string
+  conversationTeamId: string
+  requestId: string
+  key: string
+  fallbackText: string
+  blocks: unknown[]
+  repliers: InteractionRepliers
+}): Promise<void> {
+  if (!isTransientSlackUpdateError(args.error)) return
+  const verifiedBot = await resolveVerifiedBotForTarget({
+    workspaceId: args.slackWorkspaceId,
+    channel: args.channel,
+    teamId: args.teamId,
+    conversationTeamId: args.conversationTeamId,
+  })
+
+  if (!verifiedBot?.botToken) {
+    logEvent('warn', 'slack.decision.response_url_access_revoked', {
+      request_id: args.requestId,
+      slack_workspace_id: args.slackWorkspaceId,
+      slack_channel_id: args.channel,
+      team_id: args.teamId,
+    })
+
+    return
+  }
+  await args.repliers.reply({
+    replace_original: true,
+    text: args.fallbackText,
+    blocks: args.blocks,
+  })
+  noteCardProgress(args.key, { closed: true })
+}
+
 function collectUniqueTargets(
   slackWorkspaceId: string,
   teamId: string,
@@ -82,7 +152,6 @@ export async function updateVerifiedSlackDecisionMessages(args: {
     args.clickedTarget,
     args.recordedRefs,
   )
-  const state = { clickedUpdated: false, clickedDeliveryFailedWhileAuthorized: false }
 
   for (const target of targets) {
     const key = slackCardKey({
@@ -101,7 +170,7 @@ export async function updateVerifiedSlackDecisionMessages(args: {
         conversationTeamId: args.teamId,
       })
 
-      if (!bot) {
+      if (!bot?.botToken) {
         logEvent('warn', 'slack.decision.update_access_revoked', {
           request_id: args.requestId,
           slack_workspace_id: args.slackWorkspaceId,
@@ -120,21 +189,29 @@ export async function updateVerifiedSlackDecisionMessages(args: {
           blocks,
         })
         noteCardProgress(key, { closed: true })
-        if (isClicked) state.clickedUpdated = true
       } catch (error) {
-        if (isClicked) state.clickedDeliveryFailedWhileAuthorized = true
         logError('slack.decision.update_error', error, {
           slack_workspace_id: args.slackWorkspaceId,
           slack_channel_id: target.channel,
           slack_message_ts: target.ts,
           request_id: args.requestId,
         })
+        if (isClicked) {
+          await tryClickedResponseUrlFallback({
+            error,
+            slackWorkspaceId: args.slackWorkspaceId,
+            channel: target.channel,
+            teamId: target.teamId,
+            conversationTeamId: args.teamId,
+            requestId: args.requestId,
+            key,
+            fallbackText: args.fallbackText,
+            blocks,
+            repliers: args.repliers,
+          })
+        }
       }
     })
-  }
-
-  if (!state.clickedUpdated && state.clickedDeliveryFailedWhileAuthorized) {
-    await args.repliers.reply({ replace_original: true, text: args.fallbackText, blocks })
   }
 }
 

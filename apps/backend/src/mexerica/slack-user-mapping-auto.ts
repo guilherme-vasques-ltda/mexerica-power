@@ -14,25 +14,22 @@ export function slackMappingPairKey(pair: SlackMappingIdentityPair): string {
 }
 
 /**
- * Explicit links (OAuth installer, self-link, admin link) are confirmed; email auto-links are not.
- * Confirmation is bound to the exact `(workspace, team, slackUserId, nuphosUserId)` pair so an
- * inherited `confirmed` flag from another identity can never authorize sensitive actions.
+ * Explicit links (OAuth installer, self-link, admin link) write `confirmed: true` with
+ * `confirmedFor` bound to `(workspace, team, slackUserId, nuphosUserId)`.
+ * Sensitive decisions require this strict proof and refuse legacy/partial rows without
+ * `confirmed: true` and matching `confirmedFor` fail-closed.
  */
 export function isConfirmedSlackUserMapping(
   mapping: SlackUserMapping,
   expectedPair?: SlackMappingIdentityPair,
 ): boolean {
-  if (!mapping.enabled) return false
+  if (!mapping.enabled || mapping.confirmed !== true) return false
   const pairKey = slackMappingPairKey(mapping)
 
+  if (mapping.confirmedFor !== pairKey) return false
   if (expectedPair && slackMappingPairKey(expectedPair) !== pairKey) return false
-  if (mapping.confirmed === false) return false
-  if (mapping.confirmedFor !== undefined && mapping.confirmedFor !== pairKey) return false
-  if (mapping.confirmed === true) {
-    return !mapping.createdBy.startsWith('auto:') || mapping.confirmedFor === pairKey
-  }
 
-  return !mapping.createdBy.startsWith('auto:')
+  return true
 }
 
 /**

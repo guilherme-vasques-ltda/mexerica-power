@@ -54,7 +54,7 @@ const testState = {
   activeConversation: null as AgentConversation | null,
   teamMembers: new Set<string>([OWNER_ID, TEAMMATE_ID]),
   dbMatchCount: 1,
-  failSlackUpdate: false,
+  failSlackUpdate: false as boolean | Error | (() => Error | null),
   storedSlackMappingRow: null as SlackUserMapping | null,
   injectRefBeforeAtomicClose: null as {
     workspaceId: string
@@ -242,6 +242,11 @@ const setConversation = (next: AgentConversation | null) => {
   testState.activeConversation = next
 }
 
+const setMapping = (next: SlackUserMapping | null) => {
+  testState.activeMapping = next
+  testState.anyMapping = next
+}
+
 useDb({
   withTransaction: async (body) => {
     const snapshot = testState.activeConversation
@@ -397,7 +402,16 @@ useSlackApi({
     return Promise.resolve()
   },
   updateSlackMessage: (args) => {
-    if (testState.failSlackUpdate) return Promise.reject(new Error('slack chat.update failed'))
+    let failure: Error | null = null
+
+    if (typeof testState.failSlackUpdate === 'function') {
+      failure = testState.failSlackUpdate()
+    } else if (testState.failSlackUpdate instanceof Error) {
+      failure = testState.failSlackUpdate
+    } else if (testState.failSlackUpdate) {
+      failure = new Error('rate_limited')
+    }
+    if (failure) return Promise.reject(failure)
     updates.push(args)
 
     return Promise.resolve({ ok: true })
@@ -930,7 +944,7 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
 
     testState.onStartTurn = null
     testState.activeBotTeamId = TEAM
-    testState.failSlackUpdate = true
+    testState.failSlackUpdate = new Error('rate_limited')
     testState.tsSeq += 1
     testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
     setConversation(makeConversation())
@@ -939,6 +953,113 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
     expect(updates).toEqual([])
     expect(responseUrls).toHaveLength(1)
     expect(responseUrls[0]).toMatchObject({ replace_original: true })
+  })
+
+  test('non-transient Slack update errors and post-check grant revocation never invoke response_url fallback', async () => {
+    for (const code of [
+      'not_in_channel',
+      'token_revoked',
+      'channel_not_found',
+      'missing_scope',
+      'invalid_auth',
+      'restricted_action',
+      'cant_update_message',
+      'Slack chat.update failed',
+    ]) {
+      updates.length = 0
+      responseUrls.length = 0
+      testState.tsSeq += 1
+      testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
+      setConversation(makeConversation())
+      testState.failSlackUpdate = new Error(code)
+
+      await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+      expect(updates).toEqual([])
+      expect(responseUrls).toEqual([])
+    }
+
+    updates.length = 0
+    responseUrls.length = 0
+    testState.tsSeq += 1
+    testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
+    testState.activeBotTeamId = 'other-host-team'
+    testState.activeChannelGrant = {
+      slackWorkspaceId: WORKSPACE,
+      slackChannelId: CHANNEL,
+      teamId: TEAM,
+      enabled: true,
+      createdBy: 'admin',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+    setConversation(makeConversation())
+    // Grant is revoked AFTER the initial resolveVerifiedBotForTarget check and BEFORE response_url.
+    testState.failSlackUpdate = () => {
+      testState.activeChannelGrant = null
+
+      return new Error('rate_limited')
+    }
+
+    await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+    expect(updates).toEqual([])
+    expect(responseUrls).toEqual([])
+  })
+
+  test('legacy mapping without confirmed/confirmedFor is refused fail-closed on sensitive approval but still works on preference', async () => {
+    const legacyRow: SlackUserMapping = {
+      slackWorkspaceId: WORKSPACE,
+      slackUserId: SLACK_USER,
+      teamId: TEAM,
+      nuphosUserId: OWNER_ID,
+      enabled: true,
+      createdBy: 'manual-legacy',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+
+    setMapping(legacyRow)
+    setConversation(
+      makeConversation({
+        inputRequests: [
+          {
+            id: 'req-approval',
+            category: 'approval',
+            question: 'Delete prod bucket?',
+            options: ['Approve', 'Cancel'],
+            askedAt: new Date(),
+            status: 'open',
+            slackMessages: [
+              {
+                workspaceId: WORKSPACE,
+                channel: CHANNEL,
+                ts: testState.messageTs,
+                threadTs: THREAD_TS,
+                teamId: TEAM,
+              },
+            ],
+          },
+        ],
+      }),
+    )
+
+    await handleDecisionChoiceInteraction(clickPayload({ requestId: 'req-approval' }))
+    expect(wokenTurns).toEqual([])
+    expect(ephemerals[0]?.text).toContain('Confirm your Slack account link')
+
+    ephemerals.length = 0
+    setMapping({ ...legacyRow, confirmed: true })
+    await handleDecisionChoiceInteraction(clickPayload({ requestId: 'req-approval' }))
+    expect(wokenTurns).toEqual([])
+    expect(ephemerals[0]?.text).toContain('Confirm your Slack account link')
+
+    ephemerals.length = 0
+    setMapping(legacyRow)
+    testState.tsSeq += 1
+    testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
+    setConversation(makeConversation())
+    await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
+    expect(wokenTurns).toHaveLength(1)
+    expect(ephemerals).toEqual([])
   })
 
   test('self-mapping never reactivates disabled row or inherits another user confirmed flag, and mismatched confirmedFor is refused on approval', async () => {
