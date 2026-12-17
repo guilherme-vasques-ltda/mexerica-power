@@ -304,7 +304,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:8dbf3ca323b7162337972d15ef83359e1ae469e1cd5bbd3dbc463dde5672c160"
+          "version": "repo-file-v1:sha256:589a278002e14e0c238ed3bc74ad1ff3842a8af344ca5696688f71dcf3bf6732"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/ProgramsPart.test.tsx",

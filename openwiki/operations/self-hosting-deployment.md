@@ -61,6 +61,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
+  - id: openwiki-source-4da57cc5993592a854cd9fc3
+    resource: repo://apps/backend/src/mexerica/composio-catalog-index.ts
+  - id: openwiki-source-1080b0df113cf93bbfe9c550
+    resource: repo://apps/backend/src/mexerica/composio-catalog.test.ts
   - id: openwiki-source-f4db49f4007a530e96493c45
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
@@ -257,6 +261,14 @@ results and meeting transcript reads without changing the underlying data.
 `MEXERICA_AGENT_CORE_PROMPT` defaults to `true` in the backend and Compose
 overlay. Set it to `false` to use the original localized base template
 without changing individual Bot settings.
+
+### Connector catalog index
+
+The server offers the full Mexerica Plugins catalog by default. It reuses
+the list for six hours, then serves the cached list while refreshing it.
+After a week it requires a fresh read and returns HTTP 503 if that fails.
+Disabling the index keeps [paged search](../backend/integrations-and-credentials.md#connector-search-on-desktop)
+available.
 
 ### External Bot bridge
 
