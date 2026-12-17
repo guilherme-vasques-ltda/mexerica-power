@@ -10,6 +10,7 @@ import type {
   AdminResults,
   AuditEntry,
   FinopsRange,
+  TicketStatus,
 } from './contract'
 
 const ACCESS_MS = 5 * 60 * 1000
@@ -100,3 +101,31 @@ export function useAdminAccounts(search: { q: string; sort: AccountSort; order: 
     queryClient,
   )
 }
+
+/** The reports people sent, newest first, a page at a time; another state starts again. */
+export function useAdminTickets(status: TicketStatus | undefined) {
+  const user = useCurrentUser()
+
+  return useInfiniteQuery(
+    {
+      queryKey: ['user', user?.id, 'mexerica-admin', 'tickets', status ?? 'all'] as const,
+      queryFn: ({ pageParam }) =>
+        read<AdminResults['tickets']>({ kind: 'tickets', status, before: pageParam }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (page) => page.next ?? undefined,
+      staleTime: FIGURES_MS,
+      retry: false,
+      enabled: Boolean(user?.id),
+    },
+    queryClient,
+  )
+}
+
+/** Moves a report to another state, then reads every list again. */
+export async function moveTicket(id: string, status: TicketStatus) {
+  await window.api.mexericaAdminTicketStatus(id, status)
+  await queryClient.invalidateQueries({ queryKey: ['user'], predicate: isTicketQuery })
+}
+
+const isTicketQuery = (query: { queryKey: readonly unknown[] }) =>
+  query.queryKey[2] === 'mexerica-admin' && query.queryKey[3] === 'tickets'

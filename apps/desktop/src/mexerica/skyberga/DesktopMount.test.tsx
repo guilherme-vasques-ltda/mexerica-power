@@ -86,9 +86,20 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   const settings = await mount(DesktopSettings)
 
   assert.equal(settings.querySelector('h1')?.textContent, 'Skyberga')
+  assert.match(settings.textContent, /Add the TypeSafe key/)
+  assert.doesNotMatch(settings.textContent, /Jev source|OpenRouter/)
   const hud = await mount(DesktopHud)
 
   assert.ok(hud.querySelector('[data-skyberga-hud] [data-state="idle"]'))
+  assert.match(hud.querySelector('header')?.textContent ?? '', /Ready/)
+  await act(() => {
+    listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'recording' })
+  })
+  assert.match(hud.querySelector('header')?.textContent ?? '', /Listening/)
+  await act(() => {
+    listeners.get(HOST_IPC)?.({}, { type: 'phase', phase: 'idle' })
+  })
+  assert.match(hud.querySelector('header')?.textContent ?? '', /Ready/)
   assert.equal(Reflect.get(dom, 'api'), undefined)
   await act(() => {
     listeners.get(HOST_IPC)?.({}, { type: 'transcript', text: 'Question' })

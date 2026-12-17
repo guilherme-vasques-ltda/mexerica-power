@@ -57,6 +57,41 @@ test('only the verified build and current account can advertise an embedded prof
   )
 })
 
+test('model visibility stays in the profile file and advertises only the selected models', async (t) => {
+  const fixtures = setup(t)
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    modelList: () => true,
+    notify: t.mock.fn(),
+  })
+  const card = await catalog.connect(
+    { card: 'other', label: 'Fixture', value: { ...value, models: ['demo', 'other'] } },
+    config.model,
+  )
+  const before = [...fixtures.store.entries()]
+  const signal = new AbortController().signal
+  const unused = async () => assert.fail('Unexpected managed gateway call')
+
+  assert.deepEqual(catalog.status().mexericaEngine?.profiles[0].models, ['demo', 'other'])
+  const args = { id: card.instanceId, signal, managedModels: unused }
+
+  await catalog.models({ ...args, action: { showNew: false, visible: ['other'] } })
+  assert.deepEqual(catalog.status().mexericaEngine?.profiles[0].models, ['other'])
+  assert.deepEqual([...fixtures.store.entries()], before)
+  catalog.reset()
+  await catalog.refresh()
+  assert.deepEqual(await catalog.models({ ...args, action: 'read' }), {
+    showNew: false,
+    models: [
+      { id: 'demo', visible: false },
+      { id: 'other', visible: true },
+    ],
+  })
+  fixtures.identity.owner = 'other'
+  await assert.rejects(catalog.models({ ...args, action: 'read' }))
+})
+
 test('a legacy connection keeps its ID and key while sibling connections are added and edited', async (t) => {
   const fixtures = setup(t)
   const catalog = selectionCatalog({

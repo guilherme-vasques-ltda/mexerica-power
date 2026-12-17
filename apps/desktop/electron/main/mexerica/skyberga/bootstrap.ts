@@ -16,12 +16,10 @@ import { registerSkybergaIpc } from './ipc.ts'
 import { liveKeyStatus } from '../../skyberga/live/live-key-prompt.ts'
 import { SETTINGS_IPC } from './settings-wire.ts'
 import { registerDesktopLive } from '../../skyberga/live/desktop-live.ts'
+import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
+import { keyDialog } from './byok-dialog.ts'
 import { matches } from './session-link.ts'
-import {
-  registerSkybergaSettingsIpc,
-  nativeTypeSafePrompt,
-  pickMacProtectedApp,
-} from './settings-ipc.ts'
+import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
 import type { PanelState } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { WebContents } from 'electron'
@@ -119,8 +117,9 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       },
     }
   }
-  const live = registerDesktopLive(core, trusted, settingsFrame)
+  const live = registerDesktopLive(core, trusted, settingsFrame, desktopFeatures.live)
   const panelProtocol = session.fromPartition(partition).protocol
+  const manageKey = keyDialog(core.keychain, core.overlayPath)
 
   serveAppAssets(panelProtocol)
   const settings = registerSkybergaSettingsIpc(ipcMain, {
@@ -129,13 +128,16 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     liveKeys: liveKeyStatus,
     controller,
     keychain: core.keychain,
-    credentials: core.credentials,
     load: async () => ({ ...values(), decision: decision() }),
     update: async (_, patch, status) => {
-      const saved = core.prefs.update(core.account(), patch, status)
+      const saved = core.prefs.update(
+        core.account(),
+        patch.consent === undefined ? patch : { ...patch, source: 'byok' },
+        status,
+      )
 
-      if (!saved.enabled || patch.liveConsent === false || patch.liveConfig) live.revoke()
-      else if (patch.userApps) live.recheck()
+      if (!saved.enabled || patch.liveConsent === false || patch.liveConfig) live.revoke?.()
+      else if (patch.userApps) live.recheck?.()
       if (!saved.enabled) {
         activation++
         stop()
@@ -147,22 +149,17 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (patch.liveConfig || patch.liveConsent !== undefined)
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
-    prompt: (source) => nativeTypeSafePrompt(core.overlayPath, source),
+    prompt: async () => null,
+    manageByok: async (revoke, current) => {
+      if (!desktopFeatures.jev) return false
+      const account = core.account()
+      const { signal } = authSession.context()
+
+      return manageKey(revoke, () => !signal?.aborted && current() && core.account() === account)
+    },
     pickApp: () => pickMacProtectedApp(dialog),
     ...personalConnectionTests,
-    cloudTest: async (user) => {
-      const start = performance.now()
-      const b =
-        active() ??
-        BrowserWindow.getAllWindows()
-          .map(pane)
-          .find((p) => matches(user, p))
-
-      if (!b || !matches(user, b) || !(await available(b)) || !core.cloudReady())
-        return { ok: false, reason: 'offline' }
-
-      return { ok: true, latencyMs: Math.round(performance.now() - start) }
-    },
+    cloudTest: async () => ({ ok: false, reason: 'offline' }),
   })
 
   const removeHost = registerPanelHost(state, core, trusted)
@@ -232,6 +229,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       ttl = setTimeout(stop, 5 * 60_000)
       bindShortcut()
       const panel = createSkybergaHudWindow(BrowserWindow, {
+        anchor: true,
         document: HUD_URL,
         partition,
         preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
@@ -266,7 +264,6 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     },
   })
   const offAuth = authSession.subscribe(() => {
-    core.resetCloud()
     stop()
   })
   const offAccess = onComputerAccessRevoked(join(core.dir, 'local-runtime'), stop)
@@ -279,7 +276,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       detach()
       offAuth()
       offAccess()
-      live.dispose()
+      live.dispose?.()
       offIpc()
       settings.dispose()
       panelProtocol.unhandle('app')

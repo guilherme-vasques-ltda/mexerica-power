@@ -37,6 +37,10 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/channels.ts
   - id: openwiki-source-c57b5a1a8bcf06c3fea85001
     resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.test.ts
+  - id: openwiki-source-9b6295e4c1fd987b58e95525
+    resource: repo://apps/desktop/electron/main/mexerica/engine/catalog-models.ts
+  - id: openwiki-source-786675a9387180a98593cbae
+    resource: repo://apps/desktop/electron/main/mexerica/engine/catalog.test.ts
   - id: openwiki-source-8b38cc7e3923515434a0ac92
     resource: repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts
   - id: openwiki-source-e09c2f82a1807f6c8856e778
@@ -186,6 +190,10 @@ ID unchanged. Renaming changes only the label. Rotating a key keeps the
 profile and model. Adding or deleting a connection creates or removes a
 separate profile. Mexerica AI stays a single managed connection.
 
+Each connection keeps its own list of visible models. The owner can search
+the provider's models and choose which ones appear for that connection, without
+changing the other connections of the same provider.
+
 When the server advertises profile switching, the owner can move an idle Bot
 between direct profiles on the same computer without moving its conversation
 history. Virtual machines and shared installations are not eligible.
@@ -308,6 +316,11 @@ Input to a process is refused when its target is Desktop itself, and the
 safety gate requires a verified destination before sending computer input.
 
 ## Skyberga on macOS
+
+Skyberga opens from a corner panel. Jev can be offered through a personal key
+for the signed-in account. The key is checked in a separate connection test
+before it is stored, and cloud decisions are not offered. New profiles start
+in Show me; Act and execution modes need an explicit change and approval.
 
 Skyberga is a user-started Mac session associated with the signed-in
 conversation. **Show me** offers guidance; **Act** is a separate choice.

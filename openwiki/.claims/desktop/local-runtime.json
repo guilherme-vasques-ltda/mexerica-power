@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8d9e40dcd1752237471b21435ca2cd3f4976569a36af9f3f4b331d2e9e2e10c6",
+  "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:7389337657eb79d46a8cdcd0b1f4a37a86d0e18f96ee0a833c75c5b52885493c"
+          "version": "repo-file-v1:sha256:b7d1719c1290b935f2980c6fe75aab58fa021c3d32542c5bc7d6705c92a6ef47"
         }
       ]
     },
@@ -88,7 +88,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:3da3e0679b7c377519f86f4500c1d57ebd7bc42e45e4f842e7cb5adc48822f12"
+          "version": "repo-file-v1:sha256:30892c7905467982fe09eb8895394ec3e7017e53d32d0ea02054e0842e0a3b8c"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/engine-choice.test.ts",
-          "version": "repo-file-v1:sha256:004d07ce1ca12d194b1bd31bc2288fb5753bb3691e8e9b34433bba87803de6c3"
+          "version": "repo-file-v1:sha256:d86d74e5b718a3f7522908507412da3e2b00fb75e39d3a00862df55edfa189fe"
         }
       ]
     },
@@ -152,7 +152,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:3efba82a9465d597d55fd42d8484ceecaff237a4ba522248e7230cc5fb763908"
+          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
         }
       ]
     },
@@ -344,7 +344,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:3efba82a9465d597d55fd42d8484ceecaff237a4ba522248e7230cc5fb763908"
+          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
@@ -362,15 +362,15 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:3da3e0679b7c377519f86f4500c1d57ebd7bc42e45e4f842e7cb5adc48822f12"
+          "version": "repo-file-v1:sha256:30892c7905467982fe09eb8895394ec3e7017e53d32d0ea02054e0842e0a3b8c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:3efba82a9465d597d55fd42d8484ceecaff237a4ba522248e7230cc5fb763908"
+          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/choice.ts",
-          "version": "repo-file-v1:sha256:e5ed26672c9c573738ba322a9ac09717dbc1d882d4d001ade0e5f86ed7fcbad9"
+          "version": "repo-file-v1:sha256:ee496c160b800c3f74e3ed0809b848750b3f41fc2ac38b4facd11d963b4cdb53"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
@@ -394,11 +394,11 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:3da3e0679b7c377519f86f4500c1d57ebd7bc42e45e4f842e7cb5adc48822f12"
+          "version": "repo-file-v1:sha256:30892c7905467982fe09eb8895394ec3e7017e53d32d0ea02054e0842e0a3b8c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:3efba82a9465d597d55fd42d8484ceecaff237a4ba522248e7230cc5fb763908"
+          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/LegacyConnectionActions.tsx",
@@ -439,6 +439,48 @@
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
           "version": "repo-file-v1:sha256:5f623d3570374f0fa23f9eb51885d6a835230a4b62c50dcc9b662b7beb83ce97"
+        }
+      ]
+    },
+    {
+      "id": "claim_156b6127211bf71e6a95d153712ac18d",
+      "statement": "Each AI connection keeps its own visible model list, which the owner can search and change without affecting other connections of the same provider.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/catalog-models.ts",
+          "version": "repo-file-v1:sha256:51c4f7d885dab953561992bb2dd8f152e810fa40aea88a302794b96539c73eb5"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/catalog.test.ts",
+          "version": "repo-file-v1:sha256:9520cc97fce5b430fd93df7a4abb54f82e2a87581a8037089cb72cfe386a81e1"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:412bf3700c4d56d0be8e35169121c961066df760b9e3623783c584086cc1ed57"
+        }
+      ]
+    },
+    {
+      "id": "claim_6a71dfb34e1dfe9d1ef0c276487621ad",
+      "statement": "Skyberga opens from a corner panel; Jev can be offered with a personal key checked before storage, cloud decisions are not offered, and new profiles start in Show me.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
+          "version": "repo-file-v1:sha256:5f623d3570374f0fa23f9eb51885d6a835230a4b62c50dcc9b662b7beb83ce97"
+        }
+      ]
+    },
+    {
+      "id": "claim_8773161f26a9487790dec6a6e1594afb",
+      "statement": "The local runtime keeps agent runtime listeners on loopback and holds one reconnecting tunnel to the backend, treating prolonged silence after the backend's 5-second pings as a dead socket.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
+          "version": "repo-file-v1:sha256:b7d1719c1290b935f2980c6fe75aab58fa021c3d32542c5bc7d6705c92a6ef47"
         }
       ]
     }

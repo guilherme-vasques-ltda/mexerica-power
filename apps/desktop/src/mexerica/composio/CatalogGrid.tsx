@@ -6,19 +6,18 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { CATALOG_GRID, accountsLines } from './catalog-card'
+import { sortCards } from './browse-card'
+import { CATALOG_GRID } from './catalog-card'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogQueryCards } from './CatalogQueryCards'
 import { ConnectionLogo } from './ConnectionLogo'
-import { CatalogServiceAccounts, ServiceRow } from './CatalogServiceRow'
+import { CatalogServiceAccounts } from './CatalogServiceRow'
 import { queryCatalogCards } from './contract'
+import { serviceCards } from './service-cards'
 import { useRequestCatalogSetup } from './use-catalog'
 
-import type { PluginCategoryId } from './catalog-categories'
 import type { CatalogGridState, CategoryPick } from './use-catalog-grid'
-
-type Service = CatalogGridState['services'][number]
 
 function PendingServices({ grid }: { grid: CatalogGridState }) {
   const requestSetup = useRequestCatalogSetup(grid.teamId)
@@ -106,30 +105,15 @@ function NativeChoice({
   )
 }
 
-function ServiceCards({ grid, services }: { grid: CatalogGridState; services: Service[] }) {
-  return services.map((service) => (
-    <ServiceRow
-      key={service.slug}
-      slug={service.slug}
-      name={service.name}
-      text={service.text}
-      logo={
-        <ConnectionLogo
-          teamId={grid.teamId}
-          toolkit={service.slug}
-          name={service.name}
-          logoUrl={service.logoUrl}
-          size={20}
-          lazyImage
-        />
-      }
-      accounts={accountsLines(grid.accountsOf(service.slug))}
-      onActivate={() => grid.open(service)}
-    />
-  ))
-}
-
-function ShowMore({ grid, id, more }: { grid: CatalogGridState; id: CategoryPick; more: number }) {
+export function ShowMore({
+  grid,
+  id,
+  more,
+}: {
+  grid: CatalogGridState
+  id: CategoryPick
+  more: number
+}) {
   if (more === 0) return null
 
   return (
@@ -138,24 +122,6 @@ function ShowMore({ grid, id, more }: { grid: CatalogGridState; id: CategoryPick
         {t('Show {n} more', { n: more })}
       </Button>
     </div>
-  )
-}
-
-/** The catalog services filed in one category of the grid, after its native cards. */
-export function CatalogCategoryCards({
-  grid,
-  category,
-}: {
-  grid: CatalogGridState
-  category: PluginCategoryId
-}) {
-  const { services, more } = grid.shownIn(category)
-
-  return (
-    <>
-      <ServiceCards grid={grid} services={services} />
-      <ShowMore grid={grid} id={category} more={more} />
-    </>
   )
 }
 
@@ -185,7 +151,7 @@ export function CatalogGrid({
             {t('More services')}
           </h2>
           <div className={CATALOG_GRID}>
-            <ServiceCards grid={grid} services={rest.services} />
+            {sortCards(serviceCards(grid, rest.services), grid.sort).map(({ node }) => node)}
             <ShowMore grid={grid} id="more" more={rest.more} />
           </div>
         </section>

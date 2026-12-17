@@ -41,7 +41,7 @@ The only supported dev loop is `bun run dev` from the repository root
 server as the main loop — the launcher configures the backend URL, profile and
 sign-in that Desktop needs.
 
-Prerequisites (README): Bun, Node.js 22 + pnpm 10, Docker with Compose v2.24+,
+Prerequisites (README): Bun, Node.js 24 + pnpm 10, Docker with Compose v2.24+,
 `openssl`, and Rust via rustup (OpenAB is built from `apps/runtime/openab`; the
 build installs the pinned toolchain).
 

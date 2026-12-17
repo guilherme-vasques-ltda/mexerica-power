@@ -11,8 +11,10 @@ import {
   LIVE_PROVIDERS,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 import { Switch } from '../../components/ui/Switch'
+import { locale } from '../../i18n/index.ts'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
+import { LIVE_AVAILABILITY } from './copy.live.ts'
 import { sky } from './copy.ts'
 import {
   LIVE_KEY_SOURCE,
@@ -122,6 +124,7 @@ export function LiveSettings({
   const saved = settings.liveConfig ?? null
   const choice = saved ? liveChoiceOf(saved) : draft
   const status = liveStatus(settings, choice, sky)
+  const availability = LIVE_AVAILABILITY[locale]
   const { provider, credentialSource, voiceEnabled, videoEnabled } = choice
 
   function choose(change: Partial<LiveChoice>) {
@@ -146,11 +149,20 @@ export function LiveSettings({
           data-live-ready={!disabled && status.ready}
           className={clsx(
             'flex items-start gap-1.5 text-[12.5px] font-semibold',
-            TONES[status.tone],
+            TONES[disabled ? 'neutral' : status.tone],
           )}
         >
           <AudioLines aria-hidden size={15} className="mt-0.5 shrink-0" />
-          {status.line}
+          {disabled ? (
+            availability.off
+          ) : saved ? (
+            status.line
+          ) : (
+            <span>
+              <strong className="block font-semibold text-main">{availability.setup}</strong>{' '}
+              <span className="font-normal">{status.line}</span>
+            </span>
+          )}
         </p>
         <Choice
           label="Live provider"

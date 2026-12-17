@@ -14,8 +14,8 @@ cd "$(dirname "$0")"
 BUILDKIT_IMAGE='moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c'
 BINFMT_IMAGE='tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0'
 NODE24_IMAGE='node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143'
-NODE22_IMAGE='node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6'
-BUN_IMAGE='oven/bun:1.4.3@sha256:ec06c3b6cea04192ae6770c434f668ca41d343ad19fa6472216c7b48be39c598'
+NODE26_IMAGE='node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818'
+BUN_IMAGE='oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18'
 SOURCE_URL='https://github.com/guilherme-vasques-ltda/mexerica-power'
 
 fail() {
@@ -127,7 +127,7 @@ agent_bundle() {
     dk rm "$cid" >/dev/null
     rm -rf src/apps/desktop/build/local-runtime
     dk run --rm --platform "$platform" -u "$user" -e HOME=/tmp \
-      -v "$PWD/src:/src" -v "$PWD/openab-bin:/openab-bin:ro" -w /src/apps/desktop "$NODE22_IMAGE" \
+      -v "$PWD/src:/src" -v "$PWD/openab-bin:/openab-bin:ro" -w /src/apps/desktop "$NODE26_IMAGE" \
       node local-runtime/prepare.mjs --targets "$target" --openab "/openab-bin/$arch/openab" --require
     cp -a "src/apps/desktop/build/local-runtime/$target" "agent/linux-$arch"
     cp src/host.mjs "agent/linux-$arch/host.mjs"
@@ -135,7 +135,7 @@ agent_bundle() {
     mv agent/manifest.tmp "agent/linux-$arch/manifest.json"
     # Without NUPHOS_AGENT_HOME a host that loads exits 1 with this message.
     local out status=0
-    out=$(dk run --rm --platform "$platform" -u "$user" -v "$PWD/agent:/agent:ro" "$NODE22_IMAGE" \
+    out=$(dk run --rm --platform "$platform" -u "$user" -v "$PWD/agent:/agent:ro" "$NODE26_IMAGE" \
       node "/agent/linux-$arch/host.mjs" 2>&1) || status=$?
     if [ "$status" != 1 ] || ! grep -qF 'NUPHOS_AGENT_HOME is not set' <<<"$out"; then
       fail "o host do agente não carrega no Node em $platform (saída $status)"
