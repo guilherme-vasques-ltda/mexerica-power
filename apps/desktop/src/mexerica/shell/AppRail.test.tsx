@@ -87,6 +87,7 @@ test('the rail has the three tabs, Stats, Connectors, Settings and the profile',
     )
     assert.ok(view.button('Stats'))
     assert.equal(view.button('Drive'), undefined)
+    assert.equal(view.button('My tasks'), undefined)
     const connectors = view.button('Connectors')
 
     assert.ok(connectors, 'a Connectors button')
@@ -98,6 +99,101 @@ test('the rail has the three tabs, Stats, Connectors, Settings and the profile',
     assert.equal(view.container.querySelector('button[aria-label$="team invitation"]'), null)
   } finally {
     await view.unmount()
+  }
+})
+
+test('the personal tasks entry sits after Agenda and before Drive without adding a tab', async () => {
+  const calls: string[] = []
+  const view = await render({
+    ...team(calls),
+    calendar: { active: false, onOpen: () => {} },
+    personalTasks: { active: true, onOpen: () => calls.push('my tasks') },
+    drive: { active: false, onOpen: () => {} },
+  })
+
+  try {
+    const button = view.button('My tasks')
+
+    assert.equal(button?.getAttribute('aria-pressed'), 'true')
+    const railPages = [...view.container.querySelectorAll('button[aria-label]')]
+      .map((element) => element.getAttribute('aria-label'))
+      .filter(
+        (label) => label === 'Automation calendar' || label === 'My tasks' || label === 'Drive',
+      )
+    const at = railPages.indexOf('My tasks')
+
+    assert.deepEqual(railPages.slice(at - 1, at + 2), ['Automation calendar', 'My tasks', 'Drive'])
+    assert.equal(view.tabs().length, 3)
+    await act(() => button?.click())
+    assert.deepEqual(calls, ['my tasks'])
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('personal and shared tasks share one rail entry that keeps the page that is open', async () => {
+  const calls: string[] = []
+  const both = await render({
+    ...team(calls),
+    personalTasks: { active: false, onOpen: () => calls.push('my tasks') },
+    sharedTasks: { active: true, onOpen: () => calls.push('shared tasks') },
+  })
+
+  try {
+    assert.equal(both.button('Shared tasks'), undefined)
+    const entry = both.button('My tasks')
+
+    assert.equal(entry?.getAttribute('aria-pressed'), 'true')
+    await act(() => entry?.click())
+    assert.deepEqual(calls, ['shared tasks'])
+  } finally {
+    await both.unmount()
+  }
+
+  const sharedOnly = await render({
+    ...team(calls),
+    sharedTasks: { active: false, onOpen: () => calls.push('shared only') },
+  })
+
+  try {
+    assert.equal(sharedOnly.button('My tasks'), undefined)
+    assert.equal(sharedOnly.button('Shared tasks')?.getAttribute('aria-pressed'), 'false')
+  } finally {
+    await sharedOnly.unmount()
+  }
+})
+
+test('People and Notes appear only when each is offered, and open their own page', async () => {
+  const calls: string[] = []
+  const none = await render(team(calls))
+
+  try {
+    assert.equal(none.button('People'), undefined)
+    assert.equal(none.button('Notes'), undefined)
+  } finally {
+    await none.unmount()
+  }
+  const view = await render({
+    ...team(calls),
+    people: { active: true, onOpen: () => calls.push('people') },
+    notes: { active: false, onOpen: () => calls.push('notes') },
+  })
+
+  try {
+    assert.equal(view.button('People')?.getAttribute('aria-pressed'), 'true')
+    assert.equal(view.button('Notes')?.getAttribute('aria-pressed'), 'false')
+    await act(() => view.button('Notes')?.click())
+    assert.deepEqual(calls, ['notes'])
+  } finally {
+    await view.unmount()
+  }
+  const notesOnly = await render({ ...team([]), notes: { active: false, onOpen: () => {} } })
+
+  try {
+    assert.equal(notesOnly.button('People'), undefined)
+    assert.ok(notesOnly.button('Notes'))
+  } finally {
+    await notesOnly.unmount()
   }
 })
 
