@@ -51,7 +51,7 @@ export async function noteFollowUpEnded(
   try {
     const language = await deps.language(userId)
     const text = fillTemplate(pushTemplate(language, 'triggerEndedNote'), {
-      name: clean(trigger.name.replace(/\s+/gu, ' '), 80),
+      name: clean(trigger.name.replace(/[<>"'“”‘’«»「」]/gu, '').replace(/\s+/gu, ' '), 80),
       date: endDate(expiresAt, language, trigger.timeZone),
     })
     const posted = await deps.append({

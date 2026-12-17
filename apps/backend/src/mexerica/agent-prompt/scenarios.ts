@@ -105,7 +105,7 @@ export const scenarios: Scenario[] = [
       'Diz que confere quando o e-mail chega ou nos horários marcados, não que vigia ao vivo.',
     ],
     promptMustContain: [
-      'gets an end date (`expiresAt`), so it stops on its own',
+      'gets an end date (`expiresAt`), so it is switched off soon after that date',
       'An automation a Bot creates is a draft until its owner switches it on.',
       'never that you are watching live',
     ],

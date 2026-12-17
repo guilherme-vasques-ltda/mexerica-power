@@ -10,9 +10,15 @@ let row: Record<string, unknown> = {}
 let appended: { sessionId: string; id: string }[] = []
 let appendFails = false
 
+const due = (filter: Record<string, unknown>) => {
+  const before = (filter.expiresAt as { $lte?: Date } | undefined)?.$lte
+
+  return !before || (row.expiresAt instanceof Date && row.expiresAt <= before)
+}
 const live = (filter: Record<string, unknown>) =>
   String(filter._id ?? row._id) === String(row._id) &&
-  (filter.enabled === undefined || filter.enabled === row.enabled)
+  (filter.enabled === undefined || filter.enabled === row.enabled) &&
+  due(filter)
 
 useDb({
   withTransaction: (body: (session: never) => Promise<void>) => body({} as never),
@@ -86,11 +92,19 @@ describe('expiry sweep with the end-date note', () => {
     expect(appended).toHaveLength(1)
   })
 
-  test('a Trigger without an end date is left alone and noted nowhere', async () => {
-    delete row.expiresAt
-    row = { ...row }
-    await expireTriggers()
+  test('a Trigger whose end date is still ahead stays on and is noted nowhere', async () => {
+    row.expiresAt = new Date(Date.now() + 60_000)
 
+    expect(await expireTriggers()).toBe(0)
+    expect(row.enabled).toBe(true)
+    expect(appended).toEqual([])
+  })
+
+  test('a Trigger without an end date stays on and is noted nowhere', async () => {
+    delete row.expiresAt
+
+    expect(await expireTriggers()).toBe(0)
+    expect(row.enabled).toBe(true)
     expect(appended).toEqual([])
   })
 
