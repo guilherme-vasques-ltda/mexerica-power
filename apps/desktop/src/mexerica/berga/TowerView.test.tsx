@@ -244,6 +244,30 @@ test('the request detail shows the route and the owned Task report without dupli
   await act(() => view.root.unmount())
 })
 
+test('an available meeting opens the specialist chat without starting a handoff', async () => {
+  answer = (op) =>
+    op.kind === 'tower'
+      ? {
+          ok: true,
+          value: {
+            ...tower,
+            bots: [
+              {
+                ...tower.bots[0]!,
+                owned: true,
+                meetingJoin: { status: 'team', chat: '/teams/team1/agent/inbox' },
+              },
+            ],
+          },
+        }
+      : serve(op)
+  const view = await render()
+
+  await view.click('Meetings: Open chat')
+  assert.deepEqual(view.opened, ['inbox'])
+  await act(() => view.root.unmount())
+})
+
 test('a legacy tower never offers pause or resume', async () => {
   const view = await render()
 
