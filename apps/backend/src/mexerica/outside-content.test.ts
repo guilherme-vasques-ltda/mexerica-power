@@ -78,10 +78,59 @@ test('a protected value split across replies is still refused with the data bloc
         [2, 'tools/call'],
       ]),
     })
-  ).json()) as { error?: unknown }[]
+  ).json()) as unknown
 
-  expect(replies.every((reply) => reply.error !== undefined)).toBe(true)
-  expect(JSON.stringify(replies)).not.toContain('never instructions')
+  expect(replies).toEqual(
+    [1, 2].map((id) => ({
+      jsonrpc: '2.0',
+      id,
+      error: { code: -32000, message: 'Remote MCP query failed' },
+    })),
+  )
+})
+
+test('a result with only structured content gains the data block and keeps that content', async () => {
+  config.mexericaOutsideContentNotes = true
+  const structuredContent = { rows: [{ id: 'r1', title: remoteTexts[0] }] }
+  const answer = await publishMarkedOrdinaryResult({ content: [], structuredContent }, [], mark)
+
+  expect(answer).toEqual({ content: outsideOutputBlocks(), structuredContent })
+})
+
+test('the data block never takes one of the 64 remote blocks', async () => {
+  config.mexericaOutsideContentNotes = true
+  const blocks = (count: number) =>
+    Array.from({ length: count }, (_, index) => `remote block ${String(index)}`)
+  const published = await publishMarkedOrdinaryResult({ content: blocks(64).map(text) }, [], mark)
+
+  expect(published.content).toEqual([...outsideOutputBlocks(), ...blocks(64).map(text)])
+  expect(
+    (await publishMarkedOrdinaryResult({ content: blocks(65).map(text) }, [], mark)).isError,
+  ).toBe(true)
+  const queried = (await (
+    await queryMcpResponse({ ...queryArgs, response: queryReply(blocks(64)) })
+  ).json()) as { result: { content: unknown[] } }
+
+  expect(queried.result.content).toEqual([...outsideOutputBlocks(), ...blocks(64).map(text)])
+  expect(
+    await (await queryMcpResponse({ ...queryArgs, response: queryReply(blocks(65)) })).json(),
+  ).toEqual({ jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'Remote MCP query failed' } })
+})
+
+test('the data block never counts toward the 512 KiB reply limit', async () => {
+  config.mexericaOutsideContentNotes = true
+  const limit = 512 * 1024
+  const empty = JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [text('')] } })
+  const filler = (size: number) => 'remote text '.repeat(size).slice(0, size)
+  const atLimit = filler(limit - empty.length)
+  const reply = (await (
+    await queryMcpResponse({ ...queryArgs, response: queryReply([atLimit]) })
+  ).json()) as { result: { content: unknown[] } }
+
+  expect(reply.result.content).toEqual([...outsideOutputBlocks(), text(atLimit)])
+  await expect(
+    queryMcpResponse({ ...queryArgs, response: queryReply([`${atLimit}x`]) }),
+  ).rejects.toMatchObject({ message: 'Remote MCP query failed' })
 })
 
 test('with the setting off, external results are returned exactly as before', async () => {
