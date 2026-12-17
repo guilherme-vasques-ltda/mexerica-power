@@ -90,8 +90,8 @@
       "pageVersion": "sha256:9616d3043b70cf8b588e10bb64aee6148265bdb467e5da453a66a521b19ae63f"
     },
     "/openwiki/operations/local-development.md": {
-      "gitHead": "f03e9a710c137475aa46345eb049b76df99fc5ea",
-      "pageVersion": "sha256:cc588ce5d6cae21cb7e38751cea74d6d9bc90842b93b67721a44c6810ec1ca74"
+      "pageVersion": "sha256:e2b9ed1489ed2a0e2e9ac2aeb3410748d9f68ffe6891a003d7ada6fc65e54901",
+      "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56"
     },
     "/openwiki/operations/releases.md": {
       "gitHead": "6c058fdd2f89f88335ff93c7c0feb5659b99a067",
