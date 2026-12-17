@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Pure formatting, sanitization, escaping and anti-spoofing idempotent stamping (MEP-900).
+import { randomBytes } from 'node:crypto'
+
 import { marked } from 'marked'
 
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
@@ -147,17 +149,25 @@ export function appendProvenanceBlock(content: string, plainBlock: string): stri
   return `${trimmed}\n\n${plainBlock}`
 }
 
-const HTML_FOOTER_PROBE = 'MEXERICA_HTML_PROVENANCE_PROBE_900'
+function newFooterProbe(): string {
+  return `MEXERICA_PROVENANCE_PROBE_${randomBytes(8).toString('hex')}`
+}
 
 function appendHtmlProvenanceStamp(content: string, trimmed: string, stamp: string): string {
   const tailMatch = HTML_CLOSING_TAIL.exec(trimmed)
   const bodyPart = tailMatch ? trimmed.slice(0, tailMatch.index).trimEnd() : trimmed
   const tail = tailMatch ? tailMatch[0] : ''
-  const probedHtml = `${bodyPart}\n<p data-mexerica-probe="1">${HTML_FOOTER_PROBE}</p>${tail}`
+  const probe = newFooterProbe()
+  const probedHtml = `${bodyPart}\n<p data-mexerica-provenance="v1" data-mexerica-probe="${probe}">${probe}</p>${tail}`
 
   if (
     hasUnclosedHtmlHidingContext(bodyPart) ||
-    !isHtmlProbeVisible(probedHtml, 'p[data-mexerica-probe="1"]', HTML_FOOTER_PROBE)
+    !isHtmlProbeVisible(
+      probedHtml,
+      `p[data-mexerica-provenance="v1"][data-mexerica-probe="${probe}"]`,
+      probe,
+      { uniqueElement: true },
+    )
   ) {
     throw new AppError(
       422,
@@ -173,8 +183,6 @@ function appendHtmlProvenanceStamp(content: string, trimmed: string, stamp: stri
 
   return `${bodyPart}\n${stamp}${tail}`
 }
-
-const MD_FOOTER_PROBE = 'MEXERICA_PROVENANCE_FOOTER_PROBE_900'
 
 function collectNestedCells(cells: readonly { tokens?: Token[] }[], out: string[]): void {
   for (const cell of cells) {
@@ -207,13 +215,14 @@ function collectMarkdownNonCodeText(tokens: readonly Token[], out: string[]): vo
 }
 
 export function hasUnclosedMarkdownContext(markdown: string): boolean {
-  const probedMd = `${markdown}\n\n${MD_FOOTER_PROBE}`
+  const probe = newFooterProbe()
+  const probedMd = `${markdown}\n\n${probe}`
   const probed = marked.lexer(probedMd)
   const last = probed.at(-1) as Tokens.Paragraph | undefined
 
   if (
     last?.type !== 'paragraph' ||
-    last.text.trim() !== MD_FOOTER_PROBE ||
+    last.text.trim() !== probe ||
     !Array.isArray(last.tokens) ||
     last.tokens.length !== 1 ||
     last.tokens[0]?.type !== 'text'
@@ -224,7 +233,7 @@ export function hasUnclosedMarkdownContext(markdown: string): boolean {
 
   if (
     hasUnclosedHtmlHidingContext(renderedProbed) ||
-    !isHtmlProbeVisible(renderedProbed, 'p', MD_FOOTER_PROBE)
+    !isHtmlProbeVisible(renderedProbed, 'p', probe)
   ) {
     return true
   }

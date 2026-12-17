@@ -187,6 +187,16 @@ function readConfirmedExecutionId(result: unknown): string | undefined {
   return typeof raw === 'string' && raw.trim() ? raw.trim() : undefined
 }
 
+function isDefinitePreDeliveryRefusal(result: unknown): boolean {
+  if (!result || typeof result !== 'object') return false
+  const { preDeliveryRefusal, outcome } = result as {
+    preDeliveryRefusal?: unknown
+    outcome?: unknown
+  }
+
+  return preDeliveryRefusal === true || outcome === 'promptRequired' || outcome === 'noRunningTurn'
+}
+
 /**
  * Runs an execution-bound runtime steer inside the durable provenance fence.
  * Definite pre-injection refusals release the fence; timeouts, transport drops, and
@@ -208,7 +218,7 @@ export async function deliverFencedSteer<T>(params: {
     const refused = params.checkRefused(result)
 
     if (refused) {
-      await fence.settle('refused')
+      await fence.settle(isDefinitePreDeliveryRefusal(result) ? 'refused' : 'uncertain')
       throw refused
     }
     await fence.settle('injected', readConfirmedExecutionId(result))

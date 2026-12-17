@@ -3,7 +3,10 @@
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc, Mutex,
+    },
 };
 #[derive(Default)]
 struct Operation {
@@ -17,7 +20,11 @@ struct Operation {
     active_execution_generation: u64,
 }
 #[derive(Default)]
-pub struct SessionOperations(Mutex<HashMap<String, Operation>>, tokio::sync::Notify);
+pub struct SessionOperations(
+    Mutex<HashMap<String, Operation>>,
+    tokio::sync::Notify,
+    AtomicU64,
+);
 pub struct PromptGuard {
     operations: Arc<SessionOperations>,
     channel: String,
@@ -78,18 +85,30 @@ impl SessionOperations {
         }
     }
     /// Atomically verifies `expected_execution_id` (when provided) against the active prompt's
-    /// execution id before reserving a steering guard, returning the confirmed active execution id.
+    /// execution id before reserving a steering guard, returning the bound generation and
+    /// confirmed active execution id.
     pub fn try_steering(
         self: &Arc<Self>,
         channel: String,
         expected_execution_id: Option<&str>,
-    ) -> Result<(PromptGuard, Option<String>), &'static str> {
+    ) -> Result<(PromptGuard, u64, Option<String>), &'static str> {
         let mut all = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        let current = all
+        let (current, current_generation, active_generation, cancelling) = all
             .get(&channel)
-            .and_then(|op| op.active_execution_id.clone());
+            .map(|op| {
+                (
+                    op.active_execution_id.clone(),
+                    op.generation,
+                    op.active_execution_generation,
+                    op.cancelling,
+                )
+            })
+            .unwrap_or((None, 0, 0, false));
+        if cancelling {
+            return Err("Runtime cannot accept steering now");
+        }
         if let Some(expected) = expected_execution_id {
-            if current.as_deref() != Some(expected) {
+            if current.as_deref() != Some(expected) || current_generation != active_generation {
                 return Err("execution_mismatch");
             }
         }
@@ -103,8 +122,24 @@ impl SessionOperations {
                 configuring: false,
                 steering: true,
             },
+            current_generation,
             current,
         ))
+    }
+    /// Verifies that the channel is still on the exact execution generation and execution id
+    /// captured when steering was admitted.
+    pub fn execution_matches(
+        &self,
+        channel: &str,
+        expected_generation: u64,
+        expected_execution_id: Option<&str>,
+    ) -> bool {
+        let all = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        all.get(channel).is_some_and(|op| {
+            op.generation == expected_generation
+                && op.active_execution_generation == expected_generation
+                && op.active_execution_id.as_deref() == expected_execution_id
+        })
     }
     /// A prompt response cannot overtake the receipts of its native steering calls.
     pub async fn wait_for_steering(&self, channel: &str) {
@@ -148,7 +183,7 @@ impl SessionOperations {
         let operation = all.entry(channel.into()).or_default();
         operation.outcome = None;
         operation.cancelling = false;
-        operation.generation += 1;
+        operation.generation = self.2.fetch_add(1, Ordering::Relaxed) + 1;
     }
     pub fn accepted_execution(
         self: &Arc<Self>,
@@ -159,8 +194,8 @@ impl SessionOperations {
         let operation = all.entry(channel.into()).or_default();
         operation.outcome = None;
         operation.cancelling = false;
-        operation.generation += 1;
-        let generation = operation.generation;
+        let generation = self.2.fetch_add(1, Ordering::Relaxed) + 1;
+        operation.generation = generation;
         operation.active_execution_id = execution_id;
         operation.active_execution_generation = generation;
         ExecutionGuard {
@@ -168,6 +203,30 @@ impl SessionOperations {
             channel: channel.into(),
             generation,
         }
+    }
+    /// Atomically rejects prompt admission while cancellation or native steering is in flight so
+    /// a new execution cannot overwrite `active_execution_id` underneath an in-flight steer.
+    pub fn try_accept_execution(
+        self: &Arc<Self>,
+        channel: &str,
+        execution_id: Option<String>,
+    ) -> Result<ExecutionGuard, &'static str> {
+        let mut all = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let operation = all.entry(channel.into()).or_default();
+        if operation.cancelling || operation.steering > 0 {
+            return Err("Runtime session is busy");
+        }
+        operation.outcome = None;
+        operation.cancelling = false;
+        let generation = self.2.fetch_add(1, Ordering::Relaxed) + 1;
+        operation.generation = generation;
+        operation.active_execution_id = execution_id;
+        operation.active_execution_generation = generation;
+        Ok(ExecutionGuard {
+            operations: self.clone(),
+            channel: channel.into(),
+            generation,
+        })
     }
     pub fn start_cancellation(self: &Arc<Self>, channel: String) -> Option<(PromptGuard, u64)> {
         let mut all = self.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -246,6 +305,12 @@ impl Drop for ExecutionGuard {
             if operation.active_execution_generation == self.generation {
                 operation.active_execution_id = None;
             }
+            if operation.pending == 0
+                && operation.outcome.is_none()
+                && operation.active_execution_id.is_none()
+            {
+                all.remove(&self.channel);
+            }
         }
     }
 }
@@ -261,7 +326,10 @@ impl Drop for PromptGuard {
             if self.configuring {
                 operation.configuring -= 1;
             }
-            if operation.pending == 0 && operation.outcome.is_none() {
+            if operation.pending == 0
+                && operation.outcome.is_none()
+                && operation.active_execution_id.is_none()
+            {
                 all.remove(&self.channel);
             }
         }
@@ -317,15 +385,30 @@ mod tests {
             operations.try_steering("s".into(), Some("exec-2")).err(),
             Some("execution_mismatch")
         );
-        let (steer, confirmed) = operations
+        let (steer, generation, confirmed) = operations
             .try_steering("s".into(), Some("exec-1"))
             .expect("matching executionId must succeed");
         assert_eq!(confirmed.as_deref(), Some("exec-1"));
+        assert!(operations.execution_matches("s", generation, Some("exec-1")));
+        // A concurrent prompt cannot overwrite active_execution_id while steering is in flight.
+        assert_eq!(
+            operations
+                .try_accept_execution("s", Some("exec-2".into()))
+                .err(),
+            Some("Runtime session is busy")
+        );
         drop(steer);
         drop(guard);
+        assert!(!operations.execution_matches("s", generation, Some("exec-1")));
         assert_eq!(
             operations.try_steering("s".into(), Some("exec-1")).err(),
             Some("execution_mismatch")
         );
+        // Once steering finished, a new execution is admitted with a strictly newer generation.
+        let guard2 = operations
+            .try_accept_execution("s", Some("exec-1".into()))
+            .expect("new execution after steer completes");
+        assert!(!operations.execution_matches("s", generation, Some("exec-1")));
+        drop(guard2);
     }
 }

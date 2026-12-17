@@ -2,6 +2,8 @@
 // WHATWG HTML5 state-machine scanner (script escaped/double-escaped, foreign CDATA, RCDATA/RAWTEXT)
 // + Bun HTMLRewriter (lol-html) visibility verifier for provenance footers (MEP-900).
 import {
+  asciiLower,
+  hasUnsafeStyleSheet,
   isAsciiAlpha,
   isTagBoundary,
   readHtmlTag,
@@ -33,7 +35,7 @@ const HTML5_VOID_ELEMENTS = new Set(
  * instead of closing the outer `<script>`.
  */
 function findScriptClose(html: string, from: number): number {
-  const lower = html.toLowerCase()
+  const lower = asciiLower(html)
   let mode: 'normal' | 'escaped' | 'double_escaped' = 'normal'
   let i = from
 
@@ -69,26 +71,30 @@ function findScriptClose(html: string, from: number): number {
   return -1
 }
 
-function findRawTextClose(html: string, from: number, tagName: string): number {
+function findRawTextClose(
+  html: string,
+  from: number,
+  tagName: string,
+): { closeStart: number; nextIndex: number } | null {
   const needle = `</${tagName}`
-  const lower = html.toLowerCase()
+  const lower = asciiLower(html)
   let pos = from
 
   while (pos < html.length) {
     const idx = lower.indexOf(needle, pos)
 
-    if (idx < 0) return -1
+    if (idx < 0) return null
     const after = idx + needle.length
 
     if (isTagBoundary(html[after] ?? '')) {
       const closeAttrs = scanHtmlTagAttributes(html, after)
 
-      return closeAttrs.unclosed ? -1 : closeAttrs.nextIndex
+      return closeAttrs.unclosed ? null : { closeStart: idx, nextIndex: closeAttrs.nextIndex }
     }
     pos = after
   }
 
-  return -1
+  return null
 }
 
 type HtmlScanState = {
@@ -113,6 +119,20 @@ function closeStackTag(state: HtmlScanState, tagName: string): void {
   if (idx >= 0) state.hiddenStack.splice(idx, 1)
 }
 
+function applyRawOrRcdataTag(
+  html: string,
+  tag: ParsedHtmlTag,
+): { nextIndex: number; unclosed: boolean } {
+  const closed = findRawTextClose(html, tag.nextIndex, tag.name)
+
+  if (!closed) return { nextIndex: html.length, unclosed: true }
+  if (tag.name === 'style' && hasUnsafeStyleSheet(html.slice(tag.nextIndex, closed.closeStart))) {
+    return { nextIndex: html.length, unclosed: true }
+  }
+
+  return { nextIndex: closed.nextIndex, unclosed: false }
+}
+
 function applyParsedTag(
   html: string,
   tag: ParsedHtmlTag,
@@ -133,13 +153,7 @@ function applyParsedTag(
       ? { nextIndex: html.length, unclosed: true }
       : { nextIndex: closedAt, unclosed: false }
   }
-  if (RAW_OR_RCDATA_TAGS.has(tag.name)) {
-    const closedAt = findRawTextClose(html, tag.nextIndex, tag.name)
-
-    return closedAt < 0
-      ? { nextIndex: html.length, unclosed: true }
-      : { nextIndex: closedAt, unclosed: false }
-  }
+  if (RAW_OR_RCDATA_TAGS.has(tag.name)) return applyRawOrRcdataTag(html, tag)
   if (HIDING_BLOCK_TAGS.has(tag.name) || tag.hasHiddenAttr) {
     state.hiddenStack.push(tag.name)
   } else if (state.hiddenStack.includes(tag.name)) {
@@ -199,21 +213,34 @@ export function hasUnclosedHtmlHidingContext(html: string): boolean {
 }
 
 /**
- * Uses Bun's built-in WHATWG HTML5 `HTMLRewriter` (lol-html) when available to verify that an
- * appended footer probe parses as live visible element text rather than being swallowed by an
- * unclosed script/rawtext/rcdata/comment/plaintext tokenizer state.
+ * Uses Bun's built-in WHATWG HTML5 `HTMLRewriter` (lol-html) when available to verify that the
+ * exact appended footer probe element parses as live visible element text (and, when
+ * `uniqueElement` is set, matches exactly once) rather than being swallowed by an unclosed
+ * script/rawtext/rcdata/comment/plaintext tokenizer state or spoofed by an earlier tag.
  */
-export function isHtmlProbeVisible(renderedHtml: string, selector: string, probe: string): boolean {
+export function isHtmlProbeVisible(
+  renderedHtml: string,
+  selector: string,
+  probe: string,
+  options?: { uniqueElement?: boolean },
+): boolean {
   if (typeof HTMLRewriter === 'undefined') return true
-  let matched = ''
+  let elementCount = 0
+  let lastElementText = ''
 
   new HTMLRewriter()
     .on(selector, {
+      element() {
+        elementCount += 1
+        lastElementText = ''
+      },
       text(chunk) {
-        matched += chunk.text
+        lastElementText += chunk.text
       },
     })
     .transform(renderedHtml)
 
-  return matched.includes(probe)
+  if (options?.uniqueElement && elementCount !== 1) return false
+
+  return elementCount >= 1 && lastElementText.trim() === probe
 }

@@ -32,6 +32,7 @@ import {
   requireUserOrConversationAuth,
 } from '@/routes/teams/conversation-auth'
 
+import { resolveConnectorProvenance } from './connector-provenance'
 import { deliverFencedSteer, prepareExecutionBoundSteer } from './connector-provenance-steer'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
@@ -1097,7 +1098,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
         expectedTurnKey: 'turn-key-2',
         messageId: 'm-refused',
         keepDirectOwnerProvenance: false,
-        send: () => Promise.resolve({ outcome: 'not_injected' }),
+        send: () => Promise.resolve({ outcome: 'promptRequired' }),
         checkRefused: () => new AppError(409, 'runtime_steering_unavailable', 'not injected'),
       }),
     ).rejects.toMatchObject({ status: 409 })
@@ -1157,6 +1158,81 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     expect(unsetCalls.slice(beforeTypedRefused).at(-1)).toEqual({
       filter: { sessionId: 'conv-teams-e2e' },
       update: { $pull: { pendingUnsignedSteers: { id: 'm-mismatch' } } },
+    })
+
+    // Typed pool missing-handle pre-delivery refusal settles `refused` (409, pulls only messageId)
+    // and leaves the next turn free to resolve as `owner_direct`.
+    const beforeUnsupported = unsetCalls.length
+
+    await expect(
+      deliverFencedSteer({
+        sessionId: 'conv-teams-e2e',
+        expectedTurnKey: 'turn-key-2',
+        messageId: 'm-no-native-handle',
+        keepDirectOwnerProvenance: false,
+        send: () =>
+          Promise.resolve({
+            outcome: 'refused',
+            preDeliveryRefusal: true,
+            reason: 'This session does not support native steering',
+          }),
+        checkRefused: steerNotInjected,
+        isPreDeliveryError: isPreDeliverySteerRefusalError,
+      }),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'runtime_steering_unavailable',
+      details: { outcome: 'refused', reason: 'This session does not support native steering' },
+    })
+    expect(unsetCalls.slice(beforeUnsupported).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e' },
+      update: { $pull: { pendingUnsignedSteers: { id: 'm-no-native-handle' } } },
+    })
+    // Because the fence entry was removed cleanly (not latched `uncertain`), the next turn allows `owner_direct`.
+    expect(
+      resolveConnectorProvenance({
+        ownerUserId: 'owner',
+        actorUserId: 'owner',
+        humanTurn: true,
+        tokenProvenance: 'owner_direct',
+        ownerRequestId: 'nonce-next',
+        conversation: {
+          userId: 'owner',
+          claudeCodePreviewContext: {
+            activeTurnKey: 'turn-key-next',
+            ownerRequestId: 'owner-msg-next',
+            directTurnNonce: 'nonce-next',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+          },
+          pendingUnsignedSteers: [],
+        },
+      }),
+    ).toEqual({ kind: 'owner_direct' })
+
+    // Non-injected outcome without preDeliveryRefusal / promptRequired latches `uncertain` fail-closed.
+    const beforeAmbiguous = unsetCalls.length
+
+    await expect(
+      deliverFencedSteer({
+        sessionId: 'conv-teams-e2e',
+        expectedTurnKey: 'turn-key-2',
+        messageId: 'm-ambiguous',
+        keepDirectOwnerProvenance: false,
+        send: () => Promise.resolve({ outcome: 'unknown_post_dispatch' }),
+        checkRefused: steerNotInjected,
+        isPreDeliveryError: isPreDeliverySteerRefusalError,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: 'runtime_steering_unavailable' })
+    expect(unsetCalls.slice(beforeAmbiguous).at(-1)).toEqual({
+      filter: { sessionId: 'conv-teams-e2e', 'pendingUnsignedSteers.id': 'm-ambiguous' },
+      update: {
+        $unset: {
+          'claudeCodePreviewContext.ownerRequestId': '',
+          'claudeCodePreviewContext.directTurnNonce': '',
+        },
+        $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
+      },
     })
 
     // Mismatched post-injection executionId confirmation latches `uncertain` durably.

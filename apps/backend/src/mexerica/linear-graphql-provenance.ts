@@ -30,24 +30,40 @@ function addAll(target: Set<string>, items: Iterable<string>): void {
   for (const item of items) target.add(item)
 }
 
+function assertDepthBudget(depth: number): void {
+  if (depth > MAX_EXPANDED_DEPTH) {
+    throw blocked('GraphQL expanded selection depth limit exceeded')
+  }
+}
+
 function summarizeSelection(
   sel: SelectionNode,
   fragments: ReadonlyMap<string, FragmentNode>,
   visiting: Set<string>,
   cache: Map<string, FragmentSummary>,
+  currentDepth: number,
 ): { depth: number; vars: Iterable<string>; frags: Iterable<string> } {
   if (sel.kind === 'field') {
     if (!sel.selectionSet) return { depth: 1, vars: [], frags: [] }
-    const sub = summarizeSelectionSet(sel.selectionSet, fragments, visiting, cache)
+    const nextDepth = currentDepth + 1
+
+    assertDepthBudget(nextDepth)
+    const sub = summarizeSelectionSet(sel.selectionSet, fragments, visiting, cache, nextDepth)
 
     return { depth: 1 + sub.maxDepth, vars: sub.vars, frags: sub.frags }
   }
   if (sel.kind === 'inline_fragment') {
-    const sub = summarizeSelectionSet(sel.selectionSet, fragments, visiting, cache)
+    const nextDepth = currentDepth + 1
 
-    return { depth: sub.maxDepth, vars: sub.vars, frags: sub.frags }
+    assertDepthBudget(nextDepth)
+    const sub = summarizeSelectionSet(sel.selectionSet, fragments, visiting, cache, nextDepth)
+
+    return { depth: 1 + sub.maxDepth, vars: sub.vars, frags: sub.frags }
   }
-  const summary = summarizeFragment(sel.name, fragments, visiting, cache)
+  const nextDepth = currentDepth + 1
+
+  assertDepthBudget(nextDepth)
+  const summary = summarizeFragment(sel.name, fragments, visiting, cache, nextDepth)
 
   return {
     depth: 1 + summary.maxDepth,
@@ -61,20 +77,20 @@ function summarizeSelectionSet(
   fragments: ReadonlyMap<string, FragmentNode>,
   visiting: Set<string>,
   cache: Map<string, FragmentSummary>,
+  currentDepth: number,
 ): { maxDepth: number; vars: Set<string>; frags: Set<string> } {
+  assertDepthBudget(currentDepth)
   let maxDepth = 1
   const vars = new Set<string>()
   const frags = new Set<string>()
 
   for (const sel of selections) {
-    const sub = summarizeSelection(sel, fragments, visiting, cache)
+    const sub = summarizeSelection(sel, fragments, visiting, cache, currentDepth)
 
     if (sub.depth > maxDepth) maxDepth = sub.depth
+    assertDepthBudget(currentDepth + maxDepth - 1)
     addAll(vars, sub.vars)
     addAll(frags, sub.frags)
-  }
-  if (maxDepth > MAX_EXPANDED_DEPTH) {
-    throw blocked('GraphQL expanded selection depth limit exceeded')
   }
 
   return { maxDepth, vars, frags }
@@ -85,16 +101,22 @@ function summarizeFragment(
   fragments: ReadonlyMap<string, FragmentNode>,
   visiting: Set<string>,
   cache: Map<string, FragmentSummary>,
+  currentDepth: number,
 ): FragmentSummary {
+  assertDepthBudget(currentDepth)
   const cached = cache.get(name)
 
-  if (cached) return cached
+  if (cached) {
+    assertDepthBudget(currentDepth + cached.maxDepth - 1)
+
+    return cached
+  }
   const target = fragments.get(name)
 
   if (!target) throw blocked(`Unknown GraphQL fragment spread: ${name}`)
   if (visiting.has(name)) throw blocked(`Cyclic GraphQL fragment spread: ${name}`)
   visiting.add(name)
-  const sub = summarizeSelectionSet(target.selectionSet, fragments, visiting, cache)
+  const sub = summarizeSelectionSet(target.selectionSet, fragments, visiting, cache, currentDepth)
 
   visiting.delete(name)
   addAll(sub.vars, target.usedVars)
@@ -145,11 +167,11 @@ function validateDocument(doc: ParsedGraphqlDocument): void {
   const usedFragments = new Set<string>()
 
   for (const fragName of doc.fragments.keys()) {
-    summarizeFragment(fragName, doc.fragments, new Set(), cache)
+    summarizeFragment(fragName, doc.fragments, new Set(), cache, 1)
   }
   for (const op of doc.operations) {
     assertUniqueOperationName(op, doc.operations.length, seenOpNames)
-    const sub = summarizeSelectionSet(op.selectionSet, doc.fragments, new Set(), cache)
+    const sub = summarizeSelectionSet(op.selectionSet, doc.fragments, new Set(), cache, 1)
     const opUsedVars = new Set(op.usedVars)
 
     addAll(opUsedVars, sub.vars)
@@ -235,12 +257,12 @@ export function validateAndStampLinearGraphql(
   provenance: ResolvedProvenance,
   operationName?: string,
 ): Record<string, unknown> {
-  if (provenance.kind === 'owner_direct') return variables
   const doc = parseGraphqlDocument(tokenizeGraphql(query))
 
   validateDocument(doc)
   const selected = selectOperation(doc.operations, operationName)
 
+  if (provenance.kind === 'owner_direct') return variables
   if (selected.kind === 'query') return variables
   if (selected.kind === 'subscription') {
     throw blocked('GraphQL subscriptions are not allowed in non-direct turns')

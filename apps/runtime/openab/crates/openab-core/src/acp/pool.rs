@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 use crate::acp::connection::{AcpConnection, AcpRequestError, SessionActivity};
 use crate::acp::protocol::{ConfigOption, JsonRpcError};
 use crate::acp::session_credentials::{
@@ -636,19 +637,39 @@ impl SessionPool {
         thread_id: &str,
         prompt: serde_json::Value,
     ) -> Result<serde_json::Value, (i32, String)> {
-        let handle = self
+        self.steer_session_checked(thread_id, prompt, || true).await
+    }
+
+    pub async fn steer_session_checked<F>(
+        &self,
+        thread_id: &str,
+        prompt: serde_json::Value,
+        still_valid: F,
+    ) -> Result<serde_json::Value, (i32, String)>
+    where
+        F: FnOnce() -> bool,
+    {
+        let Some(handle) = self
             .state
             .read()
             .await
             .steering_handles
             .get(thread_id)
             .cloned()
-            .ok_or_else(|| {
-                (
-                    -32004,
-                    "This session does not support native steering".into(),
-                )
-            })?;
+        else {
+            return Ok(serde_json::json!({
+                "outcome": "refused",
+                "preDeliveryRefusal": true,
+                "reason": "This session does not support native steering",
+            }));
+        };
+        if !still_valid() {
+            return Ok(serde_json::json!({
+                "outcome": "refused",
+                "preDeliveryRefusal": true,
+                "reason": "execution_mismatch",
+            }));
+        }
         handle.steer(prompt).await
     }
 
@@ -3061,5 +3082,28 @@ mod tests {
         ] {
             assert!(!super::session_lost(&other), "{other} names no missing session");
         }
+    }
+
+    #[tokio::test]
+    async fn steer_session_without_native_handle_returns_typed_pre_delivery_refusal() {
+        let pool = super::SessionPool::new(
+            crate::config::AgentConfig::default(),
+            1,
+            60,
+            HashMap::new(),
+        );
+        let result = pool
+            .steer_session(
+                "acp:no-handle",
+                serde_json::json!([{"type": "text", "text": "Focus"}]),
+            )
+            .await
+            .expect("missing steering handle must return a typed pre-delivery refusal");
+        assert_eq!(result["outcome"], "refused");
+        assert_eq!(result["preDeliveryRefusal"], true);
+        assert_eq!(
+            result["reason"],
+            "This session does not support native steering"
+        );
     }
 }

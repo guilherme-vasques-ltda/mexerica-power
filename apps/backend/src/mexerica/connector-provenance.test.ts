@@ -406,11 +406,27 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       `<script><!--<script></script>`,
       `<![CDATA[hello > <script>`,
       `<svg><![CDATA[unclosed`,
+      `<style>p{display:none}</style><p>Hi</p>`,
+      `<style>p{opacity:0}</style><p>Hi</p>`,
+      `<style>p{visibility:hidden}</style><p>Hi</p>`,
+      `<style>p{font-size:0}</style><p>Hi</p>`,
+      `<style>[data-mexerica-provenance]{color:white}</style><p>Hi</p>`,
+      `<style>p{d\\69 splay:none}</style><p>Hi</p>`,
+      `<style>p{display/*x*/:none}</style><p>Hi</p>`,
+      `<p data-mexerica-probe="1">MEXERICA_HTML_PROVENANCE_PROBE_900</p><script>`,
     ]) {
       expect(() => appendProvenanceStamp(unsafeHtml, thirdParty, { format: 'html' })).toThrow(
         AppError,
       )
     }
+
+    // Unicode characters that expand under full Unicode toLowerCase (e.g. Turkish 'İ' -> 'i\u0307')
+    // must NOT shift HTML scanner offsets and trigger false 422s on closed rawtext/script tags.
+    const turkishHtml = '<p>İstanbul</p><textarea>Nota</textarea><script>const s = "İzmir"</script>'
+
+    expect(appendProvenanceStamp(turkishHtml, thirdParty, { format: 'html' })).toBe(
+      `${turkishHtml}\n${realStamp}`,
+    )
 
     // Properly closed hiding container, script double-escape, foreign CDATA, style/RCDATA blocks, abrupt comment, and HTML5 void tags succeed.
     const closedHidden =
@@ -492,6 +508,14 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       ),
       'fragment F66 on Query { viewer { id } }',
     ].join('\n')
+    const extremeChain = [
+      'query { ...F0 }',
+      ...Array.from(
+        { length: 400 },
+        (_, i) => `fragment F${String(i)} on Query { ...F${String(i + 1)} }`,
+      ),
+      'fragment F400 on Query { viewer { id } }',
+    ].join('\n')
 
     for (const badGql of [
       'query { issue(id: "\\q") { id } }',
@@ -504,10 +528,23 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
       'query First { viewer { id } } query Second { projects(first: $limit) { nodes { id } } }',
       'query { viewer { id } } fragment Unused on User { name }',
       deepChain,
+      extremeChain,
       'query { issues(first: 10abc) { nodes { id } } }',
     ]) {
       expect(() => validateAndStampLinearGraphql(badGql, {}, thirdParty, 'First')).toThrow(AppError)
+      // Document syntax, depth, and operationName validation still run on owner_direct turns.
+      expect(() =>
+        validateAndStampLinearGraphql(badGql, {}, { kind: 'owner_direct' }, 'First'),
+      ).toThrow(AppError)
     }
+    // Valid owner_direct mutations (including non-stamped ones) still pass through unstamped.
+    expect(
+      validateAndStampLinearGraphql(
+        'mutation DeleteIssue($id: String!) { issueDelete(id: $id) { success } }',
+        { id: 'iss-1' },
+        { kind: 'owner_direct' },
+      ),
+    ).toEqual({ id: 'iss-1' })
     expect(
       validateAndStampLinearGraphql(
         'query { a: issue(id: "\\u{1F600}") { id } b: issue(id: "\\uD83D\\uDE00") { id } }',

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #[cfg(feature = "acp")]
 mod acp_tunnel;
 #[cfg(feature = "acp")]
@@ -1219,10 +1220,15 @@ async fn main() -> anyhow::Result<()> {
                 }));
                 let steer_pool = pool.clone();
                 gw_state_inner.acp_session_steer = Some(Arc::new(
-                    move |channel: String, prompt: serde_json::Value| {
+                    move |channel: String,
+                          prompt: serde_json::Value,
+                          still_valid: openab_gateway::SteerDeliveryGuard| {
                         let pool = steer_pool.clone();
                         Box::pin(async move {
-                            pool.steer_session(&format!("acp:{channel}"), prompt).await
+                            pool.steer_session_checked(&format!("acp:{channel}"), prompt, move || {
+                                still_valid()
+                            })
+                            .await
                         })
                     },
                 ));

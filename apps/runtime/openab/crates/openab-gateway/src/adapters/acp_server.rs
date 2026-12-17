@@ -3100,46 +3100,89 @@ async fn handle_acp_connection(
                                             "reason": reason,
                                         }),
                                     ),
-                                    Ok((_steering, confirmed_execution_id)) => {
+                                    Ok((_steering, steer_generation, confirmed_execution_id)) => {
                                         publish_runtime_snapshot(&state, &channel).await;
-                                        match steer(channel.clone(), Value::Array(prompt.clone()))
+                                        let ops_check = state.acp_session_operations.clone();
+                                        let channel_check = channel.clone();
+                                        let expected_check = confirmed_execution_id.clone();
+                                        let require_match = expected_execution_id.is_some();
+                                        let still_valid: crate::SteerDeliveryGuard =
+                                            Arc::new(move || {
+                                                !require_match
+                                                    || ops_check.execution_matches(
+                                                        &channel_check,
+                                                        steer_generation,
+                                                        expected_check.as_deref(),
+                                                    )
+                                            });
+                                        if !still_valid() {
+                                            JsonRpcResponse::success(
+                                                id,
+                                                json!({
+                                                    "outcome": "refused",
+                                                    "preDeliveryRefusal": true,
+                                                    "reason": "execution_mismatch",
+                                                }),
+                                            )
+                                        } else {
+                                            match steer(
+                                                channel.clone(),
+                                                Value::Array(prompt.clone()),
+                                                still_valid,
+                                            )
                                             .await
-                                        {
-                                            Ok(mut result) => {
-                                                if result["outcome"] == "injected" {
-                                                    if let (Some(exec_id), Some(obj)) = (
-                                                        confirmed_execution_id,
-                                                        result.as_object_mut(),
-                                                    ) {
-                                                        obj.insert(
-                                                            "executionId".into(),
-                                                            json!(exec_id),
-                                                        );
+                                            {
+                                                Ok(mut result) => {
+                                                    if result["outcome"] == "injected" {
+                                                        let execution_still_bound = state
+                                                            .acp_session_operations
+                                                            .execution_matches(
+                                                                &channel,
+                                                                steer_generation,
+                                                                confirmed_execution_id.as_deref(),
+                                                            );
+                                                        if let Some(obj) = result.as_object_mut() {
+                                                            if execution_still_bound {
+                                                                if let Some(exec_id) =
+                                                                    confirmed_execution_id
+                                                                {
+                                                                    obj.insert(
+                                                                        "executionId".into(),
+                                                                        json!(exec_id),
+                                                                    );
+                                                                }
+                                                            } else {
+                                                                obj.remove("executionId");
+                                                            }
+                                                        }
+                                                        let route = state
+                                                            .acp_reply_registry
+                                                            .as_ref()
+                                                            .and_then(|registry| {
+                                                                registry
+                                                                    .lock()
+                                                                    .unwrap_or_else(|e| {
+                                                                        e.into_inner()
+                                                                    })
+                                                                    .get(&channel)
+                                                                    .map(|sink| {
+                                                                        (
+                                                                            sink.session_id.clone(),
+                                                                            sink.out_tx.clone(),
+                                                                        )
+                                                                    })
+                                                            });
+                                                        if let Some((session_id, output)) = route {
+                                                            let text =
+                                                                steering_receipt_text(prompt);
+                                                            let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":{"sessionUpdate":"steering_message","id":message_id,"text":text}}}).to_string());
+                                                        }
                                                     }
-                                                    let route = state
-                                                        .acp_reply_registry
-                                                        .as_ref()
-                                                        .and_then(|registry| {
-                                                            registry
-                                                                .lock()
-                                                                .unwrap_or_else(|e| e.into_inner())
-                                                                .get(&channel)
-                                                                .map(|sink| {
-                                                                    (
-                                                                        sink.session_id.clone(),
-                                                                        sink.out_tx.clone(),
-                                                                    )
-                                                                })
-                                                        });
-                                                    if let Some((session_id, output)) = route {
-                                                        let text = steering_receipt_text(prompt);
-                                                        let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":{"sessionUpdate":"steering_message","id":message_id,"text":text}}}).to_string());
-                                                    }
+                                                    JsonRpcResponse::success(id, result)
                                                 }
-                                                JsonRpcResponse::success(id, result)
-                                            }
-                                            Err((code, message)) => {
-                                                JsonRpcResponse::error(id, code, message)
+                                                Err((code, message)) => {
+                                                    JsonRpcResponse::error(id, code, message)
+                                                }
                                             }
                                         }
                                     }
@@ -4262,11 +4305,10 @@ async fn handle_session_prompt(
     let _operation = state.acp_session_operations.prompt(channel_id.clone());
     if let Some(read) = &state.acp_session_snapshot {
         let provider = read(channel_id.clone()).await;
-        if state.acp_session_operations.snapshot(&channel_id)["cancelling"] == true
-            || state.acp_session_operations.snapshot(&channel_id)["configuring"]
-                .as_u64()
-                .unwrap_or(0)
-                > 0
+        let op_snap = state.acp_session_operations.snapshot(&channel_id);
+        if op_snap["cancelling"] == true
+            || op_snap["configuring"].as_u64().unwrap_or(0) > 0
+            || op_snap["steering"].as_u64().unwrap_or(0) > 0
             || !matches!(
                 provider["state"].as_str(),
                 Some("idle" | "dormant" | "interrupted")
@@ -4351,7 +4393,8 @@ async fn handle_session_prompt(
         automation_context,
         &turn_id,
         || {
-            if state.acp_session_operations.snapshot(&channel_id)["cancelling"] == true {
+            let op_snap = state.acp_session_operations.snapshot(&channel_id);
+            if op_snap["cancelling"] == true || op_snap["steering"].as_u64().unwrap_or(0) > 0 {
                 return Err("Runtime session is busy".into());
             }
             if let Some(registry) = &state.acp_reply_registry {
@@ -4373,16 +4416,16 @@ async fn handle_session_prompt(
             }
             let payload =
                 serde_json::to_string(&event).map_err(|_| "Internal error".to_string())?;
+            let exec_guard = state
+                .acp_session_operations
+                .try_accept_execution(&channel_id, execution_id.clone())
+                .map_err(str::to_string)?;
             if let Some(delivery) = &delivery {
                 delivery.admit().map_err(str::to_string)?;
             }
             admitted = true;
             state.acp_session_requests.open(&channel_id);
-            _execution_guard = Some(
-                state
-                    .acp_session_operations
-                    .accepted_execution(&channel_id, execution_id.clone()),
-            );
+            _execution_guard = Some(exec_guard);
             let ack = (params
                 .and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt"))
                 .and_then(Value::as_bool)
@@ -8507,12 +8550,13 @@ mod acp_ws_integration {
         let count = calls.clone();
         let release = Arc::new(tokio::sync::Notify::new());
         let provider_release = release.clone();
-        state.acp_session_steer = Some(Arc::new(move |channel, prompt| {
+        state.acp_session_steer = Some(Arc::new(move |channel, prompt, still_valid| {
             let count = count.clone();
             let release = provider_release.clone();
             Box::pin(async move {
                 assert_eq!(channel, "acp_173201f5-7973-4186-ae78-e63c2988d1b9");
                 assert_eq!(prompt, json!([{"type":"text","text":"Focus on tests"}]));
+                assert!(still_valid());
                 count.fetch_add(1, Ordering::SeqCst);
                 release.notified().await;
                 Ok(json!({"outcome":"injected"}))
@@ -8581,14 +8625,30 @@ mod acp_ws_integration {
         }));
         let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let count = calls.clone();
-        state.acp_session_steer = Some(Arc::new(move |_channel, _prompt| {
+        let ops = state.acp_session_operations.clone();
+        let rotate_mid_flight = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let rotate_flag = rotate_mid_flight.clone();
+        let ops_in_steer = ops.clone();
+        state.acp_session_steer = Some(Arc::new(move |channel, _prompt, still_valid| {
             let count = count.clone();
+            let rotate = rotate_flag.clone();
+            let ops_in_steer = ops_in_steer.clone();
             Box::pin(async move {
+                if !still_valid() {
+                    return Ok(json!({
+                        "outcome": "refused",
+                        "preDeliveryRefusal": true,
+                        "reason": "execution_mismatch",
+                    }));
+                }
                 count.fetch_add(1, Ordering::SeqCst);
+                if rotate.swap(false, Ordering::SeqCst) {
+                    // Simulate an out-of-band execution rotation while steer is in flight.
+                    let _rotated = ops_in_steer.accepted_execution(&channel, Some("turn-99".into()));
+                }
                 Ok(json!({"outcome":"injected"}))
             })
         }));
-        let ops = state.acp_session_operations.clone();
         let app = axum::Router::new()
             .route("/acp", axum::routing::get(ws_upgrade))
             .with_state(Arc::new(state));
@@ -8632,6 +8692,14 @@ mod acp_ws_integration {
         assert_eq!(injected["result"]["outcome"], "injected");
         assert_eq!(injected["result"]["executionId"], "turn-42");
         assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+        // 4) if execution rotates mid-flight, confirmed executionId is stripped (backend latches uncertain).
+        rotate_mid_flight.store(true, Ordering::SeqCst);
+        send(&mut ws, json!({"jsonrpc":"2.0","id":5,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"turn-42","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let rotated = recv(&mut ws).await;
+        assert_eq!(rotated["result"]["outcome"], "injected");
+        assert!(rotated["result"].get("executionId").is_none());
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
     }
 
     #[tokio::test]
