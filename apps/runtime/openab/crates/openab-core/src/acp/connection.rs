@@ -149,6 +149,37 @@ struct HibernationFence {
     pending_approvals: usize,
 }
 
+/// RAII token embedded in a queued `session/request_permission` [`JsonRpcMessage`].
+/// Dropping the message anywhere — handled, rejected, cancelled mid-await, dropped
+/// unread from a closed channel, or dropped with no subscriber — idempotently
+/// releases its pending-approval count so session capacity can never leak.
+pub(crate) struct PendingApprovalToken {
+    activity: Arc<SessionActivity>,
+    released: AtomicBool,
+}
+
+impl std::fmt::Debug for PendingApprovalToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PendingApprovalToken")
+            .field("released", &self.released.load(Ordering::Relaxed))
+            .finish()
+    }
+}
+
+impl PendingApprovalToken {
+    pub(crate) fn release(&self) {
+        if !self.released.swap(true, Ordering::AcqRel) {
+            self.activity.decrement_pending_approval();
+        }
+    }
+}
+
+impl Drop for PendingApprovalToken {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
 /// Lock-free view of session activity, readable without the connection mutex.
 pub struct SessionActivity {
     pub execution: super::session_state::SessionState,
@@ -423,13 +454,14 @@ impl SessionActivity {
     }
 
     pub fn end_prompt_permission_wait(&self) {
-        self.prompt_permission_wait_ms.store(0, Ordering::Release);
         let now = Self::now_ms().max(1);
         self.last_active_ms.store(now, Ordering::Release);
         self.autonomous_activity_ms.store(now, Ordering::Release);
         let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
-        fence.pending_approvals = fence.pending_approvals.saturating_sub(1);
         fence.activity_seq = fence.activity_seq.wrapping_add(1);
+        if fence.pending_approvals == 0 {
+            self.prompt_permission_wait_ms.store(0, Ordering::Release);
+        }
     }
 
     pub fn prompt_permission_wait_age(&self) -> Option<std::time::Duration> {
@@ -481,24 +513,21 @@ impl SessionActivity {
         self.last_active_ms.store(now, Ordering::Release);
         self.autonomous_activity_ms.store(now, Ordering::Release);
         let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
-        fence.pending_approvals = fence.pending_approvals.saturating_sub(1);
         fence.activity_seq = fence.activity_seq.wrapping_add(1);
         if fence.pending_approvals == 0 {
             self.agent_permission_wait_ms.store(0, Ordering::Release);
         }
     }
 
-    /// Clear a permission request that was ignored or rejected before awaiting
-    /// human approval (for example, a session-id mismatch).
-    pub(crate) fn clear_pending_approval(&self) {
+    /// Decrement the reader-tracked pending approval counter when a
+    /// [`PendingApprovalToken`] is released or dropped. Clears permission wait
+    /// stamps once no queued/open approvals remain.
+    fn decrement_pending_approval(&self) {
         let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
         fence.pending_approvals = fence.pending_approvals.saturating_sub(1);
         if fence.pending_approvals == 0 {
-            if self.in_flight() {
-                self.prompt_permission_wait_ms.store(0, Ordering::Release);
-            } else {
-                self.agent_permission_wait_ms.store(0, Ordering::Release);
-            }
+            self.prompt_permission_wait_ms.store(0, Ordering::Release);
+            self.agent_permission_wait_ms.store(0, Ordering::Release);
         }
     }
 
@@ -552,9 +581,11 @@ impl SessionActivity {
     }
 
     /// Record an incoming frame in the ACP reader loop, ordered atomically
-    /// against [`Self::try_begin_hibernation`]. Returns `false` if proactive
-    /// hibernation already claimed the connection before this frame arrived.
-    pub(crate) fn note_reader_message(&self, msg: &JsonRpcMessage) -> bool {
+    /// against [`Self::try_begin_hibernation`]. For `session/request_permission`
+    /// frames, embeds a [`PendingApprovalToken`] in `msg` so any drop/cancel
+    /// path automatically releases the approval count. Returns `false` if
+    /// proactive hibernation already claimed the connection before this frame arrived.
+    pub(crate) fn note_reader_message(self: &Arc<Self>, msg: &mut JsonRpcMessage) -> bool {
         let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
         if fence.hibernating {
             return false;
@@ -564,6 +595,10 @@ impl SessionActivity {
         self.last_active_ms.store(now, Ordering::Release);
         if msg.method.as_deref() == Some("session/request_permission") && msg.id.is_some() {
             fence.pending_approvals += 1;
+            msg.approval_token = Some(PendingApprovalToken {
+                activity: Arc::clone(self),
+                released: AtomicBool::new(false),
+            });
             if self.in_flight() {
                 let _ = self.prompt_permission_wait_ms.compare_exchange(
                     0,
@@ -572,7 +607,6 @@ impl SessionActivity {
                     Ordering::Acquire,
                 );
             } else {
-                self.agent_relay_ms.store(now, Ordering::Release);
                 self.autonomous_activity_ms.store(now, Ordering::Release);
                 let _ = self.agent_permission_wait_ms.compare_exchange(
                     0,
@@ -779,7 +813,7 @@ pub(crate) async fn run_reader_loop_with_state<R>(
             Err(_) => continue,
         };
         if let Some(activity) = &execution {
-            if !activity.note_reader_message(&msg) {
+            if !activity.note_reader_message(&mut msg) {
                 break;
             }
             activity.execution.observe_and_stamp(msg.params.as_mut());
@@ -809,6 +843,7 @@ pub(crate) async fn run_reader_loop_with_state<R>(
                                 result: msg.result.clone(),
                                 error: msg.error.clone(),
                                 params: None,
+                                approval_token: None,
                             })
                             .await;
                     }
@@ -853,8 +888,6 @@ pub(crate) async fn run_reader_loop_with_state<R>(
         // prompt: the background listener was reclaimed along with the turn.
         // A closed channel returns the unsent message, so the fallback costs
         // nothing on the hot path and never duplicates a delivery.
-        let is_permission_request =
-            msg.method.as_deref() == Some("session/request_permission") && msg.id.is_some();
         let msg = match current_notification_sender(&notify_tx).await {
             Some(tx) => match tx.send(msg).await {
                 Ok(()) => continue,
@@ -862,16 +895,12 @@ pub(crate) async fn run_reader_loop_with_state<R>(
             },
             None => msg,
         };
-        let delivered = if let Some(tx) = current_notification_sender(&idle_notify_tx).await {
-            tx.send(msg).await.is_ok()
-        } else {
-            false
-        };
-        if !delivered && is_permission_request {
-            if let Some(activity) = &execution {
-                activity.clear_pending_approval();
-            }
+        if let Some(tx) = current_notification_sender(&idle_notify_tx).await {
+            let _ = tx.send(msg).await;
         }
+        // If neither subscriber accepted `msg` (or if a subscriber later drops
+        // its receiver before reading `msg`), the embedded `PendingApprovalToken`
+        // drops with `msg` and idempotently decrements the approval count.
     }
 
     if let Some(activity) = &execution {
@@ -890,6 +919,7 @@ pub(crate) async fn run_reader_loop_with_state<R>(
                 data: None,
             }),
             params: None,
+            approval_token: None,
         });
     }
     // Close the notify channels so rx.recv() returns None
@@ -1011,19 +1041,53 @@ fn track_stopping_thread(stopping: std::thread::JoinHandle<()>) {
     all.push(stopping);
 }
 
+/// Interpret a Windows `taskkill /T /F /PID` exit code together with a live
+/// process probe (`process_still_alive`).
+///
+/// Exit code `0` means `taskkill` terminated the tree; exit code `128`
+/// (`ERROR_WAIT_NO_CHILDREN` / "process not found") means the target was already
+/// gone. Both require the live probe to agree (`!process_still_alive`). Any
+/// other exit code or spawn failure fails closed (`false`).
+#[cfg(any(windows, test))]
+fn windows_taskkill_confirmed_gone(exit_code: Option<i32>, process_still_alive: bool) -> bool {
+    matches!(exit_code, Some(0 | 128)) && !process_still_alive
+}
+
+#[cfg(windows)]
+fn windows_process_alive(pid: i32) -> bool {
+    use std::os::windows::process::CommandExt;
+    let Ok(output) = std::process::Command::new("tasklist")
+        .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output()
+    else {
+        // Fail closed when process state cannot be queried.
+        return true;
+    };
+    if !output.status.success() {
+        return true;
+    }
+    let needle = format!(",\"{pid}\",");
+    String::from_utf8_lossy(&output.stdout).contains(&needle)
+}
+
 #[cfg(windows)]
 fn run_windows_taskkill(pgid: i32) -> bool {
     use std::os::windows::process::CommandExt;
     // No process groups to signal: end the whole tree, since codex-acp runs Codex under cmd.exe
     // and a Codex left running keeps the session's thread, so restoring it fails (#3371).
-    std::process::Command::new("taskkill")
+    let exit_code = std::process::Command::new("taskkill")
         .args(["/T", "/F", "/PID", &pgid.to_string()])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
         .status()
-        .is_ok()
+        .ok()
+        .and_then(|status| status.code());
+    windows_taskkill_confirmed_gone(exit_code, windows_process_alive(pgid))
 }
 
 /// SIGTERM → SIGKILL a process group, for the agent connection's teardown.
@@ -1119,7 +1183,11 @@ pub(crate) fn wait_process_group_exit(pgid: i32) -> bool {
 
 /// Blocks until every agent group signalled so far has exited.
 pub fn wait_for_stopping_agents() {
-    for stopping in std::mem::take(&mut *STOPPING.lock().unwrap_or_else(|e| e.into_inner())) {
+    let handles = {
+        let mut all = STOPPING.lock().unwrap_or_else(|e| e.into_inner());
+        std::mem::take(&mut *all)
+    };
+    for stopping in handles {
         let _ = stopping.join();
     }
 }
@@ -1758,9 +1826,22 @@ impl AcpConnection {
     /// End the agent process now. Its stdout closes, so the connection stops
     /// reporting alive and the pool rebuilds it on the next message.
     pub(crate) fn kill_agent(&mut self) {
-        // The tree first: on Windows it is found through the agent, which must still be running.
-        self.kill_process_group();
-        let _ = self._proc.start_kill();
+        #[cfg(windows)]
+        {
+            if let Some(pgid) = self.child_pgid.take() {
+                // `taskkill /T /F /PID` walks the child tree from the leader PID
+                // and terminates both children and leader; killing `_proc` first
+                // would orphan children before `/T` can locate them.
+                kill_process_group(pgid);
+            } else {
+                let _ = self._proc.start_kill();
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            self.kill_process_group();
+            let _ = self._proc.start_kill();
+        }
     }
 
     /// Synchronously terminate this connection and wait for its child process
@@ -2412,6 +2493,7 @@ mod reader_loop_tests {
             result: None,
             error: None,
             params: None,
+            approval_token: None,
         };
 
         for _ in 0..ACP_NOTIFICATION_CAPACITY {
@@ -2441,6 +2523,7 @@ mod reader_loop_tests {
             result: None,
             error: None,
             params: None,
+            approval_token: None,
         })
         .await
         .unwrap();
@@ -2454,6 +2537,7 @@ mod reader_loop_tests {
                     result: None,
                     error: None,
                     params: None,
+                    approval_token: None,
                 })
                 .await
         });
@@ -2759,6 +2843,7 @@ mod reader_loop_tests {
                 data: Some(json!({})),
             }),
             params: None,
+            approval_token: None,
         };
 
         let enriched = with_recent_stderr(bare, &activity);
@@ -2781,6 +2866,7 @@ mod reader_loop_tests {
                 data,
             }),
             params: None,
+            approval_token: None,
         };
 
         let detailed = with_recent_stderr(
@@ -3017,6 +3103,95 @@ mod reader_loop_tests {
             !activity2.has_pending_approval(),
             "EOF must clear open pending approvals so capacity is never leaked"
         );
+    }
+
+    #[tokio::test]
+    async fn queued_permission_request_dropped_unread_releases_pending_approval() {
+        let perm_frame = b"{\"jsonrpc\":\"2.0\",\"id\":99,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"sess_1\",\"options\":[]}}\n";
+        let (mut writer, reader) = duplex(8192);
+        let activity = Arc::new(super::SessionActivity::new());
+        let (idle_tx, idle_rx) = mpsc::channel(ACP_NOTIFICATION_CAPACITY);
+        let handle = tokio::spawn(super::run_reader_loop_with_state(
+            reader,
+            Arc::new(Mutex::new(HashMap::new())),
+            Arc::new(Mutex::new(None)),
+            Arc::new(Mutex::new(Some(idle_tx))),
+            Some(activity.clone()),
+            None,
+        ));
+
+        // Send a permission request into the idle channel and confirm it is tracked.
+        writer.write_all(perm_frame).await.unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while !activity.has_pending_approval() {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        // Wait briefly so the frame is queued inside `idle_rx` while the reader stays alive.
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        assert!(!activity.connection_ended());
+
+        // Drop the receiver WITHOUT reading the queued permission message.
+        drop(idle_rx);
+
+        assert!(
+            !activity.has_pending_approval(),
+            "dropping an unread queued permission request must release the approval count immediately"
+        );
+
+        drop(writer);
+        handle.await.unwrap();
+    }
+
+    #[test]
+    fn wait_for_stopping_agents_releases_mutex_while_joining_handles() {
+        use std::sync::{Arc as StdArc, Barrier};
+
+        let entered = StdArc::new(Barrier::new(2));
+        let release = StdArc::new(Barrier::new(2));
+        let entered_bg = StdArc::clone(&entered);
+        let release_bg = StdArc::clone(&release);
+
+        super::track_stopping_thread(std::thread::spawn(move || {
+            entered_bg.wait();
+            release_bg.wait();
+        }));
+        entered.wait();
+
+        let waiter = std::thread::spawn(super::wait_for_stopping_agents);
+
+        // Poll until `wait_for_stopping_agents` has drained `STOPPING` and is blocked in `.join()`.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            if let Ok(guard) = super::STOPPING.try_lock() {
+                if guard.is_empty() {
+                    break;
+                }
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "wait_for_stopping_agents must not hold STOPPING lock while joining"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+
+        // Concurrent teardown registration must succeed while `wait_for_stopping_agents` is joining.
+        super::track_stopping_thread(std::thread::spawn(|| {}));
+
+        release.wait();
+        waiter.join().unwrap();
+        super::wait_for_stopping_agents();
+    }
+
+    #[test]
+    fn windows_taskkill_status_interpretation_requires_confirmed_exit() {
+        assert!(super::windows_taskkill_confirmed_gone(Some(0), false));
+        assert!(!super::windows_taskkill_confirmed_gone(Some(0), true));
+        assert!(super::windows_taskkill_confirmed_gone(Some(128), false));
+        assert!(!super::windows_taskkill_confirmed_gone(Some(128), true));
+        assert!(!super::windows_taskkill_confirmed_gone(Some(1), false));
+        assert!(!super::windows_taskkill_confirmed_gone(Some(5), false));
+        assert!(!super::windows_taskkill_confirmed_gone(None, false));
     }
 }
 

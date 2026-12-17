@@ -944,7 +944,7 @@ impl AdapterRouter {
         // still holding session locks.
         self.pool
             .suspend_session_with_guard(thread_key, session_guard.take())
-            .await;
+            .await?;
         let retry_guard = self
             .pool
             .acquire_session(thread_key, None, &[], None)
@@ -1228,7 +1228,7 @@ impl AdapterRouter {
                     let mut stall_last_logged_phase: Option<String> = None;
                     let mut stall_ticks_past_threshold: u64 = 0;
                     loop {
-                        let notification = tokio::select! {
+                        let mut notification = tokio::select! {
                             msg = rx.recv() => match msg {
                                 Some(n) => {
                                     if is_current_prompt_activity(
@@ -1358,9 +1358,6 @@ impl AdapterRouter {
                         let awaiting_permission =
                             is_permission_for_session(&notification, &prompt_session_id);
                         if permission_request && !awaiting_permission {
-                            if notification.id.is_some() {
-                                prompt_activity.clear_pending_approval();
-                            }
                             warn!(
                                 "ignoring permission request not scoped to the active session"
                             );
@@ -1378,6 +1375,7 @@ impl AdapterRouter {
                         )
                         .await;
                         if awaiting_permission {
+                            notification.release_approval_token();
                             prompt_activity.end_prompt_permission_wait();
                             // Human approval time is not agent inactivity.
                             last_activity = tokio::time::Instant::now();
@@ -1644,16 +1642,13 @@ impl AdapterRouter {
                                         }
                                     }
                                 };
-                                let Some(notification) = notification else { break };
+                                let Some(mut notification) = notification else { break };
                                 let permission_route = route_idle_permission(
                                     &notification,
                                     &prompt_session_id,
                                     &idle_activity,
                                 );
                                 if permission_route == IdlePermissionRoute::Reject {
-                                    if notification.id.is_some() {
-                                        idle_activity.clear_pending_approval();
-                                    }
                                     warn!(
                                         "ignoring idle permission request not scoped to the session"
                                     );
@@ -1685,6 +1680,7 @@ impl AdapterRouter {
                                 )
                                 .await;
                                 if awaiting_permission {
+                                    notification.release_approval_token();
                                     idle_activity.end_agent_permission_wait();
                                     idle_activity.mark_agent_relay();
                                 }
