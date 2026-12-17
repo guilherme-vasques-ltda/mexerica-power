@@ -34,7 +34,7 @@ const CAUSES: [Exclude<FailedReplyCause, 'other'>, RegExp][] = [
   ['provider_unreachable', /\bUnable to connect to API \((?:EPROTO|ECONNRESET|ETIMEDOUT)\)/u],
   [
     'balance_exhausted',
-    /(?:^|\n)(?:Internal error: |> )?(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?(?=$|\n)/u,
+    /(?:^|\n)(?:Internal error: |> )?(?:(?:turn failed: )?Insufficient Balance(?: \(request_id: [^)\n]+\))?\.?(?=$|\n)|Your workspace is out of credits\b|(?:The model provider refused the request: )?(?:Free usage exceeded|This request requires more credits)\b)/u,
   ],
   [
     'usage_limit',
