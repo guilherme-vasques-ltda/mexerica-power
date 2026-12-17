@@ -14,4 +14,11 @@ export const APPROVAL_DATA: TeamDataEntry[] = [
     why: 'Ephemeral coordination lock between server replicas',
     expiresWithin: '1 minute',
   },
+  {
+    collection: 'mexerica_slack_decision_reconcile_jobs',
+    holds: 'Short-lived durable retry jobs for Slack decision card reconciliation',
+    exported: false,
+    why: 'Ephemeral delivery retry outbox between server replicas',
+    expiresWithin: '1 day',
+  },
 ]

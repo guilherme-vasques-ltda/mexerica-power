@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { logError } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 
 type SlackDecisionCardLockDoc = {
   _id: string
@@ -21,6 +21,18 @@ type LockCollection = {
     keys: Record<string, 1 | -1>,
     options?: { expireAfterSeconds?: number },
   ) => Promise<unknown>
+}
+
+export type SlackCardLeaseGuard = {
+  /** Aborted immediately if lease renewal fails or loses ownership (`matchedCount === 0`). */
+  signal: AbortSignal
+  /** True once lease ownership was lost or the local lease deadline elapsed. */
+  isLost: () => boolean
+  /**
+   * Atomically verifies and extends ownership in MongoDB immediately before sending `chat.update`.
+   * Returns `false` (and aborts `signal`) if the lease no longer belongs to this holder.
+   */
+  verifyLease: () => Promise<boolean>
 }
 
 const LOCK_LEASE_MS = 15_000
@@ -84,7 +96,7 @@ async function acquireCardLock(
   owner: string,
   leaseMs: number,
   waitBudgetMs: number,
-): Promise<boolean> {
+): Promise<Date | null> {
   const deadline = Date.now() + waitBudgetMs
   let delayMs = LOCK_INITIAL_BACKOFF_MS
   let attempt = 0
@@ -92,21 +104,22 @@ async function acquireCardLock(
   while (attempt === 0 || Date.now() < deadline) {
     attempt += 1
     const now = new Date()
+    const until = new Date(now.getTime() + leaseMs)
 
     try {
       // A live lock held by another owner misses the filter; upsert then hits E11000 on _id.
       await col.updateOne(
         { _id: key, $or: [{ until: { $lte: now } }, { owner }] },
-        { $set: { owner, until: new Date(now.getTime() + leaseMs) } },
+        { $set: { owner, until } },
         { upsert: true },
       )
 
-      return true
+      return until
     } catch (error) {
       if (!isDuplicateKeyError(error)) throw error
       const remaining = deadline - Date.now()
 
-      if (remaining <= 0) return false
+      if (remaining <= 0) return null
       const jitter = randomInt(0, 15)
 
       await sleep(Math.min(delayMs + jitter, remaining))
@@ -114,17 +127,35 @@ async function acquireCardLock(
     }
   }
 
-  return false
+  return null
+}
+
+function createNoopLeaseGuard(): SlackCardLeaseGuard {
+  const controller = new AbortController()
+
+  return {
+    signal: controller.signal,
+    isLost: () => false,
+    verifyLease: () => Promise.resolve(true),
+  }
+}
+
+export function isSlackCardLockError(error: unknown): boolean {
+  return (
+    error instanceof AppError &&
+    (error.code === 'slack_card_lock_timeout' || error.code === 'slack_card_lock_lost')
+  )
 }
 
 /**
  * Serializes updates to a Slack decision card across server replicas via a MongoDB
- * lease document (`mexerica_slack_decision_card_locks`). Keeps the lease renewed
- * across the Slack HTTP call and releases strictly conditioned on the owner token.
+ * lease document (`mexerica_slack_decision_card_locks`). Renews the lease while running,
+ * aborts the provided guard if renewal fails or loses ownership (`matchedCount === 0`),
+ * and releases strictly conditioned on the owner token.
  */
 export async function withDistributedSlackCardLock<T>(
   key: string,
-  fn: () => Promise<T>,
+  fn: (lease: SlackCardLeaseGuard) => Promise<T>,
   options: {
     leaseMs?: number
     renewIntervalMs?: number
@@ -134,7 +165,7 @@ export async function withDistributedSlackCardLock<T>(
 ): Promise<T> {
   const resolved = resolveLockCollection()
 
-  if (!resolved) return fn()
+  if (!resolved) return fn(createNoopLeaseGuard())
   const { col, canIndex } = resolved
 
   await ensureLockIndex(col, canIndex)
@@ -142,9 +173,9 @@ export async function withDistributedSlackCardLock<T>(
   const renewIntervalMs = options.renewIntervalMs ?? LOCK_RENEW_INTERVAL_MS
   const waitBudgetMs = options.waitBudgetMs ?? LOCK_WAIT_BUDGET_MS
   const owner = options.owner ?? randomUUID()
-  const acquired = await acquireCardLock(col, key, owner, leaseMs, waitBudgetMs)
+  const initialUntil = await acquireCardLock(col, key, owner, leaseMs, waitBudgetMs)
 
-  if (!acquired) {
+  if (!initialUntil) {
     throw new AppError(
       503,
       'slack_card_lock_timeout',
@@ -152,23 +183,66 @@ export async function withDistributedSlackCardLock<T>(
     )
   }
 
-  const renewTimer = setInterval(() => {
-    const now = new Date()
+  let lost = false
+  let leaseUntilMs = initialUntil.getTime()
+  const controller = new AbortController()
+  const advanceLeaseUntil = (nextMs: number) => {
+    if (nextMs > leaseUntilMs) leaseUntilMs = nextMs
+  }
+  const markLost = () => {
+    if (lost) return
+    lost = true
+    clearInterval(renewTimer)
+    controller.abort(
+      new AppError(409, 'slack_card_lock_lost', `Lost Slack decision card lock (${key})`),
+    )
+  }
 
-    void col
-      .updateOne(
+  const extendOwnership = async (eventOnError: string): Promise<boolean> => {
+    if (lost || controller.signal.aborted || Date.now() >= leaseUntilMs) {
+      markLost()
+
+      return false
+    }
+    try {
+      const now = new Date()
+      const nextUntil = new Date(now.getTime() + leaseMs)
+      const res = (await col.updateOne(
         { _id: key, owner, until: { $gt: now } },
-        { $set: { until: new Date(now.getTime() + leaseMs) } },
-      )
-      .catch((error: unknown) => {
-        logError('slack.decision.card_lock_renew_error', error, { card_key: key })
-      })
+        { $set: { until: nextUntil } },
+      )) as { matchedCount?: number } | undefined
+
+      if (res?.matchedCount !== 1) {
+        markLost()
+        logEvent('warn', 'slack.decision.card_lock_lost', { card_key: key })
+
+        return false
+      }
+      advanceLeaseUntil(nextUntil.getTime())
+
+      return true
+    } catch (error) {
+      markLost()
+      logError(eventOnError, error, { card_key: key })
+
+      return false
+    }
+  }
+
+  const renewTimer = setInterval(() => {
+    void extendOwnership('slack.decision.card_lock_renew_error')
   }, renewIntervalMs)
 
   if (typeof renewTimer === 'object' && 'unref' in renewTimer) renewTimer.unref()
 
+  const lease: SlackCardLeaseGuard = {
+    signal: controller.signal,
+    isLost: () => lost || controller.signal.aborted || Date.now() >= leaseUntilMs,
+    verifyLease: () => extendOwnership('slack.decision.card_lock_verify_error'),
+  }
+
   try {
-    return await fn()
+    return await fn(lease)
   } finally {
     clearInterval(renewTimer)
     await col.deleteOne({ _id: key, owner }).catch((error: unknown) => {

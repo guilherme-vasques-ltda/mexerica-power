@@ -5,24 +5,12 @@ import {
 } from '@/lib/agent/db/pending-decision'
 import { logError, logEvent } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
-import { postSlackMessage, updateSlackMessage } from '@/lib/slack/api'
+import { postSlackMessage } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
-import {
-  buildDecisionCardBlocks,
-  buildDecisionFallbackText,
-  isSensitiveSecretRequest,
-} from './slack-decision-blocks'
-import {
-  buildResolvedCopy,
-  buildResolvedDecisionBlocks,
-  canApplyOpenCardUpdate,
-  hasActiveSlackTeamAccess,
-  noteCardProgress,
-  resolveVerifiedBotForTarget,
-  runSerializedForCard,
-  slackCardKey,
-} from './slack-decision-reconcile'
+import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
+import { hasActiveSlackTeamAccess } from './slack-decision-reconcile'
+import { reconcileOrphanedPost } from './slack-decision-refresh'
 
 import type { DecisionCardRequest } from './slack-decision-blocks'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
@@ -44,129 +32,6 @@ export {
   updateVerifiedSlackDecisionMessages,
 } from './slack-decision-reconcile'
 export { refreshSingleSlackDecisionCard, refreshSlackDecisionCards } from './slack-decision-refresh'
-
-async function tryRefreshOpenOrphan(args: {
-  key: string
-  botToken: string
-  sessionId: string
-  ownerUserId: string
-  teamId: string
-  request: DecisionCardRequest
-  ref: SlackDecisionMessageRef
-  freshOpen: DecisionCardRequest
-}): Promise<boolean> {
-  const revision = args.freshOpen.revision ?? 0
-
-  if (!canApplyOpenCardUpdate(args.key, revision)) return false
-  const reRecorded = await recordInputRequestSlackMessage(
-    args.sessionId,
-    args.ownerUserId,
-    args.request.id,
-    args.ref,
-    revision,
-  )
-
-  if (!reRecorded) return false
-  await updateSlackMessage({
-    token: args.botToken,
-    channel: args.ref.channel,
-    ts: args.ref.ts,
-    text: buildDecisionFallbackText(args.freshOpen),
-    blocks: buildDecisionCardBlocks({
-      sessionId: args.sessionId,
-      teamId: args.teamId,
-      request: args.freshOpen,
-    }),
-  })
-  noteCardProgress(args.key, { revision })
-
-  return true
-}
-
-async function reconcileOrphanedPost(args: {
-  sessionId: string
-  ownerUserId: string
-  teamId: string
-  request: DecisionCardRequest
-  ref: SlackDecisionMessageRef
-  allowRefreshOpen: boolean
-}): Promise<SlackDecisionMessageRef | null> {
-  const key = slackCardKey(args.ref)
-
-  return runSerializedForCard(key, async () => {
-    const fresh = await getConversationBySessionId(args.sessionId)
-    const sensitive = isSensitiveSecretRequest(args.request)
-    const bot = await resolveVerifiedBotForTarget({
-      workspaceId: args.ref.workspaceId,
-      channel: args.ref.channel,
-      teamId: args.teamId,
-      conversationTeamId: fresh?.teamId,
-    })
-
-    if (!bot) {
-      logEvent('warn', 'slack.decision.orphan_reconcile_access_revoked', {
-        session_id: args.sessionId,
-        request_id: args.request.id,
-        slack_workspace_id: args.ref.workspaceId,
-        slack_channel_id: args.ref.channel,
-        team_id: args.teamId,
-      })
-
-      return null
-    }
-    const freshOpen =
-      args.allowRefreshOpen && fresh && !fresh.archivedAt
-        ? fresh.inputRequests?.find((entry) => entry.id === args.request.id)
-        : undefined
-
-    if (
-      freshOpen &&
-      (await tryRefreshOpenOrphan({
-        key,
-        botToken: bot.botToken,
-        sessionId: args.sessionId,
-        ownerUserId: args.ownerUserId,
-        teamId: args.teamId,
-        request: args.request,
-        ref: args.ref,
-        freshOpen,
-      }))
-    ) {
-      return args.ref
-    }
-    const closed = fresh?.closedInputRequests?.find((entry) => entry.id === args.request.id)
-    const copy = closed
-      ? buildResolvedCopy({
-          resolution: closed.resolution,
-          outcome: closed.outcome,
-          question: closed.question,
-          sensitive: sensitive || closed.resolution?.sensitive,
-        })
-      : {
-          question: sensitive ? undefined : args.request.question,
-          sensitive,
-          statusText: 'This question is no longer open.',
-          chosenOption: undefined,
-          fallbackText: 'This question is no longer open.',
-        }
-
-    await updateSlackMessage({
-      token: bot.botToken,
-      channel: args.ref.channel,
-      ts: args.ref.ts,
-      text: copy.fallbackText,
-      blocks: buildResolvedDecisionBlocks({
-        question: copy.question,
-        sensitive: copy.sensitive,
-        statusText: copy.statusText,
-        chosenOption: copy.chosenOption,
-      }),
-    })
-    noteCardProgress(key, { closed: true })
-
-    return null
-  })
-}
 
 async function resolveAuthorizedPublishTarget(args: {
   sessionId: string

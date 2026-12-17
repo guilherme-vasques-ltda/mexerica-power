@@ -1,8 +1,12 @@
 import { AppError } from '@/lib/errors'
+import { logEvent } from '@/lib/observability'
 import { getSlackChannelMapping } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
 import { withDistributedSlackCardLock } from './slack-decision-lock'
+
+import type { SlackCardLeaseGuard } from './slack-decision-lock'
+import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
 
 const TRANSIENT_SLACK_ERROR_CODES = new Set([
   'rate_limited',
@@ -93,7 +97,11 @@ export function slackCardKey(ref: { workspaceId: string; channel: string; ts: st
   return `${ref.workspaceId}:${ref.channel}:${ref.ts}`
 }
 
-export async function runSerializedForCard<T>(key: string, fn: () => Promise<T>): Promise<T> {
+export async function runSerializedForCard<T>(
+  key: string,
+  fn: (lease: SlackCardLeaseGuard) => Promise<T>,
+  options?: { leaseMs?: number; renewIntervalMs?: number; waitBudgetMs?: number; owner?: string },
+): Promise<T> {
   const previous = cardQueues.get(key) ?? Promise.resolve()
   let release: (() => void) | undefined
   const current = new Promise<number>((resolve) => {
@@ -106,14 +114,15 @@ export async function runSerializedForCard<T>(key: string, fn: () => Promise<T>)
   cardQueues.set(key, tail)
   await previous
   try {
-    return await withDistributedSlackCardLock(key, fn)
+    return await withDistributedSlackCardLock(key, fn, options)
   } finally {
     release?.()
     if (cardQueues.get(key) === tail) cardQueues.delete(key)
   }
 }
 
-export { withDistributedSlackCardLock } from './slack-decision-lock'
+export { isSlackCardLockError, withDistributedSlackCardLock } from './slack-decision-lock'
+export type { SlackCardLeaseGuard } from './slack-decision-lock'
 
 export function canApplyOpenCardUpdate(key: string, revision: number): boolean {
   const state = cardProgress.get(key)
@@ -178,4 +187,42 @@ export async function resolveVerifiedBotForTarget(args: {
   })
 
   return allowed ? bot : null
+}
+
+export async function tryClickedResponseUrlFallback(args: {
+  error: unknown
+  slackWorkspaceId: string
+  channel: string
+  teamId: string
+  conversationTeamId: string
+  requestId: string
+  key: string
+  fallbackText: string
+  blocks: unknown[]
+  repliers: InteractionRepliers
+}): Promise<void> {
+  if (!isTransientSlackUpdateError(args.error)) return
+  const verifiedBot = await resolveVerifiedBotForTarget({
+    workspaceId: args.slackWorkspaceId,
+    channel: args.channel,
+    teamId: args.teamId,
+    conversationTeamId: args.conversationTeamId,
+  })
+
+  if (!verifiedBot?.botToken) {
+    logEvent('warn', 'slack.decision.response_url_access_revoked', {
+      request_id: args.requestId,
+      slack_workspace_id: args.slackWorkspaceId,
+      slack_channel_id: args.channel,
+      team_id: args.teamId,
+    })
+
+    return
+  }
+  await args.repliers.reply({
+    replace_original: true,
+    text: args.fallbackText,
+    blocks: args.blocks,
+  })
+  noteCardProgress(args.key, { closed: true })
 }

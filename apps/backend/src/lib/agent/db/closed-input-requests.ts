@@ -169,7 +169,7 @@ export async function closeInputRequestRecord(
 ): Promise<ClosedInputRequest | null> {
   const collection = agentConversations()
   const open = await collection.findOne(filter, {
-    projection: { inputRequests: 1, teamId: 1 },
+    projection: { inputRequests: 1, sessionId: 1, teamId: 1 },
     ...(session && { session }),
   })
   const request = open?.inputRequests?.find((entry) => entry.id === id)
@@ -202,6 +202,7 @@ export async function closeInputRequestRecord(
   }
   let actualRefs = observedRefs
   let teamId = open?.teamId
+  let sessionId = open?.sessionId
 
   const isMongoCollection = (collection as unknown) instanceof Collection
 
@@ -215,13 +216,14 @@ export async function closeInputRequestRecord(
       waitingAnswer: options?.waitingAnswer,
     })
     const beforeDoc = await collection.findOneAndUpdate(filter, pipeline, {
-      projection: { inputRequests: 1, teamId: 1 },
+      projection: { inputRequests: 1, sessionId: 1, teamId: 1 },
       returnDocument: 'before',
       ...(session && { session }),
     })
 
     if (!beforeDoc) return null
     teamId = beforeDoc.teamId ?? teamId
+    sessionId = beforeDoc.sessionId || sessionId
     const actualRequest = beforeDoc.inputRequests?.find((entry) => entry.id === id)
 
     if (actualRequest) {
@@ -245,7 +247,7 @@ export async function closeInputRequestRecord(
   // Never dispatch Slack side effects before a MongoDB transaction commits.
   if (!session && !options?.skipSlackReconcile && actualRefs.length > 0) {
     void reconcileSlackDecisionCards(
-      { id, teamId, question: request.question, slackMessages: actualRefs, sensitive },
+      { id, sessionId, teamId, question: closed.question, slackMessages: actualRefs, sensitive },
       effectiveResolution,
     ).catch((error: unknown) => {
       logError('agent.decision.slack_reconcile_failed', error, { request_id: id })

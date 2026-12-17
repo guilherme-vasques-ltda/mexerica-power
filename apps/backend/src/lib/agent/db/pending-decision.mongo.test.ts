@@ -7,7 +7,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb, db } from '@/lib/db'
 import { withDistributedSlackCardLock } from '@/mexerica/slack-decision-lock'
+import { enqueueSlackDecisionReconcileRetry } from '@/mexerica/slack-decision-retry-store'
 
+import { markDesktopTakenOver } from './desktop-takeover'
 import {
   findInputRequest,
   markInputRequestSlackPublishPending,
@@ -17,7 +19,6 @@ import {
   withdrawExpiredInputRequests,
   withdrawInputRequest,
 } from './pending-decision'
-import { markDesktopTakenOver } from './desktop-takeover'
 import { agentConversations } from './shared'
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('withdrawing a question on a real database', () => {
@@ -287,20 +288,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('withdrawing a question on a real
     const gateA = new Promise<void>((resolve) => {
       releaseA = resolve
     })
+    let signalAReadOpen: (() => void) | undefined
+    const aReadOpen = new Promise<void>((resolve) => {
+      signalAReadOpen = resolve
+    })
 
     const replicaARefresh = withDistributedSlackCardLock(
       cardKey,
-      async () => {
+      async (lease) => {
         const live = await findInputRequest(session, owner, id)
 
         if (!live) return
+        signalAReadOpen?.()
         await gateA
+        if (!(await lease.verifyLease())) return
         slackTimeline.push('Decision needed')
       },
       { owner: `replica-a-${randomUUID()}`, leaseMs: 5_000, renewIntervalMs: 2_000 },
     )
 
-    await new Promise((resolve) => setTimeout(resolve, 40))
+    // Explicit barrier: wait until Replica A holds the MongoDB lock and has read the open request.
+    await aReadOpen
     await resolveInputRequestRecord(session, owner, id, {
       resolution: { source: 'mexerica', kind: 'dismissed' },
       skipSlackReconcile: true,
@@ -308,14 +316,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('withdrawing a question on a real
 
     const replicaBDismiss = withDistributedSlackCardLock(
       cardKey,
-      async () => {
-        await Promise.resolve()
+      async (lease) => {
+        if (!(await lease.verifyLease())) return
         slackTimeline.push('Dismissed in Mexerica')
       },
       { owner: `replica-b-${randomUUID()}`, leaseMs: 5_000, renewIntervalMs: 2_000 },
     )
 
-    await new Promise((resolve) => setTimeout(resolve, 40))
+    // Replica B cannot enter while Replica A holds the lease; release A deterministically.
+    await Promise.resolve()
     expect(slackTimeline).toEqual([])
     releaseA?.()
     await Promise.all([replicaARefresh, replicaBDismiss])
@@ -334,11 +343,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('withdrawing a question on a real
     )
     expect(slackTimeline).toEqual(['Decision needed', 'Dismissed in Mexerica'])
 
-    const indexes = await db().collection('mexerica_slack_decision_card_locks').indexes()
-    const ttl = indexes.find((idx) => idx.key.until === 1)
+    const enqueued = await enqueueSlackDecisionReconcileRetry({
+      requestId: id,
+      sessionId: session,
+      ref: { workspaceId: 'T1', channel: 'C1', ts: cardKey.split(':')[2] ?? '1700.1' },
+      fallbackResolution: { source: 'mexerica', kind: 'dismissed' },
+    })
 
-    expect(ttl?.expireAfterSeconds).toBe(0)
+    expect(enqueued).toBe(true)
+    const lockIndexes = await db().collection('mexerica_slack_decision_card_locks').indexes()
+    const retryIndexes = await db().collection('mexerica_slack_decision_reconcile_jobs').indexes()
 
+    expect(lockIndexes.find((idx) => idx.key.until === 1)?.expireAfterSeconds).toBe(0)
+    expect(retryIndexes.find((idx) => idx.key.expiresAt === 1)?.expireAfterSeconds).toBe(0)
+
+    await db().collection('mexerica_slack_decision_reconcile_jobs').deleteMany({ requestId: id })
     await agentConversations().deleteMany({ sessionId: session })
   })
 })

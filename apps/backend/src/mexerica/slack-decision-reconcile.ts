@@ -1,13 +1,17 @@
+import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
 import { buildResolvedCopy, buildResolvedDecisionBlocks } from './slack-decision-format'
+import { enqueueSlackDecisionReconcileRetry } from './slack-decision-retry-store'
 import {
+  isSlackCardLockError,
   isTransientSlackUpdateError,
   noteCardProgress,
   resolveVerifiedBotForTarget,
   runSerializedForCard,
   slackCardKey,
+  tryClickedResponseUrlFallback,
 } from './slack-decision-sync'
 
 import type { ResolvedSlackBot } from './slack-decision-sync'
@@ -30,44 +34,6 @@ export {
   runSerializedForCard,
   slackCardKey,
 } from './slack-decision-sync'
-
-async function tryClickedResponseUrlFallback(args: {
-  error: unknown
-  slackWorkspaceId: string
-  channel: string
-  teamId: string
-  conversationTeamId: string
-  requestId: string
-  key: string
-  fallbackText: string
-  blocks: unknown[]
-  repliers: InteractionRepliers
-}): Promise<void> {
-  if (!isTransientSlackUpdateError(args.error)) return
-  const verifiedBot = await resolveVerifiedBotForTarget({
-    workspaceId: args.slackWorkspaceId,
-    channel: args.channel,
-    teamId: args.teamId,
-    conversationTeamId: args.conversationTeamId,
-  })
-
-  if (!verifiedBot?.botToken) {
-    logEvent('warn', 'slack.decision.response_url_access_revoked', {
-      request_id: args.requestId,
-      slack_workspace_id: args.slackWorkspaceId,
-      slack_channel_id: args.channel,
-      team_id: args.teamId,
-    })
-
-    return
-  }
-  await args.repliers.reply({
-    replace_original: true,
-    text: args.fallbackText,
-    blocks: args.blocks,
-  })
-  noteCardProgress(args.key, { closed: true })
-}
 
 function collectUniqueTargets(
   slackWorkspaceId: string,
@@ -133,7 +99,7 @@ export async function updateVerifiedSlackDecisionMessages(args: {
       target.channel === args.clickedTarget.channel && target.ts === args.clickedTarget.ts
 
     try {
-      await runSerializedForCard(key, async () => {
+      await runSerializedForCard(key, async (lease) => {
         const bot = await resolveVerifiedBotForTarget({
           workspaceId: args.slackWorkspaceId,
           channel: target.channel,
@@ -151,6 +117,7 @@ export async function updateVerifiedSlackDecisionMessages(args: {
 
           return
         }
+        if (!(await lease.verifyLease())) return
         try {
           await updateSlackMessage({
             token: bot.botToken,
@@ -194,15 +161,46 @@ export async function updateVerifiedSlackDecisionMessages(args: {
   }
 }
 
+async function queueReconcileRetry(args: {
+  requestId: string
+  sessionId?: string
+  teamId?: string
+  question?: string
+  sensitive?: boolean
+  ref: SlackDecisionMessageRef
+  resolution: DecisionClosureMeta
+}): Promise<void> {
+  try {
+    await enqueueSlackDecisionReconcileRetry({
+      requestId: args.requestId,
+      sessionId: args.sessionId,
+      teamId: args.teamId,
+      question: args.question,
+      sensitive: args.sensitive,
+      ref: args.ref,
+      fallbackResolution: args.resolution,
+    })
+  } catch (retryError) {
+    logError('slack.decision.reconcile_enqueue_error', retryError, { request_id: args.requestId })
+  }
+}
+
 export async function reconcileSlackDecisionCards(
   request: {
     id: string
+    sessionId?: string
     teamId?: string
     question?: string
     slackMessages?: SlackDecisionMessageRef[]
     sensitive?: boolean
   },
   resolution: DecisionClosureMeta,
+  lockOptions?: {
+    leaseMs?: number
+    renewIntervalMs?: number
+    waitBudgetMs?: number
+    owner?: string
+  },
 ): Promise<void> {
   const refs = request.slackMessages
 
@@ -226,36 +224,58 @@ export async function reconcileSlackDecisionCards(
 
     if (seen.has(key)) continue
     seen.add(key)
-    try {
-      await runSerializedForCard(key, async () => {
-        const effectiveTeamId = ref.teamId ?? request.teamId
-        const bot = await resolveVerifiedBotForTarget({
-          workspaceId: ref.workspaceId,
-          channel: ref.channel,
-          teamId: effectiveTeamId,
-          conversationTeamId: request.teamId,
-          botCache,
-        })
+    const effectiveTeamId = ref.teamId ?? request.teamId
+    const retryPayload = {
+      requestId: request.id,
+      sessionId: request.sessionId,
+      teamId: effectiveTeamId,
+      question: request.question,
+      sensitive: copy.sensitive,
+      ref,
+      resolution,
+    }
 
-        if (!bot) {
-          logEvent('warn', 'slack.decision.reconcile_access_revoked', {
-            request_id: request.id,
-            slack_workspace_id: ref.workspaceId,
-            slack_channel_id: ref.channel,
-            team_id: effectiveTeamId,
+    try {
+      await runSerializedForCard(
+        key,
+        async (lease) => {
+          const bot = await resolveVerifiedBotForTarget({
+            workspaceId: ref.workspaceId,
+            channel: ref.channel,
+            teamId: effectiveTeamId,
+            conversationTeamId: request.teamId,
+            botCache,
           })
 
-          return
-        }
-        await updateSlackMessage({
-          token: bot.botToken,
-          channel: ref.channel,
-          ts: ref.ts,
-          text: copy.fallbackText,
-          blocks,
-        })
-        noteCardProgress(key, { closed: true })
-      })
+          if (!bot) {
+            logEvent('warn', 'slack.decision.reconcile_access_revoked', {
+              request_id: request.id,
+              slack_workspace_id: ref.workspaceId,
+              slack_channel_id: ref.channel,
+              team_id: effectiveTeamId,
+            })
+
+            return
+          }
+          if (!(await lease.verifyLease())) {
+            throw new AppError(409, 'slack_card_lock_lost', `Lost Slack card lock (${key})`)
+          }
+          await updateSlackMessage({
+            token: bot.botToken,
+            channel: ref.channel,
+            ts: ref.ts,
+            text: copy.fallbackText,
+            blocks,
+          })
+          if (lease.isLost()) {
+            await queueReconcileRetry(retryPayload)
+
+            return
+          }
+          noteCardProgress(key, { closed: true })
+        },
+        lockOptions,
+      )
     } catch (error) {
       logError('slack.decision.reconcile_update_error', error, {
         slack_workspace_id: ref.workspaceId,
@@ -263,6 +283,9 @@ export async function reconcileSlackDecisionCards(
         slack_message_ts: ref.ts,
         request_id: request.id,
       })
+      if (isSlackCardLockError(error) || isTransientSlackUpdateError(error)) {
+        await queueReconcileRetry(retryPayload)
+      }
     }
   }
 }

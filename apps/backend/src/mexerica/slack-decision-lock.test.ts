@@ -5,13 +5,18 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useSlackApi } from '@/lib/test/doubles/slack-api'
 import { useSlackInstallations } from '@/lib/test/doubles/slack-installations'
 
+import type { SlackDecisionReconcileJob } from './slack-decision-retry'
 import type { AgentConversation } from '@/lib/agent/db'
 
 type LockRow = { _id: string; owner: string; until: Date }
 
 const lockStore = new Map<string, LockRow>()
+const retryStore = new Map<string, SlackDecisionReconcileJob>()
 const createdIndexes: { keys: Record<string, 1 | -1>; options?: Record<string, unknown> }[] = []
+const retryCreatedIndexes: { keys: Record<string, 1 | -1>; options?: Record<string, unknown> }[] =
+  []
 const sharedDbHandle = { id: 'shared-mongo-db' }
+let failNextLockRenew = false
 
 const duplicateKeyError = () =>
   Object.assign(new Error('E11000 duplicate key error'), { code: 11000 })
@@ -58,6 +63,11 @@ const lockCollectionDouble = {
     const wantOwner = filter.owner as string | undefined
     const wantGt = (filter.until as { $gt?: Date } | undefined)?.$gt
 
+    if (failNextLockRenew) {
+      failNextLockRenew = false
+
+      return Promise.reject(new Error('mongo renew connection dropped'))
+    }
     if (
       existing &&
       (!wantOwner || existing.owner === wantOwner) &&
@@ -85,22 +95,63 @@ const lockCollectionDouble = {
   },
 }
 
+const retryCollectionDouble = {
+  db: sharedDbHandle,
+  createIndex: (keys: Record<string, 1 | -1>, options?: Record<string, unknown>) => {
+    retryCreatedIndexes.push({ keys, options })
+
+    return Promise.resolve('idx')
+  },
+  updateOne: (filter: Record<string, unknown>, update: Record<string, unknown>) => {
+    const id = filter._id as string
+    const existing = retryStore.get(id)
+    const set = (update.$set ?? {}) as Partial<SlackDecisionReconcileJob>
+    const setOnInsert = (update.$setOnInsert ?? {}) as Partial<SlackDecisionReconcileJob>
+    const next = {
+      ...(existing ?? { _id: id, ...setOnInsert }),
+      ...set,
+    } as SlackDecisionReconcileJob
+
+    retryStore.set(id, next)
+
+    return Promise.resolve({ matchedCount: existing ? 1 : 0, upsertedCount: existing ? 0 : 1 })
+  },
+  deleteOne: (filter: Record<string, unknown>) => {
+    const deleted = retryStore.delete(filter._id as string)
+
+    return Promise.resolve({ deletedCount: deleted ? 1 : 0 })
+  },
+  find: (filter: Record<string, unknown>) => {
+    const lte = (filter.nextAttemptAt as { $lte?: Date } | undefined)?.$lte
+    const items = [...retryStore.values()]
+      .filter((job) => !lte || job.nextAttemptAt.getTime() <= lte.getTime())
+      .sort((a, b) => a.nextAttemptAt.getTime() - b.nextAttemptAt.getTime())
+
+    return { toArray: () => Promise.resolve(items.map((job) => structuredClone(job))) }
+  },
+}
+
 const slackMessagesSent: { text: string; blocks?: unknown[] }[] = []
 let sharedConversation: AgentConversation | null = null
 let onSlackUpdate: (() => Promise<void>) | null = null
+let onGetConversation: (() => Promise<void>) | null = null
 
 useDb({
   db: () => ({
     collection: (name: string) => {
       if (name === 'mexerica_slack_decision_card_locks') return lockCollectionDouble
+      if (name === 'mexerica_slack_decision_reconcile_jobs') return retryCollectionDouble
 
       return {}
     },
   }),
 })
 useAgentDb({
-  getConversationBySessionId: () =>
-    Promise.resolve(sharedConversation ? structuredClone(sharedConversation) : null),
+  getConversationBySessionId: async () => {
+    await onGetConversation?.()
+
+    return sharedConversation ? structuredClone(sharedConversation) : null
+  },
 })
 useSlackInstallations({
   resolveSlackBotForWorkspace: () =>
@@ -121,7 +172,9 @@ useSlackApi({
 })
 
 const { withDistributedSlackCardLock } = await import('./slack-decision-lock')
+const { reconcileSlackDecisionCards } = await import('./slack-decision-reconcile')
 const { refreshSingleSlackDecisionCard } = await import('./slack-decision-refresh')
+const { processDueSlackDecisionReconcileRetries } = await import('./slack-decision-retry')
 
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => {
@@ -130,9 +183,12 @@ const sleep = (ms: number) =>
 
 beforeEach(() => {
   lockStore.clear()
+  retryStore.clear()
   slackMessagesSent.length = 0
   sharedConversation = null
   onSlackUpdate = null
+  onGetConversation = null
+  failNextLockRenew = false
 })
 
 describe('distributed Slack decision card lock across replicas', () => {
@@ -369,5 +425,147 @@ describe('distributed Slack decision card lock across replicas', () => {
 
     await Promise.all([remoteReplicaBDismiss, replicaARefresh])
     expect(slackMessagesSent.map((m) => m.text)).toEqual(['Dismissed in Mexerica'])
+  })
+
+  test('losing lease renewal (matchedCount === 0 or error) aborts callback before chat.update and schedules durable reconciliation', async () => {
+    // 1) Renewal failure immediately marks lease lost and aborts signal.
+    failNextLockRenew = true
+    let abortedOnRenewError = false
+
+    await withDistributedSlackCardLock(
+      'T1:C1:1700.renew-err',
+      async (lease) => {
+        await sleep(35)
+        abortedOnRenewError = lease.signal.aborted && lease.isLost()
+        expect(await lease.verifyLease()).toBe(false)
+      },
+      { owner: 'replica-renew-err', leaseMs: 500, renewIntervalMs: 15, waitBudgetMs: 500 },
+    )
+    expect(abortedOnRenewError).toBe(true)
+
+    // 2) Refresh loses lease to another replica before chat.update -> 0 buttons sent + durable retry enqueued.
+    const ref = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.lease-lost',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+    const cardKey = `${ref.workspaceId}:${ref.channel}:${ref.ts}`
+
+    sharedConversation = {
+      sessionId: 'sess-lost',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      inputRequests: [
+        {
+          id: 'req-lost',
+          category: 'approval',
+          question: 'Delete prod?',
+          options: ['Approve', 'Cancel'],
+          askedAt: new Date(),
+          status: 'open',
+          revision: 0,
+          slackMessages: [ref],
+        },
+      ],
+      closedInputRequests: [],
+    } as unknown as AgentConversation
+
+    onGetConversation = () => {
+      // Another replica took ownership while Replica A was reading MongoDB.
+      lockStore.set(cardKey, {
+        _id: cardKey,
+        owner: 'remote-winner',
+        until: new Date(Date.now() + 10_000),
+      })
+
+      return Promise.resolve()
+    }
+
+    await refreshSingleSlackDecisionCard({
+      sessionId: 'sess-lost',
+      requestId: 'req-lost',
+      teamId: 'team-1',
+      ref,
+      lockOptions: { owner: 'replica-stale', leaseMs: 1_000, renewIntervalMs: 500 },
+    })
+
+    // Zero Slack button updates were sent after lease ownership was lost.
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+    expect(lockStore.get(cardKey)?.owner).toBe('remote-winner')
+  })
+
+  test('slack_card_lock_timeout during terminal reconciliation enqueues idempotent retry that settles Dismissed in Mexerica after lock release', async () => {
+    const ref = {
+      workspaceId: 'T1',
+      channel: 'C1',
+      ts: '1700.timeout-retry',
+      threadTs: '1700.0',
+      teamId: 'team-1',
+    }
+    const cardKey = `${ref.workspaceId}:${ref.channel}:${ref.ts}`
+
+    sharedConversation = {
+      sessionId: 'sess-retry',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      inputRequests: [],
+      closedInputRequests: [
+        {
+          id: 'req-retry',
+          question: 'Deploy release?',
+          outcome: 'answered',
+          resolution: { source: 'mexerica', kind: 'dismissed' },
+          slackMessages: [ref],
+        },
+      ],
+    } as unknown as AgentConversation
+
+    // Replica A holds the lock longer than reconcile's wait budget.
+    lockStore.set(cardKey, {
+      _id: cardKey,
+      owner: 'slow-refresh-replica',
+      until: new Date(Date.now() + 10_000),
+    })
+
+    await reconcileSlackDecisionCards(
+      {
+        id: 'req-retry',
+        sessionId: 'sess-retry',
+        teamId: 'team-1',
+        question: 'Deploy release?',
+        slackMessages: [ref],
+      },
+      { source: 'mexerica', kind: 'dismissed' },
+      { owner: 'dismiss-replica', waitBudgetMs: 25 },
+    )
+    // Duplicate timeout enqueues idempotently on the same job key.
+    await reconcileSlackDecisionCards(
+      {
+        id: 'req-retry',
+        sessionId: 'sess-retry',
+        teamId: 'team-1',
+        question: 'Deploy release?',
+        slackMessages: [ref],
+      },
+      { source: 'mexerica', kind: 'dismissed' },
+      { owner: 'dismiss-replica-2', waitBudgetMs: 25 },
+    )
+
+    expect(slackMessagesSent).toEqual([])
+    expect(retryStore.size).toBe(1)
+    expect(retryCreatedIndexes.some((idx) => idx.keys.expiresAt === 1)).toBe(true)
+
+    // Once the slow refresh finishes and releases the lock, the durable retry settles the card.
+    lockStore.delete(cardKey)
+    const settled = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 5_000))
+
+    expect(settled).toBe(1)
+    expect(retryStore.size).toBe(0)
+    expect(slackMessagesSent).toHaveLength(1)
+    expect(slackMessagesSent[0]?.text).toBe('Dismissed in Mexerica')
+    expect(JSON.stringify(slackMessagesSent[0]?.blocks)).not.toContain('"actions"')
   })
 })
