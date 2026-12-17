@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { CategoryPicker } from '../personal-areas/CategoryPicker'
 
 import { validDate } from './dates'
 import { draftKey, dropDraft, keepDraft, takeDraft } from './drafts'
@@ -14,12 +15,14 @@ import { PersonDates } from './PersonDates'
 import { PersonRoutines } from './PersonRoutines'
 
 import type { PeopleScope, Person, PersonFields } from './contract'
+import type { Category } from '../personal-areas/categories'
 
 type Kept = { base: Person; draft: PersonFields }
 
 export function PersonEditor({
   scope,
   person,
+  categories,
   today,
   busy,
   offline,
@@ -30,6 +33,7 @@ export function PersonEditor({
 }: {
   scope: PeopleScope
   person: Person
+  categories: readonly Category[]
   today: string
   busy: boolean
   offline: boolean
@@ -86,7 +90,7 @@ export function PersonEditor({
 
   return (
     <form
-      className="mx-auto flex max-w-[720px] flex-col gap-5 p-6"
+      className="mx-auto flex max-w-[760px] flex-col gap-6 px-8 py-7 max-md:px-4"
       aria-label={t('Details of {name}', { name: person.name })}
       onSubmit={(event) => {
         event.preventDefault()
@@ -111,7 +115,7 @@ export function PersonEditor({
             onClick={onBack}
           />
         </span>
-        <h2 className="min-w-0 flex-1 truncate text-[18px] font-semibold">
+        <h2 className="min-w-0 flex-1 truncate text-[24px] font-bold tracking-tight">
           {draft.name || person.name}
         </h2>
         <IconButton
@@ -155,16 +159,13 @@ export function PersonEditor({
           onChange={(event) => patch({ name: event.target.value })}
         />
       </label>
-      <label className="flex flex-col gap-1 text-[12px] text-secondary">
-        {t('Relationship')}
-        <input
-          className={`${fieldClass} h-9`}
-          value={draft.relation}
-          maxLength={60}
-          placeholder={t('Family, friend, client…')}
-          onChange={(event) => patch({ relation: event.target.value })}
-        />
-      </label>
+      <CategoryPicker
+        kind="people"
+        categories={categories}
+        value={draft.relation}
+        maxLength={60}
+        onChange={(relation) => patch({ relation })}
+      />
       <label className="flex flex-col gap-1 text-[12px] text-secondary">
         {t('Notes')}
         <textarea

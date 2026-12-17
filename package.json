@@ -49,6 +49,7 @@
     "lint": "eslint scripts eslint-rules",
     "check:cycles": "node scripts/check-import-cycles.mjs",
     "check:layers": "node scripts/check-layer-imports.mjs",
+    "check:path-case": "node scripts/check-path-case.mjs",
     "format": "prettier --experimental-cli --write .",
     "format:check": "prettier --experimental-cli --check ."
   },

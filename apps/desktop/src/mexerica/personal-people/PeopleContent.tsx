@@ -4,11 +4,12 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { EmptyState } from '../../components/EmptyState'
-import { IconButton } from '../../components/ui/icon-button'
-import { fieldClass, InputGroup, InputGroupInput } from '../../components/ui/input-group'
+import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { categoriesFor, categoryLabel, inCategory } from '../personal-areas/categories'
+import { CategoryBar } from '../personal-areas/CategoryBar'
 
 import { newOperation, peopleCall, peopleKeys } from './client'
 import { civilToday, normalized } from './dates'
@@ -17,6 +18,15 @@ import { blocked, emptyFields, failure, formatDay, transient, upcoming } from '.
 import { PersonEditor } from './PersonEditor'
 
 import type { PeopleCommand, PeopleOperation, PeopleScope, Person } from './contract'
+import '../personal-areas/personal-areas.css'
+
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toLocaleUpperCase())
+    .join('')
 
 type Props = { scope: PeopleScope }
 
@@ -28,6 +38,7 @@ export function PeopleContent({
 }: Props & { people: Person[]; teamName?: string; offline: boolean }) {
   const today = civilToday()
   const [filter, setFilter] = useState('')
+  const [category, setCategory] = useState('')
   const [newName, setNewName] = useState('')
   const [selected, setSelected] = useState<string>()
   const [leaving, setLeaving] = useState<string | null>()
@@ -52,9 +63,20 @@ export function PeopleContent({
     [people],
   )
   const query = normalized(filter.trim())
-  const shown = query
-    ? sorted.filter((person) => normalized(`${person.name} ${person.relation}`).includes(query))
-    : sorted
+  const categories = useMemo(
+    () =>
+      categoriesFor(
+        'people',
+        people.map(({ relation }) => relation),
+      ),
+    [people],
+  )
+  const shown = sorted.filter(
+    (row) =>
+      inCategory('people', row.relation, category) &&
+      (!query ||
+        normalized(`${row.name} ${categoryLabel('people', row.relation)}`).includes(query)),
+  )
   const person = people.find(({ id }) => id === selected)
 
   async function send(operation: PeopleOperation) {
@@ -131,44 +153,42 @@ export function PeopleContent({
   }
 
   return (
-    <div className="flex h-full min-h-0 text-main" data-personal-people="">
+    <div className="personal-area" data-personal-people="">
       <aside
         aria-label={t('People')}
-        className={`flex w-[320px] shrink-0 flex-col gap-3 border-r border-main p-4 max-md:w-full max-md:border-r-0 ${person ? 'max-md:hidden' : ''}`}
+        className={`personal-area-list ${person ? 'max-md:hidden' : ''}`}
       >
-        <header>
-          <h1 className="text-[18px] font-semibold">{t('People')}</h1>
-          <p className="text-[12px] text-tertiary">
-            {teamName ? t('Private · {team}', { team: teamName }) : t('Private in this team')}
-          </p>
+        <header className="personal-area-title">
+          <h1>{t('People')}</h1>
+          <p>{teamName ? t('Private · {team}', { team: teamName }) : t('Private in this team')}</p>
           {offline && (
-            <p role="status" className="mt-1 text-[12px] text-secondary">
+            <p role="status">
               {t('No connection. Your changes stay here and saving waits until it is back.')}
             </p>
           )}
         </header>
         <form
-          className="flex gap-2"
+          className="personal-area-add"
           onSubmit={(event) => {
             event.preventDefault()
             void add()
           }}
         >
           <input
-            className={`${fieldClass} h-8`}
             aria-label={t('Name of the new person')}
             placeholder={t('Add a person by name')}
             value={newName}
             maxLength={120}
             onChange={(event) => setNewName(event.target.value)}
           />
-          <IconButton
+          <button
             type="submit"
-            size="lg"
-            label={t('Add person')}
-            icon={<Plus aria-hidden />}
+            aria-label={t('Add person')}
+            title={t('Add person')}
             disabled={!newName.trim() || apply.isPending || offline}
-          />
+          >
+            <Plus size={16} aria-hidden />
+          </button>
         </form>
         <InputGroup className="flex h-8 items-center gap-2 rounded-md border border-main bg-surface px-2.5">
           <Search className="size-3.5 text-tertiary" aria-hidden />
@@ -180,9 +200,17 @@ export function PeopleContent({
             onChange={(event) => setFilter(event.target.value)}
           />
         </InputGroup>
-        <ul className="-mx-1 min-h-0 flex-1 overflow-y-auto" aria-label={t('People')}>
+        <CategoryBar
+          label={t('Categories')}
+          categories={categories}
+          value={category}
+          total={people.length}
+          onChange={setCategory}
+        />
+        <ul className="personal-area-rows" aria-label={t('People')}>
           {shown.map((row) => {
             const next = upcoming(row, today)
+            const group = categoryLabel('people', row.relation)
 
             return (
               <li key={row.id}>
@@ -193,22 +221,26 @@ export function PeopleContent({
                     else rows.current.delete(row.id)
                   }}
                   aria-current={row.id === selected ? 'true' : undefined}
-                  className="flex w-full flex-col items-start rounded-md px-2 py-1.5 text-left outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus aria-[current=true]:bg-state-selected"
                   onClick={() => choose(row.id)}
                   onKeyDown={(event) => moveFocus(event, row.id)}
                 >
-                  <span className="w-full truncate text-[13px] font-medium">{row.name}</span>
-                  <span className="w-full truncate text-[11.5px] text-tertiary">
-                    {[row.relation, next && t('Next: {date}', { date: formatDay(next) })]
-                      .filter(Boolean)
-                      .join(' · ') || t('No dates yet')}
+                  <i className="personal-area-avatar" aria-hidden>
+                    {initials(row.name)}
+                  </i>
+                  <span className="personal-area-row-text">
+                    <span>{row.name}</span>
+                    <span>
+                      {[group, next && t('Next: {date}', { date: formatDay(next) })]
+                        .filter(Boolean)
+                        .join(' · ') || t('No dates yet')}
+                    </span>
                   </span>
                 </button>
               </li>
             )
           })}
           {shown.length === 0 && (
-            <li className="px-2 py-3 text-[12.5px] text-tertiary">
+            <li className="personal-area-empty">
               {people.length === 0
                 ? t('No people yet. Add the first one by name.')
                 : t('No one matches this filter.')}
@@ -216,11 +248,12 @@ export function PeopleContent({
           )}
         </ul>
       </aside>
-      <section className={`min-w-0 flex-1 overflow-y-auto ${person ? '' : 'max-md:hidden'}`}>
+      <section className={`personal-area-sheet ${person ? '' : 'max-md:hidden'}`}>
         {person ? (
           <PersonEditor
             key={person.id}
             person={person}
+            categories={categories}
             today={today}
             scope={scope}
             busy={apply.isPending || Boolean(pending)}

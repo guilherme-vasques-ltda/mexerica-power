@@ -662,7 +662,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx",
-          "version": "repo-file-v1:sha256:f71c4eec8b2f11e388fc5a6694c47baf2c17b05e985fc677fcda3aebf042ba6e"
+          "version": "repo-file-v1:sha256:6bd4f6ad5613c87e69c3fd11b6fb653eddb2a9f571b3bde7287b7b13915e6f7e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-tasks/groups.test.ts",
@@ -670,7 +670,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx",
-          "version": "repo-file-v1:sha256:d6935561fa9dcae14457b080deb13b9b163e71d2ca89ddafcc42346e8a21fee3"
+          "version": "repo-file-v1:sha256:3da23c99238537eb4ff4ec3f7a1f635a08fb5bdb6bfe3e9130c337e51a123510"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx",

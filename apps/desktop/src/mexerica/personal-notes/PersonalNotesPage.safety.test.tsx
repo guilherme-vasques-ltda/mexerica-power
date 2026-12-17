@@ -74,6 +74,7 @@ Object.assign(dom, { api: { apiUrlSync: () => A.server, mexericaPersonalNotes: s
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { PersonalNotesPage } = await import('./PersonalNotesPage')
+const { notesCall, newOperation: notesOperation } = await import('./client')
 const container = dom.document.createElement('div')
 
 dom.document.body.append(container)
@@ -223,4 +224,33 @@ test('an old save finishing late never erases a newer draft of the same note', a
   await mount(false)
   await openFirst()
   assert.equal(body(), 'V2')
+})
+
+test('a write without a fresh check in this window asks again: refused stays local, up goes through', async () => {
+  const id = crypto.randomUUID()
+  const now = new Date().toISOString()
+
+  notes.push({
+    id,
+    rev: 1,
+    title: 'Nota A',
+    body: 'texto',
+    category: '',
+    createdAt: now,
+    updatedAt: now,
+  })
+  const remove = notesOperation({ kind: 'note.delete', id, baseRev: 1 })
+
+  queryClient.clear()
+  mode = 'refused'
+  await assert.rejects(notesCall(A, { kind: 'apply', operation: remove }))
+  mode = 'down'
+  queryClient.clear()
+  await assert.rejects(notesCall(A, { kind: 'apply', operation: remove }))
+  assert.deepEqual(applied, [])
+  mode = 'up'
+  queryClient.clear()
+  await notesCall(A, { kind: 'apply', operation: remove })
+  assert.deepEqual(applied, ['note.delete'])
+  assert.equal(notes.length, 0)
 })
