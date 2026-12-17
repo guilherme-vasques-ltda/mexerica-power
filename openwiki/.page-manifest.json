@@ -107,8 +107,8 @@
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:feae9fc69fed96ebe7821c4949f3ef3682dbba812ef1290c7059e8822b9d16c4",
       "completedBy": "openwiki/0.9.0",
-      "gitHead": "4474ab6ed67b8abd078370d54ed0ece2cb489ab5",
-      "sourceFingerprint": "sha256:a12b63017315b0cb878f86e2a536f52f28ec29b6ef08174dc2500accec901d06"
+      "gitHead": "5f665a5a9d24221475562e971aaa619452b4d7d5",
+      "sourceFingerprint": "sha256:af4dd9d79ce7f9a221537d2d3a24ab1395aecf72b7fe733d2cd18884a4463890"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "8a836c3425f384006e6c61664341a836a5e91d05",
