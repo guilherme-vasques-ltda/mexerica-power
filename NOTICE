@@ -1811,6 +1811,13 @@ Inherited files modified for Chrome profile and macOS keyboard control:
 - apps/desktop/src/components/agent/panel/useAuthorizationFlows.ts
 - apps/desktop/tsconfig.json
 
+Inherited files modified for stable prompt-cache date anchoring:
+
+- apps/backend/src/lib/claude-code-preview/agent-chat-runtime.ts
+- apps/backend/src/lib/claude-code-preview/background-work.ts
+- apps/backend/src/lib/claude-code-preview/openab-session-attach.ts
+- apps/backend/src/lib/claude-code-preview/session-reattach.ts
+
 Mexerica Skyberga adapts background interaction and action verification
 patterns from Freefall (https://github.com/walidboulanouar/freefall).
 https://github.com/walidboulanouar/freefall/blob/main/LICENSE

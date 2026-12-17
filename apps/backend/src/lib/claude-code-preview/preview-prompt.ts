@@ -22,7 +22,7 @@ import { bergaInstructions } from '@/mexerica/berga/prompt'
 import { chromeExtNote, chromeExtTurnLine } from '@/mexerica/chrome-extension/tool-module'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import { enginePrompt } from '@/mexerica/engine/instructions'
-import { clientTimeBlockFor } from '@/mexerica/language-prompt'
+import { sessionClientTimeBlockFor } from '@/mexerica/prompt-cache-time'
 import { visualContext, visualWorkGuide } from '@/mexerica/visual-work'
 import {
   buildDiagramMessage,
@@ -48,6 +48,7 @@ import {
 import { runtimeLabel } from './runtime-provider'
 
 import type { OpenAbProvider } from './runtime-provider'
+import type { PromptCacheTimeOptions } from '@/mexerica/prompt-cache-time'
 
 export type PreviewPromptArgs = {
   coordinationOnly?: boolean
@@ -60,6 +61,7 @@ export type PreviewPromptArgs = {
   slackThread?: { teamId: string; channelId: string; threadTs: string }
   /** The runtime the turn runs on; a computer's own agent is told it runs there. */
   runtimeId?: string | null
+  promptCacheTime?: PromptCacheTimeOptions
 }
 
 const runtimeNote = (where: string) =>
@@ -251,7 +253,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
   if (args.coordinationOnly) {
     const [preferences, clientTime] = await Promise.all([
       loadInstructionsBlock(args.teamId, args.userId),
-      clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
+      sessionClientTimeBlockFor(args),
     ])
 
     return [preferences, clientTime, bergaInstructions()].filter(Boolean).join('\n\n')
@@ -262,12 +264,11 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
       getSystemPrompt(args.locale),
       credentialAndPermissionWallSections(args).catch(() => noAccess),
       loadInstructionsBlock(args.teamId, args.userId, args.sessionId),
-      clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
+      sessionClientTimeBlockFor(args),
       runtimeWhere(args.runtimeId).catch(() => 'inside the team sandbox'),
       taskNameSection(args.sessionId).catch(() => null),
       channelsSection(args.sessionId).catch(() => null),
     ])
-
   const nativeText = (text: string | null) => forProvider(args.provider, text)
 
   return [

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   agentConversations,
   getConversationPreviewAttachment,
@@ -6,6 +7,7 @@ import {
 } from '@/lib/agent/db'
 import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logEvent } from '@/lib/observability'
+import { promptCacheManualEpoch } from '@/mexerica/prompt-cache-time'
 
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
 import { storedPick } from './session-config-options'
@@ -45,8 +47,9 @@ export async function attachOpenAbSession(
   // backend replica recreating it later applies the same ones.
   const conversation = await agentConversations().findOne(
     { sessionId: conversationId, teamId },
-    { projection: { initialSessionConfig: 1, workspace: 1 } },
+    { projection: { initialSessionConfig: 1, workspace: 1, mexericaPromptCacheEpoch: 1 } },
   )
+  const observedPromptCacheEpoch = promptCacheManualEpoch(conversation)
   const defaults = (stored ? storedPick(stored) : conversation?.initialSessionConfig) ?? {}
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)
   const sessionRuntime = { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) }
@@ -72,7 +75,13 @@ export async function attachOpenAbSession(
         session_id: conversationId,
         openab_session_id: stored.openabSessionId,
       })
-      await markConversationWorkLost(conversationId, teamId, 'session_lost')
+      await markConversationWorkLost(
+        conversationId,
+        teamId,
+        'session_lost',
+        stored.openabSessionId,
+        observedPromptCacheEpoch,
+      )
     }
 
     return { openabSessionId: stored.openabSessionId, fresh: !alive, defaults, workingDirectory }

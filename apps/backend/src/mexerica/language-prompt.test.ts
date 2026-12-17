@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   clientTimeBlock,
   clientTimeBlockFor,
+  clientTimeBlockForDate,
   languageBlock,
   languageBlockFor,
 } from './language-prompt'
@@ -55,5 +56,14 @@ describe('clientTimeBlock', () => {
   test('says nothing for missing or malformed team/user ids', async () => {
     expect(await clientTimeBlockFor(null, null)).toBe('')
     expect(await clientTimeBlockFor('not-an-id', 'not-an-id')).toBe('')
+  })
+
+  test('renders an explicit frozen date when valid and ignores malformed dates', () => {
+    const block = clientTimeBlockForDate('America/Sao_Paulo', '2026-12-14')
+
+    expect(block).toContain('<timezone>America/Sao_Paulo</timezone>')
+    expect(block).toContain('<current_date>2026-12-14</current_date>')
+    expect(clientTimeBlockForDate('America/Sao_Paulo', '14/12/2026')).toBe('')
+    expect(clientTimeBlockForDate('Mars/Olympus', '2026-12-14')).toBe('')
   })
 })

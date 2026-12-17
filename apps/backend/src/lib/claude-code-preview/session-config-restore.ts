@@ -48,6 +48,7 @@ export async function sessionConfigRestoreContext(
       sessionId: conversation.sessionId,
       locale: conversation.metadata?.locale ?? 'en',
       ...conversation.claudeCodePreviewContext,
+      promptCacheTime: { conversation },
     }).then(brandSystemPrompt),
     access.notices,
   )

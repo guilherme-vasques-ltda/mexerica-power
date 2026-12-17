@@ -1,4 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import {
+  clearPromptCacheTimeMemory,
+  promptCacheEpochFilter,
+  withPromptCacheTimeReset,
+} from '@/mexerica/prompt-cache-time'
+
 import { updateConversationSettings } from './settings-history'
 import { agentConversations, liveAttachment } from './shared'
 
@@ -67,12 +73,40 @@ export async function markConversationWorkLost(
   sessionId: string,
   teamId: string,
   reason: BackgroundWorkLoss,
+  openabSessionId?: string,
+  expectedPromptCacheEpoch?: number,
 ): Promise<void> {
   const confirmed = { 'claudeCodePreviewWorkLost.reason': { $ne: 'session_lost' } }
+  const baseUpdate = { $set: { claudeCodePreviewWorkLost: { at: new Date(), reason } } }
 
+  if (reason === 'session_lost' && openabSessionId) {
+    if (typeof expectedPromptCacheEpoch === 'number') {
+      const result = await agentConversations().updateOne(
+        {
+          sessionId,
+          teamId,
+          'claudeCodePreview.openabSessionId': openabSessionId,
+          ...promptCacheEpochFilter(expectedPromptCacheEpoch),
+        },
+        withPromptCacheTimeReset(baseUpdate),
+      )
+
+      if (result.matchedCount > 0) clearPromptCacheTimeMemory(sessionId, teamId)
+
+      return
+    }
+    // Without an observed generation, never invalidate an anchor that may belong to a newer generation of the same id.
+    await agentConversations().updateOne(
+      { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
+      baseUpdate,
+    )
+
+    return
+  }
+  // Without an observed openabSessionId, never invalidate an anchor that may belong to a replacement session.
   await agentConversations().updateOne(
     { sessionId, teamId, ...(reason === 'session_lost' ? {} : confirmed) },
-    { $set: { claudeCodePreviewWorkLost: { at: new Date(), reason } } },
+    baseUpdate,
   )
 }
 
@@ -198,11 +232,16 @@ export async function forgetConversationPreviewSession(
 ): Promise<void> {
   const pick = initialSessionConfig && Object.keys(initialSessionConfig).length > 0
 
-  await updateConversationSettings(
+  const result = await updateConversationSettings(
     { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
-    { $unset: { claudeCodePreview: '' }, ...(pick ? { $set: { initialSessionConfig } } : {}) },
+    withPromptCacheTimeReset({
+      $unset: { claudeCodePreview: '' },
+      ...(pick ? { $set: { initialSessionConfig } } : {}),
+    }),
     { actorId: 'system', via: 'session_lost' },
   )
+
+  if (result.matchedCount > 0) clearPromptCacheTimeMemory(sessionId, teamId)
 }
 
 /** Settings picked before the conversation's first session exists; that session starts on them. */

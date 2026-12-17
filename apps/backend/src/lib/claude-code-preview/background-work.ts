@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { consumeConversationWorkLost, markConversationWorkLost } from '@/lib/agent/db'
 
-import type { BackgroundWorkLoss } from '@/lib/agent/db'
 import type { TeamSession } from './team-openab-runtime'
+import type { BackgroundWorkLoss } from '@/lib/agent/db'
 
 /**
  * Said when the inner agent session is known to be gone: a resume answered
@@ -41,8 +42,15 @@ export function backgroundWorkNotice(uncertain: boolean): string {
 export async function markBackgroundWorkLost(
   session: TeamSession,
   reason: BackgroundWorkLoss,
+  expectedPromptCacheEpoch?: number,
 ): Promise<boolean> {
-  await markConversationWorkLost(session.conversationId, session.teamId, reason)
+  await markConversationWorkLost(
+    session.conversationId,
+    session.teamId,
+    reason,
+    reason === 'session_lost' ? session.openabSessionId : undefined,
+    reason === 'session_lost' ? expectedPromptCacheEpoch : undefined,
+  )
 
   return true
 }

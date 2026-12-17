@@ -27,6 +27,7 @@ import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-pre
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { AppError } from '@/lib/errors'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
@@ -35,8 +36,13 @@ import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-conne
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
-import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
+import {
+  EMPTY_PROMPT_CACHE_TIME,
+  PromptCacheTimeReadError,
+  resolvePromptCacheTime,
+} from '@/mexerica/prompt-cache-time'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
+import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
@@ -94,6 +100,8 @@ export function turnPrompt(args: {
   resume: string | null
   inputs: UIMessage[]
   turnContext?: string
+  /** Incremental client date/timezone update when the frozen prefix date changed (normal and resume turns). */
+  clientTimeUpdate?: string
   carried: string
   /** The user's language, named on every turn: a running agent reads its system prompt only once. */
   language?: string
@@ -113,7 +121,14 @@ export function turnPrompt(args: {
 
   return {
     lead: (history) =>
-      [history, ...turn, args.carried, args.language && responseLanguageLine(args.language), header]
+      [
+        history,
+        ...turn,
+        args.clientTimeUpdate,
+        args.carried,
+        args.language && responseLanguageLine(args.language),
+        header,
+      ]
         .filter(Boolean)
         .join('\n\n'),
     text: args.resume ?? (last ? userText(last) : ''),
@@ -253,6 +268,33 @@ export type PreparedPreviewTurn = {
   openPromptSuggestion: () => Promise<void>
 }
 
+async function resolveTurnClientTime(args: {
+  turn: PreviewChatTurnArgs
+  actorUserId: string
+  conversationRead:
+    | { ok: true; conversation: Awaited<ReturnType<typeof getConversationBySessionId>> }
+    | { ok: false; conversation: null }
+  now: Date
+}) {
+  const { turn, actorUserId, conversationRead, now } = args
+
+  if (turn.endpoint.provider === 'mexerica-engine') return EMPTY_PROMPT_CACHE_TIME
+  try {
+    return await resolvePromptCacheTime({
+      teamId: turn.teamId,
+      userId: actorUserId,
+      sessionId: turn.sessionId,
+      ...(conversationRead.ok
+        ? { conversation: conversationRead.conversation }
+        : { conversationReadFailed: true }),
+      now,
+    })
+  } catch (err: unknown) {
+    traceAgentChatError('agent.chat.preview_prompt.error', err, turn.run.trace, {})
+    throw err
+  }
+}
+
 export async function preparePreviewTurn(
   args: PreviewChatTurnArgs,
   requestId: string,
@@ -261,10 +303,32 @@ export async function preparePreviewTurn(
   const actorUserId = args.actorUserId ?? userId
   const userTexts = getUserMessageTexts(args.messages)
 
-  await persistPreviewTurnContext(args, requestId)
-  const conversation = await getConversationBySessionId(sessionId).catch(() => null)
+  const conversationRead = await getConversationBySessionId(sessionId).then(
+    (doc) => ({ ok: true as const, conversation: doc }),
+    () => ({ ok: false as const, conversation: null }),
+  )
+  const { conversation } = conversationRead
   // If the full read failed, check the marker separately before allowing ordinary tools.
-  const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const coordinationOnly = conversation
+    ? isBerga(conversation)
+    : await isBergaSession(sessionId).catch((err: unknown): never => {
+        traceAgentChatError('agent.chat.preview_prompt.error', err, args.run.trace, {})
+        throw new AppError(
+          503,
+          'conversation_read_unavailable',
+          `Could not classify conversation ${sessionId}`,
+          undefined,
+          { cause: err },
+        )
+      })
+  const resolvedClientTime = await resolveTurnClientTime({
+    turn: args,
+    actorUserId,
+    conversationRead,
+    now: new Date(),
+  })
+
+  await persistPreviewTurnContext(args, requestId)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
@@ -287,8 +351,10 @@ export async function preparePreviewTurn(
         sessionId,
         locale: args.locale,
         ...(args.slackThread ? { slackThread: args.slackThread } : {}),
+        promptCacheTime: { resolved: resolvedClientTime },
       }).catch((err: unknown): string | undefined => {
         traceAgentChatError('agent.chat.preview_prompt.error', err, args.run.trace, {})
+        if (err instanceof PromptCacheTimeReadError) throw err
 
         return undefined
       }),
@@ -363,6 +429,8 @@ export async function preparePreviewTurn(
         }),
       ),
     }),
+    clientTimeUpdate:
+      args.endpoint.provider === 'mexerica-engine' ? '' : resolvedClientTime.turnUpdate,
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
     language,
   })
