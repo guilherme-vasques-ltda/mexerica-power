@@ -9,7 +9,7 @@ import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 
-import { catalogCardState, accountsLines } from './catalog-card'
+import { catalogCardState } from './catalog-card'
 import { categoryFilter } from './catalog-pick'
 import { categoryOf, categoryOrder } from './catalog-categories'
 import { googleSlugOf, nativeKeyOf } from './catalog-dedupe'
@@ -201,7 +201,7 @@ export function useCatalogGrid({
 
   /** A native card's state, counting the accounts connected through Mexerica Plugins too. */
   const summary = (key: string, base: { text: string; attention: boolean } | null) =>
-    base ?? (enabled ? catalogCardState(accountsLines(accountsOf(key))).summary : null)
+    base ?? (enabled ? catalogCardState(tabs.linesOf(key)).summary : null)
   /** A Google service connects through Mexerica Plugins unless only the direct path can. */
   const googleRoute = (provider: PersonalCredentialProvider) => {
     const slug = googleSlugOf(provider)
