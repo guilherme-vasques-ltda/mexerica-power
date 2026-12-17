@@ -56,6 +56,25 @@ describe('outOfUsageUntilReset', () => {
   const wrapped = (notice: string) =>
     new OpenAbRpcError(`**Internal Error** (code: -32603)\nInternal error: ${notice}`, -32603)
 
+  test('DeepSeek balance needs a top-up, not a wait, and exposes no request details', () => {
+    for (const notice of [
+      'Insufficient Balance',
+      'turn failed: Insufficient Balance (request_id: sample-request)',
+    ]) {
+      const error = wrapped(notice)
+
+      expect(turnFailureCause(error)).toBe('usage_limit')
+      expect(runtimeUsageExhaustedMessage(error)).toBe('Insufficient Balance')
+      expect(outOfUsageUntilReset(error)).toBe(false)
+    }
+    for (const notice of [
+      'Found a report about Insufficient Balance',
+      'turn failed: Insufficient Balance Check Failed',
+    ]) {
+      expect(turnFailureCause(wrapped(notice))).toBe('other')
+    }
+  })
+
   test('a usage limit passes with its reset; an account held for verification does not', () => {
     expect(outOfUsageUntilReset(wrapped("You've hit your weekly limit · resets 4pm (UTC)"))).toBe(
       true,
