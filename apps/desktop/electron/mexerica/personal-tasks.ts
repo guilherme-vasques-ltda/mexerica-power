@@ -1,6 +1,6 @@
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 
-import type { Reply, Request, TaskScope } from '../../src/mexerica/personal-tasks/contract.ts'
+import type { Reply, Request, TaskScope } from '../../../../packages/personal-areas/src/tasks.ts'
 
 const clockOffset = /^[+-]\d\d:\d\d$/u
 const identity = /^[a-f0-9]{24}$/iu

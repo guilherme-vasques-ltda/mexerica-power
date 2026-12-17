@@ -1,9 +1,12 @@
 # Personal tasks
 
-The online Desktop pilot is off by default. The backend accepts version 1
-requests only from an active human sign-in session with team membership and a
-matching `teamId:userId` entry in `MEXERICA_PERSONAL_TASKS_PILOT`. The same gate
-serves the capability check, reads and writes. Team administrators have no
+My tasks is on by default for every signed-in member of a team;
+`MEXERICA_PERSONAL_TASKS_ENABLED=false` turns it off, and a non-empty
+`MEXERICA_PERSONAL_TASKS_PILOT` (comma-separated `teamId:userId` pairs) limits it to
+those people. People and Notes follow the same pattern with
+`MEXERICA_PERSONAL_PEOPLE_*` and `MEXERICA_PERSONAL_NOTES_*`. The backend accepts
+version 1 requests only from an active human sign-in session with team
+membership. The same gate serves the capability check, reads and writes. Team administrators have no
 special access to another person's list. Desktop keeps its current server,
 account and team together; the feature adds no local task cache or credential store.
 

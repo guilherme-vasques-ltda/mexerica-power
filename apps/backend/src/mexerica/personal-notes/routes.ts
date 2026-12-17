@@ -8,7 +8,7 @@ import { noteId, notFound, operation, search } from './model'
 import { createPersonalNotesService } from './store'
 
 import type { Owner } from './store'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 type Env = { Variables: TeamAuthVariables & { personalNotesOwner: Owner } }
 type Deps = {
@@ -25,7 +25,9 @@ export function createPersonalNotesRoutes(
   deps: Deps = {
     enabled: ({ teamId, userId }) =>
       Boolean(config.auth.jwtSecret) &&
-      config.mexericaPersonalNotes.pilot.has(`${teamId}:${userId}`),
+      config.mexericaPersonalNotes.enabled &&
+      (config.mexericaPersonalNotes.pilot.size === 0 ||
+        config.mexericaPersonalNotes.pilot.has(`${teamId}:${userId}`)),
     server: config.auth.publicBaseUrl,
     service: createPersonalNotesService(config.auth.jwtSecret ?? ''),
   },

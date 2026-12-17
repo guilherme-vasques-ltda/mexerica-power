@@ -8,7 +8,7 @@ import { notFound, operation } from './model'
 import { createPersonalPeopleService, mongoPersonalPeople } from './store'
 
 import type { Owner } from './store'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 type Env = { Variables: TeamAuthVariables & { personalPeopleOwner: Owner } }
 type Deps = {
@@ -21,7 +21,9 @@ export function createPersonalPeopleRoutes(
   deps: Deps = {
     enabled: ({ teamId, userId }) =>
       Boolean(config.auth.jwtSecret) &&
-      config.mexericaPersonalPeople.pilot.has(`${teamId}:${userId}`),
+      config.mexericaPersonalPeople.enabled &&
+      (config.mexericaPersonalPeople.pilot.size === 0 ||
+        config.mexericaPersonalPeople.pilot.has(`${teamId}:${userId}`)),
     server: config.auth.publicBaseUrl,
     service: createPersonalPeopleService(mongoPersonalPeople, config.auth.jwtSecret ?? ''),
   },

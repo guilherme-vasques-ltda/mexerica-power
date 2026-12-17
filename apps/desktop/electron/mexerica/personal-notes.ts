@@ -1,7 +1,7 @@
 import { appWindow } from './app-window.ts'
 import { areaRequest } from './personal-areas.ts'
 
-import type { NotesRequest, NotesScope } from '../../src/mexerica/personal-notes/contract.ts'
+import type { NotesRequest, NotesScope } from '../../../../packages/personal-areas/src/notes.ts'
 import type { AreaReply } from './personal-areas.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 

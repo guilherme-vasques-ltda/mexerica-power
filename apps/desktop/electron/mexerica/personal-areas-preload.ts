@@ -4,12 +4,12 @@ import type {
   NotesReply,
   NotesRequest,
   NotesScope,
-} from '../../src/mexerica/personal-notes/contract'
+} from '../../../../packages/personal-areas/src/notes.ts'
 import type {
   PeopleReply,
   PeopleRequest,
   PeopleScope,
-} from '../../src/mexerica/personal-people/contract'
+} from '../../../../packages/personal-areas/src/people.ts'
 
 export const personalAreasPreloadApi = {
   mexericaPersonalPeople: (scope: PeopleScope, request: PeopleRequest): Promise<PeopleReply> =>

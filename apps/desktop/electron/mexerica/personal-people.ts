@@ -1,7 +1,7 @@
 import { appWindow } from './app-window.ts'
 import { areaRequest } from './personal-areas.ts'
 
-import type { PeopleRequest, PeopleScope } from '../../src/mexerica/personal-people/contract.ts'
+import type { PeopleRequest, PeopleScope } from '../../../../packages/personal-areas/src/people.ts'
 import type { AreaReply } from './personal-areas.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
