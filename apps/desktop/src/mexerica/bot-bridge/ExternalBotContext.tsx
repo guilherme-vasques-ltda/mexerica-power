@@ -7,7 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { bridgeCall } from './useExternalBots'
-import type { BridgeLink } from './contract'
+import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
 
 export function ExternalBotContext({
   teamId,

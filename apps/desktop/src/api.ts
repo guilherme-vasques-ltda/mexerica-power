@@ -70,7 +70,7 @@ import type { WindowVaultApi } from './api/window-vault.ts'
 import type { WindowVercelApi } from './api/window-vercel.ts'
 import type { WindowWebhooksApi } from './api/window-webhooks.ts'
 import type { WindowProjectWorkspacesApi } from './mexerica/project-workspaces/contract.ts'
-import type { WindowBotBridgeApi } from './mexerica/bot-bridge/contract.ts'
+import type { WindowBotBridgeApi } from '../shared/mexerica/bot-bridge.ts'
 
 export * from './api/agent-audit-types.ts'
 export * from './api/agent-trigger-types.ts'

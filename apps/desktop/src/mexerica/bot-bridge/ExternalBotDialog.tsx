@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { isBridgeId } from './contract'
+import { isBridgeId } from '../../../shared/mexerica/bot-bridge'
 import { bridgeCall } from './useExternalBots'
 
 export function ExternalBotDialog({

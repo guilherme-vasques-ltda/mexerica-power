@@ -5,9 +5,9 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { isBridgeId } from './contract'
+import { isBridgeId } from '../../../shared/mexerica/bot-bridge'
 
-import type { BridgeLink, BridgeOp } from './contract'
+import type { BridgeLink, BridgeOp } from '../../../shared/mexerica/bot-bridge'
 
 const key = (team: string, user: string) =>
   [...queryKeys.team(team), 'external-bots', user] as const

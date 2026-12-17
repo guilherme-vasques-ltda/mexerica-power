@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { bridgeRequest } from '../../src/mexerica/bot-bridge/contract.ts'
+import { bridgeRequest } from '../../shared/mexerica/bot-bridge.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 
 export const botBridgeChannels = {

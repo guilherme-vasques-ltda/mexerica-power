@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { bridgeRequest } from './contract'
+import { bridgeRequest } from '../../../shared/mexerica/bot-bridge'
 import { chooseExternalDestination, externalMention } from './useExternalBots'
 
 const team = 'a'.repeat(24)

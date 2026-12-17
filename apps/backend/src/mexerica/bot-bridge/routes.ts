@@ -11,10 +11,16 @@ import { createOriginalMcp } from './mcp'
 import { withoutBridgeTelemetry } from './privacy'
 import { takeMcpSlot } from './rate-limit'
 
-import type { AuthVariables } from '@/middleware/auth'
 import type { Scope } from './channel'
 
-type BridgeVariables = AuthVariables & { conversationAgent?: unknown; agent?: unknown }
+type BridgeVariables = {
+  userId: string
+  previewConversationOwnerUserId?: string
+  cliToken?: unknown
+  agentRun?: boolean
+  conversationAgent?: unknown
+  agent?: unknown
+}
 export const GROK_BRIDGE_PATH = '/mexerica-bot-bridge'
 const mcpHeaders = ['Authorization', 'Origin', 'Content-Type', 'Accept', 'MCP-Protocol-Version']
 const id = z.string().uuid()
