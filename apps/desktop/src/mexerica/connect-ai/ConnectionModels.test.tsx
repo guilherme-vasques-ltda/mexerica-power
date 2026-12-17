@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+
+import { mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act } from 'react'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  Event: dom.Event,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'fixture' }) }))
+const { createRoot } = await import('react-dom/client')
+const { ConnectionModels } = await import('./ConnectionModels')
+
+test('search, bulk choices and new-model policy save only the edited connection', async () => {
+  const ids = ['swift/flash', 'steady/pro']
+  const writes: unknown[] = []
+  let refreshed = 0
+  const rootElement = dom.document.createElement('div')
+  const root = createRoot(rootElement as unknown as HTMLElement)
+
+  dom.document.body.append(rootElement)
+  dom.addEventListener('nuphos:runtime-instances-changed', () => {
+    refreshed++
+  })
+  Object.assign(dom, {
+    api: {
+      engineModels: async (
+        id: string,
+        action: 'read' | 'refresh' | { visible: string[]; showNew: boolean },
+      ) => {
+        assert.equal(id, 'fixture-connection')
+        if (typeof action === 'string')
+          return { showNew: true, models: ids.map((id) => ({ id, visible: true })) }
+        writes.push(action)
+
+        return {
+          showNew: action.showNew,
+          models: ids.map((id) => ({ id, visible: action.visible.includes(id) })),
+        }
+      },
+    },
+  })
+  const button = (text: string) =>
+    [...rootElement.querySelectorAll('button')].find((row) => row.textContent === text)
+
+  try {
+    await act(async () =>
+      root.render(<ConnectionModels instanceId="fixture-connection" teamId="team" />),
+    )
+    const search = rootElement.querySelector('input[type="search"]')
+    const value = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+    assert.ok(search && value)
+    await act(async () => {
+      value.call(search, 'FLASH')
+      search.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    assert.match(rootElement.textContent ?? '', /swift\/flash/)
+    assert.doesNotMatch(rootElement.textContent ?? '', /steady\/pro/)
+    await act(async () => button('Clear selection')?.click())
+    const boxes = rootElement.querySelectorAll('[role="checkbox"]')
+
+    assert.equal(boxes[1]?.getAttribute('aria-checked'), 'false')
+    const inputs = rootElement.querySelectorAll<HTMLInputElement>('input[type=checkbox]')
+
+    assert.equal(inputs.length, 2)
+    await act(async () => inputs[0].click())
+    await act(async () => inputs[1].click())
+    await act(async () => button('Save')?.click())
+    assert.deepEqual(writes, [{ showNew: false, visible: ['swift/flash'] }])
+    assert.equal(refreshed, 2)
+  } finally {
+    await act(async () => root.unmount())
+    rootElement.remove()
+  }
+})
