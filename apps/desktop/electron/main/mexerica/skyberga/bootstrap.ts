@@ -140,7 +140,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       )
 
       if (!saved.enabled || patch.liveConsent === false || patch.liveConfig) live.revoke?.()
-      else if (patch.userApps) live.recheck?.()
+      else if (patch.userApps || patch.quick) live.recheck?.()
       if (!saved.enabled) {
         activation++
         stop()

@@ -67,10 +67,21 @@ test('Skyberga Quick preferences obey the Skyberga master switch', async () => {
   const instant = toggle('Instant commands')
   const instantInShow = toggle('Navigation in Show me')
   const localVoice = toggle('Local voice only')
+  const continuousVoice = toggle('Continuous wake word')
   const verify = toggle('Verify results')
 
-  assert.ok(quickMaster && draw && instant && instantInShow && localVoice && verify)
-  for (const sw of [quickMaster, draw, instant, instantInShow, localVoice, verify]) {
+  assert.ok(
+    quickMaster && draw && instant && instantInShow && localVoice && continuousVoice && verify,
+  )
+  for (const sw of [
+    quickMaster,
+    draw,
+    instant,
+    instantInShow,
+    localVoice,
+    continuousVoice,
+    verify,
+  ]) {
     assert.equal(sw.getAttribute('aria-checked'), 'false')
     assert.equal(sw.disabled, true)
   }
@@ -118,6 +129,7 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
     'Instant commands',
     'Navigation in Show me',
     'Local voice only',
+    'Continuous wake word',
     'Verify results',
   ]) {
     const sw = toggle(label)

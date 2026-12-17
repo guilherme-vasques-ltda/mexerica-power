@@ -1537,3 +1537,23 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 - **Idiomas e privacidade:** todos os 10 erros `quick_*` e o rótulo de `instantInShow` estão
   localizados nos 10 idiomas em `copy.quick.ts`; nenhum texto digitado, pesquisado ou URL é gravado
   em log.
+
+---
+
+## 26. Voz local, transcrição antecipada e correção (Fase 3)
+
+- **Chaves em Configurações › Skyberga Rápido:** **Voz local** (`quick.voiceLocalOnly`) e
+  **Escuta contínua por palavra-chave** (`quick.voiceContinuous`, padrão `"skyberga"`), ambas
+  desligadas por padrão. Com **Voz local** ligada, nenhum áudio sai do Mac e o Modo Live fica
+  indisponível/revogado imediatamente.
+- **Dono único do microfone:** quando o Modo Live está ativo (e `voiceLocalOnly` desligado), o
+  Skyberga Rápido reaproveita a transcrição do Live sem abrir segunda captura; sem Live, usa o
+  helper local `skyberga-asr` (Apple Speech on-device no macOS; `voice_local_unavailable` em
+  plataformas sem suporte).
+- **Transcrição antecipada e segurança:** após pausa de 350–500 ms (`utterance.ts`), inicia a
+  transcrição em memória (buffer máximo de 15 s, zero arquivos em disco); se a pessoa retomar a
+  fala antes do fechamento, o resultado antecipado é descartado. Transcrição parcial nunca executa
+  ação.
+- **Veto, barge-in e correção:** condicionais/negações/vírgulas internas são vetados e seguem por
+  inteiro para o modelo; falar durante execução pausa com **"Pausado: você falou"**; correções
+  ("na verdade…", "actually…") invalidam pendências sem fingir desfazer o que já foi despachado.

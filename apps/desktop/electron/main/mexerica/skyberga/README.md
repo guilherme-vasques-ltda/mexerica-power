@@ -74,3 +74,11 @@ recovery once a second. Recovery never sends a command or starts another generat
 - `quick-runner.ts` enforces flags, session mode (`instantInShow` allows light navigation in Show me while keeping undo, open app/URL, and label clicks in Act mode; clear/pause/stop/cancel always work), protected apps, own HUD, locked screen, `SafetyGate`, single-use approval for label clicks, and post-approval pixel revalidation via `frameChanged` (`quick_stale_target`). Telemetry never logs user text, queries, or URLs.
 - `apps/desktop/local-runtime/skyberga-ocr.swift` (built by `prepare.mjs`, smoke-checked by `skyberga-smoke.mjs`) and `ocr-adapter.ts` run on-device Apple Vision OCR over the admitted target window only, returning `quick_unsupported` on non-macOS platforms.
 - `quick-host.ts` connects `createQuickRunner` and `overlay.clearInk` to `registerPanelHost` (`host-ipc.ts`) in `bootstrap.ts`; when `quick.enabled` or `quick.instant` is off (default), HUD text passes through untouched.
+
+## Local voice, early transcription and correction (Phase 3)
+
+- `packages/skyberga/src/quick.ts` and `v1.5.ts` add the 3 closed voice error codes (`voice_unavailable`, `voice_local_unavailable`, `voice_wake_required`) and `VOICE_LIMITS` without changing contracts `1.1–1.4`.
+- `voice/utterance.ts` implements energy-based VAD, pause-triggered early transcription with discard on speech resume, 15s in-memory buffer trimming (zero disk writes), in-memory PCM16 WAV helpers, and overlapping transcript deduplication.
+- `voice/control.ts`, `voice/veto.ts`, and `voice/wake.ts` enforce whole-sentence local controls (`pausa`/`para`/`cancela`/`limpa`), negation/conditional/punctuation veto, correction reconciliation (invalidating pending actions while honestly reporting already-dispatched ones), and configurable wake-word gating.
+- `voice/asr.ts` and `apps/desktop/local-runtime/skyberga-asr.swift` (built in `prepare.mjs`, smoke-checked in `skyberga-smoke.mjs`) expose a common `AsrEngine` interface (`apple-speech` on-device for macOS, `sherpa` stub for Windows/Linux, and deterministic in-memory WAV `fake`).
+- `quick-voice.ts` orchestrates mute, barge-in pause, single microphone ownership with Live, and privacy-safe telemetry (phase + text length only). `desktop-live.ts` and `bootstrap.ts` immediately revoke/block Live whenever `quick.voiceLocalOnly` is enabled.

@@ -13,7 +13,7 @@ import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
-import { sameLiveConfig } from '../../mexerica/skyberga/settings-wire.ts'
+import { effectiveQuickSettings, sameLiveConfig } from '../../mexerica/skyberga/settings-wire.ts'
 import { sameSurface } from '../../mexerica/skyberga/safety-gate.ts'
 import type { SurfaceIdentity } from '../../mexerica/skyberga/safety-gate.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
@@ -116,6 +116,8 @@ export function registerDesktopLive(
   const openAudio = nativeLiveAudio(join(core.root, 'skyberga-live-audio'))
   const consent = (config: unknown) => {
     const prefs = core.values()
+
+    if (effectiveQuickSettings(prefs).voiceLocalOnly) return false
 
     return prefs.enabled && prefs.liveConsent === true && sameLiveConfig(config, prefs.liveConfig)
   }

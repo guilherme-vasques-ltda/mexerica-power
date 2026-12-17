@@ -9,6 +9,11 @@ import { fileURLToPath } from 'node:url'
 
 import { parseInstantCommand } from '../../electron/main/mexerica/skyberga/instant.ts'
 import { matchExactLabel } from '../../electron/main/mexerica/skyberga/label-match.ts'
+import { parseLocalVoiceControl } from '../../electron/main/mexerica/skyberga/voice/control.ts'
+import {
+  evaluateVoiceUtterance,
+  reconcileVoiceCorrection,
+} from '../../electron/main/mexerica/skyberga/voice/veto.ts'
 
 export const DEFAULT_WARMUP = 3
 export const DEFAULT_RUNS = 20
@@ -406,18 +411,31 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
       break
     }
     case 'voice-stop': {
+      const action = parseLocalVoiceControl('para')
+
       marks.intentAt = mark()
       marks.dispatchAt = mark()
-      const stopped = harness.stopSession()
+      const stopped = action === 'stop' ? harness.stopSession() : { ok: false }
 
       marks.effectAt = mark()
       ok = stopped.ok === true
       break
     }
     case 'voice-correction': {
+      const decision = evaluateVoiceUtterance('na verdade, o outro')
+      const reconciled = reconcileVoiceCorrection({
+        dispatched: [{ id: 'a1' }],
+        pending: [{ id: 'a2' }, { id: 'a3' }],
+      })
+
       marks.intentAt = mark()
       marks.dispatchAt = mark()
-      const corrected = harness.queueAndCorrect()
+      const corrected =
+        decision.kind === 'correction' &&
+        reconciled.keptDispatched.length === 1 &&
+        reconciled.invalidatedPending.length === 2
+          ? harness.queueAndCorrect()
+          : { ok: false, dispatched: 0, pending: 1 }
 
       marks.effectAt = mark()
       ok = corrected.ok && corrected.dispatched === 1 && corrected.pending === 0

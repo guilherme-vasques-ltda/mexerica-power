@@ -8,7 +8,8 @@ import { effectiveQuickSettings } from './quick-preferences.ts'
 import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
 
-type QuickToggle = 'ink' | 'instant' | 'instantInShow' | 'voiceLocalOnly' | 'verify'
+type QuickToggle =
+  'ink' | 'instant' | 'instantInShow' | 'voiceLocalOnly' | 'voiceContinuous' | 'verify'
 
 const CHILD_TOGGLES: readonly {
   key: QuickToggle
@@ -40,6 +41,12 @@ const CHILD_TOGGLES: readonly {
     label: 'Local voice only',
     description:
       'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.',
+  },
+  {
+    key: 'voiceContinuous',
+    label: 'Continuous wake word',
+    description:
+      'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.',
   },
   {
     key: 'verify',
