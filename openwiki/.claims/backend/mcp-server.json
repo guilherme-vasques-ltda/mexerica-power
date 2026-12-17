@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e538b871bbde6c8a7c03dc860f16379d2fe2147ed898fcdb26ee694e25e94985",
+  "pageVersion": "sha256:268b460987aa61af43deb37ff783b4b1fb55580885f8ceccbaf24ca6ddf7498b",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -388,7 +388,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-discovery/external-read.ts",
-          "version": "repo-file-v1:sha256:812ffb238931a2e92599dd682a304d9bb7c6138010343b35b69207461cb2dbe0"
+          "version": "repo-file-v1:sha256:5562585cbdd96abb5372c790809de3b501f05744b5bac91a5143a2c9b0ccfefa"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx",
@@ -513,6 +513,20 @@
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-probe-auth.test.ts",
           "version": "repo-file-v1:sha256:fa56c8cbad605f53e9c4fb47e2c565c42459c10955da26a0062facaee67bf2c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_b91139c4ff5c1f958a406994582a12b0",
+      "statement": "External reads and query replies identify returned content as data without consuming the remote block or byte budget.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/outside-content.test.ts",
+          "version": "repo-file-v1:sha256:9b8710c528a7be388545c8c164fad3aeb4e8d0576b5b13f52435dd966e51a66c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-query-response.ts",
+          "version": "repo-file-v1:sha256:741e5eb805653a87a4f2d6dcaa22d8a9fa6c51e444af4d669f0d7ed374e5c7c6"
         }
       ]
     }
