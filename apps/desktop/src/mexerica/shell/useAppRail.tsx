@@ -10,6 +10,8 @@ import { BERGA_TOWER_PAGE } from '../berga/page'
 import { useBergaAttention, useBergaEnabled, useBergaPending } from '../berga/queries'
 import { useBergaSession } from '../berga/shell'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
+import { SHARED_TASKS_PAGE } from '../shared-tasks/contract'
+import { useSharedTaskCapability, useSharedTaskScope } from '../shared-tasks/useSharedTasks'
 
 import { AppRail } from './AppRail'
 import { railTabPicker } from './railActions'
@@ -77,6 +79,8 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         context.projectRows,
       )
   const enabled = useDriveEnabled()
+  const sharedTaskScope = useSharedTaskScope(teamId)
+  const sharedTaskCapability = useSharedTaskCapability(sharedTaskScope)
   const bergaEnabled = useBergaEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
   const bergaSession = useBergaSession(teamId ?? '', userId)
@@ -119,6 +123,11 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
           : undefined
       }
       calendar={{ active: active === 'team.schedule', onOpen: () => onSelect('team.schedule') }}
+      sharedTasks={
+        sharedTaskCapability.data
+          ? { active: active === SHARED_TASKS_PAGE, onOpen: () => onSelect(SHARED_TASKS_PAGE) }
+          : undefined
+      }
       plugins={
         teamId
           ? { active: active === 'team.plugins', onOpen: () => onSelect('team.plugins') }
