@@ -107,7 +107,8 @@
       "botSignedOutBody": "{agent} could not reply in a channel: {reason} Sign the agent in again.",
       "skillPackTitle": "Skill pack update available",
       "skillPackBodyOne": "{title}: 1 skill can be updated. Open Skills to review the changes.",
-      "skillPackBodySome": "{title}: {count} skills can be updated. Open Skills to review the changes."
+      "skillPackBodySome": "{title}: {count} skills can be updated. Open Skills to review the changes.",
+      "triggerEndedNote": "“{name}” reached its end date, {date}, and is now off. It runs again only if its owner sets a new end date and turns it back on."
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -124,7 +125,8 @@
       "botSignedOutBody": "{agent} não conseguiu responder em um canal: {reason} Entre de novo no agente.",
       "skillPackTitle": "Atualização de pacote de habilidades disponível",
       "skillPackBodyOne": "{title}: 1 habilidade pode ser atualizada. Abra Habilidades para ver as mudanças.",
-      "skillPackBodySome": "{title}: {count} habilidades podem ser atualizadas. Abra Habilidades para ver as mudanças."
+      "skillPackBodySome": "{title}: {count} habilidades podem ser atualizadas. Abra Habilidades para ver as mudanças.",
+      "triggerEndedNote": "“{name}” chegou à data de fim, {date}, e foi desligado. Só volta a rodar se o dono definir uma nova data de fim e ligar de novo."
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -141,7 +143,8 @@
       "botSignedOutBody": "{agent} no pudo responder en un canal: {reason} Inicia sesión en el agente de nuevo.",
       "skillPackTitle": "Actualización de paquete de habilidades disponible",
       "skillPackBodyOne": "{title}: 1 habilidad puede actualizarse. Abre Habilidades para revisar los cambios.",
-      "skillPackBodySome": "{title}: {count} habilidades pueden actualizarse. Abre Habilidades para revisar los cambios."
+      "skillPackBodySome": "{title}: {count} habilidades pueden actualizarse. Abre Habilidades para revisar los cambios.",
+      "triggerEndedNote": "“{name}” llegó a su fecha de fin, {date}, y se apagó. Solo vuelve a ejecutarse si su dueño define una nueva fecha de fin y lo vuelve a activar."
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -158,7 +161,8 @@
       "botSignedOutBody": "{agent} n’a pas pu répondre dans un canal : {reason} Reconnecte l’agent.",
       "skillPackTitle": "Mise à jour de pack de compétences disponible",
       "skillPackBodyOne": "{title} : 1 compétence peut être mise à jour. Ouvre Compétences pour voir les changements.",
-      "skillPackBodySome": "{title} : {count} compétences peuvent être mises à jour. Ouvre Compétences pour voir les changements."
+      "skillPackBodySome": "{title} : {count} compétences peuvent être mises à jour. Ouvre Compétences pour voir les changements.",
+      "triggerEndedNote": "« {name} » a atteint sa date de fin, {date}, et est désactivé. Il ne reprend que si son propriétaire fixe une nouvelle date de fin et le réactive."
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -175,7 +179,8 @@
       "botSignedOutBody": "{agent} tidak dapat membalas di saluran: {reason} Masukkan agen lagi.",
       "skillPackTitle": "Pembaruan paket keterampilan tersedia",
       "skillPackBodyOne": "{title}: 1 keterampilan dapat diperbarui. Buka Keterampilan untuk meninjau perubahan.",
-      "skillPackBodySome": "{title}: {count} keterampilan dapat diperbarui. Buka Keterampilan untuk meninjau perubahan."
+      "skillPackBodySome": "{title}: {count} keterampilan dapat diperbarui. Buka Keterampilan untuk meninjau perubahan.",
+      "triggerEndedNote": "“{name}” sudah mencapai tanggal berakhirnya, {date}, dan kini nonaktif. Ini hanya berjalan lagi jika pemiliknya menetapkan tanggal berakhir baru dan mengaktifkannya kembali."
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -192,7 +197,8 @@
       "botSignedOutBody": "{agent} はチャンネルに返信できませんでした: {reason} エージェントに再度サインインしてください。",
       "skillPackTitle": "スキルパックの更新が利用可能です",
       "skillPackBodyOne": "{title}: 1 つのスキルを更新できます。変更を確認するにはスキルを開いてください。",
-      "skillPackBodySome": "{title}: {count} つのスキルを更新できます。変更を確認するにはスキルを開いてください。"
+      "skillPackBodySome": "{title}: {count} つのスキルを更新できます。変更を確認するにはスキルを開いてください。",
+      "triggerEndedNote": "「{name}」は終了日（{date}）に達したため、オフになりました。所有者が新しい終了日を設定して再びオンにした場合にのみ、再び実行されます。"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -209,7 +215,8 @@
       "botSignedOutBody": "{agent}이(가) 채널에 답장하지 못했습니다: {reason} 에이전트에 다시 로그인하세요.",
       "skillPackTitle": "스킬 팩 업데이트 가능",
       "skillPackBodyOne": "{title}: 스킬 1개를 업데이트할 수 있습니다. 변경 내용을 확인하려면 스킬을 여세요.",
-      "skillPackBodySome": "{title}: 스킬 {count}개를 업데이트할 수 있습니다. 변경 내용을 확인하려면 스킬을 여세요."
+      "skillPackBodySome": "{title}: 스킬 {count}개를 업데이트할 수 있습니다. 변경 내용을 확인하려면 스킬을 여세요.",
+      "triggerEndedNote": "“{name}”이(가) 종료일({date})에 도달해 꺼졌습니다. 소유자가 새 종료일을 정하고 다시 켜야만 다시 실행됩니다."
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -226,7 +233,8 @@
       "botSignedOutBody": "{agent} ตอบกลับในแชแนลไม่ได้: {reason} โปรดเข้าสู่ระบบเอเจนต์อีกครั้ง",
       "skillPackTitle": "มีการอัปเดตแพ็กสกิล",
       "skillPackBodyOne": "{title}: อัปเดตสกิลได้ 1 รายการ เปิดสกิลเพื่อดูการเปลี่ยนแปลง",
-      "skillPackBodySome": "{title}: อัปเดตสกิลได้ {count} รายการ เปิดสกิลเพื่อดูการเปลี่ยนแปลง"
+      "skillPackBodySome": "{title}: อัปเดตสกิลได้ {count} รายการ เปิดสกิลเพื่อดูการเปลี่ยนแปลง",
+      "triggerEndedNote": "“{name}” ถึงวันสิ้นสุดแล้ว ({date}) และถูกปิดแล้ว จะทำงานอีกครั้งก็ต่อเมื่อเจ้าของตั้งวันสิ้นสุดใหม่และเปิดใช้อีกครั้ง"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -243,7 +251,8 @@
       "botSignedOutBody": "{agent} 无法在频道中回复：{reason} 请重新登录代理。",
       "skillPackTitle": "技能包有更新可用",
       "skillPackBodyOne": "{title}：1 个技能可以更新。打开“技能”查看更改。",
-      "skillPackBodySome": "{title}：{count} 个技能可以更新。打开“技能”查看更改。"
+      "skillPackBodySome": "{title}：{count} 个技能可以更新。打开“技能”查看更改。",
+      "triggerEndedNote": "“{name}”已到结束日期（{date}），现已关闭。只有所有者设置新的结束日期并重新开启后，才会再次运行。"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -260,7 +269,8 @@
       "botSignedOutBody": "{agent} 無法在頻道中回覆：{reason} 請重新登入代理。",
       "skillPackTitle": "技能包有更新可用",
       "skillPackBodyOne": "{title}：1 個技能可以更新。開啟「技能」查看變更。",
-      "skillPackBodySome": "{title}：{count} 個技能可以更新。開啟「技能」查看變更。"
+      "skillPackBodySome": "{title}：{count} 個技能可以更新。開啟「技能」查看變更。",
+      "triggerEndedNote": "「{name}」已到結束日期（{date}），現已關閉。只有擁有者設定新的結束日期並重新開啟後，才會再次執行。"
     }
   }
 }

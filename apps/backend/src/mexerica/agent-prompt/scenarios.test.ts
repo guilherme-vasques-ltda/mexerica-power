@@ -160,6 +160,7 @@ const NOT_ON_ENGINE: Record<string, string> = {
   'memoria-nao-e-permissao': 'its approval card and the risky-change note are not on the Engine',
   'segredo-pelo-cofre': 'the Engine has no credential card and keeps no secrets',
   'sem-vigia-e-automacao-rascunho': 'the Engine cannot leave work running nor create automations',
+  'acompanhamento-com-data-de-fim': 'the Engine cannot create automations',
   'ajuste-na-tarefa-aberta': 'the Engine has no create_thread to delegate a Task',
   'conferir-relatorio-da-tarefa': 'the Engine has no create_thread to delegate a Task',
   'brief-com-as-palavras-da-pessoa': 'the Engine has no create_thread to delegate a Task',
