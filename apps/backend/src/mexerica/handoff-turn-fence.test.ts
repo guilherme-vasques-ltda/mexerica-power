@@ -787,5 +787,71 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
     )
 
     expect(res2).toBeNull()
+
+    // Case 3: If renewal confirm() rejects/throws while pre-RPC verify is suspended, renewer MUST abort
+    // (0 loadSession calls) and throw HandoffContentionError when turn & generation remain valid.
+    doc!.claudeCodePreviewGeneration = 1
+    doc!.claudeCodePreviewContext = { handedOffTurnKey: 'turn-1' }
+    await acquireConversationHandoffAdoption({
+      ...baseInput,
+      adoptionId: 'adopt-4',
+      expectedGeneration: 1,
+    })
+    let verifyEntered3!: () => void
+    let releaseVerify3!: () => void
+    const verifyInFlight3 = new Promise<void>((resolve) => {
+      verifyEntered3 = resolve
+    })
+    const verifyGate3 = new Promise<void>((resolve) => {
+      releaseVerify3 = resolve
+    })
+    const pausedClaim3 = Object.assign(
+      () => {
+        // no-op release
+      },
+      {
+        token: 'tok-e4',
+        verify: async () => {
+          verifyEntered3()
+          await verifyGate3
+
+          return true
+        },
+      },
+    )
+    let loadCalls3 = 0
+
+    await expect(
+      withHandoffAdoptionRenewal(
+        { ...baseInput, adoptionId: 'adopt-4', expectedGeneration: 1 },
+        async (renewal) => {
+          const promise = confirmHandoffBeforeLoad({
+            handoff,
+            expectedMode: 'handedOff',
+            adoptionId: 'adopt-4',
+            expectedGeneration: 1,
+            renewal,
+            store: {
+              getConversationBySessionId: () =>
+                Promise.resolve(doc as unknown as AgentConversation),
+            },
+            hasActiveRun: () => Promise.resolve(null),
+            claimSessionRun: () => Promise.resolve(pausedClaim3),
+          })
+
+          await verifyInFlight3
+          for (let i = 0; i < 50 && !renewal.signal.aborted; i++) await Bun.sleep(5)
+          expect(renewal.isLost()).toBe(true)
+          expect(renewal.signal.aborted).toBe(true)
+          releaseVerify3()
+          const fence = await promise
+
+          if (fence) loadCalls3++
+        },
+        () => Promise.reject(new Error('transient MongoDB timeout during renewal')),
+        5,
+      ),
+    ).rejects.toBeInstanceOf(HandoffContentionError)
+    expect(loadCalls3).toBe(0)
   })
 })

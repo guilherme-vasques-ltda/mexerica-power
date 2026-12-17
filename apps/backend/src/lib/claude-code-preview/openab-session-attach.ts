@@ -21,6 +21,52 @@ import type { AcpHttpMcpServer } from './openab-acp-client'
 import type { OpenAbSessionRuntime, RuntimeDefaults } from './openab-acp-session'
 import type { TeamPreviewClient, TeamRuntimeEndpoint } from './team-openab-runtime'
 
+async function assertLoadFenceActive(loadFence: HandoffLoadFence | undefined): Promise<void> {
+  if (
+    loadFence?.signal?.aborted ||
+    (loadFence?.verify && !(await loadFence.verify())) ||
+    loadFence?.signal?.aborted
+  ) {
+    if (await loadFence.isSuperseded?.()) throw new StaleHandoffAbortError()
+    throw new HandoffContentionError('Session reservation lost before runtime attach')
+  }
+}
+
+async function rethrowAttachAbort(
+  error: unknown,
+  loadFence: HandoffLoadFence | undefined,
+): Promise<never> {
+  if (
+    error instanceof StaleHandoffAbortError &&
+    loadFence?.signal?.aborted &&
+    !(await loadFence.isSuperseded?.())
+  ) {
+    throw new HandoffContentionError('Session reservation lost during runtime attach')
+  }
+  throw error
+}
+
+function buildAttachFence(
+  generation: number | undefined,
+  handoffEpoch: number | undefined,
+  loadFence: HandoffLoadFence | undefined,
+): SessionResumeFence | undefined {
+  if (
+    generation === undefined &&
+    handoffEpoch === undefined &&
+    !loadFence?.reservationToken &&
+    !loadFence?.signal
+  )
+    return undefined
+
+  return {
+    ...(generation !== undefined ? { generation } : {}),
+    ...(handoffEpoch !== undefined ? { handoffEpoch } : {}),
+    ...(loadFence?.reservationToken ? { reservationToken: loadFence.reservationToken } : {}),
+    ...(loadFence?.signal ? { signal: loadFence.signal } : {}),
+  }
+}
+
 /**
  * Reattach to the conversation's durable OpenAB session, or create one. The
  * mapping lives on the conversation doc so ANY backend replica resumes the
@@ -67,22 +113,16 @@ export async function attachOpenAbSession(
 
   // Final serialized fence after acquireClient and DB reads: acquires the session
   // admission claim before confirming MongoDB ownership and holds it through loadSession.
-  const loadFence = confirmBeforeLoad ? await confirmBeforeLoad() : undefined
+  const rawFence = confirmBeforeLoad ? await confirmBeforeLoad() : undefined
 
-  if (confirmBeforeLoad && !loadFence) {
+  if (confirmBeforeLoad && !rawFence) {
     throw new StaleHandoffAbortError()
   }
+  const loadFence = rawFence ?? undefined
 
   try {
     if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
-      if (
-        loadFence?.signal?.aborted ||
-        (loadFence?.verify && !(await loadFence.verify())) ||
-        loadFence?.signal?.aborted
-      ) {
-        if (await loadFence.isSuperseded?.()) throw new StaleHandoffAbortError()
-        throw new HandoffContentionError('Session reservation lost before loadSession')
-      }
+      await assertLoadFenceActive(loadFence)
       const generation = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
       const handoffEpoch =
         loadFence?.handoffEpoch ?? conversation?.claudeCodePreviewContext?.handoffEpoch
@@ -97,31 +137,20 @@ export async function attachOpenAbSession(
       ) {
         throw new StaleHandoffAbortError('Superseded session/resume generation')
       }
-      const resumeFence: SessionResumeFence | undefined =
-        generation !== undefined ||
-        handoffEpoch !== undefined ||
-        loadFence?.reservationToken ||
-        loadFence?.signal
-          ? {
-              ...(generation !== undefined ? { generation } : {}),
-              ...(handoffEpoch !== undefined ? { handoffEpoch } : {}),
-              ...(loadFence?.reservationToken
-                ? { reservationToken: loadFence.reservationToken }
-                : {}),
-              ...(loadFence?.signal ? { signal: loadFence.signal } : {}),
-            }
-          : undefined
+      const resumeFence = buildAttachFence(generation, handoffEpoch, loadFence)
 
       // Resuming may immediately replay output, before the RPC response.
       onResume?.(stored.openabSessionId, defaults, workingDirectory)
-      const { alive } = await client.loadSession(
-        stored.openabSessionId,
-        RUNTIME_CWD,
-        mcpServers,
-        systemPrompt,
-        sessionRuntime,
-        resumeFence,
-      )
+      const { alive } = await client
+        .loadSession(
+          stored.openabSessionId,
+          RUNTIME_CWD,
+          mcpServers,
+          systemPrompt,
+          sessionRuntime,
+          resumeFence,
+        )
+        .catch((error: unknown) => rethrowAttachAbort(error, loadFence))
 
       // Resume succeeded at the gateway, but the pool may have lost the
       // inner agent session (pod restarted, idle reap). Keep the placement
@@ -144,26 +173,17 @@ export async function attachOpenAbSession(
         ...(resumeFence ? { resumeFence } : {}),
       }
     }
+    await assertLoadFenceActive(loadFence)
     const createGen = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
     const createEpoch =
       loadFence?.handoffEpoch ?? conversation?.claudeCodePreviewContext?.handoffEpoch
-    const createFence: SessionResumeFence | undefined =
-      createGen !== undefined || createEpoch !== undefined || loadFence?.reservationToken
-        ? {
-            ...(createGen !== undefined ? { generation: createGen } : {}),
-            ...(createEpoch !== undefined ? { handoffEpoch: createEpoch } : {}),
-            ...(loadFence?.reservationToken
-              ? { reservationToken: loadFence.reservationToken }
-              : {}),
-          }
-        : undefined
-    const { sessionId: openabSessionId } = await client.createSession(
-      RUNTIME_CWD,
-      mcpServers,
-      systemPrompt,
-      sessionRuntime,
-      createFence,
-    )
+    const createFence = buildAttachFence(createGen, createEpoch, loadFence)
+    const { sessionId: openabSessionId } = await client
+      .createSession(RUNTIME_CWD, mcpServers, systemPrompt, sessionRuntime, createFence)
+      .catch((error: unknown) => rethrowAttachAbort(error, loadFence))
+
+    // Revalidate ownership before persisting a new placement so a lost fence cannot overwrite MongoDB.
+    await assertLoadFenceActive(loadFence)
 
     // Placement is part of the conversation's durable identity. Never start a
     // prompt on process-local state if another replica could not recover this

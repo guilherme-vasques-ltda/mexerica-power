@@ -907,6 +907,32 @@ struct ResumeFencesInner {
     entries: HashMap<String, ResumeFenceRecord>,
     next_seal: u64,
     load_failed: bool,
+    active_closes: HashMap<String, (u64, tokio::sync::watch::Receiver<bool>)>,
+    next_close_guard_id: u64,
+}
+
+/// Active pool-close barrier returned by [`ResumeFences::begin_pool_close`].
+/// Dropping it notifies any concurrent `session/resume` awaiting close completion.
+pub struct PoolCloseGuard {
+    inner: Arc<std::sync::Mutex<ResumeFencesInner>>,
+    channel_id: String,
+    guard_id: u64,
+    done_tx: tokio::sync::watch::Sender<bool>,
+}
+
+impl Drop for PoolCloseGuard {
+    fn drop(&mut self) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard
+            .active_closes
+            .get(&self.channel_id)
+            .is_some_and(|(id, _)| *id == self.guard_id)
+        {
+            guard.active_closes.remove(&self.channel_id);
+        }
+        drop(guard);
+        let _ = self.done_tx.send(true);
+    }
 }
 
 /// Process-wide, optionally disk-persisted monotonic fencing ledger for `session/new`,
@@ -976,6 +1002,8 @@ impl ResumeFences {
                 entries,
                 next_seal: 0,
                 load_failed,
+                active_closes: HashMap::new(),
+                next_close_guard_id: 0,
             })),
             path: Some(path),
             #[cfg(test)]
@@ -1160,7 +1188,7 @@ impl ResumeFences {
         &self,
         channel_id: &str,
         caller_seal: Option<Option<u64>>,
-    ) -> Result<(), &'static str> {
+    ) -> Result<Option<u64>, &'static str> {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         if guard.load_failed {
             return Err("Resume fence state is corrupted or unreadable");
@@ -1169,7 +1197,7 @@ impl ResumeFences {
             Self::verify_seal_locked(&guard, channel_id, expected_seal)?;
         }
         let Some(prev_entry) = guard.entries.get(channel_id).cloned() else {
-            return Ok(());
+            return Ok(None);
         };
         let prev_next_seal = guard.next_seal;
         let next_seal = guard.next_seal.wrapping_add(1).max(1);
@@ -1183,7 +1211,55 @@ impl ResumeFences {
             guard.entries.insert(channel_id.to_string(), prev_entry);
             return Err(err);
         }
-        Ok(())
+        Ok(Some(next_seal))
+    }
+
+    /// Validates that a queued pool close/reset request still matches the channel's active
+    /// closed fence seal and acquires an in-flight close barrier for the duration of
+    /// `reset_session`. Returns `None` if a newer epoch has already resumed the channel.
+    pub fn begin_pool_close(&self, req: &crate::AcpPoolCloseRequest) -> Option<PoolCloseGuard> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.load_failed {
+            return None;
+        }
+        let allowed = match (req.close_seal, guard.entries.get(&req.channel_id)) {
+            (Some(seal), Some(entry)) => entry.closed && entry.seal == seal,
+            (None, None) => true,
+            (None, Some(_)) | (Some(_), None) => false,
+        };
+        if !allowed {
+            return None;
+        }
+        guard.next_close_guard_id = guard.next_close_guard_id.wrapping_add(1).max(1);
+        let guard_id = guard.next_close_guard_id;
+        let (done_tx, done_rx) = tokio::sync::watch::channel(false);
+        guard
+            .active_closes
+            .insert(req.channel_id.clone(), (guard_id, done_rx));
+        Some(PoolCloseGuard {
+            inner: self.inner.clone(),
+            channel_id: req.channel_id.clone(),
+            guard_id,
+            done_tx,
+        })
+    }
+
+    /// Waits for any actively executing pool `reset_session` on `channel_id` to finish so a
+    /// subsequent epoch's `session/resume` cannot race with an older epoch's teardown.
+    async fn wait_for_active_close(&self, channel_id: &str) {
+        loop {
+            let rx = {
+                let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+                guard
+                    .active_closes
+                    .get(channel_id)
+                    .map(|(_, rx)| rx.clone())
+            };
+            let Some(mut rx) = rx else {
+                return;
+            };
+            let _ = rx.wait_for(|done| *done).await;
+        }
     }
 }
 
@@ -2968,6 +3044,10 @@ async fn handle_acp_connection(
                         let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
                         continue;
                     }
+                    state
+                        .acp_resume_fences
+                        .wait_for_active_close(&channel)
+                        .await;
                 }
                 let permission_relay = permission_relay_requested(req.params.as_ref());
                 let permission_relay_handle = permission_relay.then(|| ClientRequestHandle {
@@ -4287,14 +4367,21 @@ async fn handle_session_close_fenced(
         Ok(permit) => permit,
         Err(_) => return JsonRpcResponse::error(id, ACP_OVERLOADED, "Close queue is full"),
     };
-    if let Err(msg) = state
+    let close_seal = match state
         .acp_resume_fences
         .mark_closed_fenced(&channel, caller_seal)
     {
-        drop(permit);
-        return JsonRpcResponse::error(id, -32001, msg);
-    }
-    permit.send(format!("acp:{channel}"));
+        Ok(seal) => seal,
+        Err(msg) => {
+            drop(permit);
+            return JsonRpcResponse::error(id, -32001, msg);
+        }
+    };
+    permit.send(crate::AcpPoolCloseRequest {
+        thread_key: format!("acp:{channel}"),
+        channel_id: channel.clone(),
+        close_seal,
+    });
     if let Some(session_id) = session_id {
         sessions.lock().await.remove(session_id);
     }
@@ -13060,7 +13147,7 @@ mod acp_ws_integration {
         let binding1 = store1
             .create_pending("team-persist".into(), Default::default())
             .unwrap();
-        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<String>(4);
+        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<crate::AcpPoolCloseRequest>(4);
         let path1 = fence_path.clone();
         let url1 = serve_with_credentials_and(store1, move |state| {
             state.acp_resume_fences = ResumeFences::open(path1.clone());
@@ -13366,7 +13453,7 @@ mod acp_ws_integration {
 
         let fences = ResumeFences::open(fence_path.clone());
         let reply_registry = new_reply_registry();
-        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<String>(4);
+        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<crate::AcpPoolCloseRequest>(4);
         let store = Arc::new(CredentialStore::in_memory(None, None));
         let binding = store
             .create_pending("team-failclosed".into(), Default::default())
@@ -13516,7 +13603,7 @@ mod acp_ws_integration {
             .create_pending("team-close-fence".into(), Default::default())
             .unwrap();
         let reply_registry = new_reply_registry();
-        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<String>(4);
+        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<crate::AcpPoolCloseRequest>(4);
         let reg_for_state = reply_registry.clone();
         let url = serve_with_credentials_and(store, move |state| {
             state.acp_reply_registry = Some(reg_for_state.clone());
@@ -13656,6 +13743,136 @@ mod acp_ws_integration {
         .await;
         assert!(owner_close["result"].is_object(), "{owner_close}");
         assert!(close_rx.try_recv().is_ok());
+    }
+
+    #[tokio::test]
+    async fn queued_epoch1_pool_close_is_ignored_after_epoch2_resumes_and_active_close_completes_before_resume(
+    ) {
+        // Mexerica (MEP-902): prove a queued Epoch-1 close cannot reset Epoch-2's active pool
+        // session after Epoch-2 resumes, and an actively executing close finishes before resume.
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let binding = store
+            .create_pending("team-pool-close-race".into(), Default::default())
+            .unwrap();
+        let fences = ResumeFences::in_memory();
+        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<crate::AcpPoolCloseRequest>(8);
+        let fences_state = fences.clone();
+        let url = serve_with_credentials_and(store, move |state| {
+            state.acp_resume_fences = fences_state.clone();
+            state.acp_pool_close = Some(close_tx.clone());
+        })
+        .await;
+
+        let mut ws1 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        let mut ws2 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut ws1).await;
+        initialize(&mut ws2).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+
+        // Scenario A: Epoch 1 resumes and legitimately closes, queueing a pool reset.
+        let r1 = call(
+            &mut ws1,
+            1,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-e1"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(r1["result"].is_object(), "{r1}");
+        let c1 = call(
+            &mut ws1,
+            2,
+            "session/close",
+            json!({ "sessionId": sess_id }),
+        )
+        .await;
+        assert!(c1["result"].is_object(), "{c1}");
+        let queued_epoch1_close = close_rx.try_recv().expect("epoch 1 close must be queued");
+
+        // Before the pool consumer runs that queued reset, Epoch 2 resumes the session.
+        let r2 = call(
+            &mut ws2,
+            3,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 2,
+                        "reservationToken": "tok-e2"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(r2["result"].is_object(), "{r2}");
+
+        // Now the pool consumer checks Epoch 1's queued close -> MUST be dropped (None) so Epoch 2 is NOT reset!
+        assert!(
+            fences.begin_pool_close(&queued_epoch1_close).is_none(),
+            "stale queued epoch-1 pool close must be ignored after epoch-2 resumed"
+        );
+
+        // Scenario B: Epoch 2 closes and the pool consumer begins reset_session; Epoch 3 resume
+        // MUST wait for the active reset_session guard to drop before completing.
+        let c2 = call(
+            &mut ws2,
+            4,
+            "session/close",
+            json!({ "sessionId": sess_id }),
+        )
+        .await;
+        assert!(c2["result"].is_object(), "{c2}");
+        let queued_epoch2_close = close_rx.try_recv().expect("epoch 2 close must be queued");
+        let active_guard = fences
+            .begin_pool_close(&queued_epoch2_close)
+            .expect("current closed epoch-2 request must be allowed to reset pool");
+
+        send(
+            &mut ws1,
+            json!({
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "session/resume",
+                "params": {
+                    "sessionId": sess_id,
+                    "cwd": "/tmp",
+                    "_meta": {
+                        "dev.openab/resumeFence": {
+                            "generation": 2,
+                            "handoffEpoch": 3,
+                            "reservationToken": "tok-e3"
+                        }
+                    }
+                }
+            }),
+        )
+        .await;
+        // While active_guard is held, Epoch 3's resume must stay blocked behind the active close.
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(80), recv(&mut ws1))
+                .await
+                .is_err(),
+            "epoch-3 resume must wait until active epoch-2 pool reset finishes"
+        );
+        // Once active_guard drops, Epoch 3 resumes immediately.
+        drop(active_guard);
+        let r3 = tokio::time::timeout(std::time::Duration::from_secs(5), recv(&mut ws1))
+            .await
+            .expect("epoch-3 resume must complete once active close finishes");
+        assert!(r3["result"].is_object(), "{r3}");
     }
 }
 
@@ -13905,7 +14122,7 @@ mod session_close_tests {
         let (sessions, sid) = attached().await;
         let unified = handle_session_close(&state, &sessions, json!(1), Some(&sid)).await;
         assert_eq!(unified.error.unwrap().code, -32601);
-        let (tx, mut rx) = mpsc::channel::<String>(1);
+        let (tx, mut rx) = mpsc::channel::<crate::AcpPoolCloseRequest>(1);
         state.acp_pool_close = Some(tx);
         let bad = handle_session_close(&state, &sessions, json!(2), Some("bad")).await;
         assert_eq!(bad.error.unwrap().code, -32602);
@@ -13913,7 +14130,7 @@ mod session_close_tests {
         let closed = handle_session_close(&state, &sessions, json!(3), Some(&sid)).await;
         assert!(closed.error.is_none());
         let channel = derive_channel_id(&sid).unwrap();
-        assert_eq!(rx.try_recv().unwrap(), format!("acp:{channel}"));
+        assert_eq!(rx.try_recv().unwrap().thread_key, format!("acp:{channel}"));
         // #5002: the connection kept an entry per conversation it served until it closed.
         // A close is the connection saying it is done with one, so the entry goes too.
         assert!(!sessions.lock().await.contains_key(&sid));
@@ -13926,9 +14143,14 @@ mod session_close_tests {
         let (events, _) = tokio::sync::broadcast::channel(1);
         let mut state = crate::AppState::test_default(events);
         let (sessions, sid) = attached().await;
-        let (tx, _rx) = mpsc::channel::<String>(1);
+        let (tx, _rx) = mpsc::channel::<crate::AcpPoolCloseRequest>(1);
 
-        tx.try_send("acp:filler".into()).unwrap();
+        tx.try_send(crate::AcpPoolCloseRequest {
+            thread_key: "acp:filler".into(),
+            channel_id: "filler".into(),
+            close_seal: None,
+        })
+        .unwrap();
         state.acp_pool_close = Some(tx);
         let full = handle_session_close(&state, &sessions, json!(1), Some(&sid)).await;
 
@@ -13965,7 +14187,7 @@ mod session_close_tests {
         let (sessions, sid) = attached().await;
         let channel = derive_channel_id(&sid).unwrap();
         let registry = new_reply_registry();
-        let (tx, _rx) = mpsc::channel::<String>(2);
+        let (tx, _rx) = mpsc::channel::<crate::AcpPoolCloseRequest>(2);
 
         state.acp_pool_close = Some(tx);
         state.acp_reply_registry = Some(registry.clone());

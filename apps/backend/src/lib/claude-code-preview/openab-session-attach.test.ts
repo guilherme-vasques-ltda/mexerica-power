@@ -274,3 +274,70 @@ test('aborts pre-RPC with 0 loadSession calls if renewal signal aborts while loa
   expect(calls).toHaveLength(0)
   expect(released).toBe(2)
 })
+
+test('createSession fallback aborts pre-RPC and before persisting binding when loadFence is aborted', async () => {
+  // No existing attachment -> fallback to createSession.
+  attachment = null
+  const aborted = new AbortController()
+
+  aborted.abort()
+  await expect(
+    attachOpenAbSession(
+      client(),
+      'team',
+      'conversation',
+      endpoint,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      () =>
+        Promise.resolve({
+          release: () => undefined,
+          generation: 1,
+          handoffEpoch: 1,
+          signal: aborted.signal,
+          isSuperseded: () => Promise.resolve(false),
+        }),
+    ),
+  ).rejects.toBeInstanceOf(HandoffContentionError)
+  expect(calls).toHaveLength(0)
+  expect(attachment).toBeNull()
+
+  // Abort occurring AFTER createSession resolves but BEFORE setConversationPreviewAttachment persists binding.
+  const midCreate = new AbortController()
+  const baseClient = client()
+  const slowCreateClient: TeamPreviewClient = {
+    ...baseClient,
+    createSession: async (...args) => {
+      const res = await baseClient.createSession(...args)
+
+      midCreate.abort()
+
+      return res
+    },
+  }
+
+  await expect(
+    attachOpenAbSession(
+      slowCreateClient,
+      'team',
+      'conversation',
+      endpoint,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      () =>
+        Promise.resolve({
+          release: () => undefined,
+          generation: 1,
+          handoffEpoch: 1,
+          signal: midCreate.signal,
+          isSuperseded: () => Promise.resolve(false),
+        }),
+    ),
+  ).rejects.toBeInstanceOf(HandoffContentionError)
+  expect(calls).toHaveLength(1)
+  expect(attachment).toBeNull()
+})

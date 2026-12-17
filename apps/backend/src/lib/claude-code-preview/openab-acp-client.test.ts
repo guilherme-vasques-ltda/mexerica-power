@@ -1946,4 +1946,29 @@ test('session/resume refuses aborted reservation signals and superseded generati
     }),
   ).rejects.toBeInstanceOf(StaleHandoffAbortError)
   expect(h.socket().sent).toHaveLength(1)
+
+  // Aborted signal on createSession sends 0 session/new frames over the socket.
+  await expect(
+    client.createSession('/workspace', [], undefined, undefined, {
+      generation: 2,
+      handoffEpoch: 1,
+      reservationToken: 'tok-2',
+      signal: aborted.signal,
+    }),
+  ).rejects.toBeInstanceOf(StaleHandoffAbortError)
+  expect(h.socket().sent).toHaveLength(1)
+
+  // Aborting mid-flight while awaiting session/new response rejects immediately without leaving pending state.
+  const midFlight = new AbortController()
+  const creating = client.createSession('/workspace', [], undefined, undefined, {
+    generation: 2,
+    handoffEpoch: 2,
+    reservationToken: 'tok-2b',
+    signal: midFlight.signal,
+  })
+  const sentNew = await nextSent(h.socket(), 1)
+
+  expect(sentNew.method).toBe('session/new')
+  midFlight.abort()
+  await expect(creating).rejects.toBeInstanceOf(StaleHandoffAbortError)
 })

@@ -129,6 +129,9 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     runtime?: OpenAbSessionRuntime,
     fence?: SessionResumeFence,
   ): Promise<CreatedSession> {
+    if (fence?.signal?.aborted) {
+      throw new StaleHandoffAbortError('Reservation lost before session/new')
+    }
     const result = await this.call(
       'session/new',
       {
@@ -136,7 +139,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
         mcpServers,
         ...this.attachResumeFenceMeta(systemPrompt, runtime, fence),
       },
-      {},
+      { ...(fence?.signal ? { abortSignal: fence.signal } : {}) },
       this.callTimeoutMs,
       true,
     )
@@ -182,7 +185,11 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
 
     return {
       alive: resumeSessionAlive(
-        await this.call('session/resume', { sessionId, cwd, mcpServers, ...meta }, { sessionId }),
+        await this.call(
+          'session/resume',
+          { sessionId, cwd, mcpServers, ...meta },
+          { sessionId, ...(fence?.signal ? { abortSignal: fence.signal } : {}) },
+        ),
       ),
     }
   }
@@ -242,31 +249,66 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   protected call(
     method: string,
     params: Record<string, unknown>,
-    context: PendingCallContext = {},
+    context: PendingCallContext & { abortSignal?: AbortSignal } = {},
     timeoutMs = this.callTimeoutMs,
     closeOnTimeout = false,
     progressWindowMs = 0,
     firstOutputMs = 0,
   ): Promise<JsonRpcResult> {
+    const { abortSignal, ...pendingContext } = context
+
+    if (abortSignal?.aborted) {
+      return Promise.reject(new StaleHandoffAbortError(`Reservation lost before ${method}`))
+    }
     const id = this.nextId++
 
     return new Promise<JsonRpcResult>((resolve, reject) => {
+      const cleanup = () => {
+        abortSignal?.removeEventListener('abort', onAbort)
+      }
+      const onAbort = () => {
+        const entry = this.pending.get(id)
+
+        if (!entry) return
+        clearTimeout(entry.timer)
+        this.pending.delete(id)
+        reject(new StaleHandoffAbortError(`Reservation lost during ${method}`))
+      }
       const onTimeout = () => {
         // A person deciding or a tool still running is not a stuck turn.
         if (holdsTurn(this.pending.get(id))) return
         const owned = this.pending.get(id)?.accepted !== false
 
+        cleanup()
         this.pending.delete(id)
-        reject(timer.timeoutError(method, Boolean(context.sessionId)))
-        if (context.sessionId && owned) {
-          this.cancel(context.sessionId)
+        reject(timer.timeoutError(method, Boolean(pendingContext.sessionId)))
+        if (pendingContext.sessionId && owned) {
+          this.cancel(pendingContext.sessionId)
           // A stall still had live frames; only silence implicates the shared socket.
           if (!timer.stalled()) this.retireTransport()
         } else if (closeOnTimeout) this.closeSocket()
       }
       const timer = createCallTimer(onTimeout, timeoutMs, progressWindowMs, firstOutputMs)
 
-      this.pending.set(id, { resolve, reject, timer: timer.arm(), arm: timer.arm, ...context })
+      abortSignal?.addEventListener('abort', onAbort, { once: true })
+      this.pending.set(id, {
+        resolve: (value) => {
+          cleanup()
+          resolve(value)
+        },
+        reject: (err) => {
+          cleanup()
+          reject(err)
+        },
+        timer: timer.arm(),
+        arm: timer.arm,
+        ...pendingContext,
+      })
+      if (abortSignal?.aborted) {
+        onAbort()
+
+        return
+      }
       this.socket.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }))
     })
   }

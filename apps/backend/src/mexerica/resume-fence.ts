@@ -80,16 +80,21 @@ export async function withHandoffAdoptionRenewal<TInput, TResult>(
   let lost = false
   let stopped = false
   const renewal: HandoffRenewalState = { signal: controller.signal, isLost: () => lost }
+  const markLost = () => {
+    if (stopped) return
+    lost = true
+    controller.abort()
+    clearInterval(timer)
+  }
   const timer = setInterval(() => {
-    void confirm(input)
+    void Promise.resolve()
+      .then(() => confirm(input))
       .then((ok) => {
-        if (!ok && !stopped) {
-          lost = true
-          controller.abort()
-          clearInterval(timer)
-        }
+        if (!ok) markLost()
       })
-      .catch(() => null)
+      .catch(() => {
+        markLost()
+      })
   }, intervalMs)
 
   try {
