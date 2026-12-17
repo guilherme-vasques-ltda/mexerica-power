@@ -140,7 +140,7 @@ describe('agentBasePrompt', () => {
     expect(await agentBasePrompt('pt-BR')).toEqual(await getSystemPrompt('pt-BR'))
   })
 
-  test('with the flag off, the prompt sent still carries no origin name outside people’s text', async () => {
+  test('with the flag off, the branded base and Bot identity keep the origin name only in the Bot’s own text', async () => {
     config.mexericaAgentCorePrompt = false
     const { prompt } = await agentBasePrompt('en-US')
     const branded = brandSystemPrompt(`${prompt}\n\n${botIdentity}`)
