@@ -283,8 +283,13 @@ export function IntegrationCatalog({
             <Plugins.CatalogGrid grid={plugins} />
           </div>
         ) : catalogTab === 'browse' ? (
-          <div className="flex min-h-44 items-center justify-center text-[12.5px] text-tertiary">
-            {t('No connectors match “{query}”.', { query: filter.trim() })}
+          <div
+            role="status"
+            className="flex min-h-44 items-center justify-center text-[12.5px] text-tertiary"
+          >
+            {plugins.searching
+              ? t('Loading…')
+              : t('No connectors match “{query}”.', { query: filter.trim() })}
           </div>
         ) : null}
       </div>

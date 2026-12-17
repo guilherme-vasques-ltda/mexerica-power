@@ -48,7 +48,9 @@ function setUpDom() {
   return dom
 }
 
-async function render(rows: { toolkit: string; name: string }[]) {
+async function render(
+  rows: { toolkit: string; name: string; logoUrl?: string | null; lazyImage?: boolean }[],
+) {
   queryClient.clear()
   lookups.length = 0
   const dom = setUpDom()
@@ -101,6 +103,27 @@ test('a service with a native card gets the app logo, with no catalog lookup', a
 
   assert.equal(view.container.querySelector('img')?.getAttribute('src'), '/gmail.svg')
   assert.equal(lookups.length, 0)
+  await view.unmount()
+})
+
+test('listed logos load lazily, and a known missing logo does not query again', async () => {
+  const view = await render([
+    { toolkit: 'miro', name: 'Miro', logoUrl: null, lazyImage: true },
+    {
+      toolkit: 'acme',
+      name: 'Acme',
+      logoUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+      lazyImage: true,
+    },
+  ])
+  const missing = view.container.querySelector('[data-row="miro"]')
+  const image = view.container.querySelector('img')
+
+  assert.equal(lookups.length, 0)
+  assert.equal(missing?.textContent, 'M')
+  assert.equal(image?.getAttribute('loading'), 'lazy')
+  assert.equal(image?.getAttribute('decoding'), 'async')
+  assert.equal(image?.getAttribute('alt'), '')
   await view.unmount()
 })
 

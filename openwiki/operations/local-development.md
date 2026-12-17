@@ -11,6 +11,8 @@ sources:
     resource: repo://deploy/compose/docker-compose.dev.yml
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
+  - id: openwiki-source-b9bee0a5b4c346a45e20be17
+    resource: repo://scripts/check-layer-imports.mjs
   - id: openwiki-source-5e0eae69700fe7f32ec9dd9a
     resource: repo://scripts/dev-backend.ts
   - id: openwiki-source-7aed29c655868472d0c4cc07
@@ -120,6 +122,10 @@ uncommitted changes alone. An e2e harness must attach to the CDP port
 `dev:instances` lists, never a fixed one.
 
 ## Commands
+
+Run `bun run check:layers` from the repository root to check
+[cross-layer imports](../architecture/repository-layout-and-tooling.md#layer-imports)
+without starting the development stack.
 
 From the root `package.json` (`scripts/dev-stack-cli.ts`):
 
