@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-// Text from another service is data. Before any limit, drop control and direction characters,
+import { stripInvisibleChars } from '@/mexerica/invisible-chars'
+
+// Text from another service is data. Before any limit, drop control and invisible characters,
 // the call's own credential and anything shaped like a secret.
 const CONTROL =
   // eslint-disable-next-line no-control-regex
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/gu
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu
 
 export const REMOVED = '[segredo removido]'
 const whole = (pattern: RegExp): [RegExp, string] => [pattern, REMOVED]
@@ -44,7 +46,7 @@ const SECRET_WORDS = [
 const secretName = (key: string) => SECRET_WORDS.some((word) => word.test(key))
 
 export function redact(value: string, token: string): string {
-  let text = value.replace(CONTROL, '')
+  let text = stripInvisibleChars(value.replace(CONTROL, ''))
 
   if (token) text = text.split(token).join(REMOVED)
   for (const [pattern, replacement] of SECRETS) text = text.replace(pattern, replacement)
