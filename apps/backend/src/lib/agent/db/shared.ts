@@ -178,6 +178,8 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
   checkpoint?: SessionCheckpoint
   claudeCodePreviewContext?: ConversationPreviewContext
+  /** Mexerica (MEP-902): monotonic turn generation incremented on every new preview context write. */
+  claudeCodePreviewGeneration?: number
   // What became of whatever the inner agent process left running — background
   // tasks, monitors, watchers. `session_lost` is a resume answering that the
   // inner session is gone; `unreachable` is reattachment giving up without

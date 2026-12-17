@@ -11,6 +11,7 @@ import type { OpenAbSessionRuntime } from './openab-acp-session'
 import type { RuntimeDefaults } from './openab-acp-session'
 import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
+import type { HandoffLoadFence } from '@/mexerica/handoff-admission'
 
 export async function openConversationSession(
   teamId: string,
@@ -27,7 +28,7 @@ export async function openConversationSession(
     turnKey?: string
     turnOrigin?: AgentSessionOrigin
     handoffAdoptionId?: string
-    confirmBeforeLoad?: () => Promise<(() => void) | null>
+    confirmBeforeLoad?: () => Promise<HandoffLoadFence | null>
   },
 ): Promise<TeamSession> {
   const key = `${teamId}:${conversationId}`

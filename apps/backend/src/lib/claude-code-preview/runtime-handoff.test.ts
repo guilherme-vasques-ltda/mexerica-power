@@ -12,6 +12,7 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { resetSessionResumeGenerations } from '@/mexerica/handoff-admission'
 import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
@@ -22,7 +23,7 @@ import {
   adoptRuntimeHandoffs,
   publishRuntimeHandoffs,
 } from './runtime-handoff'
-import { sessionHandoff } from './runtime-handoff-store'
+import { publishLostSessionHandoff, sessionHandoff } from './runtime-handoff-store'
 import {
   HANDOFF_MAX_AGE_MS,
   HANDOFF_SETTLE_MS,
@@ -51,6 +52,7 @@ let attachedRuntimeUrl = endpoint.url
 let activeStream: string | null = null
 let forceRedisReservation = false
 const reservationKeys = new Map<string, string>()
+let conversationGeneration: number | undefined
 let activePreviewContext:
   | {
       activeTurnKey?: string
@@ -134,6 +136,9 @@ useAgentDb({
     claudeCodePreview: hasAttachment
       ? { ...attachment, runtimeUrl: attachedRuntimeUrl }
       : undefined,
+    ...(conversationGeneration !== undefined
+      ? { claudeCodePreviewGeneration: conversationGeneration }
+      : {}),
     ...(activePreviewContext ? { claudeCodePreviewContext: activePreviewContext } : {}),
   }),
   getConversationPreviewAttachment: async () => attachment,
@@ -157,12 +162,17 @@ useAgentDb({
     mode: 'active' | 'handedOff' | 'untagged'
     turnKey?: string
     turnOrigin?: 'user' | 'trigger'
+    previousAdoptionId?: string
+    expectedGeneration?: number
     now?: Date
     leaseMs?: number
   }) => {
     if (forceClaimFail) return false
     const now = input.now ?? new Date()
     const ctx = activePreviewContext
+    const genMatches =
+      input.expectedGeneration === undefined ||
+      (conversationGeneration ?? 0) === input.expectedGeneration
     const turnMatches =
       input.mode === 'active'
         ? ctx?.activeTurnKey === input.turnKey &&
@@ -172,9 +182,10 @@ useAgentDb({
           : !ctx?.activeTurnKey
     const unownedOrExpired =
       !ctx?.handoffAdoptionId ||
-      (ctx.handoffAdoptionExpiresAt !== undefined && ctx.handoffAdoptionExpiresAt <= now)
+      (ctx.handoffAdoptionExpiresAt !== undefined && ctx.handoffAdoptionExpiresAt <= now) ||
+      (input.previousAdoptionId !== undefined && ctx.handoffAdoptionId === input.previousAdoptionId)
 
-    if (!turnMatches || !unownedOrExpired) return false
+    if (!genMatches || !turnMatches || !unownedOrExpired) return false
     activePreviewContext ??= {}
     activePreviewContext.handoffAdoptionId = input.adoptionId
     activePreviewContext.handoffAdoptionExpiresAt = new Date(
@@ -188,12 +199,16 @@ useAgentDb({
     mode: 'active' | 'handedOff' | 'untagged'
     turnKey?: string
     turnOrigin?: 'user' | 'trigger'
+    expectedGeneration?: number
     now?: Date
     leaseMs?: number
   }) => {
     if (forceClaimFail) return false
     const now = input.now ?? new Date()
     const ctx = activePreviewContext
+    const genMatches =
+      input.expectedGeneration === undefined ||
+      (conversationGeneration ?? 0) === input.expectedGeneration
     const turnMatches =
       input.mode === 'active'
         ? ctx?.activeTurnKey === input.turnKey &&
@@ -206,7 +221,7 @@ useAgentDb({
       ctx.handoffAdoptionExpiresAt !== undefined &&
       ctx.handoffAdoptionExpiresAt > now
 
-    if (!turnMatches || !ownsLease) return false
+    if (!genMatches || !turnMatches || !ownsLease) return false
     ctx.handoffAdoptionExpiresAt = new Date(now.getTime() + (input.leaseMs ?? 15 * 60_000))
     await onConfirmAdoption?.()
 
@@ -272,6 +287,8 @@ beforeEach(() => {
   activeStream = null
   forceRedisReservation = false
   reservationKeys.clear()
+  conversationGeneration = undefined
+  resetSessionResumeGenerations()
   activePreviewContext = undefined
   onResolveRuntime = undefined
   onAppendTurn = undefined
@@ -1225,4 +1242,119 @@ test('handoff aborts with 0 loadSession calls when a new turn already holds the 
   expect(sessionsByConversation.has('team:conv')).toBe(false)
   expect(activePreviewContext.handoffAdoptionId).toBeUndefined()
   releaseNewTurn?.()
+})
+
+test('temporarily contended handoff is requeued with backoff and adopted once the claim frees', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-contend-recover' }
+  let now = Date.now()
+  const clock = spyOn(Date, 'now').mockImplementation(() => now)
+
+  try {
+    stored.set(
+      'team:conv',
+      JSON.stringify({
+        ...handoff(now - HANDOFF_SETTLE_MS),
+        turnKey: 'turn-contend-recover',
+        turnOrigin: 'user',
+      }),
+    )
+
+    // Hold a temporary session claim during the first sweep.
+    const releaseTemp = await claimAgentRunForSession('owner', 'conv')
+
+    expect(releaseTemp).not.toBeNull()
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(0)
+    // Handoff must NOT be dropped silently: it is requeued with attempts=1 and retryAfter backoff.
+    const requeued = JSON.parse(stored.get('team:conv') ?? 'null') as RuntimeHandoff | null
+
+    expect(requeued).not.toBeNull()
+    expect(requeued?.attempts).toBe(1)
+    expect(requeued?.retryAfter).toBeGreaterThan(now)
+
+    // Release temporary contention, advance past backoff, and sweep again -> adopts cleanly!
+    releaseTemp?.()
+    await Bun.sleep(0)
+    now = (requeued?.retryAfter ?? now) + 1
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(1)
+    expect(stored.size).toBe(0)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+test('publishLostSessionHandoff releases and transfers adoption ownership so the next replica adopts cleanly', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-lost-rehandoff' }
+
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-lost-rehandoff',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+  const session = sessionsByConversation.get('team:conv')!
+  const firstAdoptionId = session.handoffAdoptionId
+
+  expect(firstAdoptionId).toBeDefined()
+
+  // Simulate transport drop on draining replica -> publishes handoff carrying previousAdoptionId and releases lease.
+  await publishLostSessionHandoff(session)
+  const publishedPayload = JSON.parse(stored.get('team:conv') ?? 'null') as RuntimeHandoff
+
+  expect(publishedPayload.previousAdoptionId).toBe(firstAdoptionId)
+  expect(activePreviewContext.handoffAdoptionId).toBeUndefined()
+
+  // Even if MongoDB still held the old lease (e.g. transient release failure), previousAdoptionId transfers ownership.
+  activePreviewContext.handoffAdoptionId = firstAdoptionId
+  activePreviewContext.handoffAdoptionExpiresAt = new Date(Date.now() + 60_000)
+  sessionsByConversation.delete('team:conv')
+
+  const outcome = await adoptRuntimeHandoff(publishedPayload)
+
+  expect(outcome).toBe('adopted')
+  expect(loads).toHaveLength(2)
+  expect(activePreviewContext.handoffAdoptionId).not.toBe(firstAdoptionId)
+})
+
+test('aborts pre-RPC with 0 loadSession calls when Redis reservation expires or is lost while confirmBeforeLoad is in flight', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-redis-lost' }
+  conversationGeneration = 1
+  let confirmEntered!: () => void
+  let releaseConfirm!: () => void
+  const confirmInFlight = new Promise<void>((resolve) => {
+    confirmEntered = resolve
+  })
+  const confirmGate = new Promise<void>((resolve) => {
+    releaseConfirm = resolve
+  })
+
+  onConfirmAdoption = async () => {
+    confirmEntered()
+    await confirmGate
+  }
+
+  const adoption = adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-redis-lost',
+    turnOrigin: 'user',
+  })
+
+  // Pause while MongoDB confirmation is in flight, then drop/replace the Redis reservation key (TTL expiry / failover).
+  await confirmInFlight
+  expect(reservationKeys.size).toBe(1)
+  const [resKey] = [...reservationKeys.keys()]
+
+  reservationKeys.set(resKey!, 'other-replica-token')
+  releaseConfirm()
+
+  const outcome = await adoption
+
+  expect(outcome).toBe('contended')
+  expect(loads).toHaveLength(0)
+  expect(sessionsByConversation.has('team:conv')).toBe(false)
 })

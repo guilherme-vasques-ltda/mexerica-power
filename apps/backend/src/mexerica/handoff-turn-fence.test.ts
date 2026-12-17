@@ -4,6 +4,13 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { useDb } from '@/lib/test/doubles/db'
 
 import {
+  CONTENTION_BASE_DELAY_MS,
+  HandoffContentionError,
+  admitSessionResumeGeneration,
+  requeueContendedHandoff,
+  resetSessionResumeGenerations,
+} from './handoff-admission'
+import {
   HANDOFF_ADOPTION_LEASE_MS,
   acquireConversationHandoffAdoption,
   clearConversationHandedOffTurn,
@@ -20,6 +27,7 @@ type Doc = {
   sessionId: string
   teamId: string
   userId: string
+  claudeCodePreviewGeneration?: number
   claudeCodePreviewContext?: ConversationPreviewContext
 }
 
@@ -79,6 +87,12 @@ function matchesFilter(target: Record<string, unknown>, filter: Record<string, u
       if (!branches.some((branch) => matchesFilter(target, branch))) return false
       continue
     }
+    if (key === '$and') {
+      const clauses = value as Record<string, unknown>[]
+
+      if (!clauses.every((clause) => matchesFilter(target, clause))) return false
+      continue
+    }
     if (!matchesCondition(readPath(target, key), value)) return false
   }
 
@@ -116,10 +130,12 @@ const baseInput = {
 }
 
 beforeEach(() => {
+  resetSessionResumeGenerations()
   doc = {
     sessionId: 'conv-1',
     teamId: 'team-1',
     userId: 'owner-1',
+    claudeCodePreviewGeneration: 1,
     claudeCodePreviewContext: { handedOffTurnKey: 'turn-1' },
   }
 })
@@ -268,5 +284,154 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
     expect(sessions[0]!.handoffAdoptionId).toBeUndefined()
     expect(doc?.claudeCodePreviewContext?.handoffAdoptionId).toBeUndefined()
     expect(doc?.claudeCodePreviewContext?.handedOffTurnKey).toBe('turn-1')
+  })
+
+  test('acquire transfers lease via previousAdoptionId for authorized re-handoff while blocking duplicates and stale generations', async () => {
+    const t0 = new Date('2026-01-01T00:00:00.000Z')
+
+    expect(
+      await acquireConversationHandoffAdoption({
+        ...baseInput,
+        adoptionId: 'adopt-1',
+        expectedGeneration: 1,
+        now: t0,
+      }),
+    ).toBe(true)
+
+    // Duplicate without previousAdoptionId is rejected.
+    expect(
+      await acquireConversationHandoffAdoption({
+        ...baseInput,
+        adoptionId: 'adopt-dup',
+        expectedGeneration: 1,
+        now: t0,
+      }),
+    ).toBe(false)
+
+    // Authorized re-handoff carrying previousAdoptionId transfers ownership atomically.
+    expect(
+      await acquireConversationHandoffAdoption({
+        ...baseInput,
+        adoptionId: 'adopt-2',
+        previousAdoptionId: 'adopt-1',
+        expectedGeneration: 1,
+        now: t0,
+      }),
+    ).toBe(true)
+    expect(doc?.claudeCodePreviewContext?.handoffAdoptionId).toBe('adopt-2')
+
+    // Once a newer turn bumps claudeCodePreviewGeneration, stale expectedGeneration fails confirmation.
+    doc!.claudeCodePreviewGeneration = 2
+    expect(
+      await confirmConversationHandoffAdoption({
+        ...baseInput,
+        adoptionId: 'adopt-2',
+        expectedGeneration: 1,
+        now: t0,
+      }),
+    ).toBe(false)
+  })
+
+  test('confirmHandoffBeforeLoad throws HandoffContentionError when claim is lost during confirmation or busy', async () => {
+    const handoff: RuntimeHandoff = {
+      teamId: 'team-1',
+      conversationId: 'conv-1',
+      ownerUserId: 'owner-1',
+      actorUserId: 'actor-1',
+      locale: 'en-US',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+      at: Date.now(),
+    }
+
+    await acquireConversationHandoffAdoption({ ...baseInput, adoptionId: 'adopt-live' })
+
+    // Temporarily busy claim with valid turn binding -> HandoffContentionError (recoverable).
+    await expect(
+      confirmHandoffBeforeLoad({
+        handoff,
+        expectedMode: 'handedOff',
+        adoptionId: 'adopt-live',
+        store: {
+          getConversationBySessionId: () => Promise.resolve(doc as unknown as AgentConversation),
+        },
+        hasActiveRun: () => Promise.resolve(null),
+        claimSessionRun: () => Promise.resolve(null),
+      }),
+    ).rejects.toBeInstanceOf(HandoffContentionError)
+
+    // Reservation lost while MongoDB confirm was in flight -> claim released + HandoffContentionError.
+    let released = 0
+    const lostClaim = Object.assign(
+      () => {
+        released++
+      },
+      { token: 'tok-lost', verify: () => Promise.resolve(false), isLost: () => true },
+    )
+
+    await expect(
+      confirmHandoffBeforeLoad({
+        handoff,
+        expectedMode: 'handedOff',
+        adoptionId: 'adopt-live',
+        store: {
+          getConversationBySessionId: () => Promise.resolve(doc as unknown as AgentConversation),
+        },
+        hasActiveRun: () => Promise.resolve(null),
+        claimSessionRun: () => Promise.resolve(lostClaim),
+      }),
+    ).rejects.toBeInstanceOf(HandoffContentionError)
+    expect(released).toBe(2)
+  })
+
+  test('requeueContendedHandoff applies bounded backoff and admitSessionResumeGeneration enforces monotonicity', async () => {
+    const queued: RuntimeHandoff[] = []
+    const now = 1_000_000
+    const base: RuntimeHandoff = {
+      teamId: 'team-1',
+      conversationId: 'conv-1',
+      ownerUserId: 'owner-1',
+      actorUserId: 'actor-1',
+      locale: 'en-US',
+      at: now - 5_000,
+    }
+
+    expect(
+      await requeueContendedHandoff(base, {
+        maxAttempts: 3,
+        maxAgeMs: 60_000,
+        now,
+        enqueue: (next) => {
+          queued.push(next)
+
+          return Promise.resolve()
+        },
+      }),
+    ).toBe(true)
+    expect(queued[0]).toMatchObject({ attempts: 1, retryAfter: now + CONTENTION_BASE_DELAY_MS })
+
+    // Exhausted attempts are not requeued.
+    expect(
+      await requeueContendedHandoff(
+        { ...base, attempts: 2 },
+        {
+          maxAttempts: 3,
+          maxAgeMs: 60_000,
+          now,
+          enqueue: (next) => {
+            queued.push(next)
+
+            return Promise.resolve()
+          },
+        },
+      ),
+    ).toBe(false)
+    expect(queued).toHaveLength(1)
+
+    // Monotonic session/resume generation admission rejects strictly older generations.
+    expect(admitSessionResumeGeneration('team:conv:sess', 2)).toBe(true)
+    expect(admitSessionResumeGeneration('team:conv:sess', 2)).toBe(true)
+    expect(admitSessionResumeGeneration('team:conv:sess', 1)).toBe(false)
+    expect(admitSessionResumeGeneration('team:conv:sess', 3)).toBe(true)
   })
 })

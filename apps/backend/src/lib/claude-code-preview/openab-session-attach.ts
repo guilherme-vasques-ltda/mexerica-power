@@ -7,7 +7,10 @@ import {
 } from '@/lib/agent/db'
 import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logEvent } from '@/lib/observability'
+import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica/handoff-admission'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
+
+import type { HandoffLoadFence, SessionResumeFence } from '@/mexerica/handoff-admission'
 
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
 import { storedPick } from './session-config-options'
@@ -34,7 +37,7 @@ export async function attachOpenAbSession(
   systemPrompt: string | undefined,
   runtime: OpenAbSessionRuntime | undefined,
   onResume?: (sessionId: string, defaults: RuntimeDefaults, workingDirectory?: string) => void,
-  confirmBeforeLoad?: () => Promise<(() => void) | null>,
+  confirmBeforeLoad?: () => Promise<HandoffLoadFence | null>,
 ): Promise<{
   openabSessionId: string
   fresh: boolean
@@ -48,7 +51,7 @@ export async function attachOpenAbSession(
   // backend replica recreating it later applies the same ones.
   const conversation = await agentConversations().findOne(
     { sessionId: conversationId, teamId },
-    { projection: { initialSessionConfig: 1, workspace: 1 } },
+    { projection: { initialSessionConfig: 1, workspace: 1, claudeCodePreviewGeneration: 1 } },
   )
   const defaults = (stored ? storedPick(stored) : conversation?.initialSessionConfig) ?? {}
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)
@@ -56,14 +59,39 @@ export async function attachOpenAbSession(
 
   // Final serialized fence after acquireClient and DB reads: acquires the session
   // admission claim before confirming MongoDB ownership and holds it through loadSession.
-  const releaseLoadFence = confirmBeforeLoad ? await confirmBeforeLoad() : undefined
+  const loadFence = confirmBeforeLoad ? await confirmBeforeLoad() : undefined
 
-  if (confirmBeforeLoad && !releaseLoadFence) {
+  if (confirmBeforeLoad && !loadFence) {
     throw new StaleHandoffAbortError()
   }
 
   try {
     if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
+      if (loadFence?.signal?.aborted || (loadFence?.verify && !(await loadFence.verify()))) {
+        throw new HandoffContentionError('Session reservation lost before loadSession')
+      }
+      const generation = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
+
+      if (
+        generation !== undefined &&
+        !admitSessionResumeGeneration(
+          `${teamId}:${conversationId}:${stored.openabSessionId}`,
+          generation,
+        )
+      ) {
+        throw new StaleHandoffAbortError('Superseded session/resume generation')
+      }
+      const resumeFence: SessionResumeFence | undefined =
+        generation !== undefined || loadFence?.reservationToken || loadFence?.signal
+          ? {
+              ...(generation !== undefined ? { generation } : {}),
+              ...(loadFence?.reservationToken
+                ? { reservationToken: loadFence.reservationToken }
+                : {}),
+              ...(loadFence?.signal ? { signal: loadFence.signal } : {}),
+            }
+          : undefined
+
       // Resuming may immediately replay output, before the RPC response.
       onResume?.(stored.openabSessionId, defaults, workingDirectory)
       const { alive } = await client.loadSession(
@@ -72,6 +100,7 @@ export async function attachOpenAbSession(
         mcpServers,
         systemPrompt,
         sessionRuntime,
+        resumeFence,
       )
 
       // Resume succeeded at the gateway, but the pool may have lost the
@@ -108,6 +137,6 @@ export async function attachOpenAbSession(
 
     return { openabSessionId, fresh: true, defaults, workingDirectory }
   } finally {
-    releaseLoadFence?.()
+    loadFence?.release()
   }
 }

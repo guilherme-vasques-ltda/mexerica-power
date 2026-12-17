@@ -1,8 +1,24 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled, withRedis } from '@/lib/redis'
 
 import { trackGuardWrite } from './guards'
 import { activeRunReservationKey, OWNER_HEARTBEAT_MS, RESERVATION_TTL_SEC } from './shared'
+
+export type ReservationRelease = (() => Promise<unknown>) & {
+  readonly token: string
+  readonly signal: AbortSignal
+  readonly isLost: () => boolean
+  /** Re-verifies in Redis that this exact token still holds the reservation and refreshes TTL. */
+  readonly verify: () => Promise<boolean>
+}
+
+function attachReservationHandle(
+  release: () => Promise<unknown>,
+  handle: Pick<ReservationRelease, 'token' | 'signal' | 'isLost' | 'verify'>,
+): ReservationRelease {
+  return Object.assign(release, handle)
+}
 
 /**
  * Acquire the short session-claim lease and keep it alive until the handler
@@ -15,20 +31,43 @@ export async function reserveActiveAgentRunForSession(
   sessionId: string,
   token: string,
   options: { heartbeatMs?: number } = {},
-): Promise<(() => Promise<unknown>) | null> {
-  if (!redisEnabled()) return () => Promise.resolve()
+): Promise<ReservationRelease | null> {
+  const abort = new AbortController()
+  const state = { released: false, lost: false, refreshStopped: false }
+
+  if (!redisEnabled()) {
+    return attachReservationHandle(
+      () => {
+        state.released = true
+
+        return Promise.resolve()
+      },
+      {
+        token,
+        signal: abort.signal,
+        isLost: () => state.lost,
+        verify: () => Promise.resolve(!state.released && !state.lost),
+      },
+    )
+  }
   const key = activeRunReservationKey(userId, sessionId)
   const heartbeatMs = options.heartbeatMs ?? OWNER_HEARTBEAT_MS
   const result = await withRedis((c) => c.set(key, token, 'EX', RESERVATION_TTL_SEC, 'NX'))
 
   if (result !== 'OK') return null
-  const state = { released: false, refreshStopped: false }
   const stopRefresh = () => {
     if (state.refreshStopped) return
     state.refreshStopped = true
     clearInterval(timer)
   }
-  const refresh = async () => {
+  const markLost = () => {
+    if (state.lost) return
+    state.lost = true
+    stopRefresh()
+    abort.abort(new Error('reservation_lost'))
+  }
+  const refresh = async (): Promise<boolean> => {
+    if (state.released || state.lost) return false
     const refreshed = await withRedis((c) =>
       c.eval(
         `
@@ -45,13 +84,17 @@ export async function reserveActiveAgentRunForSession(
     )
 
     if (refreshed === 0 && !state.released) {
-      stopRefresh()
+      markLost()
       logEvent('warn', 'agent.run.redis_reservation_lease_lost', {
         user_id: userId,
         session_id: sessionId,
         redis_reservation_key: key,
       })
+
+      return false
     }
+
+    return !state.released && !state.lost
   }
 
   const timer = setInterval(() => {
@@ -64,31 +107,39 @@ export async function reserveActiveAgentRunForSession(
     })
   }, heartbeatMs)
 
-  return async () => {
-    if (state.released) return
-    state.released = true
-    stopRefresh()
-    const release = withRedis((c) =>
-      c.eval(
-        `
-          if redis.call('GET', KEYS[1]) == ARGV[1] then
-            return redis.call('DEL', KEYS[1])
-          end
-          return 0
-        `,
-        1,
-        key,
-        token,
-      ),
-    )
+  return attachReservationHandle(
+    async () => {
+      if (state.released) return
+      state.released = true
+      stopRefresh()
+      const release = withRedis((c) =>
+        c.eval(
+          `
+            if redis.call('GET', KEYS[1]) == ARGV[1] then
+              return redis.call('DEL', KEYS[1])
+            end
+            return 0
+          `,
+          1,
+          key,
+          token,
+        ),
+      )
 
-    trackGuardWrite(release)
-    await release.catch((err: unknown) => {
-      logError('agent.run.redis_reservation_release_failed', err, {
-        user_id: userId,
-        session_id: sessionId,
-        redis_reservation_key: key,
+      trackGuardWrite(release)
+      await release.catch((err: unknown) => {
+        logError('agent.run.redis_reservation_release_failed', err, {
+          user_id: userId,
+          session_id: sessionId,
+          redis_reservation_key: key,
+        })
       })
-    })
-  }
+    },
+    {
+      token,
+      signal: abort.signal,
+      isLost: () => state.lost,
+      verify: () => refresh().catch(() => false),
+    },
+  )
 }

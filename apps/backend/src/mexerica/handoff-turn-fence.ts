@@ -1,9 +1,16 @@
 // Mexerica (MEP-902): atomic turn-binding fences for runtime handoff adoption and terminal cleanup.
-import { agentConversations, liveAttachment } from '@/lib/agent/db/shared'
+import { agentConversations } from '@/lib/agent/db/shared'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
+
+export {
+  clearOrReleaseHandoffTurn,
+  confirmHandoffBeforeLoad,
+  releaseIdleHandedOffSession,
+  releasePublishedHandoffAdoptions,
+} from './handoff-admission'
 
 export type HandoffTurnMode = 'active' | 'handedOff' | 'untagged'
 export type HandoffTurnCheck =
@@ -16,6 +23,8 @@ export type HandoffAdoptionInput = {
   mode: HandoffTurnMode
   turnKey?: string
   turnOrigin?: AgentSessionOrigin
+  previousAdoptionId?: string
+  expectedGeneration?: number
   now?: Date
   leaseMs?: number
 }
@@ -43,6 +52,7 @@ export function handoffAdoptionInput(
   handoff: RuntimeHandoff,
   mode: HandoffTurnMode,
   adoptionId: string,
+  expectedGeneration?: number,
 ): HandoffAdoptionInput {
   return {
     sessionId: handoff.conversationId,
@@ -52,6 +62,8 @@ export function handoffAdoptionInput(
     mode,
     turnKey: handoff.turnKey,
     turnOrigin: handoff.turnOrigin,
+    ...(handoff.previousAdoptionId ? { previousAdoptionId: handoff.previousAdoptionId } : {}),
+    ...(expectedGeneration !== undefined ? { expectedGeneration } : {}),
   }
 }
 
@@ -85,8 +97,31 @@ export function evaluateHandoffTurn(
   return ctx?.activeTurnKey ? { ok: false } : { ok: true, mode: 'untagged' }
 }
 
+function generationFilter(expectedGeneration: number | undefined): Record<string, unknown> {
+  if (expectedGeneration === undefined) return {}
+  if (expectedGeneration === 0) {
+    return {
+      $and: [
+        {
+          $or: [
+            { claudeCodePreviewGeneration: 0 },
+            { claudeCodePreviewGeneration: { $exists: false } },
+          ],
+        },
+      ],
+    }
+  }
+
+  return { claudeCodePreviewGeneration: expectedGeneration }
+}
+
 function adoptionBaseFilter(input: HandoffAdoptionInput): Record<string, unknown> {
-  const base = { sessionId: input.sessionId, teamId: input.teamId, userId: input.ownerUserId }
+  const base = {
+    sessionId: input.sessionId,
+    teamId: input.teamId,
+    userId: input.ownerUserId,
+    ...generationFilter(input.expectedGeneration),
+  }
 
   if (input.mode === 'active') {
     return {
@@ -120,6 +155,9 @@ export async function acquireConversationHandoffAdoption(
       $or: [
         { 'claudeCodePreviewContext.handoffAdoptionId': { $exists: false } },
         { 'claudeCodePreviewContext.handoffAdoptionExpiresAt': { $lte: now } },
+        ...(input.previousAdoptionId
+          ? [{ 'claudeCodePreviewContext.handoffAdoptionId': input.previousAdoptionId }]
+          : []),
       ],
     },
     {
@@ -193,103 +231,5 @@ export async function clearConversationHandedOffTurn(
       ...ownerFilter,
     },
     { $unset: { 'claudeCodePreviewContext.handedOffTurnKey': '' as const, ...UNSET_LEASE } },
-  )
-}
-
-/** Serializes final confirmation and `loadSession` admission against new-turn starts. */
-export async function confirmHandoffBeforeLoad(input: {
-  handoff: RuntimeHandoff
-  expectedMode: HandoffTurnMode
-  adoptionId: string
-  store: HandoffConfirmStore
-  hasActiveRun: (ownerUserId: string, sessionId: string) => Promise<unknown>
-  claimSessionRun: (ownerUserId: string, sessionId: string) => Promise<(() => void) | null>
-}): Promise<(() => void) | null> {
-  const { handoff, expectedMode, store } = input
-  const releaseClaim = await input.claimSessionRun(handoff.ownerUserId, handoff.conversationId)
-
-  if (!releaseClaim) return null
-  try {
-    const latest = await store.getConversationBySessionId(handoff.conversationId)
-    const recheck = evaluateHandoffTurn(handoff, latest)
-    const blocked =
-      !recheck.ok ||
-      recheck.mode !== expectedMode ||
-      (Boolean(handoff.abandonedStreamId) &&
-        (!liveAttachment(latest) ||
-          Boolean(await input.hasActiveRun(handoff.ownerUserId, handoff.conversationId))))
-    const confirm = store.confirmConversationHandoffAdoption ?? confirmConversationHandoffAdoption
-    const ok =
-      !blocked && (await confirm(handoffAdoptionInput(handoff, expectedMode, input.adoptionId)))
-
-    if (ok) return releaseClaim
-    releaseClaim()
-
-    return null
-  } catch (error) {
-    releaseClaim()
-    throw error
-  }
-}
-
-export async function releasePublishedHandoffAdoptions(
-  sessions: { conversationId: string; teamId: string; handoffAdoptionId?: string }[],
-  release: typeof releaseConversationHandoffAdoption,
-): Promise<void> {
-  await Promise.all(
-    sessions.map((s) => {
-      const id = s.handoffAdoptionId
-
-      if (!id) return Promise.resolve()
-      s.handoffAdoptionId = undefined
-
-      return release(s.conversationId, s.teamId, id).catch(() => null)
-    }),
-  )
-}
-
-export function clearOrReleaseHandoffTurn(
-  sessionId: string,
-  teamId: string,
-  turnKey: string | undefined,
-  adoptionId: string | undefined,
-  store: HandoffCleanupStore,
-): Promise<void> {
-  if (turnKey) return store.clearConversationHandedOffTurn(sessionId, teamId, turnKey, adoptionId)
-
-  return adoptionId
-    ? store.releaseConversationHandoffAdoption(sessionId, teamId, adoptionId)
-    : Promise.resolve()
-}
-
-export function releaseIdleHandedOffSession(
-  session: {
-    conversationId: string
-    teamId: string
-    turnKey?: string
-    turnOrigin?: AgentSessionOrigin
-    handoffAdoptionId?: string
-    activeTurn?: unknown
-  },
-  observed: { kind: string; reason?: string },
-  store: HandoffCleanupStore,
-): void {
-  const { turnKey, handoffAdoptionId } = session
-
-  if (
-    (!turnKey && !handoffAdoptionId) ||
-    session.activeTurn ||
-    (observed.kind !== 'complete' && observed.reason === 'runtime_connection_lost')
-  )
-    return
-  Object.assign(session, {
-    turnKey: undefined,
-    turnOrigin: undefined,
-    handoffAdoptionId: undefined,
-  })
-  const { conversationId, teamId } = session
-
-  void clearOrReleaseHandoffTurn(conversationId, teamId, turnKey, handoffAdoptionId, store).catch(
-    () => null,
   )
 }

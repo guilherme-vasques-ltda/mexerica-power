@@ -16,7 +16,10 @@ import { createCallTimer, refreshSessionTimers } from './openab-acp-timers.ts'
 import { observeOpenAbSessionUpdates, routeOpenAbSessionUpdate } from './openab-acp-updates.ts'
 import { createdSession } from './openab-session-created'
 import { rememberPushedRuntimeState } from './runtime-state-store'
+import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { holdsTurn, promptWatchdog } from '@/mexerica/turn-guards/acp-hooks'
+
+import type { SessionResumeFence } from '@/mexerica/handoff-admission'
 
 import type { OpenAbAcpConnection } from './openab-acp-connect.ts'
 import type {
@@ -49,6 +52,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     Set<(update: OpenAbSessionUpdate) => void>
   >()
   private readonly cancelledSessions = new Set<string>()
+  private readonly sessionResumeGenerations = new Map<string, number>()
   private disconnected = false
   private socketCloseRequested = false
   private retireTimer: ReturnType<typeof setTimeout> | undefined
@@ -116,14 +120,36 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     mcpServers: AcpHttpMcpServer[] = [],
     systemPrompt?: string,
     runtime?: OpenAbSessionRuntime,
+    fence?: SessionResumeFence,
   ): Promise<{ alive: boolean }> {
+    if (fence?.signal?.aborted) {
+      throw new StaleHandoffAbortError('Reservation lost before session/resume')
+    }
+    if (fence?.generation !== undefined) {
+      const previousGen = this.sessionResumeGenerations.get(sessionId) ?? 0
+
+      if (fence.generation < previousGen) {
+        throw new StaleHandoffAbortError('Superseded session/resume generation')
+      }
+      this.sessionResumeGenerations.set(sessionId, fence.generation)
+    }
+    const baseMeta = sessionMeta(systemPrompt, runtime)
+    const meta =
+      fence?.generation !== undefined || fence?.reservationToken
+        ? {
+            _meta: {
+              ...(baseMeta._meta as Record<string, unknown>),
+              'dev.openab/resumeFence': {
+                ...(fence.generation !== undefined ? { generation: fence.generation } : {}),
+                ...(fence.reservationToken ? { reservationToken: fence.reservationToken } : {}),
+              },
+            },
+          }
+        : baseMeta
+
     return {
       alive: resumeSessionAlive(
-        await this.call(
-          'session/resume',
-          { sessionId, cwd, mcpServers, ...sessionMeta(systemPrompt, runtime) },
-          { sessionId },
-        ),
+        await this.call('session/resume', { sessionId, cwd, mcpServers, ...meta }, { sessionId }),
       ),
     }
   }

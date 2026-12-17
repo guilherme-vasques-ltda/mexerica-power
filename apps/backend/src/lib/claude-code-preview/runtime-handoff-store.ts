@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { releaseConversationHandoffAdoption } from '@/lib/agent/db'
 import { logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
+import { releasePublishedHandoffAdoptions } from '@/mexerica/handoff-turn-fence'
 
 import type { TeamSession } from './team-openab-runtime'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
@@ -22,6 +24,8 @@ export type RuntimeHandoff = {
   /** Turn key and origin being handed off; verified against the live conversation before adoption. */
   turnKey?: string
   turnOrigin?: AgentSessionOrigin
+  /** Prior adoption lease ID when re-handing off an already-adopted session for atomic transfer. */
+  previousAdoptionId?: string
   /** Crash recovery must never start a fresh session or replace a newer turn. */
   abandonedStreamId?: string
   /** Where the session ran, so an offline computer is waited for instead of tried. */
@@ -45,6 +49,7 @@ export function sessionHandoff(session: TeamSession): Omit<RuntimeHandoff, 'at'>
     humanTurn: Boolean(session.runtime?.env?.NUPHOS_SESSION_ACTOR),
     ...(turnKey ? { turnKey } : {}),
     ...(turnOrigin ? { turnOrigin } : {}),
+    ...(session.handoffAdoptionId ? { previousAdoptionId: session.handoffAdoptionId } : {}),
     runtimeUrl: session.endpoint.url,
   }
 }
@@ -71,5 +76,8 @@ export async function advertiseRuntimeHandoffs(handoffs: RuntimeHandoff[]): Prom
  * output connection before it cancels the turn's tool permission requests.
  */
 export async function publishLostSessionHandoff(session: TeamSession): Promise<void> {
-  await advertiseRuntimeHandoffs([{ ...sessionHandoff(session), at: Date.now() }])
+  const payload = { ...sessionHandoff(session), at: Date.now() }
+
+  await releasePublishedHandoffAdoptions([session], releaseConversationHandoffAdoption)
+  await advertiseRuntimeHandoffs([payload])
 }

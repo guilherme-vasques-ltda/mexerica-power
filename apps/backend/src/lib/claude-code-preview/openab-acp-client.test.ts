@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
+
+import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 
 import { mintPreviewMcpToken } from './mcp-token'
 import { OpenAbAcpClient } from './openab-acp-client'
@@ -1898,4 +1901,49 @@ test('a closed transport marks only runtime-accepted prompts as admitted', async
 
   expect(await accepted).toMatchObject({ admitted: true })
   expect(await pending).toMatchObject({ admitted: false })
+})
+
+test('session/resume refuses aborted reservation signals and superseded generations with 0 wire frames', async () => {
+  const h = harness()
+  const client = await OpenAbAcpClient.connect({
+    url: 'ws://openab/acp',
+    authKey: 'key',
+    socketFactory: h.connect,
+  })
+
+  // Aborted reservation signal aborts before writing any session/resume frame.
+  const aborted = new AbortController()
+
+  aborted.abort(new Error('reservation_lost'))
+  await expect(
+    client.loadSession('sess_fenced', '/workspace', [], undefined, undefined, {
+      generation: 1,
+      reservationToken: 'tok-1',
+      signal: aborted.signal,
+    }),
+  ).rejects.toBeInstanceOf(StaleHandoffAbortError)
+  expect(h.socket().sent).toHaveLength(0)
+
+  // Generation 2 is admitted and carries _meta['dev.openab/resumeFence'].
+  const admitted = client.loadSession('sess_fenced', '/workspace', [], undefined, undefined, {
+    generation: 2,
+    reservationToken: 'tok-2',
+  })
+  const frame = await nextSent(h.socket(), 0)
+
+  expect(frame.method).toBe('session/resume')
+  expect(
+    (frame.params as { _meta: Record<string, unknown> })._meta['dev.openab/resumeFence'],
+  ).toEqual({ generation: 2, reservationToken: 'tok-2' })
+  h.socket().receive({ jsonrpc: '2.0', id: frame.id, result: {} })
+  await admitted
+
+  // Superseded generation 1 is refused at RPC admission with 0 additional frames sent.
+  await expect(
+    client.loadSession('sess_fenced', '/workspace', [], undefined, undefined, {
+      generation: 1,
+      reservationToken: 'tok-1',
+    }),
+  ).rejects.toBeInstanceOf(StaleHandoffAbortError)
+  expect(h.socket().sent).toHaveLength(1)
 })
