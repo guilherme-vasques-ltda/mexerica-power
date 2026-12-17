@@ -1,0 +1,153 @@
+// Where a person sends or dismisses a report card (MEP-991), announced on
+// /agent/mexerica-support/capabilities. Only a signed-in app session reaches these, so a Bot can
+// never send its own report.
+// A server that does not take reports answers 404, and the app shows nothing new.
+import { Hono } from 'hono'
+import { z } from 'zod'
+
+import { config } from '@/config'
+import { supportTicketsAvailable } from '@/config/mexerica-support-tickets'
+import { AppError } from '@/lib/errors'
+import { logEvent } from '@/lib/observability'
+
+import { linearIssueCreator } from './issue'
+import { requireSignedInPerson } from './session'
+import { mongoSupportReportStore } from './store'
+import { REPORT_MAX_BYTES } from './tools'
+import { cardView, PLATFORMS, reportClient } from './view'
+
+import type { CreateIssue } from './issue'
+import type { SupportReport, SupportReportStore } from './store'
+import type { AuthVariables } from '@/middleware/auth'
+
+/** The card version this server draws; an app draws the card only from this version up. */
+export const SUPPORT_TICKETS_VERSION = 1
+
+export type SupportRouteDeps = {
+  store: SupportReportStore
+  available: () => boolean
+  createIssue: CreateIssue
+  now: () => Date
+}
+
+const liveDeps: SupportRouteDeps = {
+  store: mongoSupportReportStore,
+  available: () => supportTicketsAvailable(config.mexericaSupportTickets),
+  createIssue: (report) => linearIssueCreator(config.mexericaSupportTickets.linear)(report),
+  now: () => new Date(),
+}
+
+const sendBody = z.strictObject({ platform: z.enum(PLATFORMS).optional() })
+
+export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> = {}) {
+  const deps = { ...liveDeps, ...overrides }
+  const app = new Hono<{ Variables: AuthVariables }>()
+  const available = () => {
+    if (!deps.available())
+      throw new AppError(404, 'mexerica_support_disabled', 'This server does not take reports')
+  }
+
+  async function mine(userId: string, id: string): Promise<SupportReport> {
+    const report = await deps.store.get(id)
+
+    if (!report || report.userId !== userId)
+      throw new AppError(404, 'not_found', 'Report not found')
+
+    return report
+  }
+
+  function stillOpen(report: SupportReport, now: Date) {
+    if (report.status !== 'proposed')
+      throw new AppError(409, 'support_report_decided', 'This report was already decided')
+    if (report.expiresAt <= now)
+      throw new AppError(410, 'support_report_expired', 'This card expired: nothing was sent')
+  }
+
+  app.use('/mexerica-support/*', async (c, next) => {
+    await next()
+    c.header('Cache-Control', 'no-store')
+  })
+
+  app.get('/mexerica-support/capabilities', (c) =>
+    c.json(deps.available() ? { supportTickets: SUPPORT_TICKETS_VERSION } : {}),
+  )
+
+  app.get('/mexerica-support/reports/:id', requireSignedInPerson, async (c) => {
+    available()
+    const report = await mine(c.get('userId'), c.req.param('id'))
+
+    return c.json(cardView(report, deps.now()))
+  })
+
+  app.post('/mexerica-support/reports/:id/dismiss', requireSignedInPerson, async (c) => {
+    available()
+    const userId = c.get('userId')
+    const now = deps.now()
+    const report = await mine(userId, c.req.param('id'))
+
+    stillOpen(report, now)
+    const dismissed = await deps.store.decide(
+      report._id.toHexString(),
+      userId,
+      'dismissed',
+      {},
+      now,
+    )
+
+    if (!dismissed)
+      throw new AppError(409, 'support_report_decided', 'This report was already decided')
+    logEvent('info', 'mexerica.support_ticket.dismissed', { report_id: c.req.param('id') })
+
+    return c.json(cardView(dismissed, now))
+  })
+
+  app.post('/mexerica-support/reports/:id/send', requireSignedInPerson, async (c) => {
+    available()
+    const body = sendBody.safeParse(await c.req.json().catch(() => ({})))
+
+    if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid request')
+    const userId = c.get('userId')
+    const now = deps.now()
+    const report = await mine(userId, c.req.param('id'))
+
+    stillOpen(report, now)
+    const facts = {
+      ...(reportClient(c.req.header('X-Atlas-Client'))
+        ? { client: reportClient(c.req.header('X-Atlas-Client')) }
+        : {}),
+      ...(body.data.platform ? { platform: body.data.platform } : {}),
+    }
+
+    if (Buffer.byteLength(JSON.stringify({ ...report, ...facts })) > REPORT_MAX_BYTES)
+      throw new AppError(413, 'support_report_too_large', 'This report is over 1 MB')
+    const quota = await deps.store.consumeQuota(userId, now)
+
+    if (!quota.ok) {
+      c.header(
+        'Retry-After',
+        String(Math.max(1, Math.ceil((quota.retryAt.getTime() - now.getTime()) / 1000))),
+      )
+      throw new AppError(
+        429,
+        quota.reason === 'interval' ? 'support_report_too_soon' : 'support_report_daily_limit',
+        quota.reason === 'interval'
+          ? 'One report every 5 minutes: try again in a moment'
+          : 'Up to 5 reports a day: try again tomorrow',
+      )
+    }
+    const sent = await deps.store.decide(report._id.toHexString(), userId, 'new', facts, now)
+
+    if (!sent) throw new AppError(409, 'support_report_decided', 'This report was already decided')
+    const issue = await deps.createIssue(sent).catch(() => ({ state: 'failed' as const }))
+
+    await deps.store.setIssue(sent._id.toHexString(), issue).catch(() => {})
+    logEvent('info', 'mexerica.support_ticket.sent', {
+      report_id: sent._id.toHexString(),
+      issue: issue.state,
+    })
+
+    return c.json(cardView(sent, now))
+  })
+
+  return app
+}

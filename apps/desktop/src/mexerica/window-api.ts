@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LocalRuntimeState } from '../api/device-types'
-import type { AdminOp } from './admin/contract'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
@@ -57,6 +56,7 @@ import type {
 } from './skill-packs/contract'
 import type { PlanRequest } from './task-plan/contract'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
+import type { SupportWindowApi } from './support/window-api'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
@@ -80,6 +80,7 @@ export type MexericaWindowApi = SealedWindowApi &
   DraftWindowApi &
   CatalogWindowApi &
   ComputerWaitWindowApi &
+  SupportWindowApi &
   GmailReviewWindowApi &
   PersonalTasksWindowApi &
   PersonalPeopleWindowApi &
@@ -251,8 +252,6 @@ type MexericaBridge = AiBridge & {
     scope?: SkillPackScope,
   ): Promise<{ removed: string[] }>
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
-  /** A read of the server's admin routes, for the management panel. */
-  mexericaAdmin(op: AdminOp): Promise<unknown>
   mexericaAiModels(userId: string): Promise<string[]>
   mexericaAiOffered(): Promise<boolean>
   mexericaConnectComputer(): Promise<LocalRuntimeState>

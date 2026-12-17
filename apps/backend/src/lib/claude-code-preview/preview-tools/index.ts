@@ -44,6 +44,7 @@ import { decisionToolModule } from './decisions'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
 import { skybergaModules } from '@/mexerica/skyberga/wiring'
+import { supportReportToolModule } from '@/mexerica/support-tickets/tools'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
 import { resolveMeetingToolModule } from './meetings'
@@ -210,6 +211,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
+  () => Promise.resolve(supportReportToolModule()),
 ]
 
 /**

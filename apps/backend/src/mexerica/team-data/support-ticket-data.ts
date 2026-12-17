@@ -1,0 +1,32 @@
+// What reports to the Mexerica team keep, for the registry (MEP-991): the reports a person
+// proposed or sent from their chats, and how many they sent in the last day.
+import { db } from '@/lib/db'
+
+import { sameTeam } from './sign-in-erasure'
+
+import type { TeamDataEntry } from './registry'
+
+const collection = (name: string) =>
+  db().collection<{ _id: string } & Record<string, unknown>>(name)
+
+export const SUPPORT_TICKET_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_support_tickets',
+    holds: 'Problems a person reported to the Mexerica team from a chat, and their state',
+    exported: false,
+    why: 'A report to the team that runs this server, not the team’s own work',
+    expiresWithin: 'A day for a report that was never sent',
+    eraseTeam: (teamId) =>
+      collection('mexerica_support_tickets').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_support_tickets').deleteMany({ userId }),
+  },
+  {
+    collection: 'mexerica_support_ticket_quota',
+    holds: 'When each person sent their reports in the last day',
+    exported: false,
+    why: 'Internal guard',
+    expiresWithin: 'A day',
+    eraseAccount: (userId) =>
+      collection('mexerica_support_ticket_quota').deleteMany({ _id: userId }),
+  },
+]
