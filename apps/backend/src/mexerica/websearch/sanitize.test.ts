@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { parseDirectHtml } from './parsers'
 import {
   MAX_PAGE_TEXT_CHARS,
   MAX_RESULTS,
@@ -68,5 +69,27 @@ describe('websearch sanitize', () => {
     expect(page.truncated).toBe(true)
     expect(page.text.length).toBeLessThanOrEqual(MAX_PAGE_TEXT_CHARS)
     expect(WEB_OUTSIDE_WARNING).toContain('untrusted external data')
+  })
+
+  test('neutralizes 1 MiB unclosed <system payload in linear time without ReDoS (<50ms)', () => {
+    const html = `<html><head><title>Large</title></head><body><p>${'&lt;system '.repeat(130_000)}</p></body></html>`
+    const extracted = parseDirectHtml(html, 'text/html')
+
+    const start = performance.now()
+    const { page, injectionSignalsDetected } = sanitizeFetchedPage({
+      url: 'https://example.org/huge',
+      finalUrl: 'https://example.org/huge',
+      title: extracted.title,
+      text: extracted.text,
+      contentType: 'text/html',
+      streamTruncated: false,
+    })
+    const elapsedMs = performance.now() - start
+
+    expect(elapsedMs).toBeLessThan(50)
+    expect(injectionSignalsDetected).toBe(true)
+    expect(page.truncated).toBe(true)
+    expect(page.text).not.toContain('<system')
+    expect(page.text).toContain('[neutralized-tag:system]')
   })
 })

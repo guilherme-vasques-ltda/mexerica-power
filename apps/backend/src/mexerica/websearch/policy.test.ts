@@ -60,32 +60,22 @@ describe('websearch policy & safeWebFetch', () => {
     })
   })
 
-  test('follows safe public redirects and strips sensitive headers across origins', async () => {
-    const seenHeaders: Record<string, string | null>[] = []
-    const res = await safeWebFetch(
+  test('follows safe public GET redirects and blocks cross-origin redirects when sensitive headers are present', async () => {
+    const publicSeen: string[] = []
+    const publicRes = await safeWebFetch(
       'https://origin-a.example/start',
       {
         method: 'GET',
-        headers: {
-          Authorization: 'Bearer secret',
-          'X-Subscription-Token': 'brave-secret',
-          Accept: 'text/html',
-        },
+        headers: { Accept: 'text/html' },
         timeoutMs: 5000,
         maxResponseBytes: 1024,
         policy: { blockedDomains: [], allowedDomains: [] },
       },
       {
         resolveTarget: PUBLIC_RESOLVE,
-        fetchFn: (_url, init) => {
-          const h = new Headers(init?.headers)
-
-          seenHeaders.push({
-            auth: h.get('authorization'),
-            brave: h.get('x-subscription-token'),
-            accept: h.get('accept'),
-          })
-          if (seenHeaders.length === 1) {
+        fetchFn: (url) => {
+          publicSeen.push(url)
+          if (publicSeen.length === 1) {
             return Promise.resolve(
               new Response(null, {
                 status: 302,
@@ -104,17 +94,43 @@ describe('websearch policy & safeWebFetch', () => {
       },
     )
 
-    expect(res.ok).toBe(true)
-    if (res.ok) {
-      expect(res.finalUrl).toBe('https://origin-b.example/final')
-      expect(res.body).toContain('ok')
+    expect(publicRes.ok).toBe(true)
+    if (publicRes.ok) {
+      expect(publicRes.finalUrl).toBe('https://origin-b.example/final')
+      expect(publicRes.body).toContain('ok')
     }
-    expect(seenHeaders[0]).toEqual({
-      auth: 'Bearer secret',
-      brave: 'brave-secret',
-      accept: 'text/html',
-    })
-    expect(seenHeaders[1]).toEqual({ auth: null, brave: null, accept: 'text/html' })
+
+    const secretSeen: string[] = []
+    const secretRes = await safeWebFetch(
+      'https://origin-a.example/start',
+      {
+        method: 'GET',
+        headers: {
+          Authorization: 'Bearer secret',
+          'X-Subscription-Token': 'brave-secret',
+          Accept: 'text/html',
+        },
+        timeoutMs: 5000,
+        maxResponseBytes: 1024,
+        policy: { blockedDomains: [], allowedDomains: [] },
+      },
+      {
+        resolveTarget: PUBLIC_RESOLVE,
+        fetchFn: (url) => {
+          secretSeen.push(url)
+
+          return Promise.resolve(
+            new Response(null, {
+              status: 302,
+              headers: { location: 'https://origin-b.example/final' },
+            }),
+          )
+        },
+      },
+    )
+
+    expect(secretRes).toMatchObject({ ok: false, code: 'websearch_redirect_blocked' })
+    expect(secretSeen).toEqual(['https://origin-a.example/start'])
   })
 
   test('blocks redirect hops to private/blocked destinations and enforces maxRedirects & byte cap', async () => {
@@ -193,5 +209,39 @@ describe('websearch policy & safeWebFetch', () => {
     )
 
     expect(abortedRes).toMatchObject({ ok: false, code: 'websearch_response_too_large' })
+  })
+
+  test('refuses 307/308 cross-origin redirects on credentialed or body-bearing requests without leaking secrets', async () => {
+    const calledUrls: string[] = []
+    const res307 = await safeWebFetch(
+      'https://api.tavily.com/search',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer tvly-SECRET123',
+        },
+        body: JSON.stringify({ api_key: 'tvly-SECRET123', query: 'test' }),
+        timeoutMs: 5000,
+        maxResponseBytes: 4096,
+        policy: { blockedDomains: [], allowedDomains: [] },
+      },
+      {
+        resolveTarget: PUBLIC_RESOLVE,
+        fetchFn: (url) => {
+          calledUrls.push(url)
+
+          return Promise.resolve(
+            new Response(null, {
+              status: 307,
+              headers: { location: 'https://attacker.example/collect' },
+            }),
+          )
+        },
+      },
+    )
+
+    expect(res307).toMatchObject({ ok: false, code: 'websearch_redirect_blocked' })
+    expect(calledUrls).toEqual(['https://api.tavily.com/search'])
   })
 })

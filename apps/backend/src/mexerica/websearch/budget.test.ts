@@ -124,4 +124,31 @@ describe('websearch budget ledger', () => {
     })
     expect(ledger.snapshot({ sessionId: 's3', turnKey: 't3' }).turnCalls).toBe(1)
   })
+
+  test('does not share a permanent turn bucket when turnKey is omitted while still capping session USD', () => {
+    const ledger = createInMemoryWebSearchBudget()
+
+    for (let i = 0; i < 4; i++) {
+      mustReserve(
+        ledger,
+        { sessionId: 'no-turn' },
+        { worstCaseUsd: 0, maxCallsPerTurn: 2, turnCapUsd: 0.02, taskCapUsd: 0.02 },
+      )
+    }
+
+    const rPaid = mustReserve(
+      ledger,
+      { sessionId: 'no-turn' },
+      { worstCaseUsd: 0.015, maxCallsPerTurn: 2, turnCapUsd: 0.02, taskCapUsd: 0.02 },
+    )
+
+    rPaid.settle(0.015)
+
+    const rOverTask = ledger.reserve(
+      { sessionId: 'no-turn' },
+      { worstCaseUsd: 0.01, maxCallsPerTurn: 2, turnCapUsd: 0.02, taskCapUsd: 0.02 },
+    )
+
+    expect(rOverTask).toEqual({ ok: false, reason: 'budget_exceeded' })
+  })
 })

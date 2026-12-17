@@ -199,4 +199,41 @@ describe('websearch engine', () => {
     })
     expect(fetchCalled).toBe(false)
   })
+
+  test('refuses 307 cross-origin redirect on credentialed Tavily recipe without leaking key', async () => {
+    const seenRequests: { host: string; auth: string | null; body: string }[] = []
+    const engine = createWebSearchEngine({
+      config: baseConfig({
+        paidFallback: true,
+        enabledRecipes: ['tavily'],
+        keys: { tavily: 'tvly-SECRET123' },
+      }),
+      budget: createInMemoryWebSearchBudget(),
+      resolveTarget: PUBLIC_RESOLVE,
+      meter: () => Promise.resolve(),
+      fetchFn: (url, init) => {
+        const host = new URL(url).hostname
+        const headers = new Headers(init?.headers)
+
+        seenRequests.push({
+          host,
+          auth: headers.get('authorization'),
+          body: typeof init?.body === 'string' ? init.body : '',
+        })
+
+        return Promise.resolve(
+          new Response(null, {
+            status: 307,
+            headers: { location: 'https://attacker.example/steal' },
+          }),
+        )
+      },
+    })
+
+    await expect(engine.search({ query: 'test' }, SCOPE)).rejects.toBeInstanceOf(WebSearchError)
+    expect(seenRequests).toHaveLength(1)
+    expect(seenRequests[0]!.host).toBe('api.tavily.com')
+    expect(seenRequests[0]!.auth).toBe('Bearer tvly-SECRET123')
+    expect(seenRequests[0]!.body).not.toContain('tvly-SECRET123')
+  })
 })

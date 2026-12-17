@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { config } from '@/config'
 import { meterWebSearch } from '@/mexerica/metering/sources'
 
@@ -151,9 +153,12 @@ export function createWebSearchEngine(deps: WebSearchEngineDeps = {}): WebSearch
       freeFirst: true,
     })
     const attempts: ChainAttempt[] = []
+    const scoped: ExecutionScope = scope.turnKey?.trim()
+      ? scope
+      : { ...scope, turnKey: randomUUID() }
 
     for (const recipe of recipes) {
-      const outcome = await trySearchRecipe(recipe, { ...input, count }, scope)
+      const outcome = await trySearchRecipe(recipe, { ...input, count }, scoped)
 
       attempts.push(outcome.attempt)
       if (outcome.ok) return { ...outcome.response, attempts }

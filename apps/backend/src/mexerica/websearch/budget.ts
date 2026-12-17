@@ -50,16 +50,21 @@ function touchLru(
   }
 }
 
-function scopeKeys(scope: WebSearchBudgetScope) {
+function scopeKeys(scope: WebSearchBudgetScope, fallbackTurnToken: string) {
+  const trimmed = scope.turnKey?.trim()
+  const effectiveTurn = trimmed && trimmed.length > 0 ? trimmed : fallbackTurnToken
+
   return {
-    turnKey: `turn:${scope.sessionId}:${scope.turnKey ?? 'default'}`,
+    turnKey: `turn:${scope.sessionId}:${effectiveTurn}`,
     taskKey: `task:${scope.sessionId}`,
   }
 }
 
 /**
- * Bounded in-memory budget ledger enforcing hard per-turn call limits and per-turn/per-task
- * USD spend caps via synchronous pre-call worst-case reservation and post-call settlement.
+ * Bounded **in-memory, single-replica** budget ledger (not shared across replicas) enforcing
+ * hard per-turn call limits and per-turn/per-task USD spend caps via synchronous pre-call
+ * worst-case reservation and post-call settlement. When `turnKey` is absent, each reservation
+ * gets an isolated per-call turn token while `taskKey` still enforces the session USD cap.
  */
 export function createInMemoryWebSearchBudget(
   options: { maxEntries?: number } = {},
@@ -70,7 +75,7 @@ export function createInMemoryWebSearchBudget(
 
   return {
     reserve(scope, request) {
-      const { turnKey, taskKey } = scopeKeys(scope)
+      const { turnKey, taskKey } = scopeKeys(scope, `anon:${randomUUID()}`)
       const turn = turns.get(turnKey) ?? { calls: 0, usd: 0 }
       const task = tasks.get(taskKey) ?? { calls: 0, usd: 0 }
 
@@ -133,8 +138,10 @@ export function createInMemoryWebSearchBudget(
     },
 
     snapshot(scope) {
-      const { turnKey, taskKey } = scopeKeys(scope)
-      const turn = turns.get(turnKey)
+      const taskKey = `task:${scope.sessionId}`
+      const turn = scope.turnKey?.trim()
+        ? turns.get(`turn:${scope.sessionId}:${scope.turnKey.trim()}`)
+        : undefined
       const task = tasks.get(taskKey)
 
       return {

@@ -105,14 +105,13 @@ recipes:
     url: https://api.tavily.com/search
     headers:
       Content-Type: application/json
+      Authorization: Bearer ${apiKey}
     json:
-      api_key: ${apiKey}
       query: ${query}
       max_results: ${count}
       search_depth: basic
     recent:
       json:
-        api_key: ${apiKey}
         query: ${query}
         max_results: ${count}
         search_depth: basic
@@ -281,14 +280,13 @@ recipes:
     url: https://api.tavily.com/search
     headers:
       Content-Type: application/json
+      Authorization: Bearer ${apiKey}
     json:
-      api_key: ${apiKey}
       query: site:${platformDomain} ${query}
       max_results: ${count}
       search_depth: basic
     recent:
       json:
-        api_key: ${apiKey}
         query: site:${platformDomain} ${query}
         max_results: ${count}
         search_depth: basic

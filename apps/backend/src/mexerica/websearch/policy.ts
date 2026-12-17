@@ -4,9 +4,23 @@ import { evaluateDomainPolicy } from './domain-policy'
 import { readStreamWithLimit } from './stream-limit'
 
 import type { DomainCheckResult, DomainPolicy } from './domain-policy'
+import type {
+  SafeFetchDeps,
+  SafeFetchFailureCode,
+  SafeFetchInit,
+  SafeFetchResult,
+} from './policy-types'
 
 export { domainMatchesRule, evaluateDomainPolicy, normalizeDomain } from './domain-policy'
 export type { DomainCheckResult, DomainPolicy }
+export type {
+  ResolveTargetFn,
+  SafeFetchDeps,
+  SafeFetchFailureCode,
+  SafeFetchFn,
+  SafeFetchInit,
+  SafeFetchResult,
+} from './policy-types'
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const SENSITIVE_HEADERS = [
@@ -17,54 +31,6 @@ const SENSITIVE_HEADERS = [
   'proxy-authorization',
 ]
 const DEFAULT_MAX_REDIRECTS = 5
-
-export type SafeFetchFn = typeof pinnedFetch
-export type ResolveTargetFn = typeof resolvePublicTarget
-
-export type SafeFetchDeps = {
-  fetchFn?: SafeFetchFn
-  resolveTarget?: ResolveTargetFn
-}
-
-export type SafeFetchInit = {
-  method?: 'GET' | 'POST'
-  headers?: Record<string, string>
-  body?: string
-  timeoutMs: number
-  maxResponseBytes: number
-  maxRedirects?: number
-  policy: DomainPolicy
-  enforceAllowlist?: boolean
-  overflowBehavior?: 'truncate' | 'abort'
-}
-
-export type SafeFetchFailureCode =
-  | 'websearch_ssrf_blocked'
-  | 'websearch_domain_blocked'
-  | 'websearch_domain_not_allowed'
-  | 'websearch_too_many_redirects'
-  | 'websearch_redirect_invalid'
-  | 'websearch_response_too_large'
-  | 'websearch_timeout'
-  | 'websearch_network_error'
-
-export type SafeFetchResult =
-  | {
-      ok: true
-      status: number
-      url: string
-      finalUrl: string
-      contentType: string
-      body: string
-      truncated: boolean
-    }
-  | {
-      ok: false
-      code: SafeFetchFailureCode
-      reason: string
-      status?: number
-      sentNetworkRequest: boolean
-    }
 
 type HopState = {
   url: URL
@@ -79,6 +45,10 @@ function stripCrossOriginHeaders(headers: Headers): Headers {
   for (const name of SENSITIVE_HEADERS) next.delete(name)
 
   return next
+}
+
+function hasSensitiveHeaders(headers: Headers): boolean {
+  return SENSITIVE_HEADERS.some((name) => headers.has(name))
 }
 
 function classifyNetworkError(error: unknown, sentNetworkRequest: boolean): SafeFetchResult {
@@ -99,6 +69,7 @@ function nextRedirectState(
   state: HopState,
   policy: DomainPolicy,
   enforceAllowlist: boolean,
+  blockCrossOriginRedirects: boolean,
 ): ({ ok: true } & HopState) | { ok: false; code: SafeFetchFailureCode; reason: string } {
   const location = response.headers.get('location')
 
@@ -124,20 +95,30 @@ function nextRedirectState(
   const nextCheck: DomainCheckResult = evaluateDomainPolicy(nextRaw, policy, { enforceAllowlist })
 
   if (!nextCheck.ok) return nextCheck
-  const headers =
-    nextCheck.url.origin === state.url.origin
-      ? state.headers
-      : stripCrossOriginHeaders(state.headers)
+  const crossOrigin = nextCheck.url.origin !== state.url.origin
   const dropBody =
     response.status === 303 ||
     ((response.status === 301 || response.status === 302) && state.method === 'POST')
+  const nextBody = dropBody ? undefined : state.body
+
+  // Never forward credentials or request bodies across origins (e.g. 307/308 POST redirects).
+  if (
+    crossOrigin &&
+    (blockCrossOriginRedirects || hasSensitiveHeaders(state.headers) || nextBody !== undefined)
+  ) {
+    return {
+      ok: false,
+      code: 'websearch_redirect_blocked',
+      reason: 'Cross-origin redirect refused for credentialed or body-bearing request',
+    }
+  }
 
   return {
     ok: true,
     url: nextCheck.url,
     method: dropBody ? 'GET' : state.method,
-    headers,
-    body: dropBody ? undefined : state.body,
+    headers: crossOrigin ? stripCrossOriginHeaders(state.headers) : state.headers,
+    body: nextBody,
   }
 }
 
@@ -148,11 +129,21 @@ async function resolveRedirectHop(opts: {
   state: HopState
   policy: DomainPolicy
   enforceAllowlist: boolean
+  blockCrossOriginRedirects: boolean
   sentNetworkRequest: boolean
 }): Promise<({ ok: true } & HopState) | Extract<SafeFetchResult, { ok: false }>> {
   await opts.response.body?.cancel().catch(() => {
     /* Ignore cancel errors on redirect body. */
   })
+  if (opts.maxRedirects === 0) {
+    return {
+      ok: false,
+      code: 'websearch_redirect_blocked',
+      reason: 'Redirects are disabled for this request',
+      status: opts.response.status,
+      sentNetworkRequest: opts.sentNetworkRequest,
+    }
+  }
   if (opts.hop === opts.maxRedirects) {
     return {
       ok: false,
@@ -162,7 +153,13 @@ async function resolveRedirectHop(opts: {
       sentNetworkRequest: opts.sentNetworkRequest,
     }
   }
-  const hopState = nextRedirectState(opts.response, opts.state, opts.policy, opts.enforceAllowlist)
+  const hopState = nextRedirectState(
+    opts.response,
+    opts.state,
+    opts.policy,
+    opts.enforceAllowlist,
+    opts.blockCrossOriginRedirects,
+  )
 
   if (!hopState.ok) {
     return {
@@ -175,10 +172,19 @@ async function resolveRedirectHop(opts: {
   return hopState
 }
 
+function fetchOptions(init: SafeFetchInit) {
+  return {
+    maxRedirects: init.maxRedirects ?? DEFAULT_MAX_REDIRECTS,
+    enforceAllowlist: init.enforceAllowlist ?? true,
+    blockCrossOriginRedirects: init.blockCrossOriginRedirects ?? false,
+    overflowBehavior: init.overflowBehavior ?? ('truncate' as const),
+  }
+}
+
 /**
  * Executes an outbound HTTP request over `pinnedFetch`, revalidating SSRF and domain policies
- * on every manual redirect hop, stripping credentials on cross-origin hops, and capping
- * streamed payload size.
+ * on every manual redirect hop, refusing cross-origin redirects for credentialed/body-bearing
+ * requests, and capping streamed payload size.
  */
 export async function safeWebFetch(
   rawUrl: string,
@@ -187,9 +193,8 @@ export async function safeWebFetch(
 ): Promise<SafeFetchResult> {
   const fetchFn = deps.fetchFn ?? pinnedFetch
   const resolveTarget = deps.resolveTarget ?? resolvePublicTarget
-  const maxRedirects = init.maxRedirects ?? DEFAULT_MAX_REDIRECTS
-  const enforceAllowlist = init.enforceAllowlist ?? true
-  const overflowBehavior = init.overflowBehavior ?? 'truncate'
+  const { maxRedirects, enforceAllowlist, blockCrossOriginRedirects, overflowBehavior } =
+    fetchOptions(init)
   const initialCheck = evaluateDomainPolicy(rawUrl, init.policy, { enforceAllowlist })
 
   if (!initialCheck.ok) return { ...initialCheck, sentNetworkRequest: false }
@@ -222,6 +227,7 @@ export async function safeWebFetch(
           state,
           policy: init.policy,
           enforceAllowlist,
+          blockCrossOriginRedirects,
           sentNetworkRequest,
         })
 

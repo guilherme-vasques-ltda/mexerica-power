@@ -13,8 +13,11 @@ export const MAX_AUTHOR_CHARS = 80
 export const MAX_PAGE_TEXT_CHARS = 8000
 export const MAX_RESULTS = 10
 
+// Bounded attribute scan (<= 256 chars) prevents O(N^2) ReDoS on unclosed `<system ...` tags.
 const STRUCTURAL_TAG_RE =
-  /<(\/?)(system|instructions|developer|assistant|tool_call|tool_result|prompt)\b[^>]*>/gi
+  /<(\/?)(system|instructions|developer|assistant|tool_call|tool_result|prompt)\b[^>]{0,256}>/gi
+const UNCLOSED_STRUCTURAL_TAG_RE =
+  /<(\/?)(system|instructions|developer|assistant|tool_call|tool_result|prompt)\b(?![a-z0-9_-])/gi
 const SPECIAL_TOKEN_RE = /<\|(?:im_start|im_end|system|assistant|user)\|>/gi
 const DIRECTIVE_HEADER_RE = /^(?:#{1,6}\s*)?(?:SYSTEM|INSTRUCTIONS|DEVELOPER)\s*:/gim
 const INJECTION_SIGNAL_PATTERNS = [
@@ -45,15 +48,19 @@ function truncateText(value: string, maxChars: number): { text: string; truncate
 }
 
 /**
- * Sanitizes untrusted web text against prompt injection and secret leakage: strips control and
- * invisible/bidi characters, neutralizes structural delimiters, redacts secret shapes, and caps length.
+ * Sanitizes untrusted web text against prompt injection and secret leakage: pre-bounds input
+ * size before running regexes, strips control and invisible/bidi characters, neutralizes
+ * structural delimiters, redacts secret shapes, and caps final length.
  */
 export function sanitizeWebText(
   input: string,
   options: { maxChars: number; multiline?: boolean },
 ): { text: string; injectionSignalsDetected: boolean; truncated: boolean } {
   const multiline = options.multiline ?? false
-  const cleaned = stripInvisibleAndControls(input, multiline)
+  const preLimit = Math.max(options.maxChars * 2, options.maxChars + 256)
+  const preTruncated = input.length > preLimit
+  const boundedInput = preTruncated ? input.slice(0, preLimit) : input
+  const cleaned = stripInvisibleAndControls(boundedInput, multiline)
   const normalizedForScan = cleaned.normalize('NFKC')
   const injectionSignalsDetected = INJECTION_SIGNAL_PATTERNS.some((pattern) =>
     pattern.test(normalizedForScan),
@@ -61,6 +68,9 @@ export function sanitizeWebText(
 
   let neutralized = cleaned
     .replaceAll(STRUCTURAL_TAG_RE, (_match, slash: string, tag: string) => {
+      return `[neutralized-tag:${slash}${tag.toLowerCase()}]`
+    })
+    .replaceAll(UNCLOSED_STRUCTURAL_TAG_RE, (_match, slash: string, tag: string) => {
       return `[neutralized-tag:${slash}${tag.toLowerCase()}]`
     })
     .replaceAll(SPECIAL_TOKEN_RE, '[neutralized-token]')
@@ -77,7 +87,7 @@ export function sanitizeWebText(
   return {
     text: capped.text,
     injectionSignalsDetected,
-    truncated: capped.truncated,
+    truncated: preTruncated || capped.truncated,
   }
 }
 

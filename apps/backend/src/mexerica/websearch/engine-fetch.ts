@@ -93,11 +93,13 @@ export async function runFetchChain(
     freeFirst: true,
   })
   const attempts: ChainAttempt[] = []
+  const trimmedTurn = scope.turnKey?.trim()
+  const effectiveTurnKey = trimmedTurn && trimmedTurn.length > 0 ? trimmedTurn : randomUUID()
 
   for (const recipe of recipes) {
     const started = ctx.now()
     const reserve = ctx.budget.reserve(
-      { sessionId: scope.sessionId, turnKey: scope.turnKey },
+      { sessionId: scope.sessionId, turnKey: effectiveTurnKey },
       {
         worstCaseUsd: recipe.pricing.perCallUsd,
         maxCallsPerTurn: ctx.settings.maxCallsPerTurn,
