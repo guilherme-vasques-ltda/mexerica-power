@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/repository-layout-and-tooling.md": {
-      "gitHead": "ef2beebd2600c9b8ab1959dc02fd039c78c79dff",
-      "pageVersion": "sha256:087dc00e6ce003234af99964a35ad372fcfbb92dbc6c7bed8db58546d0b9b5a0"
+      "gitHead": "f03e9a710c137475aa46345eb049b76df99fc5ea",
+      "pageVersion": "sha256:6ea3b3efa32e046e4349cba1870f12babceedd4e9fe66e5e3efc3aae2eefe145"
     },
     "/openwiki/architecture/system-overview.md": {
       "pageVersion": "sha256:d07e263fdf8ce03a2b8762ccaef934920bc2109aadcd20c8cf529bbd9acc933b",
@@ -90,16 +90,16 @@
       "gitHead": "664d8cfe9ac6cd4b7ec1f90ca7acd718795e4904"
     },
     "/openwiki/operations/local-development.md": {
-      "gitHead": "ef2beebd2600c9b8ab1959dc02fd039c78c79dff",
-      "pageVersion": "sha256:70bd2568aa6a95c01f01c162906f7472ca496b98daf5815f70ac74c5800b0961"
+      "gitHead": "f03e9a710c137475aa46345eb049b76df99fc5ea",
+      "pageVersion": "sha256:cc588ce5d6cae21cb7e38751cea74d6d9bc90842b93b67721a44c6810ec1ca74"
     },
     "/openwiki/operations/releases.md": {
       "gitHead": "6c058fdd2f89f88335ff93c7c0feb5659b99a067",
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "gitHead": "da9f098c2ff9f1baa470a84f4fbf52932e4e2aa4",
-      "pageVersion": "sha256:271ecba5bf1fa0c9f43c64ab8399a7a42783ba8b2f2150859611848a94d358f2"
+      "pageVersion": "sha256:271ecba5bf1fa0c9f43c64ab8399a7a42783ba8b2f2150859611848a94d358f2",
+      "gitHead": "f03e9a710c137475aa46345eb049b76df99fc5ea"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",

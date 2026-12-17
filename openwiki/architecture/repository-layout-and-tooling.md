@@ -33,6 +33,10 @@ sources:
     resource: repo://scripts/check-layer-imports.test.mjs
   - id: openwiki-source-8f321d387056c1f1e8f63ad3
     resource: repo://scripts/check-lint-config-integrity.mjs
+  - id: openwiki-source-f0edebba50a6337f12a6a314
+    resource: repo://scripts/check-path-case.mjs
+  - id: openwiki-source-af9e4e929e593332fa84ddd4
+    resource: repo://scripts/check-path-case.test.mjs
   - id: openwiki-source-208ad566bd68d0984a72df7c
     resource: repo://scripts/layer-imports.baseline.json
   - id: openwiki-source-3d8df34d26d91e1495ed0d20
@@ -80,6 +84,7 @@ The root `package.json` exposes the cross-app entry points:
   own test command; the root one only covers repository tooling.
 - `bun run check:cycles` → `scripts/check-import-cycles.mjs`.
 - `bun run check:layers` → `scripts/check-layer-imports.mjs`.
+- `bun run check:path-case` → `scripts/check-path-case.mjs`.
 - `bun run format` / `format:check` → Prettier over the whole tree.
 
 ## Formatting
@@ -129,6 +134,14 @@ runtime and type-only dependencies.
 A missing ceiling or a count above it fails the check. A lower count passes
 and identifies a ceiling that can be tightened. The PR checks run both the
 scanner's unit tests and the repository scan.
+
+## Path collisions
+
+The path check compares Git-tracked file and directory names after Unicode
+NFC normalization and lowercasing. It also checks script module names across
+extensions and against directory `index` modules. This catches ambiguous
+imports even on a case-sensitive development machine. Stage new files
+before running the check so Git includes them.
 
 ## Contribution checks
 
