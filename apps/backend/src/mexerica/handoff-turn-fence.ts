@@ -1,6 +1,9 @@
 // Mexerica (MEP-902): atomic turn-binding fences for runtime handoff adoption and terminal cleanup.
 import { agentConversations } from '@/lib/agent/db/shared'
 
+import { withHandoffAdoptionRenewal as runWithRenewal } from './resume-fence'
+
+import type { HandoffRenewalState } from './resume-fence'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
@@ -193,26 +196,14 @@ export async function confirmConversationHandoffAdoption(
   return result.matchedCount !== 0
 }
 
-/** Periodically renews an active adoption lease during long startup without changing adoptionId or handoffEpoch. */
-export async function withHandoffAdoptionRenewal<T>(
+/** Periodically renews an active adoption lease during long startup, aborting on ownership loss. */
+export function withHandoffAdoptionRenewal<T>(
   input: HandoffAdoptionInput,
-  run: () => Promise<T>,
+  run: (renewal: HandoffRenewalState) => Promise<T>,
   confirm: typeof confirmConversationHandoffAdoption = confirmConversationHandoffAdoption,
   intervalMs = Math.floor(HANDOFF_ADOPTION_LEASE_MS / 3),
 ): Promise<T> {
-  const timer = setInterval(() => {
-    void confirm(input)
-      .then((ok) => {
-        if (!ok) clearInterval(timer)
-      })
-      .catch(() => null)
-  }, intervalMs)
-
-  try {
-    return await run()
-  } finally {
-    clearInterval(timer)
-  }
+  return runWithRenewal(input, run, confirm, intervalMs)
 }
 
 const UNSET_LEASE = {

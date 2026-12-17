@@ -9,19 +9,20 @@ import {
   evaluateHandoffTurn,
   handoffAdoptionInput,
 } from './handoff-turn-fence'
+import { buildLoadFence, isRenewalLost } from './resume-fence'
 
 import type {
   HandoffCleanupStore,
   HandoffConfirmStore,
   HandoffTurnMode,
 } from './handoff-turn-fence'
-import type { SessionResumeFence } from './resume-fence'
+import type { HandoffLoadFence, HandoffRenewalState } from './resume-fence'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { SessionRunClaim } from '@/lib/agent/run-admission'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 
 export { clearOrReleaseHandoffTurn } from './handoff-turn-fence'
-export type { SessionResumeFence } from './resume-fence'
+export type { HandoffLoadFence, HandoffRenewalState, SessionResumeFence } from './resume-fence'
 export {
   admitSessionResumeGeneration,
   getSessionResumeFence,
@@ -32,11 +33,6 @@ export {
 } from './resume-fence'
 
 export type HandoffAdoptionOutcome = 'adopted' | 'skipped' | 'contended'
-
-export type HandoffLoadFence = SessionResumeFence & {
-  release: () => void
-  verify?: () => Promise<boolean>
-}
 
 /** Thrown when a valid handoff encounters temporary reservation/lease contention and should retry. */
 export class HandoffContentionError extends Error {
@@ -176,21 +172,6 @@ async function isHandoffStillEligible(input: {
   }
 }
 
-function buildLoadFence(
-  claim: SessionRunClaim,
-  generation: number,
-  handoffEpoch?: number,
-): HandoffLoadFence {
-  return {
-    release: claim,
-    generation,
-    ...(handoffEpoch !== undefined ? { handoffEpoch } : {}),
-    ...(claim.token ? { reservationToken: claim.token } : {}),
-    ...(claim.signal ? { signal: claim.signal } : {}),
-    ...(claim.verify ? { verify: claim.verify } : {}),
-  }
-}
-
 function matchesExpectedGen(expected: number | undefined, actual: number | undefined): boolean {
   return expected === undefined || (actual ?? 0) === expected
 }
@@ -201,24 +182,38 @@ async function ensureClaimStillHeld(claim: SessionRunClaim): Promise<void> {
   }
 }
 
+async function rejectIfLost(
+  isSuperseded: () => Promise<boolean>,
+  claim: SessionRunClaim,
+  message: string,
+): Promise<null> {
+  if (!(await isSuperseded())) throw new HandoffContentionError(message)
+  claim()
+
+  return null
+}
+
 /** Serializes final confirmation and `loadSession` admission against new-turn starts and lease loss. */
 export async function confirmHandoffBeforeLoad(input: {
   handoff: RuntimeHandoff
   expectedMode: HandoffTurnMode
   adoptionId: string
   expectedGeneration?: number
+  renewal?: HandoffRenewalState
   store: HandoffConfirmStore
   hasActiveRun: (ownerUserId: string, sessionId: string) => Promise<unknown>
   claimSessionRun: (ownerUserId: string, sessionId: string) => Promise<SessionRunClaim | null>
 }): Promise<HandoffLoadFence | null> {
-  const { handoff, expectedMode, store } = input
+  const { handoff, expectedMode, store, renewal } = input
   const claim = await input.claimSessionRun(handoff.ownerUserId, handoff.conversationId)
+  const isSuperseded = async () => {
+    const post = await isHandoffStillEligible(input)
+
+    return !post.eligible || !matchesExpectedGen(input.expectedGeneration, post.generation)
+  }
 
   if (!claim) {
-    const latest = await store.getConversationBySessionId(handoff.conversationId)
-    const recheck = evaluateHandoffTurn(handoff, latest)
-
-    if (recheck.ok && recheck.mode === expectedMode)
+    if (!(await isSuperseded()))
       throw new HandoffContentionError('Session claim temporarily busy before loadSession')
 
     return null
@@ -239,18 +234,27 @@ export async function confirmHandoffBeforeLoad(input: {
       input.expectedGeneration,
     )
 
-    if (!(await confirm(confirmInput))) {
-      const post = await isHandoffStillEligible(input)
-
-      if (post.eligible && matchesExpectedGen(input.expectedGeneration, post.generation))
-        throw new HandoffContentionError('Handoff adoption lease expired before confirmation')
-      claim()
-
-      return null
-    }
+    if (isRenewalLost(renewal) || !(await confirm(confirmInput)))
+      return await rejectIfLost(
+        isSuperseded,
+        claim,
+        'Handoff adoption lease expired before confirmation',
+      )
     await ensureClaimStillHeld(claim)
+    if (isRenewalLost(renewal))
+      return await rejectIfLost(
+        isSuperseded,
+        claim,
+        'Handoff adoption lease lost during confirmation',
+      )
 
-    return buildLoadFence(claim, generation ?? input.expectedGeneration ?? 0, handoffEpoch)
+    return buildLoadFence(
+      claim,
+      generation ?? input.expectedGeneration ?? 0,
+      handoffEpoch,
+      renewal,
+      isSuperseded,
+    )
   } catch (error) {
     claim()
     throw error

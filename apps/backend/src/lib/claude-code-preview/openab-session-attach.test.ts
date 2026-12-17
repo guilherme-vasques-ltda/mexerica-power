@@ -1,4 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
+
+import { HandoffContentionError } from '@/mexerica/handoff-admission'
+import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 
 import { attachOpenAbSession } from './openab-session-attach'
 import { localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -191,4 +195,82 @@ test('confirmed model and effort override start defaults on resume and a fresh n
   )
   expect(calls[1]?.method).toBe('create')
   expect(calls[1]?.runtime?.defaults).toEqual({ model: 'chosen-model', effort: 'high' })
+})
+
+test('aborts pre-RPC with 0 loadSession calls if renewal signal aborts while loadFence.verify is suspended', async () => {
+  attachment = { openabSessionId: 'existing', runtimeUrl: endpoint.url }
+  const controller = new AbortController()
+  let verifyEntered!: () => void
+  let releaseVerify!: () => void
+  const verifyInFlight = new Promise<void>((resolve) => {
+    verifyEntered = resolve
+  })
+  const verifyGate = new Promise<void>((resolve) => {
+    releaseVerify = resolve
+  })
+  let released = 0
+
+  const attaching = attachOpenAbSession(
+    client(),
+    'team',
+    'conversation',
+    endpoint,
+    [],
+    undefined,
+    undefined,
+    undefined,
+    () =>
+      Promise.resolve({
+        release: () => {
+          released++
+        },
+        generation: 1,
+        handoffEpoch: 1,
+        signal: controller.signal,
+        verify: async () => {
+          verifyEntered()
+          await verifyGate
+
+          return true
+        },
+        isSuperseded: () => Promise.resolve(false),
+      }),
+  )
+
+  await verifyInFlight
+  controller.abort()
+  releaseVerify()
+
+  await expect(attaching).rejects.toBeInstanceOf(HandoffContentionError)
+  expect(calls).toHaveLength(0)
+  expect(released).toBe(1)
+
+  // When superseded instead of merely contended, throws StaleHandoffAbortError with 0 loadSession calls.
+  const controller2 = new AbortController()
+
+  controller2.abort()
+  await expect(
+    attachOpenAbSession(
+      client(),
+      'team',
+      'conversation',
+      endpoint,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      () =>
+        Promise.resolve({
+          release: () => {
+            released++
+          },
+          generation: 1,
+          handoffEpoch: 1,
+          signal: controller2.signal,
+          isSuperseded: () => Promise.resolve(true),
+        }),
+    ),
+  ).rejects.toBeInstanceOf(StaleHandoffAbortError)
+  expect(calls).toHaveLength(0)
+  expect(released).toBe(2)
 })

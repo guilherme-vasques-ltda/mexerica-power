@@ -1156,10 +1156,17 @@ impl ResumeFences {
         Ok(Some(seal))
     }
 
-    fn mark_closed(&self, channel_id: &str) -> Result<(), &'static str> {
+    fn mark_closed_fenced(
+        &self,
+        channel_id: &str,
+        caller_seal: Option<Option<u64>>,
+    ) -> Result<(), &'static str> {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         if guard.load_failed {
             return Err("Resume fence state is corrupted or unreadable");
+        }
+        if let Some(expected_seal) = caller_seal {
+            Self::verify_seal_locked(&guard, channel_id, expected_seal)?;
         }
         let Some(prev_entry) = guard.entries.get(channel_id).cloned() else {
             return Ok(());
@@ -2502,6 +2509,7 @@ async fn handle_acp_connection(
     // Session state for this connection
     let sessions: Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>> =
         Arc::new(tokio::sync::Mutex::new(HashMap::new()));
+    let mut session_fence_seals: HashMap<String, Option<u64>> = HashMap::new();
     // Pending server-initiated requests (T1): id → oneshot for the client's response. The
     // base had only client→server requests + server→client notifications; the MCP-over-ACP
     // tunnel adds the server→client REQUEST direction, correlated through this map by
@@ -2885,6 +2893,7 @@ async fn handle_acp_connection(
                         continue;
                     }
                 };
+                session_fence_seals.insert(channel_id.clone(), new_fence_seal);
                 if let Some(ref registry) = state.acp_reply_registry {
                     install_reply_sink(
                         registry,
@@ -3025,6 +3034,7 @@ async fn handle_acp_connection(
                     let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
                     continue;
                 }
+                session_fence_seals.insert(channel_id.clone(), fence_seal);
                 debug!(session = %redact_id(&session_id), "ACP session resumed");
                 let mut resp = JsonRpcResponse::success(
                     id,
@@ -3785,7 +3795,25 @@ async fn handle_acp_connection(
                 {
                     JsonRpcResponse::error(id, -32003, "Session is not attached to this connection")
                 } else {
-                    handle_session_close(&state, &sessions, id, session_id).await
+                    let channel = session_id.and_then(derive_channel_id);
+                    let caller_seal = if runtime_control {
+                        None
+                    } else {
+                        Some(
+                            channel
+                                .as_ref()
+                                .and_then(|c| session_fence_seals.get(c).copied().flatten()),
+                        )
+                    };
+                    let resp =
+                        handle_session_close_fenced(&state, &sessions, id, session_id, caller_seal)
+                            .await;
+                    if resp.error.is_none() {
+                        if let Some(ref c) = channel {
+                            session_fence_seals.remove(c);
+                        }
+                    }
+                    resp
                 };
                 let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
             }
@@ -4223,11 +4251,22 @@ async fn handle_session_resume_fenced(
 /// per conversation it served until the connection closed, which is the growth #4986
 /// measured, and the idle reply route the binding's session cap counts as in use (#5002).
 /// A close the pool could not take keeps both, so the session is still this connection's.
+#[cfg(test)]
 async fn handle_session_close(
     state: &crate::AppState,
     sessions: &Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>>,
     id: Value,
     session_id: Option<&str>,
+) -> JsonRpcResponse {
+    handle_session_close_fenced(state, sessions, id, session_id, None).await
+}
+
+async fn handle_session_close_fenced(
+    state: &crate::AppState,
+    sessions: &Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>>,
+    id: Value,
+    session_id: Option<&str>,
+    caller_seal: Option<Option<u64>>,
 ) -> JsonRpcResponse {
     let Some(channel) = session_id.and_then(derive_channel_id) else {
         return JsonRpcResponse::error(id, -32602, "Invalid sessionId");
@@ -4239,11 +4278,19 @@ async fn handle_session_close(
             "Closing a session requires the unified runtime",
         );
     };
+    if let Some(expected_seal) = caller_seal {
+        if let Err(msg) = state.acp_resume_fences.verify_seal(&channel, expected_seal) {
+            return JsonRpcResponse::error(id, -32001, msg);
+        }
+    }
     let permit = match tx.try_reserve() {
         Ok(permit) => permit,
         Err(_) => return JsonRpcResponse::error(id, ACP_OVERLOADED, "Close queue is full"),
     };
-    if let Err(msg) = state.acp_resume_fences.mark_closed(&channel) {
+    if let Err(msg) = state
+        .acp_resume_fences
+        .mark_closed_fenced(&channel, caller_seal)
+    {
         drop(permit);
         return JsonRpcResponse::error(id, -32001, msg);
     }
@@ -13459,6 +13506,156 @@ mod acp_ws_integration {
         );
 
         let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[tokio::test]
+    async fn superseded_epoch1_connection_cannot_session_close_epoch2_active_session() {
+        // Mexerica (MEP-902): prove an old epoch-1 WebSocket cannot close an active epoch-2 session.
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let binding = store
+            .create_pending("team-close-fence".into(), Default::default())
+            .unwrap();
+        let reply_registry = new_reply_registry();
+        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<String>(4);
+        let reg_for_state = reply_registry.clone();
+        let url = serve_with_credentials_and(store, move |state| {
+            state.acp_reply_registry = Some(reg_for_state.clone());
+            state.acp_pool_close = Some(close_tx.clone());
+        })
+        .await;
+
+        let mut ws_epoch1 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        let mut ws_epoch2 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut ws_epoch1).await;
+        initialize(&mut ws_epoch2).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+        let channel_id = derive_channel_id(&sess_id).unwrap();
+
+        // Epoch 1 adopts session.
+        let r1 = call(
+            &mut ws_epoch1,
+            1,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-e1"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(r1["result"].is_object(), "{r1}");
+
+        // Epoch 2 supersedes epoch 1 on the same generation.
+        let r2 = call(
+            &mut ws_epoch2,
+            2,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 2,
+                        "reservationToken": "tok-e2"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(r2["result"].is_object(), "{r2}");
+        let epoch2_owner = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| sink.owner.clone())
+            .expect("epoch 2 must own idle reply sink");
+
+        // Epoch 1 resume is rejected AND epoch 1 session/close MUST also be rejected with -32001!
+        let stale_resume = call(
+            &mut ws_epoch1,
+            3,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-e1"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(stale_resume["error"]["code"], -32001, "{stale_resume}");
+
+        let stale_close = call(
+            &mut ws_epoch1,
+            4,
+            "session/close",
+            json!({ "sessionId": sess_id }),
+        )
+        .await;
+        assert_eq!(
+            stale_close["error"]["code"], -32001,
+            "superseded epoch-1 connection must not close epoch-2 session: {stale_close}"
+        );
+        assert!(
+            close_rx.try_recv().is_err(),
+            "superseded epoch-1 close must not dispatch pool close"
+        );
+        assert_eq!(
+            reply_registry
+                .lock()
+                .unwrap()
+                .get(&channel_id)
+                .map(|sink| sink.owner.clone())
+                .as_deref(),
+            Some(epoch2_owner.as_str()),
+            "epoch-2 idle reply sink must stay intact after rejected epoch-1 close"
+        );
+
+        // Epoch 2 remains alive and usable (same-owner resume still succeeds, and epoch 2 can close).
+        let epoch2_still_live = call(
+            &mut ws_epoch2,
+            5,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 2,
+                        "reservationToken": "tok-e2"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(
+            epoch2_still_live["result"].is_object(),
+            "epoch 2 must stay live after rejected epoch-1 close: {epoch2_still_live}"
+        );
+
+        let owner_close = call(
+            &mut ws_epoch2,
+            6,
+            "session/close",
+            json!({ "sessionId": sess_id }),
+        )
+        .await;
+        assert!(owner_close["result"].is_object(), "{owner_close}");
+        assert!(close_rx.try_recv().is_ok());
     }
 }
 

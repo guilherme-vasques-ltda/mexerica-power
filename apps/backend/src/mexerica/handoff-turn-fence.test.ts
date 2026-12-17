@@ -629,4 +629,163 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
     expect(doc?.claudeCodePreviewContext?.handoffAdoptionId).toBe('adopt-renew')
     expect(doc?.claudeCodePreviewContext?.handoffEpoch).toBe(epochBefore)
   })
+
+  test('renewal loss while pre-RPC verify is suspended aborts admission (requeue when turn valid, null when superseded)', async () => {
+    const handoff: RuntimeHandoff = {
+      teamId: 'team-1',
+      conversationId: 'conv-1',
+      ownerUserId: 'owner-1',
+      actorUserId: 'actor-1',
+      locale: 'en-US',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+      at: Date.now(),
+    }
+
+    await acquireConversationHandoffAdoption({
+      ...baseInput,
+      adoptionId: 'adopt-1',
+      expectedGeneration: 1,
+    })
+
+    // Case 1: Adopter 2 takes over epoch 2 while Adopter 1 is paused inside final Redis verify ->
+    // Adopter 1's renewal observes false, aborts signal, and admission throws HandoffContentionError (0 loadSession).
+    let verifyEntered!: () => void
+    let releaseVerify!: () => void
+    const verifyInFlight = new Promise<void>((resolve) => {
+      verifyEntered = resolve
+    })
+    const verifyGate = new Promise<void>((resolve) => {
+      releaseVerify = resolve
+    })
+    const pausedClaim = Object.assign(
+      () => {
+        // no-op release
+      },
+      {
+        token: 'tok-e1',
+        verify: async () => {
+          verifyEntered()
+          await verifyGate
+
+          return true
+        },
+      },
+    )
+    let loadCalls = 0
+    let confirmCalls = 0
+
+    await expect(
+      withHandoffAdoptionRenewal(
+        { ...baseInput, adoptionId: 'adopt-1', expectedGeneration: 1 },
+        async (renewal) => {
+          const promise = confirmHandoffBeforeLoad({
+            handoff,
+            expectedMode: 'handedOff',
+            adoptionId: 'adopt-1',
+            expectedGeneration: 1,
+            renewal,
+            store: {
+              getConversationBySessionId: () =>
+                Promise.resolve(doc as unknown as AgentConversation),
+              confirmConversationHandoffAdoption: async (in1) => {
+                confirmCalls++
+
+                return confirmConversationHandoffAdoption(in1)
+              },
+            },
+            hasActiveRun: () => Promise.resolve(null),
+            claimSessionRun: () => Promise.resolve(pausedClaim),
+          })
+
+          await verifyInFlight
+          // Adopter 2 acquires epoch 2 while Adopter 1's verify() is suspended.
+          expect(
+            await acquireConversationHandoffAdoption({
+              ...baseInput,
+              adoptionId: 'adopt-2',
+              previousAdoptionId: 'adopt-1',
+              expectedGeneration: 1,
+            }),
+          ).toBe(true)
+          expect(doc?.claudeCodePreviewContext?.handoffEpoch).toBe(2)
+
+          // Wait for renewal timer to detect loss and abort signal.
+          for (let i = 0; i < 50 && !renewal.signal.aborted; i++) await Bun.sleep(5)
+          expect(renewal.isLost()).toBe(true)
+          expect(renewal.signal.aborted).toBe(true)
+
+          releaseVerify()
+          const fence = await promise
+
+          if (fence) loadCalls++
+        },
+        confirmConversationHandoffAdoption,
+        5,
+      ),
+    ).rejects.toBeInstanceOf(HandoffContentionError)
+    expect(confirmCalls).toBe(1)
+    expect(loadCalls).toBe(0)
+
+    // Case 2: If turn/generation was superseded while paused in verify, admission returns null (skipped, 0 loadSession).
+    doc!.claudeCodePreviewGeneration = 1
+    doc!.claudeCodePreviewContext = { handedOffTurnKey: 'turn-1' }
+    await acquireConversationHandoffAdoption({
+      ...baseInput,
+      adoptionId: 'adopt-3',
+      expectedGeneration: 1,
+    })
+    let verifyEntered2!: () => void
+    let releaseVerify2!: () => void
+    const verifyInFlight2 = new Promise<void>((resolve) => {
+      verifyEntered2 = resolve
+    })
+    const verifyGate2 = new Promise<void>((resolve) => {
+      releaseVerify2 = resolve
+    })
+    const pausedClaim2 = Object.assign(
+      () => {
+        // no-op release
+      },
+      {
+        token: 'tok-e3',
+        verify: async () => {
+          verifyEntered2()
+          await verifyGate2
+
+          return true
+        },
+      },
+    )
+
+    const res2 = await withHandoffAdoptionRenewal(
+      { ...baseInput, adoptionId: 'adopt-3', expectedGeneration: 1 },
+      async (renewal) => {
+        const promise = confirmHandoffBeforeLoad({
+          handoff,
+          expectedMode: 'handedOff',
+          adoptionId: 'adopt-3',
+          expectedGeneration: 1,
+          renewal,
+          store: {
+            getConversationBySessionId: () => Promise.resolve(doc as unknown as AgentConversation),
+          },
+          hasActiveRun: () => Promise.resolve(null),
+          claimSessionRun: () => Promise.resolve(pausedClaim2),
+        })
+
+        await verifyInFlight2
+        doc!.claudeCodePreviewGeneration = 2
+        for (let i = 0; i < 50 && !renewal.signal.aborted; i++) await Bun.sleep(5)
+        expect(renewal.signal.aborted).toBe(true)
+        releaseVerify2()
+
+        return promise
+      },
+      confirmConversationHandoffAdoption,
+      5,
+    )
+
+    expect(res2).toBeNull()
+  })
 })

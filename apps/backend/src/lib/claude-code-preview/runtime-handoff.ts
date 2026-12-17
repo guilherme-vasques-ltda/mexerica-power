@@ -196,21 +196,10 @@ export async function adoptRuntimeHandoff(
     stale.stopObserving?.()
     sessionsByConversation.delete(field(handoff))
   }
-  const confirmBeforeLoad = () =>
-    fence.confirmHandoffBeforeLoad({
-      handoff,
-      expectedMode: initialCheck.mode,
-      adoptionId,
-      expectedGeneration,
-      store: agentDb,
-      hasActiveRun: getActiveAgentRunForSession,
-      claimSessionRun: claimAgentRunForSession,
-    })
-
   try {
     await fence.withHandoffAdoptionRenewal(
       input,
-      () =>
+      (renewal) =>
         openConversationSession(
           handoff.teamId,
           handoff.conversationId,
@@ -226,7 +215,17 @@ export async function adoptRuntimeHandoff(
             turnKey: handoff.turnKey,
             turnOrigin: handoff.turnOrigin,
             handoffAdoptionId: adoptionId,
-            confirmBeforeLoad,
+            confirmBeforeLoad: () =>
+              fence.confirmHandoffBeforeLoad({
+                handoff,
+                expectedMode: initialCheck.mode,
+                adoptionId,
+                expectedGeneration,
+                renewal,
+                store: agentDb,
+                hasActiveRun: getActiveAgentRunForSession,
+                claimSessionRun: claimAgentRunForSession,
+              }),
           },
         ),
       agentDb.confirmConversationHandoffAdoption,

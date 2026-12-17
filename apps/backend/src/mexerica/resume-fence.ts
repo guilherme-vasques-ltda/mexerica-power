@@ -1,11 +1,103 @@
 // Mexerica (MEP-902): monotonic (generation, handoffEpoch) fencing state for OpenAB session/resume.
 import { agentConversations } from '@/lib/agent/db/shared'
 
+import type { SessionRunClaim } from '@/lib/agent/run-admission'
+
 export type SessionResumeFence = {
   generation?: number
   handoffEpoch?: number
   reservationToken?: string
   signal?: AbortSignal
+}
+
+export type HandoffLoadFence = SessionResumeFence & {
+  release: () => void
+  verify?: () => Promise<boolean>
+  isSuperseded?: () => Promise<boolean>
+}
+
+export type HandoffRenewalState = {
+  signal: AbortSignal
+  isLost: () => boolean
+}
+
+/** Combines up to two optional AbortSignals into one without leaking listeners. */
+export function combineAbortSignals(
+  a: AbortSignal | undefined,
+  b: AbortSignal | undefined,
+): AbortSignal | undefined {
+  if (!a) return b
+  if (!b) return a
+
+  return AbortSignal.any([a, b])
+}
+
+/** Returns true when a renewal state has observed definitive ownership loss. */
+export function isRenewalLost(renewal: HandoffRenewalState | undefined): boolean {
+  if (!renewal) return false
+
+  return renewal.isLost() || renewal.signal.aborted
+}
+
+/** Builds the load fence passed into `attachOpenAbSession` and `loadSession`. */
+export function buildLoadFence(
+  claim: SessionRunClaim,
+  generation: number,
+  handoffEpoch: number | undefined,
+  renewal: HandoffRenewalState | undefined,
+  isSuperseded: () => Promise<boolean>,
+): HandoffLoadFence {
+  const signal = combineAbortSignals(claim.signal, renewal?.signal)
+  const verify =
+    claim.verify || renewal
+      ? async () => {
+          if (isRenewalLost(renewal)) return false
+          if (claim.verify && !(await claim.verify())) return false
+
+          return !isRenewalLost(renewal)
+        }
+      : undefined
+
+  return {
+    release: claim,
+    generation,
+    ...(handoffEpoch !== undefined ? { handoffEpoch } : {}),
+    ...(claim.token ? { reservationToken: claim.token } : {}),
+    ...(signal ? { signal } : {}),
+    ...(verify ? { verify } : {}),
+    isSuperseded,
+  }
+}
+
+/** Periodically renews an active adoption lease during long startup, aborting on ownership loss. */
+export async function withHandoffAdoptionRenewal<TInput, TResult>(
+  input: TInput,
+  run: (renewal: HandoffRenewalState) => Promise<TResult>,
+  confirm: (input: TInput) => Promise<boolean>,
+  intervalMs: number,
+): Promise<TResult> {
+  const controller = new AbortController()
+  let lost = false
+  let stopped = false
+  const renewal: HandoffRenewalState = { signal: controller.signal, isLost: () => lost }
+  const timer = setInterval(() => {
+    void confirm(input)
+      .then((ok) => {
+        if (!ok && !stopped) {
+          lost = true
+          controller.abort()
+          clearInterval(timer)
+        }
+      })
+      .catch(() => null)
+  }, intervalMs)
+
+  try {
+    return await run(renewal)
+  } finally {
+    stopped = true
+    clearInterval(timer)
+  }
 }
 
 const sessionResumeRanks = new Map<string, { generation: number; handoffEpoch: number }>()

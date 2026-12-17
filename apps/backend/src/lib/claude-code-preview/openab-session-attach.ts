@@ -75,7 +75,12 @@ export async function attachOpenAbSession(
 
   try {
     if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
-      if (loadFence?.signal?.aborted || (loadFence?.verify && !(await loadFence.verify()))) {
+      if (
+        loadFence?.signal?.aborted ||
+        (loadFence?.verify && !(await loadFence.verify())) ||
+        loadFence?.signal?.aborted
+      ) {
+        if (await loadFence.isSuperseded?.()) throw new StaleHandoffAbortError()
         throw new HandoffContentionError('Session reservation lost before loadSession')
       }
       const generation = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
