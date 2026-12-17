@@ -10,13 +10,14 @@ import { useTheme } from '../../hooks/useTheme'
 import { t } from '../../i18n'
 
 import { graphite, porcelain } from './classicPalettes'
+import { mexericaLight } from './lightPalette'
 import { useAppStyle } from './useAppStyle'
 
 import type { AppStyle } from './style'
 import type { Theme } from '../../../../../packages/design-tokens/src/tokens.mjs'
 
 const STYLES: { id: AppStyle; light: Theme; dark: Theme }[] = [
-  { id: 'mexerica', light: themes.light, dark: themes.dark },
+  { id: 'mexerica', light: mexericaLight, dark: themes.dark },
   { id: 'classic', light: porcelain, dark: graphite },
 ]
 

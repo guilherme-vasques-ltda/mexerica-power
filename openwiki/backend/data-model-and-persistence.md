@@ -59,6 +59,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
   - id: openwiki-source-f8980085c6b9d49f9c424456
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
+  - id: openwiki-source-205d727983632bfdf94b1d36
+    resource: repo://apps/backend/src/mexerica/session-recents/routes.test.ts
+  - id: openwiki-source-3e19c4f662d395ef59501396
+    resource: repo://apps/backend/src/mexerica/session-recents/routes.ts
+  - id: openwiki-source-31f44c55557c8613fbde35be
+    resource: repo://apps/backend/src/mexerica/session-recents/store.ts
   - id: openwiki-source-72b36182a5c43de0d5f4a33a
     resource: repo://apps/backend/src/mexerica/team-data/meetings-data.ts
   - id: openwiki-source-d35ae3c2219e5edecbc6c208
@@ -237,6 +243,16 @@ What Redis is used for:
 The local development stack runs a single replica without Redis; code paths
 that need cross-replica guarantees refuse to run without it outside
 development.
+
+## Recent conversations
+
+`mexerica_session_recents` keeps up to eight distinct conversations per
+user and team, newest first. Each visit contains a session ID and opening
+time, not a copy of the chat. The server checks membership and prunes
+conversations the user can no longer read. Concurrent writes retry against
+the latest revision so pruning does not erase a simultaneous visit.
+See [Desktop search](../desktop/agent-chat-ui.md#recent-conversations-in-search)
+for import and offline behavior.
 
 ## Computer waits
 
