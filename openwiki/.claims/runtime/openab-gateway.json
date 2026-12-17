@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:837b872b8d9ef33194381f8f60a42b478e5de0c1cb88d37cbc7e7fbb88876d02",
+  "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",
   "claims": [
     {
       "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
@@ -135,6 +135,20 @@
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/http_client.rs",
           "version": "repo-file-v1:sha256:353204dc2185975b70f63fa2aa8c1bae5be8f99f1b920fee17ad28df89dab068"
+        }
+      ]
+    },
+    {
+      "id": "claim_529ef296ac2e3492126d48e3aecdf082",
+      "statement": "The MCP facade redacts execute_capability results before applying its inline character budget, can save oversized results up to 16 MiB and preserves the error flag.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/facade.rs",
+          "version": "repo-file-v1:sha256:94af13a7c6a2842893872d3e2e7143b5899df7f51db4b9dc808245d941dcbfdd"
+        },
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/output_cap.rs",
+          "version": "repo-file-v1:sha256:54fb3bef6b96257dd179aa29ed1860395b72410c550e9369d94beb7bfe228ea1"
         }
       ]
     }
