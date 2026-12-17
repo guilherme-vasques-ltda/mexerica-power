@@ -509,6 +509,9 @@ else
   echo "ok   - receita: comandos que existem ou estao em admin_antigo passam"
 fi
 
+expect 0 "path-case: testes unitarios passam" node --test "$root/scripts/check-path-case.test.mjs"
+expect 0 "path-case: sem colisoes de caixa no repositorio" node "$root/scripts/check-path-case.mjs" "$root"
+
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
   exit 1

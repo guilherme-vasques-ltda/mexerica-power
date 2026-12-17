@@ -48,6 +48,7 @@
     "test": "node --test --experimental-strip-types brand/*.test.ts scripts/*.test.mjs scripts/*.test.ts eslint-rules/*.test.mjs packages/*/src/*.test.mjs",
     "lint": "eslint scripts eslint-rules",
     "check:cycles": "node scripts/check-import-cycles.mjs",
+    "check:path-case": "node scripts/check-path-case.mjs",
     "format": "prettier --experimental-cli --write .",
     "format:check": "prettier --experimental-cli --check ."
   },
