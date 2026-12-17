@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { expect, spyOn, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -29,11 +31,9 @@ test('password admission uses the local quota during an outage, then goes back t
   redisResult = null
   accountChecks = 0
   const verify = spyOn(Bun.password, 'verify').mockResolvedValue(false)
+  const password = randomUUID()
   const attempt = (index: number) =>
-    signInWithPassword(
-      { email: `fixture-${index}@example.test`, password: 'synthetic-password' },
-      'fixture-peer',
-    )
+    signInWithPassword({ email: `fixture-${index}@example.test`, password }, 'fixture-peer')
 
   try {
     for (let index = 0; index < 30; index++)
