@@ -371,6 +371,16 @@ describe('write-doubt classification', () => {
         'cat > creds.json <<EOF\n{\n  "api_keys": [\n    "sk-live-PrettyLeakA",\n    "sk-live-PrettyLeakB"\n  ]\n}\nEOF',
         "{body: JSON.stringify({secrets:['BodyLeakD'], credentials:{pw:'BodyLeakE'}}, null, 2)}",
         'db: {password: [YamlFlowP,\n  YamlFlowQ], host: keep}',
+        '{"password":\n  "NlLeak"}',
+        'password: [TopA,\nTopB]\nhost: keep',
+      ].join('\n'),
+    })
+    const assignComposites = summarizeRedactedArgs({
+      command: [
+        'API_KEYS = ["AssignA", "AssignB"]\nhost: keep',
+        "const secrets = { prod: 'AssignC', dev: 'AssignD' }\nhost: keep",
+        'SECRET_TOKENS=(AssignE AssignF)\nhost: keep',
+        "client(api_key=['AssignLeak'])\nhost: keep",
       ].join('\n'),
     })
     const pemFull = summarizeRedactedArgs({
@@ -452,7 +462,20 @@ describe('write-doubt classification', () => {
     expect(multiLineComposites).not.toContain('BodyLeakE')
     expect(multiLineComposites).not.toContain('YamlFlowP')
     expect(multiLineComposites).not.toContain('YamlFlowQ')
+    expect(multiLineComposites).not.toContain('NlLeak')
+    expect(multiLineComposites).not.toContain('TopA')
+    expect(multiLineComposites).not.toContain('TopB')
     expect(multiLineComposites).toContain('host: keep')
+
+    expect(assignComposites).not.toContain('AssignA')
+    expect(assignComposites).not.toContain('AssignB')
+    expect(assignComposites).not.toContain('AssignC')
+    expect(assignComposites).not.toContain('AssignD')
+    expect(assignComposites).not.toContain('AssignE')
+    expect(assignComposites).not.toContain('AssignF')
+    expect(assignComposites).not.toContain('AssignLeak')
+    expect(assignComposites).toContain('client(api_key=[redacted])')
+    expect(assignComposites.split('host: keep')).toHaveLength(5)
     expect(pemFull).not.toContain('b3BlbnNzaC1rZXktdjEA')
     expect(pemFull).toContain('[redacted private key]')
     expect(pemTrunc).not.toContain('MIIEowIBAAKCAQEASECRET')

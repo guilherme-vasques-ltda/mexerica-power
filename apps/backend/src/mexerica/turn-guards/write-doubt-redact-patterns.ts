@@ -11,10 +11,8 @@ const INLINE_HEADER_KEY_RE =
   /\b(x-api-key|x-auth-token|x-secret-key|x-api-secret)\s*:\s*(?:"[^"]*"|'[^']*'|[^\s"',}]+)/giu
 const INLINE_HEADER_AUTH_PREFIX_RE = /\b((?:proxy-)?authorization)\s*:/giu
 const INLINE_HEADER_COOKIE_RE = /\b((?:set-)?cookie)\s*:\s*(?:"[^"]*"|'[^']*'|[^"'\r\n}]+)/giu
-const INLINE_ASSIGN_TOKEN_RE =
-  /\b(\w*(?:key|token|secret)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
-const INLINE_ASSIGN_PASS_RE =
-  /\b(\w*(?:password|passphrase|credential|auth)\w*)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
+const INLINE_ASSIGN_PREFIX_RE =
+  /\b(\w*(?:key|token|secret|password|passphrase|credential|auth)\w*)\s*=\s*/giu
 const INLINE_FLAG_TOKEN_RE =
   /(--(?:api-key|api_key|key|token|user)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
 const INLINE_FLAG_SECRET_RE = /(--(?:secret|password|auth)[=\s]+)(?:"[^"]*"|'[^']*'|[^\s"']+)/giu
@@ -75,7 +73,7 @@ function replaceJsonValue(
 ): { end: number; text: string } | null {
   let pos = afterColon
 
-  while (pos < text.length && (text[pos] === ' ' || text[pos] === '\t')) pos++
+  while (pos < text.length && /[ \t\r\n]/u.test(text[pos] ?? '')) pos++
   if (pos >= text.length) return null
   const ws = text.slice(afterColon, pos)
 
@@ -192,6 +190,44 @@ function redactHeaderAuth(text: string): string {
   return cursor === 0 ? text : `${out}${text.slice(cursor)}`
 }
 
+function scanAssignedValueEnd(text: string, valueStart: number): number {
+  const ch = text[valueStart]
+
+  if (ch === '[' || ch === '{' || ch === '(') {
+    return scanFlowCompositeEnd(text, valueStart, scanQuotedEnd, { stopAtEol: false })
+  }
+  if (ch === '"' || ch === "'") {
+    const qEnd = scanQuotedEnd(text, valueStart + 1, ch)
+
+    return qEnd < text.length && text[qEnd] === ch ? qEnd + 1 : qEnd
+  }
+  let end = valueStart
+
+  while (end < text.length && !/[\s"']/u.test(text[end] ?? '')) end++
+
+  return end
+}
+
+function redactSensitiveAssignments(text: string): string {
+  INLINE_ASSIGN_PREFIX_RE.lastIndex = 0
+  let out = ''
+  let cursor = 0
+
+  for (let m = INLINE_ASSIGN_PREFIX_RE.exec(text); m; m = INLINE_ASSIGN_PREFIX_RE.exec(text)) {
+    const valueStart = m.index + m[0].length
+
+    if (valueStart >= text.length) continue
+    const end = scanAssignedValueEnd(text, valueStart)
+
+    if (end <= valueStart) continue
+    out += `${text.slice(cursor, m.index)}${m[1] ?? ''}=[redacted]`
+    cursor = end
+    INLINE_ASSIGN_PREFIX_RE.lastIndex = end
+  }
+
+  return cursor === 0 ? text : `${out}${text.slice(cursor)}`
+}
+
 const FLAG_REDACTED = '$1[redacted]'
 
 export function redactInlineSecrets(text: string): string {
@@ -199,13 +235,13 @@ export function redactInlineSecrets(text: string): string {
     .replace(INLINE_BEARER_RE, 'Bearer [redacted]')
     .replace(INLINE_URL_CREDS_RE, '$1[redacted]@')
     .replace(INLINE_HEADER_KEY_RE, '$1: [redacted]')
-  const step2 = redactYamlSecrets(
-    redactHeaderAuth(step1).replace(INLINE_HEADER_COOKIE_RE, '$1: [redacted]'),
-    isSensitiveKey,
-    scanQuotedEnd,
+  const step2 = redactSensitiveAssignments(
+    redactYamlSecrets(
+      redactHeaderAuth(step1).replace(INLINE_HEADER_COOKIE_RE, '$1: [redacted]'),
+      isSensitiveKey,
+      scanQuotedEnd,
+    ),
   )
-    .replace(INLINE_ASSIGN_TOKEN_RE, '$1=[redacted]')
-    .replace(INLINE_ASSIGN_PASS_RE, '$1=[redacted]')
     .replace(INLINE_FLAG_TOKEN_RE, FLAG_REDACTED)
     .replace(INLINE_FLAG_SECRET_RE, FLAG_REDACTED)
     .replace(

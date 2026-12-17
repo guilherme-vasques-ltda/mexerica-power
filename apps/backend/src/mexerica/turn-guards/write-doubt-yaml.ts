@@ -53,35 +53,45 @@ function advanceFlowQuote(
   return qEnd < text.length ? qEnd + 1 : text.length
 }
 
-export function scanFlowCompositeEnd(
+function scanFlowDepth(
   text: string,
   start: number,
   scanQuotedEnd: QuoteScanner,
-  options: FlowScanOptions = {},
-): number {
-  const { scanEscapedEnd, stopAtEol = true } = options
-  let depth = 0
+  options: FlowScanOptions & { initialDepth?: number } = {},
+): { pos: number; depth: number } {
+  const { scanEscapedEnd, stopAtEol = true, initialDepth = 0 } = options
+  const allowParens = initialDepth === 0 && text[start] === '('
+  let depth = initialDepth
   let i = start
 
   while (i < text.length) {
     const ch = text[i]
 
-    if (stopAtEol && (ch === '\r' || ch === '\n')) return i
+    if (stopAtEol && (ch === '\r' || ch === '\n')) return { pos: i, depth }
     const nextQuotePos = advanceFlowQuote(text, i, scanQuotedEnd, scanEscapedEnd)
 
     if (nextQuotePos !== null) {
       i = nextQuotePos
       continue
     }
-    if (ch === '[' || ch === '{') depth++
-    else if (ch === ']' || ch === '}') {
+    if (ch === '[' || ch === '{' || (allowParens && ch === '(')) depth++
+    else if (ch === ']' || ch === '}' || (allowParens && ch === ')')) {
       depth--
-      if (depth === 0) return i + 1
+      if (depth === 0) return { pos: i + 1, depth: 0 }
     }
     i++
   }
 
-  return text.length
+  return { pos: text.length, depth }
+}
+
+export function scanFlowCompositeEnd(
+  text: string,
+  start: number,
+  scanQuotedEnd: QuoteScanner,
+  options: FlowScanOptions = {},
+): number {
+  return scanFlowDepth(text, start, scanQuotedEnd, options).pos
 }
 
 function lineFlowDepth(text: string, pos: number): number {
@@ -153,6 +163,18 @@ function isYamlBlockContinuation(
   return leadWs === blockIndent && /^-(?:[ \t]|$)/u.test(line.slice(leadWs))
 }
 
+function unclosedYamlFlowDepth(
+  match: RegExpExecArray,
+  line: string,
+  scanQuotedEnd: QuoteScanner,
+): number {
+  const rest = line.slice(match[0].length)
+  const leadSpace = rest.length - rest.trimStart().length
+  const first = rest[leadSpace]
+
+  return first === '[' || first === '{' ? scanFlowDepth(rest, leadSpace, scanQuotedEnd).depth : 0
+}
+
 function redactMatchedYamlLine(
   match: RegExpExecArray,
   line: string,
@@ -181,12 +203,22 @@ function redactYamlLines(
 ): string {
   const out: string[] = []
   let blockIndent: number | null = null
+  let flowDepth = 0
 
   for (const raw of text.split('\n')) {
     const cr = raw.endsWith('\r') ? '\r' : ''
     const line = cr ? raw.slice(0, -1) : raw
     const leadWs = line.length - line.trimStart().length
 
+    if (flowDepth > 0) {
+      const next = scanFlowDepth(line, 0, scanQuotedEnd, { initialDepth: flowDepth })
+
+      flowDepth = next.depth
+      out.push(
+        `${line.slice(0, leadWs)}[redacted]${flowDepth === 0 ? line.slice(next.pos) : ''}${cr}`,
+      )
+      continue
+    }
     if (blockIndent !== null && line.trim() === '') {
       out.push(raw)
       continue
@@ -200,6 +232,11 @@ function redactYamlLines(
 
     if (!m || !isSensitiveKey(m[2] ?? '')) {
       out.push(raw)
+      continue
+    }
+    flowDepth = unclosedYamlFlowDepth(m, line, scanQuotedEnd)
+    if (flowDepth > 0) {
+      out.push(`${m[1] ?? ''}${m[2] ?? ''}: [redacted]${cr}`)
       continue
     }
     out.push(redactMatchedYamlLine(m, line, raw, cr, scanQuotedEnd))
