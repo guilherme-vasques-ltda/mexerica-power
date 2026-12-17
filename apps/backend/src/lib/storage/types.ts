@@ -56,4 +56,7 @@ export type StorageProvider = {
   // Mexerica (MEP-796): restarts the object's age for the bucket lifecycle rule, so a file a
   // held send still needs outlives the rule's backstop. Providers without it keep the rule's age.
   refreshObject?(ref: StorageObjectRef): Promise<void>
+
+  // Mexerica (MEP-892): bounded server-side read via internal endpoint for direct document extraction.
+  getObject?(ref: StorageObjectRef, maxBytes: number): Promise<Uint8Array | null>
 }

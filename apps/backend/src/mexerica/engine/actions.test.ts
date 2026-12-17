@@ -111,3 +111,29 @@ test('private actions require one unambiguous channel', async () => {
     expect(calls).toEqual([])
   }
 })
+
+test('read_document rechecks channel authorization before delegating', async () => {
+  let allowed = true
+  const tools = engineActions(
+    { channels: [channelId], turn: 'turn', runtime: 'runtime' },
+    {
+      authorize: async () => allowed,
+      read: async () => [{ index: 1, text: 'hi', documents: [{ docId: 'd1' }] }],
+      post: async () => {},
+      ask: async () => toolResult({ asked: true }),
+      propose: async () => toolResult({ proposed: true }),
+      readDocument: async (raw) => toolResult({ ok: true, raw }),
+    },
+  )
+
+  expect(tools.read_document).toBeDefined()
+  expect((await tools.read_document!({ ref: 'd1' })).structuredContent).toEqual({
+    ok: true,
+    raw: { ref: 'd1' },
+  })
+  expect((await tools.channel_read!({ channelId })).structuredContent).toEqual({
+    messages: [{ index: 1, text: 'hi', documents: [{ docId: 'd1' }] }],
+  })
+  allowed = false
+  expect((await tools.read_document!({ ref: 'd1' })).isError).toBe(true)
+})

@@ -9,6 +9,8 @@ import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/deci
 import { calledToolName, toolError, toolResult, usesTools } from '@/lib/mcp/protocol'
 import { chatSettingsToolModule, PROPOSE_TOOL } from '@/mexerica/chat-settings/tools'
 import { langOf } from '@/mexerica/chat-settings/words'
+import { executeReadDocument } from '@/mexerica/doctext/tool'
+import { resolveChannelDocuments } from '@/mexerica/doctext/turn-attachments'
 
 import { engineActions } from './actions'
 import { checkTurn } from './turn-check'
@@ -111,9 +113,29 @@ export function engineChat(
     },
     async read(id) {
       const { channel, self } = await memberChannel(ctx, id)
+      const page = await readChannelMessages(channel, ctx.sessionId, self.userId, true, {
+        limit: 20,
+      })
 
-      return (await readChannelMessages(channel, ctx.sessionId, self.userId, true, { limit: 20 }))
-        .messages
+      return Promise.all(
+        page.messages.map(async (message) => {
+          if (!message.uploads?.length) return message
+          const documents = (
+            await Promise.all(
+              message.uploads.map((groupId) =>
+                resolveChannelDocuments({
+                  teamId: ctx.teamId,
+                  sessionId: ctx.sessionId,
+                  groupId,
+                  channel,
+                }).catch(() => []),
+              ),
+            )
+          ).flat()
+
+          return documents.length > 0 ? { ...message, documents } : message
+        }),
+      )
     },
     async post(id, text) {
       const { self } = await memberChannel(ctx, id)
@@ -133,6 +155,20 @@ export function engineChat(
 
       return ask(question, instructions, options, proposalId)
     },
+    ...(config.mexericaDoctext.enabled
+      ? {
+          readDocument: (raw) =>
+            executeReadDocument(
+              {
+                teamId: ctx.teamId,
+                sessionId: ctx.sessionId,
+                userId: ctx.conversationOwnerUserId ?? ctx.userId,
+                channelIds: grant.channels,
+              },
+              raw,
+            ),
+        }
+      : {}),
   })
 
   return { surface, tools }

@@ -14,10 +14,11 @@ const proposal = z.object({ instructions: z.string().trim().min(1).max(500) }).s
 
 type Actions = {
   authorize: (channelId: string, privateOnly: boolean) => Promise<boolean>
-  read: (channelId: string) => Promise<{ index: number; text: string }[]>
+  read: (channelId: string) => Promise<{ index: number; text: string; documents?: unknown[] }[]>
   post: (channelId: string, text: string) => Promise<void>
   ask: (args: z.infer<typeof question>) => Promise<ToolResult>
   propose: (instructions: string) => Promise<ToolResult>
+  readDocument?: (raw: unknown) => Promise<ToolResult>
 }
 
 const denied = () => toolError('This action is unavailable for this conversation.')
@@ -53,7 +54,13 @@ export function engineActions(grant: ChatGrant, actions: Actions): Record<string
       return within(parsed.data.channelId, async (channel) => {
         const messages = await actions.read(channel)
 
-        return toolResult({ messages: messages.map(({ index, text }) => ({ index, text })) })
+        return toolResult({
+          messages: messages.map(({ index, text, documents }) => ({
+            index,
+            text,
+            ...(documents?.length ? { documents } : {}),
+          })),
+        })
       })
     },
     channel_post: async (raw) => {
@@ -81,5 +88,19 @@ export function engineActions(grant: ChatGrant, actions: Actions): Record<string
 
       return within(undefined, () => actions.propose(parsed.data.instructions))
     },
+    ...(actions.readDocument
+      ? {
+          read_document: async (raw: unknown) => {
+            if (!grant.channels.length) return denied()
+            try {
+              if (!(await actions.authorize(grant.channels[0]!, false))) return denied()
+
+              return await actions.readDocument!(raw)
+            } catch {
+              return denied()
+            }
+          },
+        }
+      : {}),
   }
 }

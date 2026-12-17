@@ -350,6 +350,70 @@ test('files posted with a message are placed on the reader’s runtime, under th
   }
 })
 
+test('channel_read degrades gracefully to extracted documents when no runtime is alive', async () => {
+  const { ObjectId } = await import('mongodb')
+  const team = '69e989027ab63e8d6a0ffcb6'
+  const chat = '00000000-0000-4000-8000-000000000009'
+  const gid = new ObjectId().toHexString()
+
+  await seed(chat, { kind: 'channel', agentSessionIds: ['agent-c'], teamId: team })
+  await seed('agent-c', { teamId: team })
+  await agentMessages().insertOne({
+    sessionId: chat,
+    userId: 'owner',
+    index: 0,
+    messageId: 'm-doc',
+    role: 'user',
+    parts: [{ type: 'transfer-upload', groupId: gid, status: 'ready', files: [] }],
+    metadata: {
+      version: 1,
+      sender: { type: 'user', id: 'mei', displayName: 'Mei' },
+      source: 'nuphos',
+      sentAt: new Date().toISOString(),
+    },
+  } as never)
+
+  const doctextTurn = await import('@/mexerica/doctext/turn-attachments')
+  const resolveDocs = spyOn(doctextTurn, 'resolveChannelDocuments').mockResolvedValue([
+    {
+      docId: 'doc-1',
+      ref: 'doc-1',
+      fileName: 'notes.pdf',
+      kind: 'pdf',
+      status: 'ok',
+      note: '',
+      segmentCount: 1,
+      totalChars: 20,
+      previewText: 'Extracted summary',
+    },
+  ])
+  const resolve = spyOn(transfers, 'resolveDownloads').mockResolvedValue({
+    files: [{ fileName: 'notes.pdf', size: 20, status: 'ready', downloadUrl: 'https://s/1' }],
+  } as unknown as Awaited<ReturnType<typeof transfers.resolveDownloads>>)
+  const place = spyOn(executionState, 'placeOnConversationRuntime').mockRejectedValue(
+    new Error('This conversation has no running agent'),
+  )
+
+  try {
+    const read = channelToolModule().handlers({
+      userId: 'teammate',
+      teamId: team,
+      sessionId: 'agent-c',
+      locale: 'en',
+    } as PreviewToolContext).channel_read
+    const res = await read?.({ label: 'x', channelId: chat })
+    const text = JSON.stringify(res)
+
+    expect(text).toContain('Extracted summary')
+    expect(text).toContain('read_document')
+    expect(text).not.toContain('filesError')
+  } finally {
+    resolveDocs.mockRestore()
+    resolve.mockRestore()
+    place.mockRestore()
+  }
+})
+
 test('a member posts a follow-up into its channel, with only its own finished files', async () => {
   const team = '69e989027ab63e8d6a0ffcb6'
   const chat = '00000000-0000-4000-8000-000000000010'

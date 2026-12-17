@@ -469,3 +469,77 @@ test('its reply wakes the chat’s other agents once the guest turn ends, and no
     installGuestChat(real)
   }
 })
+
+test('a guest turn sees extracted document summaries for uploaded files without waking a runtime', async () => {
+  const { ObjectId } = await import('mongodb')
+  const groupId = new ObjectId()
+  const itemId = new ObjectId()
+
+  await memory.collection('file_transfer_items').insertOne({
+    _id: itemId,
+    groupId,
+    teamId: new ObjectId('64b000000000000000000001'),
+    fileName: 'brief.pdf',
+    status: 'ready',
+  } as never)
+
+  const gid = groupId.toHexString()
+  const tid = '64b000000000000000000001'
+
+  await seed('team-chat', 'mate', {
+    kind: 'channel',
+    teamId: tid,
+    agentSessionIds: ['bot'],
+    guestAgentIds: ['bot'],
+    guestSpans: [{ agentSessionId: 'bot', from: new Date(0) }],
+  })
+  await seed('bot', 'owner', {
+    teamId: tid,
+    publicBot: { enabled: true },
+  })
+  await memory.collection('mexerica_doc_texts').insertOne({
+    _id: new ObjectId(),
+    teamId: tid,
+    docHash: 'guest-doc-hash',
+    groupId: gid,
+    itemId: itemId.toHexString(),
+    fileName: 'brief.pdf',
+    byteSize: 120,
+    kind: 'pdf',
+    status: 'ok',
+    note: '',
+    segments: [{ index: 1, label: 'Page 1', text: 'Quarterly goal: 99.9% uptime', charCount: 29 }],
+    segmentCount: 1,
+    totalChars: 29,
+    createdAt: new Date(),
+    expiresAt: new Date(Date.now() + 60_000),
+  } as never)
+
+  // Verify resolveChannelDocuments resolves cached doc text without runtime/S3
+  const { resolveChannelDocuments } = await import('@/mexerica/doctext/turn-attachments')
+  const resolved = await resolveChannelDocuments({
+    teamId: tid,
+    sessionId: 'bot',
+    groupId: gid,
+    items: [
+      {
+        _id: itemId,
+        groupId,
+        teamId: new ObjectId(tid),
+        fileName: 'brief.pdf',
+        declaredSize: 120,
+        contentType: 'application/pdf',
+        storageProvider: 's3',
+        bucket: 'b',
+        region: 'r',
+        objectKey: 'k',
+        status: 'ready',
+        createdAt: new Date(),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    ],
+  })
+
+  expect(resolved).toHaveLength(1)
+  expect(resolved[0]?.previewText).toContain('Quarterly goal: 99.9% uptime')
+})

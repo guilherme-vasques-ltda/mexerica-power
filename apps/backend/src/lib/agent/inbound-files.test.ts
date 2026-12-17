@@ -4,9 +4,25 @@
 // webhook. The cap has to bite during the read.
 import { describe, expect, spyOn, test } from 'bun:test'
 
+import { useDb } from '@/lib/test/doubles/db'
 import { useFileTransferService } from '@/lib/test/doubles/file-transfer-service'
 
-import { ingestInboundFiles, readBoundedBody } from './inbound-files'
+import { ingestInboundFiles, readBoundedBody, renderInboundFileInstruction } from './inbound-files'
+
+const insertedDocs: Record<string, unknown>[] = []
+
+useDb({
+  db: () => ({
+    collection: () => ({
+      findOne: async () => null,
+      insertOne: async (doc: Record<string, unknown>) => {
+        insertedDocs.push(doc)
+
+        return { insertedId: doc._id }
+      },
+    }),
+  }),
+})
 
 useFileTransferService({
   createTransfer: () =>
@@ -39,6 +55,31 @@ test('ingests the exact attachment bytes', async () => {
 
   expect(body.byteLength).toBe(3)
   expect(body).toEqual(new Uint8Array([1, 2, 3]))
+})
+
+test('extracts inbound document text directly and includes it in the turn instruction', async () => {
+  insertedDocs.length = 0
+  using _upload = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }))
+  const result = await ingestInboundFiles({
+    teamId: '000000000000000000000001',
+    userId: 'user',
+    sessionId: 'session',
+    files: [
+      {
+        fileName: 'sample.bin',
+        contentType: 'text/plain',
+        bytes: Buffer.from('Relatório de vendas: R$ 500,00'),
+      },
+    ],
+  })
+
+  expect(result?.docSummaries).toHaveLength(1)
+  expect(result?.docSummaries?.[0]?.status).toBe('ok')
+  const instruction = renderInboundFileInstruction(result!)
+
+  expect(instruction).toContain('Relatório de vendas: R$ 500,00')
+  expect(instruction).toContain('read_document')
+  expect(insertedDocs).toHaveLength(1)
 })
 
 function streamed(chunks: Uint8Array[], headers: Record<string, string> = {}): Response {

@@ -3,6 +3,7 @@
 // composed system prompt, the history preamble for a fresh inner session, and
 // any messages queued while no turn was running (they ride the first prompt).
 
+import { config } from '@/config'
 import { wakeAfterTurn } from '@/lib/agent/channel-chat'
 import {
   agentConversations,
@@ -32,6 +33,7 @@ import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import { extractTransferParts, prepareTurnDocuments } from '@/mexerica/doctext/turn-attachments'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
@@ -342,27 +344,59 @@ export async function preparePreviewTurn(
     teamId,
     prior: messages.slice(0, messages.length - inputCount),
   })
-  const attachments = args.resume
-    ? []
-    : await runtimeAttachments(
-        inputs.flatMap((m) => m.parts),
-        { teamId, userId: actorUserId, sessionId },
-      )
+  const docPrep = args.resume
+    ? {
+        turnContextBlock: null,
+        skipMaterializeGroups: new Set<string>(),
+        docIdsByGroup: new Map<string, string[]>(),
+      }
+    : await prepareTurnDocuments({
+        teamId,
+        userId: actorUserId,
+        sessionId,
+        messages,
+        inputs,
+      }).catch(() => ({
+        turnContextBlock: null,
+        skipMaterializeGroups: new Set<string>(),
+        docIdsByGroup: new Map<string, string[]>(),
+      }))
+  const skipDocsOnRuntime =
+    config.mexericaDoctext.enabled &&
+    (config.mexericaDoctext.skipMaterialize ||
+      coordinationOnly ||
+      args.endpoint.provider === 'mexerica-engine')
+  const materializeParts = inputs.flatMap((m) =>
+    m.parts.filter((part) => {
+      if (!skipDocsOnRuntime) return true
+      const transfers = extractTransferParts([part])
+
+      return !transfers.some((t) => docPrep.skipMaterializeGroups.has(t.groupId))
+    }),
+  )
+  const attachments =
+    args.resume || materializeParts.length === 0
+      ? []
+      : await runtimeAttachments(materializeParts, { teamId, userId: actorUserId, sessionId })
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
   const forModel = (value: string) => (coordinationOnly ? withoutQuestionIds(value) : value)
+  const baseTurnContext = await withReactionsContext({
+    ...args,
+    turnContext: brandForModel(
+      await withPageContext(args.turnContext, {
+        ...args,
+        coordinationOnly,
+        provider: args.endpoint.provider,
+      }),
+    ),
+  })
+  const turnContextWithDocs = [baseTurnContext, docPrep.turnContextBlock]
+    .filter(Boolean)
+    .join('\n\n')
   const { lead, text } = turnPrompt({
     resume: brandServerText(resumeMessage(args.resume)),
     inputs,
-    turnContext: await withReactionsContext({
-      ...args,
-      turnContext: brandForModel(
-        await withPageContext(args.turnContext, {
-          ...args,
-          coordinationOnly,
-          provider: args.endpoint.provider,
-        }),
-      ),
-    }),
+    turnContext: turnContextWithDocs || undefined,
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
     language,
   })
