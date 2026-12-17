@@ -119,6 +119,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   }
   const live = registerDesktopLive(core, trusted, settingsFrame, desktopFeatures.live)
   const panelProtocol = session.fromPartition(partition).protocol
+  const manageKey = keyDialog(core.keychain, core.overlayPath)
 
   serveAppAssets(panelProtocol)
   const settings = registerSkybergaSettingsIpc(ipcMain, {
@@ -149,9 +150,13 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
     prompt: async () => null,
-    manageByok: desktopFeatures.jev
-      ? keyDialog(core.keychain, core.overlayPath)
-      : async () => false,
+    manageByok: async (revoke, current) => {
+      if (!desktopFeatures.jev) return false
+      const account = core.account()
+      const { signal } = authSession.context()
+
+      return manageKey(revoke, () => !signal?.aborted && current() && core.account() === account)
+    },
     pickApp: () => pickMacProtectedApp(dialog),
     ...personalConnectionTests,
     cloudTest: async () => ({ ok: false, reason: 'offline' }),
