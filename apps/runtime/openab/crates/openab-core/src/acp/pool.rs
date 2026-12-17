@@ -83,16 +83,21 @@ struct PoolState {
     /// Active threads whose latest in-memory session installation has not yet
     /// been confirmed persisted to disk (inserted atomically alongside
     /// `state.active` and removed only after the shielded writer confirms
-    /// `Ok(())` for both mapping and metadata while holding `mapping_persist_mu`).
-    /// Stores `(session_id, resumable, needs_mapping, needs_meta)` so even busy
-    /// connections (`try_lock()` failing) can persist SID + `cwd` meta without
-    /// locking the connection mutex.
+    /// `Ok(())` for both metadata and mapping while holding `mapping_persist_mu`).
     unpersisted_active: HashMap<String, UnpersistedActiveEntry>,
-    /// Active sessions born via `session/new` (never `session/load` or fallback)
-    /// whose initial `is_fresh = true` flag has not yet been delivered to a
-    /// caller in a successful `SessionGuard`. Preserved across failed
-    /// acquisitions until the first successful delivery or session teardown.
-    unclaimed_fresh_keys: std::collections::HashSet<String>,
+    /// Per-thread `(thread_key -> sid)` whose `session_workdirs` (`cwd`)
+    /// override has not yet been confirmed written to `session_meta.json`.
+    /// Preserved across suspend/hibernate for the same SID; cleared only once
+    /// `save_meta` confirms `Ok(())` on disk, on `reset_session`, or when
+    /// replaced by a different SID.
+    unpersisted_meta_sids: HashMap<String, Option<String>>,
+    /// Per-thread `(thread_key -> sid)` of a session born via `session/new`
+    /// (never `session/load` or fallback) whose initial `is_fresh = true` flag
+    /// has not yet been delivered to an eligible (`!restore_only`) caller in a
+    /// successful `SessionGuard`. Preserved across failed acquisitions and
+    /// suspend/resume of the same SID until first successful delivery,
+    /// `reset_session`, or replacement by a different SID.
+    unclaimed_fresh_sids: HashMap<String, Option<String>>,
     /// In-flight proactive hibernation teardowns: thread_key → watch receiver
     /// that transitions from `InProgress` to `Completed` (or `Failed`) once the
     /// old child process group has exited and its admission permit is released.
@@ -1341,6 +1346,7 @@ fn stage_selectively_invalidated_resumable_sidecar(
 /// after a primary sidecar write failure, preserving every unrelated session's
 /// confirmed entry intact via an atomic fallback temp rename. Never deletes the
 /// entire sidecar file when unrelated records exist.
+#[cfg(test)]
 fn selectively_invalidate_resumable_sidecar(
     sidecar_path: &Path,
     desired: &HashMap<String, PersistedResumabilityEntry>,
@@ -1662,6 +1668,13 @@ fn prepare_barriered_teardown(
     revoke_facade_token_for_key(state, &key, registrar);
     if let Some(sid) = sid {
         suspend_entry(state, &key, sid, resumable);
+        let sid_opt = (!sid.is_empty()).then(|| sid.to_string());
+        if state.unpersisted_meta_sids.get(&key) != Some(&sid_opt) {
+            state.unpersisted_meta_sids.remove(&key);
+        }
+        if state.unclaimed_fresh_sids.get(&key) != Some(&sid_opt) {
+            state.unclaimed_fresh_sids.remove(&key);
+        }
     } else {
         state.cancel_handles.remove(&key);
         state.steering_handles.remove(&key);
@@ -1671,9 +1684,10 @@ fn prepare_barriered_teardown(
         state.persisted_resumable.remove(&key);
         state.suspended.remove(&key);
         state.suspended_dead_rebuild.remove(&key);
+        state.unpersisted_meta_sids.remove(&key);
+        state.unclaimed_fresh_sids.remove(&key);
     }
     state.unpersisted_active.remove(&key);
-    state.unclaimed_fresh_keys.remove(&key);
     let (done_tx, done_rx) = tokio::sync::watch::channel(TeardownStatus::InProgress);
     state.hibernating.insert(key.clone(), done_rx.clone());
     PreparedTeardown {
@@ -2087,7 +2101,8 @@ fn purge_session_entries(state: &mut PoolState, key: &str) {
     state.suspended.remove(key);
     state.suspended_dead_rebuild.remove(key);
     state.unpersisted_active.remove(key);
-    state.unclaimed_fresh_keys.remove(key);
+    state.unpersisted_meta_sids.remove(key);
+    state.unclaimed_fresh_sids.remove(key);
     state.persisted.remove(key);
     state.persisted_resumable.remove(key);
     if state
@@ -2461,7 +2476,8 @@ impl SessionPool {
                 suspended,
                 suspended_dead_rebuild: std::collections::HashSet::new(),
                 unpersisted_active: HashMap::new(),
-                unclaimed_fresh_keys: std::collections::HashSet::new(),
+                unpersisted_meta_sids: HashMap::new(),
+                unclaimed_fresh_sids: HashMap::new(),
                 hibernating: HashMap::new(),
                 creating: HashMap::new(),
                 stopped_at: HashMap::new(),
@@ -2753,6 +2769,7 @@ impl SessionPool {
         }
     }
 
+    #[cfg(test)]
     async fn write_mapping_snapshot_cancellable(
         path: PathBuf,
         order: Arc<OrderedFile>,
@@ -2925,12 +2942,14 @@ impl SessionPool {
     }
 
     /// Runs an ordinary mapping write inside a shielded `tokio::spawn` worker
-    /// owning `persist_guard`, so cancelling/dropping the caller future keeps
-    /// `mapping_persist_mu` held until the blocking disk write finishes.
-    /// If an out-of-band rollback record resolved right before disk write and
+    /// owning `persist_guard`, using the full two-file staged rollback protocol
+    /// (`stage_and_promote_mapping_once`) so a failed second rename (e.g.
+    /// `EISDIR` on `thread_resumable.json` during `reset_session`) rolls
+    /// `thread_map.json` back cleanly without losing the previous SID.
+    /// If an out-of-band rollback record resolved right before staging and
     /// rejected the pre-built snapshot (`PendingStateSync`), reconciles
-    /// `PoolState` under `persist_guard -> state.write()` and retries once with
-    /// a freshly built snapshot.
+    /// `PoolState` under `persist_guard -> state.write()` and retries once
+    /// through the same staged rollback protocol with a freshly built snapshot.
     async fn save_mapping_owned(
         &self,
         persist_guard: tokio::sync::OwnedMutexGuard<()>,
@@ -2941,13 +2960,9 @@ impl SessionPool {
         let order = Arc::clone(&self.mapping_order);
         let state_arc = Arc::clone(&self.state);
         tokio::spawn(async move {
-            let mut res = Self::write_mapping_snapshot_cancellable(
-                path.clone(),
-                Arc::clone(&order),
-                snapshot,
-                None,
-            )
-            .await;
+            let mut res =
+                Self::stage_and_promote_mapping_once(path.clone(), Arc::clone(&order), snapshot)
+                    .await;
             if res.is_err() {
                 let pending_sync = {
                     let guard = order
@@ -2975,9 +2990,7 @@ impl SessionPool {
                             &state.persisted_resumable,
                         )
                     };
-                    res =
-                        Self::write_mapping_snapshot_cancellable(path, order, fresh_snapshot, None)
-                            .await;
+                    res = Self::stage_and_promote_mapping_once(path, order, fresh_snapshot).await;
                 }
             }
             drop(persist_guard);
@@ -2996,32 +3009,32 @@ impl SessionPool {
         path: PathBuf,
         order: Arc<OrderedFile>,
         snapshot: PersistedMappingSnapshot,
-    ) -> std::io::Result<()> {
+    ) -> std::io::Result<MappingWriteStatus> {
         let cancelled = Arc::new(AtomicBool::new(false));
         let Some(staged) =
             Self::stage_mapping_snapshot_cancellable(path, Arc::clone(&order), snapshot, cancelled)
                 .await?
         else {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::Interrupted,
-                "active-session mapping stage superseded before commit",
-            ));
+            return Ok(MappingWriteStatus::Superseded);
         };
         tokio::task::spawn_blocking(move || promote_staged_mapping_blocking(&order, staged))
             .await
-            .map_err(std::io::Error::other)?
+            .map_err(std::io::Error::other)??;
+        Ok(MappingWriteStatus::Persisted)
     }
 
-    /// Runs an active-session mapping + optional metadata (`cwd`) write inside
-    /// a shielded `tokio::spawn` worker owning `persist_guard`.
+    /// Runs an active-session metadata (`cwd`) + mapping write inside a shielded
+    /// `tokio::spawn` worker owning `persist_guard`.
     ///
-    /// Mapping writes use the full two-file staged rollback protocol
-    /// (`stage_mapping_snapshot_cancellable` + `promote_staged_mapping_blocking`),
-    /// so a failed second rename (e.g. `EISDIR` on `thread_resumable.json`)
-    /// rolls `thread_map.json` back cleanly without exposing a partial new SID.
-    /// `state.persisted` / `state.persisted_resumable` are updated and
-    /// `unpersisted_active` is cleared **only** after each respective disk
-    /// write confirms `Ok(())` — always *before* releasing `persist_guard`.
+    /// Always confirms `session_meta.json` (`cwd`) **before** promoting the
+    /// staged two-file mapping pair (`thread_map.json` + `thread_resumable.json`),
+    /// so a failed `save_meta` (`EISDIR`, etc.) never publishes an orphaned SID
+    /// without its workspace directory. Mapping writes use
+    /// `stage_and_promote_mapping_once` with automatic rollback on second-rename
+    /// failure. `state.persisted` / `state.persisted_resumable` are updated and
+    /// `unpersisted_meta_sids` / `unpersisted_active` are cleared **only** after
+    /// each respective disk write confirms `Ok(())` — always *before* releasing
+    /// `persist_guard`.
     async fn save_active_session_mapping_owned(
         &self,
         persist_guard: tokio::sync::OwnedMutexGuard<()>,
@@ -3038,61 +3051,10 @@ impl SessionPool {
         tokio::spawn(async move {
             let mut final_res: std::io::Result<()> = Ok(());
 
-            if let Some(snapshot) = snapshot {
-                let mut map_res = Self::stage_and_promote_mapping_once(
-                    path.clone(),
-                    Arc::clone(&order),
-                    snapshot,
-                )
-                .await;
-                if map_res.is_err() {
-                    let pending_sync = {
-                        let guard = order
-                            .pending_rollback
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner());
-                        match guard.as_ref() {
-                            Some(PendingRollbackState::PendingStateSync(reconciled)) => {
-                                Some(reconciled.clone())
-                            }
-                            _ => None,
-                        }
-                    };
-                    if let Some(reconciled) = pending_sync {
-                        let fresh_snapshot = {
-                            let mut state = state_arc.write().await;
-                            apply_reconciled_disk_state_to_pool(&mut state, reconciled);
-                            *order
-                                .pending_rollback
-                                .lock()
-                                .unwrap_or_else(|e| e.into_inner()) = None;
-                            let mut persisted = state.persisted.clone();
-                            let mut resumable = state.persisted_resumable.clone();
-                            if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
-                                && state
-                                    .active
-                                    .get(&commit.thread_id)
-                                    .is_some_and(|c| Arc::ptr_eq(c, &commit.conn_handle))
-                            {
-                                match &commit.session_id {
-                                    Some(sid) => {
-                                        persisted.insert(commit.thread_id.clone(), sid.clone());
-                                        resumable
-                                            .insert(commit.thread_id.clone(), commit.resumable);
-                                    }
-                                    None => {
-                                        persisted.remove(&commit.thread_id);
-                                        resumable.remove(&commit.thread_id);
-                                    }
-                                }
-                            }
-                            Self::build_mapping_snapshot(&order, persisted, &resumable)
-                        };
-                        map_res =
-                            Self::stage_and_promote_mapping_once(path, order, fresh_snapshot).await;
-                    }
-                }
-                match map_res {
+            // 1. Confirm `session_meta.json` (`cwd`) FIRST so a meta write
+            // failure aborts before publishing any new SID to `thread_map.json`.
+            if let Some(meta_snapshot) = meta {
+                match Self::write_snapshot(meta_path, meta_order, meta_snapshot).await {
                     Ok(()) => {
                         let mut state = state_arc.write().await;
                         if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
@@ -3101,26 +3063,17 @@ impl SessionPool {
                                 .get(&commit.thread_id)
                                 .is_some_and(|current| Arc::ptr_eq(current, &commit.conn_handle))
                         {
-                            match &commit.session_id {
-                                Some(sid) => {
-                                    state
-                                        .persisted
-                                        .insert(commit.thread_id.clone(), sid.clone());
-                                    state
-                                        .persisted_resumable
-                                        .insert(commit.thread_id.clone(), commit.resumable);
-                                }
-                                None => {
-                                    state.persisted.remove(&commit.thread_id);
-                                    state.persisted_resumable.remove(&commit.thread_id);
-                                }
+                            if state.unpersisted_meta_sids.get(&commit.thread_id)
+                                == Some(&commit.session_id)
+                            {
+                                state.unpersisted_meta_sids.remove(&commit.thread_id);
                             }
                             let remove_entry = state
                                 .unpersisted_active
                                 .get_mut(&commit.thread_id)
                                 .is_some_and(|entry| {
-                                    entry.needs_mapping = false;
-                                    !entry.needs_meta
+                                    entry.needs_meta = false;
+                                    !entry.needs_mapping
                                 });
                             if remove_entry {
                                 state.unpersisted_active.remove(&commit.thread_id);
@@ -3133,27 +3086,103 @@ impl SessionPool {
                 }
             }
 
+            // 2. Promote staged `(thread_map.json, thread_resumable.json)` ONLY
+            // after `session_meta.json` has been confirmed on disk.
             if final_res.is_ok() {
-                if let Some(meta_snapshot) = meta {
-                    match Self::write_snapshot(meta_path, meta_order, meta_snapshot).await {
-                        Ok(()) => {
+                if let Some(snapshot) = snapshot {
+                    let mut map_res = Self::stage_and_promote_mapping_once(
+                        path.clone(),
+                        Arc::clone(&order),
+                        snapshot,
+                    )
+                    .await;
+                    if map_res.is_err() {
+                        let pending_sync = {
+                            let guard = order
+                                .pending_rollback
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner());
+                            match guard.as_ref() {
+                                Some(PendingRollbackState::PendingStateSync(reconciled)) => {
+                                    Some(reconciled.clone())
+                                }
+                                _ => None,
+                            }
+                        };
+                        if let Some(reconciled) = pending_sync {
+                            let fresh_snapshot = {
+                                let mut state = state_arc.write().await;
+                                apply_reconciled_disk_state_to_pool(&mut state, reconciled);
+                                *order
+                                    .pending_rollback
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner()) = None;
+                                let mut persisted = state.persisted.clone();
+                                let mut resumable = state.persisted_resumable.clone();
+                                if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
+                                    && state
+                                        .active
+                                        .get(&commit.thread_id)
+                                        .is_some_and(|c| Arc::ptr_eq(c, &commit.conn_handle))
+                                {
+                                    match &commit.session_id {
+                                        Some(sid) => {
+                                            persisted.insert(commit.thread_id.clone(), sid.clone());
+                                            resumable
+                                                .insert(commit.thread_id.clone(), commit.resumable);
+                                        }
+                                        None => {
+                                            persisted.remove(&commit.thread_id);
+                                            resumable.remove(&commit.thread_id);
+                                        }
+                                    }
+                                }
+                                Self::build_mapping_snapshot(&order, persisted, &resumable)
+                            };
+                            map_res =
+                                Self::stage_and_promote_mapping_once(path, order, fresh_snapshot)
+                                    .await;
+                        }
+                    }
+                    match map_res {
+                        Ok(MappingWriteStatus::Persisted) => {
                             let mut state = state_arc.write().await;
                             if state.reset_epoch(&commit.thread_id) == commit.origin_epoch
                                 && state.active.get(&commit.thread_id).is_some_and(|current| {
                                     Arc::ptr_eq(current, &commit.conn_handle)
                                 })
                             {
+                                match &commit.session_id {
+                                    Some(sid) => {
+                                        state
+                                            .persisted
+                                            .insert(commit.thread_id.clone(), sid.clone());
+                                        state
+                                            .persisted_resumable
+                                            .insert(commit.thread_id.clone(), commit.resumable);
+                                    }
+                                    None => {
+                                        state.persisted.remove(&commit.thread_id);
+                                        state.persisted_resumable.remove(&commit.thread_id);
+                                    }
+                                }
                                 let remove_entry = state
                                     .unpersisted_active
                                     .get_mut(&commit.thread_id)
                                     .is_some_and(|entry| {
-                                        entry.needs_meta = false;
-                                        !entry.needs_mapping
+                                        entry.needs_mapping = false;
+                                        !entry.needs_meta
                                     });
                                 if remove_entry {
                                     state.unpersisted_active.remove(&commit.thread_id);
                                 }
                             }
+                        }
+                        Ok(MappingWriteStatus::Superseded) => {
+                            final_res = Err(std::io::Error::new(
+                                std::io::ErrorKind::Interrupted,
+                                "active-session mapping stage superseded before commit",
+                            ));
                         }
                         Err(error) => {
                             final_res = Err(error);
@@ -3177,14 +3206,6 @@ impl SessionPool {
     /// Ensures an active connection's `(thread_id -> sid, resumable)` entry and
     /// any pending `session_meta.json` (`cwd`) override are durably persisted on
     /// disk before returning `Ok` from a reuse path.
-    ///
-    /// Fast path: when `thread_id` is not marked `unpersisted_active` and
-    /// `PoolState`'s persisted maps already match `(sid, resumable)`, returns
-    /// `Ok(())` under a short read lock without touching `mapping_persist_mu`.
-    /// Otherwise serializes behind `mapping_persist_mu` via
-    /// `lock_mapping_persist_and_reconcile()`, re-checks whether a prior
-    /// shielded writer already completed persistence, and if still pending
-    /// persists inside `save_active_session_mapping_owned`.
     async fn ensure_active_session_persisted(
         &self,
         thread_id: &str,
@@ -3193,9 +3214,13 @@ impl SessionPool {
         resumable: bool,
     ) -> Result<(), SessionStartError> {
         let normalized_sid = sid.filter(|s| !s.is_empty());
+        let target_sid_opt = normalized_sid.map(str::to_string);
         {
             let state = self.state.read().await;
+            let has_pending_meta = state.session_workdirs.contains_key(thread_id)
+                && state.unpersisted_meta_sids.get(thread_id) == Some(&target_sid_opt);
             let already_synced = !state.unpersisted_active.contains_key(thread_id)
+                && !has_pending_meta
                 && match normalized_sid {
                     Some(expected_sid) => {
                         state.persisted.get(thread_id).map(String::as_str) == Some(expected_sid)
@@ -3239,7 +3264,9 @@ impl SessionPool {
             let pending_entry = state.unpersisted_active.get(thread_id).cloned();
             let needs_mapping =
                 !mapping_matches || pending_entry.as_ref().is_some_and(|p| p.needs_mapping);
-            let needs_meta = pending_entry.as_ref().is_some_and(|p| p.needs_meta);
+            let needs_meta = pending_entry.as_ref().is_some_and(|p| p.needs_meta)
+                || (state.session_workdirs.contains_key(thread_id)
+                    && state.unpersisted_meta_sids.get(thread_id) == Some(&target_sid_opt));
             if !needs_mapping && !needs_meta {
                 state.unpersisted_active.remove(thread_id);
                 drop(state);
@@ -3250,12 +3277,17 @@ impl SessionPool {
             state.unpersisted_active.insert(
                 thread_id.to_string(),
                 UnpersistedActiveEntry {
-                    session_id: normalized_sid.map(str::to_string),
+                    session_id: target_sid_opt.clone(),
                     resumable,
                     needs_mapping,
                     needs_meta,
                 },
             );
+            if needs_meta {
+                state
+                    .unpersisted_meta_sids
+                    .insert(thread_id.to_string(), target_sid_opt.clone());
+            }
             let mapping = if needs_mapping {
                 let mut persisted = state.persisted.clone();
                 let mut resumable_map = state.persisted_resumable.clone();
@@ -3285,7 +3317,7 @@ impl SessionPool {
                 thread_id: thread_id.to_string(),
                 conn_handle: Arc::clone(conn_handle),
                 origin_epoch,
-                session_id: normalized_sid.map(str::to_string),
+                session_id: target_sid_opt,
                 resumable,
             },
         )
@@ -3299,9 +3331,9 @@ impl SessionPool {
 
     /// Variant of [`Self::ensure_active_session_persisted`] for busy active
     /// connections where `conn_handle.try_lock()` failed: inspects `PoolState`
-    /// metadata (`unpersisted_active` / `cancel_handles`) without ever locking
-    /// the connection mutex (F1) and guarantees persistence of SID and `cwd`
-    /// metadata before returning `Ok`.
+    /// metadata (`unpersisted_active` / `unpersisted_meta_sids` /
+    /// `cancel_handles`) without ever locking the connection mutex (F1) and
+    /// guarantees persistence of SID and `cwd` metadata before returning `Ok`.
     async fn ensure_busy_active_session_persisted(
         &self,
         thread_id: &str,
@@ -3311,6 +3343,13 @@ impl SessionPool {
             let state = self.state.read().await;
             if let Some(entry) = state.unpersisted_active.get(thread_id) {
                 Some((entry.session_id.clone(), entry.resumable))
+            } else if let Some(meta_sid) = state.unpersisted_meta_sids.get(thread_id) {
+                let resumable = state
+                    .persisted_resumable
+                    .get(thread_id)
+                    .copied()
+                    .unwrap_or(false);
+                Some((meta_sid.clone(), resumable))
             } else if let Some((_, cancel_sid)) = state.cancel_handles.get(thread_id) {
                 if !cancel_sid.is_empty() && state.persisted.get(thread_id) != Some(cancel_sid) {
                     let resumable = state
@@ -3334,7 +3373,8 @@ impl SessionPool {
     }
 
     /// Atomically claims the pending `is_fresh = true` flag on the first
-    /// successful delivery of a `SessionGuard` for a newly created session.
+    /// successful delivery of an eligible (`!restore_only`) `SessionGuard` for
+    /// a newly created session (including after suspend/resume of the same SID).
     async fn claim_fresh_for_guard(
         &self,
         thread_id: &str,
@@ -3342,7 +3382,7 @@ impl SessionPool {
     ) -> SessionGuard {
         {
             let state = self.state.read().await;
-            if !state.unclaimed_fresh_keys.contains(thread_id) {
+            if !state.unclaimed_fresh_sids.contains_key(thread_id) {
                 return guard;
             }
         }
@@ -3352,7 +3392,7 @@ impl SessionPool {
                 .active
                 .get(thread_id)
                 .is_some_and(|cur| Arc::ptr_eq(cur, c))
-        }) && state.unclaimed_fresh_keys.remove(thread_id)
+        }) && state.unclaimed_fresh_sids.remove(thread_id).is_some()
         {
             guard.is_fresh = true;
         }
@@ -5398,6 +5438,50 @@ impl SessionPool {
             return Ok(Some(existing_guard));
         }
 
+        // If a capability transition is staged AND `session_meta.json` (`cwd`)
+        // is still pending for this session, confirm `save_meta` BEFORE
+        // promoting the staged mapping pair so disk never publishes a new SID
+        // without its workspace directory.
+        let mut pre_commit_meta_persisted = false;
+        if pre_commit_persisted {
+            let target_sid_opt = (!cancel_session_id.is_empty()).then(|| cancel_session_id.clone());
+            let pre_meta_snapshot = {
+                let mut state = self.state.write().await;
+                let had_pending_meta = state.session_workdirs.contains_key(thread_id)
+                    && state.unpersisted_meta_sids.get(thread_id) == Some(&target_sid_opt);
+                if working_dir_override.is_some() {
+                    state
+                        .session_workdirs
+                        .entry(thread_id.to_string())
+                        .or_insert_with(|| effective_workdir.clone());
+                    state
+                        .unpersisted_meta_sids
+                        .insert(thread_id.to_string(), target_sid_opt.clone());
+                }
+                (working_dir_override.is_some() || had_pending_meta)
+                    .then(|| self.snapshot_meta(&state.session_workdirs))
+            };
+            if let Some(meta_snapshot) = pre_meta_snapshot {
+                if let Err(error) = self.save_meta(meta_snapshot).await {
+                    drop(rollback_guard);
+                    conns_to_drop.push(Arc::new(Mutex::new(new_conn)));
+                    drop_connections_blocking(conns_to_drop).await;
+                    return Err(anyhow::Error::new(error)
+                        .context("Failed to persist session state")
+                        .into());
+                }
+                {
+                    let mut state = self.state.write().await;
+                    if state.reset_epoch(thread_id) == origin_reset_epoch
+                        && state.unpersisted_meta_sids.get(thread_id) == Some(&target_sid_opt)
+                    {
+                        state.unpersisted_meta_sids.remove(thread_id);
+                    }
+                }
+                pre_commit_meta_persisted = true;
+            }
+        }
+
         // Promote staged capability files in `spawn_blocking` WITHOUT holding `state.write()`.
         let staged_commit = (pre_commit_persisted && !cancel_session_id.is_empty()).then(|| {
             StagedCapabilityCommit {
@@ -5526,13 +5610,23 @@ impl SessionPool {
                 let target_sid = (!cancel_session_id.is_empty()).then(|| cancel_session_id.clone());
                 let new_conn = Arc::new(Mutex::new(new_conn));
                 let needs_mapping = !pre_commit_persisted;
-                let needs_meta = working_dir_override.is_some();
-                if needs_meta {
+                let had_pending_meta_for_same_sid = state.session_workdirs.contains_key(thread_id)
+                    && state.unpersisted_meta_sids.get(thread_id) == Some(&target_sid);
+                let needs_meta = !pre_commit_meta_persisted
+                    && (working_dir_override.is_some() || had_pending_meta_for_same_sid);
+                if working_dir_override.is_some() {
                     // Persist workspace override only after session spawn succeeded (口渡 F2).
                     state
                         .session_workdirs
                         .entry(thread_id.to_string())
                         .or_insert_with(|| effective_workdir.clone());
+                }
+                if needs_meta {
+                    state
+                        .unpersisted_meta_sids
+                        .insert(thread_id.to_string(), target_sid.clone());
+                } else if state.unpersisted_meta_sids.get(thread_id) != Some(&target_sid) {
+                    state.unpersisted_meta_sids.remove(thread_id);
                 }
                 let mapping = if needs_mapping {
                     let mut persisted = state.persisted.clone();
@@ -5575,14 +5669,19 @@ impl SessionPool {
                     .insert(thread_id.to_string(), admission_permit);
                 activity_handle.acquire_lease();
                 // Return true only for genuinely new sessions — not resumed or reconnected ones.
-                // A session with prior state (saved_session_id or had_existing) is a resume,
-                // even if we had to spawn a new ACP process. ADR §2.2: directives are first-message-only.
-                // Preserve `unclaimed_fresh_keys` until the first successful guard delivery.
+                // Preserve `unclaimed_fresh_sids` across failed acquisitions and
+                // suspend/resume of the SAME SID until the first eligible
+                // (`!restore_only`) guard delivery.
                 let is_fresh_session = !had_existing && saved_session_id.is_none();
+                let resuming_unclaimed_same_sid = saved_session_id.is_some()
+                    && target_sid.is_some()
+                    && state.unclaimed_fresh_sids.get(thread_id) == Some(&target_sid);
                 if is_fresh_session {
-                    state.unclaimed_fresh_keys.insert(thread_id.to_string());
-                } else {
-                    state.unclaimed_fresh_keys.remove(thread_id);
+                    state
+                        .unclaimed_fresh_sids
+                        .insert(thread_id.to_string(), target_sid.clone());
+                } else if !resuming_unclaimed_same_sid {
+                    state.unclaimed_fresh_sids.remove(thread_id);
                 }
                 let guard = SessionGuard {
                     thread_id: thread_id.to_string(),
@@ -6688,7 +6787,8 @@ impl SessionPool {
             }
             state.suspended_dead_rebuild.clear();
             state.unpersisted_active.clear();
-            state.unclaimed_fresh_keys.clear();
+            state.unpersisted_meta_sids.clear();
+            state.unclaimed_fresh_sids.clear();
             let mapping = self.snapshot_mapping_state(&state);
             let drained: Vec<Arc<Mutex<AcpConnection>>> =
                 state.active.drain().map(|(_, conn)| conn).collect();
@@ -6816,7 +6916,8 @@ mod tests {
             persisted_resumable: HashMap::new(),
             suspended_dead_rebuild: std::collections::HashSet::new(),
             unpersisted_active: HashMap::new(),
-            unclaimed_fresh_keys: std::collections::HashSet::new(),
+            unpersisted_meta_sids: HashMap::new(),
+            unclaimed_fresh_sids: HashMap::new(),
             hibernating: HashMap::new(),
             persisted: HashMap::new(),
             creating: HashMap::new(),
@@ -6865,7 +6966,8 @@ mod tests {
         let writer_pool = Arc::clone(&pool);
         let writer = tokio::spawn(async move { writer_pool.reset_session("first").await });
         tokio::time::timeout(Duration::from_secs(5), async {
-            while pool.mapping_order.written.try_lock().is_ok() {
+            while pool.mapping_persist_mu.try_lock().is_ok() || pool.mapping_order.latest_seq() == 0
+            {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
         })
@@ -7567,7 +7669,8 @@ mod tests {
             ]),
             suspended_dead_rebuild: std::collections::HashSet::new(),
             unpersisted_active: HashMap::new(),
-            unclaimed_fresh_keys: std::collections::HashSet::new(),
+            unpersisted_meta_sids: HashMap::new(),
+            unclaimed_fresh_sids: HashMap::new(),
             hibernating: HashMap::new(),
             persisted: HashMap::from([
                 ("hung".to_string(), "session-hung".to_string()),
@@ -8805,7 +8908,9 @@ for line in sys.stdin:
             .unwrap();
 
         // Block `save_mapping` on a FIFO so the sweep task is guaranteed to be parked
-        // in `save_mapping` when we abort it.
+        // in `save_mapping` when we abort it. Remove the pre-existing `thread_map.json`
+        // so staged persistence takes the dual-file path and writes `thread_map.json.tmp`.
+        let _ = std::fs::remove_file(&pool.mapping_path);
         let fifo = pool.mapping_path.with_extension("json.tmp");
         assert!(std::process::Command::new("mkfifo")
             .arg(&fifo)
@@ -15124,30 +15229,14 @@ for raw in sys.stdin:
         let pool = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
         let key = "acp:r24_explicit_workdir_meta";
 
-        // 1. Fail initial acquisition during mapping persist (before `save_meta`).
-        let reached = Arc::new(tokio::sync::Notify::new());
-        let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), 1, Arc::clone(&reached), resume_rx));
-
-        let pool_c = Arc::clone(&pool);
-        let wd_c = expected_workdir.clone();
-        let acquire_1 = tokio::spawn(async move {
-            pool_c
-                .acquire_session(key, Some(wd_c.as_str()), &[], None)
-                .await
-        });
-        reached.notified().await;
-        std::fs::create_dir(&map_tmp_dir).unwrap();
-        resume_tx.send(()).unwrap();
-
-        let err_1 = acquire_1
+        // 1. Obstruct `session_meta.json.tmp` (`EISDIR`) on initial acquisition:
+        // must fail BEFORE promoting `thread_map.json`, leaving both pending.
+        std::fs::create_dir(&meta_tmp_dir).unwrap();
+        let err_1 = pool
+            .acquire_session(key, Some(expected_workdir.as_str()), &[], None)
             .await
-            .unwrap()
             .err()
-            .expect("initial acquire must fail when mapping persist fails");
+            .expect("initial acquire must fail when save_meta fails");
         assert!(err_1
             .to_string()
             .contains("Failed to persist session state"));
@@ -15163,32 +15252,34 @@ for raw in sys.stdin:
             assert!(entry.needs_meta);
         }
 
-        // 2. Unblock mapping, but obstruct `session_meta.json.tmp` (`EISDIR`):
-        // reuse must persist mapping, keep `needs_meta == true`, and still fail.
-        std::fs::remove_dir(&map_tmp_dir).unwrap();
-        std::fs::create_dir(&meta_tmp_dir).unwrap();
-        let err_meta = pool
+        // 2. Unblock `session_meta.json.tmp`, but obstruct `thread_map.json.tmp` (`EISDIR`):
+        // reuse confirms `session_meta.json` (`needs_meta == false`) then fails
+        // on mapping (`needs_mapping == true`, `!mapping_path.exists()`).
+        std::fs::remove_dir(&meta_tmp_dir).unwrap();
+        std::fs::create_dir(&map_tmp_dir).unwrap();
+        let err_map = pool
             .acquire_session(key, None, &[], None)
             .await
             .err()
-            .expect("reuse must fail closed when save_meta fails");
-        assert!(err_meta
+            .expect("reuse must fail closed when mapping persist fails");
+        assert!(err_map
             .to_string()
             .contains("Failed to persist session state"));
-        assert!(!meta_path.exists());
+        assert!(!mapping_path.exists());
+        assert!(meta_path.exists());
         {
             let state = pool.state.read().await;
             let entry = state
                 .unpersisted_active
                 .get(key)
-                .expect("needs_meta must remain pending when save_meta fails");
-            assert!(!entry.needs_mapping);
-            assert!(entry.needs_meta);
+                .expect("needs_mapping must remain pending when mapping persist fails");
+            assert!(entry.needs_mapping);
+            assert!(!entry.needs_meta);
         }
 
-        // 3. Unblock `session_meta.json.tmp`: reuse persists `cwd` meta and
+        // 3. Unblock `thread_map.json.tmp`: reuse persists SID + sidecar and
         // clears `unpersisted_active` *before* returning `Ok`.
-        std::fs::remove_dir(&meta_tmp_dir).unwrap();
+        std::fs::remove_dir(&map_tmp_dir).unwrap();
         let guard = pool
             .acquire_session(key, None, &[], None)
             .await
@@ -15253,13 +15344,22 @@ for raw in sys.stdin:
             .to_string()
             .contains("Failed to persist session state"));
         assert!(
-            pool.state.read().await.unclaimed_fresh_keys.contains(key),
-            "unclaimed_fresh_keys must preserve is_fresh while no guard has been delivered"
+            pool.state
+                .read()
+                .await
+                .unclaimed_fresh_sids
+                .contains_key(key),
+            "unclaimed_fresh_sids must preserve is_fresh while no guard has been delivered"
         );
 
-        // A second failed attempt must STILL preserve `unclaimed_fresh_keys`.
+        // A second failed attempt must STILL preserve `unclaimed_fresh_sids`.
         assert!(pool.acquire_session(key, None, &[], None).await.is_err());
-        assert!(pool.state.read().await.unclaimed_fresh_keys.contains(key));
+        assert!(pool
+            .state
+            .read()
+            .await
+            .unclaimed_fresh_sids
+            .contains_key(key));
 
         // 2. Unblock disk: first successful guard delivery must report `is_fresh == true`.
         std::fs::remove_dir(&map_tmp_dir).unwrap();
@@ -15271,7 +15371,12 @@ for raw in sys.stdin:
             guard_first.is_fresh(),
             "first successfully delivered guard for a new session must report is_fresh == true"
         );
-        assert!(!pool.state.read().await.unclaimed_fresh_keys.contains(key));
+        assert!(!pool
+            .state
+            .read()
+            .await
+            .unclaimed_fresh_sids
+            .contains_key(key));
         drop(guard_first);
 
         // 3. Second successful delivery must report `is_fresh == false`.
@@ -15283,6 +15388,257 @@ for raw in sys.stdin:
             !guard_second.is_fresh(),
             "second delivered guard must report is_fresh == false"
         );
+        drop(guard_second);
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #1 (R25): `reset_session()` via `save_mapping_owned`
+    /// must use the staged two-file rollback protocol so when `thread_resumable.json`
+    /// fails with `EISDIR` (both preflight and mid-commit right after the first
+    /// rename), `reset_session()` returns `Err` and rolls `thread_map.json` back
+    /// cleanly, preserving the previous SID intact across restart.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn reset_session_sidecar_eisdir_rolls_back_thread_map_preserving_previous_sid() {
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let sidecar_path = super::resumable_path_for(&mapping_path);
+        let pool = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
+        let key = "acp:r25_reset_eisdir";
+
+        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let prev_sid = pool
+            .with_leased_connection(&guard, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        drop(guard);
+
+        let prev_map_json = std::fs::read_to_string(&mapping_path).unwrap();
+        let prev_sidecar_json = std::fs::read_to_string(&sidecar_path).unwrap();
+
+        // Case 1: `thread_resumable.json` is already a directory (`EISDIR` preflight).
+        std::fs::remove_file(&sidecar_path).unwrap();
+        std::fs::create_dir(&sidecar_path).unwrap();
+        let err_preflight = pool
+            .reset_session(key)
+            .await
+            .expect_err("reset_session must fail when thread_resumable.json is a directory");
+        assert!(err_preflight
+            .to_string()
+            .contains("Failed to persist reset session state"));
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            prev_map_json,
+            "preflight EISDIR on sidecar must preserve previous SID in thread_map.json"
+        );
+        assert!(!super::rollback_record_path_for(&mapping_path).exists());
+
+        // Case 2: `thread_resumable.json` becomes a directory right AFTER the
+        // first rename (`map_src -> map_dst`) during `reset_session()`.
+        std::fs::remove_dir(&sidecar_path).unwrap();
+        std::fs::write(&sidecar_path, &prev_sidecar_json).unwrap();
+        // Restore active state so we exercise a live reset hitting mid-commit EISDIR.
+        let guard2 = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let prev_sid_2 = pool
+            .with_leased_connection(&guard2, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        drop(guard2);
+        let prev_map_json_2 = std::fs::read_to_string(&mapping_path).unwrap();
+        let prev_sidecar_json_2 = std::fs::read_to_string(&sidecar_path).unwrap();
+
+        *super::COMMIT_AFTER_MAP_RENAME_HOOK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some((
+            mapping_path.clone(),
+            Box::new(|_sidecar_src, sidecar_dst| {
+                let _ = std::fs::remove_file(sidecar_dst);
+                let _ = std::fs::create_dir(sidecar_dst);
+            }),
+        ));
+
+        let err_mid = pool
+            .reset_session(key)
+            .await
+            .expect_err("mid-commit EISDIR on sidecar must fail reset_session");
+        assert!(err_mid
+            .to_string()
+            .contains("Failed to persist reset session state"));
+        assert_eq!(
+            std::fs::read_to_string(&mapping_path).unwrap(),
+            prev_map_json_2,
+            "mid-commit EISDIR must roll thread_map.json back to previous SID"
+        );
+        assert!(!super::rollback_record_path_for(&mapping_path).exists());
+
+        // Simulate restart after removing the bogus sidecar directory: previous
+        // SID is intact on disk (never overwritten with `{}`).
+        std::fs::remove_dir(&sidecar_path).unwrap();
+        std::fs::write(&sidecar_path, &prev_sidecar_json_2).unwrap();
+        let (restarted_map, restarted_resumable) =
+            super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(restarted_map.get(key), Some(&prev_sid_2));
+        assert_eq!(restarted_resumable.get(key), Some(&true));
+        let _ = prev_sid;
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #2 (R25): when `session_meta.json` (`cwd`) fails
+    /// with `EISDIR` during initial acquisition, the acquisition must return
+    /// `Err` **without** publishing the new SID to `thread_map.json`, so a
+    /// restart never sees an orphaned SID lacking its explicit `cwd`.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn session_meta_eisdir_fails_before_publishing_new_sid_to_thread_map() {
+        let dir = tempfile::tempdir().unwrap();
+        let explicit_workdir = dir.path().join("explicit_r25_ws");
+        std::fs::create_dir_all(&explicit_workdir).unwrap();
+        let workdir_str = explicit_workdir.to_string_lossy().into_owned();
+        let mapping_path = dir.path().join("thread_map.json");
+        let meta_path = dir.path().join("session_meta.json");
+
+        // Replace `session_meta.json` itself with a directory so `rename` fails with `EISDIR`.
+        std::fs::create_dir(&meta_path).unwrap();
+        let pool = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
+        let key = "acp:r25_meta_eisdir";
+
+        let err = pool
+            .acquire_session(key, Some(workdir_str.as_str()), &[], None)
+            .await
+            .err()
+            .expect("acquire_session must fail closed when session_meta.json is a directory");
+        assert!(err.to_string().contains("Failed to persist session state"));
+
+        // `thread_map.json` must NOT have been published with an orphaned SID!
+        assert!(
+            !mapping_path.exists(),
+            "thread_map.json must not publish new SID when session_meta.json fails"
+        );
+        let (restarted_map, _) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(restarted_map.get(key), None);
+        assert!(pool.state.read().await.persisted.get(key).is_none());
+        assert!(pool
+            .state
+            .read()
+            .await
+            .unpersisted_meta_sids
+            .contains_key(key));
+
+        std::fs::remove_dir(&meta_path).unwrap();
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Important #3 (R25): after `session_meta.json` fails on
+    /// initial acquisition of a newly created session, suspending that
+    /// connection, removing the `session_meta.json` obstruction, and resuming
+    /// the SAME SID must persist `session_meta.json` (`cwd`) before returning
+    /// `Ok` and deliver `is_fresh == true` on the first eligible (`!restore_only`)
+    /// `SessionGuard` (and `false` on the second).
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn suspend_and_resume_same_sid_after_meta_failure_persists_cwd_and_preserves_is_fresh() {
+        let dir = tempfile::tempdir().unwrap();
+        let explicit_workdir = dir.path().join("explicit_r25_suspend_ws");
+        std::fs::create_dir_all(&explicit_workdir).unwrap();
+        let expected_workdir = explicit_workdir.to_string_lossy().into_owned();
+        let mapping_path = dir.path().join("thread_map.json");
+        let meta_path = dir.path().join("session_meta.json");
+
+        std::fs::create_dir(&meta_path).unwrap();
+        let pool = Arc::new(test_pool_with_mock_agent(&dir, 2, None, None, true));
+        let key = "acp:r25_suspend_resume_fresh";
+
+        // 1. Initial acquisition creates a fresh session (`session/new`) with
+        // explicit `cwd`, but fails because `session_meta.json` is a directory.
+        let err = pool
+            .acquire_session(key, Some(expected_workdir.as_str()), &[], None)
+            .await
+            .err()
+            .expect("initial acquire must fail when session_meta.json is obstructed");
+        assert!(err.to_string().contains("Failed to persist session state"));
+        assert!(!mapping_path.exists());
+        let original_sid = pool
+            .state
+            .read()
+            .await
+            .unpersisted_meta_sids
+            .get(key)
+            .cloned()
+            .flatten()
+            .expect("unpersisted_meta_sids must record pending SID");
+        assert_eq!(
+            pool.state.read().await.unclaimed_fresh_sids.get(key),
+            Some(&Some(original_sid.clone()))
+        );
+
+        // 2. Suspend the active connection BEFORE any guard was ever delivered.
+        // Both `unpersisted_meta_sids` and `unclaimed_fresh_sids` must survive
+        // for the same SID.
+        pool.suspend_session(key).await.unwrap();
+        {
+            let state = pool.state.read().await;
+            assert_eq!(state.suspended.get(key), Some(&original_sid));
+            assert_eq!(
+                state.unpersisted_meta_sids.get(key),
+                Some(&Some(original_sid.clone())),
+                "suspend of same SID must preserve pending cwd meta"
+            );
+            assert_eq!(
+                state.unclaimed_fresh_sids.get(key),
+                Some(&Some(original_sid.clone())),
+                "suspend of same SID must preserve unclaimed is_fresh"
+            );
+        }
+
+        // 3. Remove the `session_meta.json` obstruction. First verify that a
+        // non-eligible `restore_for_config` (`restore_only == true`) persists
+        // `cwd` meta WITHOUT stealing `is_fresh`, OR that resuming directly via
+        // `acquire_session` persists `cwd` meta and delivers `is_fresh == true`.
+        std::fs::remove_dir(&meta_path).unwrap();
+        let guard_first = pool
+            .acquire_session(key, None, &[], None)
+            .await
+            .expect("resuming same SID after clearing obstruction must succeed");
+        assert!(
+            guard_first.is_fresh(),
+            "first eligible SessionGuard after resuming same unclaimed SID must report is_fresh == true"
+        );
+        let resumed_sid = pool
+            .with_leased_connection(&guard_first, |conn| {
+                Box::pin(async move { Ok(conn.acp_session_id.clone().unwrap()) })
+            })
+            .await
+            .unwrap();
+        assert_eq!(resumed_sid, original_sid);
+
+        // `session_meta.json` (`cwd`) and `thread_map.json` must BOTH be persisted
+        // on disk *before* returning `Ok`, and pending flags cleared.
+        let disk_meta = super::SessionPool::load_mapping(&meta_path);
+        assert_eq!(
+            disk_meta.get(key),
+            Some(&expected_workdir),
+            "resuming same SID must persist pending cwd into session_meta.json before returning Ok"
+        );
+        let (disk_map, disk_resumable) = super::SessionPool::load_persisted_state(&mapping_path);
+        assert_eq!(disk_map.get(key), Some(&original_sid));
+        assert_eq!(disk_resumable.get(key), Some(&true));
+        {
+            let state = pool.state.read().await;
+            assert!(!state.unpersisted_meta_sids.contains_key(key));
+            assert!(!state.unclaimed_fresh_sids.contains_key(key));
+            assert!(!state.unpersisted_active.contains_key(key));
+        }
+        drop(guard_first);
+
+        // 4. Subsequent acquisition must report `is_fresh == false`.
+        let guard_second = pool.acquire_session(key, None, &[], None).await.unwrap();
+        assert!(!guard_second.is_fresh());
         drop(guard_second);
 
         pool.shutdown().await;
