@@ -58,20 +58,20 @@
       "pageVersion": "sha256:e551d176eaeb3c5c6b9f187d348dbb59f66f10799274e5978c153859f36fadf0"
     },
     "/openwiki/clients/android.md": {
-      "gitHead": "18fd6c4c83fa0ea60d6fc060bc0adde4fe615c58",
-      "pageVersion": "sha256:5d3aed00b6bd7f3158e8461329dcd9674d1bceaa426134485a27e5bfbc00a587"
+      "pageVersion": "sha256:6f36fccadd7c27902e178f4731c52e94bf1d78495cda909bff0a2a432b9c8bd3",
+      "gitHead": "b2a6713f61a15fbae6db3d94a4dc2ba3acea7cff"
     },
     "/openwiki/clients/cli.md": {
       "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56",
       "pageVersion": "sha256:14037627a618e397c5c6f40817b9e8b3933707cd686e9334ebe51a695e488368"
     },
     "/openwiki/clients/ios.md": {
-      "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56",
-      "pageVersion": "sha256:974b1777f6ebfed819019f86d75bd76aa41e64621048a25230117f9790d6a39e"
+      "pageVersion": "sha256:ec99abb14d625236a0218c7b7b12649f0df767a80bef82e643c88b15192a834b",
+      "gitHead": "b2a6713f61a15fbae6db3d94a4dc2ba3acea7cff"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "gitHead": "394bb27d7d4fc1f38fccbe58562f88cca8d45efb",
-      "pageVersion": "sha256:fe477eb6e1625c94de7c0ee795fb85c1ac4a0c324197de41a8748ced99f8568c"
+      "pageVersion": "sha256:9d8cb280966a5c2e9806e7bac8e209732f6313e458fbddeff845c18e3d781de2",
+      "gitHead": "b2a6713f61a15fbae6db3d94a4dc2ba3acea7cff"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "gitHead": "c32c22f92fbc036bc7d11e4192cea27f429ec1dc",

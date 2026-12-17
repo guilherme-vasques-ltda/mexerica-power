@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fe477eb6e1625c94de7c0ee795fb85c1ac4a0c324197de41a8748ced99f8568c",
+  "pageVersion": "sha256:9d8cb280966a5c2e9806e7bac8e209732f6313e458fbddeff845c18e3d781de2",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
-          "version": "repo-file-v1:sha256:9eae80b5200a3f816666406f9df262337bb0cf6a476bf172544e945e28d5e2d8"
+          "version": "repo-file-v1:sha256:371e5f7b6eb4751e1efbd1f7457d99cb3232b96e6c298d5ac2ca2e6d0723427b"
         }
       ]
     },
@@ -843,6 +843,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-17T19:13:07.276Z"
+    "at": "2026-12-17T22:15:55.377Z"
   }
 }
