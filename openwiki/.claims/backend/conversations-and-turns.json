@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9ba31de91195925ac2b4900172aabcc1f224e212fb605b882193fd5168ee6989",
+  "pageVersion": "sha256:e1730708529a2901c8ec8c80fae0f6bc7c37777c9ac5df7a81545ab8b063f1a9",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -629,6 +629,28 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
           "version": "repo-file-v1:sha256:13cc0105fa20de7ee3393e16e1cf06898efca29a5840c5e8ba0a0d716f28d9c2"
+        }
+      ]
+    },
+    {
+      "id": "claim_f35c0c374b11e117eac799ab58cef036",
+      "statement": "Delegation determines the task role. An unattended automation turn requires all inputs, including queued ones, to be automation triggers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/roles.ts",
+          "version": "repo-file-v1:sha256:e4ac91125d44d032ecdc4c420fb445f806ec04b656fbf38d0d1d5c9f651f0598"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended.ts",
+          "version": "repo-file-v1:sha256:525eb32abfa162d287df42f80ebf70ee25bd4caecf262913210443a1f7cd49b0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts",
+          "version": "repo-file-v1:sha256:f1fafbca1e071be5a592d11ab063bb222910a120be4e2a149126d04ddbd8aa82"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts",
+          "version": "repo-file-v1:sha256:289d31695828af907c0bb91c197d68dd1fa951979dced75f6ed3cbb3d371b11c"
         }
       ]
     }

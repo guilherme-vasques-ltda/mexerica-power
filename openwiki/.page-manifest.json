@@ -26,8 +26,8 @@
       "pageVersion": "sha256:642b0828718953f7161da9c89db9d00f9c7cdec3a0368e1726e7b9ebdf4d4977"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "gitHead": "1262e0a037c14cc9c91c5357caec127b4f88e454",
-      "pageVersion": "sha256:9ba31de91195925ac2b4900172aabcc1f224e212fb605b882193fd5168ee6989"
+      "gitHead": "facb9084d8f7cff1ef92a077a5179a4189ca2aa3",
+      "pageVersion": "sha256:e1730708529a2901c8ec8c80fae0f6bc7c37777c9ac5df7a81545ab8b063f1a9"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "gitHead": "816b26c8d15ff347c781c7f329c7378f7adad1d7",
@@ -46,8 +46,8 @@
       "pageVersion": "sha256:e538b871bbde6c8a7c03dc860f16379d2fe2147ed898fcdb26ee694e25e94985"
     },
     "/openwiki/backend/memory-and-skills.md": {
-      "gitHead": "d865223ed3eb69e2e485f61f507da75b63ad0eb9",
-      "pageVersion": "sha256:ad3899202cf47bccd84b14e0cd5e454ba25e4ce40fd66f8ba9a91376f1ebc8e6"
+      "pageVersion": "sha256:ad3899202cf47bccd84b14e0cd5e454ba25e4ce40fd66f8ba9a91376f1ebc8e6",
+      "gitHead": "facb9084d8f7cff1ef92a077a5179a4189ca2aa3"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "gitHead": "3cfd19a21a62298c4f54be80155df6b14af055ce",
@@ -114,8 +114,8 @@
       "pageVersion": "sha256:70d76b6742ca9ff95d6b60380acd81093c2238854e9b686badaab12f31407d26"
     },
     "/openwiki/testing/testing-strategy.md": {
-      "pageVersion": "sha256:1c43cb36a9eb10c464cd21cfe3f9acaafcb88c3af73cce01d823804f252bb6ba",
-      "gitHead": "8df2d75f806e9055b37568dcfefb6d0d626cbae8"
+      "gitHead": "facb9084d8f7cff1ef92a077a5179a4189ca2aa3",
+      "pageVersion": "sha256:cbd050b38134546d9fb531e27f55172a42ba691ab423b833e235539ff4eb254a"
     }
   }
 }

@@ -61,6 +61,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/agent-prompt/index.test.ts
   - id: openwiki-source-96a9a1a7f1a1f864d8afa4d3
     resource: repo://apps/backend/src/mexerica/agent-prompt/index.ts
+  - id: openwiki-source-bbbb84f318a9473507902382
+    resource: repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts
+  - id: openwiki-source-a4b28cbf314b147314f863e4
+    resource: repo://apps/backend/src/mexerica/agent-prompt/roles.ts
+  - id: openwiki-source-9b13f8ea84dc60bb4571e6a4
+    resource: repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts
+  - id: openwiki-source-b0aaa95b79afe1f18d2f2e23
+    resource: repo://apps/backend/src/mexerica/agent-prompt/unattended.ts
   - id: openwiki-source-640d464eae5b87a453ab1ff6
     resource: repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts
   - id: openwiki-source-b3a555d1e473cc8fd4d6771f
@@ -338,6 +346,12 @@ identity. By default it uses the Mexerica opening and retains the remaining
 applicable sections from the original template. If expected sections are
 missing, it falls back to the original template rather than applying a
 partial change. See the [server setting](../operations/self-hosting-deployment.md#bot-base-prompt).
+
+With the core enabled, a delegated task gets a task role. Grouping a Bot
+under another conversation does not turn it into a task. Berga keeps its
+own role. The backend marks a turn as unattended only when every input,
+including queued messages, is an automation trigger. A user message in
+the same turn prevents that designation.
 
 ## Runs and streaming
 

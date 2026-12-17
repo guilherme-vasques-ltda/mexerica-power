@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1c43cb36a9eb10c464cd21cfe3f9acaafcb88c3af73cce01d823804f252bb6ba",
+  "pageVersion": "sha256:cbd050b38134546d9fb531e27f55172a42ba691ab423b833e235539ff4eb254a",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -234,19 +234,33 @@
     },
     {
       "id": "claim_07a32cc0b72028543b82538c3cd9b355",
-      "statement": "The offline scenario suite checks actual prompt assembly across four contexts, core activation and the ordinary chat size budget, not generated responses.",
+      "statement": "The offline scenario suite checks actual prompt assembly across five contexts, core activation and the ordinary chat size budget, not generated responses.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:3ed50526084e339d87775810118e4269245c85a466c5cb313bfc20f8dcc6d303"
+          "version": "repo-file-v1:sha256:7966b46286c704c2b4e4175638dd60787e8be0284dca6bc537d54a7b45349d9c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:d02dda5cca4ba68eb05fb51d50f48c69cbc883b83fcd475e4e619a5bcf012a9a"
+          "version": "repo-file-v1:sha256:6b973f0338f67c1bae9cf0c556ff2e607eea5cc04b9519d1aa434f73d1eea829"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:76835df55bf7ec09641fc8576517c6371e59d7f0ae634d420597b48c1382cc23"
+          "version": "repo-file-v1:sha256:5528401602c7b23e0b87adb9c486a667127de781efc6cc2b55d4256da80accf3"
+        }
+      ]
+    },
+    {
+      "id": "claim_fdfeaeba259bd00419366da158400fe9",
+      "statement": "Role tests distinguish delegated tasks from grouped Bots and cover queued messages in automation turns.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/roles.test.ts",
+          "version": "repo-file-v1:sha256:f1fafbca1e071be5a592d11ab063bb222910a120be4e2a149126d04ddbd8aa82"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts",
+          "version": "repo-file-v1:sha256:289d31695828af907c0bb91c197d68dd1fa951979dced75f6ed3cbb3d371b11c"
         }
       ]
     }
