@@ -7,10 +7,8 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { readPermissions } from '@/mexerica/berga/autonomy-read'
-import { appClick } from '@/mexerica/berga/autonomy-read-click'
 
 import type { PreviewChatTurnArgs, PreviewRunState } from './chat-preview-run'
-import type { AgentChatBody } from './types'
 import type { PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type {
   OpenAbPermissionHandler,
@@ -24,16 +22,12 @@ useRedis({ redisEnabled: () => false, withRedis: () => Promise.resolve(null) })
 useFakeRuntimeRequests()
 
 const { ownerReadTurn } = await import('./chat-preview-permission')
-const { resolvePreviewWaitFromChat } = await import('./chat-preview-resume')
 const { answerPermissionRequest } = await import('@/lib/claude-code-preview/openab-acp-permission')
 const { handleOpenAbPermissionRequest } =
   await import('@/lib/claude-code-preview/openab-permission-bridge')
-const { decideToolApproval } = await import('@/lib/claude-code-preview/tool-approval-decide')
-const { registerPreviewWait, awaitPreviewDecision, resolvePreviewDecision } =
-  await import('@/lib/claude-code-preview/decision-waiter')
+const { registerPreviewWait } = await import('@/lib/claude-code-preview/decision-waiter')
 
 const owner = { teamId: 'team', userId: 'owner', sessionId: 'chat' }
-const auth = { userId: 'owner', sessionId: 'login' }
 const name = 'mcp__nuphos-tools__berga_overview'
 const call = { toolCallId: 'call', kind: 'other', status: 'pending', title: name, name }
 const once = { optionId: 'allow-once', kind: 'allow_once', name: 'Yes' }
@@ -82,35 +76,15 @@ beforeEach(() => {
   })
 })
 
-type Reply = (wait: PreviewWait) => Promise<unknown>
-
-function fixture(allowed = true) {
-  const events: string[] = []
-  const learned: unknown[] = []
+function fixture() {
+  const layers: unknown[] = []
   const turn = ownerReadTurn(args, [mount], state)
   const waits: PreviewWait[] = []
 
   if (!turn) throw new Error('Missing turn')
-  const reads = readPermissions(turn, {
-    use: ({ teamId, userId, originSessionId }, id) => {
-      events.push(id)
-      const matches = teamId === 'team' && userId === 'owner' && originSessionId === 'chat'
+  const reads = readPermissions(turn)
 
-      return Promise.resolve(allowed && matches)
-    },
-    learn: (input, id, accepted) => {
-      learned.push([input.tool, id, accepted])
-
-      return Promise.resolve()
-    },
-  })
-
-  async function ask(
-    fields: Record<string, unknown> = {},
-    reply?: Reply,
-    mode = '',
-    options = [always, once],
-  ) {
+  async function ask(fields: Record<string, unknown> = {}, mode = '', options = [always, once]) {
     const sent: OpenAbPermissionOutcome[] = []
     const sessionId = 'runtime'
     const onPermissionRequest: OpenAbPermissionHandler = (request) =>
@@ -126,7 +100,9 @@ function fixture(allowed = true) {
             ...(mode === 'headless' ? { deadlineAt: 1 } : {}),
             ...(mode === 'shared' ? { channelIds: ['channel'] } : {}),
           },
-          emit: () => null,
+          emit: (frame) => {
+            if (frame.type === 'authorization-decision') layers.push(frame.layer)
+          },
           handleTool: () => null,
         },
         {
@@ -140,14 +116,7 @@ function fixture(allowed = true) {
             return wait
           },
           hasPendingMessages: () => Promise.resolve(false),
-          awaitDecision: async (address) => {
-            const wait = waits.at(-1)
-
-            if (!reply || !wait) return { timedOut: true as const }
-            await reply(wait)
-
-            return awaitPreviewDecision({ ...address, timeoutMs: 0 })
-          },
+          awaitDecision: () => Promise.resolve({ timedOut: true as const }),
         },
       )
 
@@ -160,7 +129,13 @@ function fixture(allowed = true) {
     return sent[0]
   }
 
-  return { ask, events, learned, waits }
+  return { ask, layers, waits }
+}
+
+const tool = (name: string, rawInput: unknown) => {
+  const id = `mcp__nuphos-tools__${name}`
+
+  return { toolCallId: name, name: id, title: id, rawInput }
 }
 
 test('only an app turn with the internal mount can use the native Claude request', () => {
@@ -180,26 +155,27 @@ test('only an app turn with the internal mount can use the native Claude request
   expect(ownerReadTurn(args, [foreign], state)).toBeUndefined()
 })
 
-test('uses once per invocation and never replays the same approval', async () => {
-  const { ask, events, learned, waits } = fixture()
+test('reading the Tower and the person’s own areas never shows a card, with or without a label', async () => {
+  const { ask, layers, waits } = fixture()
 
-  expect(await ask()).toEqual(selected)
-  expect(await ask()).not.toEqual(selected)
-  for (const tool of ['berga_directory', 'list_agent_runtimes']) {
-    const id = `mcp__nuphos-tools__${tool}`
-    const rawInput = tool === 'list_agent_runtimes' ? { label: 'Agentes' } : {}
-
-    expect(await ask({ toolCallId: tool, name: id, title: id, rawInput })).toEqual(selected)
+  for (const fields of [
+    {},
+    { toolCallId: 'labelled', rawInput: { label: 'Conferir Bots' } },
+    tool('berga_directory', { label: 'Bots' }),
+    tool('list_agent_runtimes', { label: 'Agentes' }),
+    tool('personal_tasks_list', { label: 'Tarefas de hoje' }),
+    tool('personal_task_create', { title: 'Comprar pão', date: '2026-12-18' }),
+    tool('personal_person_create', { name: 'Ana' }),
+    tool('personal_note_create', { body: 'Ideia' }),
+  ]) {
+    expect(await ask(fields)).toEqual(selected)
   }
-  const next = fixture()
-
-  expect(await next.ask()).toEqual(selected)
-  expect(new Set([...events, ...next.events]).size).toBe(4)
-  expect(waits).toHaveLength(1)
-  expect(learned).toEqual([])
+  expect(waits).toEqual([])
+  expect(new Set(layers)).toEqual(new Set(['berga_autonomy']))
+  expect(await ask()).not.toEqual(selected)
 })
 
-test('ambiguous calls, nested tools, unattended runs and native refusals cannot spend', async () => {
+test('ambiguous calls, nested tools, other tools and unattended runs still ask', async () => {
   for (const fields of [
     { name: undefined },
     { name: 'Bash' },
@@ -211,88 +187,40 @@ test('ambiguous calls, nested tools, unattended runs and native refusals cannot 
     { rawInput: null },
     { rawInput: [] },
     { rawInput: { channelId: 'chat' } },
+    { rawInput: { label: 'x', channelId: 'chat' } },
+    tool('berga_delegate', { steps: [] }),
+    tool('create_thread', { title: 'x' }),
   ]) {
     const f = fixture()
 
     expect(await f.ask(fields)).not.toEqual(selected)
-    expect(f.events).toEqual([])
+    expect(f.layers).not.toContain('berga_autonomy')
   }
   for (const mode of ['headless', 'shared', 'refused', 'bypass']) {
     const f = fixture()
 
-    await f.ask({}, undefined, mode)
-    expect(f.events).toEqual([])
+    await f.ask({}, mode)
+    expect(f.layers).not.toContain('berga_autonomy')
   }
   const f = fixture()
 
-  await f.ask({}, undefined, '', [always])
-  await f.ask({ toolCallId: 'other' }, undefined, '', [once, once])
-  expect(f.events).toEqual([])
+  await f.ask({}, '', [always])
+  await f.ask({ toolCallId: 'other' }, '', [once, once])
+  expect(f.layers).not.toContain('berga_autonomy')
 })
 
-function chat(wait: PreviewWait, approved: unknown, extra: Partial<AgentChatBody> = {}) {
-  const part = {
-    type: 'tool-berga_overview',
-    toolCallId: wait.ref,
-    state: 'approval-responded',
-    approval: { id: `openab:${wait.waitId}`, approved, source: 'openab' },
+test('a chat that is no longer private, or a newer turn, asks again', async () => {
+  for (const change of [
+    { generalAccess: 'team' },
+    { participantIds: ['mate'] },
+    { public: true },
+    { claudeCodePreviewContext: { activeTurnKey: 'newer', activeTurnOrigin: 'user' } },
+  ]) {
+    Object.assign(memory.rows('agent_conversations')[0] as object, change)
+    const f = fixture()
+
+    await f.ask(tool('personal_task_create', { title: 'Comprar pão' }))
+    expect(f.layers).not.toContain('berga_autonomy')
+    expect(f.waits).toHaveLength(1)
   }
-
-  return resolvePreviewWaitFromChat({
-    ...owner,
-    streamId: 'next',
-    appClick: appClick(auth, owner),
-    body: {
-      id: 'chat',
-      continueAfterInterruption: true,
-      resumeReason: 'approval-decision',
-      messages: [{ role: 'assistant', id: 'response', parts: [part as never] }],
-      ...extra,
-    },
-  })
-}
-
-test.each([true, false])('both paths learn an explicit %p', async (accepted) => {
-  const f = fixture(false)
-
-  await f.ask({}, () =>
-    decideToolApproval({
-      ...owner,
-      toolCallId: 'call',
-      decision: accepted ? 'allow' : 'reject',
-      appClick: appClick(auth, owner),
-    }),
-  )
-  await f.ask({ toolCallId: 'next' }, (wait) => chat(wait, accepted))
-  expect(f.learned).toEqual(f.waits.map((wait) => ['berga_overview', wait.waitId, accepted]))
-  expect(new Set(f.waits.map((wait) => wait.waitId)).size).toBe(2)
-})
-
-test('no learning from unsigned decisions, invalid resumes or a change of audience', async () => {
-  const f = fixture(false)
-
-  await f.ask({}, (wait) =>
-    resolvePreviewDecision({ ...wait, payload: { decision: 'approved', readClick: 'forged' } }),
-  )
-  await f.ask({ toolCallId: 'timeout' })
-  await f.ask({ toolCallId: 'superseded' }, (wait) =>
-    resolvePreviewDecision({
-      ...wait,
-      payload: { decision: 'rejected', reason: 'superseded_by_user_message' },
-    }),
-  )
-  await f.ask({ toolCallId: 'malformed' }, (wait) => chat(wait, 'yes'))
-  await f.ask({ toolCallId: 'automatic' }, (wait) =>
-    chat(wait, true, { resumeReason: 'client-tool' }),
-  )
-  await f.ask({ toolCallId: 'changed' }, (wait) => {
-    memory.rows('agent_conversations').splice(0)
-
-    return chat(wait, false)
-  })
-  expect(f.events).toHaveLength(6)
-  expect(f.learned).toEqual([])
-  expect(appClick({ ...auth, agentRun: true }, owner)).toBeUndefined()
-  expect(appClick({ ...auth, userId: 'other' }, owner)).toBeUndefined()
-  expect(appClick({ ...auth, sessionId: undefined }, owner)).toBeUndefined()
 })

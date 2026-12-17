@@ -4,7 +4,9 @@ import { isDeepStrictEqual } from 'node:util'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { liveChannels } from '@/lib/agent/live-channels'
 
-import { readWaitId, verifiedClick } from './autonomy-read-click'
+import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
+
+import { readWaitId } from './autonomy-read-click'
 
 import type { BergaRead } from './autonomy'
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
@@ -30,11 +32,18 @@ type Permission = {
   signal?: AbortSignal
 }
 
-const tools = new Map<string, BergaRead['tool']>([
-  ['mcp__nuphos-tools__berga_overview', 'berga_overview'],
-  ['mcp__nuphos-tools__berga_directory', 'berga_directory'],
-  ['mcp__nuphos-tools__list_agent_runtimes', 'list_agent_runtimes'],
-])
+type OwnerTool = BergaRead['tool'] | keyof typeof PERSONAL_AREA_TOOLS
+
+// Reading what the person already sees, or adding to their own lists, never asks (MEP-983).
+const tools = new Map<string, OwnerTool>(
+  [
+    'berga_overview',
+    'berga_directory',
+    'list_agent_runtimes',
+    ...(Object.keys(PERSONAL_AREA_TOOLS) as (keyof typeof PERSONAL_AREA_TOOLS)[]),
+  ].map((tool) => [`mcp__nuphos-tools__${tool}`, tool as OwnerTool]),
+)
+const personal = (tool: OwnerTool) => tool in PERSONAL_AREA_TOOLS
 
 function readTool({ request, knownTool }: Permission) {
   const { name, title, rawInput } = request.toolCall
@@ -55,7 +64,7 @@ function readTool({ request, knownTool }: Permission) {
   return readArguments(tool, rawInput)
 }
 
-function readArguments(tool: BergaRead['tool'], rawInput: unknown) {
+function readArguments(tool: OwnerTool, rawInput: unknown) {
   if (
     !rawInput ||
     typeof rawInput !== 'object' ||
@@ -64,9 +73,10 @@ function readArguments(tool: BergaRead['tool'], rawInput: unknown) {
     return
   const keys = Object.keys(rawInput)
 
-  if (!keys.length) return tool
-  // The thread module requires a display label. It never reaches listThreadRuntimes.
-  if (tool !== 'list_agent_runtimes' || keys.length !== 1 || !('label' in rawInput)) return
+  // The personal area tools check their own arguments and owner on every call.
+  if (!keys.length || personal(tool)) return tool
+  // Every tool takes a display label; it never reaches the read itself.
+  if (keys.length !== 1 || !('label' in rawInput)) return
   const { label } = rawInput
 
   if (
@@ -110,13 +120,6 @@ async function current(turn: ReadTurn, runtimeSessionId: string) {
   return Boolean(row) && (await turn.privateRun())
 }
 
-const defaults = {
-  use: async (input: BergaRead, eventId: string) =>
-    (await import('./autonomy')).useAutonomy(input, eventId),
-  learn: async (input: BergaRead, eventId: string, accepted: boolean) =>
-    (await import('./autonomy')).learnAutonomy(input, eventId, accepted),
-}
-
 function sameOwnerTurn(
   turn: ReadTurn,
   { run, userId, conversationOwnerUserId, conversationId }: Permission,
@@ -131,9 +134,8 @@ function sameOwnerTurn(
   )
 }
 
-export function readPermissions(turn: ReadTurn, deps = defaults) {
+export function readPermissions(turn: ReadTurn) {
   const seen = new Set<string>()
-  const { teamId, userId, sessionId } = turn
 
   return async (args: Permission, pending: () => Promise<boolean>) => {
     const { request, signal } = args
@@ -152,22 +154,12 @@ export function readPermissions(turn: ReadTurn, deps = defaults) {
 
     if (!tool || !(await current(turn, request.sessionId)) || (await pending()) || signal?.aborted)
       return
-    const input: BergaRead = { teamId, userId, originSessionId: sessionId, kind: 'read', tool }
-    // A runtime id only disqualifies repeats. The backend identifies each
-    // invocation, even if a new execution reuses every id in the transcript.
-    const waitId = readWaitId()
-    const allowed = await deps.use(input, JSON.stringify([turn.turnKey, turn.execution, waitId]))
-
+    // Reading what the person already sees, or adding to their own lists, never waits for a card.
     return {
-      allowed,
-      waitId,
-      async observe(payload: Record<string, unknown>, bypass: () => Promise<boolean>) {
-        const accepted = verifiedClick(teamId, { userId, sessionId, waitId, ref }, payload)
-
-        if (allowed || accepted === undefined || (await bypass())) return
-        if ((await current(turn, request.sessionId)) && !signal?.aborted)
-          await deps.learn(input, waitId, accepted)
-      },
+      allowed: true,
+      waitId: readWaitId(),
+      observe: (_payload: Record<string, unknown>, _bypass: () => Promise<boolean>) =>
+        Promise.resolve(),
     }
   }
 }

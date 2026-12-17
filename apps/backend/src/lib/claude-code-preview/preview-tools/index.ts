@@ -25,6 +25,7 @@ import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
+import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
@@ -208,6 +209,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => driveToolModule(ctx),
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
+  (ctx) => personalAreasToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
 ]
 
@@ -231,6 +233,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
         ...leaderTools(),
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
+        await personalAreasToolModule(ctx),
       ]),
       ctx.agentRuntime,
     )

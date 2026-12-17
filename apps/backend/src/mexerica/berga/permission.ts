@@ -5,6 +5,8 @@ import {
 } from '@/lib/claude-code-preview/preview-agent-update'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 
+import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
+
 import { isBergaSession } from './marker'
 
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
@@ -18,6 +20,7 @@ const coordination = new Set([
   'list_agent_runtimes',
   'request_user_decision',
   DISPATCH_TOOL,
+  ...Object.keys(PERSONAL_AREA_TOOLS),
 ])
 
 // This only refuses a permission request. The runtime can still ask its usual
