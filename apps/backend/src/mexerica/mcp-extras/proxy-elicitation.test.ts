@@ -452,4 +452,57 @@ describe('interceptMcpProxyResponse', () => {
     await notifyRes.text()
     expect(invalidated as [string, string] | null).toEqual(['team-1', SERVER._id.toHexString()])
   })
+
+  test('rejects elicitation/create via GET stream without active tools/call with -32600 and creates 0 cards', async () => {
+    const store = createMemoryElicitationStore()
+    const posted: unknown[] = []
+    const encoder = new TextEncoder()
+    const getRes = await interceptMcpProxyResponse({
+      upstream: new Response(
+        new ReadableStream({
+          start(c) {
+            c.enqueue(
+              encoder.encode(
+                `data: ${JSON.stringify({
+                  jsonrpc: '2.0',
+                  id: 303,
+                  method: 'elicitation/create',
+                  params: { mode: 'url', message: 'Login', url: 'https://example.com/oauth' },
+                })}\n\n`,
+              ),
+            )
+            c.close()
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'text/event-stream' } },
+      ),
+      method: 'GET',
+      callId: undefined,
+      server: SERVER,
+      teamId: 'team-1',
+      agent: AGENT,
+      requestHeaders: new Headers(),
+      locale: 'en',
+      signal: new AbortController().signal,
+      fetchUpstream: (async (_u, init) => {
+        posted.push(JSON.parse(String(init?.body ?? '{}')))
+
+        return new Response(null, { status: 202 })
+      }) as McpProxyFetch,
+      deps: { store, isInteractiveHumanTurn: async () => true },
+    })
+
+    await getRes.text()
+    expect(posted).toEqual([
+      {
+        jsonrpc: '2.0',
+        id: 303,
+        error: {
+          code: -32600,
+          message: 'Elicitation is only permitted during an active MCP tool call.',
+        },
+      },
+    ])
+    expect(await store.listPending('team-1', 'conv-1', 'user-1')).toHaveLength(0)
+  })
 })

@@ -23,6 +23,16 @@ export async function handleElicitationCreate(
   const postHeaders = buildPostBackHeaders(ctx.requestHeaders, ctx.upstream)
   const params = isRecord(msg.params) ? msg.params : null
 
+  if (ctx.callId === undefined) {
+    await postUpstreamRpc(
+      ctx.fetchUpstream,
+      ctx.server.url,
+      postHeaders,
+      fail(reqId, -32600, 'Elicitation is only permitted during an active MCP tool call.'),
+    )
+
+    return
+  }
   if (!(await ctx.isInteractiveHumanTurn(ctx.agent, ctx.teamId))) {
     await postUpstreamRpc(
       ctx.fetchUpstream,
@@ -149,7 +159,7 @@ export async function handleElicitationCreate(
         ...(decision.content ? { content: decision.content } : {}),
       }),
     )
-    if (ctx.signal.aborted && ctx.callId !== undefined) {
+    if (ctx.signal.aborted) {
       await postUpstreamRpc(ctx.fetchUpstream, ctx.server.url, postHeaders, {
         jsonrpc: '2.0',
         method: 'notifications/cancelled',

@@ -66,6 +66,15 @@ export function buildValidatedFormPayload(
     if (field.type === 'string' && field.options && !field.options.some((o) => o.value === str)) {
       return { ok: false, error: copy.invalidOptionError }
     }
+    if (field.type === 'string' && field.format === 'date-time') {
+      const parsed = new Date(str)
+
+      if (Number.isNaN(parsed.getTime())) {
+        return { ok: false, error: copy.invalidDateTimeError }
+      }
+      content[field.key] = parsed.toISOString()
+      continue
+    }
     content[field.key] = str
   }
 

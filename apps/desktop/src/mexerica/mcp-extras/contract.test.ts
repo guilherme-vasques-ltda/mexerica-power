@@ -9,6 +9,7 @@ import {
   validateHttpsUrl,
   validatePromptArgs,
 } from './contract.ts'
+import { buildValidatedFormPayload } from './formValidation.ts'
 
 test('validateHttpsUrl accepts public https and rejects http, javascript, file, and credentials', () => {
   assert.deepEqual(validateHttpsUrl('https://auth.example.com/oauth?s=1'), {
@@ -92,5 +93,33 @@ test('parseMcpPromptsResponse, parseExpandedPrompt, and validatePromptArgs enfor
     text: 'Hello',
     omitted: 1,
     truncated: false,
+  })
+})
+
+test('buildValidatedFormPayload converts date-time values to ISO RFC3339 and rejects invalid dates', () => {
+  const fields = [
+    {
+      key: 'when',
+      type: 'string' as const,
+      format: 'date-time' as const,
+      label: 'When',
+      description: '',
+      required: true,
+    },
+  ]
+  const stubCopy = {
+    requiredFieldError: 'req',
+    invalidNumberError: 'num',
+    invalidOptionError: 'opt',
+    invalidDateTimeError: 'dt',
+  } as never
+
+  assert.deepEqual(buildValidatedFormPayload(fields, { when: 'not-a-date' }, stubCopy), {
+    ok: false,
+    error: 'dt',
+  })
+  assert.deepEqual(buildValidatedFormPayload(fields, { when: '2026-12-17T10:30' }, stubCopy), {
+    ok: true,
+    content: { when: new Date('2026-12-17T10:30').toISOString() },
   })
 })

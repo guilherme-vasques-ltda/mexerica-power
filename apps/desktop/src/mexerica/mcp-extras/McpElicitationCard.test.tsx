@@ -201,4 +201,74 @@ describe('McpElicitationCard', () => {
     await act(async () => root.unmount())
     host.remove()
   })
+
+  test('converts format date-time inputs to ISO RFC3339 strings and rejects invalid values', async () => {
+    const host = document.createElement('div') as unknown as HTMLElement
+
+    document.body.append(host as never)
+    const root = createRoot(host)
+    const submitted: Record<string, unknown>[] = []
+
+    await act(async () => {
+      root.render(
+        createElement(McpElicitationCard, {
+          card: {
+            id: 'elic-datetime-1',
+            version: 1,
+            mode: 'form',
+            serverId: 'b'.repeat(24),
+            serverName: 'calendar',
+            message: 'Schedule window',
+            fields: [
+              {
+                key: 'startAt',
+                type: 'string',
+                label: 'Start time',
+                description: '',
+                required: true,
+                format: 'date-time',
+              },
+            ],
+            revision: 1,
+            createdAt: '2026-12-17T00:00:00.000Z',
+            expiresAt: '2026-12-17T00:05:00.000Z',
+          },
+          more: 0,
+          busy: false,
+          onSubmitForm: (c) => submitted.push(c),
+          onOpenUrlAndAccept: () => undefined,
+          onDecline: () => undefined,
+        }),
+      )
+    })
+
+    const form = host.querySelector('form')!
+    const input = host.querySelector('input[type="datetime-local"]') as HTMLInputElement
+    const setter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+    await act(async () => {
+      setter?.call(input, 'not-a-date')
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+    await act(async () => {
+      form.dispatchEvent(
+        new dom.Event('submit', { bubbles: true, cancelable: true }) as unknown as Event,
+      )
+    })
+    expect(submitted).toHaveLength(0)
+
+    await act(async () => {
+      setter?.call(input, '2026-12-17T10:30')
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+    await act(async () => {
+      form.dispatchEvent(
+        new dom.Event('submit', { bubbles: true, cancelable: true }) as unknown as Event,
+      )
+    })
+    expect(submitted).toEqual([{ startAt: new Date('2026-12-17T10:30').toISOString() }])
+
+    await act(async () => root.unmount())
+    host.remove()
+  })
 })

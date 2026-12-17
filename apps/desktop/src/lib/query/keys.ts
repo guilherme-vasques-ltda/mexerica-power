@@ -36,8 +36,8 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'mcp-catalog-approval', sessionId] as const,
   mcpElicitations: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'mcp-elicitations', sessionId] as const,
-  mcpPrompts: (teamId: string, sessionId: string) =>
-    [...queryKeys.team(teamId), 'mcp-prompts', sessionId] as const,
+  mcpPrompts: (teamId: string, sessionId: string, mcpServerIds: readonly string[] = []) =>
+    [...queryKeys.team(teamId), 'mcp-prompts', sessionId, ...mcpServerIds] as const,
   /** The people in one chat. */
   participants: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'participants', sessionId] as const,

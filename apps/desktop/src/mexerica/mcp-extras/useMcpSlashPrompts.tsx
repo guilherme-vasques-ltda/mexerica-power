@@ -20,12 +20,13 @@ export function useMcpSlashPrompts(opts: {
 }) {
   const { teamId, sessionId, mcpServerIds, readOnly, editorRef, onEdited } = opts
   const [selected, setSelected] = useState<McpPromptDescriptor | null>(null)
+  const serverIdsKey = mcpServerIds ? [...mcpServerIds].sort((a, b) => a.localeCompare(b)) : []
   const enabled = Boolean(
     !readOnly && teamId && sessionId && mcpServerIds && mcpServerIds.length > 0,
   )
 
   const { data } = useQuery<McpPromptsResponse | null>({
-    queryKey: queryKeys.mcpPrompts(teamId ?? '', sessionId ?? ''),
+    queryKey: queryKeys.mcpPrompts(teamId ?? '', sessionId ?? '', serverIdsKey),
     queryFn: () => window.api.mexericaListMcpPrompts(sessionId!, teamId!),
     enabled,
     staleTime: 30_000,

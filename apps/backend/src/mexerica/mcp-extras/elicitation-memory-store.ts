@@ -88,49 +88,54 @@ export function buildWaitForDecision(
   useRedis: boolean,
 ): ElicitationStore['waitForDecision'] {
   return async ({ teamId, sessionId, id, signal, pollMs = 1000 }) => {
-    for (;;) {
-      const current = await get(teamId, sessionId, id)
+    let unsubRedisOnce: (() => void) | undefined
 
-      if (!current) return { action: 'cancel' }
-      const settled = decisionFromRecord(current)
-
-      if (settled) return settled
-      if (current.expiresAt.getTime() <= Date.now() || signal.aborted) {
-        await cancel({ teamId, sessionId, id })
-
-        return { action: 'cancel' }
+    if (useRedis && redisEnabled()) {
+      const sub = getSubscriber()
+      const ch = wakeChannel(id)
+      const onMsg = (incoming: string) => {
+        if (incoming === ch) notifyElicitationWaiters(id)
       }
-      await new Promise<void>((resolve) => {
-        let done = false
-        const finish = () => {
-          if (done) return
-          done = true
-          clearTimeout(timer)
-          unsubLocal()
-          unsubRedis?.()
-          signal.removeEventListener('abort', finish)
-          resolve()
-        }
-        const timer = setTimeout(finish, pollMs)
-        const unsubLocal = subscribeWaiter(id, finish)
-        let unsubRedis: (() => void) | undefined
 
-        if (useRedis && redisEnabled()) {
-          const sub = getSubscriber()
-          const ch = wakeChannel(id)
-          const onMsg = (incoming: string) => {
-            if (incoming === ch) finish()
-          }
+      sub.on('message', onMsg)
+      void sub.subscribe(ch).catch(() => undefined)
+      unsubRedisOnce = () => {
+        sub.off('message', onMsg)
+        void sub.unsubscribe(ch).catch(() => undefined)
+      }
+    }
 
-          sub.on('message', onMsg)
-          void sub.subscribe(ch).catch(() => undefined)
-          unsubRedis = () => {
-            sub.off('message', onMsg)
-            void sub.unsubscribe(ch).catch(() => undefined)
-          }
+    try {
+      for (;;) {
+        const current = await get(teamId, sessionId, id)
+
+        if (!current) return { action: 'cancel' }
+        const settled = decisionFromRecord(current)
+
+        if (settled) return settled
+        if (current.expiresAt.getTime() <= Date.now() || signal.aborted) {
+          await cancel({ teamId, sessionId, id })
+
+          return { action: 'cancel' }
         }
-        signal.addEventListener('abort', finish, { once: true })
-      })
+        await new Promise<void>((resolve) => {
+          let done = false
+          const finish = () => {
+            if (done) return
+            done = true
+            clearTimeout(timer)
+            unsubLocal()
+            signal.removeEventListener('abort', finish)
+            resolve()
+          }
+          const timer = setTimeout(finish, pollMs)
+          const unsubLocal = subscribeWaiter(id, finish)
+
+          signal.addEventListener('abort', finish, { once: true })
+        })
+      }
+    } finally {
+      unsubRedisOnce?.()
     }
   }
 }
