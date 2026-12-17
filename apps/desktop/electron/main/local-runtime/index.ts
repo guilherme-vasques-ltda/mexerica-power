@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
-import { engineActive } from '../mexerica/engine/activation.ts'
+import { engineActive, modelListEnabled } from '../mexerica/engine/activation.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
@@ -265,6 +265,7 @@ function engineIdentity() {
 }
 const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
+const modelList = () => modelListEnabled(authSession.context().signal)
 
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
 const legacyCards =
@@ -284,6 +285,7 @@ export const embeddedEngine =
         cards: legacyCards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
+        modelList,
       })
 export const engineCatalog =
   app.isPackaged && secureStorageEnabled() && embeddedEngine && engineFile
@@ -295,6 +297,7 @@ export const engineCatalog =
         keys: engineKeys,
         identity: engineIdentity,
         legacy: legacyCards,
+        modelList,
         notify: () => tunnel?.sendStatus(),
       })
     : undefined

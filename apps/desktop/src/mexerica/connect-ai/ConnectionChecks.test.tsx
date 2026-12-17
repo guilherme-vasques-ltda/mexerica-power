@@ -30,6 +30,9 @@ for (const [key, value] of Object.entries({
   HTMLElement: dom.HTMLElement,
   Element: dom.Element,
   Node: dom.Node,
+  NodeFilter: dom.NodeFilter,
+  MutationObserver: dom.MutationObserver,
+  ResizeObserver: dom.ResizeObserver,
   getComputedStyle: dom.getComputedStyle.bind(dom),
   IS_REACT_ACT_ENVIRONMENT: true,
 }))
@@ -107,6 +110,8 @@ function Card({
 function fixture(provider: ConnectAiProvider | null = entry) {
   requests.length = 0
   const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
   const render = (apiKey = 'fixture-value', model = '') =>
     act(() =>
@@ -125,6 +130,27 @@ function fixture(provider: ConnectAiProvider | null = entry) {
   }
 
   const select = async (label: string, value: string) => {
+    if (label === 'Model') {
+      const input = container.querySelector('input[aria-label="Search models"]')
+      const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+      assert.ok(input instanceof dom.HTMLInputElement && setValue)
+      assert.equal(input.disabled, false)
+      await act(async () => {
+        input.focus()
+        input.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+        setValue.call(input, value)
+        input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+      })
+      const option = [...dom.document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (row) => row.textContent === value,
+      )
+
+      assert.ok(option)
+      await act(async () => option.click())
+
+      return
+    }
     const control = container.querySelector(`select[aria-label="${label}"]`)
 
     assert.ok(control instanceof dom.HTMLSelectElement)
@@ -136,7 +162,12 @@ function fixture(provider: ConnectAiProvider | null = entry) {
     })
   }
 
-  return { render, click, select, container, close: () => act(() => root.unmount()) }
+  const close = async () => {
+    await act(() => root.unmount())
+    container.remove()
+  }
+
+  return { render, click, select, container, close }
 }
 
 test('nothing runs on paste; key, provider IDs and optional tool proof stay separate', async () => {

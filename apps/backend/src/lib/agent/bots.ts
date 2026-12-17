@@ -35,6 +35,7 @@ export type NewBot = {
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
+  initialModel?: string
   /**
    * What a Bot an agent makes may use: its maker's own selection, null when it has none,
    * so it never gets more than its maker. Left out, everything its owner may use.
@@ -106,6 +107,9 @@ export async function createBot(
     ...(bot.onboarding ? { botOnboarding: 'pending' as const } : {}),
     ...(bot.locale ? { locale: bot.locale } : {}),
     agentRuntime,
+    ...(agentRuntime === 'mexerica-engine' && bot.initialModel
+      ? { initialModel: bot.initialModel }
+      : {}),
     ...(runtimeId ? { runtimeId, ...(runtimeLabel ? { runtimeLabel } : {}) } : {}),
   })
   await initializeSessionBypass(sessionId, userId, bypass)

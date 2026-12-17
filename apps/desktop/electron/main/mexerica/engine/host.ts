@@ -112,15 +112,15 @@ export class EngineHost {
   }
 
   async runtime(id: string) {
-    return runtimeBinding(await this.context(id))
+    return runtimeBinding(await this.context(id), this.options.modelList)
   }
 
   private async ready(id: string, turn?: Turn) {
     const profile = await this.context(id)
-    const { binding, check } = profile
+    const { binding, check, identity, folder } = profile
 
     if (turn?.revision && turn.revision !== binding.revision) throw unavailable()
-    const connection = await resolveBinding(this.options, profile.identity, binding, turn)
+    const connection = await resolveBinding(this.options, identity, binding, turn, folder)
 
     check()
 
