@@ -5,6 +5,7 @@ import {
   getAnySlackUserMapping,
   getSlackAgentThreadBySessionId,
   getSlackUserMapping,
+  isConfirmedSlackUserMapping,
 } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 import { resolveSlackUserMapping } from '@/routes/slack/identity'
@@ -34,6 +35,7 @@ export type DecisionChoiceInteractionArgs = {
 
 export type AuthorizedDecisionClick = {
   botToken: string
+  botNuphosTeamId: string
   thread: SlackAgentThread
   conversation: AgentConversation & { teamId: string }
   channelId: string
@@ -46,6 +48,13 @@ export type AuthorizedDecisionClick = {
   optionIndex: number
   revision: number
 }
+
+export const DECISION_REPLIER_EVENTS = {
+  noResponseUrl: 'slack.decision.no_response_url',
+  responseUrlError: 'slack.decision.response_url_error',
+  rejected: 'slack.decision.rejected',
+  ephemeralError: 'slack.decision.ephemeral_error',
+} as const
 
 export async function failDecisionClick(
   repliers: InteractionRepliers,
@@ -67,9 +76,25 @@ async function resolveClickUserMapping(args: {
   requestId: string
   repliers: InteractionRepliers
 }) {
+  const openRequest = args.conversation.inputRequests?.find((entry) => entry.id === args.requestId)
+  const isSensitive = Boolean(
+    openRequest &&
+    (OWNER_ONLY_DECISION_CATEGORIES.has(openRequest.category) ||
+      isSensitiveSecretRequest(openRequest)),
+  )
   const existing = await getSlackUserMapping(args.slackWorkspaceId, args.teamId, args.slackUserId)
 
-  if (existing) return existing
+  if (existing) {
+    if (isSensitive && !isConfirmedSlackUserMapping(existing)) {
+      return failDecisionClick(
+        args.repliers,
+        'unconfirmed_user_mapping',
+        'Confirm your Slack account link in Mexerica settings before answering sensitive decisions here.',
+      )
+    }
+
+    return existing
+  }
   const anyExisting = await getAnySlackUserMapping(
     args.slackWorkspaceId,
     args.teamId,
@@ -83,15 +108,7 @@ async function resolveClickUserMapping(args: {
       'Your Slack account link is disabled. Re-enable it in Mexerica settings before answering decisions here.',
     )
   }
-  const openRequest = args.conversation.inputRequests?.find(
-    (entry) => entry.id === args.requestId && entry.status === 'open',
-  )
-
-  if (
-    !openRequest ||
-    OWNER_ONLY_DECISION_CATEGORIES.has(openRequest.category) ||
-    isSensitiveSecretRequest(openRequest)
-  ) {
+  if (!openRequest || isSensitive) {
     return failDecisionClick(
       args.repliers,
       'user_not_linked',
@@ -116,18 +133,11 @@ async function resolveClickUserMapping(args: {
   return mapping
 }
 
-export async function authorizeDecisionClick(
+async function resolveBoundContext(
   args: DecisionChoiceInteractionArgs,
+  sessionId: string,
   repliers: InteractionRepliers,
-): Promise<AuthorizedDecisionClick | null> {
-  const parsed = parseDecisionChoiceValue(args.value)
-
-  if (!parsed)
-    return failDecisionClick(repliers, 'malformed_value', 'This decision button is malformed.')
-  const { sessionId, requestId, optionIndex, revision } = parsed
-
-  if (args.actionId !== `${DECISION_CHOICE_ACTION_PREFIX}${String(optionIndex)}`)
-    return failDecisionClick(repliers, 'mismatched_action_id', 'This decision button is malformed.')
+) {
   if (!args.channelId || !args.messageTs)
     return failDecisionClick(
       repliers,
@@ -176,6 +186,33 @@ export async function authorizeDecisionClick(
       'conversation_not_found',
       'This conversation could not be found.',
     )
+
+  return {
+    botContext,
+    thread,
+    conversation: { ...conversation, teamId: thread.teamId },
+    channelId: args.channelId,
+    messageTs: args.messageTs,
+    threadTs: args.threadTs,
+  }
+}
+
+export async function authorizeDecisionClick(
+  args: DecisionChoiceInteractionArgs,
+  repliers: InteractionRepliers,
+): Promise<AuthorizedDecisionClick | null> {
+  const parsed = parseDecisionChoiceValue(args.value)
+
+  if (!parsed)
+    return failDecisionClick(repliers, 'malformed_value', 'This decision button is malformed.')
+  const { sessionId, requestId, optionIndex, revision } = parsed
+
+  if (args.actionId !== `${DECISION_CHOICE_ACTION_PREFIX}${String(optionIndex)}`)
+    return failDecisionClick(repliers, 'mismatched_action_id', 'This decision button is malformed.')
+  const bound = await resolveBoundContext(args, sessionId, repliers)
+
+  if (!bound) return null
+  const { botContext, thread, conversation, channelId, messageTs, threadTs } = bound
   const mapping = await resolveClickUserMapping({
     slackWorkspaceId: args.slackWorkspaceId,
     teamId: thread.teamId,
@@ -205,11 +242,12 @@ export async function authorizeDecisionClick(
 
   return {
     botToken: botContext.botToken,
+    botNuphosTeamId: botContext.nuphosTeamId,
     thread,
-    conversation: { ...conversation, teamId: thread.teamId },
-    channelId: args.channelId,
-    messageTs: args.messageTs,
-    threadTs: args.threadTs,
+    conversation,
+    channelId,
+    messageTs,
+    threadTs,
     nuphosUserId: mapping.nuphosUserId,
     isOwner,
     sessionId,

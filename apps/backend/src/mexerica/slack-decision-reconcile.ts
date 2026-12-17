@@ -1,141 +1,72 @@
-import { logError } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
-import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
-import { escapeSlackMrkdwn } from '@/lib/slack/mrkdwn'
-import { truncatePlain } from '@/routes/slack/shared'
 
+import { buildResolvedCopy, buildResolvedDecisionBlocks } from './slack-decision-format'
 import {
-  QUESTION_TEXT_MAX,
-  SENSITIVE_DECISION_TITLE,
-  SLACK_MRKDWN_BLOCK_MAX,
-  clampEscapedMrkdwn,
-} from './slack-decision-blocks'
+  hasActiveSlackTeamAccess,
+  noteCardProgress,
+  resolveVerifiedBotForTarget,
+  runSerializedForCard,
+  slackCardKey,
+} from './slack-decision-sync'
 
-import type { ClosedInputRequest, DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
+import type { ResolvedSlackBot } from './slack-decision-sync'
+import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
 
-export function buildSlackAnsweredCopy(slackUserId: string, chosenOption: string) {
-  const safeUser = escapeSlackMrkdwn(slackUserId)
-  const safeChoice = escapeSlackMrkdwn(truncatePlain(chosenOption, 300))
-  const safeFallbackChoice = escapeSlackMrkdwn(truncatePlain(chosenOption, 200))
+export {
+  buildResolvedCopy,
+  buildResolvedDecisionBlocks,
+  buildSlackAnsweredCopy,
+  matchesRecordedSlackMessage,
+} from './slack-decision-format'
+export {
+  canApplyOpenCardUpdate,
+  hasActiveSlackTeamAccess,
+  noteCardProgress,
+  resolveVerifiedBotForTarget,
+  runSerializedForCard,
+  slackCardKey,
+} from './slack-decision-sync'
 
-  return {
-    statusText: `✓ Answered in Slack by <@${safeUser}>: ${safeChoice}`,
-    fallbackText: `✓ Answered in Slack by <@${safeUser}>: ${safeFallbackChoice}`,
-  }
-}
+function collectUniqueTargets(
+  slackWorkspaceId: string,
+  teamId: string,
+  clickedTarget: { channel: string; ts: string },
+  recordedRefs: readonly SlackDecisionMessageRef[],
+): { channel: string; ts: string; teamId: string }[] {
+  const targets: { channel: string; ts: string; teamId: string }[] = []
+  const seen = new Set<string>()
+  const pushTarget = (channel: string, ts: string, targetTeamId: string) => {
+    const key = `${channel}:${ts}`
 
-export function buildResolvedCopy(args: {
-  resolution?: DecisionClosureMeta
-  outcome?: ClosedInputRequest['outcome']
-  question?: string
-  sensitive?: boolean
-}): {
-  question?: string
-  sensitive: boolean
-  statusText: string
-  fallbackText: string
-  ephemeralText: string
-} {
-  const sensitive = Boolean(args.sensitive ?? args.resolution?.sensitive)
-  const resolution = args.resolution
-  const question = sensitive ? undefined : args.question
+    if (seen.has(key)) return
+    seen.add(key)
+    targets.push({ channel, ts, teamId: targetTeamId })
+  }
 
-  if (resolution?.source === 'slack' && resolution.slackUserId && resolution.chosenOption) {
-    const copy = buildSlackAnsweredCopy(resolution.slackUserId, resolution.chosenOption)
-
-    return {
-      question,
-      sensitive,
-      ...copy,
-      ephemeralText: 'This question was already answered in Slack.',
-    }
-  }
-  if (resolution?.kind === 'dismissed') {
-    return {
-      question,
-      sensitive,
-      statusText: 'Dismissed in Mexerica',
-      fallbackText: 'Dismissed in Mexerica',
-      ephemeralText: 'This question was dismissed in Mexerica.',
-    }
-  }
-  if (resolution?.kind === 'expired') {
-    return {
-      question,
-      sensitive,
-      statusText: 'Expired in Mexerica',
-      fallbackText: 'Expired in Mexerica',
-      ephemeralText: 'This question has expired.',
-    }
-  }
-  if (resolution?.kind === 'withdrawn' || args.outcome === 'withdrawn') {
-    return {
-      question,
-      sensitive,
-      statusText: 'Withdrawn in Mexerica',
-      fallbackText: 'Withdrawn in Mexerica',
-      ephemeralText: 'This question was withdrawn in Mexerica.',
+  pushTarget(clickedTarget.channel, clickedTarget.ts, teamId)
+  for (const ref of recordedRefs) {
+    if (ref.workspaceId === slackWorkspaceId) {
+      pushTarget(ref.channel, ref.ts, ref.teamId ?? teamId)
     }
   }
 
-  return {
-    question,
-    sensitive,
-    statusText: '✓ Answered in Mexerica',
-    fallbackText: '✓ Answered in Mexerica',
-    ephemeralText: 'This question was already answered in Mexerica.',
-  }
-}
-
-export function buildResolvedDecisionBlocks(args: {
-  question?: string
-  statusText: string
-  sensitive?: boolean
-}): unknown[] {
-  let header = ''
-
-  if (args.sensitive) {
-    header = `*${SENSITIVE_DECISION_TITLE}*\n`
-  } else if (args.question) {
-    header = `*${escapeSlackMrkdwn(truncatePlain(args.question, QUESTION_TEXT_MAX))}*\n`
-  }
-
-  return [
-    {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: clampEscapedMrkdwn(`${header}${args.statusText}`, SLACK_MRKDWN_BLOCK_MAX),
-      },
-    },
-  ]
-}
-
-export function matchesRecordedSlackMessage(
-  refs: readonly SlackDecisionMessageRef[] | undefined,
-  target: { workspaceId: string; channel: string; ts: string; threadTs?: string },
-): boolean {
-  return Boolean(
-    refs?.some(
-      (ref) =>
-        ref.workspaceId === target.workspaceId &&
-        ref.channel === target.channel &&
-        ref.ts === target.ts &&
-        (!ref.threadTs || ref.threadTs === target.threadTs),
-    ),
-  )
+  return targets
 }
 
 export async function updateVerifiedSlackDecisionMessages(args: {
   botToken: string
+  botNuphosTeamId: string
   slackWorkspaceId: string
+  teamId: string
   clickedTarget: { channel: string; ts: string }
   recordedRefs: readonly SlackDecisionMessageRef[]
   question?: string
   sensitive?: boolean
   statusText: string
+  chosenOption?: string
   fallbackText: string
   repliers: InteractionRepliers
   requestId: string
@@ -144,47 +75,57 @@ export async function updateVerifiedSlackDecisionMessages(args: {
     question: args.question,
     sensitive: args.sensitive,
     statusText: args.statusText,
+    chosenOption: args.chosenOption,
   })
-  const targets: { channel: string; ts: string }[] = []
-  const seen = new Set<string>()
-  const pushTarget = (channel: string, ts: string) => {
-    const key = `${channel}:${ts}`
-
-    if (seen.has(key)) return
-    seen.add(key)
-    targets.push({ channel, ts })
-  }
-
-  pushTarget(args.clickedTarget.channel, args.clickedTarget.ts)
-  for (const ref of args.recordedRefs) {
-    if (ref.workspaceId === args.slackWorkspaceId) pushTarget(ref.channel, ref.ts)
-  }
-
-  let clickedUpdated = false
+  const targets = collectUniqueTargets(
+    args.slackWorkspaceId,
+    args.teamId,
+    args.clickedTarget,
+    args.recordedRefs,
+  )
+  const state = { clickedUpdated: false }
 
   for (const target of targets) {
-    try {
-      await updateSlackMessage({
-        token: args.botToken,
-        channel: target.channel,
-        ts: target.ts,
-        text: args.fallbackText,
-        blocks,
-      })
-      if (target.channel === args.clickedTarget.channel && target.ts === args.clickedTarget.ts) {
-        clickedUpdated = true
+    const key = slackCardKey({
+      workspaceId: args.slackWorkspaceId,
+      channel: target.channel,
+      ts: target.ts,
+    })
+
+    await runSerializedForCard(key, async () => {
+      try {
+        const allowed = await hasActiveSlackTeamAccess({
+          botNuphosTeamId: args.botNuphosTeamId,
+          slackWorkspaceId: args.slackWorkspaceId,
+          slackChannelId: target.channel,
+          threadTeamId: target.teamId,
+          conversationTeamId: args.teamId,
+        })
+
+        if (!allowed) return
+        await updateSlackMessage({
+          token: args.botToken,
+          channel: target.channel,
+          ts: target.ts,
+          text: args.fallbackText,
+          blocks,
+        })
+        noteCardProgress(key, { closed: true })
+        if (target.channel === args.clickedTarget.channel && target.ts === args.clickedTarget.ts) {
+          state.clickedUpdated = true
+        }
+      } catch (error) {
+        logError('slack.decision.update_error', error, {
+          slack_workspace_id: args.slackWorkspaceId,
+          slack_channel_id: target.channel,
+          slack_message_ts: target.ts,
+          request_id: args.requestId,
+        })
       }
-    } catch (error) {
-      logError('slack.decision.update_error', error, {
-        slack_workspace_id: args.slackWorkspaceId,
-        slack_channel_id: target.channel,
-        slack_message_ts: target.ts,
-        request_id: args.requestId,
-      })
-    }
+    })
   }
 
-  if (!clickedUpdated) {
+  if (!state.clickedUpdated) {
     await args.repliers.reply({ replace_original: true, text: args.fallbackText, blocks })
   }
 }
@@ -192,6 +133,7 @@ export async function updateVerifiedSlackDecisionMessages(args: {
 export async function reconcileSlackDecisionCards(
   request: {
     id: string
+    teamId?: string
     question?: string
     slackMessages?: SlackDecisionMessageRef[]
     sensitive?: boolean
@@ -210,37 +152,53 @@ export async function reconcileSlackDecisionCards(
     question: copy.question,
     sensitive: copy.sensitive,
     statusText: copy.statusText,
+    chosenOption: copy.chosenOption,
   })
   const seen = new Set<string>()
-  const botTokens = new Map<string, string | null>()
+  const botCache = new Map<string, ResolvedSlackBot | null>()
 
   for (const ref of refs) {
-    const key = `${ref.workspaceId}:${ref.channel}:${ref.ts}`
+    const key = slackCardKey(ref)
 
     if (seen.has(key)) continue
     seen.add(key)
-    try {
-      let token = botTokens.get(ref.workspaceId)
+    await runSerializedForCard(key, async () => {
+      try {
+        const effectiveTeamId = ref.teamId ?? request.teamId
+        const bot = await resolveVerifiedBotForTarget({
+          workspaceId: ref.workspaceId,
+          channel: ref.channel,
+          teamId: effectiveTeamId,
+          conversationTeamId: request.teamId,
+          botCache,
+        })
 
-      if (token === undefined) {
-        token = (await resolveSlackBotForWorkspace(ref.workspaceId))?.botToken ?? null
-        botTokens.set(ref.workspaceId, token)
+        if (!bot) {
+          logEvent('warn', 'slack.decision.reconcile_access_revoked', {
+            request_id: request.id,
+            slack_workspace_id: ref.workspaceId,
+            slack_channel_id: ref.channel,
+            team_id: effectiveTeamId,
+          })
+
+          return
+        }
+        await updateSlackMessage({
+          token: bot.botToken,
+          channel: ref.channel,
+          ts: ref.ts,
+          text: copy.fallbackText,
+          blocks,
+        })
+        noteCardProgress(key, { closed: true })
+      } catch (error) {
+        logError('slack.decision.reconcile_update_error', error, {
+          slack_workspace_id: ref.workspaceId,
+          slack_channel_id: ref.channel,
+          slack_message_ts: ref.ts,
+          request_id: request.id,
+        })
       }
-      if (!token) continue
-      await updateSlackMessage({
-        token,
-        channel: ref.channel,
-        ts: ref.ts,
-        text: copy.fallbackText,
-        blocks,
-      })
-    } catch (error) {
-      logError('slack.decision.reconcile_update_error', error, {
-        slack_workspace_id: ref.workspaceId,
-        slack_channel_id: ref.channel,
-        slack_message_ts: ref.ts,
-        request_id: request.id,
-      })
-    }
+    })
   }
 }

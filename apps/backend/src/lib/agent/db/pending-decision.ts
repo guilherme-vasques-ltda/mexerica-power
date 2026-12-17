@@ -67,6 +67,7 @@ export type SlackDecisionMessageRef = {
   channel: string
   ts: string
   threadTs?: string
+  teamId?: string
 }
 
 export type ResolveInputRequestOptions = {
@@ -354,7 +355,13 @@ export async function recordInputRequestSlackMessage(
     { $push: { 'inputRequests.$.slackMessages': ref } },
   )
 
-  return result.matchedCount > 0
+  if (result.matchedCount > 0) return true
+  await agentConversations().updateOne(
+    { sessionId, userId, 'closedInputRequests.id': id },
+    { $addToSet: { 'closedInputRequests.$.slackMessages': ref } },
+  )
+
+  return false
 }
 
 /** An answer whose agent could not be told: the question goes back on the list. */

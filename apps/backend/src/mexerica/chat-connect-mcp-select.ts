@@ -1,9 +1,12 @@
-import { closeInputRequest } from '@/lib/agent/db/closed-input-requests'
+import { closeInputRequestRecord } from '@/lib/agent/db/closed-input-requests'
 import { recordAgentEvent } from '@/lib/agent/db/events'
 import { agentConversations, withTeamScope } from '@/lib/agent/db/shared'
 import { withTransaction } from '@/lib/db'
+import { logError } from '@/lib/observability'
+import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
 
 import type { PendingAnswer } from './chat-connect-publisher'
+import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
 import type { ClientSession } from 'mongodb'
 
@@ -24,12 +27,16 @@ export async function concludeChatConnect(args: {
   pending: (selected: string[]) => PendingAnswer
   bindDevice?: (session: ClientSession) => Promise<void>
 }): Promise<string[] | null> {
-  let selected: string[] | null = null
+  const state: { selected: string[] | null; closed: ClosedInputRequest | null } = {
+    selected: null,
+    closed: null,
+  }
   const now = new Date()
 
   await withTransaction(async (session) => {
-    selected = null
-    const closed = await closeInputRequest(
+    state.selected = null
+    state.closed = null
+    const closed = await closeInputRequestRecord(
       {
         sessionId: args.sessionId,
         userId: args.userId,
@@ -39,9 +46,12 @@ export async function concludeChatConnect(args: {
       args.requestId,
       'answered',
       session,
+      undefined,
+      { resolution: { source: 'mexerica', kind: 'answered' } },
     )
 
     if (!closed) return
+    state.closed = closed
     const done: string[] = []
 
     for (const botId of args.serverId === null ? [] : args.botIds) {
@@ -49,7 +59,7 @@ export async function concludeChatConnect(args: {
       const updated = await agentConversations().findOneAndUpdate(
         withTeamScope({ sessionId: botId, userId: args.userId }, args.teamId),
         {
-          $addToSet: { 'credentialAccess.mcpServerIds': args.serverId! },
+          $addToSet: { 'credentialAccess.mcpServerIds': args.serverId },
           $set: {
             'credentialAccess.updatedAt': now,
             'credentialAccess.updatedBy': args.userId,
@@ -77,17 +87,36 @@ export async function concludeChatConnect(args: {
       { $push: { waitingAnswers: entry } },
       { session },
     )
-    selected = done
+    state.selected = done
   })
-  for (const botId of args.serverId === null ? [] : (selected ?? []))
-    recordAgentEvent({
-      conversationId: botId,
-      event: 'credentials.updated',
-      userId: args.userId,
-      data: { mcpServerIds: [args.serverId!] },
+  if (state.closed?.slackMessages?.length) {
+    void reconcileSlackDecisionCards(
+      {
+        id: args.requestId,
+        teamId: args.teamId,
+        question: state.closed.question,
+        slackMessages: state.closed.slackMessages,
+        sensitive: state.closed.resolution?.sensitive,
+      },
+      state.closed.resolution ?? { source: 'mexerica', kind: 'answered' },
+    ).catch((error: unknown) => {
+      logError('agent.decision.slack_reconcile_failed', error, {
+        session_id: args.sessionId,
+        request_id: args.requestId,
+      })
     })
+  }
+  if (args.serverId !== null) {
+    for (const botId of state.selected ?? [])
+      recordAgentEvent({
+        conversationId: botId,
+        event: 'credentials.updated',
+        userId: args.userId,
+        data: { mcpServerIds: [args.serverId] },
+      })
+  }
 
-  return selected
+  return state.selected
 }
 
 export async function mcpServerSelectedForBot(args: {

@@ -181,6 +181,7 @@ export async function answerDecision(args: {
     void reconcileSlackDecisionCards(
       {
         id: request.id,
+        teamId: conversation.teamId ?? teamId,
         question: request.question,
         slackMessages: freshSlackMessages,
         sensitive: isSensitiveSecretRequest(request),
@@ -259,6 +260,7 @@ export async function dismissDecision(args: {
     void reconcileSlackDecisionCards(
       {
         id: request.id,
+        teamId: conversation.teamId ?? teamId,
         question: request.question,
         slackMessages: freshSlackMessages,
         sensitive: isSensitiveSecretRequest(request),

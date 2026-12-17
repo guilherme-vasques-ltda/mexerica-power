@@ -1,12 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Collection } from 'mongodb'
+
 import { logError } from '@/lib/observability'
-import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'
+import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-format'
 import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
 
 import { agentConversations } from './shared'
 
 import type { InputRequest, SlackDecisionMessageRef } from './pending-decision'
 import type { AgentConversation } from './shared'
+import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
 import type { ClientSession, Filter, ObjectId } from 'mongodb'
 
 /** Mexerica: structured closure metadata for lossless bidirectional Slack reconciliation. */
@@ -21,6 +24,7 @@ export type DecisionClosureMeta = {
 export type CloseInputRequestOptions = {
   resolution?: DecisionClosureMeta
   skipSlackReconcile?: boolean
+  waitingAnswer?: WaitingAnswer
 }
 
 /** What became of a request after it left the list, so a link to it still reads. */
@@ -37,6 +41,23 @@ export type ClosedInputRequest = {
 /** The latest closed requests a conversation keeps; older links read as unavailable. */
 const CLOSED_KEPT = 50
 
+function resolveClosureMeta(
+  request: InputRequest,
+  outcome: ClosedInputRequest['outcome'],
+  resolution?: DecisionClosureMeta,
+): { sensitive: boolean; effectiveResolution: DecisionClosureMeta } {
+  const sensitive = isSensitiveSecretRequest(request)
+  const effectiveResolution: DecisionClosureMeta = resolution
+    ? { ...resolution, ...(sensitive ? { sensitive: true } : {}) }
+    : {
+        source: 'mexerica',
+        kind: outcome === 'withdrawn' ? 'withdrawn' : 'answered',
+        ...(sensitive ? { sensitive: true } : {}),
+      }
+
+  return { sensitive, effectiveResolution }
+}
+
 /** Takes a request off the list and returns the closed record; null when it was not on it. */
 export async function closeInputRequestRecord(
   filter: Filter<AgentConversation>,
@@ -46,48 +67,82 @@ export async function closeInputRequestRecord(
   messageId?: string,
   options?: CloseInputRequestOptions,
 ): Promise<ClosedInputRequest | null> {
-  const open = await agentConversations().findOne(filter, {
-    projection: { inputRequests: 1 },
+  const collection = agentConversations()
+  const open = await collection.findOne(filter, {
+    projection: { inputRequests: 1, teamId: 1 },
     ...(session && { session }),
   })
   const request = open?.inputRequests?.find((entry) => entry.id === id)
 
   if (!request) return null
-  const sensitive = isSensitiveSecretRequest(request)
-  const effectiveResolution: DecisionClosureMeta = options?.resolution
-    ? { ...options.resolution, ...(sensitive ? { sensitive: true } : {}) }
-    : {
-        source: 'mexerica',
-        kind: outcome === 'withdrawn' ? 'withdrawn' : 'answered',
-        ...(sensitive ? { sensitive: true } : {}),
-      }
-  const hasSlackMessages = Boolean(request.slackMessages?.length)
-  const storeResolution =
-    hasSlackMessages ||
-    options?.resolution?.source === 'slack' ||
-    options?.resolution?.kind === 'dismissed' ||
-    options?.resolution?.kind === 'expired'
+  const { sensitive, effectiveResolution } = resolveClosureMeta(
+    request,
+    outcome,
+    options?.resolution,
+  )
+  const observedRefs = request.slackMessages ?? []
+  const storeResolution = observedRefs.length > 0 || options?.resolution?.source === 'slack'
   const closed: ClosedInputRequest = {
     id,
     question: request.question,
     outcome,
     ...(messageId && { messageId }),
     ...(storeResolution ? { resolution: effectiveResolution } : {}),
-    ...(hasSlackMessages ? { slackMessages: request.slackMessages } : {}),
+    ...(observedRefs.length > 0 ? { slackMessages: observedRefs } : {}),
   }
-  const result = await agentConversations().updateOne(
-    filter,
-    {
-      $pull: { inputRequests: { id } },
-      $push: { closedInputRequests: { $each: [closed], $slice: -CLOSED_KEPT } },
+  const update = {
+    $pull: { inputRequests: { id } },
+    $push: {
+      closedInputRequests: { $each: [closed], $slice: -CLOSED_KEPT },
+      ...(options?.waitingAnswer ? { waitingAnswers: options.waitingAnswer } : {}),
     },
-    ...(session ? [{ session }] : []),
-  )
+  }
+  let actualRefs = observedRefs
+  let teamId = open?.teamId
 
-  if (result.matchedCount === 0) return null
-  if (!options?.skipSlackReconcile && request.slackMessages?.length) {
+  const isMongoCollection = (collection as unknown) instanceof Collection
+
+  if (isMongoCollection) {
+    const beforeDoc = await collection.findOneAndUpdate(filter, update, {
+      projection: { inputRequests: 1, teamId: 1 },
+      returnDocument: 'before',
+      ...(session && { session }),
+    })
+
+    if (!beforeDoc) return null
+    teamId = beforeDoc.teamId ?? teamId
+    const actualRequest = beforeDoc.inputRequests?.find((entry) => entry.id === id)
+
+    if (actualRequest?.slackMessages && actualRequest.slackMessages.length > observedRefs.length) {
+      actualRefs = actualRequest.slackMessages
+      closed.slackMessages = actualRefs
+      closed.resolution = effectiveResolution
+      const docWithId = beforeDoc as { _id?: ObjectId; sessionId?: string }
+      const patchFilter = docWithId._id
+        ? { _id: docWithId._id, 'closedInputRequests.id': id }
+        : { ...filter, 'closedInputRequests.id': id }
+
+      await collection.updateOne(
+        patchFilter,
+        {
+          $set: {
+            'closedInputRequests.$.slackMessages': actualRefs,
+            'closedInputRequests.$.resolution': effectiveResolution,
+          },
+        },
+        ...(session ? [{ session }] : []),
+      )
+    }
+  } else {
+    const result = await collection.updateOne(filter, update, ...(session ? [{ session }] : []))
+
+    if (result.matchedCount === 0) return null
+  }
+
+  // Never dispatch Slack side effects before a MongoDB transaction commits.
+  if (!session && !options?.skipSlackReconcile && actualRefs.length > 0) {
     void reconcileSlackDecisionCards(
-      { id, question: request.question, slackMessages: request.slackMessages, sensitive },
+      { id, teamId, question: request.question, slackMessages: actualRefs, sensitive },
       effectiveResolution,
     ).catch((error: unknown) => {
       logError('agent.decision.slack_reconcile_failed', error, { request_id: id })

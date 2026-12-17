@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useDb } from '@/lib/test/doubles/db'
 
 useDb({
@@ -114,6 +115,7 @@ useSlackAgentBot({
   getCrossWorkspaceChannelMapping: async () => null,
   getSlackUserMapping: async () => state.userMapping,
   upsertSlackUserMapping: async () => makeUserMapping(),
+  insertAutoSlackUserMapping: async () => makeUserMapping(),
   getSlackAgentThread: async () => state.thread,
   getOrCreateSlackAgentThread: async (data: {
     slackThreadTs: string

@@ -3,19 +3,21 @@ import { answerWithSameScreen } from '@/lib/agent/decision-same-screen'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
-import { updateSlackMessage } from '@/lib/slack/api'
 import { createInteractionRepliers } from '@/routes/slack/interaction-replies'
 
-import { authorizeDecisionClick, failDecisionClick } from './slack-decision-auth'
+import {
+  DECISION_REPLIER_EVENTS,
+  authorizeDecisionClick,
+  failDecisionClick,
+} from './slack-decision-auth'
 import {
   OWNER_ONLY_DECISION_CATEGORIES,
-  buildDecisionCardBlocks,
-  buildDecisionFallbackText,
   buildResolvedCopy,
   buildSlackAnsweredCopy,
   canAnswerInlineInSlack,
   isSensitiveSecretRequest,
   matchesRecordedSlackMessage,
+  refreshSingleSlackDecisionCard,
   updateVerifiedSlackDecisionMessages,
 } from './slack-decision-cards'
 
@@ -31,6 +33,7 @@ const clickedRefOf = (auth: AuthorizedDecisionClick) => ({
   channel: auth.channelId,
   ts: auth.messageTs,
   threadTs: auth.threadTs,
+  teamId: auth.thread.teamId,
 })
 
 async function refreshStaleCard(
@@ -38,22 +41,16 @@ async function refreshStaleCard(
   request: InputRequest,
   repliers: InteractionRepliers,
 ): Promise<null> {
-  if (matchesRecordedSlackMessage(request.slackMessages, clickedRefOf(auth))) {
-    await updateSlackMessage({
-      token: auth.botToken,
-      channel: auth.channelId,
-      ts: auth.messageTs,
-      text: buildDecisionFallbackText(request),
-      blocks: buildDecisionCardBlocks({
-        sessionId: auth.sessionId,
-        teamId: auth.thread.teamId,
-        request,
-      }),
+  const clicked = clickedRefOf(auth)
+
+  if (matchesRecordedSlackMessage(request.slackMessages, clicked)) {
+    await refreshSingleSlackDecisionCard({
+      sessionId: auth.sessionId,
+      requestId: auth.requestId,
+      teamId: auth.thread.teamId,
+      ref: clicked,
     }).catch((error: unknown) => {
-      logError('slack.decision.refresh_stale_error', error, {
-        session_id: auth.sessionId,
-        request_id: auth.requestId,
-      })
+      logError('slack.decision.refresh_stale_error', error, { session_id: auth.sessionId })
     })
   }
 
@@ -87,12 +84,15 @@ async function handleClosedOutcome(
   if (matchesRecordedSlackMessage(closed.slackMessages, clickedRefOf(auth))) {
     await updateVerifiedSlackDecisionMessages({
       botToken: auth.botToken,
+      botNuphosTeamId: auth.botNuphosTeamId,
       slackWorkspaceId: auth.thread.slackWorkspaceId,
+      teamId: auth.thread.teamId,
       clickedTarget: { channel: auth.channelId, ts: auth.messageTs },
       recordedRefs: closed.slackMessages ?? [],
       question: copy.question,
       sensitive: copy.sensitive,
       statusText: copy.statusText,
+      chosenOption: copy.chosenOption,
       fallbackText: copy.fallbackText,
       repliers,
       requestId: auth.requestId,
@@ -100,6 +100,32 @@ async function handleClosedOutcome(
   }
 
   return failDecisionClick(repliers, 'already_closed', copy.ephemeralText, {
+    session_id: auth.sessionId,
+    request_id: auth.requestId,
+  })
+}
+
+async function rejectExpiredRequest(
+  auth: AuthorizedDecisionClick,
+  request: InputRequest,
+  repliers: InteractionRepliers,
+): Promise<null> {
+  await updateVerifiedSlackDecisionMessages({
+    botToken: auth.botToken,
+    botNuphosTeamId: auth.botNuphosTeamId,
+    slackWorkspaceId: auth.thread.slackWorkspaceId,
+    teamId: auth.thread.teamId,
+    clickedTarget: { channel: auth.channelId, ts: auth.messageTs },
+    recordedRefs: request.slackMessages ?? [],
+    question: isSensitiveSecretRequest(request) ? undefined : request.question,
+    sensitive: isSensitiveSecretRequest(request),
+    statusText: 'Expired in Mexerica',
+    fallbackText: 'Expired in Mexerica',
+    repliers,
+    requestId: auth.requestId,
+  })
+
+  return failDecisionClick(repliers, 'request_expired', 'This question has expired.', {
     session_id: auth.sessionId,
     request_id: auth.requestId,
   })
@@ -118,7 +144,7 @@ async function resolveOpenChoice(
     })
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
 
-  if (request?.status !== 'open') return handleClosedOutcome(auth, conversation, repliers)
+  if (!request) return handleClosedOutcome(auth, conversation, repliers)
   if (!matchesRecordedSlackMessage(request.slackMessages, clickedRefOf(auth)))
     return failDecisionClick(
       repliers,
@@ -134,23 +160,7 @@ async function resolveOpenChoice(
       { session_id: sessionId, request_id: requestId, category: request.category },
     )
   if (request.expiresAt && new Date(request.expiresAt).getTime() <= Date.now()) {
-    await updateVerifiedSlackDecisionMessages({
-      botToken: auth.botToken,
-      slackWorkspaceId: auth.thread.slackWorkspaceId,
-      clickedTarget: { channel: auth.channelId, ts: auth.messageTs },
-      recordedRefs: request.slackMessages ?? [],
-      question: isSensitiveSecretRequest(request) ? undefined : request.question,
-      sensitive: isSensitiveSecretRequest(request),
-      statusText: 'Expired in Mexerica',
-      fallbackText: 'Expired in Mexerica',
-      repliers,
-      requestId,
-    })
-
-    return failDecisionClick(repliers, 'request_expired', 'This question has expired.', {
-      session_id: sessionId,
-      request_id: requestId,
-    })
+    return rejectExpiredRequest(auth, request, repliers)
   }
   if ((request.revision ?? 0) !== auth.revision) return refreshStaleCard(auth, request, repliers)
   if (!canAnswerInlineInSlack(request, sessionId))
@@ -173,6 +183,30 @@ async function resolveOpenChoice(
   return { request, chosenOption }
 }
 
+async function handleAnswerConflict(
+  auth: AuthorizedDecisionClick,
+  repliers: InteractionRepliers,
+): Promise<void> {
+  const fresh = await getConversationBySessionId(auth.sessionId).catch(() => null)
+
+  if (fresh?.archivedAt) {
+    await failDecisionClick(repliers, 'conversation_archived', 'This conversation is archived.', {
+      session_id: auth.sessionId,
+      request_id: auth.requestId,
+    })
+
+    return
+  }
+  const freshOpen = fresh?.inputRequests?.find((entry) => entry.id === auth.requestId)
+
+  if (freshOpen && (freshOpen.revision ?? 0) !== auth.revision) {
+    await refreshStaleCard(auth, freshOpen, repliers)
+
+    return
+  }
+  await handleClosedOutcome(auth, fresh, repliers)
+}
+
 export async function handleDecisionChoiceInteraction(
   args: DecisionChoiceInteractionArgs,
 ): Promise<void> {
@@ -182,12 +216,7 @@ export async function handleDecisionChoiceInteraction(
     responseUrl: args.responseUrl,
     channelId: args.channelId,
     threadTs: args.threadTs,
-    events: {
-      noResponseUrl: 'slack.decision.no_response_url',
-      responseUrlError: 'slack.decision.response_url_error',
-      rejected: 'slack.decision.rejected',
-      ephemeralError: 'slack.decision.ephemeral_error',
-    },
+    events: DECISION_REPLIER_EVENTS,
   })
   const auth = await authorizeDecisionClick(args, repliers)
 
@@ -222,31 +251,7 @@ export async function handleDecisionChoiceInteraction(
     })
   } catch (error) {
     if (error instanceof AppError && error.code === 'decision_already_answered') {
-      const fresh = await getConversationBySessionId(auth.sessionId).catch(() => null)
-
-      if (fresh?.archivedAt) {
-        await failDecisionClick(
-          repliers,
-          'conversation_archived',
-          'This conversation is archived.',
-          {
-            session_id: auth.sessionId,
-            request_id: auth.requestId,
-          },
-        )
-
-        return
-      }
-      const freshOpen = fresh?.inputRequests?.find(
-        (entry) => entry.id === auth.requestId && entry.status === 'open',
-      )
-
-      if (freshOpen && (freshOpen.revision ?? 0) !== auth.revision) {
-        await refreshStaleCard(auth, freshOpen, repliers)
-
-        return
-      }
-      await handleClosedOutcome(auth, fresh, repliers)
+      await handleAnswerConflict(auth, repliers)
 
       return
     }
@@ -279,11 +284,14 @@ export async function handleDecisionChoiceInteraction(
 
   await updateVerifiedSlackDecisionMessages({
     botToken: auth.botToken,
+    botNuphosTeamId: auth.botNuphosTeamId,
     slackWorkspaceId: args.slackWorkspaceId,
+    teamId: auth.thread.teamId,
     clickedTarget: { channel: auth.channelId, ts: auth.messageTs },
     recordedRefs: request.slackMessages ?? [],
     question: request.question,
     statusText: copy.statusText,
+    chosenOption: copy.chosenOption,
     fallbackText: copy.fallbackText,
     repliers,
     requestId: auth.requestId,

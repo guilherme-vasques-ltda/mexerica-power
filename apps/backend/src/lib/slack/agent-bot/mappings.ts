@@ -208,6 +208,7 @@ export async function upsertSlackUserMapping(data: {
         $set: {
           nuphosUserId: data.nuphosUserId,
           enabled,
+          confirmed: !data.createdBy.startsWith('auto:'),
           updatedAt: now,
         },
       },

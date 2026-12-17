@@ -32,6 +32,10 @@ export {
   upsertSlackChannelMapping,
   upsertSlackUserMapping,
 } from '@/lib/slack/agent-bot/mappings'
+export {
+  insertAutoSlackUserMapping,
+  isConfirmedSlackUserMapping,
+} from '@/mexerica/slack-user-mapping-auto'
 export { bindSlackAgentThread } from '@/lib/slack/agent-bot/thread-binding'
 export {
   appendSlackThreadMessage,

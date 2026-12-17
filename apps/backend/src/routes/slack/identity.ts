@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembers } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
-import { getSlackUserMapping, upsertSlackUserMapping } from '@/lib/slack/agent-bot'
+import { getSlackUserMapping, insertAutoSlackUserMapping } from '@/lib/slack/agent-bot'
 import { slackApiGet } from '@/lib/slack/api'
 
 import type { SlackUserMapping } from '@/lib/slack/agent-bot'
@@ -101,13 +102,15 @@ export async function resolveSlackUserMapping(
 
   if (!match) return { mapping: null, email }
 
-  const mapping = await upsertSlackUserMapping({
+  const mapping = await insertAutoSlackUserMapping({
     slackWorkspaceId,
     slackUserId,
     teamId,
     nuphosUserId: match.id,
     createdBy: 'auto:slack-email',
   })
+
+  if (!mapping) return { mapping: null, email }
 
   logEvent('info', 'slack.agent.user_mapping.auto_link', {
     team_id: teamId,

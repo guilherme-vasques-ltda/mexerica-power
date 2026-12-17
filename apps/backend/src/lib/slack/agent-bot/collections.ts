@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 
 import type { Collection, ObjectId } from 'mongodb'
@@ -23,6 +24,8 @@ export type SlackUserMapping = {
   teamId: string
   nuphosUserId: string
   enabled: boolean
+  /** True when explicitly linked/confirmed by user/admin/OAuth; false for email auto-links. */
+  confirmed?: boolean
   createdBy: string
   createdAt: Date
   updatedAt: Date
