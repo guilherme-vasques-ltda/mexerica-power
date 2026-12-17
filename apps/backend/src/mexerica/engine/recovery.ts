@@ -1,6 +1,6 @@
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 
-import { requireEmbedded, requireLiveTarget, unavailable } from './choice'
+import { engineDefaultModel, requireEmbedded, requireLiveTarget, unavailable } from './choice'
 import { ENGINE } from './report'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -43,7 +43,7 @@ export function recoverEngine(
   }
 
   if (target.provider === ENGINE) {
-    const { model } = requireEmbedded(target, bot.userId)
+    const model = engineDefaultModel(requireEmbedded(target, bot.userId))
 
     return { selection, config: { model }, previous: undefined }
   }

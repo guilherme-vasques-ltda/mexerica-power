@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect } from 'react'
 
 import { t } from '../../i18n'
@@ -12,7 +13,6 @@ import {
 import { snoozeQuestion } from '../../views/inbox/dismissQuestion'
 import { QuestionRail, SnoozedRail } from '../../views/inbox/QuestionRail'
 import { useInboxQuestions } from '../../views/inbox/useInboxQuestions'
-import { SIDEBAR_GROUP_TITLE_CLASS } from '../SidebarNavItem'
 import { SkeletonReveal } from '../SkeletonReveal'
 import { SearchBox } from '../toolbar-search'
 
@@ -51,8 +51,7 @@ export function SidebarInboxPage({
 
   return (
     <div className="sidebar-page-layout flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center px-2.5 pb-1">
-        <h3 className={SIDEBAR_GROUP_TITLE_CLASS}>{t('Inbox')}</h3>
+      <div data-inbox-header className="flex shrink-0 items-center px-2.5 pb-1">
         <DismissAllButton
           teamId={teamId}
           questions={(rows ?? []).filter((row) => !isToolApprovalRow(row))}
