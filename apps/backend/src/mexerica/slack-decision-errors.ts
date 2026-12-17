@@ -38,6 +38,29 @@ const TRANSIENT_MONGO_ERROR_NAMES = new Set([
 ])
 
 const MAX_ERROR_CAUSE_DEPTH = 5
+const MAX_RETRY_AFTER_MS = 15 * 60_000
+
+function walkErrorChain<T>(
+  error: unknown,
+  visit: (node: Record<string, unknown>) => T | undefined,
+): T | undefined {
+  const seen = new Set<unknown>()
+  let current: unknown = error
+
+  for (
+    let depth = 0;
+    depth <= MAX_ERROR_CAUSE_DEPTH && current && typeof current === 'object';
+    depth += 1
+  ) {
+    if (seen.has(current)) break
+    seen.add(current)
+    const node = current as Record<string, unknown>
+    const result = visit(node)
+
+    if (result !== undefined) return result
+    current = node.cause
+  }
+}
 
 function isTransientHttpStatus(value: unknown): boolean {
   return typeof value === 'number' && TRANSIENT_HTTP_STATUS_CODES.has(value)
@@ -158,24 +181,40 @@ export function toReconcileDbError(message: string, error: unknown): AppError {
  */
 export function isDefinitiveSlackApiRefusal(error: unknown): boolean {
   if (isTransientSlackUpdateError(error) || isTransientMongoError(error)) return false
-  const seen = new Set<unknown>()
-  let current: unknown = error
 
-  for (
-    let depth = 0;
-    depth <= MAX_ERROR_CAUSE_DEPTH && current && typeof current === 'object';
-    depth += 1
-  ) {
-    if (seen.has(current)) break
-    seen.add(current)
-    const node = current as Record<string, unknown>
+  return (
+    walkErrorChain(error, (node) => {
+      if (node.parseError !== undefined) return false
+      if (typeof node.slackError === 'string' && node.slackError.trim().length > 0) {
+        return !TRANSIENT_SLACK_ERROR_CODES.has(node.slackError.trim().toLowerCase())
+      }
+    }) ?? false
+  )
+}
 
-    if (node.parseError !== undefined) return false
-    if (typeof node.slackError === 'string' && node.slackError.trim().length > 0) {
-      return !TRANSIENT_SLACK_ERROR_CODES.has(node.slackError.trim().toLowerCase())
+export function getSlackErrorCode(error: unknown): string | null {
+  return (
+    walkErrorChain(error, (node) =>
+      typeof node.slackError === 'string' && node.slackError.trim().length > 0
+        ? node.slackError.trim().toLowerCase()
+        : undefined,
+    ) ?? null
+  )
+}
+
+export function extractRetryAfterMs(error: unknown): number | undefined {
+  return walkErrorChain(error, (node) => {
+    if (
+      typeof node.retryAfterMs === 'number' &&
+      Number.isFinite(node.retryAfterMs) &&
+      node.retryAfterMs >= 0
+    ) {
+      return Math.min(Math.ceil(node.retryAfterMs), MAX_RETRY_AFTER_MS)
     }
-    current = node.cause
-  }
+    const sec = node.retryAfterSeconds ?? node.retryAfter
 
-  return false
+    if (typeof sec === 'number' && Number.isFinite(sec) && sec >= 0) {
+      return Math.min(Math.ceil(sec * 1_000), MAX_RETRY_AFTER_MS)
+    }
+  })
 }

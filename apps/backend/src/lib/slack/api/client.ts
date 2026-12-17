@@ -88,6 +88,65 @@ export function verifySlackSignature(
 const SHOWN_TO_PEOPLE =
   /^(chat\.(postMessage|postEphemeral|update)|views\.(publish|open|update)|assistant\.threads\.set\w+)$/u
 
+const MAX_RETRY_AFTER_MS = 15 * 60_000
+
+function parseRetryAfterMs(header: string | null): number | undefined {
+  const trimmed = header?.trim()
+
+  if (!trimmed) return
+  const seconds = Number(trimmed)
+
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(Math.ceil(seconds * 1_000), MAX_RETRY_AFTER_MS)
+  }
+  const timestampMs = Date.parse(trimmed)
+
+  if (Number.isFinite(timestampMs)) {
+    return Math.min(Math.max(0, timestampMs - Date.now()), MAX_RETRY_AFTER_MS)
+  }
+}
+
+async function parseSlackResponse(response: Response, method: string): Promise<SlackApiResponse> {
+  const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'))
+  const retryMeta = retryAfterMs === undefined ? {} : { retryAfterMs }
+  let raw: unknown
+
+  try {
+    raw = await response.json()
+  } catch (err) {
+    throw new AppError(
+      502,
+      'slack_api_error',
+      `Slack ${method} returned an unparseable response`,
+      undefined,
+      { cause: { httpStatus: response.status, parseError: err, ...retryMeta } },
+    )
+  }
+
+  if (typeof raw !== 'object' || raw === null) {
+    throw new AppError(
+      502,
+      'slack_api_error',
+      `Slack ${method} returned an invalid response`,
+      undefined,
+      { cause: { httpStatus: response.status, ...retryMeta } },
+    )
+  }
+  const rawObj = raw as Record<string, unknown>
+  const slackError =
+    rawObj.ok === false && typeof rawObj.error === 'string' && rawObj.error.trim().length > 0
+      ? rawObj.error
+      : undefined
+
+  if (!response.ok || rawObj.ok !== true) {
+    throw new AppError(502, 'slack_api_error', slackError ?? `Slack ${method} failed`, undefined, {
+      cause: { httpStatus: response.status, slackError, ...retryMeta },
+    })
+  }
+
+  return raw as SlackApiResponse
+}
+
 export async function slackApi(
   token: string,
   method: string,
@@ -120,27 +179,7 @@ export async function slackApi(
     )
   }
 
-  let json: SlackApiResponse
-
-  try {
-    json = (await response.json()) as SlackApiResponse
-  } catch (err) {
-    throw new AppError(
-      502,
-      'slack_api_error',
-      `Slack ${method} returned an unparseable response`,
-      undefined,
-      { cause: { httpStatus: response.status, parseError: err } },
-    )
-  }
-
-  if (!response.ok || !json.ok) {
-    throw new AppError(502, 'slack_api_error', json.error ?? `Slack ${method} failed`, undefined, {
-      cause: { httpStatus: response.status, slackError: json.error },
-    })
-  }
-
-  return json
+  return parseSlackResponse(response, method)
 }
 
 // GET variant for the read methods (conversations.replies etc.) that only
@@ -175,25 +214,5 @@ export async function slackApiGet(
     )
   }
 
-  let json: SlackApiResponse
-
-  try {
-    json = (await response.json()) as SlackApiResponse
-  } catch (err) {
-    throw new AppError(
-      502,
-      'slack_api_error',
-      `Slack ${method} returned an unparseable response`,
-      undefined,
-      { cause: { httpStatus: response.status, parseError: err } },
-    )
-  }
-
-  if (!response.ok || !json.ok) {
-    throw new AppError(502, 'slack_api_error', json.error ?? `Slack ${method} failed`, undefined, {
-      cause: { httpStatus: response.status, slackError: json.error },
-    })
-  }
-
-  return json
+  return parseSlackResponse(response, method)
 }

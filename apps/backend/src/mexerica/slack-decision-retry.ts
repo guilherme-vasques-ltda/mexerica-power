@@ -3,6 +3,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
+import { extractRetryAfterMs, isDefinitiveSlackApiRefusal } from './slack-decision-errors'
 import { executePublishIntentJob } from './slack-decision-publish-intent'
 import {
   hasMatchingOrphanThreadBinding,
@@ -39,12 +40,18 @@ const SWEEP_INTERVAL_MS = 5_000
 const SWEEP_BATCH_SIZE = 25
 
 type JobExecutionOutcome =
-  { action: 'drop' } | { action: 'retry' } | { action: 'sent'; payload: UpdatePayload }
+  | { action: 'drop' }
+  | { action: 'retry'; resetAttempts?: boolean; retryAfterMs?: number }
+  | { action: 'sent'; payload: UpdatePayload }
 
-function isRetryableReconcileError(error: unknown): boolean {
+function isRetryableReconcileError(error: unknown, isPublishIntent = false): boolean {
   return (
     shouldRetryCardUpdateError(error) ||
-    (error instanceof AppError && error.code === 'slack_reconcile_db_error')
+    (error instanceof AppError && error.code === 'slack_reconcile_db_error') ||
+    (isPublishIntent &&
+      error instanceof AppError &&
+      error.code === 'slack_api_error' &&
+      !isDefinitiveSlackApiRefusal(error))
   )
 }
 
@@ -164,6 +171,8 @@ async function runSingleReconcileJob(
 ): Promise<boolean> {
   const key = slackCardKey(job.ref)
   const casFilter = jobCasFilter(job)
+  let resetAttempts = false
+  let retryAfterMs: number | undefined
 
   try {
     const outcome =
@@ -190,8 +199,10 @@ async function runSingleReconcileJob(
 
       return true
     }
+    resetAttempts = Boolean(outcome.resetAttempts)
+    retryAfterMs = outcome.retryAfterMs
   } catch (error) {
-    const retryable = isRetryableReconcileError(error)
+    const retryable = isRetryableReconcileError(error, job.kind === 'publish_intent')
 
     logError('slack.decision.reconcile_retry_error', error, {
       request_id: job.requestId,
@@ -204,20 +215,25 @@ async function runSingleReconcileJob(
 
       return false
     }
+    retryAfterMs = extractRetryAfterMs(error)
   }
-  const nextAttempts = job.attempts + 1
+  const nextAttempts = resetAttempts ? 0 : job.attempts + 1
 
-  if (nextAttempts >= MAX_RETRY_ATTEMPTS) {
+  if (!resetAttempts && nextAttempts >= MAX_RETRY_ATTEMPTS) {
     await col.deleteOne(casFilter)
 
     return false
   }
-  const backoffMs = Math.min(RETRY_BASE_DELAY_MS * 2 ** nextAttempts, RETRY_MAX_DELAY_MS)
+  const defaultBackoffMs = resetAttempts
+    ? RETRY_BASE_DELAY_MS
+    : Math.min(RETRY_BASE_DELAY_MS * 2 ** nextAttempts, RETRY_MAX_DELAY_MS)
+  const delayMs =
+    retryAfterMs !== undefined ? Math.max(defaultBackoffMs, retryAfterMs) : defaultBackoffMs
 
   await col.updateOne(casFilter, {
     $set: {
       attempts: nextAttempts,
-      nextAttemptAt: new Date(Date.now() + backoffMs),
+      nextAttemptAt: new Date(Date.now() + delayMs),
       updatedAt: new Date(),
     },
   })

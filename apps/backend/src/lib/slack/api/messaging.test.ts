@@ -193,3 +193,69 @@ test('fetchSlackThreadReplies treats non-empty next_cursor as hasMore even when 
     fetch.mockRestore()
   }
 })
+
+test('fetchSlackThreadReplies preserves Retry-After ms on HTTP 429 and marks non-boolean ok as inconclusive', async () => {
+  let call = 0
+  const respond = () => {
+    call += 1
+    if (call === 1) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ ok: false, error: 'ratelimited' }), {
+          status: 429,
+          headers: { 'content-type': 'application/json', 'retry-after': '60' },
+        }),
+      )
+    }
+    if (call === 2) {
+      // HTTP 429 with empty/non-JSON body still preserves Retry-After.
+      return Promise.resolve(new Response('', { status: 429, headers: { 'retry-after': '45' } }))
+    }
+
+    // HTTP 200 with malformed non-boolean ok must NOT be classified as a structured slackError refusal.
+    return Promise.resolve(Response.json({ error: 'unexpected_proxy_payload' }))
+  }
+  const fetch = spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(respond, { preconnect: globalThis.fetch.preconnect }),
+  )
+
+  try {
+    let err1: unknown
+
+    try {
+      await fetchSlackThreadReplies({ token: 't', channel: 'C1', threadTs: '1700.0', maxPages: 1 })
+    } catch (error) {
+      err1 = error
+    }
+    expect((err1 as { cause?: Record<string, unknown> }).cause).toMatchObject({
+      httpStatus: 429,
+      slackError: 'ratelimited',
+      retryAfterMs: 60_000,
+    })
+
+    let err2: unknown
+
+    try {
+      await fetchSlackThreadReplies({ token: 't', channel: 'C1', threadTs: '1700.0', maxPages: 1 })
+    } catch (error) {
+      err2 = error
+    }
+    expect((err2 as { cause?: Record<string, unknown> }).cause).toMatchObject({
+      httpStatus: 429,
+      retryAfterMs: 45_000,
+    })
+
+    let err3: unknown
+
+    try {
+      await fetchSlackThreadReplies({ token: 't', channel: 'C1', threadTs: '1700.0', maxPages: 1 })
+    } catch (error) {
+      err3 = error
+    }
+    expect((err3 as { cause?: Record<string, unknown> }).cause).toMatchObject({
+      httpStatus: 200,
+      slackError: undefined,
+    })
+  } finally {
+    fetch.mockRestore()
+  }
+})

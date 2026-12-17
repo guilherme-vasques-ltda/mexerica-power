@@ -19,6 +19,12 @@ import type { SlackApiResponse } from '@/lib/slack/api/client'
 // collected and report hasMore instead of losing the whole briefing.
 const THREAD_REPLIES_MAX_PAGES = 8
 
+function normalizeCursor(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim()
+
+  return trimmed && trimmed.length > 0 ? trimmed : undefined
+}
+
 export async function fetchSlackThreadReplies(args: {
   token: string
   channel: string
@@ -38,20 +44,22 @@ export async function fetchSlackThreadReplies(args: {
     Math.min(args.maxPages ?? THREAD_REPLIES_MAX_PAGES, THREAD_REPLIES_MAX_PAGES),
   )
   const messages: Record<string, unknown>[] = []
-  let cursor: string | undefined = args.cursor?.trim() || undefined
+  let cursor = normalizeCursor(args.cursor)
   let hasMore = false
 
   for (let page = 0; page < maxPages; page++) {
     let json: SlackApiResponse
 
     try {
-      json = await slackApiGet(args.token, 'conversations.replies', {
+      const params: Record<string, string | number | undefined> = {
         channel: args.channel,
         ts: args.threadTs,
         limit: Math.min(maxMessages - messages.length, 200),
-        ...(args.oldest ? { oldest: args.oldest } : {}),
-        ...(cursor ? { cursor } : {}),
-      })
+        oldest: args.oldest,
+        cursor,
+      }
+
+      json = await slackApiGet(args.token, 'conversations.replies', params)
     } catch (err) {
       // First page failing is a real error; a later page failing (e.g. the
       // restricted tier's 1/min cap) degrades to the pages already in hand.
@@ -60,9 +68,7 @@ export async function fetchSlackThreadReplies(args: {
       break
     }
     if (Array.isArray(json.messages)) messages.push(...json.messages)
-    const rawNextCursor = json.response_metadata?.next_cursor?.trim()
-
-    cursor = rawNextCursor && rawNextCursor.length > 0 ? rawNextCursor : undefined
+    cursor = normalizeCursor(json.response_metadata?.next_cursor)
     hasMore = Boolean(cursor) || Boolean(json.has_more)
     if (!cursor || messages.length >= maxMessages) break
   }

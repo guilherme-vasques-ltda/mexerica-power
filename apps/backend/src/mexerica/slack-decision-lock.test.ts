@@ -22,21 +22,27 @@ const sharedDbHandle = { id: 'shared-mongo-db' }
 let failNextLockRenew = false
 let onLockRenew: (() => Promise<void>) | null = null
 
+function matchesOptionalField(actual: unknown, cond: unknown): boolean {
+  if (typeof cond === 'object' && cond !== null && '$exists' in cond) {
+    return (actual !== undefined) === (cond as { $exists: boolean }).$exists
+  }
+
+  return actual === cond
+}
+
 function matchesRetryFilter(
   job: SlackDecisionReconcileJob,
   filter: Record<string, unknown>,
 ): boolean {
   if (filter._id !== undefined && job._id !== filter._id) return false
-  if ('enqueueToken' in filter) {
-    const cond = filter.enqueueToken
-
-    if (typeof cond === 'object' && cond !== null && '$exists' in cond) {
-      const exists = job.enqueueToken !== undefined
-
-      if (exists !== (cond as { $exists: boolean }).$exists) return false
-    } else if (job.enqueueToken !== cond) {
-      return false
-    }
+  if ('enqueueToken' in filter && !matchesOptionalField(job.enqueueToken, filter.enqueueToken)) {
+    return false
+  }
+  if (
+    'publishLookupCursor' in filter &&
+    !matchesOptionalField(job.publishLookupCursor, filter.publishLookupCursor)
+  ) {
+    return false
   }
   if (typeof filter.ownerUserId === 'string' && job.ownerUserId !== filter.ownerUserId) return false
   if (typeof filter.sessionId === 'string' && job.sessionId !== filter.sessionId) return false
@@ -168,6 +174,16 @@ const retryCollectionDouble = {
     retryCreatedIndexes.push({ keys, options })
 
     return Promise.resolve('idx')
+  },
+  findOne: (filter: Record<string, unknown>) => {
+    const id = filter._id as string | undefined
+    const candidates =
+      id !== undefined
+        ? [retryStore.get(id)].filter((j): j is SlackDecisionReconcileJob => j !== undefined)
+        : [...retryStore.values()]
+    const hit = candidates.find((job) => matchesRetryFilter(job, filter))
+
+    return Promise.resolve(hit ? structuredClone(hit) : null)
   },
   updateOne: (
     filter: Record<string, unknown>,
@@ -4187,7 +4203,8 @@ describe('distributed Slack decision card lock across replicas', () => {
 
     expect(savedJob?.kind).toBe('publish_intent')
     expect(savedJob?.publishLookupCursor).toBe('cursor-p2')
-    expect(savedJob?.attempts).toBe(1)
+    // Advancing the lookup cursor resets attempts so multi-page threads never exhaust MAX_RETRY_ATTEMPTS.
+    expect(savedJob?.attempts).toBe(0)
 
     // Sweep 2: resumes directly at cursor-p2 (does NOT re-fetch page 1!), follows cursor-p3, attaches ref cleanly.
     const sweep2 = await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 120_000))
@@ -4367,5 +4384,299 @@ describe('distributed Slack decision card lock across replicas', () => {
     ).find((block) => block.type === 'actions')
 
     expect(parseDecisionChoiceValue(actionsBlock?.elements?.[0]?.value ?? '')?.revision).toBe(1)
+  })
+
+  test('concurrent sweeps reading the same publish_intent re-read live publishLookupCursor under lock and never regress p9 to p2', async () => {
+    const req = {
+      id: 'req-concurrent-cursor',
+      category: 'approval' as const,
+      question: 'Concurrent pagination sweep?',
+      options: ['Approve', 'Cancel'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+    let postedBlocks: unknown[] | undefined
+
+    setSharedConversation({
+      sessionId: 'sess-concurrent-cursor',
+      userId: 'owner-cc',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = ({ blocks }) => {
+      postedBlocks = blocks
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+
+    await publishDecisionToSlack({
+      sessionId: 'sess-concurrent-cursor',
+      ownerUserId: 'owner-cc',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    expect(retryStore.size).toBe(1)
+    const [initialJob] = [...retryStore.values()]
+
+    expect(initialJob?.publishLookupCursor).toBeUndefined()
+
+    let releaseSweep1!: () => void
+    const sweep1Gate = new Promise<void>((resolve) => {
+      releaseSweep1 = resolve
+    })
+    let markSweep1Entered!: () => void
+    const sweep1Entered = new Promise<void>((resolve) => {
+      markSweep1Entered = resolve
+    })
+    const requestedCursors: (string | undefined)[] = []
+
+    onFetchThreadReplies = async ({ cursor }) => {
+      requestedCursors.push(cursor)
+      if (!cursor) {
+        // Hold sweep 1 inside lock so sweep 2 reads the same job snapshot (publishLookupCursor: undefined)
+        // before sweep 1 saves p9.
+        markSweep1Entered()
+        await sweep1Gate
+
+        return { messages: [{ ts: '1700.p1', blocks: [] }], hasMore: true, nextCursor: 'p2' }
+      }
+      const match = /^p(\d+)$/u.exec(cursor)
+      const num = match ? Number(match[1]) : 0
+
+      if (num >= 2 && num <= 8) {
+        return {
+          messages: [{ ts: `1700.p${String(num)}`, blocks: [] }],
+          hasMore: true,
+          nextCursor: `p${String(num + 1)}`,
+        }
+      }
+      if (cursor === 'p9') {
+        // Sweep 2 resumes directly at p9 (re-read under lock) and finds the card!
+        return { messages: [{ ts: '1700.found-p9', blocks: postedBlocks }], hasMore: false }
+      }
+
+      return { messages: [], hasMore: false }
+    }
+
+    // Start sweep 1 (acquires session+req lock, pauses on page 1).
+    const sweep1Promise = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))
+
+    await sweep1Entered
+    // Start sweep 2 while sweep 1 holds lock: sweep 2's find() snapshot has publishLookupCursor === undefined.
+    const sweep2Promise = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))
+
+    await sleep(20)
+    releaseSweep1()
+    const [settled1, settled2] = await Promise.all([sweep1Promise, sweep2Promise])
+
+    // Sweep 1 hits the 8-page cap and persists publishLookupCursor: 'p9';
+    // Sweep 2 enters the lock, re-reads live 'p9' (never re-fetching page 1 or regressing to 'p2'), and settles!
+    expect(settled1).toBe(0)
+    expect(settled2).toBe(1)
+    expect(requestedCursors).toEqual([undefined, 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9'])
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe('1700.found-p9')
+    expect(retryStore.size).toBe(0)
+  })
+
+  test('publish_intent resets cursor on invalid_cursor and preserves intent on HTTP 200 truncated JSON / inconclusive replies', async () => {
+    const req = {
+      id: 'req-inconclusive-replies',
+      category: 'approval' as const,
+      question: 'Handle invalid_cursor and truncated replies?',
+      options: ['Yes', 'No'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+    let postedBlocks: unknown[] | undefined
+
+    setSharedConversation({
+      sessionId: 'sess-inconclusive',
+      userId: 'owner-inc',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = ({ blocks }) => {
+      postedBlocks = blocks
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+
+    await publishDecisionToSlack({
+      sessionId: 'sess-inconclusive',
+      ownerUserId: 'owner-inc',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    const [intentJob] = [...retryStore.values()]
+
+    expect(intentJob).toBeDefined()
+    // Seed an expired saved cursor on the publish_intent job.
+    retryStore.set(intentJob!._id, { ...intentJob!, publishLookupCursor: 'expired-p5' })
+
+    const seenCursors: (string | undefined)[] = []
+    let phase: 'invalid_cursor' | 'truncated_json' | 'malformed_ok' | 'recover' = 'invalid_cursor'
+
+    onFetchThreadReplies = ({ cursor }) => {
+      seenCursors.push(cursor)
+      if (phase === 'invalid_cursor') {
+        return Promise.reject(
+          new AppError(502, 'slack_api_error', 'invalid_cursor', undefined, {
+            cause: { httpStatus: 200, slackError: 'invalid_cursor' },
+          }),
+        )
+      }
+      if (phase === 'truncated_json') {
+        return Promise.reject(
+          new AppError(
+            502,
+            'slack_api_error',
+            'Slack conversations.replies returned an unparseable response',
+            undefined,
+            {
+              cause: {
+                httpStatus: 200,
+                parseError: new SyntaxError('Unexpected end of JSON input'),
+              },
+            },
+          ),
+        )
+      }
+      if (phase === 'malformed_ok') {
+        return Promise.reject(
+          new AppError(502, 'slack_api_error', 'Slack conversations.replies failed', undefined, {
+            cause: { httpStatus: 200, slackError: undefined },
+          }),
+        )
+      }
+
+      return Promise.resolve({
+        messages: [{ ts: '1700.recovered-after-reset', blocks: postedBlocks }],
+        hasMore: false,
+      })
+    }
+
+    // 1) invalid_cursor resets publishLookupCursor to undefined and preserves publish_intent.
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 60_000))).toBe(0)
+    expect(retryStore.size).toBe(1)
+    expect(retryStore.get(intentJob!._id)?.publishLookupCursor).toBeUndefined()
+
+    // 2) HTTP 200 truncated JSON on conversations.replies preserves publish_intent (starts from page 1).
+    phase = 'truncated_json'
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 120_000))).toBe(0)
+    expect(retryStore.size).toBe(1)
+
+    // 3) HTTP 200 non-boolean ok (no slackError) preserves publish_intent.
+    phase = 'malformed_ok'
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 240_000))).toBe(0)
+    expect(retryStore.size).toBe(1)
+
+    // 4) Next sweep recovers cleanly from page 1 with zero duplicate posts.
+    phase = 'recover'
+    expect(await processDueSlackDecisionReconcileRetries(new Date(Date.now() + 360_000))).toBe(1)
+    expect(seenCursors).toEqual(['expired-p5', undefined, undefined, undefined])
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
+      '1700.recovered-after-reset',
+    )
+    expect(retryStore.size).toBe(0)
+  })
+
+  test('HTTP 429 Retry-After >= 60s is honored and 13-page publish_intent advancing 1 page per sweep never exhausts attempts', async () => {
+    const req = {
+      id: 'req-long-thread-429',
+      category: 'approval' as const,
+      question: 'Recover across 13 pages with HTTP 429 Retry-After: 60?',
+      options: ['Proceed', 'Stop'],
+      askedAt: new Date(),
+      status: 'open' as const,
+      revision: 0,
+    }
+    let postedBlocks: unknown[] | undefined
+
+    setSharedConversation({
+      sessionId: 'sess-long-429',
+      userId: 'owner-429',
+      teamId: 'team-1',
+      inputRequests: [{ ...req, slackMessages: [] }],
+      closedInputRequests: [],
+    } as unknown as AgentConversation)
+    onPostSlackMessage = ({ blocks }) => {
+      postedBlocks = blocks
+      throw Object.assign(new Error('socket reset'), { code: 'ECONNRESET' })
+    }
+
+    await publishDecisionToSlack({
+      sessionId: 'sess-long-429',
+      ownerUserId: 'owner-429',
+      teamId: 'team-1',
+      request: req,
+    })
+
+    const [intentJob] = [...retryStore.values()]
+
+    expect(intentJob).toBeDefined()
+
+    // Simulate Slack restricted tier: 1 page succeeds per sweep, then the immediate next page hits
+    // HTTP 429 with Retry-After: 60s. Card sits on page 13 (> MAX_RETRY_ATTEMPTS = 12).
+    let callsThisSweep = 0
+
+    onFetchThreadReplies = ({ cursor }) => {
+      callsThisSweep += 1
+      if (callsThisSweep > 1) {
+        return Promise.reject(
+          new AppError(502, 'slack_api_error', 'ratelimited', undefined, {
+            cause: { httpStatus: 429, slackError: 'ratelimited', retryAfterMs: 60_000 },
+          }),
+        )
+      }
+      const pageNum = cursor ? Number(/^page-(\d+)$/u.exec(cursor)?.[1] ?? '1') : 1
+
+      if (pageNum < 13) {
+        return Promise.resolve({
+          messages: [{ ts: `1700.filler-${String(pageNum)}`, blocks: [] }],
+          hasMore: true,
+          nextCursor: `page-${String(pageNum + 1)}`,
+        })
+      }
+
+      return Promise.resolve({
+        messages: [{ ts: '1700.found-page-13', blocks: postedBlocks }],
+        hasMore: false,
+      })
+    }
+
+    let virtualNow = Date.now() + 60_000
+
+    for (let sweep = 1; sweep <= 12; sweep += 1) {
+      callsThisSweep = 0
+      const beforeCallMs = Date.now()
+      const settled = await processDueSlackDecisionReconcileRetries(new Date(virtualNow))
+      const jobAfter = retryStore.get(intentJob!._id)
+
+      expect(settled).toBe(0)
+      expect(jobAfter).toBeDefined()
+      expect(jobAfter?.publishLookupCursor).toBe(`page-${String(sweep + 1)}`)
+      // Cursor progress resets attempts to 0 so 12+ sweeps never exhaust MAX_RETRY_ATTEMPTS.
+      expect(jobAfter?.attempts).toBe(0)
+      // Retry-After: 60s is respected (>= 60_000 ms, never ~2s exponential backoff).
+      expect(jobAfter!.nextAttemptAt.getTime() - beforeCallMs).toBeGreaterThanOrEqual(59_500)
+      virtualNow = jobAfter!.nextAttemptAt.getTime() + 1_000
+    }
+
+    // Sweep 13 reads page-13, finds the card, attaches ref with zero duplicate posts, and clears intent.
+    callsThisSweep = 0
+    const settledFinal = await processDueSlackDecisionReconcileRetries(new Date(virtualNow))
+
+    expect(settledFinal).toBe(1)
+    expect(slackPostsSent).toHaveLength(1)
+    expect(sharedConversation?.inputRequests?.[0]?.slackMessages?.[0]?.ts).toBe(
+      '1700.found-page-13',
+    )
+    expect(retryStore.size).toBe(0)
   })
 })

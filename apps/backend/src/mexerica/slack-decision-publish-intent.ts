@@ -7,7 +7,7 @@ import {
   buildDecisionFallbackText,
   isSensitiveSecretRequest,
 } from './slack-decision-blocks'
-import { isDefinitiveSlackApiRefusal } from './slack-decision-errors'
+import { extractRetryAfterMs, isDefinitiveSlackApiRefusal } from './slack-decision-errors'
 import { matchesRecordedSlackMessage } from './slack-decision-format'
 import { lookupPublishCorrelationInThread } from './slack-decision-publish-lookup'
 import { reconcileOrphanedPost } from './slack-decision-refresh'
@@ -40,7 +40,8 @@ type ThreadTarget = {
 
 export const PUBLISH_INTENT_DELAY_MS = 15_000
 
-export type PublishIntentOutcome = { action: 'drop' } | { action: 'retry' }
+export type PublishIntentOutcome =
+  { action: 'drop' } | { action: 'retry'; resetAttempts?: boolean; retryAfterMs?: number }
 
 export const publishIntentRef = (
   thread: ThreadTarget,
@@ -189,7 +190,9 @@ async function repostMissingOpenCard(args: {
       signal: lease.signal,
     })
   } catch (error) {
-    if (lease.isLost() || !isDefinitiveSlackApiRefusal(error)) return { action: 'retry' }
+    if (lease.isLost() || !isDefinitiveSlackApiRefusal(error)) {
+      return { action: 'retry', retryAfterMs: extractRetryAfterMs(error) }
+    }
     throw error
   }
   if (lease.isLost() || !posted.ts) return { action: 'retry' }
@@ -265,7 +268,14 @@ export async function executePublishIntentJob(
         open: ctx.open,
       })
     }
-    if (lookup.kind === 'incomplete') return { action: 'retry' }
+    if (lookup.kind === 'stale') return { action: 'drop' }
+    if (lookup.kind === 'incomplete') {
+      return {
+        action: 'retry',
+        resetAttempts: lookup.cursorAdvanced,
+        retryAfterMs: lookup.retryAfterMs,
+      }
+    }
     if (!ctx.open || (ctx.open.slackMessages?.length ?? 0) > 0) return { action: 'drop' }
 
     return repostMissingOpenCard({ ...ctx, job, lease, correlationId, open: ctx.open })

@@ -48,6 +48,7 @@ export type SlackDecisionReconcileJob = {
 type Doc = Record<string, unknown>
 
 export type RetryCollection = {
+  findOne?: (filter: Doc) => Promise<SlackDecisionReconcileJob | null>
   updateOne: (filter: Doc, update: Doc, options?: Doc) => Promise<unknown>
   deleteOne: (filter: Doc) => Promise<unknown>
   deleteMany?: (filter: Doc, options?: Doc) => Promise<unknown>
@@ -200,15 +201,12 @@ export const eraseSessionSlackDecisionReconcileJobs = (
   session?: ClientSession,
 ) => reconcileJobs().deleteMany({ sessionId }, session ? { session } : undefined)
 
-export function shouldRetryCardUpdateError(error: unknown, leaseLost = false): boolean {
-  return (
-    leaseLost ||
-    isSlackCardLockError(error) ||
-    isTransientSlackUpdateError(error) ||
-    isTransientMongoError(error) ||
-    (error instanceof AppError && error.code === 'slack_reconcile_db_error')
-  )
-}
+export const shouldRetryCardUpdateError = (error: unknown, leaseLost = false): boolean =>
+  leaseLost ||
+  isSlackCardLockError(error) ||
+  isTransientSlackUpdateError(error) ||
+  isTransientMongoError(error) ||
+  (error instanceof AppError && error.code === 'slack_reconcile_db_error')
 
 export async function queueReconcileRetry(args: ReconcileRetryArgs): Promise<boolean> {
   try {
