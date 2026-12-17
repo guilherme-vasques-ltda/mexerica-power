@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-17T21:28:42.931Z
+    at: 2026-12-17T21:40:20.342Z
 sources:
   - id: openwiki-source-a0cc7a866c10df99385f11dc
     resource: repo://apps/backend/src/lib/agent/automation-input.ts

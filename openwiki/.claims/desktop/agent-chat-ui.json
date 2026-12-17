@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7db83ad639d65801b4dad432bfa65ec7147679e91efd5cf19d094f7906b7bf6a",
+  "pageVersion": "sha256:5d60569a9ca16633040591a05ad621a96b5f414541accca35ac90fe640b3285e",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -768,7 +768,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/failedReplyReason.ts",
-          "version": "repo-file-v1:sha256:aa33fa7ca3d5b702cf68ce48fbca9b3ab1505398e01a2eb47f95ca443291caab"
+          "version": "repo-file-v1:sha256:cc85801170a1505e5aef2a077f5081e5d0a62150ef2df95634d29526cdac0136"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
@@ -779,6 +779,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-17T21:28:42.931Z"
+    "at": "2026-12-17T21:40:20.342Z"
   }
 }
