@@ -30,12 +30,14 @@ function EngineModel({
   runtimeId,
   offered,
   disabled,
+  simple,
   onChange,
 }: {
   teamId: string
   model: Chosen
   runtimeId?: string
   offered: readonly string[]
+  simple: boolean
   disabled: boolean
   onChange: (model: DirectorModel) => void
 }) {
@@ -45,8 +47,12 @@ function EngineModel({
     model.engine === 'mexerica-ai'
       ? offeredChoices(offered)
       : (live.data?.options.find((option) => option.kind === 'model')?.options ?? [])
+  const data = directorModelState(models, model)
+
+  if (simple) data.options = data.options.filter((option) => option.kind === 'model')
+  if (data.options.length === 0) return null
   const control: ModelControl = {
-    data: directorModelState(models, model),
+    data,
     loading: false,
     slow: false,
     saving: false,
@@ -84,10 +90,12 @@ export function DirectorModelPicker({
   teamId,
   model,
   disabled,
+  simple = false,
   onChange,
 }: {
   teamId: string
   model: DirectorModel
+  simple?: boolean
   disabled: boolean
   onChange: (model: DirectorModel) => void
 }) {
@@ -124,7 +132,10 @@ export function DirectorModelPicker({
         }}
       />
       {model.engine !== 'berga' && (
-        <EngineModel {...{ teamId, runtimeId, offered, disabled, onChange }} model={model} />
+        <EngineModel
+          {...{ teamId, runtimeId, offered, disabled, simple, onChange }}
+          model={model}
+        />
       )}
     </div>
   )

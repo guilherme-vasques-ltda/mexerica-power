@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 
 import { Modal } from '../../../components/Modal'
@@ -9,9 +10,10 @@ import { queryClient } from '../../../lib/query/client'
 import { directorName } from './director-labels'
 import { directorLogQuery, directorQuery } from './director-queries'
 import { DirectorActivity } from './DirectorActivity'
+import { DirectorAdvancedActions } from './DirectorAdvancedActions'
+import { DirectorBasics, DirectorPower } from './DirectorBasics'
 import { DirectorLessons } from './DirectorLessons'
 import { DirectorSettings } from './DirectorSettings'
-import { DirectorSidebar } from './DirectorSidebar'
 import { DirectorTexts } from './DirectorTexts'
 import { useDirectorWrites } from './useDirectorWrites'
 
@@ -40,6 +42,7 @@ export function DirectorBody({ teamId, userId, lessonsSupported, onOpenSession }
   const view = useQuery(directorQuery(teamId, userId), queryClient)
   const log = useQuery(directorLogQuery(teamId, userId), queryClient)
   const writes = useDirectorWrites(teamId, userId, view.data)
+  const [advanced, setAdvanced] = useState(false)
   const [lessons, setLessons] = useState(false)
   const data = view.data
 
@@ -59,45 +62,68 @@ export function DirectorBody({ teamId, userId, lessonsSupported, onOpenSession }
   const save = (change: Parameters<typeof writes.save.mutate>[0]) => writes.save.mutate(change)
 
   return (
-    <div className="@container px-5 pt-5 pb-5">
-      <div className="flex flex-col gap-5 @[46rem]:flex-row">
-        <DirectorSidebar
-          view={data}
-          writes={writes}
-          now={view.dataUpdatedAt}
-          lessonsSupported={lessonsSupported}
-          onLessons={() => setLessons(true)}
-        />
-        {lessons ? (
-          <DirectorLessons
-            teamId={teamId}
-            userId={userId}
-            tasks={loggedTasks(log.data)}
-            onBack={() => setLessons(false)}
-          />
-        ) : (
-          <>
-            <div className="flex min-w-0 flex-1 flex-col gap-5">
-              <DirectorSettings
-                teamId={teamId}
-                userId={userId}
-                view={data}
-                busy={writes.busy}
-                onSave={save}
-              />
-              <DirectorActivity
-                entries={log.data}
-                isPending={log.isPending}
-                isError={log.isError}
-                onRetry={() => void log.refetch()}
-                onOpenSession={onOpenSession}
-              />
+    <div className="flex flex-col gap-5 px-5 pb-5">
+      <DirectorPower
+        view={data}
+        busy={writes.busy}
+        onMode={(mode) => save({ mode })}
+        restoreMode={writes.restoreMode}
+      />
+      <DirectorBasics teamId={teamId} view={data} entries={log.data} writes={writes} />
+      <div className="border-t border-line-control pt-2">
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-expanded={advanced}
+          aria-controls="director-advanced"
+          onClick={() => {
+            setAdvanced(!advanced)
+            setLessons(false)
+          }}
+        >
+          <ChevronDown aria-hidden className={advanced ? 'size-4 rotate-180' : 'size-4'} />
+          {t('Advanced settings')}
+        </Button>
+        <div id="director-advanced" hidden={!advanced}>
+          {advanced && (
+            <div className="mt-3 flex flex-col gap-5">
+              {lessons ? (
+                <DirectorLessons
+                  teamId={teamId}
+                  userId={userId}
+                  tasks={loggedTasks(log.data)}
+                  onBack={() => setLessons(false)}
+                />
+              ) : (
+                <>
+                  <DirectorAdvancedActions
+                    view={data}
+                    writes={writes}
+                    lessonsSupported={lessonsSupported}
+                    onLessons={() => setLessons(true)}
+                  />
+                  <div className="grid min-w-0 gap-5 md:grid-cols-2">
+                    <DirectorSettings
+                      teamId={teamId}
+                      userId={userId}
+                      view={data}
+                      busy={writes.busy}
+                      onSave={save}
+                    />
+                    <DirectorTexts view={data} busy={writes.busy} onSave={save} />
+                  </div>
+                  <DirectorActivity
+                    entries={log.data}
+                    isPending={log.isPending}
+                    isError={log.isError}
+                    onRetry={() => void log.refetch()}
+                    onOpenSession={onOpenSession}
+                  />
+                </>
+              )}
             </div>
-            <div className="w-full @[46rem]:w-72 @[46rem]:shrink-0">
-              <DirectorTexts view={data} busy={writes.busy} onSave={save} />
-            </div>
-          </>
-        )}
+          )}
+        </div>
       </div>
     </div>
   )
@@ -109,14 +135,7 @@ export function DirectorWindow({
   ...props
 }: Props & { open: boolean; onClose: () => void }) {
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={directorName()}
-      titleHidden
-      width={1080}
-      headerCompact
-    >
+    <Modal open={open} onClose={onClose} title={directorName()} width={760}>
       {open && <DirectorBody {...props} />}
     </Modal>
   )

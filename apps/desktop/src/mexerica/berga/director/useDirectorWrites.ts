@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 
+import { readLocalStorage, writeLocalStorage } from '../../../app/localStorage'
 import { toast } from '../../../components/ui/toast'
 import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
@@ -22,6 +23,11 @@ export const isStaleRevision = (error: unknown) =>
  */
 export function useDirectorWrites(teamId: string, userId: string, view: DirectorView | undefined) {
   const key = directorKeys.view(teamId, userId)
+  const modePreference = `mexerica.director.last-mode:${JSON.stringify([userId, teamId])}`
+  const restoreMode = () =>
+    readLocalStorage(modePreference) === 'autonomous'
+      ? ('autonomous' as const)
+      : ('learning' as const)
   const done = (next: DirectorView) => {
     queryClient.setQueryData(key, next)
     void queryClient.invalidateQueries({ queryKey: directorKeys.log(teamId, userId) })
@@ -34,7 +40,12 @@ export function useDirectorWrites(teamId: string, userId: string, view: Director
         return saveDirector(teamId, { revision: view.revision, locale, ...change })
       },
       networkMode: 'always',
-      onSuccess: done,
+      onMutate: (change) => (change.mode === 'off' ? view?.mode : undefined),
+      onSuccess: (next, _change, previousMode) => {
+        if (next.mode === 'off' && previousMode && previousMode !== 'off')
+          writeLocalStorage(modePreference, previousMode)
+        done(next)
+      },
       onError: (error) => {
         if (isStaleRevision(error)) toast.info(t('Settings changed elsewhere. Refreshed.'))
         else toast.apiError(t('Could not save the Director settings.'), error)
@@ -48,7 +59,7 @@ export function useDirectorWrites(teamId: string, userId: string, view: Director
       mutationFn: (kind: 'now' | 'sweep') => wakeDirector(teamId, kind, locale),
       networkMode: 'always',
       onSuccess: done,
-      onError: (error) => toast.apiError(t('Could not wake the Director.'), error),
+      onError: (error) => toast.apiError(t('Could not check the tasks.'), error),
     },
     queryClient,
   )
@@ -65,7 +76,13 @@ export function useDirectorWrites(teamId: string, userId: string, view: Director
     queryClient,
   )
 
-  return { save, wake, reset, busy: save.isPending || wake.isPending || reset.isPending }
+  return {
+    save,
+    wake,
+    reset,
+    restoreMode,
+    busy: save.isPending || wake.isPending || reset.isPending,
+  }
 }
 
 export type DirectorWrites = ReturnType<typeof useDirectorWrites>

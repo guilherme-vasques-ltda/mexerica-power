@@ -24,20 +24,23 @@ let calls: BergaOperation[] = []
 let capabilities: Record<string, number> = {}
 let revision = 3
 let stale = false
+let mode = 'learning'
+let logEntries: unknown[] = []
 let directorLines: unknown[] | undefined = []
 
 const view = () => ({
   revision,
-  mode: 'learning',
+  mode,
   intervalMinutes: 60,
-  models: [{ engine: 'berga' }],
+  models: [{ engine: 'codex', model: 'example-model', effort: 'high' }],
   status: { lessons: 0, tokensThisWeek: 0 },
 })
 
 const answers: Partial<Record<BergaOperation['kind'], () => unknown>> = {
   capabilities: () => capabilities,
   director: view,
-  directorLog: () => ({ entries: [] }),
+  directorLog: () => ({ entries: logEntries }),
+  directorWake: view,
   brief: () => ({
     items: [
       {
@@ -67,7 +70,12 @@ Object.assign(dom, {
 
         return Promise.resolve({ ok: false, status: 409, message: 'stale', code: 'stale' })
       }
-      if (op.kind === 'directorSetSettings') return Promise.resolve({ ok: true, value: view() })
+      if (op.kind === 'directorSetSettings') {
+        mode = op.settings.mode ?? mode
+        revision += 1
+
+        return Promise.resolve({ ok: true, value: view() })
+      }
 
       return Promise.resolve({ ok: true, value: answers[op.kind]?.() ?? {} })
     },
@@ -92,6 +100,9 @@ beforeEach(() => {
   capabilities = {}
   revision = 3
   stale = false
+  mode = 'learning'
+  logEntries = []
+  dom.localStorage.clear()
   directorLines = []
   dom.document.body.innerHTML = ''
 })
@@ -153,8 +164,8 @@ test('a server with director: 1 shows the button, which opens the window', async
 test('saving sends the revision it read, and never offers max or ultra', async () => {
   const shown = await render(body())
 
-  assert.doesNotMatch(shown.text(), /\b(max|ultra)\b/i)
-  await shown.press('Off')
+  assert.doesNotMatch(shown.text(), /\b(max|ultra|high)\b/i)
+  await shown.press('Director mode')
   const sent = calls.find((op) => op.kind === 'directorSetSettings')
 
   assert.ok(sent && sent.kind === 'directorSetSettings')
@@ -169,13 +180,78 @@ test('a save another window beat reads the settings again', async () => {
   const reads = () => calls.filter((op) => op.kind === 'director').length
   const before = reads()
 
-  await shown.press('Off')
+  await shown.press('Director mode')
   assert.ok(reads() > before, 'the view is read again after a 409')
   stale = false
-  await shown.press('Off')
+  await shown.press('Director mode')
   const saves = calls.filter((op) => op.kind === 'directorSetSettings')
 
   assert.equal(saves.at(-1)?.kind === 'directorSetSettings' && saves.at(-1)?.settings.revision, 4)
+  await shown.unmount()
+})
+
+test('advanced settings start closed and open in one click', async () => {
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Check every/)
+  assert.doesNotMatch(
+    shown.text(),
+    /Usage this week|Manage lessons|Restart conversation|Check all tasks again/,
+  )
+  await shown.press('Advanced settings')
+  assert.match(shown.text(), /Usage this week/)
+  assert.match(shown.text(), /Restart conversation/)
+  assert.match(shown.text(), /Times per day it can think/)
+  await shown.press('Advanced settings')
+  assert.doesNotMatch(shown.text(), /Usage this week/)
+  await shown.unmount()
+})
+
+test('turning back on restores the previous mode even after closing the window', async () => {
+  mode = 'autonomous'
+  const shown = await render(body())
+
+  await shown.press('Director mode')
+  assert.equal(mode, 'off')
+  assert.doesNotMatch(shown.text(), /Just tell me/)
+  await shown.unmount()
+  const reopened = await render(body())
+
+  await reopened.press('Director mode')
+  assert.equal(mode, 'autonomous')
+  await reopened.unmount()
+})
+
+test('turning on without a previous mode defaults to learning', async () => {
+  mode = 'off'
+  const shown = await render(body())
+
+  await shown.press('Director mode')
+  assert.equal(mode, 'learning')
+  await shown.unmount()
+})
+
+test('Check now calls wake now, and the last check summarizes the task results', async () => {
+  logEntries = [
+    {
+      id: 'last',
+      at: '2026-12-17T20:57:00Z',
+      kind: 'wake',
+      outcome: 'summarized',
+      looked: 3,
+      items: [
+        { sessionId: 's1', title: 'One', verdict: 'needs_you' },
+        { sessionId: 's2', title: 'Two', verdict: 'finished' },
+        { sessionId: 's3', title: 'Three', verdict: 'unblocked' },
+      ],
+    },
+  ]
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Last check/)
+  assert.match(shown.text(), /Needs you: 1 · Finished: 1 · Unblocked: 1/)
+  await shown.press('Check now')
+  assert.ok(calls.some((op) => op.kind === 'directorWake' && op.wake === 'now'))
   await shown.unmount()
 })
 

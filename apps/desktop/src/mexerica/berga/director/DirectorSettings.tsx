@@ -6,10 +6,7 @@ import { readSidebarFavorites } from '../../../lib/sidebar-favorites/store'
 import { favoriteSessionId } from '../../../lib/sidebarPinnedChats'
 import { useServerProjects } from '../../projects/queries'
 
-import { intervalLabel } from './director-labels'
-import { DIRECTOR_INTERVALS, DIRECTOR_LIMITS } from './director-types'
 import { DirectorModels } from './DirectorModels'
-import { NumberChoice } from './NumberChoice'
 
 import type { DirectorFocus, DirectorView } from './director-types'
 import type { DirectorChange } from './useDirectorWrites'
@@ -20,26 +17,6 @@ type Props = {
   view: DirectorView
   busy: boolean
   onSave: (change: DirectorChange) => void
-}
-
-function Interval({ view, busy, onSave }: Omit<Props, 'teamId' | 'userId'>) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[12.5px] font-medium text-primary">{t('Wakes every')}</span>
-      <NumberChoice
-        key={view.intervalMinutes}
-        label={t('Wakes every')}
-        inputLabel={t('Minutes (5 to 1440)')}
-        value={view.intervalMinutes}
-        steps={DIRECTOR_INTERVALS}
-        min={DIRECTOR_LIMITS.interval.min}
-        max={DIRECTOR_LIMITS.interval.max}
-        format={intervalLabel}
-        busy={busy}
-        onSave={(intervalMinutes) => onSave({ intervalMinutes })}
-      />
-    </div>
-  )
 }
 
 function pinnedIds(userId: string, teamId: string) {
@@ -121,10 +98,10 @@ function Limits({ view, busy, onSave }: Omit<Props, 'teamId' | 'userId'>) {
         {t('Limits')}
       </h3>
       <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-primary">
-        <span>{t('Wakes with a model per day')}</span>
+        <span>{t('Times per day it can think')}</span>
         <AppSelect
           size="sm"
-          ariaLabel={t('Wakes with a model per day')}
+          ariaLabel={t('Times per day it can think')}
           value={String(view.dailyModelWakeLimit)}
           disabled={busy}
           options={wakes.map((n) => ({ value: String(n), label: String(n) }))}
@@ -147,13 +124,11 @@ function Limits({ view, busy, onSave }: Omit<Props, 'teamId' | 'userId'>) {
   )
 }
 
-/** The window's middle: when it wakes, with which models, where, and how often it may speak up. */
 export function DirectorSettings(props: Props) {
   const { teamId, view, busy, onSave } = props
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <Interval view={view} busy={busy} onSave={onSave} />
       <DirectorModels
         teamId={teamId}
         models={view.models}

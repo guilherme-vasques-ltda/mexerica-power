@@ -87,7 +87,7 @@ export function DirectorTexts({
       <EditableText
         key={`role-${String(view.revision)}`}
         id="director-role"
-        label={t('Role')}
+        label={t('What it should do')}
         value={view.role}
         isDefault={view.roleIsDefault}
         max={DIRECTOR_LIMITS.role}
@@ -98,7 +98,7 @@ export function DirectorTexts({
       <EditableText
         key={`wake-${String(view.revision)}`}
         id="director-wake-message"
-        label={t('Wake message')}
+        label={t('What to ask each time')}
         value={view.wakeMessage}
         isDefault={view.wakeMessageIsDefault}
         max={DIRECTOR_LIMITS.wakeMessage}
@@ -107,10 +107,10 @@ export function DirectorTexts({
         onSave={(wakeMessage) => onSave({ wakeMessage })}
       />
       <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-primary">
-        <span className="font-medium">{t('Automatic compaction')}</span>
+        <span className="font-medium">{t('Summarize memory when it fills up')}</span>
         <NumberChoice
           key={view.compactionPercent}
-          label={t('Automatic compaction')}
+          label={t('Summarize memory when it fills up')}
           inputLabel={t('Percent (30 to 95)')}
           value={view.compactionPercent}
           steps={DIRECTOR_COMPACTION_STEPS}
@@ -120,10 +120,10 @@ export function DirectorTexts({
           busy={busy}
           onSave={(compactionPercent) => onSave({ compactionPercent })}
         />
-        <span className="font-medium">{t('Limit guard')}</span>
+        <span className="font-medium">{t('Stop before the plan limit')}</span>
         <AppSelect
           size="sm"
-          ariaLabel={t('Limit guard')}
+          ariaLabel={t('Stop before the plan limit')}
           value={view.limitGuard}
           disabled={busy}
           options={DIRECTOR_LIMIT_GUARDS.map((guard) => ({
@@ -133,11 +133,6 @@ export function DirectorTexts({
           onValueChange={(value) => onSave({ limitGuard: value as DirectorLimitGuard })}
         />
       </div>
-      <p className="text-xs text-secondary">
-        {t(
-          'What it has seen is compacted past this share of its memory; the guard stops it before your plan’s limit.',
-        )}
-      </p>
     </div>
   )
 }

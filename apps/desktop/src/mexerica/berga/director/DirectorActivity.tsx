@@ -12,9 +12,9 @@ function entryTitle(entry: DirectorLogEntry): string {
   if (entry.kind === 'lesson') return t('Lesson changed')
   if (entry.kind === 'reset') return t('Conversation restarted')
   if (entry.via === 'schedule')
-    return t('Scheduled wake: {outcome}', { outcome: outcomeLabel(entry.outcome) })
+    return t('Scheduled check: {outcome}', { outcome: outcomeLabel(entry.outcome) })
 
-  return t('Wake: {outcome}', { outcome: outcomeLabel(entry.outcome) })
+  return t('Manual check: {outcome}', { outcome: outcomeLabel(entry.outcome) })
 }
 
 /** What each wake looked at, what it did, and what it left for the owner and why. */
@@ -50,7 +50,7 @@ export function DirectorActivity({
         </div>
       )}
       {entries?.length === 0 && (
-        <p className="text-xs text-secondary">{t('Nothing yet: the first wake shows up here.')}</p>
+        <p className="text-xs text-secondary">{t('Checks will show up here.')}</p>
       )}
       <ul className="flex flex-col gap-2">
         {entries?.map((entry) => (
