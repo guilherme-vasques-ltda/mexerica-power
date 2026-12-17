@@ -9,6 +9,10 @@ verified:
 sources:
   - id: openwiki-source-e4d43c1ed4057fb5a84a92a3
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts
+  - id: openwiki-source-86532929405859c57d97507a
+    resource: repo://apps/backend/src/mexerica/engine/choice.ts
+  - id: openwiki-source-b215886f407eca9a35f4591a
+    resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
   - id: openwiki-source-c890698005169e0b1ac33da9
     resource: repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts
   - id: openwiki-source-50653d85dd136bcea03c759a
@@ -21,12 +25,16 @@ sources:
     resource: repo://apps/desktop/electron/main/local-runtime/device-credential.ts
   - id: openwiki-source-2b69b94ebd4065d08953c3b2
     resource: repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts
+  - id: openwiki-source-4efaca6e8acf99676036fdaf
+    resource: repo://apps/desktop/electron/main/local-runtime/mac-pid-input.ts
   - id: openwiki-source-73906fac8b6515cd5c734008
     resource: repo://apps/desktop/electron/main/local-runtime/shell-guard.ts
   - id: openwiki-source-100c177aac075b38fe5e8795
     resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts
   - id: openwiki-source-a20bd8a70ba44116b4359ae7
     resource: repo://apps/desktop/electron/main/local-runtime/windows-input.test.ts
+  - id: openwiki-source-f53697301ae061d24be764c8
+    resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/channels.ts
   - id: openwiki-source-c57b5a1a8bcf06c3fea85001
     resource: repo://apps/desktop/electron/main/mexerica/chrome-agent/sessions.test.ts
   - id: openwiki-source-8b38cc7e3923515434a0ac92
@@ -35,6 +43,8 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
   - id: openwiki-source-8a5dfc06a14bbd0d90a78922
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-e8c17c0a3f0d6b75946f5b2f
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts
   - id: openwiki-source-2a0ad4af496f0ca54f89e5cd
     resource: repo://apps/desktop/electron/mexerica/cua-browser-policy.test.ts
   - id: openwiki-source-e6437f32cdedd2179375d84b
@@ -43,6 +53,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/engine-choice.test.ts
   - id: openwiki-source-82251cbbab0550e6f9c318f8
     resource: repo://apps/desktop/electron/mexerica/engine-updates.test.ts
+  - id: openwiki-source-c30541910350ccd3eef2c82b
+    resource: repo://apps/desktop/electron/mexerica/own-desktop.ts
   - id: openwiki-source-ca1ec6f5a8d733eb85bf1e71
     resource: repo://apps/desktop/local-runtime/bundle-stamp.mjs
   - id: openwiki-source-c22740e303d3810ecef5ed9c
@@ -63,6 +75,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-2418f8d01d4c52268aae2415
     resource: repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx
+  - id: openwiki-source-2f1f4df716c70b7b5042af04
+    resource: repo://apps/desktop/src/mexerica/connect-ai/LegacyConnectionActions.tsx
   - id: openwiki-source-e80d3a0991ed10049e3fed6a
     resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
   - id: openwiki-source-98c7bba24485f13345d6e20a
@@ -81,6 +95,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/skyberga/PointAndAskCard.test.tsx
   - id: openwiki-source-6eab5fa8d0b79a47916f1d07
     resource: repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx
+  - id: openwiki-source-9a50a16d6502e15721bb5e4f
+    resource: repo://apps/desktop/src/views/settings/NativeControlSection.test.tsx
+  - id: openwiki-source-e0004e1ba315759ff20e35c0
+    resource: repo://apps/desktop/src/views/settings/NativeControlSection.tsx
   - id: openwiki-source-71b0b12476e67ad8d66fe9aa
     resource: repo://apps/desktop/src/views/useLiveDesktop.test.tsx
   - id: openwiki-source-d333aedc67e10982de271e9f
@@ -159,6 +177,28 @@ updating them. **Look again** repeats the check. The list shows versions
 and distinguishes installed programs from those that need sign-in, are
 ready or are already in use. **Use this** asks for confirmation before
 adding a signed-in program. Automatic updates have a separate switch.
+
+### Several direct connections
+
+Each direct provider can have several numbered connections. An existing
+direct profile appears as connection 1 with its stored credentials and runtime
+ID unchanged. Renaming changes only the label. Rotating a key keeps the
+profile and model. Adding or deleting a connection creates or removes a
+separate profile. Mexerica AI stays a single managed connection.
+
+When the server advertises profile switching, the owner can move an idle Bot
+between direct profiles on the same computer without moving its conversation
+history. Virtual machines and shared installations are not eligible.
+
+### Reusing an older AI key
+
+An older API connection backed by OpenCode is not offered as an OpenCode choice
+for a new Bot. In **Connect your AI**, the owner can approve reusing its saved
+key with the embedded Engine on a current server. That creates an Engine
+profile that refers to the original credential rather than copying it. Existing
+Bots are not moved automatically, and removing the Engine connection leaves the
+original credential in place for older Bots. A separately installed OpenCode
+program remains a separate runtime.
 
 ## Running it
 
@@ -240,8 +280,10 @@ chat client in `apps/extension`, see [Chrome side panel](../architecture/system-
 
 The optional [Chrome extension](../../apps/desktop/chrome-extension/README.md)
 uses the selected profile's existing sign-in. Choose **Settings → This
-computer → Local exec → Chrome profile**, load the extension in that profile,
-choose the allowed sites and confirm the pairing in Desktop. Only tabs
+computer → Local exec → Chrome profile**. While disconnected, Desktop
+shows how to load the extension and paste the invitation into it within
+60 seconds. Choose the allowed sites and confirm the pairing in Desktop.
+Closing Desktop ends the connection. Only tabs
 created by the extension are available. Changing sites requires pairing
 again. Pairing lasts up to 15 minutes; ordinary tab control expires after
 60 seconds of inactivity. A tab handed to the person can be returned from
@@ -252,10 +294,18 @@ The Dock browser and terminal retain their separate access settings.
 
 ### macOS keyboard input
 
+Desktop shows **Accessibility: On** or **Off** and refreshes the status
+automatically. If it stays off after granting access in **System Settings →
+Privacy & Security → Accessibility**, quit and reopen Desktop. An existing
+grant needs no new request.
+
 Process-targeted keyboard input requires Accessibility and defaults to the
 background. Browsers are excluded. A foreground fallback needs an explicit
 request and a separate Desktop setting that expires on session change or
 app exit. A successful event post does not guarantee the app acted on it.
+
+Input to a process is refused when its target is Desktop itself, and the
+safety gate requires a verified destination before sending computer input.
 
 ## Skyberga on macOS
 

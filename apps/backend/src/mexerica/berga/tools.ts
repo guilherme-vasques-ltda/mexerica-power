@@ -137,12 +137,13 @@ async function directory({ scope, actor }: Input) {
 
   return (await catalogBerga(scope))
     .filter((bot) => bot.botId !== actor.sessionId)
-    .map(({ botId, name, summary, capabilities, access }) => ({
+    .map(({ botId, name, summary, capabilities, access, meetingJoin }) => ({
       botId,
       name,
       summary,
       capabilities,
       access,
+      ...(meetingJoin ? { meetingJoin } : {}),
     }))
 }
 

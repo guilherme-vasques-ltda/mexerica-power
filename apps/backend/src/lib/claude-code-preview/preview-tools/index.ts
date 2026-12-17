@@ -23,6 +23,7 @@ import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
+import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
@@ -153,7 +154,7 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
     () => memoryAudience(ctx),
     () => Promise.all(pendingActivity).then(() => {}),
     ctx.turnKey,
-    { origin: ctx.turnOrigin, human: ctx.turnHuman },
+    { origin: ctx.turnOrigin, human: ctx.turnHuman, ownerPost: () => ownerDmTurn(ctx) },
   )
 }
 

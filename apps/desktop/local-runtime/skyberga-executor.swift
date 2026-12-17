@@ -111,7 +111,11 @@ private func secure(_ item: AXUIElement) -> Bool {
 private func allowedProcess(_ request: Request) -> Bool {
     var info = proc_bsdinfo()
     let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-    guard request.pid > 1, AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
+    guard request.pid > 1, request.pid != getppid(),
+          let bundle = NSRunningApplication(processIdentifier: request.pid)?.bundleIdentifier, !bundle.isEmpty,
+          bundle.lowercased() != "computer.mexerica.desktop",
+          !bundle.lowercased().hasPrefix("computer.mexerica.desktop."),
+          AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
           proc_pidinfo(request.pid, PROC_PIDTBSDINFO, 0, &info, size) == size,
           info.pbi_status != SZOMB else { return false }
     return request.startTime == "\(info.pbi_start_tvsec):\(info.pbi_start_tvusec)"

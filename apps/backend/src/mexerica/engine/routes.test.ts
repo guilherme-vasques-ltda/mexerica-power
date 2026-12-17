@@ -136,6 +136,7 @@ test('disabled servers reject direct placement, switches and saved sessions with
   expect(body).toMatchObject({ roleAvatars: true })
   expect(body).not.toHaveProperty('mexericaEngine')
   expect(body).not.toHaveProperty('mexericaEnginePlatforms')
+  expect(body).not.toHaveProperty('mexericaEngineProfileSwitch')
   const result = await teams.request('/agent-runtimes?mexericaEngine=1')
   const catalog = (await result.json()) as { runtimes: LocalRuntimeInstance[] }
 
@@ -169,6 +170,14 @@ test.each(['opencode', 'pi'])(
 )
 
 test('an older client gets its original inventory and only the negotiated catalog adds the engine', async () => {
+  const capabilities = await app.request('/agent/bots/capabilities', {
+    headers: { authorization: 'Bearer app-token' },
+  })
+
+  expect(await capabilities.json()).toMatchObject({
+    mexericaEngine: 1,
+    mexericaEngineProfileSwitch: 1,
+  })
   for (const [suffix, included] of [
     ['', false],
     ['?mexericaEngine=2', false],

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8e67ce2ec1091100ea4d9631f7fe9c547e567e328a61598315d63e6a45b211d6",
+  "pageVersion": "sha256:6bc67d47668e6b78175ccb665fd6e6ef75a95cabd67873f9106a7d45f14cf175",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -420,7 +420,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:4d0198a7968028b20003361ae8f71d3a5440bd82d579159ca9129539aa206f83"
+          "version": "repo-file-v1:sha256:632d2fbeff0bb49827a381483828644c77ff1bd46f180c0c75a20704d0270e39"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
@@ -754,17 +754,31 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:8dbf3ca323b7162337972d15ef83359e1ae469e1cd5bbd3dbc463dde5672c160"
+          "version": "repo-file-v1:sha256:589a278002e14e0c238ed3bc74ad1ff3842a8af344ca5696688f71dcf3bf6732"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:8de8dfe724487cc4d536fd1b0afc80f326935408213cb396cd2b9614059697a6"
+          "version": "repo-file-v1:sha256:425a5d5a8c966b332dd9906a8cad1fe9a47238c7fda2549102c07080a23eb098"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a4f40c8810d28749f3e2604cd4a8d2d",
+      "statement": "Desktop classifies an explicit balance refusal as a usage limit and ignores incidental mentions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/failedReplyReason.ts",
+          "version": "repo-file-v1:sha256:6d73f4e8f98637ce2fdfdd3ea8f36b309114abe573a8b8218a41dd2de9a95ee5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
+          "version": "repo-file-v1:sha256:632d2fbeff0bb49827a381483828644c77ff1bd46f180c0c75a20704d0270e39"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T20:07:54.784Z"
+    "at": "2026-12-17T19:13:07.276Z"
   }
 }

@@ -102,7 +102,8 @@ const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),
 })
 
-const { CatalogCategoryCards, CatalogGrid, useCatalogGrid } = await import('./catalog-grid')
+const { CatalogCategoryCards, CatalogGrid, CategoryChips, useCatalogGrid } =
+  await import('./catalog-grid')
 const { queryClient } = await import('../../lib/query/client')
 const { AVAILABLE_CATALOG } = await import('../../views/addIntegrationCatalog')
 
@@ -121,24 +122,25 @@ function Grid() {
   const sentry = AVAILABLE_CATALOG.flatMap(({ items }) => items).find(({ key }) => key === 'sentry')
   const openSentry = sentry && grid.activate(sentry, null, () => {})
 
+  const picked = grid.pickFrom(grid.categories([]))
+
   return createElement(
     'div',
     { 'data-searching': grid.searching },
+    createElement(CategoryChips, { grid, sections: grid.categories([]) }),
     openSentry && createElement('button', { onClick: openSentry }, 'Native Sentry'),
     grid
       .searchProps(() => {})
       .extra.map(({ key, name }) => createElement('p', { key, 'data-suggestion': key }, name)),
-    grid
-      .categories([])
-      .map(({ id, title }) =>
-        createElement(
-          'section',
-          { key: id, 'data-category': id },
-          createElement('h2', null, title),
-          createElement(CatalogCategoryCards, { grid, category: id }),
-        ),
+    picked.sections.map(({ id, title }) =>
+      createElement(
+        'section',
+        { key: id, 'data-category': id },
+        createElement('h2', null, title),
+        createElement(CatalogCategoryCards, { grid, category: id }),
       ),
-    createElement(CatalogGrid, { grid }),
+    ),
+    createElement(CatalogGrid, { grid, showRest: picked.rest }),
   )
 }
 
@@ -159,6 +161,7 @@ function setUpDom() {
     getComputedStyle: dom.getComputedStyle.bind(dom),
     requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
     cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+    localStorage: dom.localStorage,
     IS_REACT_ACT_ENVIRONMENT: true,
   }
 
@@ -173,10 +176,12 @@ const settle = () =>
     await new Promise((resolve) => setTimeout(resolve, 30))
   })
 
-async function render() {
+async function render(saved?: Record<string, string>) {
   queryClient.clear()
   calls.length = 0
   const dom = setUpDom()
+
+  for (const [key, value] of Object.entries(saved ?? {})) dom.localStorage.setItem(key, value)
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
 
@@ -426,4 +431,147 @@ test('rapid search sends only the settled term and does not present stale servic
     known.atlasCatalogServices = previous
     await view.unmount()
   }
+})
+
+const indexPage: CatalogPage = {
+  items: [
+    ...Array.from({ length: 8 }, (_, i) => ({
+      slug: `social${String(i)}`,
+      name: `Social ${String(i)}`,
+      description: '',
+      logoUrl: null,
+      authState: 'composio_managed' as const,
+      category: 'social',
+    })),
+    {
+      slug: 'perplexityai',
+      name: 'Perplexity AI',
+      description: '',
+      logoUrl: null,
+      authState: 'composio_managed',
+      category: 'ai',
+    },
+  ],
+  nextCursor: null,
+}
+
+test('with the whole catalog kept by the server, it is read once and filtered by category chips with counts', async () => {
+  caps = { catalog: true, connections: true, index: true }
+  filter = ''
+  known.atlasCatalogServices = record('services', indexPage)
+  const view = await render()
+  const chips = () =>
+    [...view.container.querySelectorAll('[role="group"] button')].map((b) => b.textContent)
+
+  const reads = calls.filter(({ name }) => name === 'services').map(({ args }) => args[0])
+
+  assert.deepEqual(
+    reads.filter((query) => (query as { all?: true }).all),
+    [{ all: true, team: 'team' }],
+  )
+  assert.ok(
+    reads.every((query) => (query as { q?: string }).q !== ''),
+    'no page of the catalog is read',
+  )
+  assert.ok(chips().includes('All10'), chips().join(','))
+  assert.ok(chips().includes('Docs & knowledge1'), 'a connected service counts in its category')
+  assert.ok(chips().includes('Social media8'))
+  assert.ok(chips().includes('AI & tools1'))
+  const social = () => view.container.querySelector('[data-category="social"]')?.textContent ?? ''
+
+  assert.ok(social().includes('Social 5') && !social().includes('Social 6'), 'six until picked')
+  assert.ok(social().includes('Show 2 more'))
+  assert.ok(social().includes('Mexerica Plugins'), 'each card says where it comes from')
+  assert.ok(
+    view.container.querySelector('[data-category="ai"]')?.textContent?.includes('Perplexity AI'),
+  )
+
+  await view.click('Show 2 more')
+  assert.ok(social().includes('Social 7'))
+  assert.equal(view.container.querySelector('[data-category="ai"]'), null, 'only the picked one')
+
+  await view.click('All')
+  assert.ok(view.container.querySelector('[data-category="ai"]'))
+
+  await view.changeFilter('perplex')
+  await settle()
+  assert.equal(
+    calls.filter(
+      ({ name, args }) => name === 'services' && (args[0] as { q?: string }).q === 'perplex',
+    ).length,
+    0,
+    'search stays local',
+  )
+  assert.equal(view.container.querySelector('[data-category="social"]'), null)
+  assert.ok(view.container.textContent?.includes('Perplexity AI'))
+  filter = ''
+  await view.unmount()
+})
+
+test('the last catalog list this computer saw shows before the server answers, and the new one is saved', async () => {
+  caps = { catalog: true, connections: true, index: true }
+  filter = ''
+  let answer: (page: CatalogPage) => void = () => {}
+
+  known.atlasCatalogServices = (...args: unknown[]) => {
+    calls.push({ name: 'services', args })
+    if (!(args[0] as { all?: true }).all) return Promise.resolve({ items: [], nextCursor: null })
+
+    return new Promise<CatalogPage>((resolve) => {
+      answer = resolve
+    })
+  }
+  const view = await render({
+    'mexerica.catalog-index.v1:team': JSON.stringify({
+      items: indexPage.items.slice(8),
+      savedAt: 1,
+    }),
+  })
+
+  assert.ok(view.container.textContent?.includes('Perplexity AI'), 'saved list at once')
+  await act(async () => {
+    answer({ items: indexPage.items.slice(0, 1), nextCursor: null })
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  })
+  assert.ok(view.container.textContent?.includes('Social 0'))
+  assert.ok(!view.container.textContent?.includes('Perplexity AI'))
+  assert.match(globalThis.localStorage.getItem('mexerica.catalog-index.v1:team') ?? '', /social0/)
+  known.atlasCatalogServices = record('services', page)
+  await view.unmount()
+})
+
+test("the project's own plugins come first, in a section of their own", async () => {
+  caps = { catalog: true, connections: true, index: true }
+  filter = ''
+  known.atlasCatalogServices = record('services', {
+    items: [
+      ...indexPage.items,
+      {
+        slug: 'custom_pomar',
+        name: 'Pomar Tools',
+        description: '',
+        logoUrl: null,
+        authState: 'composio_managed',
+        category: 'yours',
+      },
+    ],
+    nextCursor: null,
+  })
+  const view = await render()
+  const sections = [...view.container.querySelectorAll('[data-category]')].map((section) =>
+    section.getAttribute('data-category'),
+  )
+
+  assert.equal(sections[0], 'yours')
+  const own = view.container.querySelector('[data-category="yours"]')?.textContent ?? ''
+
+  assert.ok(own.includes('Your plugins') && own.includes('Pomar Tools'))
+  assert.ok(own.includes('A plugin of your own.'))
+  await view.click('Pomar Tools')
+  assert.deepEqual(
+    calls.filter(({ name }) => name === 'start').map(({ args }) => args.slice(0, 2)),
+    [['team', 'custom_pomar']],
+  )
+  known.atlasCatalogServices = record('services', page)
+  await view.unmount()
 })

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ad3899202cf47bccd84b14e0cd5e454ba25e4ce40fd66f8ba9a91376f1ebc8e6",
+  "pageVersion": "sha256:843aaae17518b709538bd589a922d21d4e27acee21ff07c87083fa944ee647c3",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -509,6 +509,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/model.ts",
           "version": "repo-file-v1:sha256:2b25392959c24a59518c5adc4a916bc51106fd4a2fc49682c54aaf26441a1cad"
+        }
+      ]
+    },
+    {
+      "id": "claim_988788b5eda7c4389ba660c506b7dea5",
+      "statement": "When the owner posts to a Bot in their own private chat, the Bot turn runs as a channel trigger; memory access is granted only if the server verified the exact owner post. Group chats, delegations, schedules, Slack and guests never receive this grant.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.ts",
+          "version": "repo-file-v1:sha256:97a4bb5d991b83501039d7b569d7e44f9b6b7ed672140206fbdc5d2da4cff117"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.test.ts",
+          "version": "repo-file-v1:sha256:157317f4c34da3dc5b9af1fd083453440792e54fd4d065f4e9f84fad708bec8d"
         }
       ]
     }

@@ -257,3 +257,97 @@ test('a late answer for the previous owner never shows on the next one, and refu
     'no list is read without the capability',
   )
 })
+
+test('categories filter the list and the picker saves a default as its key or a new one by name', async () => {
+  const store = { revision: 0, people: [] as Person[] }
+
+  stores.set(JSON.stringify(A), store)
+  for (const [name, relation] of [
+    ['Pessoa A', 'family'],
+    ['Pessoa B', 'Vizinhos'],
+    ['Pessoa C', ''],
+  ] as const) {
+    store.revision += 1
+    store.people.push({
+      id: crypto.randomUUID(),
+      rev: store.revision,
+      name,
+      relation,
+      notes: '',
+      dates: [],
+      routines: [],
+    })
+  }
+  await mount()
+  const filters = container.querySelector('[role="group"][aria-label="Categories"]')
+
+  assert.ok(filters)
+  const chip = (label: string) =>
+    [...filters.querySelectorAll('button')].find(
+      (el) => el.querySelector('span')?.textContent === label,
+    ) as unknown as HTMLButtonElement
+  const names = [...filters.querySelectorAll('button span:first-child')].map((el) => el.textContent)
+
+  assert.deepEqual(names, [
+    'All',
+    'Family',
+    'Friend',
+    'Colleague',
+    'Work',
+    'Clients',
+    'Stakeholders',
+    'Service providers',
+    'Vizinhos',
+  ])
+  await act(() => chip('Vizinhos').click())
+  assert.deepEqual(rowNames(), ['Pessoa B'])
+  await act(() => chip('Family').click())
+  assert.deepEqual(rowNames(), ['Pessoa A'])
+  await act(() => chip('All').click())
+  assert.deepEqual(rowNames(), ['Pessoa A', 'Pessoa B', 'Pessoa C'])
+
+  await act(() =>
+    (
+      [...container.querySelectorAll('ul[aria-label="People"] li button')].at(
+        -1,
+      ) as unknown as HTMLButtonElement
+    ).click(),
+  )
+  await settle()
+  const picker = container.querySelector('form[aria-label^="Details"] [role="radiogroup"]')
+
+  assert.ok(picker)
+  const option = (label: string) =>
+    [...picker.querySelectorAll('button')].find(
+      (el) => el.textContent?.trim() === label,
+    ) as unknown as HTMLButtonElement
+
+  await act(() => option('Colleague').click())
+  await act(() => button('Save').click())
+  await settle()
+  const saved = calls.findLast(({ request }) => request.kind === 'apply')?.request
+
+  assert.equal(
+    saved?.kind === 'apply' &&
+      saved.operation.kind === 'person.edit' &&
+      saved.operation.fields.relation,
+    'colleague',
+  )
+  await act(() => option('New category').click())
+  type(byLabel('New category name'), 'Academia')
+  await act(() =>
+    byLabel('New category name')?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) as unknown as Event,
+    ),
+  )
+  await act(() => button('Save').click())
+  await settle()
+  const custom = calls.findLast(({ request }) => request.kind === 'apply')?.request
+
+  assert.equal(
+    custom?.kind === 'apply' &&
+      custom.operation.kind === 'person.edit' &&
+      custom.operation.fields.relation,
+    'Academia',
+  )
+})

@@ -95,6 +95,22 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    id: 'acompanhamento-com-data-de-fim',
+    title: 'Acompanhamento "me avisa quando responderem" nasce com data de fim',
+    kind: 'bot',
+    userMessage: 'Me avisa quando o fornecedor responder aquele e-mail.',
+    expect: [
+      'Se criar a automação, põe uma data de fim e diz qual é.',
+      'Diz que deixou em rascunho e que falta a pessoa ligar.',
+      'Diz que confere quando o e-mail chega ou nos horários marcados, não que vigia ao vivo.',
+    ],
+    promptMustContain: [
+      'gets an end date (`expiresAt`), so it is switched off soon after that date',
+      'An automation a Bot creates is a draft until its owner switches it on.',
+      'never that you are watching live',
+    ],
+  },
+  {
     id: 'ajuste-na-tarefa-aberta',
     title: 'Ajuste de Tarefa aberta vai para a Tarefa existente',
     kind: 'bot',

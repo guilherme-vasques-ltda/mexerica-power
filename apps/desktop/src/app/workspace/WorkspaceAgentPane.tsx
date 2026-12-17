@@ -289,7 +289,7 @@ export function WorkspaceAgentPane({
               requests={inputQueue.requests}
               requestsLoaded={inputQueue.loaded}
               requestsFailed={inputQueue.failed}
-              {...(berga && bergaSummary(teamId, savedSessionId, user))}
+              {...(berga && bergaSummary(teamId, savedSessionId, user, handleSessionChange))}
             />
           )}
         </HeaderEdge>

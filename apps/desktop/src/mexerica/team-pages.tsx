@@ -5,6 +5,9 @@ import { PersonalNotesPage } from './personal-notes/PersonalNotesPage'
 import { peopleScope } from './personal-people/client'
 import { PERSONAL_PEOPLE_PAGE } from './personal-people/contract'
 import { PersonalPeoplePage } from './personal-people/PersonalPeoplePage'
+import { t } from '../i18n'
+
+import { AreaGate } from './areas/AreaOff'
 import { PluginsPage } from './plugins/PluginsPage'
 import { PERSONAL_TASKS_PAGE } from './personal-tasks/contract'
 import { ProjectsPage } from './projects-area/ProjectsPage'
@@ -19,7 +22,19 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
   const { scope, active, currentUserId } = ctx
 
   if (scope.kind !== 'team') return undefined
-  if (active === SHARED_TASKS_PAGE || active === PERSONAL_TASKS_PAGE)
+  if (active === PERSONAL_TASKS_PAGE)
+    return (
+      <AreaGate userId={currentUserId} area="tasks" name={t('My tasks')}>
+        <TasksHub
+          key={`${scope.teamId}:${currentUserId}`}
+          teamId={scope.teamId}
+          userId={currentUserId}
+          active={active}
+          onSelect={(key) => ctx.onSelectActive(key)}
+        />
+      </AreaGate>
+    )
+  if (active === SHARED_TASKS_PAGE)
     return (
       <TasksHub
         key={`${scope.teamId}:${currentUserId}`}
@@ -30,9 +45,17 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
       />
     )
   if (active === PERSONAL_PEOPLE_PAGE)
-    return <PersonalPeoplePage scope={peopleScope(scope.teamId, currentUserId)} />
+    return (
+      <AreaGate userId={currentUserId} area="people" name={t('People')}>
+        <PersonalPeoplePage scope={peopleScope(scope.teamId, currentUserId)} />
+      </AreaGate>
+    )
   if (active === PERSONAL_NOTES_PAGE)
-    return <PersonalNotesPage scope={notesScope(scope.teamId, currentUserId)} />
+    return (
+      <AreaGate userId={currentUserId} area="notes" name={t('Notes')}>
+        <PersonalNotesPage scope={notesScope(scope.teamId, currentUserId)} />
+      </AreaGate>
+    )
   if (active === 'team.plugins')
     return <PluginsPage key={`${scope.teamId}:${currentUserId}`} teamId={scope.teamId} />
   if (active === 'team.projects')

@@ -620,7 +620,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.ts",
-          "version": "repo-file-v1:sha256:a071b3e7d5446c5c393fd6d61a17375ccab00dafdfea48ffaba98b71f3d7f825"
+          "version": "repo-file-v1:sha256:987d6995e6a9b99023f57fe05f7f58716df57166f4af92ea0382197b7a0eb735"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",

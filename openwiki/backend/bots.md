@@ -45,6 +45,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-b215886f407eca9a35f4591a
     resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
+  - id: openwiki-source-e2a8d529e61967f17ac4037d
+    resource: repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts
+  - id: openwiki-source-8fc2cd31872928f067643534
+    resource: repo://apps/backend/src/mexerica/follow-up-end.test.ts
+  - id: openwiki-source-06cd8fc5d1ebe4a0b0fe30f4
+    resource: repo://apps/backend/src/mexerica/follow-up-end.ts
   - id: openwiki-source-928dfae6aa05d9bd25cdc117
     resource: repo://apps/backend/src/mexerica/home/automation-runs.ts
   - id: openwiki-source-71a1793910d6fc8db67e934d
@@ -73,6 +79,10 @@ sources:
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts
   - id: openwiki-source-0d6b34dbae8b03562813a4d6
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts
+  - id: openwiki-source-42703c7a91fd15e7bd43e019
+    resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx
+  - id: openwiki-source-d16492cd7672df249d26c0bb
+    resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx
   - id: openwiki-source-4df3b0f95b65855a9fbcc91b
     resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx
   - id: openwiki-source-ea2b851723f6451259195383
@@ -83,6 +93,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx
   - id: openwiki-source-d014175afba8e646d7b1f903
     resource: repo://apps/desktop/src/mexerica/bot-settings/BotsSettings.test.tsx
+  - id: openwiki-source-63cbc8c49410269146436c0e
+    resource: repo://apps/desktop/src/mexerica/connection-policy-view.test.ts
+  - id: openwiki-source-28f461bbe011450ea021e9fd
+    resource: repo://apps/desktop/src/mexerica/connection-policy-view.ts
   - id: openwiki-source-a619b69877389858cc5e42ca
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx
   - id: openwiki-source-7823bdf9a19b658ecd583028
@@ -184,6 +198,16 @@ The editor reuses the Bot's details and access controls, including ownership
 checks. **Where it runs** identifies the execution environment, while
 **AI used** identifies the model.
 
+### Connection permissions
+
+Under the Bot's settings, **Connection permissions** lists each connection
+the person manages, grouped by service. Each row offers the levels the
+connection supports: none, read only, custom selected actions or all
+actions. A connection that cannot tell its actions apart offers only none
+or all. Choosing all actions for a whole service asks for confirmation
+first. Services with many connections start closed, and search or a
+not-yet-chosen filter narrows the list.
+
 ## Choosing an engine
 
 The Bot editor can bind an eligible Bot to a verified profile on the owner's
@@ -271,6 +295,12 @@ checked for each viewer; a link does not grant access.
   for a separate group chat; the original conversation remains unchanged.
 
 ## Sessions and scheduled runs
+
+When a scheduled follow-up reaches its end date, only the worker that
+disables the trigger attempts to post a system note in the owner's language.
+The target conversation must still exist, be unarchived and belong to the
+same team. A failed note does not prevent the trigger from stopping.
+See [follow-up notices](../operations/self-hosting-deployment.md#follow-up-notices).
 
 Sessions in the Bots list organize session IDs into named, collapsible groups.
 On Desktop, **New Session** sits beside the creation menu in the Bots heading.

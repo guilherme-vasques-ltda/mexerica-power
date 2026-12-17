@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import test from 'node:test'
+import test, { mock } from 'node:test'
 
 import { ComponentStore, parseRelease } from './plugin-components.ts'
 import { signedMessage } from './release-signing.ts'
@@ -265,4 +265,124 @@ test('nothing earlier to go back to is an error, not a switch', async () => {
   await store.install()
   assert.throws(() => store.rollback(), /no earlier version/u)
   assert.equal(store.state().installed?.version, '0.1.0')
+})
+
+test('with the feed gone after a newer version, an update neither goes back nor replaces it', async () => {
+  const site: Site = new Map()
+  const store = storeOf(site)
+
+  publish(site, '0.1.0')
+  publish(site, '0.2.0')
+  await store.install()
+  signedFeed(site, releaseOf('0.2.0'))
+  await store.install()
+  site.delete(`${PATH}/latest.json`)
+  site.delete(`${PATH}/latest.json.sig`)
+  await assert.rejects(store.available(), /latest\.json is missing/u)
+  await assert.rejects(store.install(), /latest\.json is missing/u)
+  assert.equal(store.state().installed?.version, '0.2.0')
+
+  store.rollback()
+  await assert.rejects(store.install(), /latest\.json is missing/u)
+  assert.equal(store.state().installed?.version, '0.1.0')
+})
+
+test('a state naming a version no signed feed named is refused before it runs', async () => {
+  const site: Site = new Map()
+  const store = storeOf(site)
+
+  publish(site, '0.2.0')
+  signedFeed(site, releaseOf('0.2.0'))
+  await store.install()
+  assert.match(store.entry(), /0\.2\.0/u)
+
+  const forged = releaseOf('0.9.0')
+
+  mkdirSync(path.join(store.root, '0.9.0'))
+  for (const [name, bytes] of Object.entries(bytesOf('0.9.0')))
+    writeFileSync(path.join(store.root, '0.9.0', name), bytes)
+  writeFileSync(path.join(store.root, 'state.json'), JSON.stringify({ installed: forged }))
+  assert.throws(() => store.entry(), /not a signed release/u)
+
+  writeFileSync(
+    path.join(store.root, 'state.json'),
+    JSON.stringify({
+      installed: { ...releaseOf('0.2.0'), files: releaseOf('0.2.0').files.slice(1) },
+    }),
+  )
+  assert.throws(() => store.entry(), /not a signed release/u)
+})
+
+test('a download larger than allowed stops while it is read', async () => {
+  const site: Site = new Map()
+  let pulled = 0
+  const chunk = new Uint8Array(512)
+  const store = new ComponentStore(SPEC, mkdtempSync(path.join(tmpdir(), 'mexerica-component-')), {
+    publicKey: PUBLIC,
+    base: BASE,
+    fetch: async (url) => {
+      if (!url.endsWith('/0.2.0/run.mjs')) return fetchOf(site)(url)
+
+      return {
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => new ArrayBuffer(0),
+        body: new ReadableStream<Uint8Array>({
+          pull: (controller) => {
+            pulled++
+            controller.enqueue(chunk)
+          },
+        }),
+      }
+    },
+  })
+
+  publish(site, '0.2.0')
+  signedFeed(site, releaseOf('0.2.0'))
+  await assert.rejects(store.install(), /too large/u)
+  assert.ok(pulled <= 4)
+  assert.equal(store.state().installed, undefined)
+})
+
+test('the Plugins page actions keep the installed version when the feed disappears', async (t) => {
+  const site: Site = new Map()
+  const store = storeOf(site)
+
+  publish(site, '0.1.0')
+  publish(site, '0.2.0')
+  signedFeed(site, releaseOf('0.2.0'))
+  t.mock.module('electron', {
+    namedExports: { BrowserWindow: { getAllWindows: () => [] } },
+  })
+  t.mock.module('./whatsapp-bridge-component.ts', {
+    namedExports: { whatsappBridgeStore: () => store },
+  })
+  const warn = mock.method(console, 'warn', () => {})
+
+  t.after(() => warn.mock.restore())
+  const { componentAction, checkComponents } = await import('./plugin-components-electron.ts')
+  const [installed] = await componentAction('whatsapp-bridge', 'install')
+
+  assert.equal(installed.installed, '0.2.0')
+  assert.equal(installed.problem, undefined)
+
+  site.delete(`${PATH}/latest.json`)
+  site.delete(`${PATH}/latest.json.sig`)
+  const [checked] = await checkComponents(true)
+
+  assert.equal(checked.problem, 'download')
+  assert.equal(checked.latest, '0.2.0')
+
+  const [updated] = await componentAction('whatsapp-bridge', 'update')
+
+  assert.equal(updated.problem, 'download')
+  assert.equal(updated.installed, '0.2.0')
+  assert.match(store.entry(), /0\.2\.0/u)
+
+  await componentAction('whatsapp-bridge', 'uninstall')
+  const [reinstalled] = await componentAction('whatsapp-bridge', 'install')
+
+  assert.equal(reinstalled.problem, 'download')
+  assert.equal(reinstalled.installed, undefined)
+  assert.equal(existsSync(path.join(store.root, '0.1.0')), false)
 })

@@ -12,11 +12,12 @@ import { failedReplyNotice, offlineMembers, offlineNotice } from './botPresenceR
 import { useBotRuntimeControl } from './useBotRuntimeControl'
 
 import type { RuntimeControl } from '../agent/panel/RuntimeSelector'
+import type { ModelSession } from '../agent/panel/useSessionConfig'
 
 /**
- * The Bot's runtime, for its details to pick, and what the chat's composer only reports about its
- * agent: offline, signed out or gone. A Bot's runtime and model are changed in its details, which
- * `openBot` opens for a group chat's member Bot.
+ * The Bot's runtime, for its details to pick, and what the chat's composer reports about its
+ * agent: offline, signed out or gone. Its owner also picks its runtime and model under its own
+ * chat's composer; a group chat's member Bot is changed in its details, which `openBot` opens.
  */
 export function useBotComposerControls(
   args: Parameters<typeof useBotRuntimeControl>,
@@ -37,18 +38,30 @@ export function useBotComposerControls(
     ? failedReplyNotice(botState, owned, openBot && (() => openBot(bot)))
     : offlineNotice(agents, user.id, nameFrom(people), openBot)
   const model = useBoxModel(teamId, bot, runtime)
+  // Mexerica: the owner picks the Bot's runtime and model under its own chat's composer too.
+  const picks = Boolean(bot && owned && runtime)
   let runtimeControl: RuntimeControl | undefined
 
   if (runtime)
     runtimeControl = {
       ...runtime,
-      statusOnly: true,
+      ...(picks ? {} : { statusOnly: true }),
       ...(model ? { model } : {}),
       ...(offlineAgent ? { offlineAgent } : {}),
     }
   else if (offlineAgent) runtimeControl = { value: null, offlineAgent, statusOnly: true }
 
-  return { runtime, runtimeControl }
+  return { runtime, runtimeControl, modelSession: botModelSession(teamId, bot, picks, runtime) }
+}
+
+/** The Bot's own task, for the composer's model picker: only its owner's chat picks. */
+function botModelSession(
+  teamId: string,
+  bot: string | undefined,
+  picks: boolean,
+  runtime: RuntimeControl | undefined,
+): ModelSession | undefined {
+  return bot && picks ? { sessionId: bot, teamId, runtimeId: runtime?.value?.id } : undefined
 }
 
 /**

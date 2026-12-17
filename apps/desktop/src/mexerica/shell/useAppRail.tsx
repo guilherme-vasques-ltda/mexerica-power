@@ -9,6 +9,7 @@ import { BergaRow } from '../berga/BergaRow'
 import { BERGA_TOWER_PAGE } from '../berga/page'
 import { useBergaAttention, useBergaEnabled, useBergaPending } from '../berga/queries'
 import { useBergaSession } from '../berga/shell'
+import { useHiddenAreas } from '../areas/visibility'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
 import { usePersonalNotesEnabled } from '../personal-notes/client'
 import { PERSONAL_NOTES_PAGE } from '../personal-notes/contract'
@@ -92,6 +93,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const personalTasks = usePersonalTasksEnabled(teamId, userId)
   const peopleEnabled = usePersonalPeopleEnabled(teamId ?? '', userId)
   const notesEnabled = usePersonalNotesEnabled(teamId ?? '', userId)
+  const hiddenAreas = useHiddenAreas(userId)
   const bergaSession = useBergaSession(teamId ?? '', userId)
   const attention = useBergaAttention(teamId ?? '', userId, bergaEnabled && Boolean(userId))
   const pending = useBergaPending(teamId ?? '', userId, bergaEnabled && Boolean(userId))
@@ -112,8 +114,8 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             teamId={teamId}
             userId={userId}
             towerActive={active === BERGA_TOWER_PAGE}
-            chatActive={chatActive}
-            onOpenSession={openSession}
+            botsActive={teamView && context.page === 0 && !isFullWidthTeamPage(active)}
+            onOpenBots={() => pickTab(0)}
             onOpenTower={() => onSelect(BERGA_TOWER_PAGE)}
             onOpenComputers={props.onOpenComputers}
             urgent={attention.urgent}
@@ -131,19 +133,23 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             }
           : undefined
       }
-      calendar={{ active: active === 'team.schedule', onOpen: () => onSelect('team.schedule') }}
+      calendar={
+        hiddenAreas.has('agenda')
+          ? undefined
+          : { active: active === 'team.schedule', onOpen: () => onSelect('team.schedule') }
+      }
       sharedTasks={
         sharedTaskCapability.data
           ? { active: active === SHARED_TASKS_PAGE, onOpen: () => onSelect(SHARED_TASKS_PAGE) }
           : undefined
       }
       personalTasks={
-        personalTasks
+        personalTasks && !hiddenAreas.has('tasks')
           ? { active: active === PERSONAL_TASKS_PAGE, onOpen: () => onSelect(PERSONAL_TASKS_PAGE) }
           : undefined
       }
       people={
-        peopleEnabled
+        peopleEnabled && !hiddenAreas.has('people')
           ? {
               active: active === PERSONAL_PEOPLE_PAGE,
               onOpen: () => onSelect(PERSONAL_PEOPLE_PAGE),
@@ -151,7 +157,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
           : undefined
       }
       notes={
-        notesEnabled
+        notesEnabled && !hiddenAreas.has('notes')
           ? { active: active === PERSONAL_NOTES_PAGE, onOpen: () => onSelect(PERSONAL_NOTES_PAGE) }
           : undefined
       }

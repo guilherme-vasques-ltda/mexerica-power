@@ -19,6 +19,10 @@ sources:
     resource: repo://apps/backend/src/index-app.ts
   - id: openwiki-source-78369e1a6b03f9e3861b48e2
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
+  - id: openwiki-source-349afaad567912d44edc1a0d
+    resource: repo://apps/backend/src/mexerica/area-preferences/routes.mongo.test.ts
+  - id: openwiki-source-cea03329499064efde729311
+    resource: repo://apps/backend/src/mexerica/area-preferences/store.ts
   - id: openwiki-source-7c9f476566def309c697869c
     resource: repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts
   - id: openwiki-source-ccb6a9bf7e9b99088db4dc2e
@@ -93,6 +97,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts
   - id: openwiki-source-adb038859565fbb78a246d4c
     resource: repo://apps/backend/src/mexerica/berga/routes.ts
+  - id: openwiki-source-4071569e1bc1b8fabc8b2c1e
+    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts
+  - id: openwiki-source-311f4eee15f663a3a5e3cd7e
+    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.ts
   - id: openwiki-source-5c4e8d71471a2e1766ced4f2
     resource: repo://apps/backend/src/mexerica/berga/run-crash.mongo.test.ts
   - id: openwiki-source-09a724b345604678783c7503
@@ -163,6 +171,10 @@ sources:
     resource: repo://apps/desktop/src/lib/teamOverviewNav.test.ts
   - id: openwiki-source-816248b78f771ce7a184df3b
     resource: repo://apps/desktop/src/lib/teamOverviewNav.ts
+  - id: openwiki-source-f7e3ca53045358297e4136ac
+    resource: repo://apps/desktop/src/mexerica/areas/visibility.test.ts
+  - id: openwiki-source-ccf14677ab8c071cd6003630
+    resource: repo://apps/desktop/src/mexerica/areas/visibility.ts
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-e08f92b301f7df985ec582f1
@@ -181,8 +193,18 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
   - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
     resource: repo://apps/desktop/src/mexerica/berga/name.ts
+  - id: openwiki-source-d34a90247970166f6f310dc7
+    resource: repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts
+  - id: openwiki-source-b9045c09cde6c9748f312fea
+    resource: repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx
+  - id: openwiki-source-7a1b5b9b412cee2487bcb7c7
+    resource: repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.safety.test.tsx
   - id: openwiki-source-5aeea3147c73fd248efd19b0
     resource: repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx
+  - id: openwiki-source-fe3ac28127a0b6fbbb88cd84
+    resource: repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx
+  - id: openwiki-source-3cc2f1ec5442c0335caa7b7c
+    resource: repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx
   - id: openwiki-source-30c8d181165d1d7eb2019c40
     resource: repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx
   - id: openwiki-source-572b77200871efb9fc78fe6d
@@ -408,15 +430,26 @@ Desktop checks availability before showing **My tasks**, **People** and
 or administrator status does not grant access to another person's records.
 These are online views, not a local offline queue.
 
-- **My tasks** supports quick entry, dated repeats, progress and an archive.
-  Archiving is separate from completing or deleting a task.
+- **My tasks** saves a quick entry to **Inbox** with just its title and no
+  date, even from **Today**. Details support dated repeats. Archiving is
+  separate from completing or deleting a task.
 - **People** keeps personal contacts, important dates and routines.
 - **Notes** supports quick capture and search. A failed save keeps the
   draft, and a conflict presents both versions.
 
+People and Notes show category filters with counts. Open an entry to edit
+it in a sheet. Built-in categories use stable keys; custom categories use
+the names you enter. Before saving, a window without a recent availability
+check asks the server again. If access is denied, it does not send the edit.
+
 The server enables each area by default. An optional pilot list narrows
 access for that area. Account and team erasure remove the corresponding
 records. Personal tasks are separate from the two-person assignments below.
+
+Each person can turn **My tasks**, **People**, **Notes** and the calendar off.
+The choice is stored on the server for that person; the device is used only
+as a fallback. Turning an area off hides it on this device without deleting
+its records, and the switch is not visible to other members.
 
 ### Human shared tasks
 
@@ -478,6 +511,11 @@ pause and stop are not crashes.
 On a new or lost runtime session, Berga selects the original conversation’s active and paused requests before applying its limit. The recovery prompt retains complete request references, distinguishes a failed lookup from no pending requests, and does not grant permission to resume paused work. In a private owner turn, `berga_overview` puts those requests ahead of the usual recent history and uses the state returned by the later read; the Tower’s general list is unchanged.
 
 ### Pausing Berga dispatch
+
+For a ready Bot the person owns, the Tower can offer a meeting shortcut
+when a team or managed meeting account is available. Selecting it opens
+the specialist's chat. It does not delegate work or start a meeting.
+See [meeting availability](../backend/acp-runtime-bridge.md#meeting-participation).
 
 Desktop shows **Pause next steps** and **Resume request** in the Tower only
 for a signed-in owner on a server advertising `requestPause: 1`. The server

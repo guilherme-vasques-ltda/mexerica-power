@@ -1,10 +1,20 @@
-import { keyProofRoute } from '../../../../src/mexerica/connect-ai/catalog.ts'
+import {
+  CONNECT_AI_PROVIDERS,
+  keyProofRoute,
+  validModel,
+} from '../../../../src/mexerica/connect-ai/catalog.ts'
 import { compatibleModels } from '../../local-runtime/custom-provider-probe.ts'
 import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { compatibleBaseUrl, compatibleHeaders } from '../compatible-provider-bridge.ts'
+import { containsProviderKey } from '../compatible-provider-response.ts'
 import { provedKeyFailure } from '../provider-key-proof.ts'
 
-import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
+import { unavailable } from './bindings.ts'
+
+import type {
+  CompatibleProtocol,
+  CustomProviderSaved,
+} from '../../../../src/mexerica/compatible-provider-types.ts'
 
 type Result = {
   status: 'ok' | 'key' | 'unreached' | 'api' | 'unverified'
@@ -79,4 +89,42 @@ export async function providerChecks(
   } catch {
     return { status: 'unreached' }
   }
+}
+
+export async function verifiedCard(
+  {
+    card,
+    label,
+    value,
+  }: { card: string; label: string; value?: CustomProviderSaved & { apiKey?: string } },
+  signal: AbortSignal,
+) {
+  const provider = CONNECT_AI_PROVIDERS.find((row) => row.id === card)
+  const key = value?.apiKey
+
+  if (
+    (!provider && card !== 'other') ||
+    !value ||
+    typeof key !== 'string' ||
+    typeof label !== 'string' ||
+    typeof value.baseUrl !== 'string' ||
+    (value.type !== 'openai-chat' && value.type !== 'anthropic-messages') ||
+    (provider && (value.baseUrl !== provider.baseUrl || value.type !== provider.protocol)) ||
+    containsProviderKey(value.baseUrl, key) ||
+    containsProviderKey(label, key) ||
+    !Array.isArray(value.models) ||
+    !value.models.length ||
+    value.models.length > 50 ||
+    value.models.some((model) => !validModel(model) || containsProviderKey(model, key))
+  )
+    throw unavailable()
+  const result = await providerChecks(
+    'key',
+    { baseUrl: value.baseUrl, protocol: value.type, apiKey: key },
+    signal,
+  )
+
+  if (result.status !== 'ok') throw unavailable()
+
+  return value.models[0]
 }

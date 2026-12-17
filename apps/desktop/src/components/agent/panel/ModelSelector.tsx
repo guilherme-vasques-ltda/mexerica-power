@@ -17,6 +17,7 @@ import { ModelMenuFooter } from './ModelFooter'
 import { ModelMenu } from './ModelMenu'
 import { composerOf, effortName, modelHint, modelName, ownsShortcut } from './modelSelectorParts'
 
+import type { ChatEngine } from '../../../mexerica/chat/ChatEngineRow'
 import type { AgentProvider } from '../../../types/runtime'
 import type { useSessionConfig } from './useSessionConfig'
 
@@ -28,6 +29,7 @@ export type ModelControl = Pick<
   refresh: () => void
   teamId?: string
   runtimeId?: string
+  engine?: ChatEngine
 }
 
 function chipLabel(name: string, fast: string | undefined) {
@@ -224,6 +226,7 @@ export function ModelSelector({
         onSelect={pickModel}
         teamId={control.teamId}
         runtimeId={control.runtimeId}
+        engine={control.engine}
       />
     )
   }

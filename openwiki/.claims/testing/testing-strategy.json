@@ -132,11 +132,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+          "version": "repo-file-v1:sha256:c4c2d88fe33b025a29c60f11b7c254ce437d56a65698261cbffd28a0596832dc"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:e952173b288397ca365083d48e619c312dfcf514ebf431d3070d2f0d1541fc1b"
+          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
@@ -238,11 +238,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:82670a8e12bcd40538483b81503b6821cf226de788622bd03a971b3906469993"
+          "version": "repo-file-v1:sha256:9c5ac9a4b75352c64b5cf9bebafb03e25a31a4d8eb55d2cfb534509b10126626"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:6b973f0338f67c1bae9cf0c556ff2e607eea5cc04b9519d1aa434f73d1eea829"
+          "version": "repo-file-v1:sha256:2a09b965121711d75b1d9aa23bfa830057373c397d5534c77b6877e0dcc427d2"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
@@ -274,7 +274,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:82670a8e12bcd40538483b81503b6821cf226de788622bd03a971b3906469993"
+          "version": "repo-file-v1:sha256:9c5ac9a4b75352c64b5cf9bebafb03e25a31a4d8eb55d2cfb534509b10126626"
         }
       ]
     }

@@ -17,7 +17,12 @@ export type ConnectorProbe = {
 export type CatalogWindowApi = {
   mexericaProbeConnector(args: ConnectorProbe): Promise<{ status: string; toolkit?: string }>
   atlasCatalogCapabilities(): Promise<CatalogCapabilities>
-  atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
+  atlasCatalogServices(query: {
+    q?: string
+    cursor?: string
+    team?: string
+    all?: true
+  }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
   atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasConnectCatalogInWindow(

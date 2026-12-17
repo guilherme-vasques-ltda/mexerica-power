@@ -3,7 +3,7 @@ import { t } from '../../i18n/index.ts'
 import type { ConnectorCategoryId } from '../../lib/connectorCategories.ts'
 
 type ExtraCategoryId =
-  'meetings' | 'sales' | 'research' | 'social' | 'media' | 'maps' | 'finance' | 'ai'
+  'meetings' | 'sales' | 'research' | 'social' | 'media' | 'maps' | 'finance' | 'ai' | 'yours'
 export type PluginCategoryId = ConnectorCategoryId | ExtraCategoryId
 
 /** Categories the native grid has no place for, each shown right after a native one. */
@@ -79,6 +79,7 @@ const SERVER_CATEGORIES: ReadonlySet<string> = new Set<PluginCategoryId>([
   'maps',
   'finance',
   'ai',
+  'yours',
 ])
 
 /** The category the server filed a service under, when it is one this app has a place for. */
@@ -106,6 +107,7 @@ const categoryLines = (): Partial<Record<PluginCategoryId, string>> => ({
   maps: t('Maps, places and weather.'),
   finance: t('Payments and accounting.'),
   ai: t('AI models and tools.'),
+  yours: t('A plugin of your own.'),
   'source-control': t('Code and repositories.'),
   infrastructure: t('Cloud services.'),
   observability: t('Errors and metrics.'),
@@ -117,15 +119,23 @@ export function categoryText(id: PluginCategoryId | null): string | null {
   return (id && categoryLines()[id]) ?? null
 }
 
-/** The grid's categories in order, each of ours right after the native one it follows. */
+/**
+ * The grid's categories in order: the project's own plugins first, then each native one with ours
+ * right after the one it follows.
+ */
 export function categoryOrder(
   native: readonly { id: ConnectorCategoryId; title: string }[],
 ): { id: PluginCategoryId; title: string }[] {
-  return native.flatMap(({ id, title }) => [
-    { id, title },
-    ...EXTRA_CATEGORIES.filter(({ after }) => after === id).map((extra) => ({
-      id: extra.id,
-      title: extra.title,
-    })),
-  ])
+  const own = { id: 'yours' as const, title: t('Your plugins') }
+
+  return [
+    own,
+    ...native.flatMap(({ id, title }) => [
+      { id, title },
+      ...EXTRA_CATEGORIES.filter(({ after }) => after === id).map((extra) => ({
+        id: extra.id,
+        title: extra.title,
+      })),
+    ]),
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:27a38c2751ca859566ab578c6da396c44caa6a04edd19c4431691a77e385ee02",
+  "pageVersion": "sha256:4baab26d431293b0850ec182654d47ee21a37029381e9fb2213f3588c40030b5",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:7f2423167b30011dbafb1eec4a0d2c6ec9a23a3462a307f574b3cb1f816afb5e"
+          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
         }
       ]
     },
@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:8eeba17e1ed09969829f63aa7562e4e578ca1edf06253a226b2ccaec669ce201"
+          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
@@ -360,7 +360,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:8eeba17e1ed09969829f63aa7562e4e578ca1edf06253a226b2ccaec669ce201"
+          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
         }
       ]
     },
@@ -418,7 +418,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:8eeba17e1ed09969829f63aa7562e4e578ca1edf06253a226b2ccaec669ce201"
+          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
         }
       ]
     },
@@ -508,7 +508,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:6e25b0a87f709445571f6bb53e4a593bd52ab9521d4ab4be19a7fafb4122b709"
+          "version": "repo-file-v1:sha256:bf4242c17783b66e6b395172466e26349b1fa590fff9774a27b8f0065f0aa111"
         }
       ]
     },
@@ -662,7 +662,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx",
-          "version": "repo-file-v1:sha256:f71c4eec8b2f11e388fc5a6694c47baf2c17b05e985fc677fcda3aebf042ba6e"
+          "version": "repo-file-v1:sha256:6bd4f6ad5613c87e69c3fd11b6fb653eddb2a9f571b3bde7287b7b13915e6f7e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-tasks/groups.test.ts",
@@ -670,11 +670,91 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx",
-          "version": "repo-file-v1:sha256:d6935561fa9dcae14457b080deb13b9b163e71d2ca89ddafcc42346e8a21fee3"
+          "version": "repo-file-v1:sha256:3da23c99238537eb4ff4ec3f7a1f635a08fb5bdb6bfe3e9130c337e51a123510"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx",
           "version": "repo-file-v1:sha256:dc44775adefdcdab46b872b40638a986a530b607d88c2f76ef1d01d5ca92f191"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a53d2ca3c3dda423449056ce679b905",
+      "statement": "Quick tasks go to Inbox without a date even from Today. People and Notes support categories and recheck availability before a write when needed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx",
+          "version": "repo-file-v1:sha256:6bd4f6ad5613c87e69c3fd11b6fb653eddb2a9f571b3bde7287b7b13915e6f7e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts",
+          "version": "repo-file-v1:sha256:e93cd5ded55302085cc3e087b4db72415a2eb3541bacb6b8f1ad27f73c42552f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
+          "version": "repo-file-v1:sha256:66376d893c90ccc1e4e9e2f6f1e2c8d1265b8faa0d314a558d7f2b944cbd8149"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
+          "version": "repo-file-v1:sha256:50c026b9c0b7cdd0ce42e43ffe5b8a0ce8dceebb161e4ee0e22ad8a595a0b788"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.safety.test.tsx",
+          "version": "repo-file-v1:sha256:b650fdecc4a38145b7820ddafcb754685d79a9c5858f6b34199444b0f8a1bd94"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx",
+          "version": "repo-file-v1:sha256:c0bcfbf93487cf2a9727f4cd8be9e0279cf21736b86aeb67c7d77898a49d54ba"
+        }
+      ]
+    },
+    {
+      "id": "claim_f83127cc98f17a51fdc6b99bdc8940d0",
+      "statement": "The meeting shortcut opens a ready owned Bot's chat without starting a handoff.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
+          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
+          "version": "repo-file-v1:sha256:5645290c3ede8368236d186c248c979db4d2bcb8a84815ae9e6d85cddb3b546c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
+          "version": "repo-file-v1:sha256:7f66c049426c35835c0680db94ceb67a52232f187afcb9db5422a26f8b0363e7"
+        }
+      ]
+    },
+    {
+      "id": "claim_06c1f98363f217c6f7fc9e1eab59c1c7",
+      "statement": "The backend is a single Hono app that mounts route groups for auth, teams, agent conversations, triggers, reminders, MCP and its OAuth server, integration apps, chat platforms, vault and admin, wrapped by compression, request id, OpenTelemetry, request log, CORS, analytics and ETag middleware.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/index-app.ts",
+          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
+        }
+      ]
+    },
+    {
+      "id": "claim_f9703684a33d9e636834577560a1b569",
+      "statement": "Each person can turn My tasks, People, Notes and the calendar off; the choice is stored on the server with the device as fallback, and records are kept.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/area-preferences/store.ts",
+          "version": "repo-file-v1:sha256:00abb5e3911770b6ab0abc3611f934f6e4b6288b96273d56a879cbd78ec78f9c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/area-preferences/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:d776a6a375a5ae88bfe2194cb669c952fb159b3e0848e3d4de45157c615ce4d4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/areas/visibility.ts",
+          "version": "repo-file-v1:sha256:4fdfea6936929bf35e21c71e037f71f79041aa4c99dd0d67900942dab0bfdb8f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/areas/visibility.test.ts",
+          "version": "repo-file-v1:sha256:66980038e29d575cac6440bd8d84eb52d62fbd2ee1af53fc3d75f6078e93c5b2"
         }
       ]
     }
