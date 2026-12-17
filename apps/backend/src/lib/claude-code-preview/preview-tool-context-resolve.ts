@@ -24,9 +24,6 @@ export async function resolvePreviewToolContext(args: {
   const context = conversation?.claudeCodePreviewContext
   const bergaRole = coordinatorRole(conversation, args)
 
-  const turnKey = args.tokenTurnKey ?? context?.activeTurnKey
-  const turnOrigin = args.tokenTurnOrigin ?? context?.activeTurnOrigin
-
   return {
     userId: args.userId,
     ...(bergaRole ? { bergaRole } : {}),
@@ -36,9 +33,9 @@ export async function resolvePreviewToolContext(args: {
     teamId: args.teamId,
     sessionId: args.sessionId,
     ...(bergaRole && context?.ownerRequestId ? { ownerRequestId: context.ownerRequestId } : {}),
-    ...(turnKey ? { turnKey } : {}),
+    ...(context?.activeTurnKey ? { turnKey: context.activeTurnKey } : {}),
     ...(args.tokenTurnKey ? { callerTurnKey: args.tokenTurnKey } : {}),
-    ...(turnOrigin ? { turnOrigin } : {}),
+    ...(context?.activeTurnOrigin ? { turnOrigin: context.activeTurnOrigin } : {}),
     ...(args.tokenTurnOrigin ? { callerTurnOrigin: args.tokenTurnOrigin } : {}),
     ...(context?.activeTurnHuman === true ? { turnHuman: true } : {}),
     ...(context?.localTools === true ? { localTools: true } : {}),
@@ -56,4 +53,19 @@ export async function resolvePreviewToolContext(args: {
         }
       : {}),
   }
+}
+
+/**
+ * True when a turn-bound MCP token (`tky`/`tor`) no longer matches the session's
+ * current active turn (`turnKey`/`turnOrigin`), so stale tool calls are rejected
+ * before reaching any tool handler or guard.
+ */
+export function isStaleTurnBoundContext(
+  ctx: Pick<PreviewToolContext, 'callerTurnKey' | 'callerTurnOrigin' | 'turnKey' | 'turnOrigin'>,
+): boolean {
+  if (ctx.callerTurnKey === undefined && ctx.callerTurnOrigin === undefined) return false
+  if (!ctx.callerTurnKey || !ctx.turnKey || ctx.callerTurnKey !== ctx.turnKey) return true
+  if (ctx.callerTurnOrigin !== undefined && ctx.callerTurnOrigin !== ctx.turnOrigin) return true
+
+  return false
 }

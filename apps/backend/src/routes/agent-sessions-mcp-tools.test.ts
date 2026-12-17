@@ -2,11 +2,13 @@
 import { expect, test } from 'bun:test'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { isStaleTurnBoundContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { usePreviewToolContextResolve } from '@/lib/test/doubles/preview-tool-context-resolve'
 import { usePreviewTools } from '@/lib/test/doubles/preview-tools'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { agentSessions } from '@/routes/agent-sessions'
 
 const USER = '64b000000000000000000001'
@@ -24,13 +26,25 @@ useIdentity({
   getTeamMembership: async () => ({ role: 'EDITOR', team: { id: TEAM } }),
 })
 const resolveCalls: Record<string, unknown>[] = []
+const activeSessionTurn: { key?: string; origin?: 'user' | 'trigger' } = {}
+const builtContexts: Record<string, unknown>[] = []
+let probeCalls = 0
 
 usePreviewToolContextResolve({
   resolvePreviewToolContext: async (args) => {
     resolveCalls.push(args as Record<string, unknown>)
 
+    // Mirror real resolvePreviewToolContext: keep turnKey/turnOrigin from active session state,
+    // never overwritten by tokenTurnKey/tokenTurnOrigin.
     return {
-      ...args,
+      userId: args.userId,
+      ...(args.conversationOwnerUserId
+        ? { conversationOwnerUserId: args.conversationOwnerUserId }
+        : {}),
+      teamId: args.teamId,
+      sessionId: args.sessionId,
+      ...(activeSessionTurn.key ? { turnKey: activeSessionTurn.key } : {}),
+      ...(activeSessionTurn.origin ? { turnOrigin: activeSessionTurn.origin } : {}),
       ...(args.tokenTurnKey ? { callerTurnKey: args.tokenTurnKey } : {}),
       ...(args.tokenTurnOrigin ? { callerTurnOrigin: args.tokenTurnOrigin } : {}),
       locale: 'en',
@@ -42,13 +56,20 @@ usePreviewToolContextResolve({
 let built = 0
 
 usePreviewTools({
-  previewToolModules: async () => {
+  previewToolModules: async (ctx) => {
     built++
+    builtContexts.push(ctx as unknown as Record<string, unknown>)
 
     return [
       {
         definitions: [{ name: 'probe', inputSchema: { type: 'object' } }],
-        handlers: () => ({ probe: async () => ({ content: [{ type: 'text', text: 'pong' }] }) }),
+        handlers: () => ({
+          probe: async () => {
+            probeCalls++
+
+            return { content: [{ type: 'text', text: 'pong' }] }
+          },
+        }),
       },
     ]
   },
@@ -93,15 +114,83 @@ test('/mcp-tools answers the handshake without building tools, then lists and ca
   expect(built).toBe(2)
 })
 
-test('/mcp-tools forwards immutable token turnKey and turnOrigin into resolvePreviewToolContext', async () => {
+test('/mcp-tools forwards immutable token turnKey and turnOrigin and rejects stale turn tokens without overwriting active turn context', async () => {
   resolveCalls.length = 0
-  const call = await rpc(
+  probeCalls = 0
+  builtContexts.length = 0
+  activeSessionTurn.key = 'turn-1-immutable'
+  activeSessionTurn.origin = 'trigger'
+
+  // Active turn 1 succeeds.
+  const liveCall = await rpc(
     'tools/call',
     { name: 'probe', arguments: {} },
     { turnKey: 'turn-1-immutable', turnOrigin: 'trigger' },
   )
 
-  expect(call.status).toBe(200)
+  expect(liveCall.status).toBe(200)
+  expect(probeCalls).toBe(1)
   expect(resolveCalls.at(-1)?.tokenTurnKey).toBe('turn-1-immutable')
   expect(resolveCalls.at(-1)?.tokenTurnOrigin).toBe('trigger')
+  expect(builtContexts.at(-1)?.turnKey).toBe('turn-1-immutable')
+  expect(builtContexts.at(-1)?.callerTurnKey).toBe('turn-1-immutable')
+
+  // Turn 2 starts on the same session: stale token from turn 1 is rejected with 403
+  // before reaching any tool handler, and never overwrites turn 2's turnKey/turnOrigin.
+  activeSessionTurn.key = 'turn-2-active'
+  activeSessionTurn.origin = 'user'
+  const builtBeforeStale = built
+  const staleCall = await rpc(
+    'tools/call',
+    { name: 'probe', arguments: {} },
+    { turnKey: 'turn-1-immutable', turnOrigin: 'trigger' },
+  )
+
+  expect(staleCall.status).toBe(403)
+  expect(probeCalls).toBe(1)
+  expect(built).toBe(builtBeforeStale)
+
+  // Verify guardProjectReads reads the active turnKey (turn-2-active), never the stale callerTurnKey.
+  const staleCtx = {
+    userId: USER,
+    teamId: TEAM,
+    sessionId: 'conv-1',
+    turnKey: 'turn-2-active',
+    turnOrigin: 'user' as const,
+    callerTurnKey: 'turn-1-immutable',
+    callerTurnOrigin: 'trigger' as const,
+    locale: 'en',
+  }
+
+  expect(isStaleTurnBoundContext(staleCtx)).toBe(true)
+  expect(
+    isStaleTurnBoundContext({
+      ...staleCtx,
+      callerTurnKey: 'turn-2-active',
+      callerTurnOrigin: 'user',
+    }),
+  ).toBe(false)
+
+  const seenTurnKeys: string[] = []
+  const guarded = guardProjectReads(
+    [
+      {
+        definitions: [{ name: 'mutating_tool', inputSchema: { type: 'object' } }],
+        handlers: () => ({
+          mutating_tool: async () => ({ content: [{ type: 'text', text: 'ran' }] }),
+        }),
+      },
+    ],
+    staleCtx,
+    {
+      readInTurn: async (_scope, turnKey) => {
+        seenTurnKeys.push(turnKey)
+
+        return turnKey === 'turn-2-active'
+      },
+    },
+  )
+
+  await guarded[0]!.handlers(staleCtx).mutating_tool!({})
+  expect(seenTurnKeys.every((key) => key === 'turn-2-active')).toBe(true)
 })

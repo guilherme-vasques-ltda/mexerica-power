@@ -22,7 +22,6 @@ export {
   redactPrecheckForHistory,
   sanitizePrecheckError,
 } from './trigger-precheck-http'
-
 export type {
   PrecheckFetchDeps,
   TriggerPrecheck,
@@ -30,15 +29,14 @@ export type {
 } from './trigger-precheck-http'
 
 export const PRECHECK_LEASE_MS = 60_000
-
 export type TriggerPrecheckStatus = 'changed' | 'unchanged' | 'error'
-
 export type TriggerPrecheckLease = {
   token: string
   hash: string
+  /** Reused when another worker reclaims an expired lease for the same hash. */
+  deliveryKey: string
   expiresAt: Date
 }
-
 export type TriggerPrecheckState = {
   lastHash?: string
   lastCheckedAt: Date
@@ -47,14 +45,12 @@ export type TriggerPrecheckState = {
   /** Internal in-flight reservation preventing duplicate concurrent fires. */
   inFlight?: TriggerPrecheckLease
 }
-
 export type CronPrecheckDeps = PrecheckFetchDeps & {
   triggers?: Pick<Collection<AgentTrigger>, 'updateOne'>
   authorize?: (trigger: AgentTrigger) => Promise<unknown>
   leaseMs?: number
   now?: () => Date
 }
-
 export type PrecheckEvaluation =
   | { status: 'changed'; hash: string }
   | { status: 'unchanged'; hash: string }
@@ -84,28 +80,43 @@ function precheckRevisionFilter(revision: number) {
     : { precheckRevision: revision }
 }
 
-function buildClaimFilter(trigger: AgentTrigger, now: Date) {
+function buildClaimPlan(trigger: AgentTrigger, hash: string, now: Date) {
   const configRevision = trigger.configRevision ?? 0
   const precheckRevision = trigger.precheckRevision ?? 0
   const previousHash = trigger.precheckState?.lastHash
+  const prior = trigger.precheckState?.inFlight
+  const reclaimingSameHash = Boolean(
+    prior?.deliveryKey && prior.hash === hash && prior.expiresAt.getTime() <= now.getTime(),
+  )
+  const deliveryKey = reclaimingSameHash && prior ? prior.deliveryKey : `precheck:${randomUUID()}`
+  const leaseGuard = prior
+    ? {
+        'precheckState.inFlight.token': prior.token,
+        'precheckState.inFlight.expiresAt': { $lte: now },
+        ...(reclaimingSameHash
+          ? {
+              'precheckState.inFlight.hash': hash,
+              'precheckState.inFlight.deliveryKey': prior.deliveryKey,
+            }
+          : {}),
+      }
+    : { 'precheckState.inFlight': { $exists: false } }
 
   return {
-    _id: trigger._id,
-    enabled: true,
-    $and: [
-      triggerConfigRevisionFilter(configRevision),
-      precheckRevisionFilter(precheckRevision),
-      { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] },
-      previousHash === undefined
-        ? { 'precheckState.lastHash': { $exists: false } }
-        : { 'precheckState.lastHash': previousHash },
-      {
-        $or: [
-          { 'precheckState.inFlight': { $exists: false } },
-          { 'precheckState.inFlight.expiresAt': { $lte: now } },
-        ],
-      },
-    ],
+    deliveryKey,
+    filter: {
+      _id: trigger._id,
+      enabled: true,
+      $and: [
+        triggerConfigRevisionFilter(configRevision),
+        precheckRevisionFilter(precheckRevision),
+        { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] },
+        previousHash === undefined
+          ? { 'precheckState.lastHash': { $exists: false } }
+          : { 'precheckState.lastHash': previousHash },
+        leaseGuard,
+      ],
+    },
   }
 }
 
@@ -159,7 +170,7 @@ type ClaimDispatchInput = {
   hash: string
   now: Date
   leaseMs: number
-  dispatch: (onAccepted: () => Promise<void>) => Promise<unknown>
+  dispatch: (onAccepted: () => Promise<void>, deliveryKey: string) => Promise<unknown>
 }
 
 async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<PrecheckEvaluation> {
@@ -167,20 +178,15 @@ async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<Prec
   const precheckRevision = trigger.precheckRevision ?? 0
   const leaseToken = randomUUID()
   const leaseExpiresAt = new Date(now.getTime() + leaseMs)
-  const claim = await triggers.updateOne(buildClaimFilter(trigger, now), {
+  const { deliveryKey, filter } = buildClaimPlan(trigger, hash, now)
+  const claim = await triggers.updateOne(filter, {
     $set: {
       lastFiredAt: now,
-      'precheckState.inFlight': {
-        token: leaseToken,
-        hash,
-        expiresAt: leaseExpiresAt,
-      },
+      'precheckState.inFlight': { token: leaseToken, hash, deliveryKey, expiresAt: leaseExpiresAt },
     },
   })
 
-  if (claim.matchedCount === 0) {
-    return { status: 'skipped', hash }
-  }
+  if (claim.matchedCount === 0) return { status: 'skipped', hash }
 
   const accepted = { value: false }
 
@@ -191,7 +197,8 @@ async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<Prec
         {
           _id: trigger._id,
           ...precheckRevisionFilter(precheckRevision),
-          'precheckState.inFlight.token': leaseToken,
+          'precheckState.inFlight.deliveryKey': deliveryKey,
+          'precheckState.inFlight.hash': hash,
         },
         {
           $set: {
@@ -199,20 +206,17 @@ async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<Prec
             'precheckState.lastCheckedAt': now,
             'precheckState.lastStatus': 'changed',
           },
-          $unset: {
-            'precheckState.lastError': '',
-            'precheckState.inFlight': '',
-          },
+          $unset: { 'precheckState.lastError': '', 'precheckState.inFlight': '' },
         },
       )
 
       if (committed.matchedCount === 0) {
-        logEvent('warn', 'agent.trigger.precheck_commit_skipped', {
+        logEvent('info', 'agent.trigger.precheck_commit_skipped', {
           trigger_id: trigger._id?.toHexString(),
           team_id: trigger.teamId,
         })
       }
-    })
+    }, deliveryKey)
   } catch (error) {
     if (!accepted.value) {
       await triggers
@@ -228,16 +232,10 @@ async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<Prec
   return { status: 'changed', hash }
 }
 
-/**
- * Verifies execution authorization before any outbound precheck GET, evaluates
- * the HTTP SHA-256, and atomically reserves the change under `precheckState.inFlight`
- * (checked against `enabled`, `expiresAt`, `configRevision`, and expected `lastHash`)
- * before invoking `dispatch`. Commits `lastHash` only after `onAccepted`, and releases
- * the lease on early failure so a detected change is never swallowed.
- */
+/** Verifies auth before GET, reserves change with stable `deliveryKey`, commits `lastHash` on accept. */
 export async function runCronTriggerPrecheck(
   trigger: AgentTrigger,
-  dispatch: (onAccepted: () => Promise<void>) => Promise<unknown>,
+  dispatch: (onAccepted: () => Promise<void>, deliveryKey: string) => Promise<unknown>,
   deps?: CronPrecheckDeps,
 ): Promise<PrecheckEvaluation> {
   if (!trigger._id || !trigger.precheck) {
@@ -274,7 +272,7 @@ export async function runCronTriggerPrecheck(
 /** Scheduler entrypoint: guards a cron fire with its precheck and failure counter. */
 export async function dispatchCronWithPrecheck(
   trigger: AgentTrigger,
-  fire: () => Promise<{ run: Promise<unknown> }>,
+  fire: (deliveryKey: string) => Promise<{ run: Promise<unknown> }>,
   deps?: CronPrecheckDeps,
 ): Promise<PrecheckEvaluation> {
   if (!trigger._id) throw new Error('dispatchCronWithPrecheck requires a trigger id')
@@ -282,9 +280,9 @@ export async function dispatchCronWithPrecheck(
 
   return await runCronTriggerPrecheck(
     trigger,
-    async (onAccepted) => {
+    async (onAccepted, deliveryKey) => {
       await countingTriggerFailures(triggerId, async () => {
-        const { run } = await fire()
+        const { run } = await fire(deliveryKey)
 
         await onAccepted()
         await run

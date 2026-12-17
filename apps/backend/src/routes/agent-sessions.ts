@@ -9,7 +9,10 @@ import {
   credentialsMcpTools,
 } from '@/lib/claude-code-preview/credentials-mcp'
 import { scopedPathAllowed, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
+import {
+  isStaleTurnBoundContext,
+  resolvePreviewToolContext,
+} from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import {
   dashboardPanelAgent,
   dashboardPanelSessionId,
@@ -181,6 +184,9 @@ teamScoped.post('/mcp-tools', (c) =>
       tokenTurnKey: c.get('previewTurnKey'),
       tokenTurnOrigin: c.get('previewTurnOrigin'),
     })
+
+    if (calledToolName(payload) && isStaleTurnBoundContext(ctx))
+      throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
     return chatTools(
       { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') },

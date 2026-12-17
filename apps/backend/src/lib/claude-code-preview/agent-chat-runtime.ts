@@ -147,7 +147,11 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
     conversationOwnerUserId: args.conversationOwnerUserId ?? args.userId,
     locale: args.locale,
   }
-  const activeTurn = { cancelled: cancels(args.signal) } as NonNullable<TeamSession['activeTurn']>
+  const activeTurn = {
+    cancelled: cancels(args.signal),
+    ...(args.turnKey ? { turnKey: args.turnKey } : {}),
+    ...(args.turnOrigin ? { turnOrigin: args.turnOrigin } : {}),
+  } as NonNullable<TeamSession['activeTurn']>
   const onAbort = () => {
     if (!cancels(args.signal)) return
     activeTurn.cancelled = true
@@ -256,6 +260,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
           if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
           void update.given()
+          session.turnKey = args.turnKey
+          session.turnOrigin = args.turnOrigin
           session.activeTurn = activeTurn
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
         },

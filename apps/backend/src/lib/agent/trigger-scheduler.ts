@@ -112,8 +112,8 @@ export async function initTriggerScheduler(): Promise<boolean> {
         if (trigger.expiresAt && trigger.expiresAt.getTime() <= Date.now()) return
         if (trigger.triggerType !== 'cron') return
         if (trigger.precheck) {
-          await dispatchCronWithPrecheck(trigger, () =>
-            fireTrigger(trigger, undefined, scheduledFireOf(job)),
+          await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
+            fireTrigger(trigger, undefined, { ...scheduledFireOf(job), fireId: deliveryKey }),
           )
 
           return

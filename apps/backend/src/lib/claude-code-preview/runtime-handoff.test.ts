@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The replica that adopts a handed-off session carries the rest of the turn:
 // its output streams on a run clients can attach to and lands in the transcript.
 import '@/routes/agent'
@@ -15,11 +16,13 @@ import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './agent-chat-runtime'
+import { verifyPreviewMcpToken } from './mcp-token'
 import {
   adoptRuntimeHandoff,
   adoptRuntimeHandoffs,
   publishRuntimeHandoffs,
 } from './runtime-handoff'
+import { sessionHandoff } from './runtime-handoff-store'
 import {
   HANDOFF_MAX_AGE_MS,
   HANDOFF_SETTLE_MS,
@@ -46,6 +49,8 @@ let replay: OpenAbSessionUpdate[] = []
 let hasAttachment = true
 let attachedRuntimeUrl = endpoint.url
 let activeStream: string | null = null
+let activePreviewContext:
+  { activeTurnKey?: string; activeTurnOrigin?: 'user' | 'trigger' } | undefined
 let restoredOwner = false
 let emit: (update: OpenAbSessionUpdate) => void = noop
 let acquire: ReturnType<typeof spyOn>
@@ -102,6 +107,7 @@ useAgentDb({
     claudeCodePreview: hasAttachment
       ? { ...attachment, runtimeUrl: attachedRuntimeUrl }
       : undefined,
+    ...(activePreviewContext ? { claudeCodePreviewContext: activePreviewContext } : {}),
   }),
   getConversationPreviewAttachment: async () => attachment,
   appendAutonomousConversationTurn: async (data: {
@@ -142,6 +148,7 @@ beforeEach(() => {
   hasAttachment = true
   attachedRuntimeUrl = endpoint.url
   activeStream = null
+  activePreviewContext = undefined
   restoredOwner = false
   loads.length = 0
   persisted.length = 0
@@ -681,5 +688,77 @@ test('an offline adoption failure logs which offline condition refused it', asyn
     }
   } finally {
     logged.mockRestore()
+  }
+})
+
+test('sessionHandoff records active turnKey and turnOrigin on the handoff payload', () => {
+  const session = {
+    teamId: 'team',
+    conversationId: 'conv',
+    userId: 'actor-1',
+    conversationOwnerUserId: 'owner',
+    locale: 'en-US',
+    endpoint,
+    activeTurn: { cancelled: false, turnKey: 'turn-42', turnOrigin: 'trigger' as const },
+  } as unknown as TeamSession
+
+  expect(sessionHandoff(session)).toMatchObject({
+    actorUserId: 'actor-1',
+    ownerUserId: 'owner',
+    turnKey: 'turn-42',
+    turnOrigin: 'trigger',
+  })
+})
+
+test('delayed handoff without abandonedStreamId is refused once a newer turn owns the session', async () => {
+  const prevBackendUrl = (endpoint as { backendUrl?: string }).backendUrl
+
+  ;(endpoint as { backendUrl?: string }).backendUrl = 'https://backend.test'
+  try {
+    activePreviewContext = { activeTurnKey: 'turn-2', activeTurnOrigin: 'user' }
+
+    // Stale handoff from turn 1 carrying the previous turn's actor must NOT adopt or mint a token for turn 2.
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+    })
+    expect(loads).toHaveLength(0)
+
+    // Untagged handoff (no turnKey, no abandonedStreamId) must also refuse when a newer turn is active.
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+    })
+    expect(loads).toHaveLength(0)
+
+    // Matching handoff adopts and mints MCP bearer claims strictly from the validated handoff record.
+    activePreviewContext = { activeTurnKey: 'turn-1', activeTurnOrigin: 'trigger' }
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+      turnKey: 'turn-1',
+      turnOrigin: 'trigger',
+    })
+    expect(loads).toHaveLength(1)
+    const servers = loads[0]!.servers as {
+      name: string
+      headers?: { name: string; value: string }[]
+    }[]
+    const toolsServer = servers.find((server) => server.name === 'nuphos-tools')
+    const auth =
+      toolsServer?.headers?.find((header) => header.name === 'Authorization')?.value ?? ''
+    const claims = verifyPreviewMcpToken(auth.replace(/^Bearer /u, ''))
+
+    expect(claims).toMatchObject({
+      sub: 'actor-turn-1',
+      own: 'owner',
+      tky: 'turn-1',
+      tor: 'trigger',
+    })
+  } finally {
+    if (prevBackendUrl === undefined) delete (endpoint as { backendUrl?: string }).backendUrl
+    else (endpoint as { backendUrl?: string }).backendUrl = prevBackendUrl
   }
 })

@@ -110,6 +110,25 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
 
   if (conversation?.teamId !== handoff.teamId || conversation.userId !== handoff.ownerUserId)
     throw new Error('The handed-off conversation is not in this team')
+  const activeTurnKey = conversation.claudeCodePreviewContext?.activeTurnKey
+  const activeTurnOrigin = conversation.claudeCodePreviewContext?.activeTurnOrigin
+  const turnMatches =
+    handoff.turnKey || handoff.turnOrigin
+      ? Boolean(
+          handoff.turnKey &&
+          activeTurnKey === handoff.turnKey &&
+          (!handoff.turnOrigin || activeTurnOrigin === handoff.turnOrigin),
+        )
+      : !activeTurnKey
+
+  if (!turnMatches) {
+    logEvent('info', 'agent.runtime_handoff.stale_turn_skipped', {
+      team_id: handoff.teamId,
+      session_id: handoff.conversationId,
+    })
+
+    return
+  }
   if (handoff.abandonedStreamId) {
     // A new turn or a runtime move supersedes this stale lease. Never create a
     // replacement runtime session as a side effect of crash recovery.
@@ -135,11 +154,9 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
       external: endpoint.external,
       backendUrl: endpoint.backendUrl,
       humanTurn: handoff.humanTurn,
-      ...(conversation.claudeCodePreviewContext?.activeTurnKey
-        ? { turnKey: conversation.claudeCodePreviewContext.activeTurnKey }
-        : {}),
-      ...(conversation.claudeCodePreviewContext?.activeTurnOrigin
-        ? { turnOrigin: conversation.claudeCodePreviewContext.activeTurnOrigin }
+      ...(handoff.turnKey ? { turnKey: handoff.turnKey } : {}),
+      ...(handoff.turnKey && (handoff.turnOrigin ?? activeTurnOrigin)
+        ? { turnOrigin: handoff.turnOrigin ?? activeTurnOrigin }
         : {}),
       parentSessionId: conversation.parentSessionId,
       sessionHomeEpoch: conversation.sessionHomeEpoch,
@@ -183,6 +200,8 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
   )
 
   session.conversationOwnerUserId = handoff.ownerUserId
+  session.turnKey = handoff.turnKey
+  session.turnOrigin = handoff.turnOrigin
   logEvent('info', 'agent.runtime_handoff.adopted', {
     team_id: handoff.teamId,
     session_id: handoff.conversationId,

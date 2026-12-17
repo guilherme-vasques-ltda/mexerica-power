@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
 
 import type { TeamSession } from './team-openab-runtime'
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 
 // Shared wire record: run-lease cleanup and graceful shutdown feed the same adopter.
 export const RUNTIME_HANDOFFS_KEY = 'atlas:agent:runtime-handoffs'
@@ -17,6 +19,9 @@ export type RuntimeHandoff = {
   retryAfter?: number
   /** A teammate's own turn; otherwise the turn acts as the conversation owner. */
   humanTurn?: boolean
+  /** Turn key and origin being handed off; verified against the live conversation before adoption. */
+  turnKey?: string
+  turnOrigin?: AgentSessionOrigin
   /** Crash recovery must never start a fresh session or replace a newer turn. */
   abandonedStreamId?: string
   /** Where the session ran, so an offline computer is waited for instead of tried. */
@@ -27,6 +32,9 @@ export const runtimeHandoffField = (handoff: Pick<RuntimeHandoff, 'teamId' | 'co
   `${handoff.teamId}:${handoff.conversationId}`
 
 export function sessionHandoff(session: TeamSession): Omit<RuntimeHandoff, 'at'> {
+  const turnKey = session.activeTurn?.turnKey ?? session.turnKey
+  const turnOrigin = session.activeTurn?.turnOrigin ?? session.turnOrigin
+
   return {
     teamId: session.teamId,
     conversationId: session.conversationId,
@@ -35,6 +43,8 @@ export function sessionHandoff(session: TeamSession): Omit<RuntimeHandoff, 'at'>
     locale: session.locale,
     // Only a teammate's own turn acts as someone other than the owner.
     humanTurn: Boolean(session.runtime?.env?.NUPHOS_SESSION_ACTOR),
+    ...(turnKey ? { turnKey } : {}),
+    ...(turnOrigin ? { turnOrigin } : {}),
     runtimeUrl: session.endpoint.url,
   }
 }

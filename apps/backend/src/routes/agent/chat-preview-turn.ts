@@ -164,6 +164,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationId: sessionId,
       userId: actorUserId,
       conversationOwnerUserId: userId,
+      turnKey: requestId,
+      turnOrigin: args.origin,
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,

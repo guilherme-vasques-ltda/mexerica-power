@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { OutboundBlockedError } from '@/lib/net/safe-outbound'
 
 import {
+  PRECHECK_LEASE_MS,
   PRECHECK_MAX_BODY_BYTES,
   PRECHECK_MAX_URL_LENGTH,
   evaluateTriggerPrecheck,
@@ -703,6 +704,148 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
     expect(store.doc.precheckState).toBeUndefined()
   })
 
+  test('reuses the same idempotent deliveryKey after lease expiry (>60s) and tolerates late worker completion or failure', async () => {
+    const body = '{"status":"degraded"}'
+    const nextHash = sha256(body)
+    const oldHash = sha256('{"status":"ok"}')
+    const t0 = new Date('2026-12-16T12:00:00.000Z')
+    const tExpired = new Date(t0.getTime() + PRECHECK_LEASE_MS + 5_000)
+    const trigger = makeCronTrigger({
+      configRevision: 2,
+      precheckRevision: 1,
+      precheckState: {
+        lastHash: oldHash,
+        lastCheckedAt: new Date('2026-12-16T11:55:00.000Z'),
+        lastStatus: 'unchanged',
+      },
+    })
+    const store = createInMemoryTriggerStore(trigger)
+    const deliveredKeys: string[] = []
+    let releaseWorker1!: () => void
+    const worker1Gate = new Promise<void>((resolve) => {
+      releaseWorker1 = resolve
+    })
+
+    // Worker 1 acquires the lease at t0 and stalls past the 60s lease window.
+    const worker1 = runCronTriggerPrecheck(
+      cloneTrigger(trigger),
+      async (onAccepted, deliveryKey) => {
+        deliveredKeys.push(deliveryKey)
+        await worker1Gate
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => t0,
+        triggers: store.collection,
+      },
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(deliveredKeys).toHaveLength(1)
+    const firstKey = deliveredKeys[0]!
+
+    // Worker 2 ticks after lease expiry (>60s) for the same hash: must reuse the exact same deliveryKey.
+    const worker2Outcome = await runCronTriggerPrecheck(
+      cloneTrigger(store.doc),
+      async (onAccepted, deliveryKey) => {
+        deliveredKeys.push(deliveryKey)
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => tExpired,
+        triggers: store.collection,
+      },
+    )
+
+    expect(worker2Outcome).toEqual({ status: 'changed', hash: nextHash })
+    expect(deliveredKeys).toEqual([firstKey, firstKey])
+    expect(store.doc.precheckState).toEqual({
+      lastHash: nextHash,
+      lastCheckedAt: tExpired,
+      lastStatus: 'changed',
+    })
+
+    // Worker 1 finally settles late: does not throw or corrupt the committed state.
+    releaseWorker1()
+    expect(await worker1).toEqual({ status: 'changed', hash: nextHash })
+    expect(store.doc.precheckState).toEqual({
+      lastHash: nextHash,
+      lastCheckedAt: tExpired,
+      lastStatus: 'changed',
+    })
+  })
+
+  test('late pre-acceptance failure of an expired worker does not clear the reclaiming worker lease', async () => {
+    const body = '{"status":"outage-2"}'
+    const nextHash = sha256(body)
+    const t0 = new Date('2026-12-16T12:10:00.000Z')
+    const tExpired = new Date(t0.getTime() + PRECHECK_LEASE_MS + 5_000)
+    const trigger = makeCronTrigger({ configRevision: 1, precheckRevision: 1 })
+    const store = createInMemoryTriggerStore(trigger)
+    let failWorker1!: (err: Error) => void
+    const worker1Gate = new Promise<void>((_resolve, reject) => {
+      failWorker1 = reject
+    })
+    let releaseWorker2!: () => void
+    const worker2Gate = new Promise<void>((resolve) => {
+      releaseWorker2 = resolve
+    })
+    const keys: string[] = []
+
+    const worker1 = runCronTriggerPrecheck(
+      cloneTrigger(trigger),
+      async (_onAccepted, deliveryKey) => {
+        keys.push(deliveryKey)
+        await worker1Gate
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => t0,
+        triggers: store.collection,
+      },
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    const worker2 = runCronTriggerPrecheck(
+      cloneTrigger(store.doc),
+      async (onAccepted, deliveryKey) => {
+        keys.push(deliveryKey)
+        await worker2Gate
+        await onAccepted()
+      },
+      {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body, { status: 200 })),
+        now: () => tExpired,
+        triggers: store.collection,
+      },
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(keys).toHaveLength(2)
+    expect(keys[1]).toBe(keys[0])
+
+    // Worker 1 fails late after Worker 2 already holds the reclaimed lease: Worker 2's lease stays intact.
+    failWorker1(new Error('worker 1 timed out'))
+    await expect(worker1).rejects.toThrow('worker 1 timed out')
+    expect(store.doc.precheckState?.inFlight?.deliveryKey).toBe(keys[0])
+
+    releaseWorker2()
+    expect(await worker2).toEqual({ status: 'changed', hash: nextHash })
+    expect(store.doc.precheckState?.lastHash).toBe(nextHash)
+    expect(store.doc.precheckState?.inFlight).toBeUndefined()
+  })
+
   test('releases the lease and preserves previous lastHash when dispatch fails before acceptance', async () => {
     const body = '{"status":"outage"}'
     const oldHash = sha256('{"status":"operational"}')
@@ -809,6 +952,7 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
         inFlight: {
           token: 'secret-lease-token',
           hash: sha256('next'),
+          deliveryKey: 'precheck:lease-1',
           expiresAt: new Date('2026-12-16T12:16:00.000Z'),
         },
       },
