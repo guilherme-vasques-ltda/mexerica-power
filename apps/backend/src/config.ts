@@ -61,7 +61,7 @@ const core = coreConfig()
 
 export const config = {
   ...core,
-  botBridgePilot: botBridgeConfig(core),
+  botBridge: botBridgeConfig(core),
   ...platformConfig(),
   ...messagingConfig(),
   // Split across two modules purely for size: the cloud half is the federated
