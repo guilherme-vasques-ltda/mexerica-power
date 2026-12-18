@@ -508,7 +508,7 @@
         },
         {
           "resource": "repo://apps/desktop/local-runtime/skyberga-overlay.swift",
-          "version": "repo-file-v1:sha256:1585a4ac0a9b68b9d9b4f3ac72eeb7e949c2378efc2a488b92bb389bf397c741"
+          "version": "repo-file-v1:sha256:0ad8b63f374e8137246e2d10007de1a65e951d0658a6c915c64247a5a12f7dc0"
         }
       ]
     }

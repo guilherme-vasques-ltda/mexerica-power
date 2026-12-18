@@ -78,7 +78,7 @@
       "pageVersion": "sha256:1c621e17933cab3481e29db9979f0353a07528c23ceb0943b32e522031057e23"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "gitHead": "643d7ed9b6c23596cd517860dc7c747fbf5a257e",
+      "gitHead": "adfbc6282e7e170e199ee2101c07bf4882b13fb6",
       "pageVersion": "sha256:69b69ac5e5a44109b9d2128b01432877da1c84abd7a15fe87795c0e982af3758"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
@@ -86,8 +86,8 @@
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "gitHead": "643d7ed9b6c23596cd517860dc7c747fbf5a257e",
-      "pageVersion": "sha256:33861ff5b14e2fd341859dec4b5131e4bb91334761be2d97771f45cf744658c5"
+      "pageVersion": "sha256:33861ff5b14e2fd341859dec4b5131e4bb91334761be2d97771f45cf744658c5",
+      "gitHead": "adfbc6282e7e170e199ee2101c07bf4882b13fb6"
     },
     "/openwiki/operations/local-development.md": {
       "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56",
