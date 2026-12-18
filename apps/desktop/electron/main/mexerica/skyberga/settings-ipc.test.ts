@@ -46,6 +46,7 @@ function setup(
 ) {
   const handlers = new Map<string, Handler>()
   const push = new Map<string, Listener>()
+  let engine: unknown = { state: 'ready', version: '0.76.7' }
   const protocol = new Map<string, HandlerProtocol>()
   const ipc = {
     handle: (ch: string, handler: Handler) => handlers.set(ch, handler),
@@ -207,6 +208,7 @@ function setup(
 
       return { ok: true, latencyMs: 3, model }
     },
+    engine: async () => engine,
   })
   const renderer = {
     invoke: async (channel: string, ...args: unknown[]) => handlers.get(channel)?.(event, ...args),
@@ -237,6 +239,9 @@ function setup(
     handlers,
     protocol,
     calls: () => [opened, cloud, byok],
+    setEngine: (value: unknown) => {
+      engine = value
+    },
     openrouterCalls: () => openrouter,
     ref: active.selection.cropPreviewRef,
     elapse: (ms: number) => {
@@ -1021,4 +1026,18 @@ test('OpenRouter model patches pass preload and abort even a round-trip model ch
   await settings.update({ openrouterModel })
   assert.deepEqual(await settings.testConnection('openrouter'), { ok: false, reason: 'offline' })
   await assert.rejects(settings.update({ openrouterModel: 'auto' as never }))
+})
+
+test('the engine card reads main only from the settings document, in its exact shape (MEP-1078)', async () => {
+  const p = setup()
+  const subframe = {
+    ...p.event,
+    senderFrame: { url: p.event.senderFrame!.url },
+  } as IpcMainInvokeEvent
+
+  assert.deepEqual(await p.api.settings.engine?.(), { state: 'ready', version: '0.76.7' })
+  assert.equal(await p.handlers.get(SETTINGS_IPC.engine)?.(subframe), null)
+  p.setEngine({ state: 'missing', looked: '/Applications/Mexerica.app' })
+  assert.equal(await p.api.settings.engine?.(), null)
+  p.native.dispose()
 })

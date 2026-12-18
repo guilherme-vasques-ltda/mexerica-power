@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
 import { isQuickErrorCode } from '../../../../packages/skyberga/src/quick.ts'
+import { isEngineStatus } from '../../../../packages/skyberga/src/engine-status.ts'
 import {
   SKYBERGA_IPC,
   SKYBERGA_POINT_IPC,
@@ -158,6 +159,11 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
       }
     },
     load: () => settingsResult(SETTINGS_IPC.load),
+    async engine() {
+      const value: unknown = await ipc.invoke(SETTINGS_IPC.engine)
+
+      return isEngineStatus(value) ? value : null
+    },
     async update(patch) {
       if (!isSettingsPatch(patch)) throw new Error('Invalid Skyberga settings')
 

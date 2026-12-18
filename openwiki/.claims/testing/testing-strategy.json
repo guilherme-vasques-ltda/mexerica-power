@@ -242,7 +242,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:7dcd6807a7e0301db850147646746b6f3f722482dbe71f3abf078fb5b3217576"
+          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
@@ -332,7 +332,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:7dcd6807a7e0301db850147646746b6f3f722482dbe71f3abf078fb5b3217576"
+          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",

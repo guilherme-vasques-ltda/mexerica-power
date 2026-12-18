@@ -38,3 +38,5 @@ node apps/desktop/scripts/mexerica/skyberga-bench.mjs --fixture /caminho/para/sk
 ```
 
 Os testes unitários da bancada rodam automaticamente em `pnpm test` (`skyberga-bench.test.mjs`).
+
+Para provar o motor de fundo num Mac ou num PC com Windows de verdade (12 × 7 na calculadora sem mexer no cursor nem no app da frente), use a [bancada de prova do motor](../../local-runtime/mexerica/engine-bench/README.md).

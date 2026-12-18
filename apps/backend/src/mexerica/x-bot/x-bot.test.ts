@@ -12,7 +12,15 @@ import { requireAdmin } from '@/routes/admin/auth'
 import { sessionSealKeys } from '../whatsapp/session-crypto'
 import { ackId, findMention, requestAck, runAck } from './acks'
 import { ACCESS_CONTEXT, botAccess, REFRESH_CONTEXT, sealTokens } from './bot-access'
-import { claimLink, finishConnection, hashBinding, startBotConnection, startLink } from './connect'
+import {
+  claimBotTicket,
+  claimLink,
+  finishConnection,
+  hashBinding,
+  startBotConnection,
+  startBotTicket,
+  startLink,
+} from './connect'
 import { createXBotRoutes, xBotAdminRoutes, xBotCapabilities } from './routes'
 import { WEB_ADMIN_FRESH_MS, WEB_SESSION_COOKIE, webAdminCheck } from './web-admin'
 import { ackLanguage, ackTexts } from './words'
@@ -104,10 +112,11 @@ function memoryTokens(initial: BotTokenRow | null = null) {
     async addPending(p) {
       pending.set(p._id, p)
     },
-    async claimPending(state, bindingHash, now) {
+    async claimPending(state, purpose, bindingHash, now) {
       const p = pending.get(state)
+      const kind = p?.purpose === purpose && (purpose === 'link' || p.ticket === true)
 
-      if (!p || p.bindingHash || p.expiresAt <= now) return null
+      if (!p || !kind || p.bindingHash || p.expiresAt <= now) return null
       p.bindingHash = bindingHash
 
       return p
@@ -422,6 +431,56 @@ function connectDeps(store: BotTokenStore, username: string, over: Record<string
 const asAdmin = (id: string | null) => () => Promise.resolve(id)
 
 describe('the bot connection', () => {
+  test('a ticket from the admin panel opens once, for the bot only, and needs an admin at the end', async () => {
+    const store = memoryTokens()
+    const deps = connectDeps(store, 'mexericabot')
+    const ticket = await startBotTicket(deps, USER)
+
+    expect(await claimLink(deps, ticket)).toBeNull()
+    const claimed = (await claimBotTicket(deps, ticket))!
+
+    expect(new URL(claimed.authorizeUrl).searchParams.get('state')).toBe(ticket)
+    expect(await claimBotTicket(deps, ticket)).toBeNull()
+    const finish = (isAdmin: boolean) =>
+      finishConnection(deps, {
+        state: ticket,
+        code: 'the-code',
+        binding: claimed.binding,
+        adminUserId: asAdmin(null),
+        isAdmin: async (id) => isAdmin && id === USER,
+      })
+
+    expect(await finish(false)).toBe('not_admin')
+    const again = await startBotTicket(deps, USER)
+    const second = (await claimBotTicket(deps, again))!
+
+    expect(
+      await finishConnection(deps, {
+        state: again,
+        code: 'the-code',
+        binding: second.binding,
+        adminUserId: asAdmin(null),
+        isAdmin: async (id) => id === USER,
+      }),
+    ).toBe('connected')
+    expect(store.row()).toMatchObject({ status: 'connected', connectedBy: USER })
+  })
+
+  test('a ticket is short, and other starts are not tickets', async () => {
+    const store = memoryTokens()
+    const deps = connectDeps(store, 'mexericabot')
+    const ticket = await startBotTicket(deps, USER)
+    const late = { ...deps, now: () => new Date(T0.getTime() + 5 * 60_000 + 1) }
+
+    expect(await claimBotTicket(late, ticket)).toBeNull()
+    expect(await claimBotTicket(deps, await startLink(deps, USER))).toBeNull()
+    const posted = await startBotConnection(deps, USER)
+
+    expect(
+      await claimBotTicket(deps, new URL(posted.authorizeUrl).searchParams.get('state')!),
+    ).toBeNull()
+  })
+
   test('keeps the bot account, sealed, for the admin who started it in this browser', async () => {
     const store = memoryTokens()
     const deps = connectDeps(store, 'MexericaBot')
@@ -435,6 +494,7 @@ describe('the bot connection', () => {
         code: 'the-code',
         binding,
         adminUserId: asAdmin(USER),
+        isAdmin: async () => true,
       }),
     ).toBe('connected')
     expect(store.row()).toMatchObject({ status: 'connected', botUserId: '42', connectedBy: USER })
@@ -445,6 +505,7 @@ describe('the bot connection', () => {
         code: 'the-code',
         binding,
         adminUserId: asAdmin(USER),
+        isAdmin: async () => true,
       }),
     ).toBe('expired')
   })
@@ -462,6 +523,7 @@ describe('the bot connection', () => {
         state: stateOf(first.authorizeUrl),
         code: 'the-code',
         adminUserId: asAdmin(USER),
+        isAdmin: async () => true,
       }),
     ).toBe('other_browser')
     expect(
@@ -470,6 +532,7 @@ describe('the bot connection', () => {
         code: 'the-code',
         binding: second.binding,
         adminUserId: asAdmin(null),
+        isAdmin: async () => true,
       }),
     ).toBe('not_admin')
     expect(
@@ -478,6 +541,7 @@ describe('the bot connection', () => {
         code: 'the-code',
         binding: third.binding,
         adminUserId: asAdmin(OTHER),
+        isAdmin: async () => true,
       }),
     ).toBe('not_admin')
     expect(store.row()).toBeNull()
@@ -499,6 +563,7 @@ describe('the bot connection', () => {
           code: 'the-code',
           binding,
           adminUserId: asAdmin(USER),
+          isAdmin: async () => true,
         }),
       ).toBe('wrong_account')
     }
@@ -521,6 +586,7 @@ describe('the bot connection', () => {
         code: 'the-code',
         binding,
         adminUserId: asAdmin(USER),
+        isAdmin: async () => true,
       }),
     ).toBe('expired')
   })
@@ -550,6 +616,7 @@ describe('linking a person’s X account', () => {
         code: 'c',
         binding: claimed.binding,
         adminUserId: asAdmin(null),
+        isAdmin: async () => true,
       }),
     ).toBe('linked')
     expect(await deps.links.get(USER)).toMatchObject({ xUserId: 'X-ANA', username: 'ana' })
@@ -574,6 +641,7 @@ describe('linking a person’s X account', () => {
         code: 'c',
         binding,
         adminUserId: asAdmin(null),
+        isAdmin: async () => true,
       }),
     ).toBe('in_use')
   })
@@ -969,7 +1037,12 @@ describe('routes', () => {
     hono.route(
       '/mexerica/x-bot',
       createXBotRoutes(
-        { requireAuth, adminOf: async () => admin, webAdminOf: async () => webAdmin },
+        {
+          requireAuth,
+          adminOf: async () => admin,
+          webAdminOf: async () => webAdmin,
+          isAdmin: async (id) => id === USER,
+        },
         {
           configured: () => true,
           tokens: () => tokens,
@@ -1196,6 +1269,57 @@ describe('routes', () => {
     expect(await finish(OTHER, await start(USER))).toContain('Sem permissão')
     expect(await finish(USER, await start(USER))).toContain('Conta conectada')
     expect((await tokens.read())?.username).toBe('mexericabot')
+  })
+})
+
+describe('the admin panel ticket', () => {
+  test('the panel gets a one-time link; the browser that opens it first connects the bot', async () => {
+    const tokens = memoryTokens()
+    const connect = connectDeps(tokens, 'mexericabot')
+    const panel = new Hono<{ Variables: { adminUserId?: string } }>()
+    const deps = {
+      configured: () => true,
+      tokens: () => tokens,
+      connect: () => connect,
+      origin: () => 'https://api.example',
+    } as never
+
+    panel.use('*', async (c, next) => {
+      c.set('adminUserId', USER)
+      await next()
+    })
+    panel.route('/', xBotAdminRoutes(deps))
+    const issued = await panel.request('/mexerica/x-bot/connect-ticket', { method: 'POST' })
+    const { startUrl } = (await issued.json()) as { startUrl: string }
+
+    expect(startUrl).toStartWith('https://api.example/mexerica/x-bot/connect/start?ticket=')
+    const browser = new Hono()
+
+    browser.route(
+      '/mexerica/x-bot',
+      createXBotRoutes(
+        {
+          requireAuth,
+          adminOf: async () => null,
+          webAdminOf: async () => null,
+          isAdmin: async (id) => id === USER,
+        },
+        { ...(deps as object), links: () => connect.links } as never,
+      ),
+    )
+    const path = startUrl.replace('https://api.example', '')
+    const opened = await browser.request(path)
+
+    expect(opened.status).toBe(302)
+    expect(opened.headers.get('location')).toStartWith('https://x.com/i/oauth2/authorize')
+    expect((await browser.request(path)).status).toBe(400)
+    const state = new URL(opened.headers.get('location')!).searchParams.get('state')!
+    const back = await browser.request(
+      `/mexerica/x-bot/oauth/callback?state=${encodeURIComponent(state)}&code=the-code`,
+      { headers: { cookie: opened.headers.get('set-cookie')!.split(';')[0]! } },
+    )
+
+    expect(await back.text()).toContain('Conta conectada')
   })
 })
 

@@ -32,7 +32,6 @@ const tokens = {
   cor: {
     escuro: themes.dark,
     claro: { ...themes.light, ...lightOverrides },
-    claroCreme: themes.light,
   },
   tipografia: {
     familia: [
