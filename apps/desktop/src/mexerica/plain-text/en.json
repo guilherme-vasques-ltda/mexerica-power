@@ -132,7 +132,6 @@
   "Its host has not reconnected 5 minutes after resuming. Try Resume again.": "It has not come back 5 minutes after resuming. Try Resume again.",
   "Its host has not reconnected 5 minutes after the update started. Resume it to start the host again.": "It has not come back 5 minutes after the update started. Resume it to start it again.",
   "Its runtimes are available again.": "Its AIs are available again.",
-  "Kept for 90 days. Command output isn't recorded here; obvious tokens are masked on a best-effort basis.": "Kept for 90 days. What commands print isn't recorded, and passwords that look obvious are hidden.",
   "Links the Bot’s number as a connected device, like WhatsApp Web. It is not an official integration: use a number only for the Bot. The program is downloaded to this computer, and the session stays here.": "Links the Bot’s number as a connected device, like WhatsApp Web. It is not an official integration, so use a number only for the Bot; the connection stays on this computer.",
   "Loading runtime": "Loading AI",
   "Loading runtimes": "Loading AIs",
