@@ -1,13 +1,10 @@
 // What the AI for Bots screen says, worked out from the app's state so it can be tested apart.
 
 import { LOCAL_AGENT_PROVIDERS } from '../../api/local-agent-providers.ts'
-import { LINKED_LOGIN } from '../../views/settings/agentPresentation.ts'
 
-import type { LocalRuntimeState } from '../../api/device-types.ts'
 import type { LocalAgentProvider } from '../../api/local-agent-providers.ts'
 import type { ConnectAiLink } from '../connect-ai/links.ts'
 import type { LocalEngine } from '../engine/contract.ts'
-import type { EngineUpdateStatus, EngineUpdatesState } from '../engine-updates/contract.ts'
 
 export type NowStatus =
   | { kind: 'checking' }
@@ -69,57 +66,3 @@ export const PROGRAM_NAMES: Record<(typeof PROGRAM_PROVIDERS)[number], string> =
 
 export const programName = (provider: LocalAgentProvider) =>
   provider === 'custom' ? provider : PROGRAM_NAMES[provider]
-
-export type ProgramState = 'in-use' | 'ready' | 'signed-out' | 'installed'
-
-export type ProgramRow = {
-  provider: LocalAgentProvider
-  version?: string
-  state: ProgramState
-  /** How its updates stand, when the app looked after them. */
-  update?: EngineUpdateStatus
-  /**
-   * What "Use this" does: `adopt` lists this computer's own signed-in program as a runtime the
-   * Bots can pick; `add` opens This computer, where it is added with a sign-in of its own.
-   */
-  use?: 'adopt' | 'add'
-}
-
-function programState(adopted: boolean, loggedIn: boolean | null | undefined): ProgramState {
-  if (adopted) return 'in-use'
-  if (loggedIn === true) return 'ready'
-
-  return loggedIn === false ? 'signed-out' : 'installed'
-}
-
-const useOf = (provider: LocalAgentProvider, state: ProgramState) =>
-  state === 'ready' && LINKED_LOGIN.has(provider) ? 'adopt' : 'add'
-
-/**
- * Every AI program found on this computer: what the runtime reads now and what the engine
- * updates found, so neither the first look nor a slow shell leaves the list empty.
- */
-export function programRows(
-  local: LocalRuntimeState | null,
-  engines: EngineUpdatesState,
-): ProgramRow[] {
-  return PROGRAM_PROVIDERS.flatMap((provider): ProgramRow[] => {
-    const agent = local?.agents[provider]
-    const cli = agent?.cli?.installed ? agent.cli : undefined
-    const engine = engines.engines.find((entry) => entry.provider === provider)
-
-    if (!cli && !engine) return []
-    const version = cli?.version ?? engine?.version
-    const state = programState(agent?.adopted === true, cli?.loggedIn)
-
-    return [
-      {
-        provider,
-        ...(version ? { version } : {}),
-        state,
-        ...(engine ? { update: engine.status } : {}),
-        ...(state === 'in-use' ? {} : { use: useOf(provider, state) }),
-      },
-    ]
-  })
-}

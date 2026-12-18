@@ -1,5 +1,6 @@
 import {
   CONNECT_AI_PROVIDERS,
+  connectAiProviderFor,
   keyProofRoute,
   providerEndpoint,
   providerModelList,
@@ -91,7 +92,12 @@ export async function providerChecks(
       return { status: proof.failure?.reason ?? 'unreached' }
     }
 
-    return await catalog(action, providerModelList(baseUrl), protocol, apiKey, deadline)
+    const result = await catalog(action, providerModelList(baseUrl), protocol, apiKey, deadline)
+    const fallback = connectAiProviderFor(baseUrl)?.fallbackModels
+
+    return action === 'list' && result.status === 'api' && fallback
+      ? { status: 'ok', models: [...fallback] }
+      : result
   } catch {
     return { status: 'unreached' }
   }
