@@ -268,9 +268,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       else runtime.disconnect()
     },
   })
-  const offAuth = authSession.subscribe(() => {
-    stop()
-  })
+  const offAuth = authSession.subscribe(stop)
   const offAccess = onComputerAccessRevoked(join(core.dir, 'local-runtime'), stop)
 
   return {

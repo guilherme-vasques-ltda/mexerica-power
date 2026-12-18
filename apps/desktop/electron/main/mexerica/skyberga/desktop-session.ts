@@ -55,7 +55,6 @@ export function createDesktopSession(state: PanelState) {
   const dir = app.getPath('userData')
   const access = computerGate(join(dir, 'local-runtime'))
   const guardPath = join(root, 'skyberga-guard')
-  const overlayPath = join(root, 'skyberga-overlay')
   const prefs = preferences(dir)
   const account = () => {
     const { api, userId } = authSession.context()
@@ -74,7 +73,7 @@ export function createDesktopSession(state: PanelState) {
   let live: SkybergaGrant | null = null
   let exclusions: readonly number[] = []
   const overlay = createOverlayHost({
-    executable: overlayPath,
+    executable: join(root, 'skyberga-overlay'),
     deferLaunch: true,
     exclusions: (ids) => {
       exclusions = ids
@@ -285,7 +284,6 @@ export function createDesktopSession(state: PanelState) {
     connected,
     stop: () => void controller.shutdown(),
     dir,
-    overlayPath,
     root,
     capture,
     liveInput,
