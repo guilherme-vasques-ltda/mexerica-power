@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useId, useMemo, useState } from 'react'
 import {
@@ -13,6 +14,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+
+import { PieChartView } from '../mexerica/chat-ui/PieChartView'
 
 import { SERIES_COLORS } from './chartColors'
 
@@ -81,6 +84,10 @@ export function ChartPlot({
     () => series.map((s, i) => ({ ...s, color: SERIES_COLORS[i % SERIES_COLORS.length] })),
     [series],
   )
+
+  if (type === 'pie' || type === 'donut') {
+    return <PieChartView payload={payload} className={className} fill={fill} />
+  }
   const visible = colored.filter((s) => !hiddenKeys.has(s.key))
 
   const showLegend = colored.length > 1
