@@ -1,4 +1,4 @@
-import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, ShieldCheck } from 'lucide-react'
+import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, Shield, ShieldCheck } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'
@@ -81,13 +81,17 @@ const LAYOUT: { title: string; keys: string[] }[] = [
 ]
 
 const LABELS: Partial<Record<string, string>> = {
+  'account.authentication': t('Security'),
   'device.connectAi': t('AI for Bots'),
   'device.localExec': t('This computer'),
   'workspace.computers': t('Computers & runtimes'),
 }
 
+const ICONS: Partial<Record<string, SettingsNavItem['icon']>> = { 'account.authentication': Shield }
+
 /** What the search also finds a section by: the options inside it and where it used to be. */
 const KEYWORDS: Partial<Record<string, string[]>> = {
+  'account.authentication': [t('Authentication'), t('Passkeys'), t('Recovery codes')],
   'account.profile': [t('Name'), t('Username'), t('Email'), t('Log out'), t('User settings')],
   'device.appearance': [t('Theme'), t('Language'), t('Light'), t('Dark')],
   [NOTICES_SECTION]: [
@@ -193,6 +197,7 @@ export function unifiedSettingsGroups(
             {
               ...item,
               label: LABELS[key] ?? item.label,
+              icon: ICONS[key] ?? item.icon,
               keywords: withoutAccents([
                 ...(item.keywords ?? []),
                 ...(KEYWORDS[key] ?? []),
