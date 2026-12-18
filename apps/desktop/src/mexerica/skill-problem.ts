@@ -51,7 +51,6 @@ export function skillProblemText(code: string | undefined, updating = false): st
     case 'unauthorized':
       return t('You do not have permission to change these skills.')
     case 'skill_pack_busy':
-    case 'skill_link_updating':
       return t('These skills are being changed. Try again in a few minutes.')
     case undefined:
     default:

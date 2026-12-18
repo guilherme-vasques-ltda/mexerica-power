@@ -4,11 +4,11 @@
 // one the server's background check found. The server announces links on
 // /teams/:teamId/mexerica-skill-links/capabilities; an old server answers 404
 // and the Skills page shows nothing new.
-export type LinkMode = 'notify' | 'auto' | 'off'
+export type LinkMode = 'notify' | 'off'
 
 export type SkillLinkScope = 'team' | 'personal'
 
-export const LINK_MODES: readonly LinkMode[] = ['notify', 'auto', 'off']
+export const LINK_MODES: readonly LinkMode[] = ['notify', 'off']
 
 export type SkillLinkUpdate = {
   latestCommit: string
@@ -113,3 +113,7 @@ export function linkSource(repo: string, branch: string, folder: string): string
 
   return ref ? `${parts.join('/')}#${ref}` : parts.join('/')
 }
+
+/** One review per skill, tab and version: moving to another skill never keeps the last one's answer. */
+export const linkReviewKey = (scope: SkillLinkScope, name: string, commit: string) =>
+  JSON.stringify([scope, name, commit])

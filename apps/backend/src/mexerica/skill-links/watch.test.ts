@@ -51,11 +51,9 @@ function harness(opts: {
   files?: Record<string, Uint8Array>
   latest?: Awaited<ReturnType<LinkWatchDeps['latest']>>
   lease?: boolean
-  applyFails?: boolean
 }) {
   const calls = {
     downloads: 0,
-    applied: [] as string[],
     recorded: [] as { name: string; found: unknown }[],
   }
   const deps: LinkWatchDeps = {
@@ -75,10 +73,6 @@ function harness(opts: {
     },
     record: async (o, found) => {
       calls.recorded.push({ name: o.name, found })
-    },
-    apply: async (o) => {
-      if (opts.applyFails) throw new Error('edited')
-      calls.applied.push(o.name)
     },
   }
 
@@ -135,59 +129,22 @@ describe('compare', () => {
 })
 
 describe('checkSkillLinks', () => {
-  test('notify (the default) records the update and never applies it', async () => {
-    const { deps, calls } = harness({ origins: [origin()] })
-
-    await checkSkillLinks(deps)
-    expect(calls.applied).toEqual([])
-    expect(calls.recorded[0]?.found).toMatchObject({ update: { latestCommit: NEW } })
-  })
-
-  test('auto applies an update with no scripts and clears it', async () => {
-    const { deps, calls } = harness({ origins: [origin()], links: [link('auto')] })
-
-    await checkSkillLinks(deps)
-    expect(calls.applied).toEqual(['pdf'])
-    expect(calls.recorded[0]?.found).toEqual({ update: null, missing: false })
-  })
-
-  test('auto waits for a person when the new version brings a script', async () => {
+  test('notify (the default) records the update, scripts marked, for a person to review', async () => {
     const { deps, calls } = harness({
       origins: [origin()],
-      links: [link('auto')],
       files: { 'SKILL.md': skillMd('v2'), 'run.sh': text('#!/bin/sh') },
     })
 
     await checkSkillLinks(deps)
-    expect(calls.applied).toEqual([])
-    expect(calls.recorded[0]?.found).toMatchObject({ update: { executables: ['run.sh'] } })
-  })
-
-  test('auto waits for a person when a script stays and only the instructions change', async () => {
-    const withScript = new Map([...installed, ['run.sh', text('#!/bin/sh')]])
-    const { deps, calls } = harness({
-      origins: [
-        origin({
-          contentHash: skillContentHash(withScript),
-          fileHashes: skillFileHashes(withScript),
-        }),
-      ],
-      links: [link('auto')],
-      files: { 'SKILL.md': skillMd('v2'), 'ref.md': text('ref'), 'run.sh': text('#!/bin/sh') },
-    })
-
-    await checkSkillLinks(deps)
-    expect(calls.applied).toEqual([])
     expect(calls.recorded[0]?.found).toMatchObject({
-      update: { executables: [], packageExecutables: ['run.sh'] },
+      update: { latestCommit: NEW, executables: ['run.sh'] },
     })
   })
 
-  test('auto that may not apply (edited here) is recorded for a person instead', async () => {
+  test('a mode this server does not know reads as notify', async () => {
     const { deps, calls } = harness({
       origins: [origin()],
-      links: [link('auto')],
-      applyFails: true,
+      links: [link('auto' as SkillLink['mode'])],
     })
 
     await checkSkillLinks(deps)

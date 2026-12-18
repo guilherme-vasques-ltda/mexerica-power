@@ -14,15 +14,7 @@ import { appSessionGate, requireRole, scopeOf } from '../skill-packs/scope-gates
 import { holdSkillPackSkills, storedScopeOrigins } from '../skill-packs/stored-origins'
 
 import { linkSkill } from './link'
-import {
-  LINK_MODES,
-  linkId,
-  modeOf,
-  notApplying,
-  pendingUpdate,
-  skillLinks,
-  teamOfScope,
-} from './store'
+import { LINK_MODES, linkId, modeOf, pendingUpdate, skillLinks, teamOfScope } from './store'
 import { startSkillLinkWatch } from './watch'
 
 import type { ScopeVariables as Variables } from '../skill-packs/scope-gates'
@@ -98,29 +90,11 @@ async function setLink(scope: string, skill: string, fields: Record<string, unkn
       .findOne({ _id: skillOriginId(scope, skill) } as never))
   )
     throw new AppError(404, 'skill_not_linked', 'This skill is not linked to GitHub')
-  try {
-    await skillLinks().updateOne(
-      { _id: linkId(scope, skill), ...notApplying() },
-      { $set: fields, $setOnInsert: { scope, teamId, name: skill } },
-      { upsert: true },
-    )
-  } catch (error) {
-    // The link exists but an automatic update holds it: the upsert's insert collides.
-    if ((error as { code?: number }).code === 11000) throw updatingNow()
-    throw error
-  }
-}
-
-const updatingNow = () =>
-  new AppError(409, 'skill_link_updating', 'This skill is updating now; try again in a moment')
-
-/** Forgets the link's choices, unless an automatic update holds it now. */
-async function dropLink(scope: string, skill: string) {
-  const id = linkId(scope, skill)
-  const { deletedCount } = await skillLinks().deleteOne({ _id: id, ...notApplying() })
-
-  if (deletedCount === 0 && (await skillLinks().countDocuments({ _id: id })) > 0)
-    throw updatingNow()
+  await skillLinks().updateOne(
+    { _id: linkId(scope, skill) },
+    { $set: fields, $setOnInsert: { scope, teamId, name: skill } },
+    { upsert: true },
+  )
 }
 
 export function createSkillLinkRoutes(enabled: () => boolean = skillLinksEnabled) {
@@ -144,10 +118,7 @@ export function createSkillLinkRoutes(enabled: () => boolean = skillLinksEnabled
     async (c) => {
       const input = c.req.valid('json')
 
-      await setLink(scopeOf(c), input.name, {
-        mode: input.mode,
-        autoBy: input.mode === 'auto' ? c.get('userId') : null,
-      })
+      await setLink(scopeOf(c), input.name, { mode: input.mode })
 
       return c.json({ ok: true })
     },
@@ -177,9 +148,9 @@ export function createSkillLinkRoutes(enabled: () => boolean = skillLinksEnabled
       const scope = scopeOf(c)
 
       await using _hold = await holdSkillPackSkills(scope, [input.name])
-
-      await dropLink(scope, input.name)
       const linked = await linkSkill(scope, input.name, input.source, c.get('userId'))
+
+      await skillLinks().deleteOne({ _id: linkId(scope, input.name) })
 
       return c.json(linked, 201)
     },
@@ -196,11 +167,10 @@ export function createSkillLinkRoutes(enabled: () => boolean = skillLinksEnabled
       const scope = scopeOf(c)
 
       await using _hold = await holdSkillPackSkills(scope, [input.name])
-
-      await dropLink(scope, input.name)
       await db()
         .collection(SKILL_ORIGINS_COLLECTION)
         .deleteOne({ _id: skillOriginId(scope, input.name) } as never)
+      await skillLinks().deleteOne({ _id: linkId(scope, input.name) })
 
       return c.json({ ok: true })
     },

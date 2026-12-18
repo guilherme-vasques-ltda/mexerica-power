@@ -1,26 +1,20 @@
 // Checks every skill linked to a GitHub source for a new version, in the
 // background. One server checks each source (repository and branch) at a time,
 // every six hours: one request to the GitHub API with the last ETag, and at most
-// one download per new commit. It records what changed for the Skills page. It
-// updates a skill on its own only when its person chose that and still may,
-// nothing in the new version can run (no scripts or binaries anywhere in it), the
-// skill was not edited here, and the new version passes the same checks as a
-// manual update.
+// one download per new commit. It records what changed for the Skills page and
+// never changes a skill: a person reviews each new version before updating.
 import { fetchRepoArchive } from '@/lib/agent/skill-store/github/install'
 import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
-import { updateGithubSkills } from '@/lib/agent/skill-store/github/updates'
 import { db } from '@/lib/db'
-import { logError, logEvent } from '@/lib/observability'
+import { logError } from '@/lib/observability'
 
 import { liveSkillNotice } from '../live-teams'
-import { holdSkillPackSkills, storedLinkedOrigins } from '../skill-packs/stored-origins'
+import { storedLinkedOrigins } from '../skill-packs/stored-origins'
 
-import { claimAutoUpdate } from './auto-guard'
 import { compare } from './compare'
 import { latestSourceCommit } from './latest'
 import { linkId, modeOf, skillLinks, teamOfScope } from './store'
 
-import type { AutoGuardReads } from './auto-guard'
 import type { Archive } from './compare'
 import type { Latest } from './latest'
 import type { SkillLink } from './store'
@@ -50,37 +44,6 @@ export type LinkWatchDeps = {
     found: Pick<SkillLink, 'update' | 'missing'>,
     now: Date,
   ) => Promise<void>
-  /** Applies the downloaded version as a manual update would; throws when it may not or is no longer chosen. */
-  apply: (origin: SkillOrigin, archive: Archive) => Promise<void>
-}
-
-class AutoUpdateHeld extends Error {
-  override name = 'AutoUpdateHeld'
-}
-
-/** Writes the version already downloaded, only under a claim taken right before the write. */
-export function autoApply(
-  guard?: AutoGuardReads,
-  update: typeof updateGithubSkills = updateGithubSkills,
-  hold: typeof holdSkillPackSkills = holdSkillPackSkills,
-) {
-  return async (origin: SkillOrigin, archive: Archive) => {
-    const sha = archive.commitSha
-
-    await using _hold = await hold(origin.scope, [origin.name])
-    await using claim = await claimAutoUpdate(origin, sha, guard)
-
-    if (!claim) throw new AutoUpdateHeld()
-    await update(
-      origin.scope,
-      { names: [origin.name], overwriteEdited: [], commits: { [origin.name]: sha } },
-      {
-        mutationId: `mexerica-skill-link:auto:${origin.scope}:${origin.name}:${sha}`,
-        actor: { userId: claim.actor, source: 'import' },
-      },
-      async () => archive,
-    )
-  }
 }
 
 const checks = () => db().collection<LinkCheck>('mexerica_skill_link_checks')
@@ -132,14 +95,9 @@ export const defaultLinkWatchDeps: LinkWatchDeps = {
       { upsert: true },
     )
   },
-  apply: autoApply(),
 }
 
-async function checkSource(
-  group: SkillOrigin[],
-  modes: Map<string, SkillLink>,
-  deps: LinkWatchDeps,
-) {
+async function checkSource(group: SkillOrigin[], deps: LinkWatchDeps) {
   const first = group[0]
 
   if (!first) return
@@ -167,24 +125,7 @@ async function checkSource(
       archive && origin.commitSha !== sha
         ? compare(origin, archive)
         : { update: null, missing: false }
-    const link = modes.get(linkId(origin.scope, origin.name))
 
-    const runnable = found.update?.packageExecutables
-
-    if (archive && found.update && modeOf(link) === 'auto' && runnable?.length === 0) {
-      try {
-        await deps.apply(origin, archive)
-        await deps.record(origin, { update: null, missing: false }, now)
-        logEvent('info', 'mexerica.skill_links.auto_updated', { source: id })
-        continue
-      } catch (error) {
-        // Edited here, or the new version fails a check: it waits for a person instead.
-        logEvent('info', 'mexerica.skill_links.auto_update_held', {
-          source: id,
-          reason: error instanceof Error ? error.name : 'unknown',
-        })
-      }
-    }
     await deps.record(origin, found, now)
   }
 }
@@ -200,7 +141,7 @@ export async function checkSkillLinks(deps: LinkWatchDeps = defaultLinkWatchDeps
 
   for (const group of Map.groupBy(watched, sourceId).values()) {
     try {
-      await checkSource(group, modes, deps)
+      await checkSource(group, deps)
     } catch (error) {
       logError('mexerica.skill_links.check_failed', error)
     }

@@ -3,7 +3,7 @@
 import { skillOriginId } from '@/lib/agent/skill-store/github/origin'
 import { db } from '@/lib/db'
 
-export const LINK_MODES = ['notify', 'auto', 'off'] as const
+export const LINK_MODES = ['notify', 'off'] as const
 export type LinkMode = (typeof LINK_MODES)[number]
 
 export type LinkChanges = { added: string[]; changed: string[]; removed: string[] }
@@ -13,8 +13,6 @@ export type LinkUpdate = {
   changes: LinkChanges
   /** Scripts or binaries among the added and changed files. */
   executables: string[]
-  /** Scripts or binaries anywhere in the new version: what would stay installed. */
-  packageExecutables?: string[]
 }
 
 export type SkillLink = {
@@ -25,10 +23,6 @@ export type SkillLink = {
   name: string
   /** Absent means `notify`, the default. */
   mode?: LinkMode
-  /** Who chose `auto`; an automatic update runs only while this person may change the skill. */
-  autoBy?: string | null
-  /** Set while an automatic update writes; no choice about the link changes until it ends. */
-  applyingUntil?: Date | null
   update?: LinkUpdate | null
   /** A version the person chose to pass over; a newer one is news again. */
   skippedCommit?: string | null
@@ -44,11 +38,12 @@ export const teamOfScope = (scope: string) =>
 
 export const linkId = skillOriginId
 
-/** Matches a link no automatic update is writing now. */
-export const notApplying = (now = new Date()) => ({ applyingUntil: { $not: { $gt: now } } })
+/** A mode this server does not know (from a newer one) reads as `notify`. */
+export function modeOf(link: Pick<SkillLink, 'mode'> | null | undefined): LinkMode {
+  const mode: unknown = link?.mode
 
-export const modeOf = (link: Pick<SkillLink, 'mode'> | null | undefined): LinkMode =>
-  link?.mode ?? 'notify'
+  return mode === 'off' ? 'off' : 'notify'
+}
 
 /** The update to show, or null when there is none or the person skipped it. */
 export function pendingUpdate(link: SkillLink | null | undefined): LinkUpdate | null {

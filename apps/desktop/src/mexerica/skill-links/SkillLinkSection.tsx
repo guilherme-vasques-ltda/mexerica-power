@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 import { originUrl } from '../../views/skills/githubSkillUpdates'
 import { skillProblemText } from '../skill-problem'
 
+import { LINK_MODES, linkReviewKey } from './contract'
 import { LinkSkillDialog } from './LinkSkillDialog'
 import { ChangedFiles, Review } from './SkillLinkReview'
 import { useSkillLinks } from './useSkillLinks'
@@ -17,7 +18,6 @@ import type { SkillScope } from '../../api'
 
 const MODE_LABELS: Record<LinkMode, () => string> = {
   notify: () => t('Tell me and wait for my review'),
-  auto: () => t('Update on its own when nothing in it can run'),
   off: () => t('Do not check'),
 }
 
@@ -118,7 +118,7 @@ export function SkillLinkSection({
                   value={link.mode}
                   disabled={!canEdit}
                   ariaLabel={t('When GitHub has a new version')}
-                  options={(['notify', 'auto', 'off'] as const).map((mode) => ({
+                  options={LINK_MODES.map((mode) => ({
                     value: mode,
                     label: MODE_LABELS[mode](),
                   }))}
@@ -168,7 +168,7 @@ export function SkillLinkSection({
               )}
               {canEdit && (
                 <Review
-                  key={link.update?.latestCommit ?? link.commitSha}
+                  key={linkReviewKey(scope, name, link.update?.latestCommit ?? link.commitSha)}
                   teamId={teamId}
                   scope={scope}
                   link={link}
