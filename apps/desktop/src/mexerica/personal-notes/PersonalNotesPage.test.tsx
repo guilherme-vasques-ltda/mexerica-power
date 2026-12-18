@@ -120,10 +120,11 @@ const key = (element: Element | null, init: Record<string, unknown>) =>
       }) as unknown as Event,
     ),
   )
-const field = (label: string) => container.querySelector(`[aria-label="${label}"]`)
+const field = (label: string) => dom.document.body.querySelector(`[aria-label="${label}"]`)
 const titles = () =>
   [...container.querySelectorAll('li button span:first-child')].map((el) => el.textContent)
-const status = () => container.querySelector('[role="status"][aria-live]')?.textContent ?? ''
+const status = () =>
+  dom.document.body.querySelector('[role="status"][aria-live]')?.textContent ?? ''
 const press = (text: string) => {
   const found = [...dom.document.body.querySelectorAll('button')].find(
     (el) => el.textContent?.trim() === text || el.getAttribute('aria-label') === text,
@@ -142,14 +143,21 @@ afterEach(async () => {
   offline = false
 })
 
-test('quick note, edit with save state, find after reopening, markup as text, confirmed delete', async () => {
+test('new note in a dialog, edit with save state, find after reopening, markup as text, confirmed delete', async () => {
   await mount()
   assert.match(container.textContent ?? '', /No notes yet/u)
-  type(field('Quick note'), 'Mercado\nleite <img src=x onerror="alert(1)">')
-  await key(field('Quick note'), { key: 'Enter' })
+  await press('New note')
   await settle()
+  type(field('Title'), 'Mercado')
+  type(field('Note text'), 'leite <img src=x onerror="alert(1)">')
+  await settle()
+  await press('Save')
+  await settle()
+  assert.equal(field('Note text'), null, 'the dialog closes after saving')
   assert.deepEqual(titles(), ['Mercado'])
-  assert.equal(container.querySelectorAll('img').length, 0, 'markup is never rendered')
+  assert.equal(dom.document.body.querySelectorAll('img').length, 0, 'markup is never rendered')
+  await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
+  await settle()
   assert.equal(
     (field('Note text') as unknown as HTMLTextAreaElement).value,
     'leite <img src=x onerror="alert(1)">',
@@ -209,7 +217,8 @@ test('a failed save keeps the text, and a conflict offers both versions', async 
   await press('Try again')
   await settle()
   assert.match(status(), /Changed elsewhere/u)
-  const compare = container.querySelector('[aria-label="Compare versions"]')?.textContent ?? ''
+  const compare =
+    dom.document.body.querySelector('[aria-label="Compare versions"]')?.textContent ?? ''
 
   assert.match(compare, /meu texto/u)
   assert.match(compare, /texto de outro aparelho/u)

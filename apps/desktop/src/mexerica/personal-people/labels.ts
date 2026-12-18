@@ -1,7 +1,7 @@
 import { locale, t } from '../../i18n'
 
 import { PeopleError } from './client'
-import { nextDate, nextRoutine } from './dates'
+import { nextDate, nextRoutine, validDate } from './dates'
 
 import type { Person, PersonFields } from './contract'
 
@@ -83,3 +83,16 @@ export const fieldsOf = ({
   dates,
   routines,
 })
+
+export const invalidFields = (draft: PersonFields) =>
+  !draft.name.trim() ||
+  draft.dates.some((date) => !validDate(date) || !date.label.trim()) ||
+  draft.routines.some((routine) => !routine.label.trim() || !routine.start || routine.every < 1)
+
+export const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/u)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toLocaleUpperCase())
+    .join('')

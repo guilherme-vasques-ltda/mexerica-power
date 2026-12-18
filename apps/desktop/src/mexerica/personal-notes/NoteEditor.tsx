@@ -1,4 +1,4 @@
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useEffect, useReducer, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -100,7 +100,7 @@ export function NoteEditor({
       (value) => {
         if (current) setServer(value as Note)
       },
-      () => undefined,
+      () => {},
     )
 
     return () => {
@@ -119,7 +119,7 @@ export function NoteEditor({
 
   return (
     <div
-      className="mx-auto flex h-full max-w-[760px] flex-col gap-3 p-6"
+      className="flex flex-col gap-3 px-6 pb-5"
       onKeyDown={(event) => {
         if (!event.currentTarget.contains(event.target as Node)) return
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
@@ -132,13 +132,6 @@ export function NoteEditor({
       }}
     >
       <div className="flex items-center gap-2">
-        <span className="md:hidden">
-          <IconButton
-            label={t('Back to the list')}
-            icon={<ArrowLeft aria-hidden />}
-            onClick={onBack}
-          />
-        </span>
         <input
           ref={titleRef}
           className="h-9 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1 text-[18px] font-semibold outline-none focus:border-line-focus"
@@ -221,7 +214,7 @@ export function NoteEditor({
         </section>
       )}
       <textarea
-        className={`${fieldClass} min-h-[320px] flex-1 resize-none py-3 text-[14px] leading-relaxed`}
+        className={`${fieldClass} min-h-[280px] resize-y py-3 text-[14px] leading-relaxed`}
         aria-label={t('Note text')}
         placeholder={t('Write here…')}
         value={draft.body}
@@ -229,12 +222,17 @@ export function NoteEditor({
         readOnly={status === 'conflict'}
         onChange={(event) => edit({ body: event.target.value })}
       />
-      <p className="text-right text-[11px] text-tertiary">
-        {t('{count} of {max} characters', {
-          count: draft.body.length.toLocaleString(locale),
-          max: MAX_BODY.toLocaleString(locale),
-        })}
-      </p>
+      <div className="flex items-center gap-2">
+        <p className="flex-1 text-[11px] text-tertiary">
+          {t('{count} of {max} characters', {
+            count: draft.body.length.toLocaleString(locale),
+            max: MAX_BODY.toLocaleString(locale),
+          })}
+        </p>
+        <Button size="sm" variant="secondary" onClick={onBack}>
+          {t('Close')}
+        </Button>
+      </div>
       <ConfirmDialog
         open={confirmDelete}
         title={t('Delete this note?')}

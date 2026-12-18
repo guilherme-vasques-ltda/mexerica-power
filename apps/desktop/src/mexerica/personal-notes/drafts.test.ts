@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import * as notes from './drafts.ts'
 import * as people from '../personal-people/drafts.ts'
+
+import * as notes from './drafts.ts'
 
 const A = { server: 'https://lab.invalid', teamId: 'a'.repeat(24), userId: '1'.repeat(24) }
 const B = { ...A, userId: '2'.repeat(24) }

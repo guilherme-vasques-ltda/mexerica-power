@@ -1,7 +1,7 @@
+import { toast } from '../../components/ui/toast'
 import { t, locale } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { toast } from '../../components/ui/toast'
 
 import { newOperation, notesCall, NotesError, notesKeys, transient } from './client'
 

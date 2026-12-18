@@ -112,9 +112,9 @@ const enter = (element: Element | null) =>
       }) as unknown as Event,
     ),
   )
-const field = (label: string) => container.querySelector(`[aria-label="${label}"]`)
+const field = (label: string) => dom.document.body.querySelector(`[aria-label="${label}"]`)
 const body = () => (field('Note text') as unknown as HTMLTextAreaElement | null)?.value
-const text = () => container.textContent ?? ''
+const text = () => dom.document.body.textContent ?? ''
 const seed = (title: string, text = '') => {
   const now = new Date().toISOString()
 
@@ -127,6 +127,15 @@ const seed = (title: string, text = '') => {
     createdAt: now,
     updatedAt: now,
   })
+}
+const press = async (name: string) => {
+  const found = [...dom.document.body.querySelectorAll('button')].find(
+    (el) => el.textContent?.trim() === name || el.getAttribute('aria-label') === name,
+  )
+
+  assert.ok(found, `missing button ${name}`)
+  await act(() => (found as unknown as HTMLButtonElement).click())
+  await settle()
 }
 const openFirst = async () => {
   await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
@@ -146,29 +155,44 @@ afterEach(async () => {
   gate = undefined
 })
 
-test('a quick note keeps the part of a long first line that does not fit the title', async () => {
+test('the new note dialog: Enter in the title does not save, and Cancel asks before throwing text away', async () => {
   await mount()
-  const line = `${'palavra '.repeat(37)}fim da primeira linha`
-
-  assert.ok(line.length > 300)
-  type(field('Quick note'), `${line}\nsegunda linha`)
-  await enter(field('Quick note'))
+  await press('New note')
+  type(field('Title'), 'Lista')
   await settle()
-  const [saved] = notes
-
-  assert.ok(saved)
-  assert.ok(saved.title.length <= 200)
-  assert.equal(`${saved.title} ${saved.body}`.replace(/\s+/gu, ' '), `${line} segunda linha`)
+  await enter(field('Title'))
+  await settle()
+  assert.equal(notes.length, 0, 'Enter in the title saves nothing')
+  assert.ok(field('Title'), 'the dialog stays open')
+  await press('Cancel')
+  assert.match(text(), /Discard this note\?/u)
+  await press('Discard')
+  assert.equal(field('Title'), null)
+  assert.equal(notes.length, 0)
+  await press('New note')
+  await press('Cancel')
+  assert.equal(field('Title'), null, 'an empty dialog closes without asking')
 })
 
-test('pressing Enter twice before the answer creates one note, and a retry reuses the request', async () => {
+test('saving twice before the answer creates one note, and a retry reuses the request', async () => {
   await mount()
   const release = Promise.withResolvers<void>()
 
   gate = release.promise
-  type(field('Quick note'), 'Uma nota só')
-  await enter(field('Quick note'))
-  await enter(field('Quick note'))
+  await press('New note')
+  type(field('Note text'), 'Uma nota só')
+  await settle()
+  await press('Save')
+  await act(() =>
+    field('Note text')?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        key: 'Enter',
+        ctrlKey: true,
+      }) as unknown as Event,
+    ),
+  )
   release.resolve()
   gate = undefined
   await settle()
@@ -176,13 +200,13 @@ test('pressing Enter twice before the answer creates one note, and a retry reuse
   assert.equal(creates.length, 1)
 
   mode = 'down'
-  type(field('Quick note'), 'Outra nota')
-  await enter(field('Quick note'))
+  await press('New note')
+  type(field('Note text'), 'Outra nota')
   await settle()
-  assert.equal((field('Quick note') as unknown as HTMLTextAreaElement).value, 'Outra nota')
+  await press('Save')
+  assert.equal((field('Note text') as unknown as HTMLTextAreaElement).value, 'Outra nota')
   mode = 'up'
-  await enter(field('Quick note'))
-  await settle()
+  await press('Save')
   assert.equal(notes.length, 2)
   assert.equal(new Set(creates.slice(1)).size, 1, 'the retry sends the same request id')
 })
