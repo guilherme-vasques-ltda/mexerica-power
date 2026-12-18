@@ -1,7 +1,7 @@
 // Mexerica (MEP-1077): the computer's cut marks in its status, read by both app versions.
 import { expect, test } from 'bun:test'
 
-import { defaultStopMark } from '@/mexerica/computer-access/standing'
+import { COMPUTER_PAUSED, defaultStopMark } from '@/mexerica/computer-access/standing'
 
 import { publishAtOnce } from './presence'
 import { localRuntimeStatusSchema } from './protocol'
@@ -49,4 +49,30 @@ test('the server tells an app from before cut marks from a mark it cannot confir
   expect(await read({ conn: 'c', seenAt: 1 })).toBeNull()
   expect(await read(null)).toBeNull()
   expect(await read(new Error('redis down'))).toBeNull()
+})
+
+test('a paused computer is read as paused, published at once, and an older app is not', async () => {
+  const read = (status: unknown) =>
+    defaultStopMark('owner', 'mac', 'apps', {
+      get: () => Promise.resolve({ conn: 'c', seenAt: 1, status } as never),
+    })
+  const paused = localRuntimeStatusSchema.parse({
+    agents: {},
+    stopMarks: marks,
+    computerPaused: true,
+  })
+  const running = localRuntimeStatusSchema.parse({
+    agents: {},
+    stopMarks: marks,
+    computerPaused: false,
+  })
+
+  expect(await read(paused)).toBe(COMPUTER_PAUSED)
+  expect(await read(running)).toBe(marks.apps)
+  expect(localRuntimeStatusSchema.parse({ agents: {} }).computerPaused).toBeUndefined()
+  expect(
+    localRuntimeStatusSchema.parse({ agents: {}, computerPaused: 'yes' }).computerPaused,
+  ).toBeUndefined()
+  expect(publishAtOnce(running, paused)).toBe(true)
+  expect(publishAtOnce(paused, running)).toBe(true)
 })

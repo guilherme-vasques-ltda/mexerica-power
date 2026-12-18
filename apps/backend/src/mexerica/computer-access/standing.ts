@@ -64,14 +64,25 @@ export async function defaultStopMark(
   deviceId: string,
   kind: ComputerAccessKind,
   store: Pick<LocalRuntimePresenceStore, 'get'> = runtimePresenceStore(),
-): Promise<string | undefined | null> {
+): Promise<StopMarkRead> {
   const presence = await store.get(ownerUserId, deviceId).catch(() => null)
 
   if (!presence?.status) return null
+  if (presence.status.computerPaused === true) return COMPUTER_PAUSED
   const marks = presence.status.stopMarks
 
   return marks === undefined ? undefined : (marks[kind] ?? null)
 }
+
+/** The person paused computer use on that computer; only that computer resumes it. */
+export const COMPUTER_PAUSED = Symbol('computer-paused')
+
+/** A mark, undefined from an older app, null when unconfirmed, or paused. */
+export type StopMarkRead = string | undefined | null | typeof COMPUTER_PAUSED
+
+/** What the model reads while the person has paused computer use there. */
+export const COMPUTER_PAUSED_TEXT =
+  'The person paused computer use on that computer, so nothing ran. Wait for them to resume it there, then ask again.'
 
 /** What the model reads when the cut mark could not be confirmed. */
 export const STOP_MARK_UNCONFIRMED =

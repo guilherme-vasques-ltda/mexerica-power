@@ -27,6 +27,8 @@ type AccessRevocation = ComputerAccessKind | 'all'
 type RevocationListener = (kind: AccessRevocation) => void
 type StoredAccess = Partial<Record<ComputerAccessKind, unknown>> & {
   revocations?: Partial<Record<ComputerAccessKind, string>>
+  /** The person paused computer use here (MEP-1077); only this computer resumes it. */
+  paused?: unknown
 }
 type AccessFile = { fingerprint: string; settings?: StoredAccess }
 
@@ -151,9 +153,11 @@ function storeComputerAccess(
   value: unknown,
   notify = true,
   stopAll = false,
+  pause?: boolean,
 ): ComputerAccess {
   const raw = (value ?? {}) as Partial<Record<ComputerAccessKind, unknown>>
   const current = accessFile(dataDir).settings
+  const paused = pause ?? current?.paused === true
   const next = parseComputerAccess(current)
   const revocations = { ...current?.revocations }
 
@@ -167,7 +171,11 @@ function storeComputerAccess(
   const staging = `${file}.${randomUUID()}.tmp`
 
   try {
-    writeFileSync(staging, JSON.stringify({ ...next, revocations }), { mode: 0o600 })
+    writeFileSync(
+      staging,
+      JSON.stringify({ ...next, revocations, ...(paused ? { paused: true } : {}) }),
+      { mode: 0o600 },
+    )
     renameSync(staging, file)
   } finally {
     rmSync(staging, { force: true })
@@ -215,6 +223,25 @@ export function markComputerStop(dataDir: string): void {
   storeComputerAccess(dataDir, {}, false, true)
 }
 
+/** Whether the person paused computer use here: no agent uses the screen, apps or terminal. */
+export function computerUsePaused(dataDir: string): boolean {
+  return accessFile(dataDir).settings?.paused === true
+}
+
+/** The person's Stop: paused until they resume here, every call sent before is cut, in-flight ones end. */
+export function pauseComputerUse(dataDir: string): void {
+  storeComputerAccess(dataDir, {}, false, true, true)
+  revokeComputerAccess(dataDir)
+}
+
+/** Only the app on this computer resumes; nothing was revoked, so it re-announces itself. */
+export function resumeComputerUse(dataDir: string): void {
+  storeComputerAccess(dataDir, {}, false, false, false)
+  const announce = announcers.get(path.resolve(dataDir))
+
+  if (announce) setImmediate(announce)
+}
+
 /** A person took the screen from their phone: every call sent before is cut, and in-flight ones end. */
 export function humanTookScreen(dataDir: string): void {
   markComputerStop(dataDir)
@@ -253,12 +280,14 @@ export function withComputerAccessRequest(
   changed?: () => void,
 ): (request: unknown) => Promise<unknown> {
   return (request) => {
-    const body = (request ?? {}) as { method?: unknown } & Partial<ComputerAccess>
+    const body = (request ?? {}) as { method?: unknown; paused?: unknown } & Partial<ComputerAccess>
 
     if (body.method !== 'computerAccess')
       return handle?.(request) ?? Promise.reject(new Error('Instance management unavailable'))
 
     try {
+      // A phone or another computer may pause computer use here, never resume it (MEP-1077).
+      if (body.paused === true) pauseComputerUse(dataDir)
       const next = writeComputerAccess(dataDir, body)
 
       changed?.()

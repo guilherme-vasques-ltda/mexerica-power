@@ -253,6 +253,15 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem dos cartões 
 
 Base UI Toast, montado uma vez em `main.tsx`. Erro vindo do servidor passa por `toast.apiError(título, erro)`; `toast.error` só para texto que você escreveu. Um toast tem título curto e, se ajudar, uma ação ("Abrir pasta").
 
+### 5.9 Parar Bots na barra do topo
+
+`mexerica/computer-use/ComputerUseControl.tsx`, na barra do topo do Desktop, antes do indicador de diagnóstico. Não aparece quando nenhum Bot usa o computador.
+
+- Com um Bot usando a tela, os apps ou o terminal neste computador no último minuto: botão `ghost` `sm` "Parar Bots", com a mão (`Hand`) em `text-warning`. Ele para todos os Bots aqui e corta o que já foi pedido.
+- Parado: `role="status"` com o ícone `CirclePause` em `text-warning`, o texto "Bots parados neste computador" e o botão `secondary` `xs` "Retomar".
+- Retomar existe só no próprio computador. O celular e o Bot nunca retomam.
+- Falha ao parar ou retomar vira `toast.apiError`. A explicação longa fica no `Tooltip`, nunca em `title=`.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.

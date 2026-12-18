@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { LocalRuntimeState } from '../api/device-types'
+import type { ComputerUseWindowApi } from './computer-use/contract'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { BergaOperation, BergaResponse } from './berga/contract'
@@ -86,6 +87,7 @@ export type MexericaWindowApi = SealedWindowApi &
   CatalogWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
+  ComputerUseWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
     mexericaSetMemoryLimit(

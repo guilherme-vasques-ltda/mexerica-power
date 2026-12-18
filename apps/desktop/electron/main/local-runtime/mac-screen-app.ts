@@ -13,6 +13,7 @@ import {
   announceStopMarks,
   computerAccessAllows,
   computerStopMarks,
+  computerUsePaused,
   humanTookScreen,
   onComputerAccessRevoked,
   readComputerAccess,
@@ -87,6 +88,7 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
         ...tunnel.status(),
         computerAccess: readComputerAccess(dataDir),
         stopMarks: computerStopMarks(dataDir),
+        computerPaused: computerUsePaused(dataDir),
         ...(process.platform === 'linux' ? { localCua: Boolean(chromeBridge.session) } : {}),
         chromeProfileV1: Boolean(chromeBridge.session),
         macPidInputV1: mac.available(),
@@ -100,11 +102,13 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
         { chrome: chromeBridge, mac },
         (listener) => onComputerAccessRevoked(dataDir, listener),
         (kind) => computerStopMarks(dataDir)[kind],
+        () => computerUsePaused(dataDir),
       ),
       connectTerminal: () =>
         createDockTerminalStream(
           (chat: boolean) => computerGate(dataDir)('terminal', chat),
           () => computerStopMarks(dataDir).terminal,
+          () => computerUsePaused(dataDir),
         ),
     }
   }
