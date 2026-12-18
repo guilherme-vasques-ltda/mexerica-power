@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fefa15fcc817621fe7874750880336d45e52c5701ff9eed3addf37e449e6cc83",
+  "pageVersion": "sha256:47ac3095b467b6691da2d896d30db34fec54aee12dd789f06513d1ed05bfbff8",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
-          "version": "repo-file-v1:sha256:e3360278b6bac2307709872326527cf0535a6843d31fd2b77de809aacd9917b1"
+          "version": "repo-file-v1:sha256:d26a571c99daf7f0d85e0b40208465a621d9aa27fe62d37cbad932c032fe8882"
         }
       ]
     },
@@ -822,7 +822,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
-          "version": "repo-file-v1:sha256:e3360278b6bac2307709872326527cf0535a6843d31fd2b77de809aacd9917b1"
+          "version": "repo-file-v1:sha256:d26a571c99daf7f0d85e0b40208465a621d9aa27fe62d37cbad932c032fe8882"
         }
       ]
     },
@@ -953,6 +953,16 @@
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.test.ts",
           "version": "repo-file-v1:sha256:c7b9b2b093df1e28688cdd4c87a77dd5afa0b96f01cdfc5c6943b2a55c005c6a"
+        }
+      ]
+    },
+    {
+      "id": "claim_aab132fefbbd47bc42e4db189d280cbf",
+      "statement": "Desktop has a Director window and summary card that show the Director work record and let the person review it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
+          "version": "repo-file-v1:sha256:d26a571c99daf7f0d85e0b40208465a621d9aa27fe62d37cbad932c032fe8882"
         }
       ]
     }
