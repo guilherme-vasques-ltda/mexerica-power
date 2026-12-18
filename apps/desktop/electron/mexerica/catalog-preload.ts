@@ -1,5 +1,10 @@
 import { ipcRenderer } from 'electron'
 
+import type {
+  GoogleCalendarAccountChange,
+  GoogleCalendarEventInput,
+  GoogleCalendarEventRef,
+} from '../../shared/mexerica/google-calendar'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -30,4 +35,37 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:officialMcpStart', teamId, provider, acceptBroad),
   mexericaDisconnectOfficialMcp: (teamId: string, provider: string) =>
     ipcRenderer.invoke('mexerica:officialMcpDisconnect', teamId, provider),
+  mexericaGoogleCalendarList: (teamId: string) =>
+    ipcRenderer.invoke('mexerica:googleCalendarList', teamId),
+  mexericaGoogleCalendarStart: (teamId: string) =>
+    ipcRenderer.invoke('mexerica:googleCalendarStart', teamId),
+  mexericaGoogleCalendarDisconnect: (teamId: string, accountId: string) =>
+    ipcRenderer.invoke('mexerica:googleCalendarDisconnect', teamId, accountId),
+  mexericaGoogleCalendarUpdateAccount: (
+    teamId: string,
+    accountId: string,
+    change: GoogleCalendarAccountChange,
+  ) => ipcRenderer.invoke('mexerica:googleCalendarUpdateAccount', teamId, accountId, change),
+  mexericaGoogleCalendarCalendars: (teamId: string, accountId: string) =>
+    ipcRenderer.invoke('mexerica:googleCalendarCalendars', teamId, accountId),
+  mexericaGoogleCalendarEvents: (teamId: string, from: string, to: string) =>
+    ipcRenderer.invoke('mexerica:googleCalendarEvents', teamId, from, to),
+  mexericaGoogleCalendarCreateEvent: (
+    teamId: string,
+    ref: GoogleCalendarEventRef,
+    input: GoogleCalendarEventInput,
+  ) => ipcRenderer.invoke('mexerica:googleCalendarCreateEvent', teamId, ref, input),
+  mexericaGoogleCalendarUpdateEvent: (
+    teamId: string,
+    ref: GoogleCalendarEventRef,
+    input: GoogleCalendarEventInput,
+  ) => ipcRenderer.invoke('mexerica:googleCalendarUpdateEvent', teamId, ref, input),
+  mexericaGoogleCalendarDeleteEvent: (teamId: string, ref: GoogleCalendarEventRef) =>
+    ipcRenderer.invoke('mexerica:googleCalendarDeleteEvent', teamId, ref),
+  mexericaGoogleCalendarAddFeed: (teamId: string, feed: { name: string; url: string }) =>
+    ipcRenderer.invoke('mexerica:googleCalendarAddFeed', teamId, feed),
+  mexericaGoogleCalendarRenameFeed: (teamId: string, feedId: string, name: string) =>
+    ipcRenderer.invoke('mexerica:googleCalendarRenameFeed', teamId, feedId, name),
+  mexericaGoogleCalendarRemoveFeed: (teamId: string, feedId: string) =>
+    ipcRenderer.invoke('mexerica:googleCalendarRemoveFeed', teamId, feedId),
 }

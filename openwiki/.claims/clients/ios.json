@@ -142,7 +142,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
-          "version": "repo-file-v1:sha256:74b6e7855c0fcf0d5acb2f8bb58c1945c62d2ebf9e57ef9ca46dd1e55c01d73f"
+          "version": "repo-file-v1:sha256:311e03c3d57aa1a08a607e82df4ef8d0be8f9098e1e1f79f3376bf913cf29ca1"
         },
         {
           "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
@@ -160,7 +160,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
-          "version": "repo-file-v1:sha256:58ada5664989db059108f43eae7b3c1b5bfd820c28f2c6b9555afe91b509a636"
+          "version": "repo-file-v1:sha256:7b2b9ca96681dc8d2818bde56eff7cb6f88a4bea8164d348b42f14c708ca7d0a"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift",
@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:bc284857a8b8c756e6c0352dcfa2ffb8ce3aea21f416929fb70c500a54555561"
+          "version": "repo-file-v1:sha256:5b62def47f4f2edfc086f658739393377c7cc3590d7bd13a65809c7ecd70bc72"
         }
       ]
     },
@@ -370,7 +370,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
-          "version": "repo-file-v1:sha256:58ada5664989db059108f43eae7b3c1b5bfd820c28f2c6b9555afe91b509a636"
+          "version": "repo-file-v1:sha256:7b2b9ca96681dc8d2818bde56eff7cb6f88a4bea8164d348b42f14c708ca7d0a"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift",
@@ -378,7 +378,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
-          "version": "repo-file-v1:sha256:74b6e7855c0fcf0d5acb2f8bb58c1945c62d2ebf9e57ef9ca46dd1e55c01d73f"
+          "version": "repo-file-v1:sha256:311e03c3d57aa1a08a607e82df4ef8d0be8f9098e1e1f79f3376bf913cf29ca1"
         },
         {
           "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
@@ -393,6 +393,20 @@
         {
           "resource": "repo://.github/workflows/ios-ui.yml",
           "version": "repo-file-v1:sha256:d945df8107305108b63de1dbe9b369cd6526691ae80b4b28d98768991adce4dd"
+        }
+      ]
+    },
+    {
+      "id": "claim_27d76ad2dc309c8bad0e733091ef1a8d",
+      "statement": "Before a Gemini live call the iOS app reads a separately versioned choice to let the call reach the Bot, asks only while the version it shows is unanswered, and treats a failed read or another version as calling without asking, never as a yes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift",
+          "version": "repo-file-v1:sha256:687750e344bb36a74b20dc90e4991098da02bdf59ddc7a99cab73f12b009bf68"
+        },
+        {
+          "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
+          "version": "repo-file-v1:sha256:5b62def47f4f2edfc086f658739393377c7cc3590d7bd13a65809c7ecd70bc72"
         }
       ]
     }

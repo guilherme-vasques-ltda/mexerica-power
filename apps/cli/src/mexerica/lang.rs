@@ -5,7 +5,7 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 9]); 114] = [
+static TEXTS: [(&str, [&str; 9]); 119] = [
     ("Could not verify the installed agent package. Reinstall this version of the CLI runtime.", [
         "Não foi possível verificar o pacote do agente. Reinstale esta versão do ambiente da CLI.",
         "No se pudo verificar el paquete del agente. Vuelve a instalar esta versión del entorno de la CLI.",
@@ -1259,6 +1259,61 @@ static TEXTS: [(&str, [&str; 9]); 114] = [
         "กาแฟที่ระเบียงตอนเจ็ดโมง",
         "七点在阳台喝咖啡",
         "七點在陽台喝咖啡",
+    ]),
+    ("Note:", [
+        "Nota:",
+        "Nota:",
+        "Remarque :",
+        "Catatan:",
+        "メモ:",
+        "참고:",
+        "หมายเหตุ:",
+        "注意：",
+        "備註：",
+    ]),
+    ("Tip:", [
+        "Dica:",
+        "Consejo:",
+        "Astuce :",
+        "Tips:",
+        "ヒント:",
+        "팁:",
+        "เคล็ดลับ:",
+        "提示：",
+        "提示：",
+    ]),
+    ("Important:", [
+        "Importante:",
+        "Importante:",
+        "Important :",
+        "Penting:",
+        "重要:",
+        "중요:",
+        "สำคัญ:",
+        "重要：",
+        "重要：",
+    ]),
+    ("Warning:", [
+        "Aviso:",
+        "Advertencia:",
+        "Avertissement :",
+        "Peringatan:",
+        "警告:",
+        "경고:",
+        "คำเตือน:",
+        "警告：",
+        "警告：",
+    ]),
+    ("Caution:", [
+        "Cuidado:",
+        "Precaución:",
+        "Attention :",
+        "Hati-hati:",
+        "注意:",
+        "주의:",
+        "ระวัง:",
+        "小心：",
+        "小心：",
     ]),
 ];
 

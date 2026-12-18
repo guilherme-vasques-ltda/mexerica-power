@@ -21,6 +21,7 @@ import type {
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import type { SkybergaQuickPatch, SkybergaQuickSettings } from './quick-preferences.ts'
+import type { EngineStatus } from '../../../../../packages/skyberga/src/engine-status.ts'
 
 export type {
   CommandReply,
@@ -78,6 +79,8 @@ export type SkybergaShortcuts = { pointAndAsk: string; focusHud: string }
 export type SkybergaSettingsState = JevKeyStatus & {
   liveConfig?: LiveConfig | null
   liveConsent?: boolean
+  /** The most one Live session may spend, in cents; absent reads as the default cap. */
+  liveCapCents?: number
   geminiLiveKeySaved?: boolean
   openaiRealtimeKeySaved?: boolean
   enabled: boolean
@@ -111,6 +114,7 @@ export type SkybergaSettingsPatch = Partial<
     | 'openrouterModel'
     | 'geminiReuseMexericaKey'
     | 'openaiReuseMexericaKey'
+    | 'liveCapCents'
   > & {
     shortcuts: Partial<SkybergaShortcuts>
     source: JevSource
@@ -164,6 +168,8 @@ export type SkybergaSettingsBridge = {
    * source is called without the person's consent: main answers `consent_required` instead.
    */
   testConnection: (source: JevSource) => Promise<ConnectionTest>
+  /** The engine in use on this computer, or why it cannot act there (MEP-1078). */
+  engine?: () => Promise<EngineStatus | null>
 }
 
 /**

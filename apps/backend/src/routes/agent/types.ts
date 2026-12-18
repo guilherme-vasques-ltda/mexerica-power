@@ -61,6 +61,8 @@ export type AgentChatBody = {
     secretCard?: boolean
     /** The client reads a 202 for a queued message. Without it, a queued send gets an SSE that ends at once. */
     serverQueue?: boolean
+    /** Chart types this client can render (e.g. `['area', 'bar', 'line', 'pie', 'donut']`). */
+    chartTypes?: string[]
   }
 }
 
@@ -79,6 +81,7 @@ export type InternalChatCtx = {
   currentUrl: string | null
   localToolsEnabled: boolean
   secretCardEnabled?: boolean
+  chartTypes?: string[]
   /** The app that sent the turn (requestClient), for the record of settings it picks. */
   client?: string
   // Kubeconfig context the desktop's current workspace tab is bound to (sent

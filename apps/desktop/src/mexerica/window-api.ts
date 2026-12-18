@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-components'
 import type { LocalRuntimeState } from '../api/device-types'
+import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { BergaOperation, BergaResponse } from './berga/contract'
@@ -61,6 +62,7 @@ import type {
 import type { PlanRequest } from './task-plan/contract'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
 import type { SupportWindowApi } from './support/window-api'
+import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
@@ -86,6 +88,7 @@ export type MexericaWindowApi = SealedWindowApi &
   CatalogWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
+  ComputerUseWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
     mexericaSetMemoryLimit(
@@ -171,6 +174,9 @@ type MexericaBridge = AiBridge & {
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   mexericaSpeechVoices(): Promise<Partial<Record<VoiceProvider, SpeechVoiceOffer>>>
   mexericaSaveSpeechVoice(provider: VoiceProvider, choice: SpeechChoice): Promise<SpeechChoice>
+  mexericaBotVoices(teamId: string, botIds: string[]): Promise<unknown>
+  mexericaBotVoice(teamId: string, botId: string): Promise<unknown>
+  mexericaSaveBotVoice(teamId: string, botId: string, voice: BotVoice): Promise<unknown>
   /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
   mexericaTranscribe(
     account: string,

@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { defaultRehypePlugins } from 'streamdown'
+
+import { withCalloutSanitize } from '../mexerica/chat-ui/calloutSanitize.ts'
 
 import { isRuntimeFilePath, splitRuntimeFilePaths } from './runtimeFileLink.ts'
 
@@ -65,16 +68,14 @@ const rehypeFileUrls = () => fileUrlsToPaths
 // Without `harden`: sanitize already drops unsafe protocols, and with every
 // prefix allowed harden only rewrote `./a` to `/a` and blocked bare `a`, which
 // is how agents cite files relative to their workspace.
+const calloutSanitize = withCalloutSanitize(defaultRehypePlugins.sanitize)
+
 export const messageRehypePlugins = [
   defaultRehypePlugins.raw,
   rehypeFileUrls,
-  defaultRehypePlugins.sanitize,
+  calloutSanitize,
   rehypeRuntimeFilePaths,
 ]
 
 /** Markdown-only surfaces keep sanitization and path links without parsing HTML. */
-export const markdownOnlyRehypePlugins = [
-  rehypeFileUrls,
-  defaultRehypePlugins.sanitize,
-  rehypeRuntimeFilePaths,
-]
+export const markdownOnlyRehypePlugins = [rehypeFileUrls, calloutSanitize, rehypeRuntimeFilePaths]

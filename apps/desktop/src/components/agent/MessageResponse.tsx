@@ -11,6 +11,10 @@ import { linkClickMode } from '../../lib/linkClickMode'
 import { isSynthesizedAutolink } from '../../lib/markdownAutolink'
 import { markdownOnlyRehypePlugins, messageRehypePlugins } from '../../lib/messageRehypePlugins'
 import { isMac } from '../../lib/platform'
+import { Callout } from '../../mexerica/chat-ui/Callout'
+import { isCalloutType } from '../../mexerica/chat-ui/remarkCallouts'
+import { SortableTable } from '../../mexerica/chat-ui/SortableTable'
+import { getStreamdownTranslations } from '../../mexerica/chat-ui/streamdownTranslations'
 import { TaskCheckbox, TaskList, TaskListItem } from '../../mexerica/chat-ui/TaskList'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
@@ -25,7 +29,11 @@ import type { ContextMenuItem } from '../ContextMenu'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 
 type StreamdownComponents = ComponentProps<typeof Streamdown>['components']
-const STREAMDOWN_CONTROLS = { code: { copy: true, download: false }, table: false, mermaid: false }
+const STREAMDOWN_CONTROLS = {
+  code: { copy: true, download: false },
+  table: { copy: true, download: true, fullscreen: true },
+  mermaid: false,
+}
 const REPLY_IMAGE_URL = /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/ // either host
 
 function extractText(node: ReactNode): string {
@@ -210,19 +218,29 @@ function createComponents(
         </ChatLink>
       )
     },
-    blockquote: ({ children }) => (
-      <blockquote className="my-2 border-l-2 border-line-control pl-3 text-tertiary">
-        {children}
-      </blockquote>
-    ),
-    hr: () => <hr className="my-3 border-line-control" />,
-    table: ({ children }) => (
-      <div className="my-2 overflow-x-auto scrollbar-thin">
-        <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-md border border-line-control text-[13.5px]">
+    blockquote: ({ children, ...props }) => {
+      const attrs = props as Record<string, unknown>
+      const calloutType = attrs['data-callout']
+
+      if (isCalloutType(calloutType)) {
+        const title =
+          typeof attrs['data-callout-title'] === 'string' ? attrs['data-callout-title'] : undefined
+
+        return (
+          <Callout type={calloutType} title={title}>
+            {children}
+          </Callout>
+        )
+      }
+
+      return (
+        <blockquote className="my-2 border-l-2 border-line-control pl-3 text-tertiary">
           {children}
-        </table>
-      </div>
-    ),
+        </blockquote>
+      )
+    },
+    hr: () => <hr className="my-3 border-line-control" />,
+    table: ({ children }) => <SortableTable>{children}</SortableTable>,
     thead: ({ children }) => <thead className="bg-surface-sunken/60">{children}</thead>,
     tbody: ({ children }) => <tbody>{children}</tbody>,
     tr: ({ children }) => <tr>{children}</tr>,
@@ -269,6 +287,7 @@ export const MessageResponse = memo(
       [teamId, onLinkClick, renderLink],
     )
     const plugins = useMessagePlugins(children, visualize)
+    const translations = useMemo(() => getStreamdownTranslations(), [])
 
     return (
       <div
@@ -287,6 +306,7 @@ export const MessageResponse = memo(
           mode={streaming ? 'streaming' : 'static'}
           isAnimating={streaming}
           controls={STREAMDOWN_CONTROLS}
+          translations={translations}
           lineNumbers={false}
           // cjk: ends an autolink at CJK punctuation. Without it `https://…/ec2，然後`
           // swallows the rest of the sentence into the href.

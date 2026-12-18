@@ -12,6 +12,7 @@ import { JevSource } from './JevSource'
 import { OwnJevSettings } from './OwnJevSettings'
 import { InstalledSettings } from './installed-settings.ts'
 import { desktopFeatures } from '../../../../../packages/skyberga/src/release.ts'
+import { EngineCard } from './EngineCard'
 import { LiveSettings } from './LiveSettings'
 import { ProtectedApps } from './ProtectedApps'
 import { QuickSettings } from './QuickSettings'
@@ -227,6 +228,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
           />
         ))}
       </SettingsCard>
+      {bridge.engine && <EngineCard engine={bridge.engine} />}
       <Shortcuts settings={settings} off={off} save={save} />
       <div id="skyberga-protectedApps" />
       <SettingsCard

@@ -1,5 +1,7 @@
 //! What Mexerica adds to the CLI, kept apart from the commands it shares with its origin.
 
+pub mod callouts;
+pub mod chart_fallback;
 pub mod checklist;
 pub mod engine;
 pub mod files;

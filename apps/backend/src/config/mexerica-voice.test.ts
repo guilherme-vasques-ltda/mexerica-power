@@ -5,6 +5,7 @@ import { mexericaVoiceConfig } from './mexerica-voice'
 const keys = [
   'MEXERICA_VOICE',
   'MEXERICA_VOICE_REALTIME',
+  'MEXERICA_VOICE_REALTIME_PROVIDERS',
   'MEXERICA_VOICE_TTS',
   'MEXERICA_VOICE_STT',
   'MEXERICA_VOICE_MAX_CALL_SECONDS',
@@ -12,6 +13,7 @@ const keys = [
   'MEXERICA_VOICE_SILENCE_MAX_SECONDS',
   'MEXERICA_VOICE_GEMINI_BOT',
   'MEXERICA_VOICE_SETTINGS_V2',
+  'MEXERICA_VOICE_BOT_VOICE',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -29,6 +31,7 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig()).toEqual({
       enabled: false,
       realtime: false,
+      realtimeProviders: ['openai'],
       tts: false,
       stt: false,
       maxCallSeconds: 1800,
@@ -38,7 +41,25 @@ describe('mexericaVoiceConfig', () => {
       maxCallsPerPerson: 1,
       geminiBot: false,
       settingsV2: true,
+      botVoice: true,
     })
+  })
+
+  test('the voice per Bot is on by default and has a switch to turn it off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_BOT_VOICE
+    expect(mexericaVoiceConfig().botVoice).toBe(true)
+    process.env.MEXERICA_VOICE_BOT_VOICE = 'false'
+    expect(mexericaVoiceConfig().botVoice).toBe(false)
+  })
+
+  test('the live provider list defaults to OpenAI and preserves an explicit restriction', () => {
+    delete process.env.MEXERICA_VOICE_REALTIME_PROVIDERS
+    expect(mexericaVoiceConfig().realtimeProviders).toEqual(['openai'])
+    process.env.MEXERICA_VOICE_REALTIME_PROVIDERS = 'google, openai, google'
+    expect(mexericaVoiceConfig().realtimeProviders).toEqual(['google', 'openai'])
+    process.env.MEXERICA_VOICE_REALTIME_PROVIDERS = ', '
+    expect(mexericaVoiceConfig().realtimeProviders).toEqual([])
   })
 
   test('the Voice screen in blocks is on by default and has a switch to turn it off', () => {

@@ -3,16 +3,19 @@ import { parseFinops } from './finops-contract.ts'
 import { parseMetering } from './metering-contract.ts'
 import { list, MONTH, num, record, str } from './parse.ts'
 import { parseTickets, ticketsPath } from './tickets-contract.ts'
+import { parseXBot } from './x-bot-contract.ts'
 
 import type { AccountsPage, AccountsQuery } from './accounts-contract.ts'
 import type { FinopsSummary } from './finops-contract.ts'
 import type { MeteringReport } from './metering-contract.ts'
 import type { TicketsPage, TicketStatus } from './tickets-contract.ts'
+import type { XBotState } from './x-bot-contract.ts'
 
 export type { CostRow, KeySource, MeteringReport } from './metering-contract.ts'
 export * from './accounts-contract.ts'
 export * from './tickets-contract.ts'
 export * from './finops-contract.ts'
+export * from './x-bot-contract.ts'
 
 /**
  * What the management panel reads from the server's admin routes, and the one way the renderer
@@ -34,6 +37,7 @@ export type AdminOp =
   | { kind: 'person'; userId: string }
   | ({ kind: 'accounts' } & AccountsQuery)
   | { kind: 'tickets'; status?: TicketStatus; before?: string }
+  | { kind: 'xBot' }
 
 export type Windows = { today: number; last7d: number; last30d: number }
 
@@ -104,6 +108,7 @@ export type AdminResults = {
   person: PersonRecord
   accounts: AccountsPage
   tickets: TicketsPage
+  xBot: XBotState
 }
 
 const ID = /^[a-f0-9]{24}$/
@@ -143,6 +148,8 @@ export function adminPath(op: AdminOp): string {
       return accountsPath(op)
     case 'tickets':
       return ticketsPath(op)
+    case 'xBot':
+      return '/admin/mexerica/x-bot'
     default:
       throw new Error('Unknown admin read')
   }
@@ -272,4 +279,5 @@ export const ADMIN_PARSERS: {
   person: parsePerson,
   accounts: parseAccounts,
   tickets: parseTickets,
+  xBot: parseXBot,
 }

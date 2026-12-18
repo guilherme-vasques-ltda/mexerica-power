@@ -1,3 +1,5 @@
+import type { GoogleCalendarWindowApi } from '../agendas/window-api'
+import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -7,8 +9,6 @@ import type {
   CatalogWaitingChoice,
 } from './contract'
 import type { CatalogCounts, CatalogPageQuery } from './pages-contract'
-
-import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
 
 export type { CatalogPageQuery } from './pages-contract'
 
@@ -46,4 +46,5 @@ export type CatalogWindowApi = {
   atlasForgetCatalogConnection(state: string): Promise<void>
   atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
   onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
-} & OfficialMcpWindowApi
+} & OfficialMcpWindowApi &
+  GoogleCalendarWindowApi

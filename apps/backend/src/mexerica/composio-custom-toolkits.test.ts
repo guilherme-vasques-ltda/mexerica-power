@@ -2,6 +2,8 @@ import { expect, mock, test } from 'bun:test'
 
 import { createComposioCatalog } from './composio-catalog'
 import { createCatalogIndex } from './composio-catalog-index'
+import { createCatalogRefresh } from './composio-catalog-refresh'
+import { memoryCatalogStore } from './composio-catalog-store-testing'
 import {
   createCustomToolkits,
   customAuthConfigId,
@@ -166,13 +168,16 @@ test('the whole catalog lists the custom toolkits first; failing to read them hi
     meta: { description: 'x', logo: 'https://logos.pomar.example/n.png' },
   }
   const request = mock(() => Promise.resolve(page([native])))
+  const store = memoryCatalogStore()
+
+  await createCatalogRefresh({ request, store, wait: () => Promise.resolve() })()
   const own = createCustomToolkits(
     mock(() => Promise.resolve(page([custom('custom_pomar')]))),
     { enabled: () => true },
   )
 
   expect(
-    (await createCatalogIndex(request, { custom: own })()).items.map(({ slug }) => slug),
+    (await createCatalogIndex(request, { custom: own, store })()).items.map(({ slug }) => slug),
   ).toEqual(['custom_pomar', 'notion'])
 
   const broken = createCustomToolkits(
@@ -183,6 +188,6 @@ test('the whole catalog lists the custom toolkits first; failing to read them hi
   )
 
   expect(
-    (await createCatalogIndex(request, { custom: broken })()).items.map(({ slug }) => slug),
+    (await createCatalogIndex(request, { custom: broken, store })()).items.map(({ slug }) => slug),
   ).toEqual(['notion'])
 })

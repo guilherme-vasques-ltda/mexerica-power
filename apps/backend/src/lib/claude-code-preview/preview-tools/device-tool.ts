@@ -47,6 +47,7 @@ export type DeviceToolDeps = {
   owner: (ctx: PreviewToolContext, deviceId: string) => Promise<string | null>
   standing?: (typeof gateDefaults)['standing']
   grantConversation?: (typeof gateDefaults)['grantConversation']
+  stopMark?: (typeof gateDefaults)['stopMark']
   card?: AccessCardFn
   connect: (
     ctx: PreviewToolContext,
@@ -145,8 +146,8 @@ function dispatch(
       call,
       ...gate,
       isSettled: () => settled,
-      onRefused: () => {
-        finish('rejected', toolError(notGrantedText(kind ?? 'apps', toolLabel)))
+      onRefused: (refusal) => {
+        finish('rejected', refusal ?? toolError(notGrantedText(kind ?? 'apps', toolLabel)))
       },
     })
     socket.addEventListener('close', () => {

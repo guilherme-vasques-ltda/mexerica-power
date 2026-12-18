@@ -50,6 +50,8 @@ export type SettingsOptions = {
   openCredential: OpenCredentialDialog
   pickApp: () => Promise<ProtectedApp | null>
   cloudTest: (owner: Owner) => Promise<unknown>
+  /** The engine in use or why it cannot act (MEP-1078); read only, nothing installs. */
+  engine?: () => Promise<unknown>
   byokTest: (key: string) => Promise<unknown>
   openrouterTest?: (
     key: string,
@@ -144,6 +146,7 @@ export async function settingsView(
     }),
     liveConfig: values.liveConfig ?? null,
     liveConsent: values.liveConsent === true,
+    ...(values.liveCapCents !== undefined && { liveCapCents: values.liveCapCents }),
     quick: { ...DEFAULT_QUICK_SETTINGS, ...values.quick },
     enabled: values.enabled,
     allowAct: values.allowAct,

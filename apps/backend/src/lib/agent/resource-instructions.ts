@@ -34,7 +34,7 @@ export function resourceInstructions(senderId: string): string {
       ? 'a Slack channel'
       : 'a Nuphos channel'
 
-    return `People or agents posted in ${channelKind} this conversation is in, and the new posts are in this message: follow the channel section of your system prompt. When a person's post to you needs more than one or two quick tool calls, your first tool call is a one-line channel_post there saying what you will do, before you think it through.`
+    return `People or agents posted in ${channelKind} this conversation is in, and the new posts are in this message: follow the channel section of your system prompt.${senderId.startsWith(SLACK_CHANNEL_SENDER_PREFIX) ? " That chat shows nothing while you work: when you need any tool before you can answer a person's post, your first tool call is a one-line channel_post there saying what you will do." : ''}`
   }
   if (senderId === 'nuphos' || senderId.startsWith('nuphos:')) {
     return 'Nuphos notice about this conversation, written by the server rather than a person. Act on it with the permissions already authorized here. Do not post acknowledgement-only replies.'

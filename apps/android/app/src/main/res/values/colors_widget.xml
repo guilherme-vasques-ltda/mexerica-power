@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Bot widgets' palette, iOS Theme in light and dark (#5803). -->
 <resources>
-    <color name="widget_card">#EEECE8</color>
+    <color name="widget_card">#EEEFF1</color>
     <color name="widget_bubble">#FFFFFF</color>
-    <color name="widget_canvas">#F5F4F2</color>
-    <color name="widget_surface">#FCFBF9</color>
-    <color name="widget_heading">#1C1A17</color>
-    <color name="widget_muted">#69645D</color>
+    <color name="widget_canvas">#F4F5F6</color>
+    <color name="widget_surface">#F9FAFB</color>
+    <color name="widget_heading">#242424</color>
+    <color name="widget_muted">#5E6064</color>
 </resources>

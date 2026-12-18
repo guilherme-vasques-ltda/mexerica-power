@@ -198,6 +198,7 @@ export function registerDesktopLive(
       }
     },
     tool,
+    capCents: () => core.values().liveCapCents,
     cancelTools(grant) {
       if (controller.signalFor(grant)) controller.revokeOnDisconnect()
     },

@@ -121,6 +121,8 @@ export function useAdminTickets(status: TicketStatus | undefined) {
   )
 }
 
+export const useAdminXBot = () => useAdminRead<AdminResults['xBot']>({ kind: 'xBot' })
+
 /** Moves a report to another state, then reads every list again. */
 export async function moveTicket(id: string, status: TicketStatus, fixedIn?: string) {
   await window.api.mexericaAdminTicketStatus(id, status, fixedIn)

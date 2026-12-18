@@ -2,6 +2,8 @@
 // person sees a plain label, in their language, never `mcp__<server>__<tool>`.
 
 import { t } from '../i18n/index.ts'
+
+import { calendarToolLabel } from './agendas/tool-labels.ts'
 import { brandText } from './brand.ts'
 import { chatSettingsToolLabel } from './chat-settings/tool-labels.ts'
 
@@ -50,7 +52,7 @@ function known(tool: string): string | null {
     case 'translate_text':
       return t('Translate text')
     default:
-      return null
+      return calendarToolLabel(tool)
   }
 }
 

@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:46b0397b4b0515adc5cb4066f1ef599cdbff5d327f1c39a487c690de9d3403ce"
+          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
         }
       ]
     },
@@ -182,7 +182,17 @@
         },
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
+          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
+        }
+      ]
+    },
+    {
+      "id": "claim_f0111ae894ca1946d30ff7d38240ebb6",
+      "statement": "Root scripts use Bun for development and Playwright for end-to-end chain tests.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
         }
       ]
     }

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, session } from 'electron'
@@ -22,6 +23,7 @@ import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
 import { credentialDialogs } from './credential-window.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
+import { desktopEngineStatus } from './engine-status.ts'
 import type { PanelState } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { WebContents } from 'electron'
@@ -156,7 +158,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       else if ('source' in patch || 'consent' in patch || 'openrouterModel' in patch)
         controller.refreshDecisionSettings()
       if (patch.shortcuts) bindShortcut()
-      if (patch.liveConfig || patch.liveConsent !== undefined)
+      if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
     openCredential: openCredentialDialog,
@@ -164,6 +166,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     pickApp: () => pickMacProtectedApp(dialog),
     ...personalConnectionTests,
     cloudTest: async () => ({ ok: false, reason: 'offline' }),
+    engine: desktopEngineStatus,
   })
 
   const removeHost = registerPanelHost(state, core, trusted, createQuickHostHooks(core))
