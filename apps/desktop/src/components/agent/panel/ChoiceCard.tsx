@@ -5,7 +5,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { snoozedUntil } from '../../../lib/agentInputRequests'
-import { comboText } from '../../../lib/platform'
+import { comboText, isMac } from '../../../lib/platform'
 import { returnTime } from '../../../views/inbox/snooze'
 import { SnoozeMenu } from '../../../views/inbox/SnoozeMenu'
 import { PushedFiles } from '../../channels/ChannelFiles'
@@ -61,11 +61,7 @@ export function ChoiceCard({
   selectOnly?: boolean
 }) {
   const ctx = useContext(ConnectCardContext)
-  const conversation = useContext(CardConversationContext)
-  const teamId = conversation?.teamId
-  const conversationName = conversation?.name?.trim()
-  const headerSource =
-    ctx?.source ?? (conversationName ? t('Asked by {name}', { name: conversationName }) : undefined)
+  const teamId = useContext(CardConversationContext)?.teamId
   const recorded = useContext(DecisionAnswersContext).get(toolCallId)?.option
   const card = { toolCallId, question, options }
   const { chosen, failed, submit } = useSubmit(ctx, card, recorded)
@@ -120,7 +116,7 @@ export function ChoiceCard({
       className="flex flex-col rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
     >
       <DecisionTitle
-        source={headerSource}
+        source={ctx?.source}
         className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main"
       >
         {question}
@@ -157,6 +153,9 @@ export function ChoiceCard({
             }
             keyTitle={(index) =>
               index < 9 ? comboText(`mod+alt+${String(index + 1)}`) : undefined
+            }
+            keyAria={(index) =>
+              index < 9 ? `${isMac ? 'Meta' : 'Control'}+Alt+${String(index + 1)}` : undefined
             }
             onSubmit={(answer) => act(() => submit(answer))}
             onTyping={(open) => open && setAsking(false)}

@@ -650,7 +650,7 @@ test("a card shows the files the agent attached, read with the asking conversati
   await act(() => root.unmount())
 })
 
-test('a card shows ctx.source when provided, or falls back to Asked by {name} from CardConversationContext', async () => {
+test('a card shows ctx.source when provided, never repeats the current conversation title, and exposes valid WAI-ARIA key shortcuts', async () => {
   const dom = new Window()
   const values = {
     window: dom,
@@ -694,13 +694,21 @@ test('a card shows ctx.source when provided, or falls back to Asked by {name} fr
     )
 
   try {
-    await render(undefined, 'Release Bot')
-    assert.match(container.textContent ?? '', /^Asked by Release BotDeploy now\?/)
-    await render(createElement('span', null, 'Custom source · 10:00'), 'Release Bot')
-    assert.match(container.textContent ?? '', /^Custom source · 10:00Deploy now\?/)
-    assert.doesNotMatch(container.textContent ?? '', /Asked by Release Bot/)
-    await render(undefined, '   ')
+    await render(undefined, 'Current chat title')
     assert.match(container.textContent ?? '', /^Deploy now\?/)
+    assert.doesNotMatch(container.textContent ?? '', /Current chat title/)
+    await render(createElement('span', null, 'Custom source · 10:00'), 'Current chat title')
+    assert.match(container.textContent ?? '', /^Custom source · 10:00Deploy now\?/)
+    const optionButtons = [...container.querySelectorAll('[role="group"] button')]
+
+    assert.match(
+      optionButtons[0]?.getAttribute('aria-keyshortcuts') ?? '',
+      /^(Meta|Control)\+Alt\+1$/,
+    )
+    assert.match(
+      optionButtons[1]?.getAttribute('aria-keyshortcuts') ?? '',
+      /^(Meta|Control)\+Alt\+2$/,
+    )
   } finally {
     await act(() => root.unmount())
     for (const [key, descriptor] of originals)

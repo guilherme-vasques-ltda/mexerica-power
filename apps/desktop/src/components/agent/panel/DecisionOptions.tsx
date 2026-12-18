@@ -28,8 +28,10 @@ type Props = {
   typeable: boolean
   /** Said in place of "Other…" when there is nothing to click. */
   hint?: ReactNode
-  /** An option's shortcut, for a card answered by a click. */
+  /** An option's shortcut tooltip, for a card answered by a click. */
   keyTitle?: (index: number) => string | undefined
+  /** WAI-ARIA `aria-keyshortcuts` value (e.g. `Meta+Alt+1` or `1`) for a click option. */
+  keyAria?: (index: number) => string | undefined
   onSubmit: (answer: DecisionAnswer) => void
   /** A card answered by a click: its "Other…" field opened or closed. */
   onTyping?: (open: boolean) => void
@@ -58,6 +60,7 @@ function ClickRow({
   typeable,
   hint,
   keyTitle,
+  keyAria,
   onSubmit,
   onTyping,
   voiceTeamId,
@@ -78,29 +81,25 @@ function ClickRow({
       <fieldset className="flex flex-col gap-2">
         {q.options.length > 0 && (
           <div role="group" className="flex flex-col gap-1.5">
-            {q.options.map((option, at) => {
-              const shortcut = keyTitle?.(at)
-
-              return (
-                <Button
-                  key={option}
-                  variant="secondary"
-                  size="sm"
-                  disabled={disabled}
-                  className={OPTION_ROW}
-                  title={shortcut}
-                  aria-keyshortcuts={shortcut}
-                  onClick={() => onSubmit({ choices: [option] })}
-                >
-                  {at < 9 && (
-                    <span aria-hidden className={OPTION_INDEX}>
-                      {at + 1}
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1 text-left">{option}</span>
-                </Button>
-              )
-            })}
+            {q.options.map((option, at) => (
+              <Button
+                key={option}
+                variant="secondary"
+                size="sm"
+                disabled={disabled}
+                className={OPTION_ROW}
+                title={keyTitle?.(at)}
+                aria-keyshortcuts={keyAria?.(at)}
+                onClick={() => onSubmit({ choices: [option] })}
+              >
+                {at < 9 && (
+                  <span aria-hidden className={OPTION_INDEX}>
+                    {at + 1}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 text-left">{option}</span>
+              </Button>
+            ))}
           </div>
         )}
         {hasSecondary && (

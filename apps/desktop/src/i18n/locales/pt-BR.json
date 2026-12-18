@@ -721,7 +721,6 @@
   "Ask {owner} to reconnect this Bot.": "Peça a {owner} para reconectar este Bot.",
   "Ask {owner} to sign this Bot in again.": "Peça a {owner} para entrar novamente com este Bot.",
   "Ask {owner} to switch this Bot to another runtime.": "Peça a {owner} para mudar o ambiente de execução deste Bot.",
-  "Asked by {name}": "Perguntado por {name}",
   "Asked by {requester}": "Pedido por: {requester}",
   "Asked {asked} · Answered {answered} from the Inbox": "Perguntadas {asked} · Respondidas {answered} pela Caixa de entrada",
   "Asked {name}. You can send once they sign it in.": "Você pediu a {name}. Poderá enviar quando a pessoa entrar.",

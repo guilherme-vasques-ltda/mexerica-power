@@ -721,7 +721,6 @@
   "Ask {owner} to reconnect this Bot.": "Minta {owner} untuk menghubungkan ulang Bot ini.",
   "Ask {owner} to sign this Bot in again.": "Minta {owner} untuk memasukkan Bot ini lagi.",
   "Ask {owner} to switch this Bot to another runtime.": "Minta {owner} untuk mengganti Bot ini ke runtime lain.",
-  "Asked by {name}": "Ditanyakan oleh {name}",
   "Asked by {requester}": "Diminta oleh: {requester}",
   "Asked {asked} · Answered {answered} from the Inbox": "Ditanyakan {asked} · Dijawab {answered} dari Kotak Masuk",
   "Asked {name}. You can send once they sign it in.": "Sudah meminta {name}. Anda bisa mengirim setelah mereka masuk.",

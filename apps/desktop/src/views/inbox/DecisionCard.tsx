@@ -78,7 +78,14 @@ export function DecisionCard({
   const [other, setOther] = useState(false)
   const [dismissing, setDismissing] = useState(false)
 
-  useDigitKeys(keys && !other && !dismissing, page?.keyOptions, onAnswer)
+  const digitKeysLive = keys && !other && !dismissing
+  const taskSubject =
+    bot && conversation.title?.trim() && conversation.title.trim() !== bot.title?.trim()
+      ? conversation.title.trim()
+      : undefined
+  const digitKey = (index: number) => (index < 9 ? String(index + 1) : undefined)
+
+  useDigitKeys(digitKeysLive, page?.keyOptions, onAnswer)
   // Snooze and Dismiss, the same pill as the options: ending their row, or a form's footer before Send.
   const asides = (
     <>
@@ -114,7 +121,7 @@ export function DecisionCard({
             <div className="mt-3">
               <DecisionTitle
                 as="h1"
-                source={bot && conversation.title?.trim() ? conversation.title.trim() : undefined}
+                source={taskSubject}
                 className="text-[20px] font-semibold leading-7 text-main"
               >
                 {request.question}
@@ -140,7 +147,8 @@ export function DecisionCard({
                 questions={page.questions}
                 disabled={false}
                 typeable={typed}
-                keyTitle={(index) => (index < 9 ? String(index + 1) : undefined)}
+                keyTitle={digitKeysLive ? digitKey : undefined}
+                keyAria={digitKeysLive ? digitKey : undefined}
                 onSubmit={onAnswer}
                 onTyping={(open) => {
                   setOther(open)

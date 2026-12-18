@@ -146,6 +146,7 @@ test('ClickRow renders numbered badges for 1..9 only and preserves title and ari
           disabled: false,
           typeable: false,
           keyTitle: (index) => (index < 9 ? `Ctrl+Alt+${String(index + 1)}` : undefined),
+          keyAria: (index) => (index < 9 ? `Control+Alt+${String(index + 1)}` : undefined),
           onSubmit: () => null,
         }),
       ),
@@ -162,9 +163,9 @@ test('ClickRow renders numbered badges for 1..9 only and preserves title and ari
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', null, null],
     )
     assert.equal(buttons[0]?.getAttribute('title'), 'Ctrl+Alt+1')
-    assert.equal(buttons[0]?.getAttribute('aria-keyshortcuts'), 'Ctrl+Alt+1')
+    assert.equal(buttons[0]?.getAttribute('aria-keyshortcuts'), 'Control+Alt+1')
     assert.equal(buttons[8]?.getAttribute('title'), 'Ctrl+Alt+9')
-    assert.equal(buttons[8]?.getAttribute('aria-keyshortcuts'), 'Ctrl+Alt+9')
+    assert.equal(buttons[8]?.getAttribute('aria-keyshortcuts'), 'Control+Alt+9')
     assert.equal(buttons[9]?.getAttribute('title'), null)
     assert.equal(buttons[9]?.getAttribute('aria-keyshortcuts'), null)
   } finally {
