@@ -14,10 +14,12 @@ import {
   byStart,
   calendarOccurrences,
   isAutomationEvent,
+  isGoogleEvent,
   isLoopEvent,
   isReminderEvent,
   isTaskEvent,
 } from './calendarData'
+import { googleFilterSources, googleOccurrences, googleSourceKey } from './calendarGoogle'
 import { loopOccurrences, loopSourceId, loopSourceItems } from './calendarLoops'
 import {
   PERSONAL_SOURCE,
@@ -28,6 +30,7 @@ import {
 } from './calendarPersonal'
 import { calendarSources, readHiddenLayers, writeHiddenLayers } from './calendarSources'
 import { readPersonalTasks, readReminders } from './personalClient'
+import { useGoogleCalendarLayer } from './useGoogleCalendar'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
 import type { AgentConversation } from '../../api/agent-types'
@@ -40,6 +43,7 @@ function layerOf(row: CalendarEvent): CalendarLayer {
   if (isAutomationEvent(row)) return 'automations'
   if (isLoopEvent(row)) return 'loops'
   if (isReminderEvent(row)) return 'reminders'
+  if (isGoogleEvent(row)) return 'google'
 
   return 'tasks'
 }
@@ -103,16 +107,18 @@ export function useCalendarEvents({
       (personal.tasks ?? []).filter((task) => task.due && !task.completedAt && !task.archivedAt),
     [personal.tasks],
   )
-  const { sources, sourceOf, colorOf } = useMemo(
-    () =>
-      calendarSources(
-        [...triggers, ...loopSourceItems(loops), ...reminderSourceItems(reminders)],
-        sessions,
-        (row) => isBotRow(row, picks.get(row.sessionId)),
-        tasks.length,
-      ),
-    [triggers, loops, reminders, tasks.length, sessions, picks],
-  )
+  const google = useGoogleCalendarLayer(teamId, days)
+  const { sources, sourceOf, colorOf } = useMemo(() => {
+    const own = calendarSources(
+      [...triggers, ...loopSourceItems(loops), ...reminderSourceItems(reminders)],
+      sessions,
+      (row) => isBotRow(row, picks.get(row.sessionId)),
+      tasks.length,
+    )
+    const calendars = googleFilterSources(google.events, google.sources)
+
+    return { ...own, sources: [...own.sources, ...calendars] }
+  }, [triggers, loops, reminders, tasks.length, sessions, picks, google.events, google.sources])
   const allIn = useCallback(
     (start: Date, end: Date): CalendarEvent[] =>
       [
@@ -122,13 +128,15 @@ export function useCalendarEvents({
           colorOf({ id: reminderSourceId(row) }),
         ),
         ...taskOccurrences(tasks, start, end, colorOf({ id: PERSONAL_SOURCE })),
+        ...googleOccurrences(google.events, start, end),
       ].sort(byStart),
-    [triggers, loops, reminders, tasks, now, colorOf],
+    [triggers, loops, reminders, tasks, google.events, now, colorOf],
   )
   const shown = useCallback(
     (row: CalendarEvent) => {
       if (hiddenLayers.has(layerOf(row))) return false
       if (isTaskEvent(row)) return !hidden.has(PERSONAL_SOURCE)
+      if (isGoogleEvent(row)) return !hidden.has(googleSourceKey(row.google))
       if (isAutomationEvent(row)) return !hidden.has(sourceOf(row.trigger))
       const id = isLoopEvent(row) ? loopSourceId(row.loop) : reminderSourceId(row.reminder)
 
@@ -169,6 +177,7 @@ export function useCalendarEvents({
       count: reminders.length,
     },
     Boolean(personal.tasks) && { layer: 'tasks', title: t('My tasks'), count: tasks.length },
+    google.available && { layer: 'google', title: t('Calendars'), count: google.events.length },
   ]
   const layers = offered.filter((option): option is LayerOption => Boolean(option))
 
@@ -177,5 +186,14 @@ export function useCalendarEvents({
     writeHiddenLayers(teamId, next)
   }
 
-  return { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers }
+  return {
+    sources,
+    events,
+    hiddenCount,
+    marked,
+    layers,
+    hiddenLayers,
+    changeLayers,
+    google: google.state,
+  }
 }
