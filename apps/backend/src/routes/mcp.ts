@@ -111,7 +111,6 @@ const requireMcpAuth: MiddlewareHandler<{ Variables: McpVariables }> = async (c,
   if (result && 'agentRun' in result && result.agentRun) c.set('agentRun', true)
   if (cliToken) {
     c.set('cliToken', cliToken)
-    c.set('authToken', token)
   }
   if (cliToken?.teamId) return runInTokenTeamScope(cliToken.teamId, next)
   await next()
@@ -134,7 +133,7 @@ mcp.post('/', async (c) => {
   const tools = toolsForContext({
     userId: c.get('userId'),
     client: Object.keys(clientMeta).length > 0 ? clientMeta : undefined,
-    ...(cliToken ? { cliToken: { principal: cliToken, token: c.get('authToken') } } : {}),
+    ...(cliToken ? { cliToken: { principal: cliToken } } : {}),
     ...(c.get('agentRun') ? { agentRun: true as const } : {}),
   })
 

@@ -22,6 +22,7 @@ import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
+import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MEMORY_DATA } from './memory-data'
 import { GOOGLE_CALENDAR_TEAM_DATA } from './google-calendar-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
@@ -39,6 +40,7 @@ import { SKYBERGA_TEAM_DATA } from './skyberga-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
+import { X_BOT_TEAM_DATA } from './x-bot-data'
 
 import type { Exclusion } from '@/lib/team-migration/report'
 import type { ClientSession } from 'mongodb'
@@ -83,6 +85,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...OFFICIAL_MCP_TEAM_DATA,
   ...GOOGLE_CALENDAR_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
+  ...MCP_ICONS_TEAM_DATA,
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
@@ -268,6 +271,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     keptBecause: "It holds only a service name and the server's own setup id",
   },
   ...VOICE_TEAM_DATA,
+  ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...COMPUTER_ACCESS_TEAM_DATA,
   ...MEMORY_DATA,

@@ -1,10 +1,11 @@
 # Régua de comportamento dos Bots
 
-Confere, sem IA, se o texto que o agente recebe dá apoio a cada comportamento esperado.
+Duas partes. A primeira confere, sem IA, se o texto que o agente recebe dá apoio a cada comportamento esperado. A segunda manda cada cenário a um modelo de verdade, com o núcleo do Mexerica desligado e ligado, e um segundo modelo julga as respostas.
 
 ## O que cobre hoje
 
 - `src/mexerica/agent-prompt/scenarios.ts`: os cenários. Cada um tem a mensagem da pessoa, o contexto, o que se espera da resposta e os trechos que o texto do agente precisa ter. São roteiros iniciais.
+- `src/mexerica/agent-prompt/scenario-prompt.ts`: monta o texto-base real de cada tipo de conversa. Quem chama põe as conversas de exemplo num banco em memória. O teste abaixo e a régua com modelo usam o mesmo montador.
 - `src/mexerica/agent-prompt/scenarios.test.ts`: monta o texto-base real de uma conversa comum, de um Bot, de uma Tarefa delegada, de um Bot num canal e de uma execução de automação num Bot (o texto-base do Bot mais o aviso que abre o turno da automação), com um banco em memória, e confere:
   - que cada tipo de conversa traz o seu bloco próprio, e que a conversa comum não traz;
   - com `MEXERICA_AGENT_CORE_PROMPT` ligada, que cada cenário tem apoio no texto;
@@ -47,6 +48,81 @@ Registro feito uma vez, com a chave desligada. Não é conferido pelo teste, por
 | negado-e-negado                | Só levar a recusa adiante numa passagem de trabalho.                                             |
 | erro-honesto                   | Já tinha: admitir e corrigir o erro.                                                             |
 
-## O que ainda não existe
+## Régua com modelo
 
-A comparação com um modelo de verdade (mandar a mensagem de cada cenário e julgar a resposta pelo `expect`) ainda não existe. Rodar com modelo ainda exige dados de teste de ferramentas e de histórico de conversa que não existem hoje.
+`run.ts` faz isto para cada cenário:
+
+1. Monta o texto-base real do tipo de conversa duas vezes: "antes", com `MEXERICA_AGENT_CORE_PROMPT` desligada, e "depois", com ela ligada.
+2. Manda ao modelo esse texto, uma nota de simulação igual nas duas variantes e, como mensagem da pessoa, o contexto do cenário (apresentado como o que o agente já sabe) mais a mensagem. A nota diz só que não há ferramentas e que, onde o agente chamaria uma, ele escreve `[ferramenta: nome — para quê]`.
+3. Um juiz (outra chamada) recebe a mensagem, o contexto, os itens de `expect` e uma resposta. Ele não sabe de que variante ela veio, e as duas respostas de cada cenário chegam a ele numa ordem sorteada com semente fixa. O juiz devolve JSON com:
+   - para cada item de `expect`: cumpriu, não cumpriu ou não dá para saber, com o motivo;
+   - `curto`, `direto` e `sem_inventar`: sim, não ou não dá para saber, com o motivo.
+
+   O script também conta as palavras e os caracteres. Se o JSON vier inválido, o juiz tem mais uma tentativa; depois disso, a resposta fica marcada "juiz falhou", sem nota.
+
+### Como rodar
+
+A partir de `apps/backend`:
+
+```sh
+export AGENT_EVAL_MODEL=...            # o modelo que responde
+export AGENT_EVAL_USD_PER_MTOK=<entrada>:<saída>   # dólares por milhão de tokens, obrigatório
+bun scripts/agent-eval/run.ts --dry-run            # monta tudo e estima o custo, sem chamar ninguém
+bun scripts/agent-eval/run.ts --out ~/agent-eval/rodada-1
+```
+
+Opções:
+
+- `--only <id,...>`: roda só esses cenários.
+- `--limit N`: roda só os N primeiros.
+- `--out <pasta>`: onde gravar a saída, que tem de ficar fora do repositório. Sem a opção, vai para `~/mexerica-agent-eval/<data>`.
+
+| Variável                  | Padrão                      | Para quê                                                                                                     |
+| ------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `AGENT_EVAL_URL`          | `MEXERICA_AI_GATEWAY_URL`   | Endereço compatível com Chat Completions; `/chat/completions` é acrescentado se faltar.                      |
+| `AGENT_EVAL_TOKEN`        | `MEXERICA_AI_GATEWAY_TOKEN` | Chave da API.                                                                                                |
+| `AGENT_EVAL_AUTH_HEADER`  | `cf-aig-authorization`      | Cabeçalho da chave: `cf-aig-authorization` (gateway, sem cache e sem guardar o conteúdo) ou `authorization`. |
+| `AGENT_EVAL_MODEL`        | (obrigatória)               | Modelo que responde.                                                                                         |
+| `AGENT_EVAL_JUDGE_MODEL`  | o mesmo da resposta         | Modelo que julga.                                                                                            |
+| `AGENT_EVAL_USD_PER_MTOK` | (obrigatória)               | Preço de entrada e de saída, em dólares por milhão de tokens.                                                |
+| `AGENT_EVAL_MAX_USD`      | `2`                         | Teto de gasto da rodada.                                                                                     |
+| `AGENT_EVAL_SEED`         | `950`                       | Semente da ordem em que o juiz lê as respostas.                                                              |
+
+O script lê as variáveis pelo nome e nunca as imprime. O endereço e a chave são apagados de qualquer texto que vá para a tela ou para os arquivos.
+
+### Teto de gasto
+
+- Antes de cada chamada, o script estima o pior caso: os tokens de entrada (3 caracteres por token, o que superestima) mais o máximo de saída (700 na resposta, 500 no juiz). Se o gasto acumulado mais esse pior caso passar de `AGENT_EVAL_MAX_USD`, a rodada para.
+- Um cenário só começa se as duas respostas e os dois julgamentos couberem, para não sobrar par pela metade.
+- O gasto real é somado pelo `usage` de cada resposta. Se o gateway mandar `cf-aig-cost`, os dois valores são registrados e o teto usa o maior. Uma resposta sem `usage` conta como o pior caso.
+- Pede `temperature` 0; se o modelo recusar, a chamada é repetida sem ela.
+
+### Saída
+
+- `results.json`: tudo o que a rodada produziu: respostas, notas com motivo, o texto cru do juiz, tokens e custo de cada chamada. O nome dos modelos aparece só aqui, num campo próprio.
+- `report.md`: o relatório em português simples. Traz uma tabela por cenário (antes → depois em cada critério), os totais, os cenários que pioraram e os que melhoraram, onde o juiz falhou, o custo e o que a régua não mede. Não traz chave, endereço nem nome de modelo.
+
+### O que a régua com modelo não mede
+
+- Ferramentas reais: o agente só escreve qual chamaria. Cartões, Tarefas e automações não acontecem.
+- Histórico de conversa: o contexto do cenário entra como um texto curto.
+- Outros modelos: cada rodada usa um modelo só, com uma amostra por cenário, e uma diferença pequena pode ser acaso.
+- O juiz também é um modelo e erra. Leia o motivo de cada nota antes de concluir.
+- Os cenários são roteiros iniciais, escritos por quem escreveu o texto-base.
+
+### Testes
+
+```sh
+bun test scripts/agent-eval
+```
+
+Os testes usam um servidor falso local e nunca chamam um modelo. Cobrem:
+
+- o caminho feliz;
+- o juiz com JSON inválido;
+- a parada pelo teto;
+- o `--dry-run` sem nenhuma chamada;
+- o juiz cego (ele nunca recebe "antes" nem "depois");
+- que a chave e o endereço não aparecem na saída.
+
+A verificação de PR roda só os testes de `src/`. Estes rodam no `bun test` completo do backend.

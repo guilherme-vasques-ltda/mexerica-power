@@ -130,6 +130,7 @@ private final class SkybergaGuard {
     var lastHeartbeat = monotonicNow()
     var lastHealth: (Bool, Bool, Bool)?
     var hadHumanEvent = false
+    var personStarted = false
     var armed: (scope: Scope, process: ProcessIdentity, eventTag: Int64?)?
     var stopping: ProcessIdentity?
     var releasing: Process?
@@ -319,6 +320,9 @@ private final class SkybergaGuard {
         if physical && targetsHud(input, keyboard: keyboard) { return }
         if physical && type == .mouseMoved &&
             ["pointing", "confirming_crop", "awaiting_approval"].contains(phase) { return }
+        // In a session the person opened, their own hardware input is shared, never a takeover.
+        // Input another process synthesises still is.
+        if physical && personStarted { return }
         if physical || pid != 0 { humanUntil = time + 160 * milliseconds }
         if armed == nil && (phase == "idle" || phase == "paused_human" || phase == "stopped" || phase == "error") {
             health()
@@ -350,6 +354,7 @@ private final class SkybergaGuard {
                 scope = next
             }
             self.phase = phase
+            personStarted = value["personStarted"] as? Bool == true
         case "arm":
             let tag = value["eventTag"] as? Int64
             let paste = value["protectedPaste"] as? Bool == true

@@ -136,7 +136,6 @@ async function headless(
     sessionId,
     messages: input,
     firstMessage: 'Check the records',
-    nuphosToken: 'fixture',
     frameSink: {
       frame: (raw) => frames.push(raw),
       done: () => {
