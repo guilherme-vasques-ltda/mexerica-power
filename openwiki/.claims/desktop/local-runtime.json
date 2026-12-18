@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:63741135d5ae3e5a2a0d07fbccbb9227dd15650396316f4a6d58bfbbe7a0abec",
+  "pageVersion": "sha256:33861ff5b14e2fd341859dec4b5131e4bb91334761be2d97771f45cf744658c5",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:f783f09179773f0e89cf3f6b529c059256954bb7995aa4fb220b2bbedbef069e"
+          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:f783f09179773f0e89cf3f6b529c059256954bb7995aa4fb220b2bbedbef069e"
+          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
         }
       ]
     },
@@ -280,7 +280,7 @@
         },
         {
           "resource": "repo://apps/extension/README.md",
-          "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
+          "version": "repo-file-v1:sha256:730915aac11194286eb8e60f28ae52f5f74025977392b89e0256b5813d090cd0"
         }
       ]
     },
@@ -466,7 +466,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:f783f09179773f0e89cf3f6b529c059256954bb7995aa4fb220b2bbedbef069e"
+          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
@@ -490,11 +490,25 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:f783f09179773f0e89cf3f6b529c059256954bb7995aa4fb220b2bbedbef069e"
+          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts",
           "version": "repo-file-v1:sha256:1b47355c86623bcfe838c70a8d00b48d2ea76cd88859ed34b2990231a01b7446"
+        }
+      ]
+    },
+    {
+      "id": "claim_50ffd21d1eb5a20c33e181b9a304bef5",
+      "statement": "During a Show me session a Bot can draw screen annotations in the allowed window using coordinates only, revoked when the window or permission changes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/skyberga-overlay.swift",
+          "version": "repo-file-v1:sha256:0ad8b63f374e8137246e2d10007de1a65e951d0658a6c915c64247a5a12f7dc0"
         }
       ]
     }

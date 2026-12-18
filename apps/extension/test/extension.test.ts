@@ -33,8 +33,10 @@ import {
 } from '../src/shared/sensitive'
 import { consumeSseJson } from '../src/shared/sse'
 import {
+  DEFAULT_X_HANDLES_SETTING,
   formatXThreadPrompt,
   matchesXHandle,
+  migrateXHandlesSetting,
   normalizeXPostUrl,
   parseXHandles,
   stripMatchedHandles,
@@ -459,6 +461,42 @@ describe('X (Twitter) mention detection & thread prompt formatting', () => {
     expect(matchesXHandle('@mexericabot oi', handles)).toBe(false)
     expect(stripMatchedHandles('@mexerica resume essa thread', handles)).toBe('resume essa thread')
     expect(stripMatchedHandles('@mexericaapp', handles)).toBe('')
+  })
+
+  test('defaults to @mexericabot and migrates only the untouched legacy default', () => {
+    expect(DEFAULT_X_HANDLES_SETTING).toBe('mexericabot')
+    expect(parseXHandles(undefined)).toEqual(['mexericabot'])
+    expect(parseXHandles('')).toEqual(['mexericabot'])
+    expect(matchesXHandle('@mexericabot salva isso.', parseXHandles(undefined))).toBe(true)
+    expect(matchesXHandle('@mexerica salva isso.', parseXHandles(undefined))).toBe(false)
+
+    expect(migrateXHandlesSetting('mexerica, mexericaapp')).toBe('mexericabot')
+    expect(migrateXHandlesSetting('@mexericaapp @Mexerica')).toBe('mexericabot')
+    expect(migrateXHandlesSetting('mexerica')).toBe('mexerica')
+    expect(migrateXHandlesSetting('mexerica, mexericaapp, minhamarca')).toBe(
+      'mexerica, mexericaapp, minhamarca',
+    )
+    expect(migrateXHandlesSetting('minhamarca')).toBe('minhamarca')
+    expect(migrateXHandlesSetting(undefined)).toBeUndefined()
+  })
+
+  test('loadSettings applies the @mexericabot default and migration to stored settings', async () => {
+    const { loadSettings } = await import('../src/shared/storage')
+    const g = globalThis as unknown as { chrome?: unknown }
+    const prevChrome = g.chrome
+    const read = async (saved: unknown) => {
+      g.chrome = { storage: { local: { get: async () => ({ 'mexerica.settings': saved }) } } }
+
+      return (await loadSettings()).xMentionsHandles
+    }
+
+    try {
+      expect(await read(undefined)).toBe('mexericabot')
+      expect(await read({ xMentionsHandles: 'mexerica, mexericaapp' })).toBe('mexericabot')
+      expect(await read({ xMentionsHandles: 'minhamarca, mexerica' })).toBe('minhamarca, mexerica')
+    } finally {
+      g.chrome = prevChrome
+    }
   })
 
   test('normalizes x.com/twitter.com status URLs and isolates thread inside untrusted_browser_page', () => {

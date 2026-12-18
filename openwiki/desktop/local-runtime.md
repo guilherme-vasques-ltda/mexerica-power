@@ -71,6 +71,8 @@ sources:
     resource: repo://apps/desktop/local-runtime/prepare.mjs
   - id: openwiki-source-e0630785f01ee1df340a94fc
     resource: repo://apps/desktop/local-runtime/skills-sync.mjs
+  - id: openwiki-source-2840e42c41ceadd1ec81dcdb
+    resource: repo://apps/desktop/local-runtime/skyberga-overlay.swift
   - id: openwiki-source-37e8e78ceda4765e41f343ab
     resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
   - id: openwiki-source-2837bc36f7bf4b5e607e75ba
@@ -323,6 +325,9 @@ Skyberga Quick settings sit below the master switch: when Skyberga is off, no
 Quick flag takes effect, and when the Quick switch is off its child flags do
 not either. This phase enables no Quick capability or microphone. A local
 practice window is used only for latency and verification tests.
+During a Show me session a Bot can draw screen annotations. The drawing uses
+coordinates in the window the person allowed, and it is revoked when that
+window or the permission changes.
 
 Skyberga opens from a corner panel. Jev can be offered through a personal key
 for the signed-in account. The key is checked in a separate connection test

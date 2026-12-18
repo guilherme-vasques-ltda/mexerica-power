@@ -148,7 +148,7 @@ test('Quick settings flow safely through IPC, preload and guardSettings and reje
       prefs.update(owner.userId, patch, status)
     },
     keychain: { get: async () => null, set: noopAsync },
-    prompt: async () => null,
+    openCredential: async () => false,
     pickApp: async () => null,
     cloudTest: async () => ({ ok: false, reason: 'offline' }),
     byokTest: async () => ({ ok: false, reason: 'offline' }),

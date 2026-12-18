@@ -1110,41 +1110,6 @@ private final class Overlay {
     }
 }
 
-private func keyPrompt(_ provider: String, test: String? = nil, cancel: String = "Cancel", detail: String? = nil) {
-    NSApp.setActivationPolicy(.accessory)
-    let dialog = NSAlert()
-    dialog.messageText = "\(provider) API key"
-    dialog.informativeText = detail ?? "The key is saved in this Mac’s Keychain."
-    dialog.addButton(withTitle: test ?? "Save")
-    dialog.addButton(withTitle: cancel)
-    let field = NSSecureTextField(frame: CGRect(x: 0, y: 0, width: 300, height: 24))
-    dialog.accessoryView = field
-    dialog.window.initialFirstResponder = field
-    NSApp.activate(ignoringOtherApps: true)
-    if dialog.runModal() == .alertFirstButtonReturn {
-        let key = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !key.isEmpty && key.utf8.count <= 2048 && !key.contains(where: { $0.isWhitespace }) {
-            FileHandle.standardOutput.write(Data(key.utf8))
-        }
-    }
-    field.stringValue = ""
-}
-
-private func jevDialog(_ title: String, buttons: ArraySlice<String>) {
-    guard (1...3).contains(buttons.count),
-          let detail = String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8),
-          detail.utf8.count <= 1024 else { return }
-    NSApp.setActivationPolicy(.accessory)
-    let dialog = NSAlert()
-    dialog.messageText = title
-    dialog.informativeText = detail
-    for button in buttons { dialog.addButton(withTitle: button) }
-    dialog.buttons.first?.keyEquivalent = "\r"
-    NSApp.activate(ignoringOtherApps: true)
-    let picked = dialog.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
-    if (0..<buttons.count).contains(picked) { print(picked) }
-}
-
 #if SKYBERGA_TEST
 let testScreen = CGRect(x: 0, y: 0, width: 900, height: 700)
 let testTarget = CGRect(x: 100, y: 100, width: 600, height: 500)
@@ -1210,15 +1175,8 @@ print("Skyberga point badge and drag-region checks passed")
 print("Skyberga overlay layout and motion checks passed")
 #else
 let app = NSApplication.shared
-if Array(CommandLine.arguments.dropFirst()) == ["--key-prompt", "openrouter"] {
-    keyPrompt("OpenRouter")
-} else if CommandLine.arguments.count == 6 && Array(CommandLine.arguments[1...2]) == ["--key-probe", "byok"] {
-    keyPrompt("TypeSafe", test: CommandLine.arguments[3], cancel: CommandLine.arguments[4], detail: CommandLine.arguments[5])
-} else if (4...6).contains(CommandLine.arguments.count) && CommandLine.arguments[1] == "--jev-dialog" {
-    jevDialog(CommandLine.arguments[2], buttons: CommandLine.arguments.dropFirst(3))
-} else if [ ["--key-prompt"], ["--key-prompt", "byok"] ].contains(Array(CommandLine.arguments.dropFirst())) {
-    keyPrompt("TypeSafe")
-} else {
+do {
+    guard CommandLine.arguments.count == 1 else { exit(2) }
     app.setActivationPolicy(.accessory)
     let overlay = Overlay()
     overlay.rebuild()

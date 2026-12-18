@@ -65,23 +65,12 @@ test('Skyberga Quick preferences obey the Skyberga master switch', async () => {
   const quickMaster = toggle('Enable Skyberga Quick')
   const draw = toggle('Draw on screen')
   const instant = toggle('Instant commands')
-  const instantInShow = toggle('Navigation in Show me')
-  const localVoice = toggle('Local voice only')
-  const continuousVoice = toggle('Continuous wake word')
+  const localVoice = toggle('Block Live mode')
   const verify = toggle('Verify results')
 
-  assert.ok(
-    quickMaster && draw && instant && instantInShow && localVoice && continuousVoice && verify,
-  )
-  for (const sw of [
-    quickMaster,
-    draw,
-    instant,
-    instantInShow,
-    localVoice,
-    continuousVoice,
-    verify,
-  ]) {
+  assert.ok(quickMaster && draw && instant && localVoice && verify)
+  assert.equal(toggle('Navigation in Show me'), null)
+  for (const sw of [quickMaster, draw, instant, localVoice, verify]) {
     assert.equal(sw.getAttribute('aria-checked'), 'false')
     assert.equal(sw.disabled, true)
   }
@@ -103,14 +92,10 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
   await click(quickMaster)
   assert.equal(bridge.current().quick?.enabled, true)
   assert.equal(toggle('Draw on screen').disabled, false)
-  // Navigation in Show me stays disabled until Instant commands is enabled.
-  assert.equal(toggle('Navigation in Show me').disabled, true)
-
   await click(toggle('Instant commands'))
   assert.equal(bridge.current().quick?.instant, true)
-  assert.equal(toggle('Navigation in Show me').disabled, false)
-  await click(toggle('Navigation in Show me'))
-  assert.equal(bridge.current().quick?.instantInShow, true)
+  assert.equal(toggle('Navigation in Show me'), null)
+  assert.equal(bridge.current().quick?.instantInShow, false)
 
   assert.equal(toggle('Draw on screen').getAttribute('aria-checked'), 'true')
   await click(toggle('Draw on screen'))
@@ -127,9 +112,7 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
     'Enable Skyberga Quick',
     'Draw on screen',
     'Instant commands',
-    'Navigation in Show me',
-    'Local voice only',
-    'Continuous wake word',
+    'Block Live mode',
     'Verify results',
   ]) {
     const sw = toggle(label)

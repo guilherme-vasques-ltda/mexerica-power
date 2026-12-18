@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9305ec1614bae8c153c14233227cbb48248c3280d44bcd25056d5fb2530c809d",
+  "pageVersion": "sha256:01f78c5f9607fec75b6744ea46f1a558eee8923cd95776fee37c7fc1cfc6efdd",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -302,11 +302,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
-          "version": "repo-file-v1:sha256:3bad9513f27d044b8704587438cb4ee1c0b6d454a6f5e8d3115728e5d5ded46f"
+          "version": "repo-file-v1:sha256:9c90a8b8b674ebfb90e6a7e2a203edbbc88d8beacdfc701c2c905953cebfaf38"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:78ada220121fcbcfef2c3241ddceb6133a35a6617442d989f4868f7de7b6d0a5"
+          "version": "repo-file-v1:sha256:55631592a1682c5de4317b335172bf77d38b7a2529a9b29d526845e606df97de"
         }
       ]
     },
@@ -338,11 +338,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:78ada220121fcbcfef2c3241ddceb6133a35a6617442d989f4868f7de7b6d0a5"
+          "version": "repo-file-v1:sha256:55631592a1682c5de4317b335172bf77d38b7a2529a9b29d526845e606df97de"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
-          "version": "repo-file-v1:sha256:3bad9513f27d044b8704587438cb4ee1c0b6d454a6f5e8d3115728e5d5ded46f"
+          "version": "repo-file-v1:sha256:9c90a8b8b674ebfb90e6a7e2a203edbbc88d8beacdfc701c2c905953cebfaf38"
         }
       ]
     },
@@ -518,7 +518,7 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/README.md",
-          "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
+          "version": "repo-file-v1:sha256:730915aac11194286eb8e60f28ae52f5f74025977392b89e0256b5813d090cd0"
         },
         {
           "resource": "repo://apps/extension/src/panel.ts",
@@ -1009,6 +1009,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
           "version": "repo-file-v1:sha256:ecffcdb686f57303ad906d59ecaa4abda17496dc00919adb05f9e44aed6f6c55"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc65b6216cfb1116a55ab66e9fc41983",
+      "statement": "Mentions on X in the extension use the Mexerica bot handle.",
+      "evidence": [
+        {
+          "resource": "repo://apps/extension/src/content/x-mentions-content.ts",
+          "version": "repo-file-v1:sha256:401f6574dcce632cdb4be90c137b4c7675b1a598a6f98e63433a44f8bc8bdc5f"
+        },
+        {
+          "resource": "repo://apps/extension/src/shared/x-mentions.ts",
+          "version": "repo-file-v1:sha256:33877c5cca05508b99e39ee2f70bcc6bd83fa61a8f34d3e93c7ea1a3037800d9"
         }
       ]
     }

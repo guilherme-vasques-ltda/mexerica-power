@@ -12,6 +12,7 @@ import {
   saveAuth,
   saveSettings,
 } from './shared/storage'
+import { DEFAULT_X_HANDLES_SETTING } from './shared/x-mentions'
 
 import type { BackgroundMode, DiagnosticsSnapshot, DriverMode } from './shared/protocol'
 import type { LanguagePref, StoredAuth, ThemePref } from './shared/storage'
@@ -398,14 +399,16 @@ async function render(): Promise<void> {
   xHandlesInput.type = 'text'
   xHandlesInput.className = 'mx-input mx-input-sm'
   xHandlesInput.placeholder = t('xMentionsHandlesHint')
-  xHandlesInput.value = settings.xMentionsHandles || 'mexerica, mexericaapp'
+  xHandlesInput.value = settings.xMentionsHandles || DEFAULT_X_HANDLES_SETTING
   const xHandlesSave = document.createElement('button')
 
   xHandlesSave.type = 'button'
   xHandlesSave.className = 'mx-btn mx-btn-secondary mx-btn-sm'
   xHandlesSave.textContent = t('save')
   xHandlesSave.addEventListener('click', async () => {
-    await saveSettings({ xMentionsHandles: xHandlesInput.value.trim() || 'mexerica, mexericaapp' })
+    await saveSettings({
+      xMentionsHandles: xHandlesInput.value.trim() || DEFAULT_X_HANDLES_SETTING,
+    })
     flashSaved()
   })
   xHandlesRow.append(xHandlesInput, xHandlesSave)

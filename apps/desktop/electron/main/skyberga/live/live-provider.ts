@@ -10,7 +10,7 @@ export const liveAccounts = {
   gemini_live: 'SKYBERGA_GEMINI_LIVE_API_KEY',
   openai_realtime: 'SKYBERGA_OPENAI_REALTIME_API_KEY',
 } as const
-const validKey = (key: unknown): key is string =>
+export const validLiveKey = (key: unknown): key is string =>
   typeof key === 'string' && /^[A-Za-z0-9_./~+\-=]{1,2048}$/.test(key)
 
 type Options = {
@@ -39,7 +39,7 @@ export function createLiveProvider(options: Options): Connect {
 
         if (signal.aborted) throw new LiveFault(disconnected)
         if (!key) throw new LiveFault(`${config.provider}_missing_key`)
-        if (!validKey(key)) throw new LiveFault(`${config.provider}_invalid_key`)
+        if (!validLiveKey(key)) throw new LiveFault(`${config.provider}_invalid_key`)
         if (config.provider === 'gemini_live') {
           const grant = await geminiClientToken(key, signal, options.fetch)
 
@@ -53,7 +53,7 @@ export function createLiveProvider(options: Options): Connect {
           token = grant.token
         }
       }
-      if (signal.aborted || !validKey(token)) throw new LiveFault(disconnected)
+      if (signal.aborted || !validLiveKey(token)) throw new LiveFault(disconnected)
 
       return await (config.provider === 'gemini_live' ? connectGemini : connectOpenAI)(
         config,

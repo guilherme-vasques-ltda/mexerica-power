@@ -68,7 +68,7 @@ const PT_BR = {
   xMentionsEnableDesc:
     'Quando você mencionar o handle configurado num reply no x.com, o Mexerica envia o post e a thread acima para o painel lateral sem postar nada no X.',
   xMentionsHandlesLabel: 'Handles monitorados (separados por vírgula)',
-  xMentionsHandlesHint: 'Ex.: mexerica, mexericaapp',
+  xMentionsHandlesHint: 'Ex.: mexericabot',
   xMentionsBotLabel: 'Bot ou conversa de destino no X',
   xMentionsBotActive: 'Usar o Bot ou conversa ativa no painel',
   xMentionDefaultAsk: 'Resuma e analise este post e o contexto da thread acima.',
@@ -215,7 +215,7 @@ const EN: Record<keyof typeof PT_BR, string> = {
   xMentionsEnableDesc:
     'When you mention a configured handle in a reply on x.com, Mexerica sends the post and thread above to the side panel without posting anything on X.',
   xMentionsHandlesLabel: 'Watched handles (comma-separated)',
-  xMentionsHandlesHint: 'e.g. mexerica, mexericaapp',
+  xMentionsHandlesHint: 'e.g. mexericabot',
   xMentionsBotLabel: 'Target Bot or chat for X threads',
   xMentionsBotActive: 'Use the active Bot or chat in the side panel',
   xMentionDefaultAsk: 'Summarize and analyze this post and the thread above.',

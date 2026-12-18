@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/package.json",
-          "version": "repo-file-v1:sha256:dd5201e45042d3e8ba2a33a06a8b3930f15caea6d6e2a7f7a2af79dcedc64e69"
+          "version": "repo-file-v1:sha256:e44b5d8080cc8546eab45297b74af88002330a875810f9c3640f43270772338b"
         }
       ]
     },

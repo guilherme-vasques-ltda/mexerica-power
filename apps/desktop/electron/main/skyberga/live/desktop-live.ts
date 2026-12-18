@@ -13,7 +13,6 @@ import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
-import { effectiveQuickSettings, sameLiveConfig } from '../../mexerica/skyberga/settings-wire.ts'
 import { sameSurface } from '../../mexerica/skyberga/safety-gate.ts'
 import type { SurfaceIdentity } from '../../mexerica/skyberga/safety-gate.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
@@ -26,11 +25,14 @@ import { createLiveProvider } from './live-provider.ts'
 import { createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
 import { LiveFault } from './live-transport.ts'
+import { permitsLive } from './live-preferences.ts'
+import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
 
 export function registerDesktopLive(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
   trusted: (sender: electron.WebContents) => TrustedFrame | undefined,
   settingsFrame: typeof trusted,
+  credentialDialog: OpenCredentialDialog,
   enabled = true,
 ) {
   const { runtime, driver, controller, capture, screenAllowed, liveInput } = core
@@ -114,13 +116,7 @@ export function registerDesktopLive(
     },
   })
   const openAudio = nativeLiveAudio(join(core.root, 'skyberga-live-audio'))
-  const consent = (config: unknown) => {
-    const prefs = core.values()
-
-    if (effectiveQuickSettings(prefs).voiceLocalOnly) return false
-
-    return prefs.enabled && prefs.liveConsent === true && sameLiveConfig(config, prefs.liveConfig)
-  }
+  const consent = (config: unknown) => permitsLive(config, core.values())
   const live: ReturnType<typeof createLiveController> = createLiveController({
     grant: controller.grant.bind(controller),
     consent,
@@ -233,19 +229,32 @@ export function registerDesktopLive(
     else if (event.type === 'secureInput') live.suspend('secure_input')
     else live.suspend('window_lost')
   }
-  const keyPrompt = createLiveKeyPrompt(core.keychain, (provider) => {
-    const config = live.snapshot()?.config
+  const keyPrompt = createLiveKeyPrompt(
+    core.keychain,
+    (provider) => {
+      const config = live.snapshot()?.config
 
-    if (config?.provider === provider && config.credentialSource === 'byok')
-      live.suspend('consent_revoked')
-  })
+      if (config?.provider === provider && config.credentialSource === 'byok')
+        live.suspend('consent_revoked')
+    },
+    credentialDialog,
+  )
   const offIpc = registerLiveIpc(
     electron.ipcMain,
     live,
     trusted,
     core.active,
     () => electron.BrowserWindow.getAllWindows().map((win) => win.webContents),
-    keyPrompt,
+    (provider, trusted, sender) => {
+      const { signal } = authSession.context()
+      const account = core.account()
+
+      return keyPrompt(
+        provider,
+        () => !signal.aborted && trusted() && core.account() === account,
+        sender,
+      )
+    },
     (sender) => (core.values().enabled ? settingsFrame(sender) : undefined),
   )
 

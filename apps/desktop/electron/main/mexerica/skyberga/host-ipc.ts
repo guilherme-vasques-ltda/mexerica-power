@@ -5,16 +5,18 @@ import { raiseWindow } from '../../../window-raise.ts'
 
 import { HOST_IPC, INK_STATE_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
 import { frameOf } from './ipc.ts'
+import { sameGrant } from './safety-gate.ts'
 import { matches } from './session-link.ts'
 import { SETTINGS_IPC, fields } from './settings-wire.ts'
 
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
+import type { QuickRunResult } from './quick-runner.ts'
 import type { WebContents } from 'electron'
 
 export type PanelHostHooks = {
   /** Intercepts HUD composer text in main when Quick instant commands are active. */
-  onQuickText?: (text: string) => Promise<boolean> | boolean
+  onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
 }
 
 export function registerPanelHost(
@@ -65,9 +67,20 @@ export function registerPanelHost(
       return null
     }
     if (request.type === 'send' && hooks?.onQuickText) {
-      const handled = await hooks.onQuickText(request.text)
+      const source = state.source
+      const result = await hooks.onQuickText(request.text)
+      const current = controller.grant()
 
-      if (handled) return null
+      if (
+        state.source !== source ||
+        state.hud?.win.webContents !== sender ||
+        !current ||
+        !sameGrant(grant, current) ||
+        !matches(current, active()) ||
+        !frameOf(sender, senderFrame, trusted(sender))
+      )
+        return null
+      if (result.handled) return result.ok ? null : result.error
     }
     if (request.type === 'releaseFocus') return state.hud.setFocus('passive')
     if (request.type === 'settings') raiseWindow(state.source)
