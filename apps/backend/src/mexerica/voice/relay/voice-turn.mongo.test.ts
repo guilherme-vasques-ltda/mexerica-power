@@ -57,6 +57,7 @@ import { startHeldTurn } from './held-delivery'
 import { passVoiceMark, voiceOriginOf } from './origin'
 import { voiceSuspension } from './suspension'
 import { settleVoiceTurn } from './voice-turn'
+import { BERGA_CALL_INSTRUCTIONS } from './berga-call'
 import { SAID, sentNote } from './words'
 
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
@@ -1274,6 +1275,100 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         )
       }
     })
+
+    test('with its switch on the Berga takes the request just said, alone, and nothing else from a call', async () => {
+      const was = config.mexericaVoice.berga
+      const said = { metadata: { voice: MARK } }
+      const settle = (
+        change: Partial<Parameters<typeof settleVoiceTurn>[0]> = {},
+        inputs: { metadata?: unknown }[] = [said],
+        sessionId = BOT,
+      ) =>
+        settleVoiceTurn(
+          { sessionId, userId: OWNER, typedByOwner: false, engine: 'claude-code', ...change },
+          inputs,
+        )
+      const refused = { code: 'voice_engine_closed' }
+      const STEP = new ObjectId().toHexString()
+
+      runtime()
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $set: { 'metadata.source': 'agent.berga' } },
+      )
+      config.mexericaVoice.berga = true
+      try {
+        // Said in the call and sent at once: the turn runs, held as any voice turn.
+        const sent = await call('openai').send('quem está trabalhando?')
+
+        await sent?.done
+        expect(sent?.closed).toBeUndefined()
+        expect(during.at(-1)).toMatchObject({ here: false })
+        expect(
+          await agentConversations().countDocuments({
+            sessionId: BOT,
+            voiceTurn: { proven: true },
+          }),
+        ).toBe(1)
+        // Its turn runs in a session of its own, with the Berga's instructions for a call.
+        const spoken: UIMessage = {
+          id: 'berga-spoken',
+          role: 'user',
+          metadata: { voice: MARK },
+          parts: [{ type: 'text', text: 'quem está trabalhando?' }],
+        }
+
+        expect((await turn([spoken])).voice).toMatchObject({
+          instructions: BERGA_CALL_INSTRUCTIONS,
+          prompt: { text: expect.stringContaining('quem está trabalhando?') },
+        })
+        // While the Berga is busy the request does not wait: it is taken back.
+        const busy = createAgentRun(OWNER, BOT, 'stream-busy-berga')
+
+        agentRuns.set(busy.key, busy)
+        expect(await call('openai').send('e o que parou?')).toEqual({ id: '', closed: true })
+        agentRuns.delete(busy.key)
+        expect(await listPendingUserMessages(OWNER, BOT)).toEqual([])
+        // A resumed turn, one that carries another input, and what nobody typed while it is held.
+        await expect(settle({ resumed: true })).rejects.toMatchObject(refused)
+        await expect(settle({}, [said, said])).rejects.toMatchObject(refused)
+        await expect(settle({}, [said, {}])).rejects.toMatchObject(refused)
+        await expect(settle({}, [])).rejects.toMatchObject(refused)
+        // An engine outside the list, as for any Bot.
+        await expect(settle({ engine: 'codex' })).rejects.toMatchObject(refused)
+        // A step under the Berga never takes anything from a call.
+        await agentConversations().insertOne({
+          sessionId: STEP,
+          ...scope,
+          title: 'Step',
+          parentSessionId: BOT,
+          agentRuntime: 'claude-code',
+          firstMessage: '',
+          messageCount: 0,
+          createdAt: new Date(),
+          lastActiveAt: new Date(),
+        } as never)
+        await expect(settle({}, [said], STEP)).rejects.toMatchObject(refused)
+        // What the owner types alone runs, and lifts the mark.
+        await agentMessages().deleteMany({ sessionId: BOT })
+        await expect(settle({ typedByOwner: true }, [])).resolves.toBe(false)
+        // The switch off again: closed as before, whatever was said.
+        config.mexericaVoice.berga = false
+        expect(await call('openai').send('quem está trabalhando?')).toEqual({
+          id: '',
+          closed: true,
+        })
+        await expect(settle()).rejects.toMatchObject(refused)
+      } finally {
+        config.mexericaVoice.berga = was
+        await agentConversations().updateOne(
+          { sessionId: BOT },
+          { $unset: { 'metadata.source': '' } },
+        )
+        await agentConversations().deleteOne({ sessionId: STEP })
+        await agentMessages().deleteMany({ sessionId: STEP })
+      }
+    }, 20_000)
 
     test('a request that waited from before, work handed to a conversation on another engine and a held conversation’s own turns do not run on an engine outside the list', async () => {
       runtime()

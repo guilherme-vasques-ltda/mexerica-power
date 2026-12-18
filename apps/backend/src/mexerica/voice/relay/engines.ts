@@ -3,12 +3,16 @@ import { randomUUID } from 'node:crypto'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
+import { takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { turnInterruptedPart } from '@/lib/claude-code-preview/preview-transcript'
 import { AppError } from '@/lib/errors'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 
+import { bergaTakesVoice } from './berga-call'
 import { provenVoiceEngines } from './engine-list'
 import { voiceMarked } from './origin'
+
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 /** Whether a turn started from a live call may run on this engine (engine-list.ts). */
 export const voiceEngineOpen = (engine: string | undefined) =>
@@ -21,7 +25,23 @@ export async function takesVoice(sessionId: string) {
     { projection: { agentRuntime: 1, 'metadata.source': 1 } },
   )
 
-  return !isBerga(conversation) && voiceEngineOpen(conversation?.agentRuntime)
+  return (
+    (!isBerga(conversation) || bergaTakesVoice()) && voiceEngineOpen(conversation?.agentRuntime)
+  )
+}
+
+/**
+ * The Berga takes no request from a call after a wait: one that was queued behind a running turn
+ * is taken back, and the call says it was not sent. False for any other conversation, and when the
+ * queue already started it (it then runs as the request just said, or is stopped as it is prepared).
+ */
+export async function bergaTookBack(
+  call: { userId: string; sessionId: string },
+  queued: PendingUserMessage,
+) {
+  if (!(await isBergaSession(call.sessionId))) return false
+
+  return (await takePendingUserMessages(call.userId, call.sessionId, [queued])).length > 0
 }
 
 /**
@@ -31,6 +51,11 @@ export async function takesVoice(sessionId: string) {
  * The owner's own typed request runs wherever the conversation is, alone: a turn in which it comes
  * with something said in a call is stopped too.
  *
+ * The Berga's own conversation takes one kind of turn from a call, where the server lets a call
+ * reach it (berga-call.ts): the request just said, `alone`. One that waited, a resumed turn, and
+ * anything else nobody typed there while it is held are stopped as before, and so is every step
+ * under it.
+ *
  * What is stopped is also closed. Its input was stored before the turn was prepared, and the last
  * messages of a conversation with no answer after them are what the next turn answers. So an
  * answer is stored after it, saying it did not run: the next request the owner types is prepared
@@ -39,6 +64,7 @@ export async function takesVoice(sessionId: string) {
 export async function refuseClosedEngine(
   turn: { sessionId: string; userId: string; typedByOwner: boolean; engine?: string },
   said: boolean,
+  alone = false,
 ) {
   if (!said && turn.typedByOwner) return
   // A conversation with no record yet (a first turn) holds nothing: only a mark that is there stops it.
@@ -47,7 +73,7 @@ export async function refuseClosedEngine(
   if (!said && !(await voiceMarked(turn.sessionId, source))) return
   if (
     voiceEngineOpen(turn.engine) &&
-    !(await isBergaSession(turn.sessionId)) &&
+    ((said && alone && bergaTakesVoice()) || !(await isBergaSession(turn.sessionId))) &&
     !(source && source !== turn.sessionId && (await isBergaSession(source)))
   )
     return

@@ -37,6 +37,7 @@ import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
 import { voicePrompt } from '@/mexerica/voice/relay/restricted-context'
 import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
+import { BERGA_CALL_INSTRUCTIONS } from '@/mexerica/voice/relay/berga-call'
 import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
@@ -342,6 +343,7 @@ export async function preparePreviewTurn(
       streamId: args.run.streamId,
       typedByOwner: typedByOwner(args),
       engine: args.endpoint.provider,
+      resumed: Boolean(args.resume),
     },
     delivered,
   )
@@ -360,7 +362,7 @@ export async function preparePreviewTurn(
       conversationParticipantIds(conversation).length === 1
       ? {
           prompt: voicePrompt(messages.slice(0, -1), onlyInput),
-          instructions: conversation.instructions,
+          instructions: berga ? BERGA_CALL_INSTRUCTIONS : conversation.instructions,
         }
       : null
     : undefined

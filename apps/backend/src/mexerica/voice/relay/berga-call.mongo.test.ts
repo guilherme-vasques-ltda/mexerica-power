@@ -24,6 +24,7 @@ import { refuseExecution } from '@/mexerica/berga/permission'
 import { listBergaProposals } from '@/mexerica/berga/proposals'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
+import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
 import { heldByVoice } from '@/mexerica/voice/relay/origin'
 import { persistPreviewTurnContext } from '@/routes/agent/chat-preview-prepare'
@@ -173,6 +174,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
     expect(await listBergaRequests(scope)).toEqual([])
     expect(await listBergaProposals(scope)).toEqual([])
     expect(await agentMessages().countDocuments({ sessionId: mike })).toBe(0)
+  })
+
+  test('held as started from a call, the Berga reads its overview and nothing else: every other tool refuses before its own checks', async () => {
+    const { tools } = await turn('voice-held', 'call')
+
+    await agentConversations().updateOne(
+      { sessionId: berga },
+      { $set: { voiceTurn: { proven: true } } },
+    )
+    try {
+      expect(await heldByVoice(berga)).toBe(true)
+      expect((await tools.berga_overview!({})).isError).not.toBe(true)
+      const others = Object.keys(tools).filter(
+        (name) =>
+          name !== 'berga_overview' && name !== 'nuphos_tool' && !Object.hasOwn(AFTER_READ, name),
+      )
+
+      expect(others).toEqual(
+        expect.arrayContaining([
+          'berga_tower',
+          'berga_delegate',
+          'berga_stop',
+          'berga_propose_bot',
+        ]),
+      )
+      for (const name of others) {
+        const result = await tools[name]!({})
+
+        expect(result.isError, name).toBe(true)
+        expect(JSON.stringify(result.content), name).toContain('live call')
+      }
+      // The tool that runs the others by name reaches the same refusal.
+      if (tools.nuphos_tool) {
+        const through = await tools.nuphos_tool({ tool: 'berga_delegate', arguments: forward })
+
+        expect(JSON.stringify(through.content)).toContain('live call')
+      }
+      expect(await listBergaRequests(scope)).toEqual([])
+      expect(await listBergaProposals(scope)).toEqual([])
+      expect(await agentMessages().countDocuments({ sessionId: mike })).toBe(0)
+    } finally {
+      await agentConversations().updateOne({ sessionId: berga }, { $unset: { voiceTurn: '' } })
+    }
   })
 
   test('the same request typed in the app passes that check: the stamp is the only difference', async () => {

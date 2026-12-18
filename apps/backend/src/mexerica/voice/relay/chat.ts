@@ -20,7 +20,7 @@ import { logError } from '@/lib/observability'
 import { partsToText, persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { permissionCard } from './card-identity'
-import { takesVoice } from './engines'
+import { bergaTookBack, takesVoice } from './engines'
 import { saidByVoice } from './origin'
 import { queuedRun } from './queued-run'
 
@@ -211,6 +211,7 @@ async function sendToBot(
 
   if (claim.mode === 'dropped') return null
   if (claim.mode === 'queued') {
+    if (await bergaTookBack(call, pending)) return { id: '', closed: true }
     const taken = async (runId: string) => {
       const ids = (await history(REPLY_TAIL)).map(
         (message) => `${message.role}:${message.messageId}`,
