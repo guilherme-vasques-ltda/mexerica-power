@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">Cari</string>
     <string name="mexerica_home_tabs">Tab utama</string>
     <string name="mexerica_home_new_section">Sesi baru</string>
-    <string name="mexerica_home_no_section">Tanpa sesi</string>
+    <string name="mexerica_home_no_section">Bot saya</string>
     <string name="mexerica_home_hint">Tahan bot lalu seret ke sesi. Ketuk nama sesi untuk membuka atau menutupnya</string>
     <string name="mexerica_home_hint_dismiss">Sembunyikan tips</string>
     <string name="mexerica_home_section_open">Buka</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Ganti nama sesi</string>
     <string name="mexerica_home_delete">Hapus</string>
     <string name="mexerica_home_delete_title">Hapus sesi %1$s?</string>
-    <string name="mexerica_home_delete_body">Bot-botnya kembali ke Tanpa sesi. Tidak ada bot yang dihapus</string>
+    <string name="mexerica_home_delete_body">Bot-botnya kembali ke Bot saya. Tidak ada bot yang dihapus</string>
     <string name="mexerica_home_section_name">Nama</string>
     <string name="mexerica_home_section_placeholder">Mis.: Toko, Klien, Pribadi</string>
     <string name="mexerica_home_create">Buat</string>

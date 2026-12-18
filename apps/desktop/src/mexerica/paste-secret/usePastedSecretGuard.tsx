@@ -8,6 +8,7 @@ import { SECRET_NAME } from '../../components/agent/panel/secretCardModel'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { MODAL_FOOTER_CLASS } from '../dialog/ModalLayout'
 import { vaultSaveTarget } from '../vault-card/vaultSecretModel'
 
 import { detectSecret, replaceInEditor } from './detectSecret'
@@ -68,7 +69,7 @@ export function usePastedSecretGuard(editor: RefObject<HTMLElement | null>, sync
   const dialog = (
     <AlertDialogPrimitive.Root open={held !== null} onOpenChange={(open) => !open && close()}>
       <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-modal bg-black/40 backdrop-blur-sm" />
+        <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-modal bg-[var(--modal-scrim)]" />
         <AlertDialogPrimitive.Popup className="fixed left-1/2 top-1/2 z-modal flex w-[440px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-control bg-surface-raised shadow-[shadow:var(--surface-shadow-raised)] outline-none">
           <div className="flex items-start gap-3 px-5 py-4">
             <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-muted text-primary">
@@ -95,7 +96,7 @@ export function usePastedSecretGuard(editor: RefObject<HTMLElement | null>, sync
               </label>
             </div>
           </div>
-          <div className="flex items-center justify-end gap-2 border-t border-line-control bg-surface-sunken/60 px-5 py-3">
+          <div className={MODAL_FOOTER_CLASS}>
             <AlertDialogPrimitive.Close
               render={<Button type="button" variant="secondary" size="sm" />}
               disabled={save.isPending}

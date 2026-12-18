@@ -126,14 +126,14 @@ test('renaming keeps the Session and changes only its name', async () => {
   await view.unmount()
 })
 
-test('deleting says how many listed Bots go back to No session, and deletes only the Session', async () => {
+test('deleting says how many listed Bots go back to My Bots, and deletes only the Session', async () => {
   const view = await mount(['a'])
 
   await act(async () => openSessionDialog({ kind: 'delete', teamId: 't1', section: sections[0] }))
   await settle()
   assert.ok(dom.document.body.textContent?.includes('Delete the Session Loja?'))
   assert.ok(
-    dom.document.body.textContent?.includes('The Bot goes back to No session. No Bot is deleted'),
+    dom.document.body.textContent?.includes('The Bot goes back to My Bots. No Bot is deleted'),
   )
   await act(async () => button('Delete')?.click())
   await settle()

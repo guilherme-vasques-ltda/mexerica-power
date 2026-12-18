@@ -34,6 +34,7 @@
     "test-fixtures/projects/*.tsx",
     "test-fixtures/projects/*.ts",
     "test-fixtures/skills/*.tsx",
+    "test-fixtures/dialogs/*.tsx",
     "test-fixtures/stream-pacing/*.tsx",
     "test-fixtures/voice/*.tsx"
   ],
