@@ -6504,6 +6504,7 @@
   "Runtimes": "Environnements d’exécution",
   "Runtimes on your own computer can't run dashboard panels. A team runtime or a computer from Nuphos can. Rent one, then refresh.": "Les environnements d’exécution de votre propre ordinateur ne peuvent pas exécuter les panneaux de tableau de bord. Un environnement d’exécution d’équipe ou un ordinateur fourni par Nuphos le peut. Louez-en un, puis actualisez.",
   "Runtimes|search": "Runtimes",
+  "Runtime|cloud": "Runtime",
   "S3 Buckets": "Buckets S3",
   "S3 bucket {name} was not found.": "Bucket S3 {name} introuvable.",
   "SEO & AEO": "SEO et AEO",

@@ -289,22 +289,68 @@ Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Liv
 
 ## 7. Texto, tom e idiomas
 
-### 7.1 Tom
+### 7.1 Voz e tom
 
-- Direto, gentil e concreto. Frases curtas, voz ativa, segunda pessoa ("Você pode reconectar a qualquer momento").
-- Sem jargão técnico quando existe palavra comum. Sem exclamação em erro. Sem "Ops!" nem piadinha quando algo falhou.
-- Erro diz o que aconteceu e o que fazer: "Não foi possível conectar ao Gmail. Tente de novo ou reconecte a conta."
+O app fala com quem não programa. Escreva como uma pessoa calma explicando a um colega: direto, gentil e concreto.
+
+- Frases curtas, voz ativa, segunda pessoa ("Você pode reconectar a qualquer momento").
+- **Uma frase de explicação, não duas.** Se precisa de mais, o resto vai para "Ver detalhes" ou para a ajuda.
+- Diga o que acontece quando a pessoa clica: "Apagar o Bot" e não "Confirmar".
+- Sem exclamação em erro. Sem "Ops!" nem piadinha quando algo falhou.
 - Nada de texto de preenchimento, "lorem ipsum", promessa vaga ("poderoso", "sem esforço", "revolucionário") ou número inventado. Exemplo em captura usa dado fictício e plausível.
 - Capitalização de frase em títulos e botões ("Conectar conta", não "Conectar Conta"). Nomes próprios do produto mantêm a maiúscula: Bot, Tarefa, Cofre, Mexerica Plugins.
+- Um idioma por frase: nada de inglês no meio do português ("Abrir o dashboard", "sessão do runtime").
 
-### 7.2 Marca no texto
+**Botão:** verbo no infinitivo + objeto, no máximo 3 palavras ("Conectar conta", "Tentar de novo", "Ver detalhes"). Nunca "OK", "Sim", "Enviar" solto ou "Clique aqui".
+
+**Erro:** o que houve + o que fazer, em uma linha cada.
+
+| Não escreva                                                              | Escreva                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `Error invoking remote method 'x': __ATLAS_API_ERROR__{"message":"..."}` | Não foi possível abrir a conversa. Tente de novo.                               |
+| Não foi possível carregar: {error}                                       | Não foi possível carregar. Tente de novo. (o `{error}` vai para "Ver detalhes") |
+| O runtime não respondeu                                                  | A IA do Bot não respondeu. Tente de novo em instantes.                          |
+| Saída 1 · 3,3 s                                                          | Não deu certo (3 s)                                                             |
+
+A mensagem técnica (código, método, texto do servidor em inglês, caminho de pasta) nunca é a frase principal. Quando ela ajuda o suporte, fica atrás de "Ver detalhes" (`UpdateErrorDetails`), com botão de copiar.
+
+### 7.2 Palavras: use e evite
+
+A pessoa vê o que ela usa (o Bot, a conversa, o computador, a conta, o provedor e o modelo), nunca a peça que faz funcionar.
+
+| Evite                                            | Use                                                                                                            |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Mexerica Engine, engine, motor, runtime, harness | "a IA" ou "a IA do Bot"; quando importa qual, o nome do provedor ou do programa ("Maritaca AI", "Claude Code") |
+| sessão (de conversa), sala                       | conversa                                                                                                       |
+| sessão (de login), "sessão encerrada"            | conta: "Você saiu da conta", "Entre de novo"                                                                   |
+| Sessões (grupos de Bots na tela inicial)         | grupos                                                                                                         |
+| token (de acesso), credencial                    | código de acesso, ou o nome que o site usa, com uma frase de onde achar                                        |
+| token (de uso do modelo)                         | espaço da conversa, uso                                                                                        |
+| chave de API (sem explicação)                    | "chave de acesso do {provedor}", com uma frase de onde a pessoa pega                                           |
+| endpoint, URL base, host, hostname               | endereço; o computador pelo nome que a pessoa deu, nunca `nome.local`                                          |
+| ID, UUID                                         | código (e só quando a pessoa precisa copiar)                                                                   |
+| impressão digital, fingerprint                   | código de segurança                                                                                            |
+| escopo                                           | permissão, acesso                                                                                              |
+| webhook                                          | link de aviso                                                                                                  |
+| sandbox                                          | área isolada                                                                                                   |
+| backend, servidor da API                         | servidor                                                                                                       |
+| servidor MCP                                     | conector próprio (MCP)                                                                                         |
+| gatilho                                          | quem pediu, o que começou                                                                                      |
+| saída {código}, exit code                        | "Deu certo" / "Não deu certo"                                                                                  |
+| turno                                            | resposta                                                                                                       |
+| dashboard, board                                 | painel                                                                                                         |
+
+Telas que existem para configurar um serviço técnico (Kubernetes, bancos de dados, nuvens, GitHub, observabilidade) podem usar o nome que o próprio serviço usa para o campo que a pessoa copia de lá ("Token de acesso pessoal"), sempre com uma frase de onde achar.
+
+### 7.3 Marca no texto
 
 - O produto se chama **Mexerica** em todo texto visível, em todas as plataformas. A palavra do produto de origem nunca aparece para a pessoa; no Desktop e no servidor, `brandText()` (`apps/desktop/src/mexerica/brand.ts`, `apps/backend/src/mexerica/brand.ts`) faz a troca, e texto novo já nasce com Mexerica.
 - O catálogo de integrações se chama **Mexerica Plugins** na UI, nas mensagens do bot, nos e-mails e no texto que o modelo recebe. O nome do fornecedor por trás não aparece.
-- O motor próprio aparece como **Mexerica Engine**.
+- **Peça interna é invisível:** "Mexerica Engine", "engine", "runtime", "harness" e o nome de qualquer peça interna não aparecem na tela. A pessoa vê só o provedor e o modelo.
 - Nunca mostre nome de modelo interno, preço, máquina ou decisão interna em texto de interface que não tenha sido pedido pela função.
+- No Desktop, quando o texto inglês vem do código da origem, a versão simples fica em `apps/desktop/src/mexerica/plain-text/en.json` (a frase original como chave), para não reescrever o arquivo da origem. `plain-text.test.ts` confere que toda chave existe e que nenhuma palavra da lista acima voltou para o pt-BR, o en e o es das telas comuns.
 
-### 7.3 Idiomas
+### 7.4 Idiomas
 
 - O Desktop escreve o texto em inglês e usa a frase inglesa como chave (`t('Connect account')`). A tradução fica em `apps/desktop/src/i18n/locales/<idioma>.json`. Idiomas: en, pt-BR, es, fr, id, ja, ko, th, zh-CN, zh-TW.
 - iOS: `apps/ios/Shared/Localizable.xcstrings` (mesmos 10 idiomas). Android: `res/values-*/strings_*.xml` (os mesmos e `values-pt`). Extensão: `static/_locales/` (en e pt_BR). CLI: `src/mexerica/lang.rs`.
@@ -411,6 +457,7 @@ Cole no PR e marque. Um item que não se aplica fica marcado com "n/a".
 - [ ] Foco visível, tudo por teclado, Esc fecha e devolve o foco, botão de ícone com rótulo.
 - [ ] Movimento reduzido respeitado; nada de animação nova fora da seção 3.8.
 - [ ] Texto novo traduzido em todos os idiomas da superfície; nada de nome cru de ferramenta, palavra do produto de origem ou nome do fornecedor de plugins.
+- [ ] Texto segue a seção 7: uma frase de explicação, botão com verbo (até 3 palavras), erro com o que houve e o que fazer, nenhuma palavra da lista "Evite" (7.2).
 - [ ] Passei pela lista anti slop (seção 11) e não há item dela no PR.
 - [ ] Arte de `brand/` usada dentro da regra de licença.
 - [ ] Disse quais plataformas ficaram de fora e por quê, se a mudança não cobre todas.
