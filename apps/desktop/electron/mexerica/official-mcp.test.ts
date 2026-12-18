@@ -38,14 +38,20 @@ const view = {
   updatedAt: '2026-12-01T00:00:00.000Z',
 }
 const back = (query: string) => `${appLink('official-mcp-callback')}?${query}`
-const AUTHORIZE = 'https://provider.example/authorize?client_id=fixture'
+const AUTHORIZE: Record<string, string> = {
+  titanos: 'https://www.titanos.com.br/api/mcp/oauth/authorize?client_id=fixture',
+  otto: 'https://otto.doti.gg/oauth/mcp/authorize?client_id=fixture',
+  visor: 'https://dashboard.visorfinance.app/oauth/authorize?client_id=fixture',
+  helium10:
+    'https://members.helium10.com/authhub/api/scenarios/mcp/oauth2/authorize?client_id=fixture',
+}
 
 test('happy path: start keeps the initiator here, the return completes with it', async () => {
   session = new AbortController()
   calls.length = 0
-  reply = (route) => (route.endsWith('/start') ? { authorizeUrl: AUTHORIZE } : view)
+  reply = (route) => (route.endsWith('/start') ? { authorizeUrl: AUTHORIZE.titanos } : view)
 
-  assert.equal(await flow.startOfficialMcp('team1', 'titanos'), AUTHORIZE)
+  assert.equal(await flow.startOfficialMcp('team1', 'titanos'), AUTHORIZE.titanos)
   const start = calls[0]
   const { initiator } = start.body as { initiator: string }
 
@@ -72,7 +78,7 @@ test('happy path: start keeps the initiator here, the return completes with it',
 test('each sign-in draws a new initiator, and a broad-only one sends the acceptance', async () => {
   session = new AbortController()
   calls.length = 0
-  reply = () => ({ authorizeUrl: AUTHORIZE })
+  reply = () => ({ authorizeUrl: AUTHORIZE.helium10 })
   await flow.startOfficialMcp('team1', 'helium10', true)
   await flow.startOfficialMcp('team1', 'helium10', true)
   const [a, b] = calls.map(({ body }) => body as { initiator: string; acceptBroad?: boolean })
@@ -98,7 +104,7 @@ test('a return this instance did not start never reaches the server', async () =
 test('an error return or a refused completion ends the sign-in with its code', async () => {
   session = new AbortController()
   calls.length = 0
-  reply = () => ({ authorizeUrl: AUTHORIZE })
+  reply = () => ({ authorizeUrl: AUTHORIZE.otto })
   await flow.startOfficialMcp('team1', 'otto')
   const denied = await flow.completeOfficialMcpUrl(back('error=access_denied&provider=otto'))
 
@@ -114,7 +120,7 @@ test('an error return or a refused completion ends the sign-in with its code', a
 
 test('a sign-in from an account that signed out is dropped', async () => {
   session = new AbortController()
-  reply = () => ({ authorizeUrl: AUTHORIZE })
+  reply = () => ({ authorizeUrl: AUTHORIZE.visor })
   await flow.startOfficialMcp('team1', 'visor')
   session.abort()
   calls.length = 0
@@ -147,18 +153,14 @@ test('an older server (404) lists nothing; another failure still throws', async 
   assert.equal((await flow.listOfficialMcp('team1'))?.[0].id, 'otto')
 })
 
-test('disconnect passes revoked=false on, and the Bot list replaces the one before', async () => {
+test('disconnect passes revoked=false on', async () => {
   calls.length = 0
-  reply = (_route, method) =>
-    method === 'DELETE' ? { revoked: false } : { ...view, botIds: ['b1'] }
+  reply = () => ({ revoked: false })
   assert.deepEqual(await flow.disconnectOfficialMcp('team1', 'titanos'), { revoked: false })
   assert.equal(calls[0].route, '/teams/team1/official-mcp/titanos')
-  const connection = await flow.setOfficialMcpBots('team1', 'titanos', ['b1'])
+})
 
-  assert.deepEqual(calls[1], {
-    method: 'PUT',
-    route: '/teams/team1/official-mcp/titanos/bots',
-    body: { botIds: ['b1'] },
-  })
-  assert.deepEqual(connection.botIds, ['b1'])
+test("a sign-in page off the provider's own host is not opened", async () => {
+  reply = () => ({ authorizeUrl: AUTHORIZE.otto })
+  await assert.rejects(flow.startOfficialMcp('team1', 'titanos'))
 })

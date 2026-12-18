@@ -13,7 +13,6 @@ import { appCallbackUrl } from './app-callback.ts'
 
 import type { SignedIn } from '../account-request.ts'
 import type {
-  OfficialMcpConnection,
   OfficialMcpId,
   OfficialMcpProvider,
   OfficialMcpReturn,
@@ -78,7 +77,7 @@ export async function startOfficialMcp(
     { retry: false, account, noRedirect: true },
   )
 
-  if (!isAuthorizeUrl(started.authorizeUrl)) {
+  if (!isAuthorizeUrl(id, started.authorizeUrl)) {
     throw new Error('The server returned a sign-in link the app does not open.')
   }
   prune()
@@ -158,33 +157,8 @@ export async function disconnectOfficialMcp(
   return { revoked: result.revoked === true }
 }
 
-/** The person's own Bots allowed to use the connection; the list replaces the one before. */
-export async function setOfficialMcpBots(
-  teamId: string,
-  provider: string,
-  botIds: string[],
-): Promise<OfficialMcpConnection> {
-  const connection = parseOfficialMcpConnection(
-    await call(
-      'PUT',
-      `${path(teamId, known(provider))}/bots`,
-      { botIds },
-      {
-        retry: false,
-        noRedirect: true,
-      },
-    ),
-  )
-
-  if (!connection) throw new Error('The server returned a connection the app does not read.')
-
-  return connection
-}
-
 export const officialMcpChannels = {
   'mexerica:officialMcpList': (_e: unknown, teamId: string) => listOfficialMcp(teamId),
   'mexerica:officialMcpDisconnect': (_e: unknown, teamId: string, provider: string) =>
     disconnectOfficialMcp(teamId, provider),
-  'mexerica:officialMcpBots': (_e: unknown, teamId: string, provider: string, botIds: string[]) =>
-    setOfficialMcpBots(teamId, provider, botIds),
 }

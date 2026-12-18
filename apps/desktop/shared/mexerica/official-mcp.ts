@@ -157,8 +157,27 @@ export function newInitiator(): string {
 }
 
 /** The sign-in page the server returned, opened only over https. */
-export function isAuthorizeUrl(value: unknown): value is string {
-  return typeof value === 'string' && URL.parse(value)?.protocol === 'https:'
+/** The host each provider's sign-in page is on, as the server pins it. */
+const AUTHORIZE_HOST: Record<OfficialMcpId, string> = {
+  titanos: 'www.titanos.com.br',
+  otto: 'otto.doti.gg',
+  visor: 'dashboard.visorfinance.app',
+  higgsfield: 'higgsfield.ai',
+  helium10: 'members.helium10.com',
+  junglescout: 'ai.junglescout.com',
+}
+
+/** The page a sign-in opens: https on the provider's own host only. */
+export function isAuthorizeUrl(id: OfficialMcpId, value: unknown): value is string {
+  const url = typeof value === 'string' ? URL.parse(value) : null
+
+  return (
+    url?.protocol === 'https:' &&
+    url.hostname === AUTHORIZE_HOST[id] &&
+    url.port === '' &&
+    url.username === '' &&
+    url.password === ''
+  )
 }
 
 export type OfficialMcpError = 'cancelled' | 'expired' | 'broad_consent' | 'unavailable' | 'failed'

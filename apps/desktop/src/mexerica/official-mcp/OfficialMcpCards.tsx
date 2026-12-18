@@ -134,7 +134,7 @@ function OfficialMcpDetail({
         {summary && <p className="text-[12.5px] text-main">{summary.text}</p>}
         {provider.connection && (
           <p className="text-[12px] text-tertiary">
-            {t('Each connection starts with no Bot allowed. Allow it per Bot in Bot details.')}
+            {t('It works in your own conversations. Bots cannot use it yet.')}
           </p>
         )}
         <div className="flex flex-wrap gap-2">

@@ -72,33 +72,6 @@ export function useDisconnectOfficialMcp(teamId: string) {
   )
 }
 
-/** Allows or stops one Bot of the person on a connection; the rest of the list stays. */
-export function useOfficialMcpBot(teamId: string) {
-  return useMutation(
-    {
-      mutationFn: ({
-        provider,
-        botId,
-        allowed,
-      }: {
-        provider: OfficialMcpProvider
-        botId: string
-        allowed: boolean
-      }) => {
-        const current = provider.connection?.botIds ?? []
-        const botIds = allowed
-          ? [...new Set([...current, botId])]
-          : current.filter((id) => id !== botId)
-
-        return window.api.mexericaSetOfficialMcpBots(teamId, provider.id, botIds)
-      },
-      onError: (err) => toast.apiError(t('Could not change the Bot access'), err),
-      onSettled: () => refresh(teamId),
-    },
-    queryClient,
-  )
-}
-
 /** What a finished sign-in shows; another team's return only refreshes its list. */
 export function showOfficialMcpReturn(teamId: string, result: OfficialMcpReturn) {
   if (result.teamId !== undefined && result.teamId !== teamId) return

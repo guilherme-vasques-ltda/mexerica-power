@@ -28,9 +28,6 @@ const windowApi = {
 
     return { revoked }
   },
-  mexericaSetOfficialMcpBots: async (...args: unknown[]) => {
-    calls.push({ name: 'bots', args })
-  },
   onOfficialMcpDeepLink: () => () => undefined,
 }
 

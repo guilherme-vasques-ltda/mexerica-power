@@ -28,6 +28,4 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:officialMcpStart', teamId, provider, acceptBroad),
   mexericaDisconnectOfficialMcp: (teamId: string, provider: string) =>
     ipcRenderer.invoke('mexerica:officialMcpDisconnect', teamId, provider),
-  mexericaSetOfficialMcpBots: (teamId: string, provider: string, botIds: string[]) =>
-    ipcRenderer.invoke('mexerica:officialMcpBots', teamId, provider, botIds),
 }

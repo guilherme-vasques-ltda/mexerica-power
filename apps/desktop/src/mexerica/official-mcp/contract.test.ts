@@ -111,9 +111,17 @@ test('each initiator is fresh base64url within the server bounds', () => {
   assert.notEqual(a, b)
 })
 
-test('only an https sign-in page opens', () => {
-  assert.equal(isAuthorizeUrl('https://provider.example/authorize?x=1'), true)
-  assert.equal(isAuthorizeUrl('http://provider.example/authorize'), false)
-  assert.equal(isAuthorizeUrl('file:///etc/passwd'), false)
-  assert.equal(isAuthorizeUrl(42), false)
+test("only an https sign-in page on the provider's own host opens", () => {
+  assert.equal(
+    isAuthorizeUrl('titanos', 'https://www.titanos.com.br/api/mcp/oauth/authorize?x=1'),
+    true,
+  )
+  assert.equal(isAuthorizeUrl('helium10', 'https://members.helium10.com/authhub/x'), true)
+  assert.equal(isAuthorizeUrl('titanos', 'https://members.helium10.com/authhub/x'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'https://www.titanos.com.br.evil.example/a'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'https://user@www.titanos.com.br/a'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'https://www.titanos.com.br:8443/a'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'http://www.titanos.com.br/a'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'file:///etc/passwd'), false)
+  assert.equal(isAuthorizeUrl('titanos', 42), false)
 })
