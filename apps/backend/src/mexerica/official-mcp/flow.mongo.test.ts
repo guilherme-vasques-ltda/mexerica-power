@@ -33,7 +33,10 @@ let fake: ReturnType<typeof fakeProvider>
 let titanosFake: ReturnType<typeof fakeProvider>
 
 const fetchAll = (async (url: string, init: never) =>
-  (url.startsWith('https://www.titanos.com.br') ? titanosFake : fake).fetch(url, init)) as never
+  (new URL(url).origin === 'https://www.titanos.com.br' ? titanosFake : fake).fetch(
+    url,
+    init,
+  )) as never
 const deps = () => ({ fetch: fetchAll })
 
 async function signIn(provider = helium, user = userId) {
