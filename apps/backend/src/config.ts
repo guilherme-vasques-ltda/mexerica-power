@@ -38,6 +38,7 @@ import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaSharedTasksConfig } from './config/mexerica-shared-tasks'
 import { mexericaOfficialMcpConfig } from './config/mexerica-official-mcp'
+import { mexericaGoogleCalendarConfig } from './config/mexerica-google-calendar'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
@@ -103,6 +104,7 @@ export const config = {
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
   mexericaSharedTasks: mexericaSharedTasksConfig(),
   mexericaOfficialMcp: mexericaOfficialMcpConfig(),
+  mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),

@@ -23,6 +23,7 @@ import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { MEMORY_DATA } from './memory-data'
+import { GOOGLE_CALENDAR_TEAM_DATA } from './google-calendar-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
 import {
@@ -80,6 +81,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CODING_PLUGIN_DATA,
   ...APPROVAL_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
+  ...GOOGLE_CALENDAR_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   {
     collection: 'mexerica_composio_connections',

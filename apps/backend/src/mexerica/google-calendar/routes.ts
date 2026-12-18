@@ -1,0 +1,184 @@
+import { Hono } from 'hono'
+import { z } from 'zod'
+
+import { config } from '@/config'
+import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
+import { AppError } from '@/lib/errors'
+import { zv } from '@/lib/validate'
+
+import { appLink } from '../app-link'
+import { currentEntry } from '../official-mcp/membership'
+
+import { googleCalendarAvailable, requireGoogleCalendar } from './availability'
+import { disconnectAccount, listAccounts, updateAccount } from './connections'
+import { startGoogleCalendarSweep } from './departures'
+import { createEventFor, deleteEventFor, updateEventFor } from './event-changes'
+import { calendarsFor, eventsFor } from './events'
+import { completeSignIn, finishCallback, startSignIn } from './flow'
+import { eventInput } from './input'
+
+import type { ConnectionDeps } from './connections'
+import type { Owner } from './events-model'
+
+const DESKTOP_RETURN = appLink('google-calendar-callback')
+const initiator = z.string().min(32).max(128)
+const PERSON = { kind: 'person' } as const
+
+const startBody = z.object({ initiator }).strict()
+const completeBody = z
+  .object({ state: z.string().min(1).max(256), code: z.string().min(1).max(256), initiator })
+  .strict()
+const accountBody = z
+  .object({
+    label: z.string().trim().max(40).nullable().optional(),
+    hiddenCalendarIds: z.array(z.string().min(1).max(512)).max(200).optional(),
+  })
+  .strict()
+const windowQuery = z.object({ from: z.string().max(64), to: z.string().max(64) })
+const eventBody = eventInput.strict()
+
+type Vars = { Variables: { teamId: string; userId: string } }
+
+/** A person's own Google Calendar in a team: connect, choose calendars, and act on events. */
+export function createGoogleCalendarRoutes(deps: ConnectionDeps = {}) {
+  const team = new Hono<Vars>()
+
+  team.use('*', async (c, next) => {
+    c.header('Cache-Control', 'no-store')
+    await next()
+  })
+
+  const owner = async (c: { get: (key: 'teamId' | 'userId') => string }): Promise<Owner> => {
+    const teamId = c.get('teamId')
+    const userId = c.get('userId')
+    const membership = await currentEntry(teamId, userId)
+
+    if (membership === null) throw new AppError(403, 'forbidden', 'Only a member of this team')
+
+    return { teamId, userId, membership }
+  }
+
+  team.get('/', async (c) => {
+    const available = googleCalendarAvailable()
+    const me = await owner(c)
+
+    return c.json({
+      version: 1 as const,
+      google: { available },
+      feeds: { available: false },
+      accounts: available ? await listAccounts(me) : [],
+    })
+  })
+
+  team.post('/start', zv('json', startBody), async (c) =>
+    c.json(
+      await startSignIn(
+        { teamId: c.get('teamId'), userId: c.get('userId'), ...c.req.valid('json') },
+        deps,
+      ),
+    ),
+  )
+
+  team.post('/complete', zv('json', completeBody), async (c) =>
+    c.json(
+      await completeSignIn(
+        { teamId: c.get('teamId'), userId: c.get('userId'), ...c.req.valid('json') },
+        deps,
+      ),
+    ),
+  )
+
+  team.use('/accounts/*', async (_c, next) => {
+    requireGoogleCalendar()
+    await next()
+  })
+  team.use('/events', async (_c, next) => {
+    requireGoogleCalendar()
+    await next()
+  })
+
+  team.get('/accounts/:id/calendars', async (c) =>
+    c.json({ calendars: await calendarsFor(await owner(c), c.req.param('id'), deps) }),
+  )
+
+  team.patch('/accounts/:id', zv('json', accountBody), async (c) => {
+    const me = await owner(c)
+
+    return c.json(await updateAccount({ ...me, id: c.req.param('id') }, c.req.valid('json')))
+  })
+
+  team.delete('/accounts/:id', async (c) => {
+    const me = await owner(c)
+
+    return c.json(await disconnectAccount({ ...me, id: c.req.param('id') }, deps))
+  })
+
+  team.get('/events', zv('query', windowQuery), async (c) =>
+    c.json(await eventsFor(await owner(c), c.req.valid('query'), PERSON, deps)),
+  )
+
+  team.post('/accounts/:id/calendars/:calendarId/events', zv('json', eventBody), async (c) =>
+    c.json(
+      await createEventFor(
+        await owner(c),
+        { accountId: c.req.param('id'), calendarId: c.req.param('calendarId') },
+        c.req.valid('json'),
+        PERSON,
+        deps,
+      ),
+    ),
+  )
+
+  team.patch(
+    '/accounts/:id/calendars/:calendarId/events/:eventId',
+    zv('json', eventBody),
+    async (c) =>
+      c.json(
+        await updateEventFor(
+          await owner(c),
+          {
+            accountId: c.req.param('id'),
+            calendarId: c.req.param('calendarId'),
+            eventId: c.req.param('eventId'),
+          },
+          c.req.valid('json'),
+          PERSON,
+          deps,
+        ),
+      ),
+  )
+
+  team.delete('/accounts/:id/calendars/:calendarId/events/:eventId', async (c) =>
+    c.json(
+      await deleteEventFor(
+        await owner(c),
+        {
+          accountId: c.req.param('id'),
+          calendarId: c.req.param('calendarId'),
+          eventId: c.req.param('eventId'),
+        },
+        PERSON,
+        deps,
+      ),
+    ),
+  )
+
+  const callback = new Hono()
+
+  callback.get('/oauth/callback', async (c) => {
+    c.header('Cache-Control', 'no-store')
+    c.header('Referrer-Policy', 'no-referrer')
+    const result = await finishCallback(
+      { code: c.req.query('code'), state: c.req.query('state'), error: c.req.query('error') },
+      deps,
+    ).catch(() => ({ error: 'callback_failed' }))
+
+    return desktopCallbackResponse(c, DESKTOP_RETURN, result)
+  })
+
+  return { team, callback }
+}
+
+export const googleCalendarRoutes = createGoogleCalendarRoutes()
+
+if (config.mexericaGoogleCalendar.enabled) startGoogleCalendarSweep()
