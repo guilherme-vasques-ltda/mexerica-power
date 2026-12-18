@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { TranscriptionSettings } from '../TranscriptionSettings'
 
 import { AudioToolsBlock } from './AudioToolsBlock'
+import { BotVoicesRow } from './BotVoicesRow'
 import { ConnectedAccounts } from './ConnectedAccounts'
 import { DictationBlock } from './DictationBlock'
 import { LiveCallBlock } from './LiveCallBlock'
@@ -41,6 +42,7 @@ export function VoiceBlocksScreen({
       <DictationBlock userId={userId} voice={voice} keys={keys} />
       <ReadAloudBlock userId={userId} voice={voice} keys={keys} deviceVoices={deviceVoices} />
       <LiveCallBlock userId={userId} voice={voice} keys={keys} />
+      {voice.botVoice && <BotVoicesRow />}
       <TranscriptionSettings userId={userId} block />
       <AudioToolsBlock />
       <ConnectedAccounts userId={userId} voice={voice} />

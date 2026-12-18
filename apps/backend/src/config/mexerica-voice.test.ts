@@ -12,6 +12,7 @@ const keys = [
   'MEXERICA_VOICE_SILENCE_MAX_SECONDS',
   'MEXERICA_VOICE_GEMINI_BOT',
   'MEXERICA_VOICE_SETTINGS_V2',
+  'MEXERICA_VOICE_BOT_VOICE',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -38,7 +39,16 @@ describe('mexericaVoiceConfig', () => {
       maxCallsPerPerson: 1,
       geminiBot: false,
       settingsV2: true,
+      botVoice: true,
     })
+  })
+
+  test('the voice per Bot is on by default and has a switch to turn it off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_BOT_VOICE
+    expect(mexericaVoiceConfig().botVoice).toBe(true)
+    process.env.MEXERICA_VOICE_BOT_VOICE = 'false'
+    expect(mexericaVoiceConfig().botVoice).toBe(false)
   })
 
   test('the Voice screen in blocks is on by default and has a switch to turn it off', () => {
