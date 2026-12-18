@@ -287,4 +287,18 @@ export function chatSessions(file) {
       { timeout: flowTimeout },
       (t) => chat(t, file, scenario.card ? 'card' : 'managed', scenario),
     )
+
+  const impossibl = CONNECT_AI_PROVIDERS.find(({ id }) => id === 'impossibl')
+  assert.equal(impossibl?.protocol, 'openai-chat')
+  test(
+    'ACP direct Impossibl connection streams tools with its selected model and refusals',
+    { timeout: flowTimeout },
+    (t) =>
+      chat(t, file, 'direct', {
+        label: 'impossibl',
+        protocol: impossibl.protocol,
+        prefix: new URL(impossibl.baseUrl).pathname,
+        model: 'impossibl/fixture-abliterated',
+      }),
+  )
 }

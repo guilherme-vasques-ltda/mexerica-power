@@ -101,7 +101,7 @@ mock.module('../../components/ui/select', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { ConnectAiSection } = await import('./ConnectAiSection')
-const { dropDraft } = await import('./connectAiDraft')
+const { dropDraft, keepDraft } = await import('./connectAiDraft')
 
 async function openSettings() {
   const container = dom.document.createElement('div')
@@ -317,5 +317,29 @@ test('an old saved key is offered inside its provider page, with no extra banner
     await ui.close()
     dropDraft()
     engine = null
+  }
+})
+
+test('a gateway card says the conversation goes to it with the person’s key', async () => {
+  enabled = true
+  engine = { build: 'fixture', profiles: [] }
+  for (const [selected, shown] of [
+    ['impossibl', true],
+    ['openrouter', false],
+  ] as const) {
+    keepDraft({ selected, url: '', model: '' })
+    const ui = await openSettings()
+
+    try {
+      assert.equal(
+        ui.container.textContent?.includes(
+          'The conversation content goes to Impossibl using your key.',
+        ),
+        shown,
+      )
+    } finally {
+      await ui.close()
+      dropDraft()
+    }
   }
 })

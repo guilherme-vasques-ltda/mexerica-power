@@ -97,9 +97,35 @@ pub fn dim() -> Style {
 pub struct Markdown {
     /// The fence that opened the code block: its character and length.
     fence: Option<(char, usize)>,
+    /// A `mexerica-ui` block being read: its fence and body, shown as text once it closes.
+    ui: Option<((char, usize), String)>,
 }
 
 impl Markdown {
+    /// One line of the reply, or a whole chat block's text when this line closes it.
+    pub fn lines(&mut self, raw: &str) -> Vec<Line<'static>> {
+        use crate::mexerica::ui_blocks;
+
+        if let Some((fence, body)) = self.ui.as_mut() {
+            if !ui_blocks::closes_fence(raw, *fence) {
+                body.push_str(raw);
+                body.push('\n');
+                return Vec::new();
+            }
+            let text = ui_blocks::fence_text(body);
+            self.ui = None;
+            let mut block = Markdown::default();
+            return text.lines().filter_map(|l| block.line(l)).collect();
+        }
+        if self.fence.is_none() {
+            if let Some(fence) = ui_blocks::opens_fence(raw) {
+                self.ui = Some((fence, String::new()));
+                return Vec::new();
+            }
+        }
+        self.line(raw).into_iter().collect()
+    }
+
     pub fn line(&mut self, raw: &str) -> Option<Line<'static>> {
         let trimmed = raw.trim_start();
         let mark = trimmed.chars().next().filter(|c| matches!(c, '`' | '~'));
@@ -242,6 +268,10 @@ pub fn approval(part: &Value) -> Vec<Line<'static>> {
 
 /// A tool call as Codex shows one: a bullet, the call, and a few output lines.
 pub fn tool(part: &Value) -> Vec<Line<'static>> {
+    if let Some(text) = crate::mexerica::ui_blocks::part_text(part) {
+        let mut markdown = Markdown::default();
+        return text.lines().filter_map(|l| markdown.line(l)).collect();
+    }
     let state = tool_state(part);
     let (mark, color) = match state {
         "output-available" => ("✓", Color::Green),

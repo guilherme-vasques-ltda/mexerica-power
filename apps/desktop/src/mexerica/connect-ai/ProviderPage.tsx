@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 export function ProviderPage({
   selected,
   name,
+  gateway,
   heading: Heading,
   saving,
   ready,
@@ -31,6 +32,8 @@ export function ProviderPage({
 }: {
   selected: CardId
   name: string
+  /** The provider relays the conversation to other AIs with the person's key. */
+  gateway: boolean
   heading: 'h1' | 'h2'
   saving: boolean
   /** Signed in, on a team, with this computer's connections read. */
@@ -63,6 +66,11 @@ export function ProviderPage({
               'Paste this service’s access key. It is tested before it is saved and kept only in this computer’s secure credential store.',
             )}
       </p>
+      {gateway && (
+        <p className="mb-4 text-xs leading-5 text-secondary">
+          {t('The conversation content goes to {name} using your key.', { name: title })}
+        </p>
+      )}
       {notice}
       {selected === 'mexerica' ? (
         managed === 'offered' && (

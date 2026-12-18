@@ -88,3 +88,41 @@ test('the Add connection page groups the catalogue, and search keeps unsupported
     node.remove()
   }
 })
+
+test('a card the server took out stays hidden unless it already has a saved connection', async () => {
+  const node = dom.document.createElement('div')
+  const root = createRoot(node as unknown as HTMLElement)
+  const cards = () => [...node.querySelectorAll('section[aria-label="Access keys"] button')]
+  const names = () => cards().map((row) => row.textContent ?? '')
+  const render = (saved: ('impossibl' | 'maritaca')[], off?: 'impossibl'[]) =>
+    act(async () =>
+      root.render(
+        <CardGrid saved={saved} legacy={[]} offered={false} off={off} onPick={() => undefined} />,
+      ),
+    )
+
+  dom.document.body.append(node)
+  try {
+    await render([])
+    const impossibl = names().find((name) => name.startsWith('Impossibl'))
+
+    assert.equal(impossibl, 'Impossibl')
+    assert.match(
+      cards()
+        .find((row) => row.textContent.startsWith('Impossibl'))
+        ?.querySelector('img')
+        ?.getAttribute('src') ?? '',
+      /impossibl\.png/,
+    )
+    await render(['maritaca'], ['impossibl'])
+    assert.equal(
+      names().some((name) => name.startsWith('Impossibl')),
+      false,
+    )
+    await render(['impossibl'], ['impossibl'])
+    assert.match(names().find((name) => name.startsWith('Impossibl')) ?? '', /1 connection/)
+  } finally {
+    await act(async () => root.unmount())
+    node.remove()
+  }
+})

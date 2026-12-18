@@ -2,25 +2,25 @@ import { CATALOG_IDS, MAX_BLOCKS_PER_MESSAGE, MAX_FALLBACK_LENGTH } from '@mexer
 
 import { RENDER_UI_TOOL, renderUiBlock } from './render-ui-tool'
 
-const FENCE = /^(`{3,}|~{3,})mexerica-ui[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t]*$/gmu
+export const FENCE = /^(`{3,}|~{3,})mexerica-ui[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t]*$/gmu
 
-const record = (value: unknown): Record<string, unknown> | null =>
+export const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null
 
-function toolName(part: Record<string, unknown>): string | null {
+export function toolName(part: Record<string, unknown>): string | null {
   if (typeof part.toolName === 'string') return part.toolName
   if (typeof part.type === 'string' && part.type.startsWith('tool-')) return part.type.slice(5)
 
   return null
 }
 
-const isRenderUi = (name: string | null) =>
+export const isRenderUi = (name: string | null) =>
   name === RENDER_UI_TOOL || (name?.endsWith(`__${RENDER_UI_TOOL}`) ?? false)
 
 /** What the Bot wrote as its own fallback, when the block cannot be kept. */
-function ownFallback(value: unknown): string | null {
+export function ownFallback(value: unknown): string | null {
   const fallback = record(value)?.fallback
 
   return typeof fallback === 'string' && fallback.trim() !== ''
@@ -28,7 +28,7 @@ function ownFallback(value: unknown): string | null {
     : null
 }
 
-function parseJson(text: string): unknown {
+export function parseJson(text: string): unknown {
   try {
     return JSON.parse(text) as unknown
   } catch {

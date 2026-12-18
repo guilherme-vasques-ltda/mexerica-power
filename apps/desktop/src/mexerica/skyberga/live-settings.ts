@@ -41,6 +41,13 @@ export const LIVE_KEY_SOURCE = {
 export type LiveKeySource = (typeof LIVE_KEY_SOURCE)[LiveProvider]
 
 /**
+ * Google may train on what goes to it through a free-tier key, and nothing says which tier a key
+ * is: Live through the person's own Google key always asks first.
+ */
+export const mayTrainOnKey = (config: LiveConfig) =>
+  config.credentialSource === 'byok' && LIVE_KEY_SOURCE[config.provider] === 'gemini_live'
+
+/**
  * What a provider allows, applied to a choice: a provider that runs only with the person's own
  * key gets that key, a voice-only one loses the screen, and full duplex keeps the microphone.
  */

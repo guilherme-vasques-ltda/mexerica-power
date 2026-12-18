@@ -213,6 +213,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
             saved={profiles.map((item) => item.card)}
             legacy={offer.data?.legacy?.map((item) => item.card) ?? []}
             offered={models.length > 0 || Boolean(managed)}
+            off={offer.data?.cardsOff}
             keys={enabled}
             teamId={teamId}
             showPlans={showPlans}
@@ -230,6 +231,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
           ])}
           <ProviderPage
             {...{ selected, name, saving, models, managedModel, savedKey, useSaved }}
+            gateway={entry?.gateway === true}
             heading={Title}
             ready={Boolean(here && teamId && offer.data)}
             managed={offer.data ? 'offered' : 'hidden'}
