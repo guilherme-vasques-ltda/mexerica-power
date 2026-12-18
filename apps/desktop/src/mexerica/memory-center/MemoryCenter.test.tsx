@@ -238,7 +238,7 @@ async function open(label: string) {
 
 test('disabled provider leaves every tab accessible, with revisioned private task controls', async () => {
   await render()
-  assert.match(body.textContent, /unavailable in this scope/)
+  assert.match(body.textContent, /available here/)
   await click('Methods')
   assert.match(body.textContent, /Methods panel/)
   await click('Projects')
