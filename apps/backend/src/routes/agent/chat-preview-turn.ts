@@ -40,6 +40,7 @@ import {
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
+import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import {
@@ -158,8 +159,17 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     brandSystemPrompt(prepared.systemPrompt),
     access.notices,
   )
+  const restricted = prepared.voice !== undefined
+  const send = (turn: Parameters<typeof runClaudeCodePreviewPrompt>[0]) =>
+    restricted
+      ? promptRestrictedVoice({
+          ...turn,
+          systemPrompt: prepared.voice?.instructions,
+          voice: wait ? null : (prepared.voice?.prompt ?? null),
+        })
+      : runClaudeCodePreviewPrompt(turn)
   const promptOnce = () =>
-    runClaudeCodePreviewPrompt({
+    send({
       teamId,
       conversationId: sessionId,
       userId: actorUserId,
@@ -329,7 +339,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         new Date(),
         receipt.deliveryId,
       )
-    if (lostToReattach(err, state.signal)) {
+    if (!restricted && lostToReattach(err, state.signal)) {
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
@@ -342,6 +352,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
     await noteOutdated(err, args.endpoint.local)
     const resent =
+      !restricted &&
       !receipt.deliveryId &&
       (Boolean(
         wait &&
@@ -355,7 +366,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
     state.unbind()
     await clearActiveTurn()
-    if (!wait && !state.handedOff()) await fallBackAfterFailure(sessionId, err, actorUserId)
+    if (!restricted && !wait && !state.handedOff())
+      await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (!state.handedOff()) throw queuedRefusal(err, requeued)
     appendAgentRunError(state.current(), queuedRefusal(err, requeued))

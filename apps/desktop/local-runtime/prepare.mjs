@@ -436,6 +436,7 @@ export async function prepare({
         'skyberga-overlay',
         'skyberga-capture',
         'skyberga-ocr',
+        'skyberga-asr',
         'skyberga-executor',
         'skyberga-fixture',
       ]) {

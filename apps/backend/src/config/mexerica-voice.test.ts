@@ -11,6 +11,7 @@ const keys = [
   'MEXERICA_VOICE_SILENCE_SECONDS',
   'MEXERICA_VOICE_SILENCE_MAX_SECONDS',
   'MEXERICA_VOICE_GEMINI_BOT',
+  'MEXERICA_VOICE_SETTINGS_V2',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -36,7 +37,16 @@ describe('mexericaVoiceConfig', () => {
       maxCalls: 20,
       maxCallsPerPerson: 1,
       geminiBot: false,
+      settingsV2: true,
     })
+  })
+
+  test('the Voice screen in blocks is on by default and has a switch to turn it off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_SETTINGS_V2
+    expect(mexericaVoiceConfig().settingsV2).toBe(true)
+    process.env.MEXERICA_VOICE_SETTINGS_V2 = 'false'
+    expect(mexericaVoiceConfig().settingsV2).toBe(false)
   })
 
   test('Gemini calls reach the Bot only with its own switch, and never while the area is off', () => {

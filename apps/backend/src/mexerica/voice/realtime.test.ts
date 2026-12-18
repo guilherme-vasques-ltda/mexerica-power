@@ -51,6 +51,7 @@ const GOOGLE_MODELS = {
   models: [
     { name: 'models/gemini-3.8-live' },
     { name: 'models/gemini-4-live' },
+    { name: 'models/gemini-live-1' },
     { name: 'models/gemini-3.8-flash-tts' },
     { name: 'models/gemini-4-live-translate' },
   ],
@@ -194,8 +195,8 @@ test('the Gemini options cross the fixed models and voices with the account, key
 
   expect(options).toEqual({
     provider: 'google',
-    models: ['gemini-4-live', 'gemini-3.8-live'],
-    defaultModel: 'gemini-4-live',
+    models: ['gemini-live-1', 'gemini-4-live', 'gemini-3.8-live'],
+    defaultModel: 'gemini-live-1',
     voices: ['Kore', 'Puck'],
     defaultVoice: 'Kore',
   })
@@ -211,6 +212,26 @@ test('the Gemini options cross the fixed models and voices with the account, key
     expect(new URL(call.url).searchParams.has('key')).toBe(false)
     expect(headersOf(call)['x-goog-api-key']).toBe(KEY)
   }
+})
+
+test('an account that does not list Gemini Live 1 keeps its own models, its newest as the default', async () => {
+  const { send, deps } = harness()
+
+  await send('PUT', '/keys/google', { key: KEY })
+  deps.upstream = (url) =>
+    Promise.resolve(
+      url.includes('/voices')
+        ? Response.json(GOOGLE_VOICES)
+        : Response.json({
+            models: [{ name: 'models/gemini-3.8-live' }, { name: 'models/gemini-4-live' }],
+          }),
+    )
+  const options = await optionsOf(await send('GET', '/realtime/google/options'))
+
+  expect(options).toMatchObject({
+    models: ['gemini-4-live', 'gemini-3.8-live'],
+    defaultModel: 'gemini-4-live',
+  })
 })
 
 test('the Gemini lists are read page by page, and a voice list that fails offers no Gemini', async () => {
@@ -413,7 +434,7 @@ test('a preview without a model is said by the provider current live model and d
   await send('PUT', '/keys/google', { key: KEY })
   expect((await send('POST', '/realtime/google/preview', {})).status).toBe(200)
   expect(google.opened.sent[0]?.setup).toMatchObject({
-    model: 'models/gemini-4-live',
+    model: 'models/gemini-live-1',
     generationConfig: {
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
     },
@@ -859,7 +880,7 @@ test('a model list that is not one is a provider failure, and an empty one falls
     ['google', { models: {} }, 'voice_provider_unreachable'],
     ['google', { models: [{ name: 3 }] }, 'voice_provider_unreachable'],
     ['openai', { data: [] }, 'gpt-live-1.1'],
-    ['google', {}, 'gemini-4-live'],
+    ['google', {}, 'gemini-live-1'],
   ] as const) {
     const { send, deps } = harness()
 

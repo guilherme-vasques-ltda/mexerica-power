@@ -478,6 +478,16 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.equal((await feed.command(begin)).ok, false)
     stopped.length = 0
     await settings.update({ liveConsent: true, liveConsentFor: begin.config })
+    assert.equal((await feed.command(begin)).ok, true)
+    const blockingLive = settings.update({ quick: { voiceLocalOnly: true } })
+
+    assert.deepEqual(stopped, ['audio', 'abort', 'transport'])
+    await blockingLive
+    assert.equal((await feed.command(begin)).ok, false)
+    assert.equal(liveStarts, 2)
+    await settings.update({ quick: { voiceLocalOnly: false } })
+    assert.equal(liveStarts, 2)
+    stopped.length = 0
     assert.deepEqual(await feed.command(begin), {
       ok: true,
       snapshot: await handlers.get(SKYBERGA_LIVE_IPC.getSnapshot)!(event),

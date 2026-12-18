@@ -784,3 +784,12 @@ does not touch the OS keyring sign-in that other Antigravity apps on the compute
 Separate containers only isolate authentication when
 operators also keep their OS keyrings, homes and mounts separate; Mexerica does not verify
 that deployment property. No real-account cross-app login/logout has been tested.
+
+### Live-call turns on Claude Code
+
+For live-call turns, the Claude Code image advertises `mexerica-voice-turn.1`.
+The backend checks the capability on the connection opening the session. These
+turns use a fresh session with an empty working directory, a fixed list of
+native tools (no shell), and no reuse of the conversation's normal runtime
+session. Older or incompatible runtimes are asked to use written chat instead.
+This does not turn on live calls.

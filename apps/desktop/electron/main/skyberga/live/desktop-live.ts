@@ -13,7 +13,6 @@ import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
-import { sameLiveConfig } from '../../mexerica/skyberga/settings-wire.ts'
 import { sameSurface } from '../../mexerica/skyberga/safety-gate.ts'
 import type { SurfaceIdentity } from '../../mexerica/skyberga/safety-gate.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
@@ -26,6 +25,7 @@ import { createLiveProvider } from './live-provider.ts'
 import { createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
 import { LiveFault } from './live-transport.ts'
+import { permitsLive } from './live-preferences.ts'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
 
 export function registerDesktopLive(
@@ -116,11 +116,7 @@ export function registerDesktopLive(
     },
   })
   const openAudio = nativeLiveAudio(join(core.root, 'skyberga-live-audio'))
-  const consent = (config: unknown) => {
-    const prefs = core.values()
-
-    return prefs.enabled && prefs.liveConsent === true && sameLiveConfig(config, prefs.liveConfig)
-  }
+  const consent = (config: unknown) => permitsLive(config, core.values())
   const live: ReturnType<typeof createLiveController> = createLiveController({
     grant: controller.grant.bind(controller),
     consent,

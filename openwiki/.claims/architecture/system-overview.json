@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
+          "version": "repo-file-v1:sha256:6ac899cbd26bfd2d57628e148e3a1fae82ad24c6a7fb81d5f71f4eb7732244dc"
         }
       ]
     },
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:fd61beb822adae46a6cf487a662414ddd3844ad22c421752a615510365313a32"
+          "version": "repo-file-v1:sha256:b61dfc64500ef840fae0a09157a11525f64eadbc05a97c90e46d840c076a275a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -780,7 +780,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:fd61beb822adae46a6cf487a662414ddd3844ad22c421752a615510365313a32"
+          "version": "repo-file-v1:sha256:b61dfc64500ef840fae0a09157a11525f64eadbc05a97c90e46d840c076a275a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -890,7 +890,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
+          "version": "repo-file-v1:sha256:6ac899cbd26bfd2d57628e148e3a1fae82ad24c6a7fb81d5f71f4eb7732244dc"
         }
       ]
     },

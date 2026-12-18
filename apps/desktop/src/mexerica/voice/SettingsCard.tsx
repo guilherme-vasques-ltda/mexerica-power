@@ -2,19 +2,29 @@ import clsx from 'clsx'
 
 import type { ReactNode } from 'react'
 
-/** A titled group of settings rows, with an optional line under it. */
+/** A titled group of settings rows, with an optional line above and under it. */
 export function SettingsCard({
   title,
+  tag,
+  description,
   footer,
   children,
 }: {
   title?: string
+  tag?: ReactNode
+  description?: ReactNode
   footer?: ReactNode
   children: ReactNode
 }) {
   return (
     <section className="mt-8">
-      {title && <h2 className="mb-2 text-[13px] font-semibold text-main">{title}</h2>}
+      {title && (
+        <h2 className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-main">
+          {title}
+          {tag}
+        </h2>
+      )}
+      {description && <p className="-mt-1 mb-2 text-[12px] text-tertiary">{description}</p>}
       <div className="divide-y divide-line-control/60 rounded-xl border border-line-control/60 bg-surface/40">
         {children}
       </div>

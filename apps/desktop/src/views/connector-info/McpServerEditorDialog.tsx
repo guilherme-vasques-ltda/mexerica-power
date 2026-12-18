@@ -10,7 +10,9 @@ import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { refreshMcpServers } from '../../lib/query/mcp-servers'
+import { McpIconField } from '../../mexerica/McpIconField'
 import { invalidMcpField } from '../../mexerica/mcp-editor-validation'
+import { saveMcpIconChange } from '../../mexerica/use-mcp-icons'
 import { Field } from '../settings/shared'
 import { inputClasses } from '../settings/styles'
 
@@ -18,6 +20,7 @@ import { McpProbeFeedbackPanel } from './McpProbeFeedbackPanel'
 import { draftOf, inputOf, updateDraftUrl } from './mcpServerEditorDraft'
 import { runMcpServerProbe } from './mcpServerProbe'
 
+import type { McpIconChange } from '../../../shared/mexerica/mcp-icons'
 import type { TeamMcpServer } from '../../types/mcp-servers'
 import type { Draft, HeaderRow, McpServerEditorTarget } from './mcpServerEditorDraft'
 import type { ProbeFeedback } from './mcpServerProbe'
@@ -121,6 +124,7 @@ export function McpServerEditorDialog({
   const [saving, setSaving] = useState(false)
   const [probing, setProbing] = useState(false)
   const [probeFeedback, setProbeFeedback] = useState<ProbeFeedback | null>(null)
+  const [icon, setIcon] = useState<McpIconChange>()
   const [openedFor, setOpenedFor] = useState<McpServerEditorTarget>(target)
   const [openedTeam, setOpenedTeam] = useState(teamId)
   const [session, setSession] = useState({})
@@ -145,6 +149,7 @@ export function McpServerEditorDialog({
     setSaving(false)
     setProbing(false)
     setProbeFeedback(null)
+    setIcon(undefined)
     setSession({})
   }
 
@@ -187,8 +192,12 @@ export function McpServerEditorDialog({
       if (target === 'new') {
         const server = await api.atlasCreateMcpServer(teamId, input)
 
+        await saveMcpIconChange(teamId, server.id, icon)
         if (latestSession.current === opened) onCreated?.(server)
-      } else if (target) await api.atlasUpdateMcpServer(teamId, target.id, input)
+      } else if (target) {
+        await api.atlasUpdateMcpServer(teamId, target.id, input)
+        await saveMcpIconChange(teamId, target.id, icon)
+      }
       toast.success(t('MCP server saved'))
       refreshMcpServers(teamId)
       onSaved?.()
@@ -265,6 +274,12 @@ export function McpServerEditorDialog({
             className={inputClasses}
           />
         </Field>
+        <McpIconField
+          teamId={teamId}
+          serverId={target && target !== 'new' ? target.id : undefined}
+          change={icon}
+          onChange={setIcon}
+        />
         <HeaderFields
           headers={draft.headers}
           onChange={(headers) => {

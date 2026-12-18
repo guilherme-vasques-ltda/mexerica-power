@@ -15,6 +15,7 @@ const helpers = [
   'skyberga-overlay',
   'skyberga-capture',
   'skyberga-ocr',
+  'skyberga-asr',
   'skyberga-executor',
   'skyberga-fixture',
 ]

@@ -71,6 +71,8 @@ export type VoiceCapabilities = {
     /** The version of the choice to let a Gemini call reach the Bot; absent on servers before it. */
     geminiBot?: number
   }
+  /** The Voice settings screen in blocks; absent on servers before it or with its switch off. */
+  settingsV2?: true
 }
 
 /**
@@ -109,6 +111,7 @@ export function voiceCapabilities(
     stt: settings.stt ? withKey(implemented.stt) : [],
     speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
+    ...(settings.settingsV2 ? { settingsV2: true as const } : {}),
     ...(relay.length
       ? {
           relay: {
