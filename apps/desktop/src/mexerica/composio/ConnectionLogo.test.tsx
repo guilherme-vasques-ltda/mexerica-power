@@ -139,3 +139,33 @@ test('an image that fails to load falls back to the initial', async () => {
   assert.equal(view.container.textContent, 'M')
   await view.unmount()
 })
+
+test('a logo shows on a neutral square while it loads, and the square goes once it has', async () => {
+  const view = await render([
+    {
+      toolkit: 'acme',
+      name: 'Acme',
+      logoUrl: 'https://logos.example.test/acme.png',
+      lazyImage: true,
+    },
+    { toolkit: 'miro', name: 'Miro', logoUrl: null },
+  ])
+  const frame = () => view.container.querySelector('[data-row="acme"] [data-logo]')
+  const image = view.container.querySelector('img')
+
+  assert.equal(frame()?.getAttribute('data-logo'), 'loading')
+  assert.ok(frame()?.className.includes('bg-state-hover'))
+  assert.ok(image?.className.includes('opacity-0'))
+  await act(async () => {
+    image?.dispatchEvent(new view.container.ownerDocument.defaultView!.Event('load'))
+  })
+  assert.equal(frame()?.getAttribute('data-logo'), 'loaded')
+  assert.ok(!frame()?.className.includes('bg-state-hover'))
+  assert.ok(view.container.querySelector('img')?.className.includes('opacity-100'))
+  const initial = view.container.querySelector('[data-row="miro"] [data-logo]')
+
+  assert.equal(initial?.getAttribute('data-logo'), 'initial')
+  assert.ok(initial?.className.includes('bg-state-hover'), 'no logo: the same quiet square')
+  assert.ok(!(initial?.getAttribute('style') ?? '').includes('hsl'), 'no colour of its own')
+  await view.unmount()
+})

@@ -10,6 +10,9 @@ import { toolkitSlug } from './composio-catalog'
 
 export const catalogPageSize = 40
 
+/** The most services a category preview takes from each category. */
+export const catalogPreviewMax = 24
+
 /** The services no category takes, and the ones in a category the app has no place for. */
 const REST = 'more'
 
@@ -43,6 +46,11 @@ export const catalogPageQuery = z.object({
     .string()
     .regex(/^\d{1,6}$/u)
     .optional(),
+  /**
+   * The first few services of each category in one answer, for the grid's first look; read only
+   * with no category picked. A server from before it ignores it and sends the first page.
+   */
+  per: z.coerce.number().int().min(1).max(catalogPreviewMax).optional(),
 })
 type PageQuery = z.infer<typeof catalogPageQuery>
 
@@ -108,6 +116,22 @@ export function catalogPage<S extends Service>(
         (rank.get(a.place) ?? rank.size) - (rank.get(b.place) ?? rank.size) ||
         a.item.name.localeCompare(b.item.name),
     )
+  if (query.per !== undefined && query.category === undefined) {
+    const taken = new Map<string, number>()
+
+    return {
+      items: shown
+        .filter(({ place }) => {
+          const count = (taken.get(place) ?? 0) + 1
+
+          taken.set(place, count)
+
+          return count <= (query.per ?? 0)
+        })
+        .map(({ item }) => item),
+      nextCursor: null,
+    }
+  }
   const next = start + catalogPageSize
 
   return {

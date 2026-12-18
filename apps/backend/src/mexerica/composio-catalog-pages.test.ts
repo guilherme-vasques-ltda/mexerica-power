@@ -5,6 +5,7 @@ import {
   catalogPage,
   catalogPageQuery,
   catalogPageSize,
+  catalogPreviewMax,
 } from './composio-catalog-pages'
 
 type State = 'composio_managed' | 'personal_key' | 'needs_setup'
@@ -114,6 +115,24 @@ test('pages follow the cursor to the last one, and never list a service that nee
   ).toBe(false)
 })
 
+test('a preview takes the first few of every category in one answer, in the app order', () => {
+  const page = catalogPage(catalog, query({ per: '1' }), false)
+
+  expect(page.items.map(({ slug }) => slug)).toEqual(['slack', 'instagram', 'vimeo', 'quantum'])
+  expect(page.nextCursor).toBeNull()
+  expect(
+    catalogPage(catalog, query({ per: '5', q: 'tik' }), false).items.map(({ slug }) => slug),
+  ).toEqual(['tiktok'])
+})
+
+test('a preview with a category picked reads that category a page at a time, as before', () => {
+  expect(
+    catalogPage(catalog, query({ per: '1', category: 'social' }), false).items.map(
+      ({ slug }) => slug,
+    ),
+  ).toEqual(['instagram', 'tiktok'])
+})
+
 test('a malformed query is refused', () => {
   for (const raw of [
     { category: 'Social!' },
@@ -121,6 +140,9 @@ test('a malformed query is refused', () => {
     { cursor: 'abc' },
     { hide: 'ok,BAD SLUG' },
     { order: Array.from({ length: 41 }, () => 'social').join(',') },
+    { per: '0' },
+    { per: String(catalogPreviewMax + 1) },
+    { per: 'many' },
   ]) {
     expect(catalogPageQuery.safeParse(raw).success).toBe(false)
   }
