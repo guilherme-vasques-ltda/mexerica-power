@@ -24,6 +24,7 @@ import {
   instructions,
   operatorInstructions,
   relayProvider,
+  relayProviderGate,
 } from './requests'
 import { openAIRouter, voiceRouter } from './router'
 import { startGeminiLive } from './upstream/gemini-live'
@@ -89,10 +90,10 @@ export function mountRelayRoutes(
 
   const providers = () => voiceCapabilities(settings, deps.implemented)?.relay?.providers ?? []
 
-  if (providers().includes('google')) {
-    mountGeminiTerms(app, relayOn, relay.terms)
-    mountGeminiBot(app, relayOn, relay.geminiBot, settings.geminiBot === true)
-  }
+  const geminiOn = relayProviderGate('google', providers, relayOn)
+
+  mountGeminiTerms(app, geminiOn, relay.terms)
+  mountGeminiBot(app, geminiOn, relay.geminiBot, settings.geminiBot === true)
   app.post('/relay/calls', relayOn, callBodyLimit, async (c) => {
     if (relay.shuttingDown())
       throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')

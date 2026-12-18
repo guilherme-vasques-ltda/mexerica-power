@@ -1,3 +1,5 @@
+import { createMiddleware } from 'hono/factory'
+
 import { AppError } from '@/lib/errors'
 
 import { voiceProvider } from '../keys'
@@ -9,6 +11,8 @@ import { SILENCE_CHOICES } from './protocol'
 
 import type { VoiceProvider } from '../capabilities'
 import type { EndReason } from './protocol'
+import type { AuthVariables } from '@/middleware/auth'
+import type { MiddlewareHandler } from 'hono'
 
 /**
  * The team the request was verified in must be the conversation's, and on the socket also the one
@@ -81,6 +85,18 @@ export function relayProvider(
     throw new AppError(404, 'not_found', 'Live calls are not available')
 
   return provider
+}
+
+export function relayProviderGate(
+  provider: VoiceProvider,
+  providers: () => readonly VoiceProvider[],
+  relayOn: MiddlewareHandler<{ Variables: AuthVariables }>,
+) {
+  return createMiddleware<{ Variables: AuthVariables }>((c, next) => {
+    relayProvider(provider, providers())
+
+    return relayOn(c, next)
+  })
 }
 
 export function callRequest(
