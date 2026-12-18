@@ -171,7 +171,7 @@ describe('when the call cannot go through', () => {
   test('the daily limit of the Bot is kept, and failed calls give their slot back', async () => {
     const setup = audioDeps()
 
-    setup.answer(500)
+    setup.answer(400)
     expect(text(await call(setup, 'voice_sound_effect', { description: 'boom' }))).toStartWith(
       'voice_provider_unreachable',
     )

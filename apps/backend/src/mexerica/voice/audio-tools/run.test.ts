@@ -68,12 +68,24 @@ describe("a Bot's day of audio", () => {
     )
     expect(used(noFile)).toBe(0)
 
-    for (const status of [401, 402, 429, 500, 503]) {
+    for (const status of [400, 401, 402, 403, 404, 429]) {
       const setup = audioDeps()
 
       setup.answer(status)
       expect((await call(setup, 'voice_sound_effect', effect)).isError).toBe(true)
       expect(used(setup)).toBe(0)
+    }
+  })
+
+  test('a provider 5xx counts, since it does not prove no audio was made', async () => {
+    for (const status of [500, 502, 503, 504]) {
+      const setup = audioDeps()
+
+      setup.answer(status)
+      expect(text(await call(setup, 'voice_sound_effect', effect))).toStartWith(
+        'voice_provider_unreachable',
+      )
+      expect(used(setup)).toBe(1)
     }
   })
 

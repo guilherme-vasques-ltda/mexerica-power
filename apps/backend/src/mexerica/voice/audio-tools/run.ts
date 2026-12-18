@@ -37,14 +37,17 @@ const NOTHING_MADE = new Set([
   'voice_audio_input_too_large',
 ])
 
-/** Whether a failed call surely made no audio; a timeout or anything unclear counts as made. */
+/**
+ * Whether a failed call surely made no audio: refused before it was sent, or by the provider with a
+ * 4xx. A 5xx, a timeout or anything unclear counts as made.
+ */
 export function madeNothing(error: unknown): boolean {
   const { code, cause } = (error ?? {}) as { code?: unknown; cause?: unknown }
   const status = (cause as { providerStatus?: unknown } | undefined)?.providerStatus
 
   return (
     (typeof code === 'string' && NOTHING_MADE.has(code)) ||
-    (typeof status === 'number' && status >= 400)
+    (typeof status === 'number' && status >= 400 && status < 500)
   )
 }
 
