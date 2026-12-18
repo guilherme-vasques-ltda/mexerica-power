@@ -365,4 +365,38 @@ class VaultPasswordTest {
     companion object {
         const val USER = "64b5f1c2e4b0a1d2c3e4f5a6"
     }
+
+    private fun syncWith(listed: List<VaultDevice>, trusted: MutableList<String>) = VaultPasswordSync(
+        SyncRoutes({ listed }, { emptyList() }, { error("item") }, { _, _, _, _ -> }, { emptyList() }, { error("entry") }, { _, _, _, _, _, _ -> 0 }),
+        { emptySet() }, { print, id -> trusted += "$id\t$print" },
+    )
+
+    @Test fun `only devices the Vault key endorses are trusted, never one the server endorsed on its own`() = runTest {
+        val vault = VaultCrypto.generateDeviceKey()
+        val tablet = Dev("tablet")
+        val forged = Dev("forged")
+        val laptop = Dev("laptop", computer = true)
+        val record = recordFor(phrase, vault).copy(endorsements = listOf(
+            Endorsement("tablet", VaultPasswordCrypto.endorsementMac(vault.privateKey, USER, "tablet", tablet.publicKey)),
+            Endorsement("forged", b64(random(32))),
+            Endorsement("laptop", VaultPasswordCrypto.endorsementMac(vault.privateKey, USER, "laptop", laptop.publicKey)),
+        ))
+        val trusted = mutableListOf<String>()
+        val listed = listOf(tablet, forged, laptop).map { VaultDevice(it.id, it.id, it.publicKey, it.state, it.computer) }
+        assertEquals(1, syncWith(listed, trusted).trustEndorsed(record, vault.privateKey, USER, "phone"))
+        assertEquals(listOf("tablet\t${VaultTrust.printOf(tablet.publicKey)}"), trusted)
+    }
+
+    @Test fun `a device list naming a device twice trusts nothing`() = runTest {
+        val vault = VaultCrypto.generateDeviceKey()
+        val tablet = Dev("tablet")
+        val twin = Dev("tablet")
+        val record = recordFor(phrase, vault).copy(endorsements = listOf(
+            Endorsement("tablet", VaultPasswordCrypto.endorsementMac(vault.privateKey, USER, "tablet", tablet.publicKey)),
+        ))
+        val trusted = mutableListOf<String>()
+        val listed = listOf(tablet, twin).map { VaultDevice(it.id, it.id, it.publicKey, it.state, it.computer) }
+        refused(VaultPassword.Reason.MISMATCH) { syncWith(listed, trusted).trustEndorsed(record, vault.privateKey, USER, "phone") }
+        assertEquals(emptyList<String>(), trusted)
+    }
 }

@@ -68,6 +68,8 @@ class VaultPasswordSync(
     /** Trusts here each enrolled phone the Vault key endorses, by the id and key the device list shows. */
     override suspend fun trustEndorsed(record: PasswordRecord, vaultKey: ByteArray, userId: String, ownId: String): Int {
         val listed = routes.devices()
+        // A list naming a device twice is not one this phone trusts anything from.
+        if (listed.map { it.id }.toSet().size != listed.size) throw VaultPassword.Refused(VaultPassword.Reason.MISMATCH)
         val known = trusted()
         var added = 0
         for (endorsement in record.endorsements) {

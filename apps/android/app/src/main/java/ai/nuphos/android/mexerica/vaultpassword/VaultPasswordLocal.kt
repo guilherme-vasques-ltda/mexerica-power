@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.vaultpassword
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.VaultApi
 import ai.nuphos.android.mexerica.vaultentries.EntryApi
+import ai.nuphos.android.mexerica.vaultrestart.RestartKeys
 import ai.nuphos.android.mexerica.vaulttrust.PrefsTrustStore
 import ai.nuphos.android.mexerica.vaulttrust.VaultTrust
 import ai.nuphos.android.vault.VaultKeys
@@ -75,4 +76,14 @@ fun phoneVaultPassword(
         trusted = compared,
         reach = VaultPasswordSync(SyncRoutes.of(api, EntryApi(token)), compared, trust::trust),
     )
+}
+
+/**
+ * Starting the Vault again makes a new Vault: once the new device key is promoted (a finished restart, or one
+ * reconciled after an interruption), the Vault key kept here belongs to the old one and is erased with its trust.
+ */
+class RestartForgetsKeptVaultKey(private val inner: RestartKeys, private val kept: KeptVaultKey) : RestartKeys by inner {
+    override fun forgetOld() {
+        try { kept.forget() } finally { inner.forgetOld() }
+    }
 }

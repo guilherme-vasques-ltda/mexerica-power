@@ -25,6 +25,7 @@ import ai.nuphos.android.mexerica.vaulttrust.ConfirmVaultDevice
 import ai.nuphos.android.mexerica.vaulttrust.PrefsTrustStore
 import ai.nuphos.android.mexerica.vaulttrust.VaultRoutes
 import ai.nuphos.android.mexerica.vaulttrust.VaultTrust
+import ai.nuphos.android.mexerica.vaultpassword.RestartForgetsKeptVaultKey
 import ai.nuphos.android.mexerica.vaultpassword.VaultPasswordSection
 import ai.nuphos.android.mexerica.vaultpassword.phoneKeptVaultKey
 import ai.nuphos.android.mexerica.vaultpassword.phoneVaultPassword
@@ -112,12 +113,13 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
     val restartRoutes = remember(token) { VaultRestartApi(token) }
     var restartAnnounced by remember(token) { mutableStateOf(false) }
     var restarting by remember(token) { mutableStateOf<VaultRestartFlow?>(null) }
-    val restartKeys = remember(user.id, token) {
-        PhoneRestartKeys(keys, trust, VaultKeys(context, PhoneRestartKeys.heldId(user.id, NuphosApi.baseUrl(token)))) { VaultKeys.authenticate(context, resources.getString(R.string.vault_unlock)) }
-    }
     // Mexerica: the Vault key opened with the Vault password goes with this phone's own (MEP-1017).
     val keptVaultKey = remember(user.id, token) {
         phoneKeptVaultKey(context, user.id, token) { VaultKeys.authenticate(context, resources.getString(R.string.vault_unlock)) }
+    }
+    val restartKeys = remember(user.id, token) {
+        PhoneRestartKeys(keys, trust, VaultKeys(context, PhoneRestartKeys.heldId(user.id, NuphosApi.baseUrl(token)))) { VaultKeys.authenticate(context, resources.getString(R.string.vault_unlock)) }
+            .let { RestartForgetsKeptVaultKey(it, keptVaultKey) }
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
