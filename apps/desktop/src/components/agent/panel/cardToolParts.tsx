@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { UiBlockToolPart } from '../../../mexerica/chat-ui/UiBlockToolPart'
 import { DeviceAppToolPart } from '../../../mexerica/device-apps/DeviceAppCard'
 import { isDeviceAppCardPart } from '../../../mexerica/device-apps/model'
 import { isSupportReportCardPart } from '../../../../shared/mexerica/support'
@@ -54,6 +55,7 @@ export function renderCardToolPart(
   if (part.toolName === 'render_chart') {
     return <ChartToolPart key={key} part={part} now={now} teamId={teamId} onOpen={onOpen} />
   }
+  if (part.toolName === 'render_ui') return <UiBlockToolPart key={key} part={part} now={now} />
   if (part.toolName === 'render_artifact') {
     return <ArtifactToolPart key={key} part={part} now={now} teamId={teamId} onOpen={onOpen} />
   }

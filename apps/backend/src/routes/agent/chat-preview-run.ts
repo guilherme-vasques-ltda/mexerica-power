@@ -58,6 +58,8 @@ export type PreviewChatTurnArgs = {
   secretCardEnabled?: boolean
   /** Chart types the client driving this turn can draw. */
   chartTypes?: string[]
+  /** Chat UI blocks the client driving this turn can draw. */
+  uiCatalog?: string[]
   /** Set when the client is resuming a turn rather than sending a new message. */
   resume?: { reason?: NonNullable<AgentChatBody['resumeReason']> }
   canvasContext?: string

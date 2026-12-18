@@ -23,6 +23,7 @@ export type PartSegment =
 // user decision: a Connect card for an integration, a question card otherwise.
 const CARD_TOOL_NAMES = new Set([
   'render_chart',
+  'render_ui',
   'render_artifact',
   'plan',
   'propose_permission_grant',

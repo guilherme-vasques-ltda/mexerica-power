@@ -242,6 +242,7 @@ export async function launchQueuedChatTurn(
     localToolsEnabled: chat.localTools,
     secretCardEnabled: chat.secretCard,
     chartTypes: chat.chartTypes,
+    uiCatalog: chat.uiCatalog,
     kubeContext: chat.kubeContext,
     canvasContext: chat.canvasContext,
     diagramId: chat.diagramId,
