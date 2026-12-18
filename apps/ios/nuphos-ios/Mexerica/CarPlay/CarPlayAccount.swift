@@ -11,6 +11,8 @@ struct CarPlayAccount {
     /// The team the phone showed last, the one whose Bots the car lists.
     let teamId: String?
 
+    var signIn: CarPlaySignIn { CarPlaySignIn(token: token, userID: userID, teamId: teamId) }
+
     /// nil when nobody is signed in, AI sharing was not accepted, or the Keychain cannot be read yet.
     static func current() -> CarPlayAccount? {
         let accounts = SavedAccounts()

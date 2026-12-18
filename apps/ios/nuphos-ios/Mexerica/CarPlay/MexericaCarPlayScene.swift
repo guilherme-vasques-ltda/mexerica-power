@@ -52,12 +52,16 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
             self.account = nil
             return show(CarPlayList(), empty: CarPlayFailure.signedOut.words)
         }
+        // Another sign-in than the one listed: its rows go at once, before anything is read.
+        let changed = self.account?.signIn != account.signIn
         self.account = account
         let limit = min(CPListTemplate.maximumItemCount, CarPlayList.floor)
         let bots = CarPlayAccount.bots()
-        if list.sections.isEmpty { show(CarPlayList(teamId: account.teamId, berga: nil, bots: bots, limit: limit)) }
+        if changed || list.sections.isEmpty { show(CarPlayList(teamId: account.teamId, berga: nil, bots: bots, limit: limit)) }
         let berga = await account.bergaWaiting()
         guard load == loads else { return }
+        // The account changed while Berga was read: what was read is another person's, and is dropped.
+        guard CarPlayGate.holds(account.signIn, active: CarPlayAccount.current()?.signIn) else { return await reload() }
         show(CarPlayList(teamId: account.teamId, berga: berga, bots: bots, limit: limit))
     }
 
@@ -82,6 +86,19 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
 
     private func start(_ row: CarPlayRow) {
         guard call == nil, voice == nil, let interface else { return }
+        #if DEBUG
+        let preview = CarPlayPreview.on
+        #else
+        let preview = false
+        #endif
+        // The list may be older than the iPhone's account: a row of another sign-in calls nobody.
+        let active = preview ? nil : CarPlayAccount.current()
+        guard preview || CarPlayGate.mayCall(row, listed: account?.signIn, active: active?.signIn) else {
+            account = nil
+            show(CarPlayList(), empty: active == nil ? CarPlayFailure.signedOut.words : nil)
+            Task { await reload() }
+            return
+        }
         let end = CPButton(image: Self.symbol("phone.down.fill")) { [weak self] _ in
             Task { @MainActor in await self?.close() }
         }
@@ -106,7 +123,13 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         let call = CarPlayCall(account: account, row: row) { [weak self] state, failure in self?.changed(state, failure) }
         self.call = call
         Task {
-            _ = try? await interface.presentTemplate(voice, animated: true)
+            // No call without the screen that ends it: the microphone opens only once it is shown.
+            let presented = try? await interface.presentTemplate(voice, animated: true)
+            guard CarPlayGate.mayOpenAudio(presented: presented, connected: self.interface === interface,
+                                           sameCall: self.call === call && self.voice === voice) else {
+                if self.call === call { hangUp() }
+                return
+            }
             call.start()
         }
     }

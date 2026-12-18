@@ -52,6 +52,40 @@ nonisolated struct CarPlayList: Equatable, Sendable {
     }
 }
 
+/// The sign-in a list was made for and a call was opened with: whose, on which sign-in, in which team.
+nonisolated struct CarPlaySignIn: Equatable, Sendable {
+    let token: String
+    let userID: String
+    let teamId: String?
+}
+
+/// What has to hold before the car calls, opens the microphone and goes on with a call.
+nonisolated enum CarPlayGate {
+    /// A row is called only for the sign-in its list was made for, while that is still the active one
+    /// on the iPhone (same person, same sign-in, same team, AI sharing accepted), and in that team.
+    static func mayCall(_ row: CarPlayRow, listed: CarPlaySignIn?, active: CarPlaySignIn?) -> Bool {
+        guard let listed, listed == active, let team = listed.teamId else { return false }
+        switch row.target {
+        case .berga(let teamId), .bot(let teamId, _): return teamId == team
+        }
+    }
+
+    /// A call goes on only while the sign-in it was opened with is the active one.
+    static func holds(_ opened: CarPlaySignIn, active: CarPlaySignIn?) -> Bool { opened == active }
+
+    /// The call starts only once the voice screen, the one with the button that ends it, is really
+    /// shown, the car is still connected and this is still the call that screen was opened for.
+    static func mayOpenAudio(presented: Bool?, connected: Bool, sameCall: Bool) -> Bool {
+        presented == true && connected && sameCall
+    }
+
+    /// Berga is called only where the server offers it, in an offer read for this very call.
+    static func bergaOffered(_ version: Int?, readAt: Date?, asked: Date) -> Bool {
+        guard let readAt else { return false }
+        return version == 1 && readAt >= asked
+    }
+}
+
 /// The five states of the car's voice screen. The phone's call has six: an approval that waits is
 /// shown as the Bot at work, and the call's own voice says that something waits.
 nonisolated enum CarPlayVoiceState: String, CaseIterable, Sendable {

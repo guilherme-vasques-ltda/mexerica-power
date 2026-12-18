@@ -90,6 +90,12 @@ enum LiveCallModelTests {
         let bergaOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"berga":1"#).utf8))
         check(bergaOffer?.relay?.berga == VoiceRelayOffer.bergaVersion && offer?.relay?.berga == nil,
               "a call with the Berga is offered only by a server that says so")
+        for wrong in ["true", "1.5", "\"1\"", "[1]", "null"] {
+            let parsed = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"berga":\#(wrong)"#).utf8))
+            check(parsed?.relay != nil && parsed?.relay?.berga == nil, "berga sent as \(wrong) is not version 1")
+        }
+        let two = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"berga":2"#).utf8))
+        check(two?.relay?.berga == 2 && two?.relay?.berga != VoiceRelayOffer.bergaVersion, "another version is read as itself, and is not this one")
         check(LiveCallModel.readsGeminiBot(provider: "google", offer: botOffer?.relay), "a Gemini call reads the choice where it is announced")
         check(!LiveCallModel.readsGeminiBot(provider: "openai", offer: botOffer?.relay), "an OpenAI call never reads it")
         func bot(_ json: String) -> GeminiBotChoice? { LiveCallModel.geminiBot(Data(json.utf8)) }

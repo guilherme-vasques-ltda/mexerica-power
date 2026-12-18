@@ -8,6 +8,10 @@ private func bot(_ name: String, _ state: CarPlayBot.State = .idle, team: String
     CarPlayBot(teamId: team, botId: "bot-\(name)", name: name, state: state)
 }
 
+private extension CarPlayBot {
+    var asRow: CarPlayRow { CarPlayRow(target: .bot(teamId: teamId, botId: botId), title: name, detail: nil) }
+}
+
 /// What the car shows: Berga first, the Bots within the car's limit, five voice states, and a few
 /// words when a call fails. Made-up Bots only.
 @main
@@ -33,6 +37,36 @@ enum CarPlayModelTests {
         check(CarPlayList(teamId: "t1", berga: nil, bots: [bot("Other", team: "t2"), bot("")]).isEmpty, "another team's Bot and a nameless one are left out")
         check(CarPlayList(teamId: nil, berga: 2, bots: many).isEmpty, "no team, nothing to call")
         check(CarPlayList().isEmpty, "signed out lists nothing")
+
+        // A row calls only for the sign-in its list was made for, while it is still the iPhone's.
+        let ana = CarPlaySignIn(token: "tok-a", userID: "ana", teamId: "t1")
+        let row = list.bots[0], bergaRow = list.main[0]
+        check(CarPlayGate.mayCall(row, listed: ana, active: ana) && CarPlayGate.mayCall(bergaRow, listed: ana, active: ana), "the listed sign-in, still active, calls")
+        check(!CarPlayGate.mayCall(row, listed: ana, active: CarPlaySignIn(token: "tok-b", userID: "bia", teamId: "t1")), "the iPhone changed account: the old list calls nobody")
+        check(!CarPlayGate.mayCall(row, listed: ana, active: CarPlaySignIn(token: "tok-a2", userID: "ana", teamId: "t1")), "the same person on another sign-in is another sign-in")
+        check(!CarPlayGate.mayCall(row, listed: ana, active: CarPlaySignIn(token: "tok-a", userID: "ana", teamId: "t2")), "the team changed: the old rows call nobody")
+        check(!CarPlayGate.mayCall(row, listed: ana, active: nil), "signed out, or AI sharing taken back: no call")
+        check(!CarPlayGate.mayCall(row, listed: nil, active: ana), "no list was made for anybody: no call")
+        check(!CarPlayGate.mayCall(bot("Far", team: "t2").asRow, listed: ana, active: ana), "a row of another team is never called")
+        check(!CarPlayGate.mayCall(row, listed: CarPlaySignIn(token: "tok-a", userID: "ana", teamId: nil), active: CarPlaySignIn(token: "tok-a", userID: "ana", teamId: nil)), "no team, no call")
+        // A call that is open ends when its sign-in is no longer the active one.
+        check(CarPlayGate.holds(ana, active: ana), "the call goes on while its sign-in is the active one")
+        check(!CarPlayGate.holds(ana, active: nil) && !CarPlayGate.holds(ana, active: CarPlaySignIn(token: "tok-b", userID: "bia", teamId: "t1")), "it ends on a sign out or another account")
+
+        // The microphone opens only with the voice screen, and its button to end the call, really shown.
+        check(CarPlayGate.mayOpenAudio(presented: true, connected: true, sameCall: true), "shown, connected and the same call: it starts")
+        check(!CarPlayGate.mayOpenAudio(presented: false, connected: true, sameCall: true), "the car refused the screen: no call")
+        check(!CarPlayGate.mayOpenAudio(presented: nil, connected: true, sameCall: true), "showing the screen failed: no call")
+        check(!CarPlayGate.mayOpenAudio(presented: true, connected: false, sameCall: true), "the car went away meanwhile: no call")
+        check(!CarPlayGate.mayOpenAudio(presented: true, connected: true, sameCall: false), "the call was closed or replaced meanwhile: no call")
+
+        // Berga is called only on version 1, in an offer read for this call.
+        let asked = Date()
+        check(CarPlayGate.bergaOffered(1, readAt: asked.addingTimeInterval(0.2), asked: asked), "offered now: called")
+        check(!CarPlayGate.bergaOffered(nil, readAt: asked.addingTimeInterval(0.2), asked: asked), "a server that does not offer it")
+        check(!CarPlayGate.bergaOffered(2, readAt: asked.addingTimeInterval(0.2), asked: asked) && !CarPlayGate.bergaOffered(0, readAt: asked.addingTimeInterval(0.2), asked: asked), "another version is not this one")
+        check(!CarPlayGate.bergaOffered(1, readAt: asked.addingTimeInterval(-60), asked: asked), "an offer kept from before, the new read having failed")
+        check(!CarPlayGate.bergaOffered(1, readAt: nil, asked: asked), "an offer never read")
 
         // The voice screen has five states, each with words.
         check(CarPlayVoiceState.allCases.count == 5, "five states, the most the voice screen takes")

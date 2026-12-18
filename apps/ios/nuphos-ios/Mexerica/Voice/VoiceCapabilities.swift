@@ -118,7 +118,15 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
                                silenceChoices: [30, 60, 120, 300].filter(choices.contains),
                                geminiTerms: (relay["geminiTerms"] as? NSNumber)?.intValue,
                                geminiBot: (relay["geminiBot"] as? NSNumber)?.intValue,
-                               berga: (relay["berga"] as? NSNumber)?.intValue)
+                               berga: whole(relay["berga"]))
+    }
+
+    /// A whole number sent as a number: never `true`, a fraction or a text read as one.
+    private static func whole(_ value: Any?) -> Int? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        let double = number.doubleValue
+        guard double == double.rounded(), abs(double) <= Double(Int32.max) else { return nil }
+        return Int(double)
     }
 }
 

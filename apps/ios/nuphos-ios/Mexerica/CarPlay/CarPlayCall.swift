@@ -33,10 +33,18 @@ final class CarPlayCall {
         live = nil
     }
 
+    /// The sign-in this call was opened with is still the active one on the iPhone, read again now.
+    private var holds: Bool { CarPlayGate.holds(account.signIn, active: CarPlayAccount.current()?.signIn) }
+
     private func open() async {
         let token = account.token
-        await VoiceOffer.shared.refresh(token: token, consent: true)
+        let asked = Date()
+        var toBerga = false
+        if case .berga = row.target { toBerga = true }
+        // Berga is called on an offer read for this call, never on one kept from before.
+        await VoiceOffer.shared.refresh(token: token, consent: true, force: toBerga)
         guard !Task.isCancelled else { return }
+        guard holds else { return finish(.signedOut) }
         let offer = VoiceOffer.shared.capabilities(for: token, consent: true)
         let keys = VoiceOffer.shared.keysRead(for: token, consent: true)
         switch LiveCallModel.blocker(offer: offer, keys: keys) {
@@ -55,7 +63,8 @@ final class CarPlayCall {
             sessionId = botId
         case .berga(let team):
             // A server that does not offer a call with the Berga is never asked for one.
-            guard offer?.relay?.berga == VoiceRelayOffer.bergaVersion else { return finish(.noComputer) }
+            guard CarPlayGate.bergaOffered(offer?.relay?.berga, readAt: VoiceOffer.shared.readAt(for: token), asked: asked)
+            else { return finish(.noComputer) }
             do {
                 sessionId = try await MexericaBergaAPI(token: token, teamId: team).openChat(locale: Locale.current.identifier(.bcp47))
                 teamId = team
@@ -68,6 +77,7 @@ final class CarPlayCall {
             }
         }
         guard !Task.isCancelled else { return }
+        guard holds else { return finish(.signedOut) }
         let chat = ChatSession(token: token, teamId: teamId, sessionId: sessionId, title: row.title)
         chat.userId = account.userID
         Task { await chat.load() }
@@ -77,6 +87,21 @@ final class CarPlayCall {
         live = call
         call.start()
         watch(call)
+        guardSignIn(call)
+    }
+
+    /// The iPhone changed account, signed out or took AI sharing back: the call ends at once. Read
+    /// from what the iPhone keeps, every two seconds, only while the call is open.
+    private func guardSignIn(_ call: LiveCall) {
+        Task { [weak self] in
+            while let self, self.live === call, !self.over {
+                guard self.holds else {
+                    call.hangUp()
+                    return self.finish(.signedOut)
+                }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
     }
 
     private func watch(_ call: LiveCall) {
