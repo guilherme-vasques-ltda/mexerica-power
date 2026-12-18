@@ -18,8 +18,8 @@
       "gitHead": "8c02eeed00c79a31705841ff67ef59195004f58b"
     },
     "/openwiki/backend/bots.md": {
-      "pageVersion": "sha256:bafbccd50210f76057848ba7d0c67d6f8e951d037fef36c9ceb7009e5c737ce6",
-      "gitHead": "cf2265ef219db26a578886544e33a28c80f70a43"
+      "gitHead": "c651515cd906159f61ce153da977d64854bc0186",
+      "pageVersion": "sha256:bafbccd50210f76057848ba7d0c67d6f8e951d037fef36c9ceb7009e5c737ce6"
     },
     "/openwiki/backend/chat-platform-integrations.md": {
       "gitHead": "647f569c2feac32eab446d14412d390fa2ac0974",
@@ -34,7 +34,7 @@
       "gitHead": "b073ed989c61a5333452013072467f9153c4b32e"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
-      "gitHead": "523e8e69efc5947b1480b21317bb97768058b61b",
+      "gitHead": "c651515cd906159f61ce153da977d64854bc0186",
       "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
@@ -54,8 +54,8 @@
       "pageVersion": "sha256:3319331cc71953e6e0edf5def8e87d3f87d09a742e39cf5bdda34ca56e62050e"
     },
     "/openwiki/backend/triggers-and-reminders.md": {
-      "gitHead": "44b1a8da9c65934c524f308f2eac58d5c0566538",
-      "pageVersion": "sha256:e551d176eaeb3c5c6b9f187d348dbb59f66f10799274e5978c153859f36fadf0"
+      "pageVersion": "sha256:e551d176eaeb3c5c6b9f187d348dbb59f66f10799274e5978c153859f36fadf0",
+      "gitHead": "c651515cd906159f61ce153da977d64854bc0186"
     },
     "/openwiki/clients/android.md": {
       "gitHead": "65b1d7f8ec375754935426995934909d72b16548",
