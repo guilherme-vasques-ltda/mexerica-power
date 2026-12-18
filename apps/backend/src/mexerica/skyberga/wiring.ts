@@ -11,17 +11,13 @@ import type {
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
-import {
-  isBrowserStartOrigin,
-  isPreparedBrowser,
-  isSkybergaGrant,
-} from '../../../../../packages/skyberga/src/v1.3.ts'
+import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { sameGrant, sameOwner } from './session-grant'
 import type { SessionOwner } from './session-grant'
 import { createSkybergaPolicy } from './session-policy'
-import { createSkybergaTools, markSkybergaRead, skybergaTools } from './tools'
+import { createSkybergaTools, markSkybergaRead, prepareBrowser, skybergaTools } from './tools'
 
 type Context = PreviewToolContext
 type Link = (
@@ -149,41 +145,11 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
   app.post('/skyberga/decide', (c) => c.notFound())
 }
 
-// Only the selected device can supply the initial PID, window and tab.
-async function prepareBrowser(
-  link: Device,
-  grant: SkybergaGrant,
-  args: Record<string, unknown>,
-  mark: () => Promise<void>,
-) {
-  const page = args.args
-
-  if (
-    grant.mode === 'show' ||
-    Object.keys(args).length !== 2 ||
-    !page ||
-    typeof page !== 'object' ||
-    Object.keys(page).length !== 1 ||
-    !Object.hasOwn(page, 'url')
-  )
-    return null
-  const url: unknown = Reflect.get(page, 'url')
-
-  if (typeof url !== 'string' || !url.endsWith('/')) return null
-  const origin = url.slice(0, -1)
-
-  if (!isBrowserStartOrigin(origin)) return null
-  await mark()
-  const bound = await link.request('prepareBrowser', { grant, origin })
-
-  return isPreparedBrowser(bound) && bound.browser.origin === origin ? bound : null
-}
-
 export function skybergaModules(
   on = enabled,
   open: Link = connect,
   mark = markSkybergaRead,
-  inkOn: () => boolean = () => false,
+  inkOn: () => boolean = on,
 ): (() => Promise<PreviewToolModule>)[] {
   if (!on()) return []
   const definitions = Object.entries(skybergaTools).map(([name, { description, actions }]) => ({

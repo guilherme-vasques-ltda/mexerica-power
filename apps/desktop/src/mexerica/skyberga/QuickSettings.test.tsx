@@ -92,6 +92,9 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
   assert.equal(bridge.current().quick?.enabled, true)
   assert.equal(toggle('Draw on screen').disabled, false)
 
+  assert.equal(toggle('Draw on screen').getAttribute('aria-checked'), 'true')
+  await click(toggle('Draw on screen'))
+  assert.equal(bridge.current().quick?.ink, false)
   await click(toggle('Draw on screen'))
   await click(toggle('Verify results'))
   assert.equal(bridge.current().quick?.ink, true)

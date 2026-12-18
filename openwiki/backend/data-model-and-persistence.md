@@ -139,6 +139,12 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.ts
   - id: openwiki-source-d69839c7fba9cda2f5d4c906
     resource: repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts
+  - id: openwiki-source-55333fa8abe33c0a479570b1
+    resource: repo://apps/desktop/electron/mexerica/vault-password/crypto.ts
+  - id: openwiki-source-8e3b846978e73c6ced104beb
+    resource: repo://apps/desktop/electron/mexerica/vault-password/service.test.ts
+  - id: openwiki-source-20bcaab28a379e67796f0970
+    resource: repo://apps/desktop/electron/mexerica/vault-password/service.ts
   - id: openwiki-source-8c8862a71b62475a4b268c60
     resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
   - id: openwiki-source-a31046ae94231a18c59e31c6
@@ -315,6 +321,11 @@ the new key in `NAME` and the old one in `NAME_PREVIOUS`, deploy, run
 key. GCM authentication means a wrong key fails instead of returning garbage.
 
 ## The Mexerica Vault
+
+The server can open the Vault with its vault password. Only one vault device
+can change that password, and the check is enforced on the server.
+On a new device, Desktop can open the Vault with the vault password. A device
+trusts only its own key, and signing out forgets the Vault key.
 
 `lib/vault.ts` stores a user's personal secrets **encrypted on their own
 devices**. The backend keeps device public keys (X25519), item ciphertext and

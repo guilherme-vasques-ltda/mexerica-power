@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:fb67c683c59fe34acfcb238bac5b7f08d8eb6269892435de5c60dfa42539606c"
+          "version": "repo-file-v1:sha256:41e1ba9d38f6d8ef82a8078f0d41855285890084166bb532e2dc27d6427a84e3"
         }
       ]
     },
@@ -187,6 +187,16 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/calendar/OccurrenceDetails.tsx",
           "version": "repo-file-v1:sha256:f08fc01755ea20fd04a74ddfe613c535cc4579043ea36348ad73edcbc3fc8d46"
+        }
+      ]
+    },
+    {
+      "id": "claim_b268b24cbc519491de97f874ca713a5f",
+      "statement": "The trigger executor hands a fire to its bound conversation, starting a turn or parking it behind a running turn where identical parked fires coalesce; fires are attributed to the Trigger and templates expose trigger.* and payload.* context.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
+          "version": "repo-file-v1:sha256:41e1ba9d38f6d8ef82a8078f0d41855285890084166bb532e2dc27d6427a84e3"
         }
       ]
     }

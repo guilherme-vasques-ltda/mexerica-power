@@ -87,6 +87,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
+  - id: openwiki-source-9560934e49799fecf12f7f1a
+    resource: repo://apps/backend/src/mexerica/machine-memory/admission.ts
   - id: openwiki-source-37e997c61eef7379dc910960
     resource: repo://apps/backend/src/mexerica/meeting-maintenance.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
@@ -321,6 +323,9 @@ provider account rather than waiting for a temporary limit to reset.
 The normalized notice omits the provider's request ID.
 
 ## Moving a conversation to another runtime
+
+The destination is authorized before the move preview is shown, and the target
+computer's memory limit applies to every move.
 
 `moveConversationRuntime` (`conversation-runtime-move.ts`) lets only the
 conversation owner switch it to another active runtime. Only the history moves:

@@ -2,6 +2,7 @@
 import { fields } from './settings-wire.ts'
 
 export const HOST_IPC = 'skyberga:v2:host'
+export const INK_STATE_IPC = 'skyberga:v2:ink-state'
 export type CropOffer = { id: string; generation: number; selectionId: string } & (
   { type: 'cropCheck' } | { type: 'cropReady'; groupId: string; size: number }
 )
@@ -22,6 +23,9 @@ export type PanelRequest =
 export type VoiceUpdate =
   | { type: 'phase'; phase: 'idle' | 'recording' | 'transcribing' }
   | { type: 'transcript'; text: string }
+export type InkUpdate = { type: 'inkState'; visible: boolean }
+export const isInkUpdate = (v: unknown): v is InkUpdate =>
+  fields(v, ['type', 'visible']) && v.type === 'inkState' && typeof v.visible === 'boolean'
 export type HostEvent = {
   conversationId: string
   teamId: string

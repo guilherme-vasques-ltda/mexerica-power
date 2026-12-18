@@ -18,8 +18,8 @@ export type SkybergaQuickPatch = Partial<SkybergaQuickSettings>
 
 export const DEFAULT_WAKE_WORD = 'skyberga'
 
-export const DEFAULT_QUICK_SETTINGS: Readonly<SkybergaQuickSettings> = Object.freeze({
-  enabled: true,
+const DISABLED_QUICK_SETTINGS: Readonly<SkybergaQuickSettings> = Object.freeze({
+  enabled: false,
   ink: false,
   instant: false,
   instantInShow: false,
@@ -29,6 +29,12 @@ export const DEFAULT_QUICK_SETTINGS: Readonly<SkybergaQuickSettings> = Object.fr
   verify: false,
   verifyRetryOnce: false,
   flow: false,
+})
+
+export const DEFAULT_QUICK_SETTINGS = Object.freeze({
+  ...DISABLED_QUICK_SETTINGS,
+  enabled: true,
+  ink: true,
 })
 
 export const QUICK_BOOLEAN_FIELDS = [
@@ -146,7 +152,7 @@ export function effectiveQuickSettings(state: {
   const raw = state.quick ?? DEFAULT_QUICK_SETTINGS
 
   if (!state.enabled || !raw.enabled) {
-    return { ...DEFAULT_QUICK_SETTINGS, enabled: false, wakeWord: raw.wakeWord }
+    return { ...DISABLED_QUICK_SETTINGS, wakeWord: raw.wakeWord }
   }
 
   return {

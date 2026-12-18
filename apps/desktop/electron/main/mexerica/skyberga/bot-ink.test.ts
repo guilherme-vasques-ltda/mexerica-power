@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { createBotInk } from './bot-ink.ts'
+import { desktopRequest } from './session-link.ts'
+import type { createSkybergaRuntime } from './runtime.ts'
+
+const grant = {
+  userId: 'owner',
+  deviceId: 'mac',
+  conversationId: 'chat',
+  sessionId: 'ink-session',
+  generation: 1,
+  mode: 'show',
+} as const
+const packet = {
+  teamId: 'team',
+  owner: { userId: grant.userId, deviceId: grant.deviceId, conversationId: grant.conversationId },
+  grant,
+  turnId: 'turn',
+}
+
+test('device admits a current draw ticket only on its verified window and clears after user stop', async (t) => {
+  let now = 1000
+  let enabled = true
+  const bounds = { x: 100, y: 80, width: 320, height: 240 }
+  const start = { identity: 'window-a', appPid: 42, windowId: 3, displayId: 'display', bounds }
+  let surface = start
+  const sent: unknown[] = []
+  const clears: string[] = []
+  const ink = createBotInk({
+    now: () => now,
+    enabled: () => enabled,
+    surface: (current) => (enabled && current.sessionId === grant.sessionId ? surface : null),
+    overlay: {
+      async ink(ops, display, window) {
+        sent.push({ ops, display, window })
+
+        return { ok: true, drawnIds: ['mark'], erased: 0, cleared: 0 }
+      },
+      async clearInk(reason) {
+        clears.push(reason)
+
+        return { cleared: 1 }
+      },
+    },
+  })
+
+  t.after(() => ink.clear('stop'))
+  const request = desktopRequest({
+    ink,
+    runtime: { controller: { grant: () => grant } } as unknown as ReturnType<
+      typeof createSkybergaRuntime
+    >,
+    binding: () => ({ ...packet.owner, teamId: packet.teamId }),
+    current: () => enabled,
+    cloudConsent: () => false,
+    browserAllowed: () => false,
+  })
+  const status = await request({ ...packet, op: 'status' })
+
+  assert.deepEqual(status, { grant, cloudConsent: false, contractVersion: '1.5', inkEnabled: true })
+  assert.equal(
+    await request({ ...packet, op: 'ink-frame', grant: { ...grant, generation: 2 } }),
+    null,
+  )
+  const ticket = (await request({ ...packet, op: 'ink-frame' })) as Awaited<
+    ReturnType<typeof ink.issue>
+  >
+
+  assert.ok(ticket)
+  const draw = { ...ticket, ops: [{ op: 'box', id: 'mark', x: 10, y: 12, w: 30, h: 20 }] }
+  const send = (override: Record<string, unknown> = {}) =>
+    request({ ...packet, op: 'ink', request: draw, ...override })
+
+  assert.equal(((await send({ request: { ...draw, windowId: 4 } })) as { ok: boolean }).ok, false)
+  assert.equal(
+    ((await send({ request: { ...draw, frameId: 'invented' } })) as { ok: boolean }).ok,
+    false,
+  )
+  assert.equal(
+    (
+      (await send({ request: { ...draw, frameSize: { width: 640, height: 240 } } })) as {
+        ok: boolean
+      }
+    ).ok,
+    false,
+  )
+  assert.equal(((await send({ turnId: 'another-turn' })) as { ok: boolean }).ok, false)
+  assert.equal(sent.length, 0)
+  assert.equal(((await send()) as { ok: boolean }).ok, true)
+  assert.deepEqual((sent[0] as { window: unknown }).window, start)
+  await ink.clear('user')
+  assert.deepEqual(clears, ['user'])
+  assert.equal(((await send()) as { ok: boolean }).ok, false)
+  assert.equal(sent.length, 1)
+
+  const next = await ink.issue(grant, packet.turnId)
+
+  assert.ok(next)
+  surface = { ...start, bounds: { ...bounds, x: bounds.x + 1 } }
+  assert.equal((await ink.submit({ ...draw, ...next }, grant, packet.turnId)).ok, false)
+  assert.deepEqual(clears, ['user', 'session'])
+  surface = start
+  const expiry = await ink.issue(grant, packet.turnId)
+
+  assert.ok(expiry)
+  now += 8100
+  assert.equal((await ink.submit({ ...draw, ...expiry }, grant, packet.turnId)).ok, false)
+  enabled = false
+  assert.equal(await ink.issue(grant, packet.turnId), null)
+})

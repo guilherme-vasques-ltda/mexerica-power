@@ -19,6 +19,7 @@ import { redactAxLabel } from './decision-client.ts'
 import { isFreshGeometry } from './geometry.ts'
 import type { PointOverlayGeometry } from './point-capture.ts'
 import type { InkOverlayOp } from './ink-controller.ts'
+import type { InkWindow } from './bot-ink.ts'
 
 type Bounds = OverlayTarget['bounds']
 type Options = {
@@ -423,7 +424,7 @@ export function createOverlayHost(options: Options) {
 
       return send({ op: 'shield', displayId, rect })
     },
-    ink(ops: readonly InkOverlayOp[], displayId?: string) {
+    ink(ops: readonly InkOverlayOp[], displayId?: string, window?: InkWindow) {
       if (!available()) {
         return Promise.resolve({ ok: false, drawnIds: [] as string[], erased: 0, cleared: 0 })
       }
@@ -445,7 +446,7 @@ export function createOverlayHost(options: Options) {
               resolve(res)
             },
           }
-          if (!send({ op: 'ink', inkId, ...(displayId ? { displayId } : {}), inkOps: ops })) {
+          if (!send({ op: 'ink', inkId, displayId, inkWindow: window, inkOps: ops })) {
             pendingInk?.finish({ ok: false, drawnIds: [], erased: 0, cleared: 0 })
           }
         },

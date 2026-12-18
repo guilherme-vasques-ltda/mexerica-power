@@ -51,10 +51,16 @@ Reflect.set(dom, 'api', {
   mexericaEngineUpdatesScan: async () => engines,
   localRuntimeRefresh: async () => null,
 })
-mock.module('../availability', () => ({ MEXERICA_ENGINE_ENABLED: true }))
+const availability = await import('../availability')
+
+mock.module('../availability', () => ({ ...availability, MEXERICA_ENGINE_ENABLED: true }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
-mock.module('../connect-ai/state', () => ({ useConnectAiLinks: () => [] }))
+mock.module('../connect-ai/state', () => ({
+  useConnectAiLinks: () => [],
+  useConnectAiCard: () => undefined,
+  useLegacyAiLinks: () => ({ data: [] }),
+}))
 mock.module('../connect-ai/ConnectAiSection', () => ({
   ConnectAiSection: () => createElement('div', { id: 'cards' }, 'cards'),
 }))
@@ -87,7 +93,8 @@ test('one screen: what works now, a pay-per-use account, and a plan already paid
     assert.match(text, /Use a pay-per-use AI account \(API\)/)
     assert.match(text, /It is not a monthly plan/)
     assert.match(text, /Use an AI plan you already have/)
-    assert.doesNotMatch(text, /OpenCode|Needs|engine|motor/i)
+    assert.match(text, /Sign in with an account.*OpenCode.*Offline/s)
+    assert.doesNotMatch(text, /\bPi\b|Engine|motor/u)
     assert.equal(container.querySelector('#cards'), null, 'the cards wait until asked')
 
     await act(async () => {

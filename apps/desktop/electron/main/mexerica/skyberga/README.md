@@ -63,5 +63,6 @@ recovery once a second. Recovery never sends a command or starts another generat
 ## Screen annotations (`ink`, contract 1.5 — Phase 1)
 
 - `packages/skyberga/src/v1.5.ts` and `ink.ts` add contract version `1.5` additively without altering `1.1–1.4`, defining `INK_LIMITS`, `validateInkRequest`, `parseInkLines`, `checkInkBudget`, `LIVE_TOOLS_V15` (`draw`), and `supportsContractVersion`.
-- `ink-controller.ts` validates requests in main, checks `quick.ink` flag, active grant, pause/lock/protected-app/HUD boundaries, converts frame pixels and `#target` references to screen points, relays to `overlay-host.ts` (`ink`/`clearInk`), and notifies the model when the user clears drawings.
+- Bot drawings use `skyberga_ink` on a user-started Show me session. A `frame: true` request grants only short-lived window coordinates, not a screenshot or accessibility content. The drawing must send the exact returned frame, window and dimensions in the same turn.
+- The Bot path is available by default. It uses coordinates only: named targets and persistent `keep` annotations are not offered here. Main rechecks window ownership and bounds, and the native overlay clips to the same foreground window. Clearing, changing the window or stopping revokes the coordinates. Live does not advertise `draw` yet.
 - `skyberga-overlay.swift` renders ink ops on a dedicated `inkLayer` keeping `ignoresMouseEvents = true`, `sharingType = .none`, `reduce motion` support, and TTL/`keep` limits.

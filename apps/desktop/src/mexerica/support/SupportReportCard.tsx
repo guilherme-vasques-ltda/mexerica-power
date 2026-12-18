@@ -5,19 +5,53 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { appName, supportCardReportId, supportReady } from '../../../shared/mexerica/support'
+import {
+  appName,
+  hasFix,
+  supportCardReportId,
+  supportImagesReady,
+  supportReady,
+} from '../../../shared/mexerica/support'
+import { ScreenshotPicker } from './ScreenshotPicker'
+import { screenshotBudget } from './screenshots'
 import { reportKey, useSupportCapabilities, useSupportFacts, useSupportReport } from './use-support'
 
 import type { SupportFacts, SupportReport } from '../../../shared/mexerica/support'
+import type { Screenshot } from './screenshots'
 
 const PRE = 'max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[13px] text-main'
 
 const PLATFORM = { macos: 'macOS', windows: 'Windows', linux: 'Linux' } as const
 
-function outcome(report: SupportReport): string | null {
+/** Where a sent report stands, as the team moved it in Management. */
+function progress(report: SupportReport, client: string | null): string {
+  const state = report.progress
+
+  if (state?.state === 'in_review') return t('The Mexerica team is looking into it.|support report')
+  if (state?.state !== 'resolved') return t('Received by the Mexerica team.|support report')
+  if (!state.fixedIn) return t('Resolved by the Mexerica team.|support report')
+
+  return hasFix(client, state.fixedIn)
+    ? t('Fixed in version {version}. Your app already has it: try again.|support report', {
+        version: state.fixedIn,
+      })
+    : t('Fixed in version {version}. Update the app to get it.|support report', {
+        version: state.fixedIn,
+      })
+}
+
+function outcome(report: SupportReport, client: string | null): string | null {
   switch (report.status) {
     case 'sent':
-      return t('Sent to the Mexerica team.|support report')
+      return [
+        t('Sent to the Mexerica team.|support report'),
+        report.images
+          ? t('Screenshots sent: {count}.|support report', { count: report.images })
+          : null,
+        report.progress ? progress(report, client) : null,
+      ]
+        .filter(Boolean)
+        .join(' ')
     case 'dismissed':
       return t('Dismissed. Nothing was sent.|support report')
     case 'expired':
@@ -33,10 +67,11 @@ export function SupportReportToolPart({ part }: { part: { input?: unknown } }) {
   const ready = supportReady(useSupportCapabilities())
   const report = useSupportReport(id ?? '', ready && id !== null).data
   const facts = useSupportFacts()
+  const images = supportImagesReady(useSupportCapabilities())
 
   if (!id || !ready || !report) return null
 
-  return <SupportReportCard report={report} facts={facts} />
+  return <SupportReportCard report={report} facts={facts} images={images} />
 }
 
 /**
@@ -46,23 +81,35 @@ export function SupportReportToolPart({ part }: { part: { input?: unknown } }) {
 export function SupportReportCard({
   report,
   facts,
+  images = false,
 }: {
   report: SupportReport
   facts: SupportFacts | undefined
+  /** Whether the server takes screenshots with a send. */
+  images?: boolean
 }) {
   const [busy, setBusy] = useState(false)
+  const [shots, setShots] = useState<Screenshot[]>([])
   const expired = report.status === 'proposed' && new Date(report.expiresAt) <= new Date()
-  const settled = outcome(expired ? { ...report, status: 'expired' } : report)
+  const settled = outcome(
+    expired ? { ...report, status: 'expired' } : report,
+    facts?.client ?? null,
+  )
   const app = [appName(facts?.client ?? null), facts ? PLATFORM[facts.platform] : null]
     .filter(Boolean)
     .join(' · ')
 
   const decide = async (decision: 'send' | 'dismiss') => {
+    const marked =
+      decision === 'send' ? shots.filter((shot) => shot.marked).map((shot) => shot.base64) : []
+
     setBusy(true)
     try {
       queryClient.setQueryData(
         reportKey(report.id),
-        await window.api.mexericaSupportDecide(report.id, decision),
+        marked.length > 0
+          ? await window.api.mexericaSupportDecide(report.id, decision, marked)
+          : await window.api.mexericaSupportDecide(report.id, decision),
       )
     } catch (err) {
       toast.apiError(t('Could not send this report|support report'), err)
@@ -109,6 +156,14 @@ export function SupportReportCard({
           )}
         </dl>
       </div>
+      {images && !settled && (
+        <ScreenshotPicker
+          shots={shots}
+          budget={screenshotBudget(new TextEncoder().encode(JSON.stringify(report)).length)}
+          disabled={busy}
+          onChange={setShots}
+        />
+      )}
       {settled ? (
         <p className="text-[13px] text-main">{settled}</p>
       ) : (

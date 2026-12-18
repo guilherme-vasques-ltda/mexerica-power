@@ -175,6 +175,25 @@ private struct InkWireOp: Decodable {
     let points: [InkWirePoint]?
 }
 
+private struct InkWindow: Decodable {
+    let appPid: Int32
+    let windowId: CGWindowID
+    let bounds: WireRect
+
+    var permittedRect: CGRect? {
+        guard bounds.valid, appPid > 1, appPid != getppid(),
+              NSWorkspace.shared.frontmostApplication?.processIdentifier == appPid,
+              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]],
+              let front = list.first(where: { $0[kCGWindowLayer as String] as? Int == 0 }),
+              front[kCGWindowOwnerPID as String] as? Int32 == appPid,
+              front[kCGWindowNumber as String] as? CGWindowID == windowId,
+              let info = front[kCGWindowBounds as String] as? NSDictionary,
+              let rect = CGRect(dictionaryRepresentation: info as CFDictionary),
+              rect == bounds.rect else { return nil }
+        return rect
+    }
+}
+
 private func inkColor(from value: String?) -> NSColor {
     switch value ?? "orange" {
     case "orange": return orange
@@ -217,6 +236,7 @@ private struct Command: Decodable {
     let inkId: Int?
     let reason: String?
     let inkOps: [InkWireOp]?
+    let inkWindow: InkWindow?
     let sessionId: String?
     let generation: Int?
     let requestId: String?
@@ -704,12 +724,14 @@ private final class Display {
         return removed
     }
 
-    func applyInk(_ ops: [InkWireOp]) -> (drawnIds: [String], erased: Int, cleared: Int) {
+    func applyInk(_ ops: [InkWireOp], within window: CGRect) -> (drawnIds: [String], erased: Int, cleared: Int) {
         var drawnIds: [String] = []
         var erased = 0
         var cleared = 0
         let localPt: (CGPoint) -> CGPoint = { CGPoint(x: $0.x - self.global.minX, y: $0.y - self.global.minY) }
         let localRect: (CGRect) -> CGRect = { CGRect(x: $0.minX - self.global.minX, y: $0.minY - self.global.minY, width: $0.width, height: $0.height) }
+        let clipped = localRect(window).intersection(inkLayer.bounds)
+        guard !clipped.isNull && !clipped.isEmpty else { return ([], 0, 0) }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -868,6 +890,9 @@ private final class Display {
             default: continue
             }
 
+            let mask = CAShapeLayer()
+            mask.path = CGPath(rect: clipped, transform: nil)
+            group.mask = mask
             inkLayer.addSublayer(group)
             let entry = InkEntry(id: entryId, keep: keep, bounds: entryBounds, layer: group)
             if !keep {
@@ -972,9 +997,9 @@ private final class Overlay {
             return
         case "ink":
             let ops = command.inkOps ?? []
-            let target = displays.first { String($0.screenId) == command.displayId } ?? displays.first
-            if let target {
-                let res = target.applyInk(ops)
+            let target = displays.first { String($0.screenId) == command.displayId }
+            if let target, let window = command.inkWindow?.permittedRect {
+                let res = target.applyInk(ops, within: window)
                 if let inkId = command.inkId {
                     send(["inkAck": inkId, "ok": true, "drawnIds": res.drawnIds, "erased": res.erased, "cleared": res.cleared])
                 }

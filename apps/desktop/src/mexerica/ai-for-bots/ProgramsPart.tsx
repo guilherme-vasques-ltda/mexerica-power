@@ -24,7 +24,6 @@ const ABOUT: Partial<Record<LocalAgentProvider, string>> = {
   opencode: t('An open program that talks to many AI services.'),
   dsh: t('A program from DeepSeek.'),
   hermes: t('A program from Nous Research.'),
-  pi: t('An open program called Pi.'),
   cursor: t('A program from Cursor.'),
   codebuddy: t('A program from Tencent.'),
   minimax: t('A program from MiniMax.'),
@@ -65,7 +64,7 @@ type Props = {
 export function ProgramsPart({ onOpenThisComputer }: Props) {
   const engines = useEngineUpdates()
   const local = useLocalRuntimeState()
-  const rows = programRows(local, engines)
+  const rows = programRows(local, engines).filter((row) => row.provider !== 'pi')
   const [asked, setAsked] = useState(false)
   const [confirm, setConfirm] = useState<ProgramRow | null>(null)
   const looking = engines.scanning || (!asked && !engines.scannedAt)

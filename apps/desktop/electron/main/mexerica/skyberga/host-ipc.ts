@@ -3,7 +3,7 @@ import { ipcMain } from 'electron'
 
 import { raiseWindow } from '../../../window-raise.ts'
 
-import { HOST_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
+import { HOST_IPC, INK_STATE_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
 import { frameOf } from './ipc.ts'
 import { matches } from './session-link.ts'
 import { SETTINGS_IPC, fields } from './settings-wire.ts'
@@ -14,10 +14,16 @@ import type { WebContents } from 'electron'
 
 export function registerPanelHost(
   state: PanelState,
-  { active, controller, stop, crops }: NonNullable<ReturnType<typeof createDesktopSession>>,
+  { active, controller, stop, crops, ink }: NonNullable<ReturnType<typeof createDesktopSession>>,
   trusted: (sender: WebContents) => TrustedFrame | undefined,
-  onClearInk?: () => void,
 ) {
+  const offInk = ink.subscribe((visible) => {
+    const hud = state.hud?.win
+
+    if (hud && !hud.isDestroyed())
+      hud.webContents.mainFrame.send(INK_STATE_IPC, { type: 'inkState', visible })
+  })
+
   // Only the two current main frames can exchange these messages. The isolated HUD
   // has no account API, microphone permission, or way to target another conversation.
   ipcMain.handle(HOST_IPC, (event, request: unknown, sessionId?: unknown) => {
@@ -48,7 +54,7 @@ export function registerPanelHost(
     if (request.type === 'context') return context.conversationId
     if (request.type === 'close') return stop()
     if (request.type === 'clearInk') {
-      onClearInk?.()
+      void ink.clear('user')
 
       return null
     }
@@ -82,6 +88,7 @@ export function registerPanelHost(
   })
 
   return () => {
+    offInk()
     ipcMain.removeHandler(HOST_IPC)
     ipcMain.removeHandler(SETTINGS_IPC.resize)
   }

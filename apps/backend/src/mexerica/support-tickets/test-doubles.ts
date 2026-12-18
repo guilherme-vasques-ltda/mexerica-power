@@ -8,6 +8,8 @@ import type { SupportReport, SupportReportStore } from './store'
 export function memoryReportStore() {
   const docs: SupportReport[] = []
   const sent = new Map<string, Date[]>()
+  const images = new Map<string, Buffer[]>()
+  const pending = new Set<string>()
   const find = (id: string) => docs.find((doc) => doc._id.toHexString() === id)
   const store: SupportReportStore = {
     create: (report, now, ttlMs) => {
@@ -68,15 +70,39 @@ export function memoryReportStore() {
         next: rows.length > limit ? (rows[limit - 1]?._id.toHexString() ?? null) : null,
       })
     },
-    setStatus: (id, status, by, now) => {
+    setStatus: (id, status, by, now, fixedIn) => {
       const doc = find(id)
 
       if (!doc || !(TICKET_STATUSES as readonly string[]).includes(doc.status))
         return Promise.resolve(null)
       Object.assign(doc, { status, statusChangedAt: now, statusChangedBy: by })
+      if (status === 'resolved' && fixedIn) doc.fixedIn = fixedIn
+      else delete doc.fixedIn
 
       return Promise.resolve({ ...doc })
     },
+    saveImages: (report, list) => {
+      const id = report._id.toHexString()
+
+      if (list.length === 0) return Promise.resolve()
+      images.set(id, list)
+      pending.add(id)
+
+      return Promise.resolve()
+    },
+    keepImages: (id) => {
+      pending.delete(id)
+
+      return Promise.resolve()
+    },
+    dropImages: (id) => {
+      images.delete(id)
+      pending.delete(id)
+
+      return Promise.resolve()
+    },
+    image: (id, index) =>
+      Promise.resolve(pending.has(id) ? null : (images.get(id)?.[index] ?? null)),
     consumeQuota: (userId, now) => {
       const list = sent.get(userId) ?? []
       const verdict = quotaVerdict(list, now)
@@ -87,5 +113,5 @@ export function memoryReportStore() {
     },
   }
 
-  return { store, docs }
+  return { store, docs, images, pending }
 }

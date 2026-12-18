@@ -46,11 +46,18 @@ Object.assign(dom, {
     },
   },
 })
-mock.module('../availability', () => ({ MEXERICA_ENGINE_ENABLED: true }))
+const availability = await import('../availability')
+
+mock.module('../availability', () => ({ ...availability, MEXERICA_ENGINE_ENABLED: true }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 mock.module('../../hooks/useThisComputer', () => ({ useThisComputer: () => ({ deviceId: 'own' }) }))
 mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
-mock.module('./state', () => ({ useConnectAiLinks: () => [], setConnectAiLinks: assert.fail }))
+mock.module('./state', () => ({
+  useConnectAiLinks: () => [],
+  useConnectAiCard: () => undefined,
+  useLegacyAiLinks: () => ({ data: [] }),
+  setConnectAiLinks: assert.fail,
+}))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
 
 const { createRoot } = await import('react-dom/client')

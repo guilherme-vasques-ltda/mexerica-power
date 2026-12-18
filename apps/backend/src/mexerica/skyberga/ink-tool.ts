@@ -10,11 +10,12 @@ import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts
 export const inkToolDefinition = {
   name: 'skyberga_ink',
   description:
-    'Draw visual-only annotations (arrows, boxes, circles, steps, labels, cards, ink) on the active Skyberga target window when contract >= 1.5 and ink is enabled. Never clicks or types.',
+    'Draw visual-only annotations in Show me. First send frame: true for short-lived authorized window coordinates; then supply the returned frameId, windowId and frameSize with the drawing. Never clicks or types.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
     properties: {
+      frame: { type: 'boolean' },
       frameId: { type: 'string' },
       frameSize: {
         type: 'object',
@@ -52,19 +53,55 @@ export async function handleSkybergaInk(params: {
     !enabled() ||
     !inkEnabled() ||
     !ctx.turnKey ||
-    (ctx.turnOrigin && ctx.turnOrigin !== 'user') ||
+    ctx.turnOrigin !== 'user' ||
     (device !== undefined && typeof device !== 'string')
   )
     return toolError('policy_denied')
-  const validated = validateInkRequest(payload)
+  const issue = payload.frame === true && Object.keys(payload).length === 1
+  const validated = issue ? null : validateInkRequest(payload)
 
-  if (!validated.ok) return toolError(validated.error)
+  if (validated && !validated.ok) return toolError(validated.error)
+  if (
+    validated &&
+    (!validated.request.frameId || !validated.request.windowId || !validated.request.frameSize)
+  )
+    return toolError('ink_target_not_allowed')
   try {
     const live = await resolveLink(ctx, device)
 
     if (!live) return toolError('policy_denied')
     if (!live.inkEnabled || !supportsContractVersion(live.contractVersion, '1.5')) {
       return toolError('ink_unavailable')
+    }
+    if (!validated) {
+      const frame: unknown = await live.request('ink-frame', {
+        grant: live.grant,
+        turnId: ctx.turnKey,
+      })
+      const candidate = frame as {
+        frameId?: unknown
+        windowId?: unknown
+        frameSize?: { width?: unknown; height?: unknown }
+      } | null
+
+      return candidate &&
+        typeof candidate.frameId === 'string' &&
+        /^[a-f0-9]{32}$/u.test(candidate.frameId) &&
+        typeof candidate.windowId === 'number' &&
+        Number.isSafeInteger(candidate.windowId) &&
+        candidate.windowId > 0 &&
+        typeof candidate.frameSize?.width === 'number' &&
+        Number.isSafeInteger(candidate.frameSize.width) &&
+        candidate.frameSize.width > 0 &&
+        typeof candidate.frameSize.height === 'number' &&
+        Number.isSafeInteger(candidate.frameSize.height) &&
+        candidate.frameSize.height > 0
+        ? toolResult({
+            frameId: candidate.frameId,
+            windowId: candidate.windowId,
+            frameSize: { width: candidate.frameSize.width, height: candidate.frameSize.height },
+          })
+        : toolError('ink_unavailable')
     }
     const reply = (await live.request('ink', {
       grant: live.grant,

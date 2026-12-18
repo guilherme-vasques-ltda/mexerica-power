@@ -1,0 +1,200 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
+import { INK_LIMITS, validateInkRequest } from '../../../../../../packages/skyberga/src/v1.5.ts'
+import { createInkController } from './ink-controller.ts'
+import { sameGrant, sameSurface } from './safety-gate.ts'
+
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { InkOverlayOp, InkScreenRect } from './ink-geometry.ts'
+import type { SurfaceIdentity } from './safety-gate.ts'
+
+const FRAME_MS = 8000
+const INK_MS = 2000
+
+export type InkSurface = SurfaceIdentity & { bounds: InkScreenRect; displayId: string }
+export type InkWindow = Pick<InkSurface, 'appPid' | 'windowId' | 'bounds'>
+type Ack = { ok: boolean; drawnIds: string[]; erased: number; cleared: number }
+type Frame = {
+  grant: SkybergaGrant
+  turnId: string
+  surface: InkSurface
+  expiresAt: number
+  ticket: { frameId: string; windowId: number; frameSize: { width: number; height: number } }
+}
+const denied = { ok: false, error: 'ink_target_not_allowed' } as const
+const undrawn = { ok: false, drawnIds: [], erased: 0, cleared: 0 }
+
+export function createBotInk(options: {
+  surface: (grant: SkybergaGrant) => InkSurface | null
+  overlay: {
+    ink: (ops: readonly InkOverlayOp[], displayId: string, window: InkWindow) => Promise<Ack>
+    clearInk: (reason: 'user' | 'stop' | 'session') => Promise<{ cleared: number }>
+  }
+  now?: () => number
+  enabled: (grant: SkybergaGrant) => boolean
+}) {
+  const now = options.now ?? Date.now
+  let frame: Frame | undefined
+  let pending = false
+  let epoch = 0
+  let timer: ReturnType<typeof setInterval> | undefined
+  let visible = false
+  const listeners = new Set<(drawn: boolean) => void>()
+  const updateVisible = (drawn: boolean) => {
+    if (visible === drawn) return
+    visible = drawn
+    for (const listen of listeners) listen(drawn)
+  }
+
+  function observe(grant: SkybergaGrant) {
+    try {
+      return options.surface(grant)
+    } catch {
+      return null
+    }
+  }
+  const valid = (candidate: Frame, grant: SkybergaGrant) => {
+    if (now() >= candidate.expiresAt || !sameGrant(candidate.grant, grant)) return false
+    const next = observe(grant)
+    const before = candidate.surface
+
+    return (
+      !!next &&
+      sameSurface(before, next) &&
+      before.displayId === next.displayId &&
+      before.bounds.x === next.bounds.x &&
+      before.bounds.y === next.bounds.y &&
+      before.bounds.width === next.bounds.width &&
+      before.bounds.height === next.bounds.height
+    )
+  }
+  const controller = createInkController({
+    facts: () => ({
+      enabled: !!frame,
+      paused: false,
+      screenLocked: false,
+      protectedApp: false,
+      ownHud: false,
+      activeGrant: frame?.grant ?? null,
+      windowBounds: frame?.surface.bounds ?? null,
+    }),
+    overlay: {
+      ink: (ops) => {
+        const current = frame
+
+        return current && valid(current, current.grant)
+          ? options.overlay.ink(
+              ops.map((op) => ('ttlMs' in op ? { ...op, ttlMs: INK_MS } : op)),
+              current.surface.displayId,
+              current.surface,
+            )
+          : Promise.resolve(undrawn)
+      },
+      clearInk: (reason) => options.overlay.clearInk(reason),
+    },
+  })
+
+  async function clear(reason: 'user' | 'stop' | 'session') {
+    const previous = frame
+
+    epoch++
+    frame = undefined
+    clearInterval(timer)
+    timer = undefined
+    updateVisible(false)
+    if (previous) return controller.clear(reason)
+
+    return { cleared: 0 }
+  }
+
+  return {
+    async issue(grant: SkybergaGrant, turnId: string) {
+      if (pending) return null
+      if (frame?.turnId === turnId && valid(frame, grant)) return frame.ticket
+      pending = true
+      try {
+        const clearing = clear('session')
+        const generation = epoch
+
+        await clearing
+        if (epoch !== generation) return null
+        const surface = observe(grant)
+        const width = Math.round(surface?.bounds.width ?? 0)
+        const height = Math.round(surface?.bounds.height ?? 0)
+
+        if (
+          !surface ||
+          width < 1 ||
+          height < 1 ||
+          width > INK_LIMITS.maxFrameDimension ||
+          height > INK_LIMITS.maxFrameDimension
+        )
+          return null
+        const ticket = {
+          frameId: randomUUID().replaceAll('-', ''),
+          windowId: surface.windowId,
+          frameSize: { width, height },
+        }
+
+        frame = { grant, turnId, ticket, surface, expiresAt: now() + FRAME_MS }
+
+        return ticket
+      } finally {
+        pending = false
+      }
+    },
+    async submit(request: unknown, grant: SkybergaGrant, turnId: string) {
+      const candidate = frame
+      const input = validateInkRequest(request)
+
+      if (!candidate || candidate.turnId !== turnId || pending || !input.ok) return denied
+      if (input.request.ops.some((op) => 'keep' in op && op.keep)) return denied
+      if (!valid(candidate, grant)) {
+        await clear('session')
+
+        return denied
+      }
+      const { ticket } = candidate
+      const { frameId, windowId, frameSize } = input.request
+
+      if (
+        frameId !== ticket.frameId ||
+        windowId !== ticket.windowId ||
+        frameSize?.width !== ticket.frameSize.width ||
+        frameSize.height !== ticket.frameSize.height
+      )
+        return denied
+      pending = true
+      try {
+        const deadline = now() + INK_MS
+
+        clearInterval(timer)
+        timer = setInterval(() => {
+          if (frame && (now() >= deadline || !valid(frame, frame.grant))) void clear('session')
+        }, 300)
+        timer.unref()
+        const result = await controller.submit(request, grant)
+
+        if (frame !== candidate || !valid(candidate, grant)) {
+          if (frame === candidate) await clear('session')
+
+          return denied
+        }
+        if (result.ok && (result.drawnIds.length || result.cleared))
+          updateVisible(result.drawnIds.length > 0)
+
+        return result
+      } finally {
+        pending = false
+      }
+    },
+    clear,
+    subscribe(listener: (drawn: boolean) => void) {
+      listeners.add(listener)
+
+      return () => listeners.delete(listener)
+    },
+    supported: options.enabled,
+  }
+}

@@ -346,7 +346,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
-          "version": "repo-file-v1:sha256:ed6ac5ab5956eaea78162200fa79d8998d15e1750f2f54dd993f81f78d9cde47"
+          "version": "repo-file-v1:sha256:806c6eafbe2a301e1c22da75ec76752dc0eac0464b0834739e674fcee5132d01"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/composio-team-reconnect.ts",
@@ -527,6 +527,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-query-response.ts",
           "version": "repo-file-v1:sha256:741e5eb805653a87a4f2d6dcaa22d8a9fa6c51e444af4d669f0d7ed374e5c7c6"
+        }
+      ]
+    },
+    {
+      "id": "claim_be4e43da2f45dea8591516cf0d20a045",
+      "statement": "For a registered MCP server, a single ordinary tools/call transports an upstream failure as a sanitized tool error. HTTP codes remain in the diagnosis; the tool-error response does not echo the upstream body. JSON and streamable HTTP error replies are handled without repeating the action. Discovery and experimental login are not changed. For an expired shared Mexerica Plugins account, only an administrator can select a team connection to reconnect. The repaired connection keeps its id, but members and bot grants are not restored automatically.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
+          "version": "repo-file-v1:sha256:3d62054cae2f0748bb06425475277e676308b27b5aa42f1f2e3d1bf46e139065"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
+          "version": "repo-file-v1:sha256:806c6eafbe2a301e1c22da75ec76752dc0eac0464b0834739e674fcee5132d01"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/composio-team-reconnect.ts",
+          "version": "repo-file-v1:sha256:5c4bde85aff6785f88af78a90576b60c42879aaeece4183372399224dd93dd41"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx",
+          "version": "repo-file-v1:sha256:39128c62385087aaecb879c4b704bc50d6fc7663dfb6190d8901c9ae444974c6"
         }
       ]
     }

@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
+          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
-          "version": "repo-file-v1:sha256:9eae80b5200a3f816666406f9df262337bb0cf6a476bf172544e945e28d5e2d8"
+          "version": "repo-file-v1:sha256:371e5f7b6eb4751e1efbd1f7457d99cb3232b96e6c298d5ac2ca2e6d0723427b"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx",
@@ -456,7 +456,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
+          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",

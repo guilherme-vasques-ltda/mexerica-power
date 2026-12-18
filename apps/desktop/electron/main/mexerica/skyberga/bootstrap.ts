@@ -217,6 +217,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   )
   const offHud = controller.subscribe((snapshot) => {
     if (snapshot.state === 'stopped') {
+      void core.ink.clear('stop')
       release()
       void runtime.releaseGuard()
       void driver.close()
@@ -281,6 +282,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       settings.dispose()
       panelProtocol.unhandle('app')
       removeHost()
+      void core.ink.clear('stop')
       offHud()
       offVisual()
       const pending = controller.shutdown()

@@ -9,6 +9,7 @@ import { inputs as personalInputs } from '../personal-areas-tools/schema'
 
 import { readWaitId } from './autonomy-read-click'
 import { BERGA_MEMORY_TOOLS, personalLookup } from './memory'
+import { towerQuery } from './tower'
 
 import type { BergaRead } from './autonomy'
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
@@ -35,13 +36,17 @@ type Permission = {
 }
 
 type OwnerTool =
-  BergaRead['tool'] | keyof typeof PERSONAL_AREA_TOOLS | (typeof BERGA_MEMORY_TOOLS)[number]
+  | BergaRead['tool']
+  | 'berga_tower'
+  | keyof typeof PERSONAL_AREA_TOOLS
+  | (typeof BERGA_MEMORY_TOOLS)[number]
 
 // Reading what the person already sees, or adding to their own lists, never asks (MEP-983).
 const tools = new Map<string, OwnerTool>(
   [
     'berga_overview',
     'berga_directory',
+    'berga_tower',
     'list_agent_runtimes',
     ...(Object.keys(PERSONAL_AREA_TOOLS) as (keyof typeof PERSONAL_AREA_TOOLS)[]),
     ...BERGA_MEMORY_TOOLS,
@@ -88,21 +93,30 @@ function readArguments(tool: OwnerTool, rawInput: unknown) {
       ? tool
       : undefined
   }
+  // A tower page, with or without a status: the same team view the owner already sees.
+  if (tool === 'berga_tower') {
+    const { label, ...query } = rawInput as Record<string, unknown>
+
+    return towerQuery.safeParse(query).success && (label === undefined || plainLabel(label))
+      ? tool
+      : undefined
+  }
   // A personal memory is the person's own; a team memory still asks.
   if (tool === 'save_memory')
     return 'scope' in rawInput && rawInput.scope === 'personal' ? tool : undefined
   if (!keys.length) return tool
   // Every tool takes a display label; it never reaches the read itself.
   if (keys.length !== 1 || !('label' in rawInput)) return
-  const { label } = rawInput
+  if (plainLabel(rawInput.label)) return tool
+}
 
-  if (
+function plainLabel(label: unknown) {
+  return (
     typeof label === 'string' &&
-    label.trim() &&
+    Boolean(label.trim()) &&
     label.length <= 200 &&
     !/[\p{Cc}\p{Cf}]/u.test(label)
   )
-    return tool
 }
 
 function unambiguousOnce({ options }: OpenAbPermissionRequest) {

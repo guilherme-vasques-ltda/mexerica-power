@@ -8,6 +8,7 @@ import { dispatchedToolName } from '@/mexerica/dispatched-tool/permission-name'
 
 import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 
+import { bergaFullAccess } from './full-access'
 import { isBergaSession } from './marker'
 import { BERGA_MEMORY_TOOLS } from './memory'
 
@@ -19,6 +20,7 @@ const coordination = new Set([
   'berga_overview',
   'berga_propose_bot',
   'berga_stop',
+  'berga_tower',
   'list_agent_runtimes',
   'request_user_decision',
   DISPATCH_TOOL,
@@ -28,12 +30,13 @@ const coordination = new Set([
 
 // This only refuses a permission request. The runtime can still ask its usual
 // question for an allowed name, and the MCP server still enforces the actual list.
+// With full access Berga refuses nothing here: its calls ask like a Bot's do.
 export async function refuseExecution(
   sessionId: string,
   call: OpenAbPermissionRequest['toolCall'],
   known?: KnownTool,
 ) {
-  if (!(await isBergaSession(sessionId))) return false
+  if (bergaFullAccess() || !(await isBergaSession(sessionId))) return false
   if (isToolSearchTitle(call.title)) return false
   const update = parseToolUpdate(call.toolCallId, { ...call })
   const name = update.kind === 'tool' ? nuphosToolName(update.mcpToolId) : null

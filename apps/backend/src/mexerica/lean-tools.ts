@@ -5,6 +5,7 @@
 import { config } from '@/config'
 import { dispatcherModule } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { logEvent } from '@/lib/observability'
+import { leaderTools } from '@/mexerica/berga/tools'
 
 import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -45,6 +46,19 @@ function only(module: PreviewToolModule, keep: (name: unknown) => boolean): Prev
   return { ...module, definitions: module.definitions.filter((entry) => keep(nameOf(entry))) }
 }
 
+let bergaEager: ReadonlySet<string> | undefined
+
+/** The Berga with full access carries every Bot tool, so on any runtime it declares only
+ * these and its own coordination tools in full (MEP-983). */
+function bergaEagerTools(): ReadonlySet<string> {
+  bergaEager ??= new Set([
+    ...EAGER_TOOLS,
+    ...leaderTools().flatMap((module) => module.definitions.map((entry) => String(nameOf(entry)))),
+  ])
+
+  return bergaEager
+}
+
 /** What a dispatched call did, by tool name only: never its arguments or who made it. */
 function observed(dispatcher: PreviewToolModule, agentRuntime: string): PreviewToolModule {
   const [definition] = dispatcher.definitions as [{ inputSchema: unknown }]
@@ -81,18 +95,20 @@ function observed(dispatcher: PreviewToolModule, agentRuntime: string): PreviewT
 export function leanToolModules(
   modules: PreviewToolModule[],
   agentRuntime?: string,
+  berga = false,
   epoch = LEAN_TOOLS_EPOCH,
   codex = config.mexericaLeanToolsCodex,
 ): PreviewToolModule[] {
-  if (!agentRuntime || !isLeanRuntime(agentRuntime, codex)) return modules
-  const deferred = modules.map((module) => only(module, (name) => !EAGER_TOOLS.has(String(name))))
+  if (!berga && (!agentRuntime || !isLeanRuntime(agentRuntime, codex))) return modules
+  const eager = berga ? bergaEagerTools() : EAGER_TOOLS
+  const deferred = modules.map((module) => only(module, (name) => !eager.has(String(name))))
 
   if (deferred.every((module) => module.definitions.length === 0)) return modules
-  const dispatcher = observed(dispatcherModule(deferred), agentRuntime)
+  const dispatcher = observed(dispatcherModule(deferred), agentRuntime ?? 'berga')
   const [definition] = dispatcher.definitions as [Record<string, unknown>]
 
   return [
-    ...modules.map((module) => only(module, (name) => EAGER_TOOLS.has(String(name)))),
+    ...modules.map((module) => only(module, (name) => eager.has(String(name)))),
     {
       ...dispatcher,
       definitions: [
