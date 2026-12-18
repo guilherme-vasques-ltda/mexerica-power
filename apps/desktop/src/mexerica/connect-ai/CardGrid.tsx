@@ -28,6 +28,7 @@ export function CardGrid({
   saved,
   legacy,
   offered,
+  off = [],
   teamId,
   showPlans = true,
   onPick,
@@ -39,6 +40,8 @@ export function CardGrid({
   legacy: readonly CardId[]
   /** IA do Mexerica shows only once the server offers it. */
   offered: boolean
+  /** Cards the server took out; one with saved connections stays so they can be removed. */
+  off?: readonly CardId[]
   teamId?: string
   showPlans?: boolean
   onPick: (id: CardId) => void
@@ -46,9 +49,11 @@ export function CardGrid({
   const [query, setQuery] = useState('')
   const matches = (label: string) => fold(label).includes(fold(query))
   const keys: CardId[] = [
-    ...CONNECT_AI_PROVIDERS.filter((item) => matches(`${item.name} ${item.aliases ?? ''}`)).map(
-      (item) => item.id,
-    ),
+    ...CONNECT_AI_PROVIDERS.filter(
+      (item) =>
+        (!off.includes(item.id) || saved.includes(item.id)) &&
+        matches(`${item.name} ${item.aliases ?? ''}`),
+    ).map((item) => item.id),
     ...(matches(cardName('other')) ? ['other' as const] : []),
   ]
   const pending = PENDING_PI_PROVIDERS.filter(([, name]) => matches(name))

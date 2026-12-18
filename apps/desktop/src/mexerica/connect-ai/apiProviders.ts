@@ -244,6 +244,27 @@ export const ADDITIONAL_API_PROVIDERS = [
     protocol: 'openai-chat',
     models: [],
   },
+  {
+    id: 'impossibl',
+    name: 'Impossibl',
+    baseUrl: 'https://api.impossibl.com/v1',
+    protocol: 'openai-chat',
+    keysUrl: 'https://impossibl.com/dashboard',
+    keyProof: '/v1/account',
+    rootProof: true,
+    modelFormat: 'impossibl',
+    fallbackModels: [
+      'impossibl/kimi-k3.1-pro-abliterated',
+      'impossibl/glm-5.3-abliterated',
+      'impossibl/deepseek-v4.1-flash-abliterated',
+      'impossibl/qwen4-35b-abliterated',
+      'moonshotai/kimi-k3.1-pro',
+      'zai/glm-5.4',
+      'deepseek/deepseek-v4.1-flash',
+      'qwen/qwen3.8-max',
+    ],
+    models: [],
+  },
 ] as const
 
 export type AdditionalProviderId = (typeof ADDITIONAL_API_PROVIDERS)[number]['id']

@@ -24,7 +24,9 @@ export type ConnectAiProvider = {
   listPath?: string
   rootProof?: true
   keyProofOrigin?: string
-  modelFormat?: 'opencode' | 'google' | 'bedrock'
+  modelFormat?: 'opencode' | 'google' | 'bedrock' | 'impossibl'
+  /** Offered when the provider's model list cannot be read. */
+  fallbackModels?: readonly string[]
   endpoint?: 'azure' | 'bedrock' | 'workers'
   aliases?: string
 }
