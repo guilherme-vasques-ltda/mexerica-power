@@ -51,6 +51,8 @@ function known(tool: string): string | null {
       return t('Transcribe audio or video')
     case 'translate_text':
       return t('Translate text')
+    case 'render_ui':
+      return t('Showing a visual block|tool')
     default:
       return calendarToolLabel(tool)
   }
@@ -204,6 +206,7 @@ function groupLabel(lower: string): string | null {
   if (SEARCH.has(lower)) return t('Searching the web|tool')
   if (SUBTASK.has(lower)) return t('Running a subtask|tool')
   if (TODOS.has(lower)) return t('Updating the to-do list|tool')
+  if (lower === 'render_ui') return t('Showing a visual block|tool')
 
   return null
 }
@@ -215,6 +218,7 @@ export function mexericaToolNoun(toolName: string): string {
 
   if (name === 'mexerica_settings_read' || name === 'mexerica_settings_propose')
     return t('Mexerica settings|noun')
+  if (name === 'render_ui') return t('Visual block|noun')
   if (lower.startsWith('mcp__'))
     return lower.includes('composio') ? t('Mexerica Plugins|noun') : t('Connected app|noun')
   if (READ.has(lower)) return t('File read|noun')

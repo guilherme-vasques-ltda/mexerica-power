@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import ai.nuphos.android.data.AttachmentTransfers
 import ai.nuphos.android.data.AgentChatApi
+import ai.nuphos.android.mexerica.chatui.ChatUiCapabilities
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.RuntimeApi
@@ -1410,6 +1411,7 @@ class ChatSession(
                     "serverQueue" to JsonValue.Bool(true),
                     "secretCard" to JsonValue.Bool(true),
                     "chartTypes" to JsonValue.Arr(listOf("area", "bar", "line", "pie", "donut").map(JsonValue::Str)),
+                    "uiCatalog" to JsonValue.Arr(ChatUiCapabilities.supportedCatalog.map(JsonValue::Str)),
                 ),
                 runtimeId = if (shouldResume == true) null else outgoingCreationBinding?.runtimeId,
                 agentRuntime = if (shouldResume == true) null else outgoingCreationBinding?.agentRuntime,

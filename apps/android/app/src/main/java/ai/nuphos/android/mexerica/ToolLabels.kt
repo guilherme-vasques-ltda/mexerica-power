@@ -19,6 +19,7 @@ internal object ToolLabels {
         "create_bot" -> R.string.mx_tool_create_bot
         "transcribe_media" -> R.string.mx_tool_transcribe_media
         "translate_text" -> R.string.mx_tool_translate_text
+        "render_ui" -> R.string.mexerica_tool_showing_visual_block
         else -> null
     }
 

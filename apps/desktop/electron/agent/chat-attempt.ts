@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { SUPPORTED_UI_CATALOG } from '../../shared/mexerica/chat-ui-capabilities.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
@@ -119,6 +120,7 @@ export async function postChatAttempt(
           localTools: true,
           serverQueue: true,
           chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
+          uiCatalog: [...SUPPORTED_UI_CATALOG],
         },
         // Only the very first POST of an auto-resumed run carries the
         // nudge; subsequent reconnects within that same run are

@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BSON } from 'mongodb'
 
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
+import { sanitizeAssistantUiParts } from '@/mexerica/chat-ui/ui-fences'
 
 import { preserveRuntimeToolResults, runtimeToolResults } from './transcript-runtime-tool-results'
 import { withoutToolOutputs } from './transcript-tool-output'
@@ -99,21 +101,20 @@ export async function messageWrites(
 
   for (const [position, message] of data.messages.entries()) {
     const index = offset + position
+    const role = attribution.get(message.id)?.role ?? message.role
+    const rawParts =
+      attribution.get(message.id)?.role === 'user'
+        ? attribution.get(message.id)!.parts
+        : message.parts
+    const sanitizedParts = role === 'assistant' ? sanitizeAssistantUiParts(rawParts) : rawParts
     const fields = {
       ...(attribution.get(message.id) || message.metadata
         ? { metadata: attribution.get(message.id)?.metadata ?? message.metadata }
         : {}),
       messageId: message.id,
-      role: attribution.get(message.id)?.role ?? message.role,
+      role,
       parts: await redacted(
-        withoutToolOutputs(
-          preserveRuntimeToolResults(
-            attribution.get(message.id)?.role === 'user'
-              ? attribution.get(message.id)!.parts
-              : message.parts,
-            results,
-          ),
-        ),
+        withoutToolOutputs(preserveRuntimeToolResults(sanitizedParts, results)),
       ),
       // Only ever set, never unset: a re-sync that rebuilt history
       // without the bridge context must not erase where the message

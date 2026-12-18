@@ -140997,6 +140997,19 @@
           }
         }
       }
+    },
+    "Showing a visual block" : {
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Mostrando un bloque visual" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Affichage d’un bloc visuel" } },
+        "id" : { "stringUnit" : { "state" : "translated", "value" : "Menampilkan blok visual" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "ビジュアルブロックを表示中" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "시각 블록 표시 중" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Mostrando bloco visual" } },
+        "th" : { "stringUnit" : { "state" : "translated", "value" : "กำลังแสดงบล็อกภาพ" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在显示可视化块" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "正在顯示視覺化區塊" } }
+      }
     }
   },
   "version" : "1.0"

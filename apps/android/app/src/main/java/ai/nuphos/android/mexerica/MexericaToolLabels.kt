@@ -36,6 +36,7 @@ object MexericaToolLabels {
             lower in SEARCH -> R.string.mexerica_tool_searching_web
             lower in SUBTASK -> R.string.mexerica_tool_running_subtask
             lower in TODOS -> R.string.mexerica_tool_updating_todos
+            lower == "render_ui" -> R.string.mexerica_tool_showing_visual_block
             else -> R.string.mexerica_tool_using_tool
         }
     }

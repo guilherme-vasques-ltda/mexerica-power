@@ -63,6 +63,8 @@ export type AgentChatBody = {
     serverQueue?: boolean
     /** Chart types this client can render (e.g. `['area', 'bar', 'line', 'pie', 'donut']`). */
     chartTypes?: string[]
+    /** Inline UI catalog IDs this client can render (e.g. `['callout@1', 'info-card@1']`). */
+    uiCatalog?: string[]
   }
 }
 
@@ -82,6 +84,7 @@ export type InternalChatCtx = {
   localToolsEnabled: boolean
   secretCardEnabled?: boolean
   chartTypes?: string[]
+  uiCatalog?: string[]
   /** The app that sent the turn (requestClient), for the record of settings it picks. */
   client?: string
   // Kubeconfig context the desktop's current workspace tab is bound to (sent

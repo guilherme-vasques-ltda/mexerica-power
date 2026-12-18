@@ -20,6 +20,7 @@ import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
+import { renderUiToolSet } from '@/mexerica/chat-ui/render-ui-tool'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { calendarToolModule } from '@/mexerica/google-calendar/tools'
@@ -169,6 +170,8 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
 export async function previewAiSdkToolSets(
   ctx: PreviewToolContext,
 ): Promise<Record<string, Record<string, unknown>>> {
+  const uiTools = renderUiToolSet(ctx.uiCatalog)
+
   return {
     memory: await memoryTools(ctx),
     // Skill authoring stays a Nuphos tool; discovery and loading are native skills.
@@ -179,6 +182,7 @@ export async function previewAiSdkToolSets(
         : {}),
     }),
     chart: { render_chart: createChartTool({ allowedTypes: ctx.chartTypes }) },
+    ...(Object.keys(uiTools).length > 0 ? { ui: uiTools } : {}),
     artifact: { render_artifact: createArtifactTool() },
     sessions: createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId),
     todos: createTodoTools(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId, ctx.teamId),

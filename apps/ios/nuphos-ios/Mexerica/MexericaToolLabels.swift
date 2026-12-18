@@ -87,6 +87,7 @@ enum MexericaToolLabels {
     private static func one(_ item: String) -> String {
         if let settings = MexericaChatSettings.toolLabel(item) { return settings }
         if item == "device_app" { return String(localized: "Using an app on your device") }
+        if item.lowercased() == "render_ui" { return String(localized: "Showing a visual block") }
         if let tool = tools(item)?.first, let known = known(tool) { return known }
         let lower = item.lowercased()
         if lower.hasPrefix("mcp__") || server(lower) != nil {
@@ -157,6 +158,7 @@ enum MexericaToolLabels {
         case "create_bot": String(localized: "Create a Bot")
         case "transcribe_media": String(localized: "Transcribe audio or video")
         case "translate_text": String(localized: "Translate text")
+        case "render_ui": String(localized: "Showing a visual block")
         default: nil
         }
     }

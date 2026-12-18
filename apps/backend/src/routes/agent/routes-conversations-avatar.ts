@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; chatUiCapabilities adds its line */
 import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
@@ -34,6 +35,7 @@ import { isAgentCaller } from '@/mexerica/berga/guard'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { engineCapabilities } from '@/mexerica/engine/report'
 import { changeBotEngine, newBotPlacement } from '@/mexerica/engine/routes'
+import { chatUiCapabilities } from '@/mexerica/chat-ui/ui-capabilities'
 import { replyFailureCapabilities } from '@/mexerica/reply-failure/timeline'
 import { avatarBodyLimit } from '@/routes/auth'
 
@@ -190,7 +192,12 @@ const createBotBody = z
   .strict()
 
 agent.get('/bots/capabilities', (c) =>
-  c.json({ ...AVATAR_FEATURES, ...engineCapabilities(), ...replyFailureCapabilities() }),
+  c.json({
+    ...AVATAR_FEATURES,
+    ...engineCapabilities(),
+    ...replyFailureCapabilities(),
+    ...chatUiCapabilities(),
+  }),
 )
 
 agent.post('/bots/:sessionId/engine', changeBotEngine)

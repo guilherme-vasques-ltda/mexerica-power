@@ -226,6 +226,8 @@ test('advertises support for role avatars', async () => {
     mexericaEngineProfileSwitch: 1,
     mexericaEngineModelList: 1,
     channelReplyFailures: true,
+    chatUiRender: true,
+    chatUiCatalog: ['callout@1', 'info-card@1', 'data-table@1', 'sources@1'],
   })
 })
 
