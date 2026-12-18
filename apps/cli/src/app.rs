@@ -468,7 +468,7 @@ impl App {
                             if upto > 0 && c.offset == 0 && c.last_was_tool {
                                 out.push(Line::default());
                             }
-                            out.extend(rest[..upto].lines().filter_map(|l| c.markdown.line(l)));
+                            out.extend(rest[..upto].lines().flat_map(|l| c.markdown.lines(l)));
                             c.offset += upto;
                             if !done {
                                 blocked = true;
@@ -530,7 +530,7 @@ impl App {
                         let from = if mi == c.msg && pi == c.part { c.offset } else { 0 };
                         let mut markdown = if from > 0 { c.markdown.clone() } else { Markdown::default() };
                         if let Some(rest) = text.get(from..) {
-                            out.extend(rest.lines().filter_map(|l| markdown.line(l)));
+                            out.extend(rest.lines().flat_map(|l| markdown.lines(l)));
                         }
                     }
                     "reasoning" if part["state"] == "streaming" => {
