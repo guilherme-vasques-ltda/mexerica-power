@@ -11,6 +11,7 @@ import {
   deleteTeamComposioConnections,
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
+import { eraseGoogleRevocations } from '../google-direct-revocations'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -116,6 +117,15 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     // A revocation the provider has not confirmed holds the receipt, failed ones included.
     eraseTeam: (teamId) => noRevocationLeft({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => noRevocationLeft({ userId: sameTeam(userId) }),
+  },
+  {
+    collection: 'mexerica_google_revocations',
+    holds:
+      'Sealed Google tokens still to revoke after a team replaced or removed its own Google OAuth client',
+    exported: false,
+    why: 'Work in progress against another service',
+    eraseTeam: (teamId) => eraseGoogleRevocations({ teamId }),
+    eraseAccount: (userId) => eraseGoogleRevocations({ userId }),
   },
   {
     collection: 'mexerica_composio_departures',

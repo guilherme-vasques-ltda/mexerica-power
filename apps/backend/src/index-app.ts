@@ -30,6 +30,7 @@ import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
+import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
@@ -234,6 +235,7 @@ export async function startMexericaJobs(): Promise<void> {
   startPluginWorker()
   startPublicBotsSweep()
   startGmailReviewSweep()
+  startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
 }
