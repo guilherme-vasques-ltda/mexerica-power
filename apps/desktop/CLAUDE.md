@@ -1,4 +1,10 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Nuphos Desktop — project rules
+
+## Design system
+
+The root [`DESIGN.md`](../../DESIGN.md) holds the visual and copy rules for every surface. Read it before changing UI, and update it in the same PR when a visual, token or component changes. The rules below stay in force.
 
 ## Components
 
