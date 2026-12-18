@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
+          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -456,7 +456,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
+          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
