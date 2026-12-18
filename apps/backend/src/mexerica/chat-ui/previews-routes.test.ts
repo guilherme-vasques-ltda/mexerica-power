@@ -21,7 +21,10 @@ function memoryStore(initial: ChatPreviewSettings = { linkPreviews: true }) {
   return store
 }
 
-function app(store: ChatPreviewSettingsStore, who: { role?: string; agentRun?: boolean } = {}) {
+function app(
+  store: ChatPreviewSettingsStore,
+  who: { role?: string; agentRun?: boolean; cliToken?: boolean } = {},
+) {
   const asked: string[] = []
   const root = new Hono<{ Variables: Record<string, unknown> }>()
 
@@ -29,6 +32,7 @@ function app(store: ChatPreviewSettingsStore, who: { role?: string; agentRun?: b
     c.set('teamId', 't1')
     c.set('userId', 'u1')
     if (who.agentRun) c.set('agentRun', {})
+    if (who.cliToken) c.set('cliToken', {})
     await next()
   })
   root.route(
@@ -92,6 +96,24 @@ describe('chat preview routes', () => {
 
     expect((await root.request(link)).status).toBe(403)
     expect(asked).toEqual([])
+  })
+
+  test("the CLI's token cannot use the server to open pages or change the switch", async () => {
+    const store = memoryStore()
+    const { root, asked } = app(store, { role: 'ADMINISTRATOR', cliToken: true })
+
+    expect((await root.request(link)).status).toBe(403)
+    expect(
+      (
+        await root.request('/settings', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ linkPreviews: false }),
+        })
+      ).status,
+    ).toBe(403)
+    expect(asked).toEqual([])
+    expect(await store.read('t1')).toEqual({ linkPreviews: true })
   })
 
   test('only an administrator turns previews off', async () => {

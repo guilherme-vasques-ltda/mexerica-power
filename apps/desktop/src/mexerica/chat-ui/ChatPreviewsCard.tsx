@@ -35,7 +35,7 @@ export function ChatPreviewsCard({ team }: { team: AtlasTeam }) {
       <div className="mt-3 flex items-start justify-between gap-4">
         <p className="text-[13px] text-tertiary">
           {t(
-            "When a Bot cites a page, this server opens it and shows its title, description and image. People's devices do not contact the site.",
+            "To build the preview, the Mexerica server visits the linked site as soon as the Bot's message appears, before anyone clicks. People's devices do not contact the site.",
           )}
         </p>
         <Switch
