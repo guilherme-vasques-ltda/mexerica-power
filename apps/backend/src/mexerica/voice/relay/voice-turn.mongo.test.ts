@@ -58,6 +58,7 @@ import { passVoiceMark, voiceOriginOf } from './origin'
 import { voiceSuspension } from './suspension'
 import { settleVoiceTurn } from './voice-turn'
 import { BERGA_CALL_INSTRUCTIONS } from './berga-call'
+import { voiceCard } from './engines'
 import { SAID, sentNote } from './words'
 
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
@@ -1318,17 +1319,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           parts: [{ type: 'text', text: 'quem está trabalhando?' }],
         }
 
-        expect((await turn([spoken])).voice).toMatchObject({
+        const earlier: UIMessage = {
+          id: 'berga-earlier',
+          role: 'assistant',
+          parts: [{ type: 'text', text: 'SECRET earlier answer' }],
+        }
+        const heard = (await turn([earlier, spoken])).voice
+
+        expect(heard).toMatchObject({
           instructions: BERGA_CALL_INSTRUCTIONS,
           prompt: { text: expect.stringContaining('quem está trabalhando?') },
         })
-        // While the Berga is busy the request does not wait: it is taken back.
-        const busy = createAgentRun(OWNER, BOT, 'stream-busy-berga')
+        // Nothing of the chat's history goes with it: only what was just said.
+        expect(heard?.prompt.history).toBe('')
+        expect(JSON.stringify(heard)).not.toContain('SECRET')
+        // A card that waits in the Berga's chat is never offered to a call: the app answers it.
+        expect(await voiceCard(BOT, 'any-wait')).toBeUndefined()
+        // While the Berga is busy, here or on another replica, the request is not sent and never
+        // enters the queue: the conversation is claimed without it, and nothing is stored.
+        let enqueued = 0
+        const stored = await agentMessages().countDocuments({ sessionId: BOT })
 
-        agentRuns.set(busy.key, busy)
+        installTurnRunner({
+          claimAgentRunForSession: async () => null,
+          hasActiveAgentRunForSession: async () => true,
+          claimAgentRunOrEnqueue: async () => {
+            enqueued += 1
+
+            return { mode: 'queued' }
+          },
+        })
         expect(await call('openai').send('e o que parou?')).toEqual({ id: '', closed: true })
-        agentRuns.delete(busy.key)
+        expect(enqueued).toBe(0)
         expect(await listPendingUserMessages(OWNER, BOT)).toEqual([])
+        expect(await agentMessages().countDocuments({ sessionId: BOT })).toBe(stored)
+        runtime()
+        // One that did wait in a queue, however it got there, is stopped as it is prepared.
+        await expect(settle({ queued: true })).rejects.toMatchObject(refused)
         // A resumed turn, one that carries another input, and what nobody typed while it is held.
         await expect(settle({ resumed: true })).rejects.toMatchObject(refused)
         await expect(settle({}, [said, said])).rejects.toMatchObject(refused)

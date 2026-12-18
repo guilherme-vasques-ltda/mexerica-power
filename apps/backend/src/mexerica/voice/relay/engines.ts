@@ -3,16 +3,18 @@ import { randomUUID } from 'node:crypto'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
-import { takePendingUserMessages } from '@/lib/agent/pending-queue'
+import { turnRunner } from '@/lib/agent/turn-runner'
 import { turnInterruptedPart } from '@/lib/claude-code-preview/preview-transcript'
 import { AppError } from '@/lib/errors'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 
 import { bergaTakesVoice } from './berga-call'
+import { permissionCard } from './card-identity'
 import { provenVoiceEngines } from './engine-list'
 import { voiceMarked } from './origin'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { ClaimOrEnqueueResult } from '@/lib/agent/turn-runner'
 
 /** Whether a turn started from a live call may run on this engine (engine-list.ts). */
 export const voiceEngineOpen = (engine: string | undefined) =>
@@ -31,18 +33,25 @@ export async function takesVoice(sessionId: string) {
 }
 
 /**
- * The Berga takes no request from a call after a wait: one that was queued behind a running turn
- * is taken back, and the call says it was not sent. False for any other conversation, and when the
- * queue already started it (it then runs as the request just said, or is stopped as it is prepared).
+ * The turn a request said in a call gets. A Bot takes it now or keeps it in its queue. The Berga
+ * takes it now or not at all: its conversation is claimed without the queue, so a request said
+ * while it is busy, here or on another replica, is never stored anywhere and the call says it was
+ * not sent.
  */
-export async function bergaTookBack(
+export async function claimForVoice(
   call: { userId: string; sessionId: string },
-  queued: PendingUserMessage,
-) {
-  if (!(await isBergaSession(call.sessionId))) return false
+  message: PendingUserMessage,
+): Promise<ClaimOrEnqueueResult | 'closed'> {
+  if (!(await isBergaSession(call.sessionId)))
+    return turnRunner.claimAgentRunOrEnqueue({ ...call, message })
+  const release = await turnRunner.claimAgentRunForSession(call.userId, call.sessionId)
 
-  return (await takePendingUserMessages(call.userId, call.sessionId, [queued])).length > 0
+  return release ? { mode: 'run', release, carried: [] } : 'closed'
 }
+
+/** The card a call may answer by voice: never one of the Berga's own conversation, left to the app. */
+export const voiceCard = async (sessionId: string, waitId: string) =>
+  (await isBergaSession(sessionId)) ? undefined : permissionCard(waitId)
 
 /**
  * Stops a turn that came from a live call on an engine outside the list, as it is prepared and

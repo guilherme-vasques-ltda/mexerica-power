@@ -344,6 +344,7 @@ export async function preparePreviewTurn(
       typedByOwner: typedByOwner(args),
       engine: args.endpoint.provider,
       resumed: Boolean(args.resume),
+      queued: Boolean(args.queued) && !args.direct,
     },
     delivered,
   )
@@ -361,7 +362,8 @@ export async function preparePreviewTurn(
       (!conversation.generalAccess || conversation.generalAccess === 'none') &&
       conversationParticipantIds(conversation).length === 1
       ? {
-          prompt: voicePrompt(messages.slice(0, -1), onlyInput),
+          // Mexerica: the Berga's call gets no history, only what was just said (berga-call.ts).
+          prompt: voicePrompt(berga ? [] : messages.slice(0, -1), onlyInput),
           instructions: berga ? BERGA_CALL_INSTRUCTIONS : conversation.instructions,
         }
       : null
