@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:33861ff5b14e2fd341859dec4b5131e4bb91334761be2d97771f45cf744658c5",
+  "pageVersion": "sha256:61c17b3afa2c7e0dd78c948ef47307ce9c6f58238f524abad777220eb2d1c6e9",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
+          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
+          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
         }
       ]
     },
@@ -466,7 +466,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
+          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
@@ -490,7 +490,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
+          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts",
@@ -504,11 +504,25 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:c1911cec43bf8a05b94e5a86c964e36823cf15cf582665585481d6d5dc634cc4"
+          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/skyberga-overlay.swift",
           "version": "repo-file-v1:sha256:0ad8b63f374e8137246e2d10007de1a65e951d0658a6c915c64247a5a12f7dc0"
+        }
+      ]
+    },
+    {
+      "id": "claim_80f0edeb1699a6430ca38210cbab3bdc",
+      "statement": "Phase 2 recognizes a closed set of local Skyberga commands when Quick and instant switches are on; other requests get a local notice.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/instant.ts",
+          "version": "repo-file-v1:sha256:4c735cdd17fb7b6b3a01db68170770b05960001d9bbc620c61f06db4b148c02f"
         }
       ]
     }
