@@ -174,6 +174,18 @@ describe('agentBasePrompt', () => {
     expect(branded).toEndWith(botIdentity)
     expect(branded.slice(0, -botIdentity.length)).not.toMatch(ORIGIN_NAME)
   })
+
+  test('branded, the agent knows it can reach a teammate or their Bot', async () => {
+    const { prompt } = await agentBasePrompt('en-US')
+    const branded = brandSystemPrompt(prompt)
+
+    expect(branded).toContain('`team_directory`')
+    expect(branded).toContain('`channel_post`')
+    expect(branded).toContain('`channel_create`')
+    expect(branded).toContain(`a normal ${BRAND_NAME} feature`)
+    expect(branded).not.toMatch(ORIGIN_NAME)
+    expect(branded).toContain('Never say a message was delivered unless a tool call sent it')
+  })
 })
 
 describe('core.md', () => {

@@ -168,6 +168,17 @@ const EN = {
   methodOidc: 'Company sign-in',
   noAccounts: 'No account matches.',
   accountsShown: 'accounts',
+  xBotTitle: '@mexericabot on X',
+  xBotHint:
+    'The account that answers on X when someone saves a post with the extension. Connecting opens your browser: sign in to X as the bot there.',
+  xBotConnected: 'Connected as',
+  xBotNotConnected: 'Not connected',
+  xBotNeedsReconnect: 'Needs to be connected again',
+  xBotNotConfigured: 'The X keys are not set on this server.',
+  xBotConnect: 'Connect @mexericabot',
+  xBotReconnect: 'Connect again',
+  xBotOpened: 'Finish in the browser, then come back here.',
+  xBotFailed: 'Could not start the connection. Try again.',
 }
 
 export type AdminTextKey = keyof typeof EN

@@ -10,6 +10,9 @@ import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { queryClient } from '../../lib/query/client'
 import { SectionHeader } from '../../views/settings/shared'
+import { BotVoiceBadge } from '../voice/BotVoiceBadge'
+import { useBotVoices } from '../voice/use-bot-voice'
+import { useVoiceCapabilities } from '../voice/use-voice'
 
 import { BotSettingsDetail } from './BotSettingsDetail'
 
@@ -26,6 +29,13 @@ export function BotsSettings({
   const rows = useQuery(agentSessionsQuery(teamId), queryClient).data
   const bots = (rows ?? []).filter(
     (row) => isBotRow(row) && row.isOwner !== false && !row.group && row.kind !== 'channel',
+  )
+  const voice = useVoiceCapabilities(user?.id ?? '')
+  const voices = useBotVoices(
+    user?.id ?? '',
+    teamId,
+    bots.slice(0, 50).map((bot) => bot.sessionId),
+    Boolean(voice?.botVoice),
   )
 
   if (selected && user)
@@ -77,6 +87,7 @@ export function BotsSettings({
                     {where ?? t('No computer chosen yet')}
                   </span>
                 </span>
+                {voices?.[bot.sessionId] && <BotVoiceBadge badge={voices[bot.sessionId].badge} />}
                 <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary" />
               </button>
             </li>

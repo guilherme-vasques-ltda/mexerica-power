@@ -1,0 +1,535 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
+import { errorHandler } from '@/lib/errors'
+import { Hono } from 'hono'
+
+import { disconnectAccount, listAccounts, retryRevocations, updateAccount } from './connections'
+import { reconcileDepartures, revokeGoogleCalendarOnDeparture } from './departures'
+import { createEventFor, deleteEventFor, updateEventFor } from './event-changes'
+import { calendarsFor, eventsFor } from './events'
+import { completeSignIn, finishCallback, startSignIn } from './flow'
+import { fakeGoogle } from './google.fixture'
+import { googleCalendarConnections, googleCalendarPending } from './store'
+import { createGoogleCalendarRoutes } from './routes'
+import { calendarToolModule } from './tools'
+
+import type { CalendarActor, Owner } from './events-model'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+
+const teamId = new ObjectId().toHexString()
+const userId = new ObjectId().toHexString()
+const otherId = new ObjectId().toHexString()
+const initiator = 'i'.repeat(43)
+const saved = config.mexericaGoogleCalendar
+const publicUrl = config.agent.publicBackendUrl
+const PERSON = { kind: 'person' } as const
+const BOT: CalendarActor = { kind: 'bot', botId: 'bot-session-1' }
+
+let google: ReturnType<typeof fakeGoogle>
+const deps = () => ({ fetch: google.fetch })
+
+async function seedTeam(entries: { userId: string; ended?: boolean }[]) {
+  await teams().deleteOne({ _id: new ObjectId(teamId) })
+  await teams().insertOne({
+    _id: new ObjectId(teamId),
+    name: 'Equipe Teste',
+    avatarUrl: '',
+    ownerID: new ObjectId(),
+    contactEmails: [],
+    members: entries.map((entry, at) => ({
+      userId: new ObjectId(entry.userId),
+      role: 'MEMBER',
+      joinedAt: new Date(at),
+      ...(entry.ended ? { deletedAt: new Date() } : {}),
+    })),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as never)
+}
+
+async function connect(sub = 'sub-ana', user = userId) {
+  const started = await startSignIn({ teamId, userId: user, initiator }, deps())
+  const back = google.approve(started.authorizeUrl, sub)
+  const callback = await finishCallback(back, deps())
+
+  if (!('code' in callback)) throw new Error(callback.error)
+
+  return completeSignIn({ teamId, userId: user, ...callback, initiator }, deps())
+}
+
+const owner = (): Owner => ({ teamId, userId, membership: 0 })
+const iso = (day: number, hour: number) =>
+  `2026-12-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00-03:00`
+
+// Real Mongo, never the default database; Google is simulated.
+describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () => {
+  beforeAll(async () => {
+    if (
+      config.mongoUri !== process.env.TEST_MONGODB_URI ||
+      !/^nuphos_test(?:_|$)/u.test(config.mongoDb)
+    )
+      throw new Error('Use an isolated nuphos_test database')
+    await connectDb()
+  })
+
+  afterAll(async () => {
+    config.mexericaGoogleCalendar = saved
+    config.agent.publicBackendUrl = publicUrl
+    await closeDb()
+  })
+
+  beforeEach(async () => {
+    config.mexericaGoogleCalendar = {
+      ...saved,
+      enabled: true,
+      clientId: 'test-client.apps.example',
+      clientSecret: 'test-secret',
+      encryptionKey: 'a'.repeat(64),
+      encryptionKeyPrevious: undefined,
+      encryptionKeyId: 'k1',
+    }
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    google = fakeGoogle()
+    google.account('sub-ana', 'ana@example.com')
+    google.account('sub-ana-work', 'ana@trabalho.example')
+    await googleCalendarConnections().deleteMany({})
+    await googleCalendarPending().deleteMany({})
+    await db().collection('mexerica_connection_policies').deleteMany({})
+    await seedTeam([{ userId }, { userId: otherId }])
+  })
+
+  test('the sign-in asks only for calendar scopes and returns to the fixed callback', async () => {
+    const { authorizeUrl } = await startSignIn({ teamId, userId, initiator }, deps())
+    const url = new URL(authorizeUrl)
+
+    expect(url.origin).toBe('https://accounts.google.com')
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      'https://api.example.test/mexerica/google-calendar/oauth/callback',
+    )
+    expect(
+      url.searchParams
+        .get('scope')
+        ?.split(' ')
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual(
+      [
+        'email',
+        'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+        'https://www.googleapis.com/auth/calendar.events',
+        'openid',
+      ].sort((a, b) => a.localeCompare(b)),
+    )
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+    expect(authorizeUrl).not.toContain('gmail')
+    expect(authorizeUrl).not.toContain('drive')
+  })
+
+  test('connects, stores the grant sealed, and never returns a token', async () => {
+    const view = await connect()
+
+    expect(view.email).toBe('ana@example.com')
+    expect(JSON.stringify(view)).not.toContain('access-')
+    const row = await googleCalendarConnections().findOne({ teamId, userId })
+
+    expect(row?.subject).toBe('sub-ana')
+    expect(JSON.stringify(row)).not.toContain('refresh-')
+    expect(row?.grant?.alg).toBe('A256GCM')
+  })
+
+  test('a state is used once, and another app instance cannot claim the sign-in', async () => {
+    const started = await startSignIn({ teamId, userId, initiator }, deps())
+    const back = google.approve(started.authorizeUrl, 'sub-ana')
+    const first = await finishCallback(back, deps())
+
+    expect('code' in first).toBe(true)
+    expect(await finishCallback(back, deps())).toEqual({ error: 'google_calendar_not_found' })
+    if (!('code' in first)) return
+    await expect(
+      completeSignIn({ teamId, userId, ...first, initiator: 'x'.repeat(43) }, deps()),
+    ).rejects.toThrow()
+    await expect(
+      completeSignIn({ teamId, userId: otherId, ...first, initiator }, deps()),
+    ).rejects.toThrow()
+    expect((await completeSignIn({ teamId, userId, ...first, initiator }, deps())).email).toBe(
+      'ana@example.com',
+    )
+  })
+
+  test('without the calendar boxes ticked nothing is kept and the grant is revoked', async () => {
+    google.grantScopes(['openid', 'email'])
+    const started = await startSignIn({ teamId, userId, initiator }, deps())
+    const result = await finishCallback(google.approve(started.authorizeUrl, 'sub-ana'), deps())
+
+    expect(result).toEqual({ error: 'google_calendar_wrong_scopes' })
+    expect(google.revoked).toHaveLength(1)
+    expect(await googleCalendarConnections().countDocuments({})).toBe(0)
+  })
+
+  test('two Google accounts per person; the same account again replaces, keeping its choices', async () => {
+    const first = await connect('sub-ana')
+
+    await connect('sub-ana-work')
+    await updateAccount(
+      { teamId, userId, id: first.id },
+      { label: 'Pessoal', hiddenCalendarIds: ['sub-ana-family'] },
+    )
+    const again = await connect('sub-ana')
+    const list = await listAccounts(owner())
+
+    expect(list).toHaveLength(2)
+    expect(again.label).toBe('Pessoal')
+    expect(again.hiddenCalendarIds).toEqual(['sub-ana-family'])
+    expect(google.revoked).toHaveLength(1)
+  })
+
+  test('disconnect revokes at Google; an unconfirmed revocation is retried', async () => {
+    const view = await connect()
+
+    google.setRevokeFails(true)
+    expect(await disconnectAccount({ teamId, userId, id: view.id }, deps())).toEqual({
+      revoked: false,
+    })
+    expect(await listAccounts(owner())).toEqual([])
+    await googleCalendarConnections().updateOne({}, { $set: { 'revoke.nextAt': new Date(0) } })
+    google.setRevokeFails(false)
+    await retryRevocations(deps())
+    expect(google.revoked).toHaveLength(1)
+    expect(await googleCalendarConnections().countDocuments({})).toBe(0)
+  })
+
+  test('someone else cannot see, change or disconnect the account', async () => {
+    const view = await connect()
+    const stranger = { teamId, userId: otherId, membership: 0 }
+
+    expect(await listAccounts(stranger)).toEqual([])
+    await expect(calendarsFor(stranger, view.id, deps())).rejects.toThrow()
+    await expect(
+      disconnectAccount({ teamId, userId: otherId, id: view.id }, deps()),
+    ).rejects.toThrow()
+  })
+
+  test('leaving the team revokes and removes the connection', async () => {
+    await connect()
+    await revokeGoogleCalendarOnDeparture(teamId, userId, deps())
+    expect(await googleCalendarConnections().countDocuments({ userId })).toBe(0)
+    expect(google.revoked).toHaveLength(1)
+  })
+
+  test('a connection of someone already gone is swept', async () => {
+    await connect()
+    await seedTeam([{ userId, ended: true }, { userId: otherId }])
+    expect(await reconcileDepartures(deps())).toBe(1)
+    expect(await googleCalendarConnections().countDocuments({})).toBe(0)
+  })
+
+  test('the person reads every calendar; a Bot only those not hidden from Bots', async () => {
+    const view = await connect()
+
+    google.addEvent('sub-ana', 'sub-ana-main', {
+      summary: 'Dentista',
+      start: { dateTime: iso(19, 10) },
+      end: { dateTime: iso(19, 11) },
+    })
+    google.addEvent('sub-ana', 'sub-ana-family', {
+      summary: 'Jantar',
+      start: { dateTime: iso(19, 20) },
+      end: { dateTime: iso(19, 22) },
+    })
+    await updateAccount({ teamId, userId, id: view.id }, { hiddenCalendarIds: ['sub-ana-family'] })
+    const window = { from: iso(18, 0), to: iso(25, 0) }
+    const mine = await eventsFor(owner(), window, PERSON, deps())
+    const bots = await eventsFor(owner(), window, BOT, deps())
+
+    expect(mine.events.map((event) => event.title).sort((a, b) => a.localeCompare(b))).toEqual([
+      'Dentista',
+      'Jantar',
+    ])
+    expect(bots.events.map((event) => event.title)).toEqual(['Dentista'])
+    expect(bots.sources[0]?.status).toBe('complete')
+    await expect(
+      createEventFor(
+        owner(),
+        { accountId: view.id, calendarId: 'sub-ana-family' },
+        { title: 'X', start: iso(20, 9), end: iso(20, 10) },
+        BOT,
+        deps(),
+      ),
+    ).rejects.toThrow()
+  })
+
+  test('a window over 62 days is refused', async () => {
+    await connect()
+    await expect(
+      eventsFor(owner(), { from: iso(1, 0), to: '2027-03-01T00:00:00Z' }, PERSON, deps()),
+    ).rejects.toThrow()
+  })
+
+  test('a Bot creates, moves and deletes its own events, and Google sends nobody anything', async () => {
+    const view = await connect()
+    const target = { accountId: view.id, calendarId: 'sub-ana-main' }
+    const created = await createEventFor(
+      owner(),
+      target,
+      { title: 'Foco', start: iso(20, 9), end: iso(20, 10) },
+      BOT,
+      deps(),
+    )
+    const moved = await updateEventFor(
+      owner(),
+      { ...target, eventId: created.id },
+      { start: iso(20, 14), end: iso(20, 15) },
+      BOT,
+      deps(),
+    )
+
+    expect(moved.start).toBe(iso(20, 14))
+    expect(await deleteEventFor(owner(), { ...target, eventId: created.id }, BOT, deps())).toEqual({
+      deleted: true,
+    })
+    const writes = google.calls.filter(
+      (call) => call.method !== 'GET' && call.url.includes('/events'),
+    )
+
+    expect(writes.every((call) => call.sendUpdates === 'none')).toBe(true)
+    expect(writes.filter((call) => call.method !== 'POST').every((call) => call.ifMatch)).toBe(true)
+  })
+
+  test('a Bot never invites anyone nor changes the guest list', async () => {
+    const view = await connect()
+    const target = { accountId: view.id, calendarId: 'sub-ana-main' }
+    const shared = google.addEvent('sub-ana', 'sub-ana-main', {
+      summary: 'Reunião',
+      start: { dateTime: iso(21, 10) },
+      end: { dateTime: iso(21, 11) },
+      organizer: { email: 'ana@example.com', self: true },
+      attendees: [{ email: 'ana@example.com', self: true }, { email: 'bruno@example.com' }],
+    })
+
+    await expect(
+      createEventFor(
+        owner(),
+        target,
+        { title: 'X', start: iso(20, 9), end: iso(20, 10), attendees: ['carla@example.com'] },
+        BOT,
+        deps(),
+      ),
+    ).rejects.toMatchObject({ code: 'google_calendar_person_only' })
+    await expect(
+      updateEventFor(
+        owner(),
+        { ...target, eventId: shared.id },
+        { attendees: ['bruno@example.com', 'carla@example.com'] },
+        BOT,
+        deps(),
+      ),
+    ).rejects.toMatchObject({ code: 'google_calendar_person_only' })
+    await expect(
+      updateEventFor(owner(), { ...target, eventId: shared.id }, { attendees: [] }, BOT, deps()),
+    ).rejects.toMatchObject({ code: 'google_calendar_person_only' })
+  })
+
+  test('a Bot never deletes an event other people are on; the person can, and Google tells them', async () => {
+    const view = await connect()
+    const target = { accountId: view.id, calendarId: 'sub-ana-main' }
+    const shared = google.addEvent('sub-ana', 'sub-ana-main', {
+      summary: 'Reunião',
+      start: { dateTime: iso(21, 10) },
+      end: { dateTime: iso(21, 11) },
+      attendees: [{ email: 'ana@example.com', self: true }, { email: 'bruno@example.com' }],
+    })
+
+    await expect(
+      deleteEventFor(owner(), { ...target, eventId: shared.id }, BOT, deps()),
+    ).rejects.toMatchObject({
+      code: 'google_calendar_person_only',
+    })
+    expect(
+      await deleteEventFor(owner(), { ...target, eventId: shared.id }, PERSON, deps()),
+    ).toEqual({ deleted: true })
+    expect(google.calls.at(-1)?.sendUpdates).toBe('all')
+  })
+
+  test('the person invites people in the app, and Google sends the invitation', async () => {
+    const view = await connect()
+    const created = await createEventFor(
+      owner(),
+      { accountId: view.id, calendarId: 'sub-ana-main' },
+      { title: 'Almoço', start: iso(22, 12), end: iso(22, 13), attendees: ['bruno@example.com'] },
+      PERSON,
+      deps(),
+    )
+
+    expect(created.attendees.map((attendee) => attendee.email)).toEqual(['bruno@example.com'])
+    expect(google.calls.at(-1)?.sendUpdates).toBe('all')
+  })
+
+  test('a Bot leaves a whole repeating series alone', async () => {
+    const view = await connect()
+    const series = google.addEvent('sub-ana', 'sub-ana-main', {
+      summary: 'Academia',
+      start: { dateTime: iso(19, 7) },
+      end: { dateTime: iso(19, 8) },
+      recurrence: ['RRULE:FREQ=WEEKLY'],
+    })
+    const target = { accountId: view.id, calendarId: 'sub-ana-main', eventId: series.id }
+
+    await expect(deleteEventFor(owner(), target, BOT, deps())).rejects.toMatchObject({
+      code: 'google_calendar_series',
+    })
+    await expect(
+      updateEventFor(owner(), target, { title: 'Y' }, BOT, deps()),
+    ).rejects.toMatchObject({
+      code: 'google_calendar_series',
+    })
+  })
+
+  test('a read-only calendar is never written', async () => {
+    const view = await connect()
+
+    await expect(
+      createEventFor(
+        owner(),
+        { accountId: view.id, calendarId: 'sub-ana-holidays' },
+        { title: 'X', start: iso(20, 9), end: iso(20, 10) },
+        PERSON,
+        deps(),
+      ),
+    ).rejects.toMatchObject({ code: 'google_calendar_read_only' })
+  })
+
+  test("the Bot's saved permissions on the account apply: read only blocks every change", async () => {
+    const view = await connect()
+
+    await db()
+      .collection('mexerica_connection_policies')
+      .insertOne({
+        teamId,
+        botId: 'bot-session-1',
+        connection: `google-calendar:${view.id}`,
+        mode: 'selected',
+        effects: ['read'],
+        revision: 1,
+        updatedBy: userId,
+        updatedAt: new Date(),
+      })
+    const read = await eventsFor(owner(), { from: iso(18, 0), to: iso(25, 0) }, BOT, deps())
+
+    expect(read.sources).toHaveLength(1)
+    await expect(
+      createEventFor(
+        owner(),
+        { accountId: view.id, calendarId: 'sub-ana-main' },
+        { title: 'X', start: iso(20, 9), end: iso(20, 10) },
+        BOT,
+        deps(),
+      ),
+    ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+  })
+
+  test('the Bot tools run only in the direct chat; a group message never reaches the calendar', async () => {
+    await connect()
+    google.addEvent('sub-ana', 'sub-ana-main', {
+      summary: 'Dentista',
+      start: { dateTime: iso(19, 10) },
+      end: { dateTime: iso(19, 11) },
+    })
+    const ctx = {
+      userId,
+      teamId,
+      sessionId: 'bot-session-1',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+      locale: 'pt-BR',
+    } as PreviewToolContext
+    const direct = {
+      sessionId: 'bot-session-1',
+      userId,
+      teamId,
+      avatar: '05-rembrandt',
+    }
+    const module = (conversation: object, humanTurn = true) =>
+      calendarToolModule({
+        enabled: () => true,
+        direct: {
+          conversation: async () => conversation as never,
+          humanTurn: async () => humanTurn,
+          member: async () => true,
+        },
+        membership: async () => 0,
+        calendar: deps(),
+      })
+    const read = (conversation: object, humanTurn = true) =>
+      module(conversation, humanTurn).handlers(ctx).calendar_events!({
+        from: iso(18, 0),
+        to: iso(25, 0),
+      })
+
+    const ok = await read(direct)
+
+    expect(ok.isError).toBeFalsy()
+    expect(JSON.stringify(ok)).toContain('Dentista')
+    for (const group of [
+      { ...direct, group: true },
+      { ...direct, kind: 'channel' },
+      { ...direct, participantIds: [userId, otherId] },
+      { ...direct, agentSessionIds: ['other-bot'] },
+      { ...direct, externalBotPrivateRoom: true },
+      { ...direct, external: 'slack' },
+    ]) {
+      const refused = await read(group)
+
+      expect(refused.isError).toBe(true)
+      expect(JSON.stringify(refused)).not.toContain('Dentista')
+    }
+    // A group's text pasted as "a direct request" still is not the person's own typed turn.
+    const forwarded = await read(direct, false)
+
+    expect(forwarded.isError).toBe(true)
+    expect(JSON.stringify(forwarded)).not.toContain('Dentista')
+  })
+
+  test('the person signed in to the app reads, connects, writes and disconnects through the routes', async () => {
+    const view = await connect()
+    const root = new Hono()
+
+    root.onError(errorHandler)
+    root.use('*', async (c, next) => {
+      c.set('userId' as never, userId as never)
+      c.set('sessionId' as never, 'app-session' as never)
+      c.set('teamId' as never, teamId as never)
+      await next()
+    })
+    root.route('/g', createGoogleCalendarRoutes(deps()).team)
+    const call = (method: string, path: string, body?: unknown) =>
+      root.request(`/g${path === '/' ? '' : path}`, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      })
+
+    const list = (await (await call('GET', '/')).json()) as { accounts: { id: string }[] }
+
+    expect(list.accounts.map((account) => account.id)).toEqual([view.id])
+    expect((await call('POST', '/start', { initiator })).status).toBe(200)
+    expect((await call('GET', `/accounts/${view.id}/calendars`)).status).toBe(200)
+    const created = await call('POST', `/accounts/${view.id}/calendars/sub-ana-main/events`, {
+      title: 'Almoço',
+      start: iso(22, 12),
+      end: iso(22, 13),
+      attendees: ['bruno@example.com'],
+    })
+
+    expect(created.status).toBe(200)
+    const read = await call(
+      'GET',
+      `/events?from=${encodeURIComponent(iso(18, 0))}&to=${encodeURIComponent(iso(25, 0))}`,
+    )
+
+    expect(((await read.json()) as { events: unknown[] }).events).toHaveLength(1)
+    expect((await call('DELETE', `/accounts/${view.id}`)).status).toBe(200)
+  })
+})

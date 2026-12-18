@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 330] -- The cut mark and the pause (MEP-1077) sit with the gate they extend. */
 import { randomUUID } from 'node:crypto'
 import {
   isChromeTool,
@@ -6,13 +7,14 @@ import {
   reservedNativeTool,
 } from '../../../src/mexerica/chrome-agent/arguments.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
+import { noteComputerUse } from '../../mexerica/computer-use-activity.ts'
 import { cuaCallPolicy, isInputCall } from '../../mexerica/cua-policy.ts'
 
 import { runChromeTool } from './chrome-agent-adapter.ts'
 import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 import { CUA_INPUT_BLOCKED, CuaHost, cuaInputCleanup, failed } from './cua-host.ts'
 import { cuaDriverConfig, fitFrame } from './cua-stream-config.ts'
-import { LocalExecStream } from './exec-stream.ts'
+import { COMPUTER_USE_PAUSED, LocalExecStream } from './exec-stream.ts'
 
 import type { ChromeBridge } from '../mexerica/chrome-agent/bridge.ts'
 import type { MacPidInput } from './mac-pid-input.ts'
@@ -40,6 +42,10 @@ type Listener = (event: SocketEvent) => void
 
 const hosts = new Map<string, CuaHost>()
 
+const PAUSED = COMPUTER_USE_PAUSED
+const STOPPED =
+  'The person stopped computer use after this call was sent, so nothing ran. Wait for them to turn access back on, then ask again.'
+
 /**
  * One `local_cua` call on the device tunnel. The backend sends the call, then
  * answers each approval prompt this stream forwards; the result closes it.
@@ -62,6 +68,10 @@ export class LocalCuaStream implements SocketLike {
     driver: () => ServerConfig | null
     host: (key: string, session: string, config: ServerConfig) => CuaHost
     policy: CuaCallPolicy // Mexerica's computer-side guard (MEP-712), never absent
+    /** Whether the person paused computer use here; while paused nothing runs. */
+    paused?: () => boolean
+    /** The kind's current cut mark; a person's stop changes it. Absent runs without one. */
+    stopMark?: (kind: 'screen' | 'apps') => string
   }
 
   constructor(deps: Partial<LocalCuaStream['deps']> = {}) {
@@ -115,7 +125,11 @@ export class LocalCuaStream implements SocketLike {
     }
     if (message.t !== 'call' || this.started || !message.session || !message.turn) return
     this.started = true
-    void this.run(message as CuaCall).then((result) => {
+    const call = message as CuaCall
+    const mark =
+      typeof call.stopMark === 'string' ? call.stopMark : this.deps.stopMark?.(callAccessKind(call))
+
+    void this.run(call, mark).then((result) => {
       if (this.readyState !== 1) return
       this.emit('message', { data: JSON.stringify({ t: 'result', result: fitFrame(result) }) })
       this.close()
@@ -137,7 +151,7 @@ export class LocalCuaStream implements SocketLike {
     this.replies.clear()
   }
 
-  private async run(call: CuaCall): Promise<CuaToolResult> {
+  private async run(call: CuaCall, mark: string | undefined): Promise<CuaToolResult> {
     // The final word is this computer's (MEP-393): the kind must be switched
     // on here and nobody may hold the screen, whatever the server decided.
     // Re-checked at every step of a run: the human hold landing mid-call (or
@@ -146,10 +160,18 @@ export class LocalCuaStream implements SocketLike {
     const chat = call.approvedInChat === true
 
     const signal = this.abort.signal
+    // A person's stop after the call was sent cuts it, even after access is back (MEP-1077).
+    const uncut = () => this.deps.stopMark === undefined || this.deps.stopMark(kind) === mark
     const gate = () => {
       this.unsubscribe?.refresh?.()
 
-      return !signal.aborted && !skybergaLocked() && this.deps.gate?.(kind, chat) === true
+      return (
+        !signal.aborted &&
+        uncut() &&
+        this.deps.paused?.() !== true &&
+        !skybergaLocked() &&
+        this.deps.gate?.(kind, chat) === true
+      )
     }
     const native = this.deps.native
 
@@ -162,8 +184,10 @@ export class LocalCuaStream implements SocketLike {
       if (call.tool === 'chrome_stop')
         return await runChromeTool(native?.chrome, call, signal, gate)
       this.unsubscribe = this.deps.onRevoked?.((revoked) => {
-        if (revoked === 'all' || revoked === kind) this.cancel()
+        if (revoked === 'all' || revoked === kind || !uncut()) this.cancel()
       })
+      if (this.deps.paused?.()) return failed(PAUSED)
+      if (!uncut()) return failed(STOPPED)
       if (!gate()) return failed('Computer access is off on this computer, so nothing ran.')
       veto = setInterval(() => {
         if (!gate() || (!reservedNativeTool(call.tool) && protectedChrome())) this.cancel()
@@ -173,6 +197,7 @@ export class LocalCuaStream implements SocketLike {
 
       if (cleanup.blocked && !(await cleanup.recover())) return failed(CUA_INPUT_BLOCKED)
       if (!gate()) return failed('The call was cancelled before it ran.')
+      noteComputerUse()
       if (isMacInputTool(call.tool))
         return (
           (await native?.mac?.run(call, signal, gate)) ??
@@ -268,8 +293,15 @@ export const localToolStreams = (
   terminalGate?: (approvedInChat: boolean) => boolean,
   native?: NativeCua,
   onRevoked?: SubscribeCuaRevocation,
+  stopMark?: (kind: 'screen' | 'apps' | 'terminal') => string,
+  paused?: () => boolean,
 ) => ({
-  connectExec: (): SocketLike => new LocalExecStream({ terminalGate }),
+  connectExec: (): SocketLike =>
+    new LocalExecStream({
+      terminalGate,
+      paused,
+      ...(stopMark ? { stopMark: () => stopMark('terminal') } : {}),
+    }),
   ...(platform === 'darwin' || platform === 'win32' || native?.chrome
     ? {
         connectCua: (): SocketLike =>
@@ -277,6 +309,8 @@ export const localToolStreams = (
             gate,
             native,
             onRevoked,
+            stopMark,
+            paused,
             driver: () => {
               // Only macOS has grants to ask for, and only there does Desktop embed the driver.
               if (platform !== 'darwin' && platform !== 'win32') return null

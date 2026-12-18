@@ -181,7 +181,7 @@ struct SelectorBoxHeader: View {
                             if current { Text("Current").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted) }
                         }
                         Group {
-                            if offline { Text("Offline · open Nuphos on that computer") }
+                            if offline { Text("Offline · open Mexerica on that computer") }
                             else { Text("\(box.agents.count) \(box.agents.count == 1 ? "runtime" : "runtimes")") }
                         }
                         .font(.system(size: 12)).foregroundStyle(Theme.muted)

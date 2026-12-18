@@ -132,6 +132,7 @@ export function ChannelMessages({
   channelId,
   onReply,
   extraRows = [],
+  fallbackBot,
 }: {
   messages: AgentPersistedMessage[]
   events: AgentTimelineEvent[]
@@ -145,6 +146,8 @@ export function ChannelMessages({
   onReply?: (reply: AgentMessageReply) => void
   /** Other lines in the timeline, such as the questions a Bot's chat waits on. */
   extraRows?: TimelineRow[]
+  /** Compact fallback indicator when a 1:1 Bot or its sub-Task runs without another chat indicator. */
+  fallbackBot?: ChannelAgent
 }) {
   const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
 
@@ -301,7 +304,7 @@ export function ChannelMessages({
       {rows.map((row) => (
         <Fragment key={row.key}>{row.node}</Fragment>
       ))}
-      <Typing agents={agents} channelId={channelId} />
+      <Typing agents={agents} channelId={channelId} fallbackBot={fallbackBot} />
       {sheet && (
         <EntitySheet
           teamId={teamId}

@@ -259,7 +259,17 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
             }
         }
         "output-denied" => "denied".to_string(),
-        _ => output_text(&part["output"]),
+        _ => {
+            if tool_name(part) == "render_chart" {
+                if let Some(pie_text) = crate::mexerica::chart_fallback::format_pie_chart_output(part) {
+                    pie_text
+                } else {
+                    output_text(&part["output"])
+                }
+            } else {
+                output_text(&part["output"])
+            }
+        }
     };
     let detail_lines: Vec<&str> = detail.lines().filter(|l| !l.trim().is_empty()).collect();
     for (i, l) in detail_lines.iter().take(4).enumerate() {

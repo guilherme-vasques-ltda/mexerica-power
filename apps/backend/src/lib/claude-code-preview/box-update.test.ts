@@ -97,6 +97,32 @@ describe('Box update', () => {
     ).toBeUndefined()
   })
 
+  test('an outdated CLI rejected by MIN_VERSIONS stays updatable on new and older hosts', async () => {
+    const probeError =
+      'Claude Code 2.1.310 is too old to run here. Update Claude Code to 2.1.326 or newer, then try again.'
+    const reported = (withVersion: boolean) =>
+      deps({
+        status: async () =>
+          ({
+            cliVersion: '0.4.0',
+            agents: {
+              'claude-code': {
+                ...(withVersion ? { version: 'claude-code 2.1.310' } : {}),
+                cli: { installed: false, loggedIn: false, probeError },
+              },
+              codex: { cli: { installed: true, loggedIn: true } },
+            },
+          }) as unknown as LocalRuntimeStatus,
+      }).value
+
+    for (const withVersion of [true, false]) {
+      expect(await boxUpdateStatus(claude, reported(withVersion))).toMatchObject({
+        state: 'available',
+        agents: [{ provider: 'claude-code', currentVersion: '2.1.310', latestVersion: '2.2.0' }],
+      })
+    }
+  })
+
   test('updating restarts the host at once, without asking whether a turn is running', async () => {
     const update = deps()
 

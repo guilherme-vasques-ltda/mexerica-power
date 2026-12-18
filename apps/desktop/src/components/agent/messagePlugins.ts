@@ -117,7 +117,7 @@ function getCachedPlugins(
 export function useMessagePlugins(markdown: string, visualize: boolean): PluginConfig {
   const needsCode = hasCodeFence(markdown)
   const needsMath = hasMathBlock(markdown)
-  const needsMermaid = hasMermaidFence(markdown)
+  const needsMermaid = needsCode && hasMermaidFence(markdown)
   const needsAny = needsCode || needsMath || needsMermaid
 
   useEffect(() => {

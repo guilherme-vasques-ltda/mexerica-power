@@ -17,9 +17,17 @@ test('hasMathBlock detects double-dollar math blocks and ignores single currency
 })
 
 test('hasMermaidFence detects mermaid fenced diagrams case-insensitively', () => {
+  assert.equal(hasMermaidFence('Plain text without fences mentioning mermaid.'), false)
   assert.equal(hasMermaidFence('```ts\nconst mermaid = true\n```'), false)
+  assert.equal(hasMermaidFence('```mermaid2\ngraph TD\n```'), false)
+  assert.equal(hasMermaidFence('```mermaid_v2\ngraph TD\n```'), false)
   assert.equal(hasMermaidFence('```mermaid\ngraph TD\n  A-->B\n```'), true)
+  assert.equal(hasMermaidFence('````MERMAID\ngraph TD\n  A-->B\n````'), true)
   assert.equal(hasMermaidFence('~~~  Mermaid\nsequenceDiagram\n~~~'), true)
+  assert.equal(
+    hasMermaidFence('```ts\nconst x = 1\n```\n\n```Mermaid\nflowchart LR\n  A-->B\n```'),
+    true,
+  )
 })
 
 test('the code plugin highlights a streaming TypeScript fence in the app themes', async () => {

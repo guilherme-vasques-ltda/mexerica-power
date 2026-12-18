@@ -43,6 +43,13 @@ for Codex, `session-config.mjs`).
 For local Desktop deep-link tests, set `ATLAS_REGISTER_NUPHOS_PROTOCOL=1` to
 register the development executable as the `nuphos://` protocol handler.
 
+Desktop, and the `mexerica agent` host, which runs the same probe, refuse a computer's own
+Claude Code older than 2.1.326: older releases cannot read MCP servers over stdin, which is
+how the Claude Agent SDK sends them. The adapter keeps its `mcpServersDelivery: 'argv'`
+fallback for a version that cannot be read or is a prerelease, and for runtime images whose
+operator sets `CLAUDE_CODE_EXECUTABLE`. Below the minimum, the probe keeps the CLI's version
+so Desktop and the backend still offer its update.
+
 ## What is in the image
 
 Three things, in layers:

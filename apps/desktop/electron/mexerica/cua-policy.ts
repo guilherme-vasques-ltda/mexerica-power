@@ -10,10 +10,12 @@ import { execFile } from 'node:child_process'
 import { isChromeTool } from '../../src/mexerica/chrome-agent/arguments.ts'
 
 import { appNameFromPath, isSensitiveApp, normalizeAppName } from './cua-sensitive-apps.ts'
+import { isBrowserApp, isOwnApp } from './own-desktop.ts'
 
 import type { AppIdentity } from './cua-sensitive-apps.ts'
 
 export type CuaMode = 'observe' | 'control'
+type TargetApp = AppIdentity & { pid?: number }
 
 export type CuaPolicyCall = {
   tool?: string
@@ -29,11 +31,11 @@ export type CuaPolicyContext = {
   /** Apps this session may reach; empty or absent means the list is off. */
   allowedApps?: readonly string[]
   /** The app the call's `pid` belongs to; null when the lookup failed. */
-  target?: AppIdentity | null
+  target?: TargetApp | null
   /** The apps of every `pid` in a batch; null where the lookup failed. */
-  targets?: readonly (AppIdentity | null)[]
+  targets?: readonly (TargetApp | null)[]
   /** The app in front, for a capture with no target. */
-  frontmost?: AppIdentity | null
+  frontmost?: TargetApp | null
 }
 
 export type CuaVerdict = { allow: true } | { allow: false; reason: string }
@@ -57,6 +59,10 @@ const APP_ARGUMENTS = ['bundle_id', 'bundleId', 'app', 'app_name', 'appName', 'a
 
 const refuse = (reason: string): CuaVerdict => ({ allow: false, reason })
 
+const OWN_APP =
+  'This window belongs to Mexerica itself, where only the person approves cards and permissions, so nothing ran. Work in another window, or ask the person to do this step.'
+const BROWSER_PAGE =
+  'Computer Use does not read or control browser windows, because it cannot tell which page a browser shows and the page could be Mexerica itself, so nothing ran. Web pages go through the Mexerica Chrome extension: use the chrome_ tools if they are available. Tell the person, in their language, that web pages are handled by the Chrome extension, and ask them to connect it if the chrome_ tools are not available.'
 const SENSITIVE =
   'Computer Use never reads or controls password, keychain or system sign-in apps, so nothing ran.'
 const OBSERVE =
@@ -87,9 +93,9 @@ function argumentObjects(value: unknown, depth = 0): Record<string, unknown>[] {
   return [record, ...Object.values(record).flatMap((item) => argumentObjects(item, depth + 1))]
 }
 
-function namedApps(args: Record<string, unknown> | undefined): AppIdentity[] {
+function namedApps(args: Record<string, unknown> | undefined): TargetApp[] {
   return argumentObjects(args).flatMap((record) =>
-    APP_ARGUMENTS.flatMap((key): AppIdentity[] => {
+    APP_ARGUMENTS.flatMap((key): TargetApp[] => {
       const value = record[key]
 
       if (typeof value !== 'string' || value.trim() === '') return []
@@ -137,9 +143,10 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
   const named = namedApps(call.arguments)
   const resolved = [...(ctx.target === undefined ? [] : [ctx.target]), ...(ctx.targets ?? [])]
   const unresolved = resolved.some((app) => app === null)
-  const known = [...named, ...resolved.filter((app): app is AppIdentity => app !== null)]
+  const known = [...named, ...resolved.filter((app): app is TargetApp => app !== null)]
   const scoped = (ctx.allowedApps?.length ?? 0) > 0
 
+  if (known.some(isOwnApp)) return refuse(OWN_APP)
   if (known.some(isSensitiveApp)) return refuse(SENSITIVE)
   if (input && ctx.mode !== 'control') return refuse(OBSERVE)
   if (call.code !== undefined && scoped) return refuse(CODE_SCOPED)
@@ -151,6 +158,7 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
       : { allow: true }
   }
 
+  if (known.some(isBrowserApp)) return refuse(BROWSER_PAGE)
   const targeted = hasTarget(call.arguments)
   const capturesScreen = !input && !NO_SCREEN.has(call.tool ?? '')
 
@@ -159,6 +167,8 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
   if (!targeted && !NO_SCREEN.has(call.tool ?? '')) {
     // Untargeted input and JavaScript land on the app in front, and a capture shows it.
     if (!ctx.frontmost && !ctx.target) return refuse(UNPROVEN)
+    if (ctx.frontmost && isOwnApp(ctx.frontmost)) return refuse(OWN_APP)
+    if (ctx.frontmost && isBrowserApp(ctx.frontmost)) return refuse(BROWSER_PAGE)
     if (ctx.frontmost && isSensitiveApp(ctx.frontmost)) return refuse(SENSITIVE)
     if (scoped && capturesScreen) return refuse(WHOLE_SCREEN)
   }
@@ -204,7 +214,13 @@ export function cuaCallPolicy(deps: CuaPolicyDeps = {}): CuaCallPolicy {
 
   return async (call) => {
     const pids = targetPids(call.arguments)
-    const targets = await Promise.all(pids.map((pid) => settle(() => resolvePid(pid))))
+    const targets = await Promise.all(
+      pids.map(async (pid) => {
+        const app = await settle(() => resolvePid(pid))
+
+        return app && { ...app, pid }
+      }),
+    )
     const front =
       !isChromeTool(call.tool) && !hasTarget(call.arguments) ? await settle(frontmost) : undefined
 

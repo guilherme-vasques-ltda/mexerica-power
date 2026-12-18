@@ -27,6 +27,8 @@ export type VoiceCapabilities = {
   /** The Voice screen in blocks; without it, from an older server or one that turned it off, the
    * earlier screen shows. */
   settingsV2?: true
+  /** Each Bot's own voice, under /voice/bots; without it no voice per Bot shows. */
+  botVoice?: 1
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
   insecureServer?: true
 }
@@ -213,6 +215,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     limits: { maxCallSeconds, silenceSeconds },
     ...(relay ? { relay } : {}),
     ...(voice.settingsV2 === true ? { settingsV2: true as const } : {}),
+    ...(voice.botVoice === 1 ? { botVoice: 1 as const } : {}),
   }
 }
 

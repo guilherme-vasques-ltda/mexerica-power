@@ -8,6 +8,8 @@ import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
+import { mongoBotVoiceStore } from './bot-voice-store'
+import { botVoiceRoutes, ownedBot } from './bot-voice-routes'
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { requireVoiceConsent, savedConsent } from './consent'
 import { requireKeyOwner } from './key-owner'
@@ -26,6 +28,7 @@ import {
   transcriptionPrompt,
 } from './transcription-upload'
 
+import type { BotVoiceDeps } from './bot-voice-routes'
 import type { VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
@@ -58,7 +61,7 @@ export type VoiceRouteDeps = {
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
-}
+} & Omit<BotVoiceDeps, 'store'>
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const VOICE_KEY_CHECKS_PER_HOUR = 30
@@ -79,6 +82,8 @@ const defaultDeps = (): VoiceRouteDeps => ({
   implemented: VOICE_IMPLEMENTED,
   deletionPending: accountDeletionPending,
   removeAll: deleteAllVoiceKeys,
+  bots: mongoBotVoiceStore(),
+  ownedBot,
 })
 
 export function createMexericaVoiceRoutes(
@@ -139,7 +144,15 @@ export function createMexericaVoiceRoutes(
     await next()
   })
 
-  for (const path of ['/keys/*', '/speech', '/realtime/*', '/speech/*', '/transcription'])
+  for (const path of [
+    '/keys/*',
+    '/speech',
+    '/realtime/*',
+    '/speech/*',
+    '/transcription',
+    '/bots',
+    '/bots/*',
+  ])
     app.use(path, refuseWhileDeleting)
 
   const offer = () =>
@@ -154,6 +167,7 @@ export function createMexericaVoiceRoutes(
 
     return c.json(voice ? { voice } : {})
   })
+  app.route('/bots', botVoiceRoutes(offer, deps))
   app.route(
     '/speech/voices',
     speechVoiceRoutes(() => offer()?.speechVoices ?? [], providerOf, deps.choices),

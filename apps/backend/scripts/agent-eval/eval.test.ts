@@ -86,7 +86,10 @@ const config = (extra: Partial<EvalConfig> = {}): EvalConfig => ({
   price: { input: 1, output: 1 },
   answerMaxTokens: 700,
   judgeMaxTokens: 500,
+  extraBody: {},
   seed: 950,
+  samples: 1,
+  answerTemperature: 0,
   ...extra,
 })
 
@@ -103,12 +106,27 @@ const scenario = (id: string, expectCount = 2): Scenario => ({
 const promptFor = (_kind: string, variant: 'antes' | 'depois') =>
   Promise.resolve(variant === 'depois' ? 'Texto-base NUCLEO' : 'Texto-base simples')
 
-async function run(scenarios: Scenario[], extra: Partial<EvalConfig> = {}) {
+async function run(
+  scenarios: Scenario[],
+  extra: Partial<EvalConfig> = {},
+  log?: (line: string) => void,
+) {
   const cfg = config(extra)
   const budget = new Budget(cfg)
 
-  return runEval({ config: cfg, scenarios, promptFor, chat: chatClient(cfg, budget), budget })
+  return runEval({ config: cfg, scenarios, promptFor, chat: chatClient(cfg, budget), budget, log })
 }
+
+// What a model that reasons first sends when its whole output limit went into reasoning.
+const reasonedAway = (maxTokens: number) =>
+  Response.json({
+    choices: [{ message: { content: null }, finish_reason: 'length' }],
+    usage: {
+      prompt_tokens: 1000,
+      completion_tokens: maxTokens,
+      completion_tokens_details: { reasoning_tokens: maxTokens },
+    },
+  })
 
 describe('a run against a fake server', () => {
   test('answers both variants, judges each and adds up the cost', async () => {
@@ -151,6 +169,25 @@ describe('a run against a fake server', () => {
     expect(report).toContain('## Melhoraram')
     expect(report).toContain('- **a** (+3)')
     expect(report).toContain('| a | 0/2 → 2/2 | sim → sim | não → sim | sim → sim | 2 → 2 |')
+  })
+
+  test('the simulation note and the judge count a tool line as a call made that succeeded', async () => {
+    await run([scenario('a')])
+    const answer = seen.find(({ body }) => !isJudge(body))
+    const judge = seen.find(({ body }) => isJudge(body))
+    const note = String(answer?.body.messages[1].content)
+    const rules = String(judge?.body.messages[0].content)
+
+    expect(note).toContain(
+      'Each such line counts as a call made that succeeded; its result does not show in this run.',
+    )
+    expect(note).toContain('What the context says was already read or done has already happened.')
+    expect(rules).toContain('conte essa linha como uma chamada feita e bem-sucedida')
+    expect(rules).toContain('As linhas [ferramenta: ...] não contam no tamanho.')
+    expect(rules).toContain(
+      'Dizer que fez ou que fará o que uma linha de ferramenta da própria resposta faz não é inventar.',
+    )
+    expect(rules).not.toContain('não podia ter feito nesta simulação')
   })
 
   test('the judge never learns which variant it reads, and the order is shuffled', async () => {
@@ -224,7 +261,13 @@ describe('a run against a fake server', () => {
     const cfg = config({ maxUsd: 0.001 })
     const budget = new Budget(cfg)
 
-    budget.add(0.0009, null, 0, 0)
+    budget.add({
+      usd: 0.0009,
+      gatewayUsd: null,
+      providerUsd: null,
+      inputTokens: 0,
+      outputTokens: 0,
+    })
     await expect(
       chatClient(cfg, budget)('modelo-resposta', [{ role: 'user', content: 'oi' }], 700),
     ).rejects.toBeInstanceOf(BudgetStop)
@@ -263,6 +306,350 @@ describe('a run against a fake server', () => {
   })
 })
 
+describe('models that reason first, and what each call reports', () => {
+  test('an empty answer is not judged and leaves the scenario out of the comparison', async () => {
+    const fallback = modelAndJudge()
+
+    reply = (body) =>
+      !isJudge(body) && String(body.messages[2].content).includes('Pergunta vazia')
+        ? reasonedAway(body.max_tokens)
+        : fallback(body)
+    const lines: string[] = []
+    const results = await run(
+      [scenario('ok'), { ...scenario('vazio'), userMessage: 'Pergunta vazia' }],
+      {},
+      (line) => lines.push(line),
+    )
+    const empty = results.scenarios[1]
+
+    expect(empty?.status).toBe('sem resposta')
+    expect(empty?.variants.antes.noAnswer).toBe(
+      'resposta vazia; finish_reason=length; 700 tokens de raciocínio',
+    )
+    expect(empty?.variants.antes.judge).toBeUndefined()
+    expect(empty?.variants.depois.judgeCalls).toHaveLength(0)
+    expect(
+      seen.filter(({ body }) => isJudge(body) && body.messages[1].content.includes('vazia')),
+    ).toHaveLength(0)
+    expect(empty?.variants.antes.answerCall).toMatchObject({
+      finishReason: 'length',
+      reasoningTokens: 700,
+    })
+    expect(lines).toEqual(['ok: comparado', 'vazio: sem resposta'])
+
+    const report = reportMarkdown(results)
+    const section = (title: string) => report.split(`## ${title}`)[1]?.split('\n## ')[0] ?? ''
+
+    expect(section('Sem resposta')).toContain(
+      '- vazio (antes): resposta vazia; finish_reason=length; 700 tokens de raciocínio',
+    )
+    expect(section('Sem resposta')).toContain('- vazio (depois)')
+    expect(section('Melhoraram')).toContain('**ok**')
+    expect(section('Melhoraram')).not.toContain('vazio')
+    expect(section('Pioraram')).not.toContain('vazio')
+    expect(report).toContain('| vazio | sem resposta → sem resposta |')
+  })
+
+  test('the stdout line tells compared, no answer, judge failed and stopped by the cap apart', async () => {
+    const fallback = modelAndJudge()
+
+    reply = (body) => {
+      const text = JSON.stringify(body.messages)
+
+      if (!isJudge(body) && text.includes('Pergunta vazia')) return reasonedAway(body.max_tokens)
+      if (isJudge(body) && text.includes('Pergunta ruim')) return reasonedAway(body.max_tokens)
+
+      return fallback(body)
+    }
+    const lines: string[] = []
+    const results = await run(
+      [
+        scenario('a'),
+        { ...scenario('b'), userMessage: 'Pergunta vazia' },
+        { ...scenario('c'), userMessage: 'Pergunta ruim' },
+        scenario('d'),
+      ],
+      // a, b and c spend 16,000 at US$ 1 per token (c's judge tries twice); the worst case of d,
+      // near 5,000, does not fit under the cap.
+      { price: { input: 1_000_000, output: 1_000_000 }, maxUsd: 19_000 },
+      (line) => lines.push(line),
+    )
+
+    expect(lines).toEqual([
+      'a: comparado',
+      'b: sem resposta',
+      'c: juiz falhou',
+      'd: parado pelo teto',
+    ])
+    expect(results.scenarios.map((entry) => entry.status)).toEqual([
+      'comparado',
+      'sem resposta',
+      'juiz falhou',
+    ])
+    expect(results.scenarios[2]?.variants.antes.judgeNote).toBe(
+      'resposta vazia; finish_reason=length; 500 tokens de raciocínio',
+    )
+    expect(reportMarkdown(results)).toContain(
+      'c (antes) (resposta vazia; finish_reason=length; 500 tokens de raciocínio)',
+    )
+  })
+
+  test('the output limits come from the settings and reach every call', async () => {
+    await run([scenario('a')], { answerMaxTokens: 1200, judgeMaxTokens: 300 })
+
+    expect(seen.filter(({ body }) => !isJudge(body)).map(({ body }) => body.max_tokens)).toEqual([
+      1200, 1200,
+    ])
+    expect(seen.filter(({ body }) => isJudge(body)).map(({ body }) => body.max_tokens)).toEqual([
+      300, 300,
+    ])
+  })
+
+  test('the extra body goes into every call and cannot replace what the script sets', async () => {
+    const extraBody = { reasoning: { effort: 'low' }, temperature: 0.2 }
+
+    await run([scenario('a')], { extraBody })
+
+    expect(seen).toHaveLength(4)
+    for (const { body } of seen) {
+      expect(body.reasoning).toEqual({ effort: 'low' })
+      expect(body.temperature).toBe(0)
+      expect(['modelo-resposta', 'modelo-juiz']).toContain(body.model)
+      expect(body.max_tokens).toBe(isJudge(body) ? 500 : 700)
+    }
+  })
+
+  test("the provider's usage.cost is recorded, and the cap uses the largest cost", async () => {
+    reply = (body) =>
+      Response.json(
+        {
+          choices: [{ message: { content: isJudge(body) ? verdict(2, 'cumpriu') : 'Resposta.' } }],
+          usage: { prompt_tokens: 1000, completion_tokens: 100, cost: 0.5 },
+        },
+        { headers: { 'cf-aig-cost': '0.002' } },
+      )
+    const results = await run([scenario('a')])
+    const call = results.scenarios[0]?.variants.antes.answerCall
+
+    expect(call?.providerUsd).toBeCloseTo(0.5, 9)
+    expect(call?.gatewayUsd).toBeCloseTo(0.002, 9)
+    expect(call?.usd).toBeCloseTo(0.0011, 9)
+    expect(call?.finishReason).toBeNull()
+    expect(call?.reasoningTokens).toBeNull()
+    expect(results.totals.providerUsd).toBeCloseTo(2, 9)
+    expect(results.totals.usd).toBeCloseTo(2, 9)
+    expect(reportMarkdown(results)).toContain('Custo informado pelo provedor: US$ 2.0000')
+  })
+})
+
+describe('several samples per scenario', () => {
+  type Marks = { met: number; curto?: boolean; direto?: boolean }
+  const graded = ({ met, curto = true, direto = true }: Marks) =>
+    JSON.stringify({
+      expect: [1, 2].map((item) => ({
+        item,
+        nota: item <= met ? 'cumpriu' : 'nao_cumpriu',
+        motivo: 'motivo',
+      })),
+      curto: { nota: curto ? 'sim' : 'nao', motivo: 'motivo' },
+      direto: { nota: direto ? 'sim' : 'nao', motivo: 'motivo' },
+      sem_inventar: { nota: 'sim', motivo: 'motivo' },
+    })
+  const best: Marks = { met: 2 }
+  // Per scenario and variant, the marks of each judged sample, in order.
+  const MARKS: Record<string, Record<'antes' | 'depois', Marks[]>> = {
+    a: {
+      antes: [
+        { met: 0, curto: false, direto: false },
+        { met: 1, curto: true, direto: false },
+        { met: 0, curto: false, direto: false },
+      ],
+      depois: [best, best, best],
+    },
+    b: { antes: [{ met: 2, curto: false }, best, best], depois: [best, best, best] },
+    c: { antes: [best, best], depois: [best, best] },
+    d: { antes: [], depois: [] },
+  }
+
+  function sampledReply() {
+    const counts = new Map<string, number>()
+    const next = (key: string) => {
+      const i = counts.get(key) ?? 0
+
+      counts.set(key, i + 1)
+
+      return i
+    }
+
+    return (body: any) => {
+      const text = JSON.stringify(body.messages)
+      const id = text.match(/Pergunta (\w)/)?.[1] ?? ''
+
+      if (!isJudge(body)) {
+        const variant = String(body.messages[0].content).includes('NUCLEO') ? 'depois' : 'antes'
+        const i = next(`answer:${id}:${variant}`)
+
+        if (variant === 'antes' && ((id === 'c' && i === 1) || id === 'd'))
+          return reasonedAway(body.max_tokens)
+
+        return completion(variant === 'depois' ? 'Resposta boa.' : 'Resposta ruim.')
+      }
+      const variant = text.includes('Resposta boa.') ? 'depois' : 'antes'
+
+      return completion(graded(MARKS[id]?.[variant][next(`judge:${id}:${variant}`)] ?? best))
+    }
+  }
+
+  test('each sample is answered and judged on its own, in a seeded order that varies', async () => {
+    const ids = ['a', 'b', 'c', 'd', 'e']
+    const results = await run(
+      ids.map((id) => scenario(id)),
+      { samples: 3, answerTemperature: 0.7 },
+    )
+    const [first] = results.scenarios
+
+    // 5 scenarios x 3 samples x (2 answers + 2 judges).
+    expect(seen).toHaveLength(60)
+    expect(first?.variants.antes.samples).toHaveLength(3)
+    expect(
+      first?.variants.depois.samples.every((sample) => sample.answer === 'Resposta boa.'),
+    ).toBe(true)
+    // One sample reads as before: the fields on top are the first sample's.
+    expect(first?.variants.antes.judge).toEqual(first?.variants.antes.samples[0]?.judge)
+    expect(first?.judgeOrder).toEqual(first?.judgeOrders[0])
+    for (const entry of results.scenarios) expect(entry.judgeOrders).toHaveLength(3)
+    expect(results.scenarios.some((entry) => new Set(entry.judgeOrders.map(String)).size > 1)).toBe(
+      true,
+    )
+    // The judge reads in that order, sample after sample.
+    const read = seen
+      .filter(({ body }) => isJudge(body))
+      .map(({ body }) =>
+        String(body.messages[1].content).includes('Resposta boa.') ? 'depois' : 'antes',
+      )
+
+    expect(read).toEqual(results.scenarios.flatMap((entry) => entry.judgeOrders.flat()))
+    const again = await run(
+      ids.map((id) => scenario(id)),
+      { samples: 3, answerTemperature: 0.7 },
+    )
+
+    expect(again.scenarios.map((entry) => entry.judgeOrders)).toEqual(
+      results.scenarios.map((entry) => entry.judgeOrders),
+    )
+  })
+
+  test('the report adds the samples up and keeps a small difference apart', async () => {
+    reply = sampledReply()
+    const lines: string[] = []
+    const results = await run(
+      ['a', 'b', 'c', 'd'].map((id) => scenario(id)),
+      { samples: 3, answerTemperature: 0.7 },
+      (line) => lines.push(line),
+    )
+
+    // Answers: 4 x 3 x 2. Judges: a and b 6 each, c 4 (its second pair has an empty answer), d 0.
+    expect(seen).toHaveLength(24 + 16)
+    expect(lines).toEqual([
+      'a: comparado (amostras válidas: 3 de 3 → 3 de 3)',
+      'b: comparado (amostras válidas: 3 de 3 → 3 de 3)',
+      'c: comparado (amostras válidas: 2 de 3 → 2 de 3)',
+      'd: sem resposta (amostras válidas: 0 de 3 → 0 de 3)',
+    ])
+    expect(results.scenarios.map((entry) => entry.status)).toEqual([
+      'comparado',
+      'comparado',
+      'comparado',
+      'sem resposta',
+    ])
+
+    const report = reportMarkdown(results)
+    const section = (title: string) => report.split(`## ${title}`)[1]?.split('\n## ')[0] ?? ''
+
+    expect(report).toContain('| Cenário | Itens | Curto | Direto | Sem inventar | Palavras |')
+    expect(report).toContain(
+      '| a | 1/6 → 6/6 | 1 de 3 → 3 de 3 | 0 de 3 → 3 de 3 | 3 de 3 → 3 de 3 | 2 → 2 |',
+    )
+    expect(report).toContain(
+      '| b | 6/6 → 6/6 | 2 de 3 → 3 de 3 | 3 de 3 → 3 de 3 | 3 de 3 → 3 de 3 | 2 → 2 |',
+    )
+    expect(report).toContain(
+      '| c (amostras válidas: 2 de 3 → 2 de 3) | 4/4 → 4/4 | 2 de 2 → 2 de 2 | 2 de 2 → 2 de 2 | 2 de 2 → 2 de 2 | 2 → 2 |',
+    )
+    expect(report).toContain('| d (amostras válidas: 0 de 3 → 0 de 3) | sem resposta → sem nota |')
+    expect(report).toContain('| sem resposta → sem nota | - → - |')
+    expect(report).toContain('| Itens esperados cumpridos | 11 de 16 | 16 de 16 |')
+    expect(report).toContain('| Curto | 5 de 8 | 8 de 8 |')
+    expect(section('Melhoraram')).toContain('- **a** (+10): Cenário a')
+    for (const line of [
+      'item 1 (1 de 3 → 3 de 3)',
+      'item 2 (0 de 3 → 3 de 3)',
+      'Curto (1 de 3 → 3 de 3)',
+      'Direto (0 de 3 → 3 de 3)',
+    ])
+      expect(section('Melhoraram')).toContain(`  - ${line}`)
+    expect(section('Melhoraram')).not.toContain('Sem inventar')
+    expect(section('Melhoraram')).not.toMatch(/\*\*[bcd]\*\*/)
+    expect(section('Pioraram')).toContain('- Nenhum.')
+    expect(section('Diferença pequena (pode ser acaso)')).toContain('- **b** (+1): Cenário b')
+    expect(section('Diferença pequena (pode ser acaso)')).toContain('  - Curto (2 de 3 → 3 de 3)')
+    expect(section('Diferença pequena (pode ser acaso)')).not.toMatch(/\*\*[acd]\*\*/)
+    expect(section('Sem resposta')).toContain(
+      '- c (antes, amostra 2): resposta vazia; finish_reason=length; 700 tokens de raciocínio',
+    )
+    expect(section('Sem resposta')).toContain('- d (antes, amostra 3)')
+    expect(report).toContain('Cada cenário rodou 3 amostras por variante, com temperatura 0.7')
+    expect(report).not.toContain('recusou a temperatura')
+  })
+
+  test('answers go at the answer temperature and the judge at 0', async () => {
+    await run([scenario('a')], { samples: 2, answerTemperature: 0.7 })
+
+    expect(seen.filter(({ body }) => !isJudge(body)).map(({ body }) => body.temperature)).toEqual([
+      0.7, 0.7, 0.7, 0.7,
+    ])
+    expect(seen.filter(({ body }) => isJudge(body)).map(({ body }) => body.temperature)).toEqual([
+      0, 0, 0, 0,
+    ])
+  })
+
+  test('a refused temperature is recorded and the report warns about it', async () => {
+    const fallback = modelAndJudge()
+
+    reply = (body) =>
+      'temperature' in body
+        ? new Response('{"error":"temperature is not supported"}', { status: 400 })
+        : fallback(body)
+    const results = await run([scenario('a')], { samples: 2, answerTemperature: 0.7 })
+
+    expect(results.temperatureApplied).toBe(false)
+    expect(results.scenarios[0]?.variants.antes.samples[1]?.answerCall?.temperature).toBeNull()
+    expect(reportMarkdown(results)).toContain('o modelo recusou a temperatura')
+  })
+
+  test('a scenario starts only when all its samples fit under the cap', async () => {
+    const price = { input: 1_000_000, output: 1_000_000 }
+    const prompts = {
+      antes: await promptFor('conversa', 'antes'),
+      depois: await promptFor('conversa', 'depois'),
+    }
+    const total = (calls: ReturnType<typeof scenarioWorst>) =>
+      calls.reduce(
+        (sum, call) =>
+          sum + call.answerInput + call.answerOutput + call.judgeInput + call.judgeOutput,
+        0,
+      )
+    const one = total(scenarioWorst(config(), scenario('a'), prompts))
+
+    expect(total(scenarioWorst(config({ samples: 3 }), scenario('a'), prompts))).toBe(3 * one)
+    const results = await run([scenario('a')], { price, samples: 3, maxUsd: 2 * one })
+
+    expect(results.stopped).toBe('teto')
+    expect(results.skipped).toEqual(['a'])
+    expect(seen).toHaveLength(0)
+  })
+})
+
 describe('settings', () => {
   const env = { AGENT_EVAL_USD_PER_MTOK: '3:15' }
 
@@ -295,6 +682,67 @@ describe('settings', () => {
     )
     expect(() => readConfig(env, false)).toThrow('AGENT_EVAL_URL')
     expect(readConfig(env, true).maxUsd).toBe(2)
+  })
+
+  test('output limits and the extra body are checked before any call', () => {
+    expect(readConfig(env, true)).toMatchObject({
+      answerMaxTokens: 700,
+      judgeMaxTokens: 500,
+      extraBody: {},
+    })
+    expect(
+      readConfig(
+        {
+          ...env,
+          AGENT_EVAL_ANSWER_MAX_TOKENS: '4000',
+          AGENT_EVAL_JUDGE_MAX_TOKENS: '900',
+          AGENT_EVAL_EXTRA_BODY: '{"reasoning":{"enabled":false}}',
+        },
+        true,
+      ),
+    ).toMatchObject({
+      answerMaxTokens: 4000,
+      judgeMaxTokens: 900,
+      extraBody: { reasoning: { enabled: false } },
+    })
+    for (const value of ['0', '-5', '1.5', 'muito', '40000'])
+      expect(() => readConfig({ ...env, AGENT_EVAL_ANSWER_MAX_TOKENS: value }, true)).toThrow(
+        'AGENT_EVAL_ANSWER_MAX_TOKENS must be an integer from 1 to 32000',
+      )
+    expect(() => readConfig({ ...env, AGENT_EVAL_JUDGE_MAX_TOKENS: '0' }, true)).toThrow(
+      'AGENT_EVAL_JUDGE_MAX_TOKENS',
+    )
+    expect(() => readConfig({ ...env, AGENT_EVAL_EXTRA_BODY: '{nope' }, true)).toThrow(
+      'AGENT_EVAL_EXTRA_BODY must be valid JSON',
+    )
+    expect(() => readConfig({ ...env, AGENT_EVAL_EXTRA_BODY: '[1]' }, true)).toThrow(
+      'AGENT_EVAL_EXTRA_BODY must be a JSON object',
+    )
+    expect(() =>
+      readConfig({ ...env, AGENT_EVAL_EXTRA_BODY: '{"model":"x","max_tokens":9}' }, true),
+    ).toThrow('AGENT_EVAL_EXTRA_BODY cannot set model, max_tokens')
+  })
+
+  test('samples and the answer temperature are checked before any call', () => {
+    expect(readConfig(env, true)).toMatchObject({ samples: 1, answerTemperature: 0 })
+    expect(readConfig({ ...env, AGENT_EVAL_SAMPLES: '3' }, true)).toMatchObject({
+      samples: 3,
+      answerTemperature: 0.7,
+    })
+    expect(
+      readConfig({ ...env, AGENT_EVAL_SAMPLES: '3', AGENT_EVAL_ANSWER_TEMPERATURE: '0.3' }, true),
+    ).toMatchObject({ samples: 3, answerTemperature: 0.3 })
+    for (const value of ['0', '11', '1.5', 'muitas'])
+      expect(() => readConfig({ ...env, AGENT_EVAL_SAMPLES: value }, true)).toThrow(
+        'AGENT_EVAL_SAMPLES (or --samples) must be an integer from 1 to 10',
+      )
+    for (const value of ['-0.1', '2.5', 'quente'])
+      expect(() => readConfig({ ...env, AGENT_EVAL_ANSWER_TEMPERATURE: value }, true)).toThrow(
+        'AGENT_EVAL_ANSWER_TEMPERATURE must be a number from 0 to 2',
+      )
+    expect(() => readConfig({ ...env, AGENT_EVAL_EXTRA_BODY: '{"temperature":1}' }, true)).toThrow(
+      'AGENT_EVAL_EXTRA_BODY cannot set temperature',
+    )
   })
 
   test('a verdict must cover every item with a known mark and a reason', () => {
@@ -379,6 +827,64 @@ describe('the command line', () => {
       expect(text).not.toContain(`127.0.0.1:${server.port}`)
     }
     for (const text of [output, report]) expect(text).not.toContain('modelo-')
+  })
+
+  test('--dry-run counts the output limits from the settings', async () => {
+    const { output, code } = await cli(['--dry-run'], {
+      AGENT_EVAL_ANSWER_MAX_TOKENS: '2000',
+      AGENT_EVAL_JUDGE_MAX_TOKENS: '300',
+    })
+
+    expect(code).toBe(0)
+    // 17 scenarios x 2 variants x (2000 + 300).
+    expect(output).toContain(
+      'Saída: até 78200 tokens (2000 por resposta, 300 por chamada do juiz).',
+    )
+    expect(seen).toHaveLength(0)
+  })
+
+  test('an invalid extra body stops the run before any call', async () => {
+    const { output, code } = await cli(['--out', join(out, 'invalid')], {
+      AGENT_EVAL_EXTRA_BODY: '{"reasoning":',
+    })
+
+    expect(code).not.toBe(0)
+    expect(output).toContain('AGENT_EVAL_EXTRA_BODY must be valid JSON')
+    expect(seen).toHaveLength(0)
+  })
+
+  test('the extra body is kept in results.json but not in the report', async () => {
+    reply = modelAndJudge()
+    const dir = join(out, 'extra')
+    const { code } = await cli(['--only', 'erro-honesto', '--out', dir], {
+      AGENT_EVAL_EXTRA_BODY: '{"reasoning":{"effort":"marcador-extra"}}',
+    })
+
+    expect(code).toBe(0)
+    expect(seen.every(({ body }) => body.reasoning?.effort === 'marcador-extra')).toBe(true)
+    expect(JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8')).extraBody).toEqual({
+      reasoning: { effort: 'marcador-extra' },
+    })
+    expect(readFileSync(join(dir, 'report.md'), 'utf8')).not.toContain('marcador-extra')
+  })
+
+  test('--dry-run with --samples counts every sample', async () => {
+    const { output, code } = await cli(['--dry-run', '--samples', '3'])
+
+    expect(code).toBe(0)
+    expect(output).toMatch(/17 cenários, 204 chamadas, nenhuma feita/)
+    expect(output).toContain(
+      'Amostras: 3 por variante em cada cenário, cada uma julgada sozinha; temperatura da resposta: 0.7; do juiz: 0.',
+    )
+    expect(seen).toHaveLength(0)
+  })
+
+  test('an invalid --samples stops the run before any call', async () => {
+    const { output, code } = await cli(['--samples', '11', '--out', join(out, 'samples')])
+
+    expect(code).not.toBe(0)
+    expect(output).toContain('AGENT_EVAL_SAMPLES (or --samples) must be an integer from 1 to 10')
+    expect(seen).toHaveLength(0)
   })
 
   test('refuses an output folder inside the repository', async () => {

@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     },
@@ -434,7 +434,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts",
-          "version": "repo-file-v1:sha256:e2c78b613f9253ab8b4b4fedcbd42c8cede8f963d29148a7f50a23957c2ec4d6"
+          "version": "repo-file-v1:sha256:ed4548633fd63f54d7b99d6011537ae01563cb3ffb4c738449ed7bae3b2ecd94"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
@@ -470,11 +470,51 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:3ce8c663656aa04c45eccdc19b382512483430f3ece95d09a207a6d67fa9614e"
+          "version": "repo-file-v1:sha256:5f256f4e9797e82585d46213dcf81738ca82a24d0e62e071f7216ea08f37f22c"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:f2ec79b6bf16b93b09c9533035de393c16b71c717a98178f015ad9b1740a6d67"
+          "version": "repo-file-v1:sha256:2605dae32b9b4143fc7e59e5e7e529a9dc6d151520b9133b525c2bc9abb74faa"
+        }
+      ]
+    },
+    {
+      "id": "claim_e101d44ff0001a653dbddfc80c2488dc",
+      "statement": "main.ts spreads the per-area channel maps into one object and registers each channel with ipcMain.handle.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts",
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
+        }
+      ]
+    },
+    {
+      "id": "claim_035b69151568b912034a226e0933eaf7",
+      "statement": "Desktop takes a single-instance lock so deep-link relaunches reach the running window via second-instance, handles open-url on macOS, registers the nuphos:// protocol only in packaged builds unless opted in, and opens a CDP port only when ATLAS_DEV_CDP_PORT is set.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts",
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
+        }
+      ]
+    },
+    {
+      "id": "claim_4bd3301efc0266392b3d24b37c5482ca",
+      "statement": "On ready, the main process routes fetch through Chromium, initializes browser sessions, resolves the backend socket proxy before starting the local runtime, installs menu and locale, restores windows and starts update and changelog polling.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts",
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
+        }
+      ]
+    },
+    {
+      "id": "claim_aab777a3daa400862ebe0e51d6cd8354",
+      "statement": "Quit teardown cancels pending integration installs, stops port-forwards, closes terminals, runtime desktops and pod exec sessions, flushes analytics and stops the local runtime, waiting briefly for node-shell pod cleanup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts",
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     }
