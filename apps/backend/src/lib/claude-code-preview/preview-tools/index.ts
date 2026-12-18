@@ -176,7 +176,7 @@ export async function previewAiSdkToolSets(
         ? { conversationOwnerUserId: ctx.conversationOwnerUserId }
         : {}),
     }),
-    chart: { render_chart: createChartTool() },
+    chart: { render_chart: createChartTool({ allowedTypes: ctx.chartTypes }) },
     artifact: { render_artifact: createArtifactTool() },
     sessions: createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId),
     todos: createTodoTools(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId, ctx.teamId),
