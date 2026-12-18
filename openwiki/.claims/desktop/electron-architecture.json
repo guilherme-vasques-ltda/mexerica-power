@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:69b69ac5e5a44109b9d2128b01432877da1c84abd7a15fe87795c0e982af3758",
+  "pageVersion": "sha256:8771349e6a6f9b05b6c752691e9f43a86d1e3804774e0162cf76df69369650a6",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -461,6 +461,20 @@
         {
           "resource": "repo://apps/desktop/vite.config.ts",
           "version": "repo-file-v1:sha256:574b907b4ca0aec52db06e646bd1d65f1d2a1045a93c1dc66bedbd1d49941714"
+        }
+      ]
+    },
+    {
+      "id": "claim_5b7b3b453190bf932d7a21f523b2d82a",
+      "statement": "Desktop groups voice settings into five blocks, and the deployment passes the voice settings version through the recipe.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
+          "version": "repo-file-v1:sha256:fba44180af3521061cc8f3f0c2b7b8a804f15844e903b5fff1e40a84b40af0cc"
+        },
+        {
+          "resource": "repo://deploy/mexerica/env.exemplo",
+          "version": "repo-file-v1:sha256:4dad960903772fc3e7c9f458635a5faadc54853dc9a9d5ba9ee4f708d60e4e70"
         }
       ]
     }
