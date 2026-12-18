@@ -17,11 +17,11 @@ import type { BotSectionsSnapshot } from './sections'
 const here = createElement(Check, { className: 'size-3.5', strokeWidth: 2.4 })
 
 /**
- * "Move to" in a Bot's menu: each Session, "No session" and a new Session with the Bot in it. It
+ * "Move to" in a Bot's menu: each Session, "My Bots" and a new Session with the Bot in it. It
  * does what dragging the row does, without dragging. Nothing when Sessions are off, and for a row
  * that is no Bot of its own (a Task a Bot opened). It reads what the Bots list already holds, so
  * a menu opened on a row has what that list shows. A pinned Bot is out of the list, so
- * picking a Session or "No session" for it unpins it first, as dragging it there does.
+ * picking a Session or "My Bots" for it unpins it first, as dragging it there does.
  */
 export function moveToItems(
   teamId: string,
@@ -70,9 +70,9 @@ export function moveToItems(
     })),
     {
       key: 'move-to:none',
-      label: t('No session'),
+      label: t('My Bots'),
       hint: current === null ? here : undefined,
-      onSelect: () => move(null, t('No session')),
+      onSelect: () => move(null, t('My Bots')),
     },
     ...(sections.length < MAX_SECTIONS
       ? [
