@@ -9,8 +9,10 @@ import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
+import { AREAS } from '../areas/catalog'
 import { useServerProjects } from '../projects/queries'
 
+import { AreaTiles } from './AreaTiles'
 import { ComponentDetail, ComponentTile } from './ComponentTile'
 import { ConnectForm } from './ConnectForm'
 import { canViewProject, providerNames } from './model'
@@ -34,7 +36,7 @@ const TABS: { id: Tab; label: () => string }[] = [
   { id: 'updates', label: () => t('Updates') },
 ]
 
-export function PluginsPage({ teamId }: { teamId: string }) {
+export function PluginsPage({ teamId, userId }: { teamId: string; userId: string }) {
   const plugins = usePlugins(teamId)
   const projects = useServerProjects(teamId)
   const rows = useAgentSessions(teamId).data ?? []
@@ -71,7 +73,10 @@ export function PluginsPage({ teamId }: { teamId: string }) {
   }
   const shown = lists[tab]
   const count = (id: Tab) =>
-    lists[id].destinations.length + lists[id].components.length + lists[id].providers.length
+    (id === 'installed' ? AREAS.length : 0) +
+    lists[id].destinations.length +
+    lists[id].components.length +
+    lists[id].providers.length
   const destination =
     selected && 'destination' in selected
       ? destinations.find((item) => item.id === selected.destination)
@@ -165,6 +170,7 @@ export function PluginsPage({ teamId }: { teamId: string }) {
                 : t('Nothing installed yet. See what is available.')}
           </p>
         )}
+        {tab === 'installed' && <AreaTiles userId={userId} />}
         {(shown.destinations.length > 0 || shown.providers.length > 0) && (
           <PluginGroup title={t('Services')}>
             {shown.destinations.map((item) => (

@@ -20,6 +20,9 @@ export type CalendarSource = {
 
 export const OTHER_SOURCE = 'other'
 
+/** What the filters need of an automation, or of a loop filed under its conversation. */
+type SourceItem = Pick<AgentTrigger, 'id' | 'targetSessionId'>
+
 type Conversation = Pick<
   AgentConversation,
   'sessionId' | 'title' | 'kind' | 'group' | 'parentSessionId'
@@ -31,7 +34,7 @@ type Conversation = Pick<
  * A task delivers under the Bot above it, as the sidebar files it.
  */
 export function calendarSources(
-  triggers: AgentTrigger[],
+  triggers: readonly SourceItem[],
   conversations: ReadonlyMap<string, Conversation>,
   isBot: (conversation: Conversation) => boolean,
 ) {
@@ -85,8 +88,8 @@ export function calendarSources(
   }
 
   return {
-    sourceOf: (trigger: AgentTrigger) => byTrigger.get(trigger.id) ?? OTHER_SOURCE,
-    colorOf: (trigger: AgentTrigger) =>
+    sourceOf: (trigger: Pick<SourceItem, 'id'>) => byTrigger.get(trigger.id) ?? OTHER_SOURCE,
+    colorOf: (trigger: Pick<SourceItem, 'id'>) =>
       sources.get(byTrigger.get(trigger.id) ?? OTHER_SOURCE)?.color ?? trigger.id,
     sources: listed,
   }
@@ -107,23 +110,46 @@ function distinctColor(key: string, used: ReadonlySet<string>) {
 
 const hiddenKey = (teamId: string) => `mexerica.automationCalendar.hidden.${teamId}`
 const panelKey = 'mexerica.automationCalendar.filtersHidden'
+const layersKey = (teamId: string) => `mexerica.automationCalendar.hiddenLayers.${teamId}`
 
-/** The sources unticked in this team's filters, kept on this device; a new source shows. */
-export function readHiddenSources(teamId: string): Set<string> {
+/** The kinds of event the grid can show, each a box in the filters, all on by default. */
+export const CALENDAR_LAYERS = ['automations', 'loops'] as const
+export type CalendarLayer = (typeof CALENDAR_LAYERS)[number]
+
+/** The kinds unticked in this team's filters, kept on this device; an unknown one is dropped. */
+export function readHiddenLayers(teamId: string): Set<CalendarLayer> {
+  return new Set(
+    [...readKeys(layersKey(teamId))].filter((key): key is CalendarLayer =>
+      (CALENDAR_LAYERS as readonly string[]).includes(key),
+    ),
+  )
+}
+
+export function writeHiddenLayers(teamId: string, hidden: ReadonlySet<CalendarLayer>) {
+  writeKeys(layersKey(teamId), hidden)
+}
+
+function readKeys(key: string): Set<string> {
   try {
-    const saved: unknown = JSON.parse(readLocalStorage(hiddenKey(teamId)) ?? '[]')
+    const saved: unknown = JSON.parse(readLocalStorage(key) ?? '[]')
 
-    return new Set(Array.isArray(saved) ? saved.filter((key) => typeof key === 'string') : [])
+    return new Set(Array.isArray(saved) ? saved.filter((item) => typeof item === 'string') : [])
   } catch {
     return new Set()
   }
 }
 
+function writeKeys(key: string, keys: ReadonlySet<string>) {
+  writeLocalStorage(key, JSON.stringify([...keys].sort((a, b) => a.localeCompare(b))))
+}
+
+/** The sources unticked in this team's filters, kept on this device; a new source shows. */
+export function readHiddenSources(teamId: string): Set<string> {
+  return readKeys(hiddenKey(teamId))
+}
+
 export function writeHiddenSources(teamId: string, hidden: ReadonlySet<string>) {
-  writeLocalStorage(
-    hiddenKey(teamId),
-    JSON.stringify([...hidden].sort((a, b) => a.localeCompare(b))),
-  )
+  writeKeys(hiddenKey(teamId), hidden)
 }
 
 export const readPanelHidden = () => readLocalStorage(panelKey) === '1'
