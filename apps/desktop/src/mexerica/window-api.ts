@@ -61,7 +61,7 @@ import type {
 import type { PlanRequest } from './task-plan/contract'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
 import type { SupportWindowApi } from './support/window-api'
-import type { BotVoice, BotVoiceView } from './voice/bot-voice'
+import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
@@ -172,9 +172,9 @@ type MexericaBridge = AiBridge & {
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   mexericaSpeechVoices(): Promise<Partial<Record<VoiceProvider, SpeechVoiceOffer>>>
   mexericaSaveSpeechVoice(provider: VoiceProvider, choice: SpeechChoice): Promise<SpeechChoice>
-  mexericaBotVoices(teamId: string, botIds: string[]): Promise<Record<string, BotVoiceView>>
-  mexericaBotVoice(teamId: string, botId: string): Promise<BotVoiceView | null>
-  mexericaSaveBotVoice(teamId: string, botId: string, voice: BotVoice): Promise<BotVoiceView | null>
+  mexericaBotVoices(teamId: string, botIds: string[]): Promise<unknown>
+  mexericaBotVoice(teamId: string, botId: string): Promise<unknown>
+  mexericaSaveBotVoice(teamId: string, botId: string, voice: BotVoice): Promise<unknown>
   /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
   mexericaTranscribe(
     account: string,

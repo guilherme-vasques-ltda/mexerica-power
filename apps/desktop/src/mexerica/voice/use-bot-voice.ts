@@ -4,6 +4,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
+import { parseBotVoiceView, parseBotVoiceViews } from './bot-voice'
 import { voiceKey } from './use-voice'
 
 import type { BotVoice, BotVoiceView } from './bot-voice'
@@ -19,7 +20,11 @@ export function useBotVoice(userId: string, teamId: string, botId: string, enabl
   return useQuery(
     {
       queryKey: [...botVoiceKey(userId, teamId), botId],
-      queryFn: () => window.api.mexericaBotVoice(teamId, botId).catch(() => null),
+      queryFn: () =>
+        window.api
+          .mexericaBotVoice(teamId, botId)
+          .then(parseBotVoiceView)
+          .catch(() => null),
       enabled: enabled && Boolean(userId && teamId && botId),
       staleTime: 60 * 1000,
     },
@@ -32,7 +37,7 @@ export function useBotVoices(userId: string, teamId: string, botIds: string[], e
   return useQuery(
     {
       queryKey: [...botVoiceKey(userId, teamId), 'list', botIds.join(',')],
-      queryFn: () => window.api.mexericaBotVoices(teamId, botIds),
+      queryFn: async () => parseBotVoiceViews(await window.api.mexericaBotVoices(teamId, botIds)),
       enabled: enabled && botIds.length > 0,
       staleTime: 60 * 1000,
     },
@@ -43,7 +48,8 @@ export function useBotVoices(userId: string, teamId: string, botIds: string[], e
 export function useSaveBotVoice(userId: string, teamId: string, botId: string) {
   return useMutation(
     {
-      mutationFn: (voice: BotVoice) => window.api.mexericaSaveBotVoice(teamId, botId, voice),
+      mutationFn: async (voice: BotVoice) =>
+        parseBotVoiceView(await window.api.mexericaSaveBotVoice(teamId, botId, voice)),
       networkMode: 'always',
       onError: (err) =>
         toast.apiError(t("Could not change the Bot's voice"), err, {

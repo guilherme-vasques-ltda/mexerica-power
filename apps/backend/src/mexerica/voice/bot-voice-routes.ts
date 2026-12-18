@@ -1,10 +1,6 @@
 import { Hono } from 'hono'
 
-import { getReadableConversation } from '@/lib/agent/db'
-import { conversationAccess } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
-import { opensAsBot } from '@/mexerica/berga/guard'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { botVoiceBadge, savedBotVoice, sentBotVoice } from './bot-voice'
 
@@ -12,13 +8,12 @@ import type { BotVoiceBadge, BotVoice } from './bot-voice'
 import type { BotVoiceStore } from './bot-voice-store'
 import type { VoiceCapabilities } from './capabilities'
 import type { VoiceKeyStore } from './keys'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthedEnv, OwnedBot } from '@/mexerica/bot-storage/access'
 import type { Context } from 'hono'
 
-type Ctx = Context<{ Variables: AuthVariables }>
+export { ownedBot } from '@/mexerica/bot-storage/access'
 
-/** A Bot the caller made, and the account that pays for its voice: its maker's. */
-export type OwnedBot = { botId: string; teamId: string; userId: string }
+type Ctx = Context<AuthedEnv>
 
 export type BotVoiceDeps = {
   bots: BotVoiceStore
@@ -30,27 +25,12 @@ export type BotVoiceDeps = {
 export const BOT_VOICE_IDS_MAX = 50
 
 /**
- * The Bot settings rule: a Bot is its maker's alone, as in its files and settings. Anyone else,
- * a teammate or another team included, is answered as if the Bot did not exist.
- */
-export async function ownedBot(c: Ctx, botId: string): Promise<OwnedBot | null> {
-  const userId = c.get('userId')
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
-  const bot = botId ? await getReadableConversation(botId, userId, teamId) : null
-
-  if (!bot?.teamId || (teamId && bot.teamId !== teamId)) return null
-  if (!opensAsBot(c, bot) || conversationAccess(bot, userId) !== 'owner') return null
-
-  return { botId: bot.sessionId, teamId: bot.teamId, userId: bot.userId }
-}
-
-/**
  * Each Bot's voice, read and changed only on its own path: no other write to the Bot carries it,
  * so an app that predates it cannot erase it. The badge is worked out with the maker's keys and
  * gives nothing else of them away.
  */
 export function botVoiceRoutes(offer: () => VoiceCapabilities | undefined, deps: BotVoiceDeps) {
-  const app = new Hono<{ Variables: AuthVariables }>()
+  const app = new Hono<AuthedEnv>()
   const available = () => {
     const voice = offer()
 
