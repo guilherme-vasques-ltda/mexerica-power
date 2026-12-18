@@ -47,6 +47,8 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
   - id: openwiki-source-8a5dfc06a14bbd0d90a78922
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-d0991fe8df82ea738fbd072b
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts
   - id: openwiki-source-e8c17c0a3f0d6b75946f5b2f
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts
   - id: openwiki-source-2a0ad4af496f0ca54f89e5cd
@@ -316,6 +318,11 @@ Input to a process is refused when its target is Desktop itself, and the
 safety gate requires a verified destination before sending computer input.
 
 ## Skyberga on macOS
+
+Skyberga Quick settings sit below the master switch: when Skyberga is off, no
+Quick flag takes effect, and when the Quick switch is off its child flags do
+not either. This phase enables no Quick capability or microphone. A local
+practice window is used only for latency and verification tests.
 
 Skyberga opens from a corner panel. Jev can be offered through a personal key
 for the signed-in account. The key is checked in a separate connection test
