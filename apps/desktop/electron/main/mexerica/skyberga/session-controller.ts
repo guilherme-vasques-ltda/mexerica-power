@@ -179,8 +179,11 @@ const blockerError = (reason: PauseReason): SkybergaErrorCode =>
       : reason === 'disconnected'
         ? 'comm_error'
         : 'busy_human'
-const gateError = (gate: Exclude<CuaGateResult, { kind: 'allowed' }>): SkybergaErrorCode =>
-  gate.kind
+
+/** A gate answer, or a blocker on this Mac named by its own cause. */
+type Admission = CuaGateResult | { kind: 'blocked'; error: SkybergaErrorCode }
+const gateError = (gate: Exclude<Admission, { kind: 'allowed' }>): SkybergaErrorCode =>
+  gate.kind === 'blocked' ? gate.error : gate.kind
 
 export class SkybergaSessionController {
   private readonly deps: SessionDependencies
@@ -1389,14 +1392,16 @@ export class SkybergaSessionController {
     return null
   }
 
-  private admit(intent: ActionIntent): CuaGateResult {
+  private admit(intent: ActionIntent): Admission {
     try {
       const grant = this.grant()
 
       if (!this.deps.enabled() || !grant || !sameGrant(grant, intent.grant))
         return { kind: 'policy_denied', status: 403 }
       if (this.cleanup || this.cleanupFailed) return { kind: 'comm_error' }
-      if (this.reason()) return { kind: 'busy_human', status: 409 }
+      const blocker = this.reason()
+
+      if (blocker) return { kind: 'blocked', error: blockerError(blocker) }
       const result = this.deps.actionGate(intent)
 
       return isCuaGateResult(result) ? result : { kind: 'comm_error' }

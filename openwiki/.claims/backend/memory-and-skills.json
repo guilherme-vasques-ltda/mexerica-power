@@ -561,6 +561,20 @@
           "version": "repo-file-v1:sha256:ddbef24a24ee4bdcc99de004403d234a863917bd852b96575fe37e86d26f820b"
         }
       ]
+    },
+    {
+      "id": "claim_846f4b08ac28d02affd5f4c2f78d1d7e",
+      "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Mexerica block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L152-L192",
+          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMmY0OWVlOWE4YTQ0Zjg2NmNiNGYzNTk0MzIzZDQzOWJkNjlmNWI4NTdiNmMzZDEzYWUxMmRiM2FkNWYyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L34-L47",
+          "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
+        }
+      ]
     }
   ],
   "verification": {

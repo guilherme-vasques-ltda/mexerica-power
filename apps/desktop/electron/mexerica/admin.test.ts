@@ -24,6 +24,12 @@ mock.module('../agent/http.ts', {
   namedExports: { agentAccount: async () => account, AtlasHttpError },
 })
 
+const opened: string[] = []
+
+mock.module('../main/open-external.ts', {
+  namedExports: { openExternal: async (url: string) => void opened.push(url) },
+})
+
 const sent: { url: string; headers: Record<string, string> }[] = []
 let answer: () => Response = () => Response.json({})
 
@@ -104,4 +110,22 @@ test('a fix version goes only with resolved, and only as a version', async () =>
   await assert.rejects(adminChannels['mexerica:adminTicketStatus'](null, id, 'in_review', '1.2.3'))
   await assert.rejects(adminChannels['mexerica:adminTicketStatus'](null, id, 'resolved', 'latest'))
   assert.equal(sent.length, 0)
+})
+
+test('the bot link opens only on the server, with the admin session asking for it', async () => {
+  const good = 'https://server.test/mexerica/x-bot/connect/start?ticket=abc'
+
+  sent.length = 0
+  opened.length = 0
+  answer = () => Response.json({ startUrl: good })
+  await adminChannels['mexerica:adminXBotConnect']()
+  assert.equal(sent[0]!.url, 'https://server.test/admin/mexerica/x-bot/connect-ticket')
+  assert.equal(sent[0]!.headers.cookie, `nuphos_token=${encodeURIComponent(account.token)}`)
+  assert.deepEqual(opened, [good])
+  answer = () =>
+    Response.json({ startUrl: 'https://evil.test/mexerica/x-bot/connect/start?ticket=a' })
+  await assert.rejects(adminChannels['mexerica:adminXBotConnect']())
+  answer = () => Response.json({ error: { code: 'forbidden', message: 'no' } }, { status: 403 })
+  await assert.rejects(adminChannels['mexerica:adminXBotConnect']())
+  assert.deepEqual(opened, [good])
 })

@@ -6,6 +6,7 @@ import { locale } from '../../i18n/index.ts'
 import { launchText } from '../../../../../packages/skyberga/src/launch-copy.ts'
 import { englishText, fillText } from '../../i18n/languages.ts'
 
+import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { HUD_PT_BR } from './copy.hud.ts'
 import { LIVE_PT_BR } from './copy.live.ts'
 import { POINT_PT_BR } from './copy.point.ts'
@@ -25,6 +26,7 @@ export const SKY_PT_BR = {
   ...V13_PT_BR,
   ...LIVE_PT_BR,
   ...QUICK_PT_BR,
+  ...ENGINE_PT_BR,
 }
 
 export type SkyKey = keyof typeof SKY_PT_BR
@@ -47,6 +49,9 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
   const quickTable = QUICK_LOCALES[language]
 
   if (Object.hasOwn(quickTable, key)) return fillText(quickTable[key as QuickKey], vars)
+  const engineTable: Record<string, string> = ENGINE_LOCALES[language]
+
+  if (Object.hasOwn(engineTable, key)) return fillText(engineTable[key], vars)
 
   return fillText(language === 'pt-BR' ? SKY_PT_BR[key] : englishText(key), vars)
 }

@@ -8,10 +8,10 @@ export function SourceTag({ source }: { source: 'native' | 'plugins' }) {
     <span
       data-source={source}
       className={clsx(
-        'flex-none rounded border px-1 py-px text-[9.5px] font-medium leading-tight',
+        'flex-none rounded-[3px] border px-[3px] text-[8px] font-normal leading-[11px]',
         source === 'native'
-          ? 'border-action-primary/30 bg-action-primary/20 text-main'
-          : 'border-status-success/30 bg-status-success/20 text-main',
+          ? 'border-action-primary/20 bg-action-primary/10 text-secondary'
+          : 'border-status-success/20 bg-status-success/10 text-secondary',
       )}
     >
       {source === 'native' ? t('Mexerica Native') : t('Mexerica Plugins')}

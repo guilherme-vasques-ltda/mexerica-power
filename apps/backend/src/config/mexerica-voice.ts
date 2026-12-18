@@ -1,4 +1,6 @@
-import { bool, boundedInt } from './env'
+import { bool, boundedInt, optional } from './env'
+
+export const DEFAULT_REALTIME_PROVIDERS = ['openai'] as const
 
 /**
  * Mexerica voice: every switch is off until the area is tested for real. The limits are the
@@ -7,6 +9,7 @@ import { bool, boundedInt } from './env'
 export type MexericaVoiceSettings = {
   enabled: boolean
   realtime: boolean
+  realtimeProviders?: readonly string[]
   tts: boolean
   stt: boolean
   maxCallSeconds: number
@@ -28,14 +31,31 @@ export type MexericaVoiceSettings = {
    * the earlier screen, as they do with a server that predates it.
    */
   settingsV2?: boolean
+  /**
+   * Lets each Bot keep its own voice. On by default; off, the apps show no voice per Bot, as they
+   * do with a server that predates it, and every Bot follows the account's choices.
+   */
+  botVoice?: boolean
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
   const enabled = bool('MEXERICA_VOICE', false)
+  const realtimeProviders = optional('MEXERICA_VOICE_REALTIME_PROVIDERS')
 
   return {
     enabled,
     realtime: enabled && bool('MEXERICA_VOICE_REALTIME', false),
+    realtimeProviders:
+      realtimeProviders === undefined
+        ? DEFAULT_REALTIME_PROVIDERS
+        : [
+            ...new Set(
+              realtimeProviders
+                .split(',')
+                .map((provider) => provider.trim())
+                .filter(Boolean),
+            ),
+          ],
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
     stt: enabled && bool('MEXERICA_VOICE_STT', false),
     maxCallSeconds:
@@ -50,5 +70,6 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     maxCallsPerPerson: boundedInt('MEXERICA_VOICE_MAX_CALLS_PER_PERSON', 1, { min: 1, max: 10 }),
     geminiBot: enabled && bool('MEXERICA_VOICE_GEMINI_BOT', false),
     settingsV2: bool('MEXERICA_VOICE_SETTINGS_V2', true),
+    botVoice: bool('MEXERICA_VOICE_BOT_VOICE', true),
   }
 }

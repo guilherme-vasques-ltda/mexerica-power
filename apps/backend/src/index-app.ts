@@ -18,9 +18,12 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
+import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
+import { startComposioCatalogRefresh } from '@/mexerica/composio-catalog-refresh'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
+import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
@@ -162,6 +165,7 @@ app.route('/desktop', desktopRoutes)
 app.route('/composio-catalog', createComposioCatalogRoutes())
 app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/official-mcp', officialMcpRoutes.callback)
+app.route('/mexerica/google-calendar', googleCalendarRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())
@@ -183,6 +187,8 @@ app.route(
 
       return adminUserId
     },
+    webAdminOf: webAdminCheck(),
+    isAdmin: (userId) => isInstanceAdmin(userId),
   }),
 )
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
@@ -264,6 +270,7 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startComposioCatalogRefresh()
 }
 
 export function stopMexericaJobs(): Promise<void> {

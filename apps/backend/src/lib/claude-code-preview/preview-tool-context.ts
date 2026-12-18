@@ -29,6 +29,8 @@ export type PreviewToolContext = {
   localTools?: boolean
   /** Whether that client draws the secure input card, as the phone apps do without local tools. */
   secretCard?: boolean
+  /** Chart types that client can render. */
+  chartTypes?: string[]
   /** Architecture diagram the desktop tab has open, when any. */
   diagramId?: string
   /** Slack thread the conversation is bound to, when any. */

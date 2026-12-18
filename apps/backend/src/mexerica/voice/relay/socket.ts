@@ -23,6 +23,8 @@ import {
   geminiOperatorInstructions,
   instructions,
   operatorInstructions,
+  relayProvider,
+  relayProviderGate,
 } from './requests'
 import { openAIRouter, voiceRouter } from './router'
 import { startGeminiLive } from './upstream/gemini-live'
@@ -53,11 +55,7 @@ const callBodyLimit = bodyLimit({
   },
 })
 
-/**
- * Live calls carried by the server: `POST /relay/calls` keeps a place and `GET
- * /relay/calls/:id/socket` connects the app to it. Mounted behind the voice routes' sign-in and
- * consent checks; an account being deleted is refused on both. The key stays on the server.
- */
+/** Reserves calls and upgrades sockets behind sign-in, consent and deletion checks. */
 export function mountRelayRoutes(
   app: Hono<{ Variables: AuthVariables }>,
   settings: MexericaVoiceSettings,
@@ -90,14 +88,17 @@ export function mountRelayRoutes(
     return stored
   }
 
-  mountGeminiTerms(app, relayOn, relay.terms)
-  mountGeminiBot(app, relayOn, relay.geminiBot, settings.geminiBot === true)
+  const providers = () => voiceCapabilities(settings, deps.implemented)?.relay?.providers ?? []
+
+  const geminiOn = relayProviderGate('google', providers, relayOn)
+
+  mountGeminiTerms(app, geminiOn, relay.terms)
+  mountGeminiBot(app, geminiOn, relay.geminiBot, settings.geminiBot === true)
   app.post('/relay/calls', relayOn, callBodyLimit, async (c) => {
     if (relay.shuttingDown())
       throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')
     const userId = c.get('userId')
-    const offered = voiceCapabilities(settings, deps.implemented, deps.now())?.relay?.providers
-    const choice = callRequest(await c.req.json().catch(() => null), offered ?? [], {
+    const choice = callRequest(await c.req.json().catch(() => null), providers(), {
       seconds: settings.silenceSeconds,
       maxSeconds: settings.silenceMaxSeconds,
     })
@@ -139,6 +140,7 @@ export function mountRelayRoutes(
 
     if (!ticket) throw new AppError(404, 'voice_call_not_found', 'This call is not open')
     try {
+      relayProvider(ticket.provider, providers())
       await relay.conversation(c, ticket.sessionId, ticket)
       const stored = await savedKey(userId, ticket.provider)
       const key = deps.sealer.open(stored.secret)

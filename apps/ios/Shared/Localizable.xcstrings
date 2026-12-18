@@ -140940,62 +140940,75 @@
         }
       }
     },
-    "%lld of %lld" : {
+    "Total" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld de %lld"
+            "value" : "Total"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld sur %lld"
+            "value" : "Total"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld dari %lld"
+            "value" : "Total"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld / %lld"
+            "value" : "合計"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld / %lld"
+            "value" : "합계"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld de %lld"
+            "value" : "Total"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld จาก %lld"
+            "value" : "รวม"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld / %lld"
+            "value" : "总计"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld / %lld"
+            "value" : "總計"
           }
         }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "%lld de %lld" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "%lld sur %lld" } },
+        "id" : { "stringUnit" : { "state" : "translated", "value" : "%lld dari %lld" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%lld / %lld" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "%lld / %lld" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "%lld de %lld" } },
+        "th" : { "stringUnit" : { "state" : "translated", "value" : "%lld จาก %lld" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%lld / %lld" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "%lld / %lld" } }
       }
     }
   },
