@@ -11,6 +11,8 @@ import { linkClickMode } from '../../lib/linkClickMode'
 import { isSynthesizedAutolink } from '../../lib/markdownAutolink'
 import { markdownOnlyRehypePlugins, messageRehypePlugins } from '../../lib/messageRehypePlugins'
 import { isMac } from '../../lib/platform'
+import { getMermaidTranslations } from '../../mexerica/chat-ui/mermaidTranslations'
+import { useMermaidOptions } from '../../mexerica/chat-ui/useMermaidOptions'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
 
@@ -24,7 +26,11 @@ import type { ContextMenuItem } from '../ContextMenu'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 
 type StreamdownComponents = ComponentProps<typeof Streamdown>['components']
-const STREAMDOWN_CONTROLS = { code: { copy: true, download: false }, table: false, mermaid: false }
+const STREAMDOWN_CONTROLS = {
+  code: { copy: true, download: false },
+  table: false,
+  mermaid: { download: true, copy: true, fullscreen: true, panZoom: true },
+}
 const REPLY_IMAGE_URL = /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/ // either host
 
 function extractText(node: ReactNode): string {
@@ -258,6 +264,8 @@ export const MessageResponse = memo(
       [teamId, onLinkClick, renderLink],
     )
     const plugins = useMessagePlugins(children, visualize)
+    const mermaid = useMermaidOptions()
+    const translations = useMemo(() => getMermaidTranslations(), [])
 
     return (
       <div
@@ -276,6 +284,8 @@ export const MessageResponse = memo(
           mode={streaming ? 'streaming' : 'static'}
           isAnimating={streaming}
           controls={STREAMDOWN_CONTROLS}
+          mermaid={mermaid}
+          translations={translations}
           lineNumbers={false}
           // cjk: ends an autolink at CJK punctuation. Without it `https://…/ec2，然後`
           // swallows the rest of the sentence into the href.
