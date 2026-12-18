@@ -30,6 +30,7 @@ const stores = new Map<string, { revision: number; people: Person[] }>()
 const calls: { scope: PeopleScope; request: PeopleRequest }[] = []
 let gate: ((scope: PeopleScope, request: PeopleRequest) => Promise<void>) | undefined
 let refuse = new Set<string>()
+let extras = false
 const ok = (value: unknown): PeopleReply => ({ ok: true, value })
 
 async function server(scope: PeopleScope, request: PeopleRequest): Promise<PeopleReply> {
@@ -41,9 +42,17 @@ async function server(scope: PeopleScope, request: PeopleRequest): Promise<Peopl
 
   stores.set(key, store)
   if (request.kind === 'capability')
-    return ok({ personalPeople: true, version: 1, teamName: 'Equipe A' })
+    return ok({
+      personalPeople: true,
+      version: 1,
+      teamName: 'Equipe A',
+      ...(extras ? { personExtras: 1 } : {}),
+    })
   if (request.kind === 'snapshot') return ok(structuredClone(store))
   const op = request.operation
+
+  if (!extras && 'fields' in op && 'contact' in op.fields)
+    return { ok: false, status: 400, code: 'invalid_request' }
   const index = store.people.findIndex(({ id }) => id === op.id)
   const revision = store.revision + 1
 
@@ -51,7 +60,7 @@ async function server(scope: PeopleScope, request: PeopleRequest): Promise<Peopl
   else if (store.people[index]?.rev !== op.baseRev)
     return { ok: false, status: 409, code: 'personal_people_conflict' }
   else if (op.kind === 'person.edit')
-    store.people[index] = { ...op.fields, id: op.id, rev: revision }
+    store.people[index] = { ...store.people[index], ...op.fields, id: op.id, rev: revision }
   else store.people.splice(index, 1)
   store.revision = revision
 
@@ -86,15 +95,38 @@ function type(element: Element | null | undefined, value: string) {
   setter?.call(input, value)
   input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
 }
-const byLabel = (label: string) => container.querySelector(`[aria-label="${label}"]`)
+const byLabel = (label: string) => dom.document.body.querySelector(`[aria-label="${label}"]`)
 const button = (text: string) => {
-  const found = [...container.querySelectorAll('button')].find(
+  const found = [...dom.document.body.querySelectorAll('button')].find(
     (el) => el.textContent?.trim() === text || el.getAttribute('aria-label') === text,
   )
 
   assert.ok(found, `missing button ${text}`)
 
   return found as unknown as HTMLButtonElement
+}
+const nameField = () =>
+  dom.document.body.querySelector('[role="dialog"] input') as unknown as HTMLInputElement
+
+async function addPerson(name: string) {
+  await act(() => button('New person').click())
+  await settle()
+  type(nameField(), name)
+  await settle()
+  await act(() => button('Save').click())
+  await settle()
+}
+async function editRow(index: number) {
+  await act(() =>
+    (
+      [...container.querySelectorAll('ul[aria-label="People"] li button')].at(
+        index,
+      ) as unknown as HTMLButtonElement
+    ).click(),
+  )
+  await settle()
+  await act(() => button('Edit').click())
+  await settle()
 }
 const rowNames = () =>
   [...container.querySelectorAll('ul[aria-label="People"] li button span:first-child')].map(
@@ -108,29 +140,29 @@ afterEach(async () => {
   calls.length = 0
   gate = undefined
   refuse = new Set()
+  extras = false
 })
 
-test('adds by name, edits dates and routines, keeps them after reopening, filters and deletes', async () => {
+test('adds in a dialog, edits dates and routines in a dialog, keeps them after reopening, filters and deletes', async () => {
   await mount()
   assert.match(container.textContent ?? '', /No people yet/u)
-  type(byLabel('Name of the new person'), 'Pessoa A')
-  await act(() => button('Add person').click())
-  await settle()
-  type(byLabel('Name of the new person'), 'Pessoa A')
-  await act(() => button('Add person').click())
-  await settle()
+  await addPerson('Pessoa A')
+  assert.equal(nameField(), null, 'the dialog closes after saving')
+  await addPerson('Pessoa A')
   assert.deepEqual(rowNames(), ['Pessoa A', 'Pessoa A'], 'same names stay apart by id')
+  await act(() => button('Edit').click())
+  await settle()
 
   await act(() => button('Add date').click())
   type(
-    container.querySelectorAll('form[aria-label^="Details"] input[inputmode="numeric"]')[0],
+    dom.document.body.querySelectorAll('form[aria-label^="Details"] input[inputmode="numeric"]')[0],
     '32',
   )
   await settle()
-  assert.match(container.textContent ?? '', /This date does not exist/u)
+  assert.match(dom.document.body.textContent ?? '', /This date does not exist/u)
   assert.equal(button('Save').disabled, true)
   type(
-    container.querySelectorAll('form[aria-label^="Details"] input[inputmode="numeric"]')[0],
+    dom.document.body.querySelectorAll('form[aria-label^="Details"] input[inputmode="numeric"]')[0],
     '31',
   )
   await act(() => button('Add routine').click())
@@ -138,9 +170,15 @@ test('adds by name, edits dates and routines, keeps them after reopening, filter
   assert.equal(button('Save').disabled, false)
   await act(() => button('Save').click())
   await settle()
-  assert.match(container.textContent ?? '', /Saved/u)
+  assert.equal(nameField(), null, 'the editor closes after saving')
 
   await mount()
+  await act(() =>
+    (
+      container.querySelector('ul[aria-label="People"] li button') as unknown as HTMLButtonElement
+    ).click(),
+  )
+  await settle()
   assert.match(container.textContent ?? '', /Next:/u, 'the next date shows after reopening')
   const stored = [...stores.values()][0]?.people.find((row) => row.dates.length)
 
@@ -154,12 +192,7 @@ test('adds by name, edits dates and routines, keeps them after reopening, filter
   await settle()
   assert.equal(rowNames().length, 2)
 
-  await act(() =>
-    (
-      container.querySelector('ul[aria-label="People"] li button') as unknown as HTMLButtonElement
-    ).click(),
-  )
-  await settle()
+  await editRow(0)
   await act(() => button('Delete person').click())
   await settle()
   const confirm = [...dom.document.body.querySelectorAll('button')].find(
@@ -173,7 +206,7 @@ test('adds by name, edits dates and routines, keeps them after reopening, filter
   assert.equal(rowNames().length, 1)
 })
 
-test('arrow keys move between people and Escape returns to the list', async () => {
+test('arrow keys move between people and Escape closes the editor', async () => {
   for (const name of ['Pessoa B', 'Pessoa A', 'Pessoa C']) {
     stores.set(JSON.stringify(A), stores.get(JSON.stringify(A)) ?? { revision: 0, people: [] })
     const store = stores.get(JSON.stringify(A))!
@@ -204,18 +237,23 @@ test('arrow keys move between people and Escape returns to the list', async () =
   assert.equal(dom.document.activeElement, rows[1])
   await act(() => rows[1]?.click())
   await settle()
-  const name = container.querySelector(
-    'form[aria-label^="Details"] input',
-  ) as unknown as HTMLInputElement
+  assert.match(container.textContent ?? '', /Pessoa B/u)
+  await act(() => button('Edit').click())
+  await settle()
+  const name = nameField()
 
   assert.equal(dom.document.activeElement, name, 'the editor takes focus')
   await act(() =>
     name.dispatchEvent(
-      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }) as unknown as Event,
+      new dom.KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      }) as unknown as Event,
     ),
   )
   await settle()
-  assert.equal(dom.document.activeElement, rows[1], 'focus goes back to the row')
+  assert.equal(nameField(), null, 'Escape closes the editor')
 })
 
 test('a late answer for the previous owner never shows on the next one, and refusal hides the area', async () => {
@@ -306,19 +344,11 @@ test('categories filter the list and the picker saves a default as its key or a 
   await act(() => chip('All').click())
   assert.deepEqual(rowNames(), ['Pessoa A', 'Pessoa B', 'Pessoa C'])
 
-  await act(() =>
-    (
-      [...container.querySelectorAll('ul[aria-label="People"] li button')].at(
-        -1,
-      ) as unknown as HTMLButtonElement
-    ).click(),
-  )
-  await settle()
-  const picker = container.querySelector('form[aria-label^="Details"] [role="radiogroup"]')
-
-  assert.ok(picker)
+  await editRow(-1)
+  const picker = () =>
+    dom.document.body.querySelector('form[aria-label^="Details"] [role="radiogroup"]')!
   const option = (label: string) =>
-    [...picker.querySelectorAll('button')].find(
+    [...picker().querySelectorAll('button')].find(
       (el) => el.textContent?.trim() === label,
     ) as unknown as HTMLButtonElement
 
@@ -333,6 +363,7 @@ test('categories filter the list and the picker saves a default as its key or a 
       saved.operation.fields.relation,
     'colleague',
   )
+  await editRow(-1)
   await act(() => option('New category').click())
   type(byLabel('New category name'), 'Academia')
   await act(() =>
@@ -350,4 +381,35 @@ test('categories filter the list and the picker saves a default as its key or a 
       custom.operation.fields.relation,
     'Academia',
   )
+})
+
+test('a contact field shows and saves only when the server keeps it', async () => {
+  await mount()
+  await act(() => button('New person').click())
+  await settle()
+  assert.equal(byLabel('Contact'), null)
+  assert.doesNotMatch(dom.document.body.textContent ?? '', /Contact/u)
+  type(nameField(), 'Pessoa sem contato')
+  await settle()
+  await act(() => button('Save').click())
+  await settle()
+  assert.equal([...stores.values()][0]?.people[0]?.contact, undefined)
+
+  extras = true
+  await mount()
+  await act(() => button('New person').click())
+  await settle()
+  type(nameField(), 'Pessoa com contato')
+  const contact = [...dom.document.body.querySelectorAll('[role="dialog"] label')].find((el) =>
+    el.textContent?.startsWith('Contact'),
+  )
+
+  type(contact?.querySelector('input'), 'pessoa@example.test')
+  await settle()
+  await act(() => button('Save').click())
+  await settle()
+  const saved = [...stores.values()][0]?.people.find((row) => row.name === 'Pessoa com contato')
+
+  assert.equal(saved?.contact, 'pessoa@example.test')
+  assert.match(container.textContent ?? '', /pessoa@example\.test/u, 'the detail shows it')
 })

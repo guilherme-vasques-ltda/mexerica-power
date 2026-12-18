@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
-import { Plus, Search, Users } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { EmptyState } from '../../components/EmptyState'
+import { Modal } from '../../components/Modal'
+import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
@@ -14,19 +15,13 @@ import { CategoryBar } from '../personal-areas/CategoryBar'
 import { newOperation, peopleCall, peopleKeys } from './client'
 import { civilToday, normalized } from './dates'
 import { discardDraft, draftKey } from './drafts'
-import { blocked, emptyFields, failure, formatDay, transient, upcoming } from './labels'
+import { blocked, failure, formatDay, initials, transient, upcoming } from './labels'
+import { NewPersonModal } from './NewPersonModal'
+import { PeopleEmpty, PersonDetail } from './PersonDetail'
 import { PersonEditor } from './PersonEditor'
 
 import type { PeopleCommand, PeopleOperation, PeopleScope, Person } from './contract'
 import '../personal-areas/personal-areas.css'
-
-const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/u)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toLocaleUpperCase())
-    .join('')
 
 type Props = { scope: PeopleScope }
 
@@ -35,21 +30,21 @@ export function PeopleContent({
   people,
   teamName,
   offline,
-}: Props & { people: Person[]; teamName?: string; offline: boolean }) {
+  extras,
+}: Props & { people: Person[]; teamName?: string; offline: boolean; extras: boolean }) {
   const today = civilToday()
   const [filter, setFilter] = useState('')
   const [category, setCategory] = useState('')
-  const [newName, setNewName] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [selected, setSelected] = useState<string>()
-  const [leaving, setLeaving] = useState<string | null>()
+  const [leaving, setLeaving] = useState(false)
   const dirty = useRef(false)
   const markDirty = useCallback((value: boolean) => {
     dirty.current = value
   }, [])
   const rows = useRef(new Map<string, HTMLButtonElement>())
   const [pending, setPending] = useState<PeopleOperation>()
-  const adding = useRef(false)
-  const addRequest = useRef<{ name: string; operation: PeopleOperation } | undefined>(undefined)
   const apply = useMutation(
     {
       mutationFn: (operation: PeopleOperation) => peopleCall(scope, { kind: 'apply', operation }),
@@ -75,7 +70,9 @@ export function PeopleContent({
     (row) =>
       inCategory('people', row.relation, category) &&
       (!query ||
-        normalized(`${row.name} ${categoryLabel('people', row.relation)}`).includes(query)),
+        normalized(
+          `${row.name} ${categoryLabel('people', row.relation)} ${row.contact ?? ''}`,
+        ).includes(query)),
   )
   const person = people.find(({ id }) => id === selected)
 
@@ -100,38 +97,17 @@ export function PeopleContent({
 
   function choose(id: string | undefined) {
     if (id === selected) return
-    if (dirty.current) {
-      setLeaving(id ?? null)
-
-      return
-    }
+    setEditing(false)
     setSelected(id)
   }
 
-  async function add() {
-    const name = newName.trim()
+  function stopEditing() {
+    if (dirty.current) {
+      setLeaving(true)
 
-    if (!name || offline || adding.current) return
-    if (addRequest.current?.name !== name)
-      addRequest.current = {
-        name,
-        operation: newOperation({
-          kind: 'person.create',
-          id: crypto.randomUUID(),
-          fields: emptyFields(name),
-        }),
-      }
-    const { operation } = addRequest.current
-
-    adding.current = true
-    try {
-      if (!(await send(operation))) return
-    } finally {
-      adding.current = false
+      return
     }
-    addRequest.current = undefined
-    setNewName('')
-    choose(operation.id)
+    setEditing(false)
   }
 
   function moveFocus(event: React.KeyboardEvent, id: string) {
@@ -158,38 +134,23 @@ export function PeopleContent({
         aria-label={t('People')}
         className={`personal-area-list ${person ? 'max-md:hidden' : ''}`}
       >
-        <header className="personal-area-title">
-          <h1>{t('People')}</h1>
-          <p>{teamName ? t('Private · {team}', { team: teamName }) : t('Private in this team')}</p>
-          {offline && (
-            <p role="status">
-              {t('No connection. Your changes stay here and saving waits until it is back.')}
+        <header className="flex items-start gap-2">
+          <div className="personal-area-title min-w-0 flex-1">
+            <h1>{t('People')}</h1>
+            <p>
+              {teamName ? t('Private · {team}', { team: teamName }) : t('Private in this team')}
             </p>
-          )}
+            {offline && (
+              <p role="status">
+                {t('No connection. Your changes stay here and saving waits until it is back.')}
+              </p>
+            )}
+          </div>
+          <Button size="sm" disabled={offline} onClick={() => setAdding(true)}>
+            <Plus className="size-4" aria-hidden />
+            {t('New person')}
+          </Button>
         </header>
-        <form
-          className="personal-area-add"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void add()
-          }}
-        >
-          <input
-            aria-label={t('Name of the new person')}
-            placeholder={t('Add a person by name')}
-            value={newName}
-            maxLength={120}
-            onChange={(event) => setNewName(event.target.value)}
-          />
-          <button
-            type="submit"
-            aria-label={t('Add person')}
-            title={t('Add person')}
-            disabled={!newName.trim() || apply.isPending || offline}
-          >
-            <Plus size={16} aria-hidden />
-          </button>
-        </form>
         <InputGroup className="flex h-8 items-center gap-2 rounded-md border border-main bg-surface px-2.5">
           <Search className="size-3.5 text-tertiary" aria-hidden />
           <InputGroupInput
@@ -241,15 +202,32 @@ export function PeopleContent({
           })}
           {shown.length === 0 && (
             <li className="personal-area-empty">
-              {people.length === 0
-                ? t('No people yet. Add the first one by name.')
-                : t('No one matches this filter.')}
+              {people.length === 0 ? t('No people yet') : t('No one matches this filter.')}
             </li>
           )}
         </ul>
       </aside>
       <section className={`personal-area-sheet ${person ? '' : 'max-md:hidden'}`}>
         {person ? (
+          <PersonDetail
+            key={person.id}
+            person={person}
+            today={today}
+            initials={initials(person.name)}
+            onEdit={() => setEditing(true)}
+          />
+        ) : (
+          <PeopleEmpty none={people.length === 0} offline={offline} onAdd={() => setAdding(true)} />
+        )}
+      </section>
+      <Modal
+        open={Boolean(person && editing)}
+        title={person ? t('Edit {name}', { name: person.name }) : t('People')}
+        titleHidden
+        width={680}
+        onClose={stopEditing}
+      >
+        {person && editing && (
           <PersonEditor
             key={person.id}
             person={person}
@@ -258,32 +236,45 @@ export function PeopleContent({
             scope={scope}
             busy={apply.isPending || Boolean(pending)}
             offline={offline}
+            extras={extras}
             onDirty={markDirty}
             onSave={(fields, baseRev) =>
               submit({ kind: 'person.edit', id: person.id, baseRev, fields })
             }
+            onSaved={() => {
+              dirty.current = false
+              setEditing(false)
+            }}
             onDelete={async () => {
               if (await submit({ kind: 'person.delete', id: person.id, baseRev: person.rev })) {
                 discardDraft(draftKey(scope, person.id))
                 dirty.current = false
+                setEditing(false)
                 setSelected(undefined)
               }
             }}
-            onBack={() => {
-              choose(undefined)
-              rows.current.get(person.id)?.focus()
-            }}
-          />
-        ) : (
-          <EmptyState
-            icon={Users}
-            title={t('Choose a person')}
-            description={t('Pick someone on the list to see their dates and routines.')}
+            onBack={stopEditing}
           />
         )}
-      </section>
+      </Modal>
+      {adding && (
+        <NewPersonModal
+          categories={categories}
+          category={category}
+          today={today}
+          busy={apply.isPending}
+          offline={offline}
+          extras={extras}
+          send={send}
+          onCreated={(id) => {
+            setAdding(false)
+            choose(id)
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
       <ConfirmDialog
-        open={leaving !== undefined}
+        open={leaving}
         title={t('Discard changes?')}
         description={t('The changes to this person have not been saved.')}
         confirmLabel={t('Discard')}
@@ -291,9 +282,9 @@ export function PeopleContent({
         onConfirm={() => {
           if (selected) discardDraft(draftKey(scope, selected))
           dirty.current = false
-          setSelected(leaving ?? undefined)
+          setEditing(false)
         }}
-        onClose={() => setLeaving(undefined)}
+        onClose={() => setLeaving(false)}
       />
     </div>
   )

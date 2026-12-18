@@ -21,6 +21,8 @@ export type PersonFields = {
   name: string
   relation: string
   notes: string
+  /** Only on servers that announce `personExtras`; an older app leaves it out and keeps it. */
+  contact?: string
   dates: NamedDate[]
   routines: Routine[]
 }

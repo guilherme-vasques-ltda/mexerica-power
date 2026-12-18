@@ -49,6 +49,8 @@ import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
+import type { SkillLinksWindowApi } from './skill-links/window-api'
+import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type {
   SkillPack,
   SkillPackPreview,
@@ -91,6 +93,8 @@ export type MexericaWindowApi = SealedWindowApi &
     ): Promise<MemoryLimit>
   } & GmailReviewWindowApi &
   PersonalAreasWindowApi &
+  SkillLinksWindowApi &
+  SkillsDiscoverWindowApi &
   MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi

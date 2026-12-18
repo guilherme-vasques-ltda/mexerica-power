@@ -287,6 +287,11 @@ enum VaultCommand {
         #[arg(long)]
         yes: bool,
     },
+    /// The vault password: a new device joins your vault with it, without another device.
+    Password {
+        #[command(subcommand)]
+        command: mexerica::vault_password_flow::PasswordCommand,
+    },
     /// Save an item; the value is read from stdin.
     Set { name: String },
     /// Print an item's value.
@@ -510,6 +515,7 @@ async fn run(args: Args) -> Result<i32> {
             VaultCommand::Restart { method, keep_other_sessions, yes } => {
                 mexerica::vault_restart::restart(&ctx, &method, keep_other_sessions, yes).await
             }
+            VaultCommand::Password { command } => mexerica::vault_password_flow::run(&ctx, command).await,
             VaultCommand::Set { name } => vault::set(&ctx, &name).await,
             VaultCommand::Get { name, .. } => vault::get(&ctx, &name).await,
             VaultCommand::Keygen { .. } => unreachable!("handled before sign-in"),

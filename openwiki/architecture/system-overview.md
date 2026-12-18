@@ -211,6 +211,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-d34a90247970166f6f310dc7
     resource: repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts
+  - id: openwiki-source-abae848891ee986e47bc0cea
+    resource: repo://apps/desktop/src/mexerica/personal-notes/NoteEditor.tsx
   - id: openwiki-source-b9045c09cde6c9748f312fea
     resource: repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx
   - id: openwiki-source-7a1b5b9b412cee2487bcb7c7
@@ -453,8 +455,9 @@ These are online views, not a local offline queue.
 - **Notes** supports quick capture and search. A failed save keeps the
   draft, and a conflict presents both versions.
 
-People and Notes show category filters with counts. Open an entry to edit
-it in a sheet. Built-in categories use stable keys; custom categories use
+Notes appear as a wall of cards, and People and Notes are added and edited in a
+modal. They show category filters with counts. Notes can have a colour, be pinned or archived, and a person can
+carry contact details. The server can show a notice in these areas. Built-in categories use stable keys; custom categories use
 the names you enter. Before saving, a window without a recent availability
 check asks the server again. If access is denied, it does not send the edit.
 
@@ -528,6 +531,9 @@ Berga with full access. Routes for Bots accept the owner's own Berga, and the
 Tower can report who asked for a task and which project and pull requests it
 links to. Connections are set only by an explicit mark, never by a schedule.
 
+On Claude Code, Berga's coordination tools are loaded up front, so they are
+available without a separate lookup.
+
 ### Berga Director mode
 
 On the server, Berga can run in Director mode, which plans and reviews work
@@ -535,6 +541,8 @@ for a team's Bots. Each approved step makes a single model call and checks
 access when the data is read. A paid but unusable gateway response does not
 start another engine in Director mode. The Director routes are declared in
 the access table, so they are not reachable without it.
+Desktop has a Director window and a Director summary card, which show the
+Director's record of work and let the person review it.
 
 ### Berga identity
 

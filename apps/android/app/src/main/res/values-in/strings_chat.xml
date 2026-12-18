@@ -41,6 +41,8 @@
     <string name="chat_trigger_edit">Edit</string>
     <string name="chat_trigger_edit_draft">"Ubah pemicu “%1$s”: "</string>
     <string name="chat_trigger_ask_to_change">Minta di sini untuk mengubah pemicu ini.</string>
+    <string name="chat_trigger_event_only_hint">Otomatisasi ini hanya memakai teks yang masuk. Agar Bot bertindak, tulis apa yang harus dilakukannya, misalnya: Lakukan apa yang diminta teks di bawah ini.</string>
+    <string name="chat_trigger_event_only_short">Hanya teks yang masuk</string>
     <string name="chat_image_preparing">Menyiapkan gambar…</string>
     <string name="chat_image_share">Bagikan gambar</string>
     <string name="chat_image_saved">Disimpan ke Pictures/Nuphos</string>

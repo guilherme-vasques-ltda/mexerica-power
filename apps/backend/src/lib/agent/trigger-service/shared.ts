@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
 
 import { getConversationBySessionId } from '../db'
 import { entityLink } from '../entity-link'
@@ -148,6 +149,8 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
     ...(composio ? { composio } : {}),
+    // Mexerica: tells the apps the message carries no instruction of the owner's (MEP-1022).
+    ...eventOnlyMessageField(rest.messageTemplate),
     ...(exposeSecret && webhookSecret ? { webhookSecret } : {}),
   }
 }

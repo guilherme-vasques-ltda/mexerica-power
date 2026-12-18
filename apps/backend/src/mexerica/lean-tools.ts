@@ -5,6 +5,7 @@
 import { config } from '@/config'
 import { dispatcherModule } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { logEvent } from '@/lib/observability'
+import { BERGA_ALWAYS_LOADED, alwaysLoaded } from '@/mexerica/berga/always-loaded'
 import { leaderTools } from '@/mexerica/berga/tools'
 
 import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
@@ -59,6 +60,16 @@ function bergaEagerTools(): ReadonlySet<string> {
   return bergaEager
 }
 
+/** Berga's coordination tools marked for Claude Code to load from the first call (MEP-1020). */
+function bergaUpFront(module: PreviewToolModule): PreviewToolModule {
+  return {
+    ...module,
+    definitions: module.definitions.map((entry) =>
+      BERGA_ALWAYS_LOADED.has(String(nameOf(entry))) ? alwaysLoaded(entry as object) : entry,
+    ),
+  }
+}
+
 /** What a dispatched call did, by tool name only: never its arguments or who made it. */
 function observed(dispatcher: PreviewToolModule, agentRuntime: string): PreviewToolModule {
   const [definition] = dispatcher.definitions as [{ inputSchema: unknown }]
@@ -106,14 +117,14 @@ export function leanToolModules(
   if (deferred.every((module) => module.definitions.length === 0)) return modules
   const dispatcher = observed(dispatcherModule(deferred), agentRuntime ?? 'berga')
   const [definition] = dispatcher.definitions as [Record<string, unknown>]
+  const lean = { ...definition, description: DESCRIPTION, _meta: { 'mexerica/epoch': epoch } }
 
   return [
-    ...modules.map((module) => only(module, (name) => eager.has(String(name)))),
-    {
-      ...dispatcher,
-      definitions: [
-        { ...definition, description: DESCRIPTION, _meta: { 'mexerica/epoch': epoch } },
-      ],
-    },
+    ...modules.map((module) => {
+      const kept = only(module, (name) => eager.has(String(name)))
+
+      return berga ? bergaUpFront(kept) : kept
+    }),
+    { ...dispatcher, definitions: [berga ? alwaysLoaded(lean) : lean] },
   ]
 }

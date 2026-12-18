@@ -95,6 +95,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts
   - id: openwiki-source-f09a30b95ea9525b36f8ca9b
     resource: repo://apps/backend/src/mexerica/projects/sealed.ts
+  - id: openwiki-source-1cd37f21c7adcacc6790c8a6
+    resource: repo://apps/backend/src/mexerica/skill-links/latest.ts
+  - id: openwiki-source-103cef6621c7e9916448b001
+    resource: repo://apps/backend/src/mexerica/skill-links/watch.test.ts
+  - id: openwiki-source-37737b8d19b6f141b5e525dc
+    resource: repo://apps/backend/src/mexerica/skill-links/watch.ts
   - id: openwiki-source-59e407df60f4557a45e0aa67
     resource: repo://apps/backend/src/mexerica/skill-packs/pack-updates.ts
   - id: openwiki-source-d5dd7ce3054f5542ea6fcb25
@@ -245,6 +251,11 @@ delegations, schedules, Slack and guest access never receive this grant.
 ## Skills
 
 ### The skill store
+
+A skill can be linked to a GitHub source. For now the link only tells the person
+when a newer version exists. Automatic updates check the whole package and the
+person's authorization before writing, and they write only under the shared
+lock after download.
 
 `lib/agent/skill-store/` keeps skill files (a `SKILL.md` plus scripts) in S3
 under **scopes** (`scope.ts`): `global`, `teams/<teamId>`, and

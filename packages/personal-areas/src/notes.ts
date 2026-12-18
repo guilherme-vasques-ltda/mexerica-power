@@ -1,6 +1,23 @@
 /** Notes: the contract shared by the Desktop window and its main process. */
 export type NotesScope = { teamId: string; userId: string; server: string }
-export type NoteFields = { title: string; body: string; category: string }
+export type NoteColor =
+  | ''
+  | 'red'
+  | 'orange'
+  | 'yellow'
+  | 'green'
+  | 'teal'
+  | 'blue'
+  | 'purple'
+  | 'pink'
+  | 'brown'
+  | 'gray'
+/**
+ * Color, pin and archive exist only on servers that announce `noteExtras`. An app sends them
+ * only to such a server, and an older app that leaves them out keeps what is saved.
+ */
+export type NoteExtras = { color?: NoteColor; pinned?: boolean; archived?: boolean }
+export type NoteFields = { title: string; body: string; category: string } & NoteExtras
 export type Note = NoteFields & { id: string; rev: number; createdAt: string; updatedAt: string }
 export type NoteSummary = Omit<Note, 'body'> & { preview: string }
 export type NotesCommand =

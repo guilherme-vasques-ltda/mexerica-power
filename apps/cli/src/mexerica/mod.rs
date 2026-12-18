@@ -7,6 +7,9 @@ pub mod private;
 pub mod projects;
 pub mod transcription;
 pub mod vault_approval;
+pub mod vault_password;
+pub mod vault_password_flow;
+pub mod vault_password_sync;
 pub mod vault_restart;
 pub mod vault_trust;
 

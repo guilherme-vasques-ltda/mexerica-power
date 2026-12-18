@@ -58,7 +58,7 @@ export function createPersonalNotesRoutes(
   })
 
   app.get('/capability', (c) =>
-    c.json({ personalNotes: true, version: 1, teamName: c.get('team').name }),
+    c.json({ personalNotes: true, version: 1, noteExtras: 1, teamName: c.get('team').name }),
   )
   app.get('/notes', async (c) =>
     c.json({ notes: await deps.service.list(c.get('personalNotesOwner')) }),

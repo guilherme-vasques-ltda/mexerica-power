@@ -63,6 +63,7 @@ function ScopedPeople({ scope }: Props) {
       scope={scope}
       people={snapshot.data.people}
       teamName={access.data?.teamName}
+      extras={access.data?.extras ?? false}
       offline={access.isError || snapshot.isError}
     />
   )

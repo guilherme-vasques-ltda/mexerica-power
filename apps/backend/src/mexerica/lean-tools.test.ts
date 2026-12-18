@@ -15,6 +15,7 @@ import { kubeconfigToolModule } from '@/lib/claude-code-preview/preview-tools/ku
 import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/threads'
 import { toolResult } from '@/lib/mcp/protocol'
 
+import { BERGA_ALWAYS_LOADED } from './berga/always-loaded'
 import { leaderTools } from './berga/tools'
 import { EAGER_TOOLS, LEAN_TOOLS_EPOCH, isLeanRuntime, leanToolModules } from './lean-tools'
 
@@ -116,6 +117,8 @@ describe('lean tools on OpenCode', () => {
 const leader = [
   'berga_overview',
   'berga_delegate',
+  'berga_director_lessons',
+  'berga_director_settings',
   'berga_propose_bot',
   'berga_stop',
   'berga_tower',
@@ -150,6 +153,48 @@ describe('lean tools for the Berga with full access (MEP-983)', () => {
       await handlers[DISPATCH_TOOL]!({ tool: 'probe', arguments: { word: 'pong' } }),
     ).toMatchObject({ structuredContent: { echoed: 'pong' } })
     expect(typeof handlers.berga_delegate).toBe('function')
+  })
+})
+
+const upFront = (definitions: readonly unknown[]) =>
+  names(
+    definitions.filter(
+      (definition) =>
+        (definition as { _meta?: Record<string, unknown> })._meta?.['anthropic/alwaysLoad'],
+    ),
+  ).sort(byName)
+
+describe('Berga with full access loads its coordination tools up front (MEP-1020)', () => {
+  const previous = config.mexericaBergaAlwaysLoaded
+
+  afterEach(() => {
+    config.mexericaBergaAlwaysLoaded = previous
+  })
+
+  test('every name marked is one of its real coordination tools', () => {
+    const real = new Set(names(leaderTools().flatMap((module) => module.definitions)))
+
+    expect([...BERGA_ALWAYS_LOADED].filter((name) => !real.has(name))).toEqual([])
+  })
+
+  test('on by default: the coordination tools and the dispatcher, with the same tools to call', () => {
+    expect(previous).toBe(true)
+    const on = bergaDeclared('claude-code')
+
+    expect(upFront(on)).toEqual(
+      [...BERGA_ALWAYS_LOADED, DISPATCH_TOOL, 'request_user_decision', 'todos'].sort(byName),
+    )
+    config.mexericaBergaAlwaysLoaded = false
+    const off = bergaDeclared('claude-code')
+
+    expect(upFront(off)).toEqual(['request_user_decision', 'todos'])
+    expect(names(off)).toEqual(names(on))
+    expect(enumOf(off.at(-1))).toEqual(enumOf(on.at(-1)))
+  })
+
+  test('a Bot is never marked by it', () => {
+    expect(upFront(declared('claude-code'))).toEqual(['request_user_decision', 'todos'])
+    expect(upFront(declared('codex'))).toEqual(['request_user_decision', 'todos'])
   })
 })
 

@@ -6,23 +6,16 @@ import { createHash } from 'node:crypto'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { personalSkillsScope, teamSkillsScope } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
-import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
-import { requireTeamRole } from '@/middleware/auth'
 
 import { skillPacksEnabled } from './flag'
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
 import { defaultSkillPackDeps, installSkillPack, listSkillPacks, previewSkillPack } from './packs'
+import { appSessionGate, isPersonal, requireRole, scopeOf } from './scope-gates'
 
 import type { SkillPackDeps } from './packs'
-import type { NuphosTeamRole } from '@/lib/identity'
-import type { TeamAuthVariables } from '@/middleware/auth'
-import type { Context, MiddlewareHandler } from 'hono'
-
-type Variables = TeamAuthVariables & { requestId?: string }
-type PackContext = Context<{ Variables: Variables }>
+import type { ScopeContext as PackContext, ScopeVariables as Variables } from './scope-gates'
 
 /** What this server supports, the key present only when on: an old app reads nothing. */
 export const skillPackCapabilities = (enabled: boolean) => (enabled ? { skillPacks: 1 } : {})
@@ -41,44 +34,12 @@ const updateSchema = z.object({
 })
 const removeSchema = z.object({ names: names.optional() })
 
-function isPersonal(c: PackContext): boolean {
-  const scope = c.req.query('scope')
-
-  if (scope !== undefined && scope !== 'team' && scope !== 'personal')
-    throw new AppError(400, 'invalid_input', 'scope must be team or personal')
-
-  return scope === 'personal'
-}
-
-function scopeOf(c: PackContext): string {
-  const teamId = parseObjectId(c.get('teamId'), 'teamId').toHexString()
-
-  return isPersonal(c)
-    ? personalSkillsScope(teamId, parseObjectId(c.get('userId'), 'userId').toHexString())
-    : teamSkillsScope(teamId)
-}
-
-/** The same gates as team skills: team writes are role-gated, personal skills are the member's own. */
-function requireRole(...allowed: NuphosTeamRole[]): MiddlewareHandler<{ Variables: Variables }> {
-  const teamGate = requireTeamRole(...allowed)
-
-  return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
-}
+const requireAppSession = appSessionGate('skill packs')
 
 /**
  * The client may send its request id, so a replay key also names who did what,
  * where, and with which request body: a reused id never stands for other content.
  */
-/**
- * Installing, updating and removing are a person's choice in the app: a CLI token
- * or an agent run is refused, as for connections and Bot permissions.
- */
-const requireAppSession: MiddlewareHandler<{ Variables: Variables }> = async (c, next) => {
-  if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
-    throw new AppError(403, 'session_required', 'Sign in to the app to manage skill packs')
-  await next()
-}
-
 function mutationContext(c: PackContext, operation: string, input: unknown) {
   const requestId = c.get('requestId')
   const body = createHash('sha256').update(JSON.stringify(input)).digest('hex').slice(0, 32)
