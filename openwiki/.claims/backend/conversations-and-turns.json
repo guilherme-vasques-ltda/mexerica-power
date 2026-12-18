@@ -314,7 +314,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
-          "version": "repo-file-v1:sha256:b1a39e07505b2af71ed8bb25775c79fbb35f428c855c6ef50f2421ff8dca4b47"
+          "version": "repo-file-v1:sha256:b643716adf30170e30c0b4025236aa6d69f39ff4cf08396d364f4c9ceda756f1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-mark.ts",
@@ -326,7 +326,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:da9b75d3f010e35cdff735d791cdeba194ab51ae197253df8b7b4766baa2f172"
+          "version": "repo-file-v1:sha256:c95f2f9400cccb03e0cc951c2d34a222d99dfd84ec080a97cd4ce90285ab21dc"
         }
       ]
     },
@@ -344,17 +344,17 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:da9b75d3f010e35cdff735d791cdeba194ab51ae197253df8b7b4766baa2f172"
+          "version": "repo-file-v1:sha256:c95f2f9400cccb03e0cc951c2d34a222d99dfd84ec080a97cd4ce90285ab21dc"
         }
       ]
     },
     {
       "id": "claim_25e08448ade921119b82639defc0c7ef",
-      "statement": "The shipped voice engine list is empty. Voice requests cannot start Bot turns, including queued or delegated work. A refused input is closed rather than reused in a typed turn.",
+      "statement": "Claude Code is the only eligible engine for live-call turns, and only a runtime announcing the restricted profile can receive a disposable turn. Resumed or ambiguous voice work is refused rather than replayed.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/engine-list.ts",
-          "version": "repo-file-v1:sha256:30ba290f104ec3e5a6d0fb3eccc38a2d1694f4d2b8b2cc2b8460cc02a6880fdf"
+          "version": "repo-file-v1:sha256:24d8fbd32044c9bf84abc1674f1182d5b42cfd73c05aec809ebb824b65942642"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/engines.ts",
@@ -362,7 +362,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:da9b75d3f010e35cdff735d791cdeba194ab51ae197253df8b7b4766baa2f172"
+          "version": "repo-file-v1:sha256:c95f2f9400cccb03e0cc951c2d34a222d99dfd84ec080a97cd4ce90285ab21dc"
         }
       ]
     },
@@ -428,7 +428,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:da9b75d3f010e35cdff735d791cdeba194ab51ae197253df8b7b4766baa2f172"
+          "version": "repo-file-v1:sha256:c95f2f9400cccb03e0cc951c2d34a222d99dfd84ec080a97cd4ce90285ab21dc"
         }
       ]
     },
@@ -438,11 +438,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
-          "version": "repo-file-v1:sha256:b1a39e07505b2af71ed8bb25775c79fbb35f428c855c6ef50f2421ff8dca4b47"
+          "version": "repo-file-v1:sha256:b643716adf30170e30c0b4025236aa6d69f39ff4cf08396d364f4c9ceda756f1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:da9b75d3f010e35cdff735d791cdeba194ab51ae197253df8b7b4766baa2f172"
+          "version": "repo-file-v1:sha256:c95f2f9400cccb03e0cc951c2d34a222d99dfd84ec080a97cd4ce90285ab21dc"
         }
       ]
     },
