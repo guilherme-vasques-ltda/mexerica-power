@@ -31,8 +31,10 @@ import {
   readPendingXMentions,
   removePendingXMention,
   X_MENTION_STORAGE_KEY,
+  xBotAckRequest,
 } from './shared/x-mentions'
 
+import type { XBotAckRequest } from './shared/x-mentions'
 import type {
   ChatMessage,
   ChatMessagePart,
@@ -1768,6 +1770,15 @@ async function toggleVoice(): Promise<void> {
   }
 }
 
+/** The @mexericabot answer on X, when the server offers it; a failure here never touches the save. */
+async function askXBotAck(api: MexericaClient, ack: XBotAckRequest): Promise<void> {
+  try {
+    if (await api.xBotAcksAvailable()) await api.requestXBotAck(ack)
+  } catch {
+    // Older server, answer off, or X unreachable: the save already went through.
+  }
+}
+
 async function consumePendingXMention(expectedId?: string): Promise<void> {
   if (!client || !activeTeamId || activeRun || claimingXMention) return
   claimingXMention = true
@@ -1815,10 +1826,13 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
     }
 
     const prompt = formatXThreadPrompt(pending.payload, t('xMentionDefaultAsk'))
+    const ack = xBotAckRequest(pending.payload, activeTeamId, activeSessionId, currentLocale())
+    const ackClient = client
     let acked = false
     const onAccepted = async () => {
       if (acked) return
       acked = true
+      if (ack) void askXBotAck(ackClient, ack)
       const remaining = await removePendingXMention(pending.id)
 
       if (pending.tabId !== undefined && !remaining.some((item) => item.tabId === pending.tabId)) {

@@ -39,6 +39,7 @@ import { SKYBERGA_TEAM_DATA } from './skyberga-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
+import { X_BOT_TEAM_DATA } from './x-bot-data'
 
 import type { Exclusion } from '@/lib/team-migration/report'
 import type { ClientSession } from 'mongodb'
@@ -268,6 +269,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     keptBecause: "It holds only a service name and the server's own setup id",
   },
   ...VOICE_TEAM_DATA,
+  ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...COMPUTER_ACCESS_TEAM_DATA,
   ...MEMORY_DATA,
