@@ -9,22 +9,36 @@ function isWordChar(code: number): boolean {
   )
 }
 
+function matchesAsciiLower(text: string, start: number, lowerLang: string): boolean {
+  if (start + lowerLang.length > text.length) return false
+
+  for (let i = 0; i < lowerLang.length; i += 1) {
+    let code = text.charCodeAt(start + i)
+
+    if (code >= 65 && code <= 90) code += 32
+    if (code !== lowerLang.charCodeAt(i)) return false
+  }
+
+  return true
+}
+
 function hasNamedFence(markdown: string, marker: '```' | '~~~', lang: string): boolean {
-  const lower = markdown.toLowerCase()
+  let idx = markdown.indexOf(marker)
+
+  if (idx === -1) return false
   const markerChar = marker[0]
-  let idx = lower.indexOf(marker)
 
   while (idx !== -1) {
     let pos = idx + marker.length
 
-    while (pos < lower.length && lower[pos] === markerChar) pos += 1
-    while (pos < lower.length && (lower[pos] === ' ' || lower[pos] === '\t')) pos += 1
-    if (lower.startsWith(lang, pos)) {
+    while (pos < markdown.length && markdown[pos] === markerChar) pos += 1
+    while (pos < markdown.length && (markdown[pos] === ' ' || markdown[pos] === '\t')) pos += 1
+    if (matchesAsciiLower(markdown, pos, lang)) {
       const end = pos + lang.length
 
-      if (end === lower.length || !isWordChar(lower.charCodeAt(end))) return true
+      if (end === markdown.length || !isWordChar(markdown.charCodeAt(end))) return true
     }
-    idx = lower.indexOf(marker, pos)
+    idx = markdown.indexOf(marker, pos)
   }
 
   return false
