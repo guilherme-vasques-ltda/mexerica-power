@@ -18,6 +18,7 @@ import { SETTINGS_IPC } from './settings-wire.ts'
 import { registerDesktopLive } from '../../skyberga/live/desktop-live.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { keyDialog } from './byok-dialog.ts'
+import { credentialDialogs } from './credential-window.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
 import type { PanelState } from './desktop-session.ts'
@@ -117,9 +118,16 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       },
     }
   }
-  const live = registerDesktopLive(core, trusted, settingsFrame, desktopFeatures.live)
+  const openCredentialDialog = credentialDialogs(() => controller.shutdown())
+  const live = registerDesktopLive(
+    core,
+    trusted,
+    settingsFrame,
+    openCredentialDialog,
+    desktopFeatures.live,
+  )
   const panelProtocol = session.fromPartition(partition).protocol
-  const manageKey = keyDialog(core.keychain, core.overlayPath)
+  const manageKey = keyDialog(core.keychain, openCredentialDialog)
 
   serveAppAssets(panelProtocol)
   const settings = registerSkybergaSettingsIpc(ipcMain, {
@@ -149,13 +157,17 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       if (patch.liveConfig || patch.liveConsent !== undefined)
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
-    prompt: async () => null,
-    manageByok: async (revoke, current) => {
+    openCredential: openCredentialDialog,
+    manageByok: async (revoke, current, sender) => {
       if (!desktopFeatures.jev) return false
       const account = core.account()
       const { signal } = authSession.context()
 
-      return manageKey(revoke, () => !signal?.aborted && current() && core.account() === account)
+      return manageKey(
+        sender,
+        revoke,
+        () => !signal?.aborted && current() && core.account() === account,
+      )
     },
     pickApp: () => pickMacProtectedApp(dialog),
     ...personalConnectionTests,

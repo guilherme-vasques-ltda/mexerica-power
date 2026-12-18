@@ -68,15 +68,19 @@ export function registerLiveIpc(
     const initial = ownerOf()
 
     return args.length === 1 && initial
-      ? keyPrompt(args[0], () => {
-          const current = ownerOf()
+      ? keyPrompt(
+          args[0],
+          () => {
+            const current = ownerOf()
 
-          return (
-            current?.userId === initial.userId &&
-            current.deviceId === initial.deviceId &&
-            current.conversationId === initial.conversationId
-          )
-        })
+            return (
+              current?.userId === initial.userId &&
+              current.deviceId === initial.deviceId &&
+              current.conversationId === initial.conversationId
+            )
+          },
+          event.sender,
+        )
       : { saved: false }
   })
   const unsub = live.subscribe((snapshot) => {
