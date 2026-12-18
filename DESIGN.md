@@ -237,6 +237,7 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem dos cartões 
 - O compositor é `surface.raised` com `--composer-shadow`; em foco ganha a sombra elevada e o contorno de foco.
 - Menção e recurso viram chips (`atlas-mention`, `chat-resource-chip`).
 - Texto longo de raciocínio fica recolhido.
+- **Incógnito** (`mexerica/private-room/Incognito.tsx`): botão só de ícone (`HatGlasses`, `IconButton` com dica) no topo da conversa do Bot, à direita. Abre um painel ao lado do chat, como a Torre de controle: redimensiona pela borda esquerda, expande sobre o chat e fecha com Esc. Tem compositor próprio e mostra a IA que responde. A confirmação do computador do Bot só aparece quando ele roda em outro computador, na primeira vez, num passo só com o código de segurança. Nunca mostra id de aparelho nem erro cru.
 
 ### 5.6 Aprovação
 
