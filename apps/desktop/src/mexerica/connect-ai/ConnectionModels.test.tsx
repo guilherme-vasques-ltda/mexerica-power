@@ -21,7 +21,7 @@ mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 
 const { createRoot } = await import('react-dom/client')
 const { ConnectionModels } = await import('./ConnectionModels')
 
-test('search, bulk choices and new-model policy save only the edited connection', async () => {
+test('search, bulk choices on the shown models and new-model policy save only the edited connection', async () => {
   const ids = ['swift/flash', 'steady/pro']
   const writes: unknown[] = []
   let refreshed = 0
@@ -75,10 +75,48 @@ test('search, bulk choices and new-model policy save only the edited connection'
 
     assert.equal(inputs.length, 2)
     await act(async () => inputs[0].click())
-    await act(async () => inputs[1].click())
     await act(async () => button('Save')?.click())
-    assert.deepEqual(writes, [{ showNew: false, visible: ['swift/flash'] }])
+    assert.deepEqual(writes, [{ showNew: false, visible: ['steady/pro'] }])
     assert.equal(refreshed, 2)
+  } finally {
+    await act(async () => root.unmount())
+    rootElement.remove()
+  }
+})
+
+test('batch, free and TEE variants stay hidden until their filter is turned off', async () => {
+  const ids = ['gate/model', 'gate/model:batch', 'gate/model:free', 'gate/model:tee']
+  const rootElement = dom.document.createElement('div')
+  const root = createRoot(rootElement as unknown as HTMLElement)
+
+  dom.document.body.append(rootElement)
+  Object.assign(dom, {
+    api: {
+      engineModels: async () => ({
+        showNew: true,
+        models: ids.map((id) => ({ id, visible: true })),
+      }),
+    },
+  })
+  const text = () => rootElement.querySelector('ul')?.textContent ?? ''
+  const toggle = (label: string) =>
+    [...rootElement.querySelectorAll('label')]
+      .find((row) => row.textContent === label)
+      ?.querySelector<HTMLButtonElement>('[role="switch"]')
+
+  try {
+    await act(async () =>
+      root.render(<ConnectionModels instanceId="fixture-connection" teamId="team" />),
+    )
+    assert.match(text(), /gate\/model/)
+    assert.doesNotMatch(text(), /:batch|:free|:tee/)
+    assert.equal(toggle('Hide :batch')?.getAttribute('aria-checked'), 'true')
+    await act(async () => toggle('Hide :batch')?.click())
+    assert.match(text(), /gate\/model:batch/)
+    assert.doesNotMatch(text(), /model:free|model:tee/)
+    await act(async () => toggle('Hide :free and :tee')?.click())
+    assert.match(text(), /gate\/model:free/)
+    assert.match(text(), /gate\/model:tee/)
   } finally {
     await act(async () => root.unmount())
     rootElement.remove()
