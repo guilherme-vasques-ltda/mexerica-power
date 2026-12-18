@@ -3,7 +3,6 @@ import { MEXERICA_ENGINE_ENABLED } from '../../../../src/mexerica/availability.t
 import { serverSupportsEngine } from './platform.ts'
 
 import type { EngineCapabilities } from './platform.ts'
-import type { CardId } from '../../../../src/mexerica/connect-ai/connectAiDraft.ts'
 
 const sessions = new WeakSet<AbortSignal>()
 const profileSwitch = new WeakSet<AbortSignal>()
@@ -29,7 +28,7 @@ export function engineCardsOff(signal: AbortSignal): ReadonlySet<string> {
 
 /** What this session's server lets the window offer on top of the profiles. */
 export function offerFeatures(signal: AbortSignal) {
-  const cardsOff = [...engineCardsOff(signal)] as CardId[]
+  const cardsOff = [...engineCardsOff(signal)]
 
   return {
     ...(cardsOff.length && { cardsOff }),
