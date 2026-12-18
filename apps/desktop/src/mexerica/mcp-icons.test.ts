@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { iconFileReason, iconLinkAllowed, mcpIconPath, parseMcpIcons } from './mcp-icons.ts'
+import {
+  iconFileReason,
+  iconLinkAllowed,
+  mcpIconPath,
+  mcpIconsUnavailable,
+  parseMcpIcons,
+} from '../../shared/mexerica/mcp-icons.ts'
 
 test('the icons answer keeps only PNG data URLs, and an unknown answer is null', () => {
   assert.deepEqual(
@@ -42,4 +48,12 @@ test('an icon link is https only, with no sign-in in it', () => {
 
 test('the icon path escapes the ids', () => {
   assert.equal(mcpIconPath('t/1', 's 2'), '/teams/t%2F1/mcp-connection-icons/s%202')
+})
+
+test('a server without the icons API, or a member who may not read it, keeps the plug', () => {
+  assert.equal(mcpIconsUnavailable('route_not_found'), true)
+  assert.equal(mcpIconsUnavailable('not_found'), true)
+  assert.equal(mcpIconsUnavailable('forbidden'), true)
+  assert.equal(mcpIconsUnavailable('internal_error'), false)
+  assert.equal(mcpIconsUnavailable(undefined), false)
 })

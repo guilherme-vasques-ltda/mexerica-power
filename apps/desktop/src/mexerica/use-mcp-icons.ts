@@ -5,7 +5,7 @@ import { t } from '../i18n'
 import { queryClient } from '../lib/query/client'
 import { queryKeys } from '../lib/query/keys'
 
-import type { McpIconChange, McpIcons } from './mcp-icons'
+import type { McpIconChange, McpIcons } from '../../shared/mexerica/mcp-icons'
 
 const iconsKey = (teamId: string) => [...queryKeys.team(teamId), 'mcp-connection-icons'] as const
 

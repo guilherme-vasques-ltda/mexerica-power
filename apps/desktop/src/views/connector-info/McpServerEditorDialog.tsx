@@ -20,7 +20,7 @@ import { McpProbeFeedbackPanel } from './McpProbeFeedbackPanel'
 import { draftOf, inputOf, updateDraftUrl } from './mcpServerEditorDraft'
 import { runMcpServerProbe } from './mcpServerProbe'
 
-import type { McpIconChange } from '../../mexerica/mcp-icons'
+import type { McpIconChange } from '../../../shared/mexerica/mcp-icons'
 import type { TeamMcpServer } from '../../types/mcp-servers'
 import type { Draft, HeaderRow, McpServerEditorTarget } from './mcpServerEditorDraft'
 import type { ProbeFeedback } from './mcpServerProbe'

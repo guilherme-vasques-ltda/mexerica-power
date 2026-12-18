@@ -3,8 +3,9 @@ import {
   mcpIconsPath,
   mcpIconsUnavailable,
   parseMcpIcons,
-} from '../../src/mexerica/mcp-icons'
+} from '../../shared/mexerica/mcp-icons'
 import { call } from '../atlas/client'
+import { atlasErrorInfo } from '../atlas/error'
 
 import { fetchIconLink } from './icon-link'
 
@@ -12,7 +13,7 @@ async function readMcpIcons(teamId: string) {
   try {
     return parseMcpIcons(await call('GET', mcpIconsPath(teamId)))
   } catch (err) {
-    if (mcpIconsUnavailable(err)) return null
+    if (mcpIconsUnavailable(atlasErrorInfo(err).code)) return null
     throw err
   }
 }

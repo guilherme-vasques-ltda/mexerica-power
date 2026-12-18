@@ -1,5 +1,3 @@
-import { parseAtlasError } from '../api/errors.ts'
-
 /** The icon picked for each custom MCP connection, by server id, as a small PNG data URL. */
 export type McpIcons = Record<string, string>
 
@@ -35,9 +33,7 @@ export function parseMcpIcons(value: unknown): McpIcons | null {
 }
 
 /** A server without the icons API, or a member who may not read it: the cards keep the plug. */
-export function mcpIconsUnavailable(error: unknown): boolean {
-  const { code } = parseAtlasError(error)
-
+export function mcpIconsUnavailable(code: string | undefined): boolean {
   return code === 'route_not_found' || code === 'not_found' || code === 'forbidden'
 }
 

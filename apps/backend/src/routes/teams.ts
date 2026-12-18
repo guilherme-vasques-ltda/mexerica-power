@@ -22,7 +22,7 @@ import {
   mcpConnectionNameRoutes,
   teamConnectionNameRoutes,
 } from '@/mexerica/connection-name-routes'
-import { mcpConnectionIconRoutes } from '@/mexerica/mcp-connection-icon-routes'
+import { createMcpConnectionIconRoutes } from '@/mexerica/mcp-connection-icon-routes'
 import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
 import { createPersonalTasksRoutes } from '@/mexerica/personal-tasks/routes'
 import { createPersonalNotesRoutes } from '@/mexerica/personal-notes/routes'
@@ -34,7 +34,7 @@ import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
-import { requireTeamMember } from '@/middleware/auth'
+import { requireTeamMember, requireTeamRole } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentTriggersRoutes } from '@/routes/agent-triggers'
 import { aliyunAccountsRoutes } from '@/routes/aliyun-accounts'
@@ -312,7 +312,10 @@ teamScoped.route('/google-oauth-client', googleOAuthClientRoutes)
 teamScoped.route('/connectors', teamConnectorsRoutes)
 teamScoped.route('/connection-names', teamConnectionNameRoutes)
 teamScoped.route('/mcp-connection-names', mcpConnectionNameRoutes)
-teamScoped.route('/mcp-connection-icons', mcpConnectionIconRoutes)
+teamScoped.route(
+  '/mcp-connection-icons',
+  createMcpConnectionIconRoutes(requireTeamRole('ADMINISTRATOR')),
+)
 teamScoped.route('/composio-connections', composioConnectionRoutes.team)
 teamScoped.route('/official-mcp', officialMcpRoutes.team)
 teamScoped.route('/composio-catalog-actions', composioActionRoutes)

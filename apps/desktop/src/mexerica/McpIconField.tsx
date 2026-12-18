@@ -6,11 +6,11 @@ import { t } from '../i18n'
 import { CatalogLogo } from '../views/cloud/catalog-logo'
 import { inputClasses } from '../views/settings/styles'
 
-import { iconFileReason, iconLinkAllowed } from './mcp-icons'
+import { iconFileReason, iconLinkAllowed } from '../../shared/mexerica/mcp-icons'
 import { rasterizeIcon, readFileAsDataUrl } from './mcp-icon-raster'
 import { useMcpIcons } from './use-mcp-icons'
 
-import type { McpIconChange } from './mcp-icons'
+import type { McpIconChange } from '../../shared/mexerica/mcp-icons'
 
 /** The icon a custom MCP connection shows on its card, or the plug. */
 export function McpIcon({ image, size = 16 }: { image?: string | null; size?: number }) {

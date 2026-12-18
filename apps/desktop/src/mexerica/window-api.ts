@@ -13,7 +13,7 @@ import type {
   SettingProposal,
 } from './chat-settings/contract'
 import type { CatalogWindowApi } from './composio/window-bridge'
-import type { McpIconWindowApi } from './mcp-icons'
+import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
 import type { ConnectionChecksApi } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
