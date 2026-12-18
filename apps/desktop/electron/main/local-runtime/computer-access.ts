@@ -7,7 +7,7 @@
 //
 // Runtime imports stay free of Electron so this loads under plain `node --test`.
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   mkdirSync,
   readFileSync,
@@ -146,7 +146,12 @@ export function writeComputerAccess(dataDir: string, value: unknown): ComputerAc
   return storeComputerAccess(dataDir, value)
 }
 
-function storeComputerAccess(dataDir: string, value: unknown, notify = true): ComputerAccess {
+function storeComputerAccess(
+  dataDir: string,
+  value: unknown,
+  notify = true,
+  stopAll = false,
+): ComputerAccess {
   const raw = (value ?? {}) as Partial<Record<ComputerAccessKind, unknown>>
   const current = accessFile(dataDir).settings
   const next = parseComputerAccess(current)
@@ -156,7 +161,7 @@ function storeComputerAccess(dataDir: string, value: unknown, notify = true): Co
     const setting = raw[kind]
 
     if (typeof setting === 'boolean') next[kind] = setting
-    if (setting === false) revocations[kind] = randomUUID()
+    if (setting === false || stopAll) revocations[kind] = randomUUID()
   }
   const file = computerAccessFile(dataDir)
   const staging = `${file}.${randomUUID()}.tmp`
@@ -170,6 +175,50 @@ function storeComputerAccess(dataDir: string, value: unknown, notify = true): Co
   monitors.get(path.resolve(dataDir))?.refresh(notify)
 
   return next
+}
+
+/**
+ * The cut mark of each kind: it changes whenever a person stops it (a switch turned off, the
+ * emergency stop, the phone taking the screen), so a call stamped with an older mark never runs.
+ * Only a digest leaves the computer.
+ */
+export function computerStopMarks(dataDir: string): Record<ComputerAccessKind, string> {
+  const tokens = accessFile(dataDir).settings?.revocations
+  const mark = (token: unknown) =>
+    typeof token === 'string' && token
+      ? createHash('sha256').update(token).digest('base64url').slice(0, 22)
+      : 'none'
+
+  return {
+    screen: mark(tokens?.screen),
+    apps: mark(tokens?.apps),
+    terminal: mark(tokens?.terminal),
+  }
+}
+
+const announcers = new Map<string, () => void>()
+
+/**
+ * Re-announces the status after a person's stop, once its new cut marks are written, so the
+ * server stamps the next calls with them. The latest tunnel's `changed` wins.
+ */
+export function announceStopMarks(dataDir: string, changed: () => void): void {
+  const key = path.resolve(dataDir)
+
+  if (!announcers.has(key))
+    onComputerAccessRevoked(key, () => setImmediate(() => announcers.get(key)?.()))
+  announcers.set(key, changed)
+}
+
+/** A person's stop that leaves the switches as they are: every kind gets a new cut mark. */
+export function markComputerStop(dataDir: string): void {
+  storeComputerAccess(dataDir, {}, false, true)
+}
+
+/** A person took the screen from their phone: every call sent before is cut, and in-flight ones end. */
+export function humanTookScreen(dataDir: string): void {
+  markComputerStop(dataDir)
+  revokeComputerAccess(dataDir)
 }
 
 /** Turns every kind off: what the emergency stop does. */
