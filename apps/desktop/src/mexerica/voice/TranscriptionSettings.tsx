@@ -3,6 +3,7 @@ import { t } from '../../i18n'
 import { SubHeader } from '../../views/settings/shared'
 
 import { voiceKeyStatusText } from './providers'
+import { SettingsCard } from './SettingsCard'
 import { TRANSCRIPTION_PROVIDERS } from './transcription'
 import {
   quotaExceededText,
@@ -20,23 +21,61 @@ import {
 import { VoiceKeyRow } from './VoiceKeys'
 
 import type { SavedKey } from './saved-keys'
-import type { TranscriptionProvider } from './transcription'
+import type {
+  TranscriptionCapabilities,
+  TranscriptionProvider,
+  TranscriptionUsage,
+} from './transcription'
 
 const [PROVIDER] = TRANSCRIPTION_PROVIDERS
 
-/** Shown only where the server offers transcription, with the person's own key or managed minutes. */
-export function TranscriptionSettings({ userId }: { userId: string }) {
+/**
+ * Shown only where the server offers transcription, with the person's own key or managed minutes.
+ * As a block of the Voice screen it always shows, and the own key sits in the connected accounts.
+ */
+export function TranscriptionSettings({
+  userId,
+  block = false,
+}: {
+  userId: string
+  block?: boolean
+}) {
   const offer = useTranscriptionCapabilities(userId)
   const keys = useTranscriptionKeysQuery(userId, true)
   const managed = Boolean(offer?.managed)
   const fetched = useTranscriptionUsage(userId, managed)
   const usage = managed ? fetched : undefined
   const removable = offer?.personalKey ? undefined : keys.data?.at(0)
+  const saved = removable && <SavedTranscriptionKey userId={userId} saved={removable} />
+  const usageLines = usage && offer && <UsageLines usage={usage} offer={offer} />
 
-  if (!offer) return removable ? <SavedTranscriptionKey userId={userId} saved={removable} /> : null
-  const exceeded = usage ? quotaExceededText(usage, offer) : null
-  const translation = usage?.translation
-  const translationExceeded = translation ? translationExceededText(translation) : null
+  if (block)
+    return (
+      <>
+        <SettingsCard
+          title={t('Transcribe audio and video')}
+          description={t('Your Bots can turn the audio and video messages they receive into text.')}
+        >
+          <div className="space-y-2 px-4 py-3 text-[12px]">
+            {!offer && (
+              <p role="status" className="text-tertiary">
+                {t('Transcribing audio and video is not available on this server.')}
+              </p>
+            )}
+            {offer && (
+              <p className="text-tertiary">
+                {t(
+                  'Mamute keeps the audio and the text for 7 days and then deletes them on its own; they cannot be deleted sooner.',
+                )}
+              </p>
+            )}
+            {usageLines}
+          </div>
+        </SettingsCard>
+        {saved}
+      </>
+    )
+  if (!offer) return saved || null
 
   return (
     <div className="mt-8 space-y-4">
@@ -44,16 +83,7 @@ export function TranscriptionSettings({ userId }: { userId: string }) {
       <p className="text-[12px] text-tertiary">
         {t('Your Bots can turn the audio and video messages they receive into text.')}
       </p>
-      {usage && (
-        <p className="text-[12px] text-secondary" role="status">
-          {usageText(usage)}
-        </p>
-      )}
-      {exceeded && <p className="text-[12px] text-warning">{exceeded}</p>}
-      {translation && (
-        <p className="text-[12px] text-secondary">{translationUsageText(translation)}</p>
-      )}
-      {translationExceeded && <p className="text-[12px] text-warning">{translationExceeded}</p>}
+      {usageLines && <div className="space-y-4 text-[12px]">{usageLines}</div>}
       {removable && <SavedTranscriptionKey userId={userId} saved={removable} />}
       {offer.personalKey && (
         <div className="space-y-2">
@@ -85,6 +115,30 @@ export function TranscriptionSettings({ userId }: { userId: string }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** This month's minutes and any limit reached, for transcription and for translation. */
+function UsageLines({
+  usage,
+  offer,
+}: {
+  usage: TranscriptionUsage
+  offer: TranscriptionCapabilities
+}) {
+  const exceeded = quotaExceededText(usage, offer)
+  const translation = usage.translation
+  const translationExceeded = translation ? translationExceededText(translation) : null
+
+  return (
+    <>
+      <p className="text-secondary" role="status">
+        {usageText(usage)}
+      </p>
+      {exceeded && <p className="text-warning">{exceeded}</p>}
+      {translation && <p className="text-secondary">{translationUsageText(translation)}</p>}
+      {translationExceeded && <p className="text-warning">{translationExceeded}</p>}
+    </>
   )
 }
 

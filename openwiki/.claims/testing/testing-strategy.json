@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e0e4761c30e2f3e472064301354a789d54057e0264754c05b3bd656142527d77",
+  "pageVersion": "sha256:237ac474e3101982ced53f733637181903bb74a8cdb4b6b0e0a48e3886ea4e48",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -238,7 +238,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:9c5ac9a4b75352c64b5cf9bebafb03e25a31a4d8eb55d2cfb534509b10126626"
+          "version": "repo-file-v1:sha256:5e94803f24c6c0b85f5a35c8908ac066db46a9cd16c93eedc2f574be96f7876f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
@@ -246,7 +246,7 @@
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:5528401602c7b23e0b87adb9c486a667127de781efc6cc2b55d4256da80accf3"
+          "version": "repo-file-v1:sha256:ea3715e40a652845cc8eb302284aae4561f024e84dc245c3646542ab357442ba"
         }
       ]
     },
@@ -274,7 +274,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:9c5ac9a4b75352c64b5cf9bebafb03e25a31a4d8eb55d2cfb534509b10126626"
+          "version": "repo-file-v1:sha256:5e94803f24c6c0b85f5a35c8908ac066db46a9cd16c93eedc2f574be96f7876f"
         }
       ]
     },
@@ -319,6 +319,42 @@
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
           "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
+        }
+      ]
+    },
+    {
+      "id": "claim_50ee108b7cd44a21871adcbf238cf6ba",
+      "statement": "The offline scenario suite checks actual prompt assembly across five contexts, core activation and the ordinary chat size budget, not generated responses.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
+          "version": "repo-file-v1:sha256:5e94803f24c6c0b85f5a35c8908ac066db46a9cd16c93eedc2f574be96f7876f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
+          "version": "repo-file-v1:sha256:2a09b965121711d75b1d9aa23bfa830057373c397d5534c77b6877e0dcc427d2"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
+          "version": "repo-file-v1:sha256:ea3715e40a652845cc8eb302284aae4561f024e84dc245c3646542ab357442ba"
+        }
+      ]
+    },
+    {
+      "id": "claim_f26c487b52e1847f60c9f93b6e108377",
+      "statement": "A model-based ruler in the agent-eval folder runs scenarios with and without the core prompt and judges replies on demand, separate from the offline test.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/eval.ts",
+          "version": "repo-file-v1:sha256:d5eafe228fad42cedfbb787aa38ca6eef5bf6d0e46e03120bca695a6ee2ac68c"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/judge.ts",
+          "version": "repo-file-v1:sha256:96e03dacc3cf42883ca157db3291331143b499a1442db748f69ddbbe209e674b"
+        },
+        {
+          "resource": "repo://apps/backend/scripts/agent-eval/README.md",
+          "version": "repo-file-v1:sha256:ea3715e40a652845cc8eb302284aae4561f024e84dc245c3646542ab357442ba"
         }
       ]
     }

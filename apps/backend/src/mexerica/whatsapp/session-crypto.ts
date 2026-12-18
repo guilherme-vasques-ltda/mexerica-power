@@ -17,22 +17,26 @@ export type SessionSealKeys = { current: SealKey; previous?: SealKey }
 
 export class SessionKeyError extends Error {}
 
-function decodeKey(raw: string, name: string): SealKey {
+function decodeKey(raw: string, name: string, prefix: string): SealKey {
   const key = /^[a-f0-9]{64}$/i.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64')
 
   if (key.length !== 32) throw new SessionKeyError(`${name} must decode to 32 bytes`)
 
-  return { id: `wa-${createHash('sha256').update(key).digest('hex').slice(0, 12)}`, key }
+  return { id: `${prefix}-${createHash('sha256').update(key).digest('hex').slice(0, 12)}`, key }
 }
 
-export function sessionSealKeys(current?: string, previous?: string): SessionSealKeys {
-  if (!current) throw new SessionKeyError('MEXERICA_WHATSAPP_SESSION_KEY is not set')
+/** The keys from their variables; other sealed secrets pass their own variable name and id prefix. */
+export function sessionSealKeys(
+  current?: string,
+  previous?: string,
+  name = 'MEXERICA_WHATSAPP_SESSION_KEY',
+  prefix = 'wa',
+): SessionSealKeys {
+  if (!current) throw new SessionKeyError(`${name} is not set`)
 
   return {
-    current: decodeKey(current, 'MEXERICA_WHATSAPP_SESSION_KEY'),
-    ...(previous
-      ? { previous: decodeKey(previous, 'MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS') }
-      : {}),
+    current: decodeKey(current, name, prefix),
+    ...(previous ? { previous: decodeKey(previous, `${name}_PREVIOUS`, prefix) } : {}),
   }
 }
 
