@@ -68,6 +68,7 @@ export type ConversationPreviewContext = {
   localTools?: boolean
   secretCard?: boolean
   chartTypes?: string[]
+  uiCatalog?: string[]
   /** The runtime's guess at the next user prompt; '' while the ended turn awaits one. */
   promptSuggestion?: string
 }

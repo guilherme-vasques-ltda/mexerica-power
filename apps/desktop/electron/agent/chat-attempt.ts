@@ -3,6 +3,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 import { catalogDevelopment } from '../mexerica/mcp-catalog.ts'
+import { DESKTOP_UI_CATALOG } from '../../src/mexerica/chat-ui/uiCatalog.ts'
 
 import {
   CHAT_STREAM_FIRST_BYTE_MAX_ATTEMPTS,
@@ -119,6 +120,7 @@ export async function postChatAttempt(
           localTools: true,
           serverQueue: true,
           chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
+          uiCatalog: [...DESKTOP_UI_CATALOG],
         },
         // Only the very first POST of an auto-resumed run carries the
         // nudge; subsequent reconnects within that same run are
