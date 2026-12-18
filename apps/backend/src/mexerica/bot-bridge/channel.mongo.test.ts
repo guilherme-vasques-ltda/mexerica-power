@@ -28,14 +28,17 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     await connectDb()
     const owner = new ObjectId(),
       guest = new ObjectId(),
-      team = new ObjectId()
+      team = new ObjectId(),
+      otherTeam = new ObjectId()
     const userId = owner.toHexString(),
       otherId = guest.toHexString(),
-      teamId = team.toHexString()
+      teamId = team.toHexString(),
+      otherTeamId = otherTeam.toHexString()
     const deletions = db().collection<{ _id: string; dueAt: Date }>('account_deletion_requests')
     const privateChat = randomUUID(),
       room = randomUUID(),
-      unrelated = randomUUID()
+      unrelated = randomUUID(),
+      foreignChat = randomUUID()
     const botA = randomUUID(),
       botB = randomUUID()
     const now = new Date()
@@ -80,7 +83,18 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           role: 'ADMINISTRATOR' as const,
         })),
       })
+      await teams().insertOne({
+        _id: otherTeam,
+        name: 'Other synthetic team',
+        avatarUrl: '',
+        ownerID: guest,
+        contactEmails: [],
+        createdAt: now,
+        updatedAt: now,
+        members: [{ userId: guest, joinedAt: now, role: 'ADMINISTRATOR' }],
+      })
       await agentConversations().insertMany([
+        { ...row(foreignChat, otherId), teamId: otherTeamId, kind: 'channel' },
         { ...row(privateChat), kind: 'channel' },
         { ...row(room), kind: 'channel', agentSessionIds: [botA, botB] },
         { ...row(unrelated, otherId), kind: 'channel' },
@@ -89,21 +103,17 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       ])
       const token = await createUserSession(userId),
         foreign = await createUserSession(otherId)
-      const allowed = [
-        { teamId, userId },
-        { teamId, userId: otherId },
-      ]
       const takeSlot = async () => 'allowed' as const
-      const bridge = () => createBotBridge({ allowed, prefix: '', takeSlot })
+      const bridge = () => createBotBridge({ allowed: [], global: true, prefix: '', takeSlot })
       let app = bridge()
-      const mutate = (body: unknown, auth = token) =>
-        app.request(`/owner/${teamId}`, {
+      const mutate = (body: unknown, auth = token, targetTeam = teamId, target = app) =>
+        target.request(`/owner/${targetTeam}`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
         })
-      const rpc = async (name: string, args: object, key: string) => {
-        const response = await app.request('/mcp', {
+      const rpc = async (name: string, args: object, key: string, target = app) => {
+        const response = await target.request('/mcp', {
           method: 'POST',
           headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -154,6 +164,43 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await mutate(direct)).status).toBe(200)
       expect((await mutate({ ...direct, channel: room, mode: 'room' })).status).toBe(200)
       expect(await (await mutate({ kind: 'list' }, foreign)).json()).toEqual([])
+      expect((await mutate(accept, token, otherTeamId)).status).toBe(404)
+      expect((await mutate({ ...direct, channel: foreignChat })).status).toBe(404)
+      const otherOffer = (await (await mutate(accept, foreign, otherTeamId)).json()) as typeof offer
+      const otherEnrollment = await mutate({ ...otherOffer, kind: 'enroll' }, foreign, otherTeamId)
+      const otherCredential = ((await otherEnrollment.json()) as { credential: string }).credential
+
+      expect(otherEnrollment.status).toBe(200)
+      expect(
+        (await mutate({ ...direct, id: otherOffer.id, channel: foreignChat }, foreign, otherTeamId))
+          .status,
+      ).toBe(200)
+      expect(
+        (await mutate({ ...direct, id: otherOffer.id, channel: unrelated }, foreign)).status,
+      ).toBe(409)
+      expect(
+        (await agentConversations().findOne({ teamId, sessionId: unrelated }))
+          ?.externalBotDirectLink,
+      ).toBeUndefined()
+      expect(await (await mutate({ kind: 'list' }, foreign, otherTeamId)).json()).toMatchObject([
+        { id: otherOffer.id },
+      ])
+      expect(
+        (await rpc('pull_directed_message', { room_id: room }, otherCredential)).body,
+      ).toMatchObject({ result: { isError: true } })
+      const disabled = createBotBridge({
+        allowed: [],
+        global: true,
+        disabledTeams: [otherTeamId],
+        prefix: '',
+        takeSlot,
+      })
+
+      expect((await mutate({ kind: 'list' }, foreign, otherTeamId, disabled)).status).toBe(404)
+      expect((await rpc('pull_directed_message', {}, otherCredential, disabled)).status).toBe(401)
+      expect((await rpc('pull_directed_message', {}, credential, disabled)).status).toBe(200)
+      await mutate({ kind: 'revoke', id: offer.id }, foreign, otherTeamId)
+      expect((await rpc('pull_directed_message', {}, credential)).status).toBe(200)
       const prefix = '/mexerica-bot-bridge'
       const pilot = new Hono().route(
         prefix,
@@ -208,6 +255,23 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       ).json()) as { id: string }
 
       expect(await (await mutate(ask)).json()).toEqual(privateTurn)
+      expect(
+        (await rpc('pull_directed_message', { room_id: room }, otherCredential)).body,
+      ).toMatchObject({ result: { isError: true } })
+      expect(
+        (
+          await rpc(
+            'return_directed_reply',
+            { request_id: roomTurn.id, room_id: room, text: 'Não deve chegar' },
+            otherCredential,
+          )
+        ).body,
+      ).toMatchObject({ result: { isError: true } })
+      expect(
+        (await mutate({ kind: 'revoke', id: otherOffer.id }, foreign, otherTeamId)).status,
+      ).toBe(200)
+      expect((await rpc('pull_directed_message', {}, otherCredential)).status).toBe(401)
+
       const pauseRoom = { kind: 'pause', id: offer.id, channel: room, paused: true }
 
       expect((await mutate(pauseRoom, foreign)).status).toBe(404)
@@ -459,12 +523,12 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       setSystemTime()
       wake.mockRestore()
       normalPost.mockRestore()
-      await bridgeLinks().deleteMany({ teamId })
-      await agentConversations().deleteMany({ teamId })
+      await bridgeLinks().deleteMany({ teamId: { $in: [teamId, otherTeamId] } })
+      await agentConversations().deleteMany({ teamId: { $in: [teamId, otherTeamId] } })
       await agentMessages().deleteMany({ userId })
       await userSessions().deleteMany({ userId: { $in: [userId, otherId] } })
       await cliTokens().deleteMany({ userId })
-      await teams().deleteOne({ _id: team })
+      await teams().deleteMany({ _id: { $in: [team, otherTeam] } })
       await users().deleteMany({ _id: { $in: [owner, guest] } })
       await deletions.deleteOne({ _id: userId })
       await closeDb()

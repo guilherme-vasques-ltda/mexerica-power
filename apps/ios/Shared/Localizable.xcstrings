@@ -58607,6 +58607,64 @@
         }
       }
     },
+    "My Bots" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mis Bots"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes Bots"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot Saya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイ Bot"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 Bot"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meus Bots"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot ของฉัน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的 Bot"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的 Bot"
+          }
+        }
+      }
+    },
     "My catalog connections" : {
       "localizations" : {
         "es" : {
@@ -62607,64 +62665,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有符合此搜尋的服務。"
-          }
-        }
-      }
-    },
-    "No session" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin sesión"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sans session"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tanpa sesi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "セッションなし"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "세션 없음"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sem sessão"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ไม่มีเซสชัน"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未分组"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未分組"
           }
         }
       }
@@ -89871,60 +89871,60 @@
         }
       }
     },
-    "The %lld Bots go back to No session. No Bot is deleted" : {
+    "The %lld Bots go back to My Bots. No Bot is deleted" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los %lld Bots vuelven a Sin sesión. No se elimina ningún Bot"
+            "value" : "Los %lld Bots vuelven a Mis Bots. No se elimina ningún Bot"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les %lld Bots reviennent dans Sans session. Aucun Bot n'est supprimé"
+            "value" : "Les %lld Bots reviennent dans Mes Bots. Aucun Bot n'est supprimé"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld Bot kembali ke Tanpa sesi. Tidak ada Bot yang dihapus"
+            "value" : "%lld Bot kembali ke Bot Saya. Tidak ada Bot yang dihapus"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 個の Bot は「セッションなし」に戻ります。Bot は削除されません"
+            "value" : "%lld 個の Bot は「マイ Bot」に戻ります。Bot は削除されません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot %lld개가 세션 없음으로 돌아갑니다. Bot은 삭제되지 않습니다"
+            "value" : "Bot %lld개가 내 Bot으로 돌아갑니다. Bot은 삭제되지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os %lld bots voltam para Sem sessão. Nenhum bot é apagado"
+            "value" : "Os %lld bots voltam para Meus Bots. Nenhum bot é apagado"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot %lld ตัวจะกลับไปที่ ไม่มีเซสชัน ไม่มี Bot ถูกลบ"
+            "value" : "Bot %lld ตัวจะกลับไปที่ Bot ของฉัน ไม่มี Bot ถูกลบ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这 %lld 个 Bot 会回到“未分组”。不会删除任何 Bot"
+            "value" : "这 %lld 个 Bot 会回到“我的 Bot”。不会删除任何 Bot"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這 %lld 個 Bot 會回到「未分組」。不會刪除任何 Bot"
+            "value" : "這 %lld 個 Bot 會回到「我的 Bot」。不會刪除任何 Bot"
           }
         }
       }
@@ -90103,60 +90103,60 @@
         }
       }
     },
-    "The Bot goes back to No session. No Bot is deleted" : {
+    "The Bot goes back to My Bots. No Bot is deleted" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El Bot vuelve a Sin sesión. No se elimina ningún Bot"
+            "value" : "El Bot vuelve a Mis Bots. No se elimina ningún Bot"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le Bot revient dans Sans session. Aucun Bot n'est supprimé"
+            "value" : "Le Bot revient dans Mes Bots. Aucun Bot n'est supprimé"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot kembali ke Tanpa sesi. Tidak ada Bot yang dihapus"
+            "value" : "Bot kembali ke Bot Saya. Tidak ada Bot yang dihapus"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot は「セッションなし」に戻ります。Bot は削除されません"
+            "value" : "Bot は「マイ Bot」に戻ります。Bot は削除されません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot은 세션 없음으로 돌아갑니다. Bot은 삭제되지 않습니다"
+            "value" : "Bot은 내 Bot으로 돌아갑니다. Bot은 삭제되지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bot volta para Sem sessão. Nenhum bot é apagado"
+            "value" : "O bot volta para Meus Bots. Nenhum bot é apagado"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot จะกลับไปที่ ไม่มีเซสชัน ไม่มี Bot ถูกลบ"
+            "value" : "Bot จะกลับไปที่ Bot ของฉัน ไม่มี Bot ถูกลบ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该 Bot 会回到“未分组”。不会删除任何 Bot"
+            "value" : "该 Bot 会回到“我的 Bot”。不会删除任何 Bot"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "該 Bot 會回到「未分組」。不會刪除任何 Bot"
+            "value" : "該 Bot 會回到「我的 Bot」。不會刪除任何 Bot"
           }
         }
       }

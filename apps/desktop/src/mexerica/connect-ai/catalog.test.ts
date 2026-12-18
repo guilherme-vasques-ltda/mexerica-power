@@ -22,7 +22,14 @@ test('every provider family in the pinned catalog is represented without duplica
   const pending = PENDING_PI_PROVIDERS.map(([id]) => id)
 
   assert.equal(new Set([...active, ...pending]).size, active.length + pending.length)
-  const appExtras = new Set(['maritaca', 'glm', 'verboo', 'experiential-labs', 'impossibl'])
+  const appExtras = new Set([
+    'maritaca',
+    'glm',
+    'verboo',
+    'experiential-labs',
+    'impossibl',
+    'concentrate',
+  ])
   const separateQwenPlanVariantsCoveredByTheirEndpoint = 2
 
   assert.equal(
@@ -79,6 +86,14 @@ test('known public catalogues use only their fixed, authenticated key checks', (
   assert.deepEqual(providerModelList(provider('impossibl').baseUrl), {
     url: 'https://api.impossibl.com/v1/models',
     format: 'impossibl',
+  })
+  assert.equal(
+    keyProofUrl(provider('concentrate').baseUrl),
+    'https://api.concentrate.ai/v1/responses/resp_key_check',
+  )
+  assert.deepEqual(providerModelList(provider('concentrate').baseUrl), {
+    url: 'https://api.concentrate.ai/v1/models?supports.endpoint.chat=true',
+    format: 'concentrate',
   })
   assert.equal(keyProofUrl('https://router.huggingface.co.example.invalid/v1'), undefined)
   assert.deepEqual(providerModelList(provider('google').baseUrl), {

@@ -30,6 +30,8 @@ export function ChatModelPicker({
   finalFocus,
   footer,
   engine,
+  side = 'top',
+  engineRow = true,
 }: {
   model: SessionConfigOption
   /** The model's effort, shown as its own column when the engine is offered too. */
@@ -42,12 +44,15 @@ export function ChatModelPicker({
   runtimeId?: string
   teamId?: string
   trigger: ReactNode
-  chipRef: RefObject<HTMLButtonElement | null>
+  chipRef: RefObject<HTMLElement | null>
   menuRef: RefObject<HTMLDivElement | null>
   finalFocus: () => boolean | HTMLElement
   footer: ReactNode
   /** The runtime, offered above the models so it is picked first. */
   engine?: ChatEngine
+  side?: 'top' | 'bottom'
+  /** The row naming where the chat runs, which opens the full runtime list; off where that row is shown already. */
+  engineRow?: boolean
 }) {
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -60,7 +65,7 @@ export function ChatModelPicker({
         <Popover.Positioner
           anchor={chipRef}
           align="end"
-          side="top"
+          side={side}
           sideOffset={8}
           collisionPadding={12}
           className="z-floating"
@@ -82,7 +87,9 @@ export function ChatModelPicker({
             }
             style={{ transformOrigin: 'var(--transform-origin)' }}
           >
-            {engine && <ChatEngineRow engine={engine} onLeave={() => setOpen(false)} />}
+            {engine && engineRow && (
+              <ChatEngineRow engine={engine} onLeave={() => setOpen(false)} />
+            )}
             {engine ? (
               <ChatPickerColumns
                 {...{ engine, model, effort, blocked, onSelect, runtimeId, teamId, searchRef }}

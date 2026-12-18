@@ -8,24 +8,30 @@ const entry = (pair: typeof scope) => `${pair.teamId}:${pair.userId}`
 const prod = { nodeEnv: 'production', localStack: false, server: { listenHost: undefined } }
 const dev = { nodeEnv: 'development', localStack: true, server: { listenHost: 'localhost' } }
 
-test('Grok stays off unless explicitly enabled, even with a populated allowlist', () => {
-  for (const enabled of [undefined, 'false', '1', 'yes', 'TRUE'])
-    expect(grokBridgeScopes(prod, enabled, entry(scope))).toEqual([])
+const off = { global: false, allowed: [], disabledTeams: [] }
+
+test('production defaults to all teams, with an explicit team opt-out and a server switch', () => {
+  expect(grokBridgeScopes(prod)).toEqual({ global: true, allowed: [], disabledTeams: [] })
+  expect(grokBridgeScopes(prod, 'true', '', other.teamId)).toEqual({
+    global: true,
+    allowed: [],
+    disabledTeams: [other.teamId],
+  })
+  for (const enabled of ['false', '1', 'yes', 'TRUE'])
+    expect(grokBridgeScopes(prod, enabled, entry(scope))).toEqual(off)
+  expect(() => grokBridgeScopes(prod, 'true', '', '*')).toThrow('invalid disabled team')
+  expect(grokBridgeScopes(dev)).toEqual(off)
+  expect(() => grokBridgeScopes(dev, 'true')).toThrow('explicit list')
 })
 
-test('production and loopback development require exact team and holder pairs', () => {
+test('a populated allowlist keeps the restricted pilot behavior', () => {
   for (const core of [prod, dev]) {
-    expect(grokBridgeScopes(core, 'true', `${entry(scope)}, ${entry(other)}`)).toEqual([
-      scope,
-      other,
-    ])
-    for (const list of [
-      undefined,
-      '*',
-      scope.teamId,
-      `${entry(scope)},`,
-      `${entry(scope)},${entry(scope)}`,
-    ])
+    expect(grokBridgeScopes(core, 'true', `${entry(scope)}, ${entry(other)}`)).toEqual({
+      global: false,
+      allowed: [scope, other],
+      disabledTeams: [],
+    })
+    for (const list of ['*', scope.teamId, `${entry(scope)},`, `${entry(scope)},${entry(scope)}`])
       expect(() => grokBridgeScopes(core, 'true', list)).toThrow('explicit list')
   }
   for (const core of [
