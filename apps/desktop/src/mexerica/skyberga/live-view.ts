@@ -1,7 +1,11 @@
 // What the panel says about Live mode, drawn from one Live snapshot and nothing else. The
 // microphone and the screen are shown as live only when a snapshot main sent, and this page
 // could read, says so.
-import { LIVE_CAP_WARN } from '../../../../../packages/skyberga/src/v1.4.ts'
+import {
+  formatAired,
+  formatUsd as formatMicroUsd,
+  LIVE_CAP_WARN,
+} from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import { skyLanguage } from './copy.ts'
 import { LIVE_CREDENTIAL_COPY, LIVE_PAUSE_COPY, LIVE_PROVIDER_COPY } from './live-copy.ts'
@@ -76,25 +80,9 @@ const NOTHING: LiveView = {
   meter: null,
 }
 
-/** Dollars from millionths, in the app's language, with cents. */
-export function formatUsd(microUsd: number, language: string = skyLanguage()) {
-  return new Intl.NumberFormat(language, {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(microUsd / 1_000_000)
-}
-
-/** Minutes and seconds, or hours too after the first hour. */
-export function formatAired(ms: number) {
-  const total = Math.floor(ms / 1000)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const hours = Math.floor(total / 3600)
-  const rest = pad(Math.floor((total % 3600) / 60)) + ':' + pad(total % 60)
-
-  return hours > 0 ? String(hours) + ':' + rest : rest
-}
+/** Dollars from millionths, in the app's language. */
+export const formatUsd = (microUsd: number, language: string = skyLanguage()) =>
+  formatMicroUsd(microUsd, language)
 
 function meterOf(broadcast: LiveSnapshot['broadcast'], say: Say): LiveView['meter'] {
   const { liveMs, spentMicroUsd, capMicroUsd } = broadcast
