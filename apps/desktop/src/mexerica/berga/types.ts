@@ -1,6 +1,7 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
 import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
+import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
 
 export const TOWER_STATUSES = [
   'attention',
@@ -178,6 +179,8 @@ export type BriefItem = {
   verified: string[]
   unverified: string[]
   suggestion?: string
+  /** The Director's summary (`kind: 'director'`); an older server sends none. */
+  director?: { lines: DirectorBriefLine[] }
 }
 
 export type BriefPreferences = {
@@ -279,11 +282,16 @@ export type BergaOperation =
   | { kind: 'autopilotRules' }
   | { kind: 'autopilotSuggestRules'; locale?: string }
   | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
+  | DirectorOperation
 
 export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }
 
-export type BergaHttpRequest = { method: 'GET' | 'POST' | 'PUT'; path: string; body?: unknown }
+export type BergaHttpRequest = {
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  path: string
+  body?: unknown
+}
 
 /** Minutes after local midnight. */
 export const isMinute = (value: unknown): value is number =>

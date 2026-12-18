@@ -29,6 +29,7 @@ mock.module('../private-room/use-private-room', () => ({
   usePrivateCapabilities: () => ({ privateRooms: offers.privateRooms }),
 }))
 mock.module('./queries', () => ({ useBergaBotSections: () => bergaSections }))
+mock.module('./director/DirectorEntry', () => ({ DirectorEntry: () => null }))
 mock.module('../files/BotFiles', () => ({
   BotFilesSection: ({ bot, owned }: { bot: string; owned: boolean }) => (
     <section data-files={bot} data-owned={String(owned)} />
