@@ -22,6 +22,7 @@ import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
+import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
@@ -201,6 +202,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(chatMcpStatusModule()),
   () => Promise.resolve(chatSettingsToolModule()),
   () => Promise.resolve(deviceAppsToolModule()),
+  () => Promise.resolve(calendarToolModule()),
   (ctx) => whatsappBotTools(ctx),
   () => Promise.resolve(kubeconfigToolModule()),
   slackPreviewToolModule,

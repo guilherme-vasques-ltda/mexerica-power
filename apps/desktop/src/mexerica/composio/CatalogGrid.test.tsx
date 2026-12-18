@@ -98,6 +98,7 @@ const known: Record<string, unknown> = {
   atlasWaitingCatalogConnections: async () => [],
   onCatalogConnectionDeepLink: () => () => {},
   onOfficialMcpDeepLink: () => () => {},
+  onGoogleCalendarDeepLink: () => () => {},
 }
 const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),
