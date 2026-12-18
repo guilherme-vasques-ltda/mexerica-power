@@ -223,6 +223,7 @@ export async function persistPreviewTurnContext(
         : {}),
       ...(args.localToolsEnabled ? { localTools: true } : {}),
       ...(args.secretCardEnabled ? { secretCard: true } : {}),
+      ...(args.chartTypes?.length ? { chartTypes: args.chartTypes } : {}),
       ...(args.diagramId ? { diagramId: args.diagramId } : {}),
       ...(args.kubeContext ? { kubeContext: args.kubeContext } : {}),
     })

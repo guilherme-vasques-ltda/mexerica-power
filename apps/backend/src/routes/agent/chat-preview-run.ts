@@ -56,6 +56,8 @@ export type PreviewChatTurnArgs = {
   localToolsEnabled?: boolean
   /** The client driving this turn draws the secure input card. */
   secretCardEnabled?: boolean
+  /** Chart types the client driving this turn can draw. */
+  chartTypes?: string[]
   /** Set when the client is resuming a turn rather than sending a new message. */
   resume?: { reason?: NonNullable<AgentChatBody['resumeReason']> }
   canvasContext?: string

@@ -31,6 +31,11 @@ export type MexericaVoiceSettings = {
    * the earlier screen, as they do with a server that predates it.
    */
   settingsV2?: boolean
+  /**
+   * Lets each Bot keep its own voice. On by default; off, the apps show no voice per Bot, as they
+   * do with a server that predates it, and every Bot follows the account's choices.
+   */
+  botVoice?: boolean
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
@@ -65,5 +70,6 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     maxCallsPerPerson: boundedInt('MEXERICA_VOICE_MAX_CALLS_PER_PERSON', 1, { min: 1, max: 10 }),
     geminiBot: enabled && bool('MEXERICA_VOICE_GEMINI_BOT', false),
     settingsV2: bool('MEXERICA_VOICE_SETTINGS_V2', true),
+    botVoice: bool('MEXERICA_VOICE_BOT_VOICE', true),
   }
 }

@@ -30,7 +30,12 @@ export type SpaceAccess = {
   top: string
 }
 
-type Ctx = Context<{ Variables: AuthVariables }>
+export type AuthedEnv = { Variables: AuthVariables }
+
+type Ctx = Context<AuthedEnv>
+
+/** A Bot the caller made, and the account that pays for its voice: its maker's. */
+export type OwnedBot = { botId: string; teamId: string; userId: string }
 
 const notFound = (what: string): never => {
   throw new AppError(404, 'not_found', `${what} not found`)
@@ -112,4 +117,19 @@ export async function teamAccess(c: Ctx): Promise<SpaceAccess> {
     folder: sharedFolder,
     top: '',
   }
+}
+
+/**
+ * The Bot settings rule: a Bot is its maker's alone, as in its files and settings. Anyone else,
+ * a teammate or another team included, is answered as if the Bot did not exist.
+ */
+export async function ownedBot(c: Ctx, botId: string): Promise<OwnedBot | null> {
+  const userId = c.get('userId')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const bot = botId ? await getReadableConversation(botId, userId, teamId) : null
+
+  if (!bot?.teamId || (teamId && bot.teamId !== teamId)) return null
+  if (!opensAsBot(c, bot) || conversationAccess(bot, userId) !== 'owner') return null
+
+  return { botId: bot.sessionId, teamId: bot.teamId, userId: bot.userId }
 }

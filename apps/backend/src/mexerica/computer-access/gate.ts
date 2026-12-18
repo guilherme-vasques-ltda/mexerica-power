@@ -5,11 +5,14 @@
 import { askAccessCard, notGrantedText } from './access-card'
 import type { AccessCardFn } from './access-card'
 import {
+  COMPUTER_PAUSED,
+  COMPUTER_PAUSED_TEXT,
   defaultGrantConversation,
   defaultStandingAccess,
   defaultStopMark,
   STOP_MARK_UNCONFIRMED,
 } from './standing'
+import type { StopMarkRead } from './standing'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import { toolError } from '@/lib/mcp/protocol'
@@ -36,7 +39,7 @@ export type GateDeps = {
     ownerUserId: string,
     deviceId: string,
     kind: 'screen' | 'apps',
-  ) => Promise<string | undefined | null>
+  ) => Promise<StopMarkRead>
   /** The chat card for access that is not switched on; absent uses the real wait. */
   card?: AccessCardFn
 }
@@ -84,6 +87,7 @@ export async function sendGatedCall(args: {
     : null
 
   if (read === null) return { approved: false, refusal: toolError(STOP_MARK_UNCONFIRMED) }
+  if (read === COMPUTER_PAUSED) return { approved: false, refusal: toolError(COMPUTER_PAUSED_TEXT) }
   const stopMark = read
   const standing = deps.standing ?? defaultStandingAccess
   const granted = await standing(ctx, deviceId, kind, stopMark).catch(() => null)

@@ -115,7 +115,11 @@ export async function postChatAttempt(
           shouldResume || args.computerWait ? undefined : args.offlineComputerPolicy,
         // A busy session queues the message on the server (202); a refusal
         // mid-start puts it back at the head of that queue (message_queued).
-        clientCapabilities: { localTools: true, serverQueue: true },
+        clientCapabilities: {
+          localTools: true,
+          serverQueue: true,
+          chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
+        },
         // Only the very first POST of an auto-resumed run carries the
         // nudge; subsequent reconnects within that same run are
         // transport-level resumes against an already-running agent loop

@@ -18,7 +18,7 @@ import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
 import { createXBotRoutes } from '@/mexerica/x-bot/routes'
-import { webAdminCheck } from '@/mexerica/x-bot/web-admin'
+import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
 import { startComposioCatalogRefresh } from '@/mexerica/composio-catalog-refresh'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
@@ -188,6 +188,7 @@ app.route(
       return adminUserId
     },
     webAdminOf: webAdminCheck(),
+    isAdmin: (userId) => isInstanceAdmin(userId),
   }),
 )
 app.route('/mexerica-voice', createMexericaVoiceRoutes())

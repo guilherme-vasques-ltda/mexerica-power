@@ -7,6 +7,8 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { TeamMembership } from '@/lib/identity/types'
 import { describe, expect, spyOn, test } from 'bun:test'
 
+import { COMPUTER_PAUSED } from '@/mexerica/computer-access/standing'
+
 import { createLocalCuaHandler, localCuaToolModule } from './local-cua'
 
 import type { LocalCuaDeps } from './local-cua'
@@ -489,6 +491,29 @@ describe('local_cua', () => {
       expect(asked).toEqual([])
       expect(device.sockets[0]?.sent).toEqual([])
     }
+  })
+
+  test('a paused computer shows no card and sends nothing (MEP-1077)', async () => {
+    const device = fakeDevice(() => {})
+    const asked: string[] = []
+    const result = await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        stopMark: async () => COMPUTER_PAUSED,
+        standing: async () => false,
+        card: async (args) => {
+          asked.push(args.label)
+
+          return true
+        },
+      }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('paused computer use')
+    expect(asked).toEqual([])
+    expect(device.sockets[0]?.sent).toEqual([])
   })
 
   test('a stop while the card is open leaves the yes and the call on the old mark (MEP-1077)', async () => {

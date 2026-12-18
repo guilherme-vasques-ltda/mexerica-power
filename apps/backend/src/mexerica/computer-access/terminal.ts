@@ -9,11 +9,12 @@ import {
 } from '@/lib/agent/devices/computer-access-grants'
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { askChatCard } from './access-card'
-import { defaultStopMark } from './standing'
+import { COMPUTER_PAUSED, defaultStopMark } from './standing'
+import type { StopMarkRead } from './standing'
 
 import type { LocalExecDevice, LocalExecTurn } from '@/lib/agent/tools-skilled/local-tools'
 
-export type TerminalAccess = 'switch' | 'chat' | 'refused' | 'unconfirmed'
+export type TerminalAccess = 'switch' | 'chat' | 'refused' | 'unconfirmed' | 'paused'
 
 /** The access and the computer's cut mark it was decided at (MEP-1077); no mark from an older app. */
 export type TerminalDecision = { access: TerminalAccess; stopMark?: string }
@@ -25,8 +26,8 @@ export type TerminalAccessDeps = {
   byGrant: (turn: LocalExecTurn, deviceId: string, stopMark?: string) => Promise<boolean>
   ask: (turn: LocalExecTurn, deviceId: string, label: string) => Promise<boolean>
   remember: (turn: LocalExecTurn, deviceId: string, stopMark?: string) => Promise<void>
-  /** Undefined from an app before cut marks; null when the mark cannot be confirmed. */
-  stopMark: (turn: LocalExecTurn, device: LocalExecDevice) => Promise<string | undefined | null>
+  /** Undefined from an app before cut marks, null when unconfirmed, or paused there. */
+  stopMark: (turn: LocalExecTurn, device: LocalExecDevice) => Promise<StopMarkRead>
 }
 
 const defaultDeps: TerminalAccessDeps = {
@@ -69,6 +70,7 @@ export async function terminalAccess(
   const read = await deps.stopMark(turn, device).catch(() => null)
 
   if (read === null) return { access: 'unconfirmed' }
+  if (read === COMPUTER_PAUSED) return { access: 'paused' }
   const stopMark = read
   const decided = (access: TerminalAccess): TerminalDecision =>
     stopMark === undefined ? { access } : { access, stopMark }
