@@ -114,6 +114,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:catalog-connection', cb),
     onOfficialMcpDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:official-mcp', cb),
+    onGoogleCalendarDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:google-calendar', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
       ipcRenderer.invoke('atlas:connectionNames', target),
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
