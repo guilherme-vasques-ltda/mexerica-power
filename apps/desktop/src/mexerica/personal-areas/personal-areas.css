@@ -1,4 +1,5 @@
-.personal-area {
+.personal-area,
+.personal-area-vars {
   --pa-ink: rgb(var(--color-text-primary));
   --pa-muted: rgb(var(--color-text-secondary));
   --pa-faint: rgb(var(--color-text-tertiary));
@@ -11,7 +12,9 @@
   --pa-action: rgb(var(--color-action-primary));
   --pa-on-action: rgb(var(--color-text-inverse));
   --pa-focus: rgb(var(--color-line-focus));
+}
 
+.personal-area {
   display: grid;
   grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
   block-size: 100%;

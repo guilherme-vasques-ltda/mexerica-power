@@ -83,7 +83,7 @@ export function PersonEditor({
 
   return (
     <form
-      className="flex flex-col gap-5 px-5"
+      className="personal-area-vars flex flex-col gap-5 px-5"
       aria-label={t('Details of {name}', { name: person.name })}
       onSubmit={(event) => event.preventDefault()}
       onKeyDown={(event) => {

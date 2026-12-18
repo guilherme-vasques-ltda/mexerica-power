@@ -119,7 +119,7 @@ export function NoteEditor({
 
   return (
     <div
-      className="flex flex-col gap-3 px-6 pb-5"
+      className="personal-area-vars flex flex-col gap-3 px-6 pb-5"
       onKeyDown={(event) => {
         if (!event.currentTarget.contains(event.target as Node)) return
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {

@@ -84,7 +84,7 @@ export function NewPersonModal({
       }
     >
       <div
-        className="flex flex-col gap-5 px-5 pb-4"
+        className="personal-area-vars flex flex-col gap-5 px-5 pb-4"
         onKeyDown={(event) => {
           if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
             event.preventDefault()

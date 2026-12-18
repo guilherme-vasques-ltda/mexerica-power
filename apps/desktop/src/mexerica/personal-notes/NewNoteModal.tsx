@@ -78,7 +78,7 @@ export function NewNoteModal({
       }
     >
       <div
-        className="flex flex-col gap-3 px-5 pb-4"
+        className="personal-area-vars flex flex-col gap-3 px-5 pb-4"
         onKeyDown={(event) => {
           const shortcut = event.metaKey || event.ctrlKey
 
