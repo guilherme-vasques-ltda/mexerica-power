@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { spawn } from 'node:child_process'
 import { basename, isAbsolute, join } from 'node:path'
-import { isDirectSource, jevKeyAccount } from './decision-http.ts'
+import { jevKeyAccount } from './decision-http.ts'
 import {
   DEFAULT_QUICK_SETTINGS,
   isProtectedApp,
@@ -11,7 +10,6 @@ import {
 } from './settings-wire.ts'
 import type { ProtectedApp } from '../../../../src/mexerica/skyberga/bridge.ts'
 import type {
-  JevKeySource,
   JevKeyStatus,
   OpenRouterDecisionModel,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -21,6 +19,7 @@ import type {
   SkybergaSettingsState,
 } from './settings-wire.ts'
 import type { Dialog, WebContents, Protocol } from 'electron'
+import type { OpenCredentialDialog } from './credential-window.ts'
 
 import type { SessionOwner as Owner, SkybergaSessionController } from './session-controller.ts'
 import type { TrustedFrame } from './ipc.ts'
@@ -42,9 +41,13 @@ export type SettingsOptions = {
   }
   liveKeys?: () => Promise<{ geminiLiveKeySaved: boolean; openaiRealtimeKeySaved: boolean }>
   credentials?: ReturnType<typeof import('./decision-credentials.ts').createDecisionCredentials>
-  manageByok?: (revoke: () => Promise<void>, current: () => boolean) => Promise<boolean>
+  manageByok?: (
+    revoke: () => Promise<void>,
+    current: () => boolean,
+    sender: WebContents,
+  ) => Promise<boolean>
   directTest?: (source: 'gemini' | 'openai', key: string, signal: AbortSignal) => Promise<unknown>
-  prompt: (source: JevKeySource) => Promise<string | null>
+  openCredential: OpenCredentialDialog
   pickApp: () => Promise<ProtectedApp | null>
   cloudTest: (owner: Owner) => Promise<unknown>
   byokTest: (key: string) => Promise<unknown>
@@ -106,53 +109,6 @@ export async function pickMacProtectedApp(
   } catch {
     return null
   }
-}
-
-/** AppKit secure text input over a private pipe. The caller stores the value in its provider Keychain. */
-export function nativeTypeSafePrompt(
-  executable: string,
-  source: JevKeySource = 'byok',
-  testFirst?: { test: string; cancel: string; detail: string },
-): Promise<string | null> {
-  if (!isAbsolute(executable) || process.platform !== 'darwin') return Promise.resolve(null)
-  const direct = isDirectSource(source)
-  const name = source === 'gemini' ? 'Gemini Decisions' : 'OpenAI Decisions'
-  const args = direct
-    ? [
-        '-e',
-        'text returned of (display dialog "Enter the API key for ' +
-          name +
-          '." with title "Skyberga" default answer "" with hidden answer buttons {"Cancel", "Save"} default button "Save" cancel button "Cancel")',
-      ]
-    : testFirst
-      ? ['--key-probe', source, testFirst.test, testFirst.cancel, testFirst.detail]
-      : ['--key-prompt', source]
-
-  return new Promise((resolve) => {
-    const child = spawn(direct ? '/usr/bin/osascript' : executable, args, {
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-    const parts: Buffer[] = []
-    let bytes = 0
-
-    child.stdout.on('data', (chunk: Buffer) => {
-      bytes += chunk.length
-      if (bytes <= 2048) parts.push(chunk)
-      else {
-        chunk.fill(0)
-        child.kill('SIGKILL')
-      }
-    })
-    child.once('error', () => resolve(null))
-    child.once('close', (code) => {
-      const data = Buffer.concat(parts)
-      const key = code === 0 && bytes <= 2048 ? data.toString('utf8').trim() : null
-
-      data.fill(0)
-      for (const part of parts) part.fill(0)
-      resolve(key || null)
-    })
-  })
 }
 
 export async function settingsView(

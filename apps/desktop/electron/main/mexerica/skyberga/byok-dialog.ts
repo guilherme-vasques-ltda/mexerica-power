@@ -1,74 +1,54 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFile } from 'node:child_process'
-import { activeLocaleCode } from '../../i18n.ts'
-import { launchText } from '../../../../../../packages/skyberga/src/launch-copy.ts'
-
-import { manageDecisionKey } from './byok-settings.ts'
-import { testTypeSafeConnection } from './decision-providers.ts'
-import { nativeTypeSafePrompt } from './settings-native.ts'
-
+import { JEV_MODELS } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { authSession } from '../../../auth-session.ts'
+import { TYPESAFE_KEY_ACCOUNT, testTypeSafeConnection } from './decision-providers.ts'
 import type { TokenStore } from '../../../auth/token-store.ts'
-
-function choice(executable: string, message: string, detail: string, buttons: string[]) {
-  return new Promise<number>((resolve) => {
-    const child = execFile(
-      executable,
-      ['--jev-dialog', message, ...buttons],
-      { timeout: 120_000, maxBuffer: 16 },
-      (error, data) => {
-        resolve(!error && /^[0-2]\s*$/.test(data) ? Number(data) : 0)
-      },
-    )
-
-    child.stdin?.on('error', () => resolve(0))
-    child.stdin?.end(detail)
-  })
-}
+import type { WebContents } from 'electron'
+import type { OpenCredentialDialog } from './credential-window.ts'
 
 export const keyDialog =
-  (keychain: TokenStore, executable: string) =>
-  (revoke: () => Promise<void>, current: () => boolean) => {
-    const label = (key: Parameters<typeof launchText>[1]) => launchText(activeLocaleCode(), key)
+  (keychain: TokenStore, open: OpenCredentialDialog, probe = testTypeSafeConnection) =>
+  async (sender: WebContents, revoke: () => Promise<void>, current: () => boolean) => {
+    if (!current()) return false
+    const existing = await keychain.get(TYPESAFE_KEY_ACCOUNT)
 
-    return manageDecisionKey({
-      keychain,
+    if (!current()) return false
+    const ending = existing
+      ? existing.length >= 8
+        ? `•••• ${existing.slice(-4)}`
+        : '••••'
+      : undefined
+    const commit = async (change: () => Promise<void>, valid: () => boolean) => {
+      if (!valid()) return false
+      await revoke()
+      if (!valid()) return false
+      await change()
+
+      return true
+    }
+
+    return open(sender, {
+      slot: 'byok',
+      ending,
       current,
-      revoke,
-      async choose(ending) {
-        const response = await choice(executable, label('Jev key'), ending, [
-          label('Cancel'),
-          label('Replace'),
-          label('Remove'),
-        ])
+      async test(key, signal) {
+        const result = await probe(key, fetch, 'byok', { signal })
 
-        return response === 1 ? 'replace' : response === 2 ? 'remove' : 'cancel'
+        return result.ok && result.model === JEV_MODELS.byok
       },
-      prompt: () =>
-        nativeTypeSafePrompt(executable, 'byok', {
-          test: label('Test'),
-          cancel: label('Cancel'),
-          detail: label(
-            'The connection test goes to TypeSafe without screen data. You can decide whether to save afterward.',
-          ),
-        }),
-      probe: (key) => testTypeSafeConnection(key),
-      async confirm(ending) {
-        const response = await choice(
-          executable,
-          label('The Jev test passed. Save the key?'),
-          ending,
-          [label('Cancel'), label('Save')],
-        )
-
-        return response === 1
-      },
-      async failed() {
-        await choice(
-          executable,
-          label('The Jev test failed.'),
-          label('No key was saved. Check the key and try again.'),
-          [label('Cancel')],
-        )
-      },
+      save: (key, valid) => commit(() => keychain.set(TYPESAFE_KEY_ACCOUNT, key), valid),
+      ...(existing
+        ? { remove: (valid) => commit(() => keychain.delete(TYPESAFE_KEY_ACCOUNT), valid) }
+        : {}),
     })
+  }
+
+export const scopedKeyDialog =
+  (manageKey: ReturnType<typeof keyDialog>, accountOf: () => string, enabled: boolean) =>
+  async (revoke: () => Promise<void>, current: () => boolean, sender: WebContents) => {
+    if (!enabled) return false
+    const account = accountOf()
+    const { signal } = authSession.context()
+
+    return manageKey(sender, revoke, () => !signal?.aborted && current() && accountOf() === account)
   }

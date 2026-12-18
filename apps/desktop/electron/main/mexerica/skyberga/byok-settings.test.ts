@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { JEV_MODELS } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import { manageDecisionKey, ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
+import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
 import { TYPESAFE_KEY_ACCOUNT } from './decision-http.ts'
+import { keyDialog } from './byok-dialog.ts'
+import { createCredentialFlow } from './credential-flow.ts'
+import type { WebContents } from 'electron'
 
 test('own Jev requires its own grant and never reuses a cloud approval', () => {
   assert.equal(
@@ -45,46 +48,55 @@ test('key management tests before saving, respects cancellation and revokes befo
     },
     () => account,
   )
+  const dialog = keyDialog(
+    keychain,
+    async (_sender, options) => {
+      assert.equal(options.slot, 'byok')
+      const flow = createCredentialFlow(options)
+
+      try {
+        if (remove) {
+          assert.equal(options.ending, '•••• 1234')
+
+          return (await flow.run('remove')) === 'saved'
+        }
+        assert.equal(await flow.run('save', candidate), 'untested')
+        if ((await flow.run('test', candidate)) !== 'tested') return false
+
+        return accepted && (await flow.run('save', candidate)) === 'saved'
+      } finally {
+        flow.close()
+      }
+    },
+    async () => {
+      events.push('probe')
+
+      return valid
+        ? { ok: true, model: JEV_MODELS.byok, latencyMs: 1 }
+        : { ok: false, reason: 'invalid_key' }
+    },
+  )
   const invoke = () =>
-    manageDecisionKey({
-      keychain,
-      current: () => active,
-      choose: async (mask) => {
-        assert.equal(mask, '•••• 1234')
-
-        return remove ? 'remove' : 'replace'
-      },
-      prompt: async () => candidate,
-      probe: async () => {
-        events.push('probe')
-
-        return valid
-          ? { ok: true, model: JEV_MODELS.byok, latencyMs: 1 }
-          : { ok: false, reason: 'invalid_key' }
-      },
-      confirm: async (mask) => {
-        assert.equal(mask, '•••• 1234')
-
-        return accepted
-      },
-      failed: async () => {
-        events.push('failed')
-      },
-      revoke: async () => {
+    dialog(
+      {} as WebContents,
+      async () => {
         events.push('revoke')
       },
-    })
+      () => active,
+    )
 
   assert.equal(await invoke(), false)
   valid = true
   accepted = false
   assert.equal(await invoke(), false)
-  assert.deepEqual(events, ['probe', 'failed', 'probe'])
+  assert.deepEqual(events, ['probe', 'probe'])
   assert.equal(store.size, 0)
   accepted = true
   assert.equal(await invoke(), true)
   assert.deepEqual(events.slice(-3), ['probe', 'revoke', 'save'])
   assert.equal(await keychain.get(TYPESAFE_KEY_ACCOUNT), candidate)
+  assert.equal(await invoke(), true)
+  assert.deepEqual(events.slice(-3), ['probe', 'revoke', 'save'])
   account = 'second'
   assert.equal(await keychain.get(TYPESAFE_KEY_ACCOUNT), null)
   account = 'first'

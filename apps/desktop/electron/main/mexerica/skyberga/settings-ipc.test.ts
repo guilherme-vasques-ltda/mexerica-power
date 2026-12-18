@@ -177,12 +177,13 @@ function setup(
         keys.set(account, value)
       },
     },
-    prompt: async (source) => {
+    openCredential: async (_sender, { slot: source, save, current }) => {
       opened++
 
-      if (source === 'byok') return 'fixture-key-kept-in-main'
-
-      return 'fixture-' + source + '-key'
+      return save(
+        source === 'byok' ? 'fixture-key-kept-in-main' : 'fixture-' + source + '-key',
+        current,
+      )
     },
     pickApp: async () => mandatory,
     cloudTest: async () => {
@@ -741,7 +742,7 @@ test('B5 the optional preload source treats undefined as BYOK and rejects extra 
   assert.deepEqual(p.calls(), [1, 0, 0])
 })
 
-test('v1.3 IPC exposes boolean API key and OAuth discovery and keeps native prompts isolated', async (t) => {
+test('v1.3 IPC exposes boolean API key and OAuth discovery and keeps credential dialogs isolated', async (t) => {
   const calls: string[] = []
   const r = setup(undefined, undefined, async (source, key) => {
     calls.push(source)
