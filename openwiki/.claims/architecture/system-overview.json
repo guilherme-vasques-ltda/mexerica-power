@@ -1039,6 +1039,24 @@
           "version": "repo-file-v1:sha256:0c34f2150df3cff5aa5864d7015e3d4ac77f7e71b70a56009ae304e9ca6f1cb4"
         }
       ]
+    },
+    {
+      "id": "claim_6e12b3c08e362b161eb8b9d92b2fd525",
+      "statement": "Desktop, Android, iOS and the CLI all send conversation messages to the backend's POST /agent/chat endpoint.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt#L39-L44",
+          "version": "repo-lines-v1:sha256:54c013417b3fb64b59bac869f15ac562bea902febbd33b24a7ae7ebc512470e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNmYjgwZDU5YzI5MGU4Yjk3NGRjNzBmNGNlN2FjYjM3YjUwNzJjMjkyOTJjMDYxYTJkZTA5ZDRhODQ4Mjk3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJmMjI3MzEzNGVjYjVhNzZhYjdhY2Q4ZDRjZWQ2YzNlNDhkY2E4ZmMwNzA1MDFiYmQzZjdjNGQyZWE3YWFiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWEyYjJkNWU3N2RkN2Q4MmU5OWQzODMzYjRmNmVhM2Q3NjdiY2M3YTIyYjZjMjg3MWQzYmU3ZTMxNDQ2MTJmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI0YjFkNjFkYmEyNjFiZGE3MTU1MTJmNDJjY2QwYWNmMDk4ODdjZWY4NGZmZWM1Zjg5NjE0MDc2OWVmNjk2YyJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/api.rs#L2-L4",
+          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L74-L84",
+          "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmVjMDk4ZTdlYzcxODg4MDdhNTQ3MzUzY2ViNDJmMDNkYjMwZGVmOGRlMGIyZmZlZThkMWRmZTU1ZTBiYjAifQ"
+        }
+      ]
     }
   ],
   "verification": {

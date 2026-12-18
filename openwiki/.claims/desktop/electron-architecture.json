@@ -434,7 +434,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts",
-          "version": "repo-file-v1:sha256:b40a7174c302067ba2226966e4a0705c8026870ac0a77d0a0e4a7879fba45ee1"
+          "version": "repo-file-v1:sha256:e2c78b613f9253ab8b4b4fedcbd42c8cede8f963d29148a7f50a23957c2ec4d6"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
