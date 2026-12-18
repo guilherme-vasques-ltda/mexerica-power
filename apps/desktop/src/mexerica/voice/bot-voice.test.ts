@@ -63,11 +63,14 @@ test("a Bot's own voice reads as the server sent it", () => {
 
 test('what this app does not know falls back to the account default, never to a guess', () => {
   assert.equal(parseBotVoice({ mode: 'custom' }), null)
-  assert.deepEqual(parseBotVoice({ ...own, readAloud: { provider: 'elevenlabs', voice: 'x' } }), {
+  assert.deepEqual(parseBotVoice({ ...own, readAloud: { provider: 'deepgram', voice: 'x' } }), {
     mode: 'default',
     speaks: true,
   })
   assert.deepEqual(parseBotVoice({ ...own, mode: 'cloned' }), { mode: 'default', speaks: true })
+  const eleven = { provider: 'elevenlabs', model: 'eleven_v4', voice: 'AccountVoice0001' }
+
+  assert.deepEqual(parseBotVoice({ ...own, readAloud: eleven }), { ...own, readAloud: eleven })
   assert.equal(parseBotVoiceView({ voice: own, badge: 'maybe' }), null)
 })
 

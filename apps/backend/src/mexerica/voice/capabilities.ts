@@ -1,4 +1,4 @@
-import { DEFAULT_REALTIME_PROVIDERS } from '@/config/mexerica-voice'
+import { DEFAULT_READ_ALOUD_PROVIDERS, DEFAULT_REALTIME_PROVIDERS } from '@/config/mexerica-voice'
 
 import {
   GEMINI_BOT_VERSION,
@@ -10,8 +10,12 @@ import {
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
-export const VOICE_PROVIDERS = ['openai', 'google', 'xai'] as const
+export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs'] as const
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
+
+/** The providers that turn voice into text; ElevenLabs only reads aloud here. */
+export const STT_PROVIDERS = ['openai', 'google', 'xai'] as const
+export type SttProvider = (typeof STT_PROVIDERS)[number]
 
 /** Call engines: 'speech' listens and speaks on the device; 'realtime' talks to a provider. */
 export type VoiceEngine = 'speech' | 'realtime'
@@ -22,7 +26,7 @@ export const VOICE_IMPLEMENTED: {
   keys: readonly VoiceProvider[]
   realtime: readonly VoiceProvider[]
   tts: readonly VoiceProvider[]
-  stt: readonly VoiceProvider[]
+  stt: readonly SttProvider[]
   speechVoices: readonly VoiceProvider[]
   /** Providers whose live calls the server itself carries, behind the live switch. */
   relay?: readonly VoiceProvider[]
@@ -32,11 +36,10 @@ export const VOICE_IMPLEMENTED: {
   call: [],
   keys: VOICE_PROVIDERS,
   realtime: [],
-  // Replies are read aloud with the device's own voice only: Google, Grok and OpenAI's speech models
-  // are no longer offered. The code that reads with them stays, off, for OpenAI's live model.
-  tts: [],
-  stt: VOICE_PROVIDERS,
-  speechVoices: [],
+  // OpenAI's speech models are no longer offered for reading; the code stays, off, for its live model.
+  tts: ['google', 'xai', 'elevenlabs'],
+  stt: STT_PROVIDERS,
+  speechVoices: ['google', 'xai', 'elevenlabs'],
   relay: ['openai', 'google'],
   // OpenAI shuts down tts-1, tts-1-hd and gpt-4o-mini-tts on this day, with no replacement on its
   // speech endpoint; the apps read with the device's voice from then on.
@@ -56,6 +59,18 @@ export function liveProviderAllowed(settings: MexericaVoiceSettings, provider: V
     settings.realtime &&
     VOICE_LIVE_PROVIDERS.includes(provider) &&
     (settings.realtimeProviders ?? DEFAULT_REALTIME_PROVIDERS).some((name) => name === provider)
+  )
+}
+
+/**
+ * Whether the read-aloud switch list lets this provider read replies aloud. The list covers the
+ * providers it names by default; any other is left to what this build implements.
+ */
+export function readAloudProviderAllowed(settings: MexericaVoiceSettings, provider: VoiceProvider) {
+  if (!DEFAULT_READ_ALOUD_PROVIDERS.some((name) => name === provider)) return true
+
+  return (settings.readAloudProviders ?? DEFAULT_READ_ALOUD_PROVIDERS).some(
+    (name) => name === provider,
   )
 }
 
@@ -109,16 +124,22 @@ export function voiceCapabilities(
   const reads = (provider: VoiceProvider) => {
     const end = implemented.ttsEnds?.[provider]
 
-    return implemented.tts.includes(provider) && !(end && now >= end)
+    return (
+      implemented.tts.includes(provider) &&
+      readAloudProviderAllowed(settings, provider) &&
+      !(end && now >= end)
+    )
   }
+  const tts = settings.tts ? withKey(implemented.tts).filter(reads) : []
   const relay = settings.maxCalls > 0 ? forLive(implemented.relay ?? []) : []
 
   return {
     version: 1,
     call,
-    keys: [...implemented.keys],
+    // A key that only reads aloud is asked for only while it may read.
+    keys: implemented.keys.filter((p) => p !== 'elevenlabs' || tts.includes(p)),
     realtime,
-    tts: settings.tts ? withKey(implemented.tts).filter(reads) : [],
+    tts,
     stt: settings.stt ? withKey(implemented.stt) : [],
     speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },

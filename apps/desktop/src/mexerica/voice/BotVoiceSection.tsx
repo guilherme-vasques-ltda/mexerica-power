@@ -16,6 +16,7 @@ import { SettingsCard, SettingsRow } from './SettingsCard'
 import { voiceLabel } from './speech-voices'
 import { useBotVoice, useSaveBotVoice } from './use-bot-voice'
 import { useVoiceCapabilities, useVoiceKeys, voiceKey } from './use-voice'
+import { ProviderVoiceNotice, VoiceSampleButton } from './VoiceSample'
 
 import type { BotReadAloud, BotVoice } from './bot-voice'
 import type { VoiceProvider } from './contract'
@@ -92,7 +93,11 @@ export function BotVoiceSection({
   const pickReader = (value: string): BotReadAloud =>
     value === 'device'
       ? { provider: 'device' }
-      : { provider: value as VoiceProvider, model: null, voice: '' }
+      : {
+          provider: value as VoiceProvider,
+          model: null,
+          voice: offers?.[value as VoiceProvider]?.chosen.voice ?? '',
+        }
 
   return (
     <SettingsCard
@@ -190,7 +195,7 @@ export function BotVoiceSection({
                   value={readAloud.voice}
                   options={(offers[readAloud.provider]?.voices ?? []).map((name) => ({
                     value: name,
-                    label: voiceLabel(name),
+                    label: voiceLabel(name, offers[readAloud.provider]?.labels),
                   }))}
                   onValueChange={(name) =>
                     change({ ...own, readAloud: { ...readAloud, voice: name } })
@@ -198,6 +203,17 @@ export function BotVoiceSection({
                   ariaLabel={t('Reading voice')}
                 />
               </div>
+            )}
+            {readAloud && readAloud.provider !== 'device' && readAloud.voice && (
+              <div className="flex justify-end">
+                <VoiceSampleButton
+                  provider={readAloud.provider}
+                  choice={{ model: readAloud.model, voice: readAloud.voice }}
+                />
+              </div>
+            )}
+            {readAloud && readAloud.provider !== 'device' && (
+              <ProviderVoiceNotice provider={readAloud.provider} />
             )}
           </SettingsRow>
           <BotLiveRows

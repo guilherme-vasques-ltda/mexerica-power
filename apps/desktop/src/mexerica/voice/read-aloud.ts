@@ -1,28 +1,14 @@
 import { parseAtlasError } from '../../api/errors.ts'
 import { locale } from '../../i18n/index.ts'
 
-import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
+import type { ReadAloudVoice } from './read-aloud-voice.ts'
 import type { SpeechChoice } from './speech-voices'
 
-/** Who reads replies aloud on this computer: its own voice, or a provider with the person's key. */
-export type ReadAloudVoice = 'device' | VoiceProvider
-
-const KEY = 'mexerica.voice.readAloud'
+export { readAloudVoice, saveReadAloudVoice, savedReadAloudVoice } from './read-aloud-voice.ts'
+export type { ReadAloudVoice } from './read-aloud-voice.ts'
 
 /** One request carries at most this much; the server refuses more. */
 export const READ_ALOUD_CHUNK = 3800
-
-/** Saved per account, so a paid voice one person picked is never used for another. */
-export function savedReadAloudVoice(userId: string): ReadAloudVoice {
-  const saved =
-    typeof localStorage === 'undefined' || !userId ? null : localStorage.getItem(`${KEY}.${userId}`)
-
-  return saved === 'openai' || saved === 'google' || saved === 'xai' ? saved : 'device'
-}
-
-export function saveReadAloudVoice(userId: string, voice: ReadAloudVoice) {
-  if (userId) localStorage.setItem(`${KEY}.${userId}`, voice)
-}
 
 /** A voice that speaks on this computer, never one that sends the text to a network service. */
 export function localVoice<
@@ -39,20 +25,6 @@ export function localVoice<
     local[0] ??
     null
   )
-}
-
-/**
- * The voice actually used: a provider only while the server reads with it and the person's key
- * for it works. Otherwise the computer's own voice, never a paid provider nobody picked.
- */
-export function readAloudVoice(
-  chosen: ReadAloudVoice,
-  voice: VoiceCapabilities | null,
-  keys: VoiceKey[] | undefined,
-): ReadAloudVoice {
-  if (chosen === 'device' || !voice?.tts.includes(chosen)) return 'device'
-
-  return keys?.some((key) => key.provider === chosen && key.status === 'ok') ? chosen : 'device'
 }
 
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/u
