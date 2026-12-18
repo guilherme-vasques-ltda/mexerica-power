@@ -2,10 +2,65 @@
 //! LC_MESSAGES, LANG), mapped like the app maps a language, with English when none matches.
 
 /// The app's languages other than English, in the order of each row of `TEXTS`.
-const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
+const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"    ("Note:", [
+        "Nota:",
+        "Nota:",
+        "Remarque :",
+        "Catatan:",
+        "メモ:",
+        "참고:",
+        "หมายเหตุ:",
+        "注意：",
+        "備註：",
+    ]),
+    ("Tip:", [
+        "Dica:",
+        "Consejo:",
+        "Astuce :",
+        "Tips:",
+        "ヒント:",
+        "팁:",
+        "เคล็ดลับ:",
+        "提示：",
+        "提示：",
+    ]),
+    ("Important:", [
+        "Importante:",
+        "Importante:",
+        "Important :",
+        "Penting:",
+        "重要:",
+        "중요:",
+        "สำคัญ:",
+        "重要：",
+        "重要：",
+    ]),
+    ("Warning:", [
+        "Aviso:",
+        "Advertencia:",
+        "Avertissement :",
+        "Peringatan:",
+        "警告:",
+        "경고:",
+        "คำเตือน:",
+        "警告：",
+        "警告：",
+    ]),
+    ("Caution:", [
+        "Cuidado:",
+        "Precaución:",
+        "Attention :",
+        "Hati-hati:",
+        "注意:",
+        "주의:",
+        "ระวัง:",
+        "小心：",
+        "小心：",
+    ]),
+];
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 9]); 114] = [
+static TEXTS: [(&str, [&str; 9]); 119] = [
     ("Could not verify the installed agent package. Reinstall this version of the CLI runtime.", [
         "Não foi possível verificar o pacote do agente. Reinstale esta versão do ambiente da CLI.",
         "No se pudo verificar el paquete del agente. Vuelve a instalar esta versión del entorno de la CLI.",
