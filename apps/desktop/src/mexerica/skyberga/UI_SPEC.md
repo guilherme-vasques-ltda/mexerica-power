@@ -1409,6 +1409,19 @@ Faixa entre o corpo e o composer, com borda Laranja:
   partir de 80% do teto, o texto fica âmbar (`text-status-warning`) e ganha “Perto do teto”.
   A dica diz “Estimativa. O provedor cobra na sua conta.”
 
+### 22.3.1 Fora do painel: barra de menus do Mac
+
+- Enquanto o microfone ou a tela estão **de fato** no ar (`micLive` ou `screenLive`), aparece um
+  item na barra de menus: “● AO VIVO 01:05”. Conectando, pausado ou desligado: o item some na
+  mesma atualização do snapshot.
+- Menu: “Enviando o seu microfone e a sua tela para o Gemini Live” (ou só o microfone, ou só
+  a tela), o medidor “01:05 · cerca de US$ 0,12 de US$ 1,00” e **Parar o Live** (`stopLive`).
+- Bloquear a tela ou pôr o Mac para dormir manda `stopLive`.
+- Textos nos 10 idiomas, em `live-indicator-copy.ts`, pela língua escolhida no app.
+- O que vai ao provedor continua sendo só a janela admitida: o próprio Mexerica (app, painel,
+  auxiliares e páginas do app no navegador) e os apps protegidos nunca são admitidos (trava
+  MEP-1076 em `safety-gate.ts`), e a captura é refeita a cada quadro.
+
 ### 22.4 Pausas (`live_paused`)
 
 Aviso âmbar com `role="alert"`, sempre com estas três frases: o motivo, “Microfone e tela estão

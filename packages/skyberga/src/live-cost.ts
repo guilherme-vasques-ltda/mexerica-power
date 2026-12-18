@@ -40,3 +40,23 @@ export function liveCost(
 ) {
   return Math.ceil((liveRate(config) * Math.max(0, ms)) / 60_000)
 }
+
+/** Dollars from millionths, in the given language, with cents. */
+export function formatUsd(microUsd: number, language: string) {
+  return new Intl.NumberFormat(language, {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(microUsd / 1_000_000)
+}
+
+/** Minutes and seconds on the air, with hours after the first hour. */
+export function formatAired(ms: number) {
+  const total = Math.floor(Math.max(0, ms) / 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const hours = Math.floor(total / 3600)
+  const rest = pad(Math.floor((total % 3600) / 60)) + ':' + pad(total % 60)
+
+  return hours > 0 ? String(hours) + ':' + rest : rest
+}

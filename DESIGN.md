@@ -285,7 +285,7 @@ Layout:
 - Estado de um recurso do computador (ex.: o cartão "Motor do Skyberga", `EngineCard`): uma linha que diz o que está em uso (nome e versão) ou o motivo concreto de não dar (falta, versão antiga, não iniciou, permissão que falta e onde ativar). Pronto usa `role="status"` e `text-secondary`; problema usa `role="alert"` e `text-status-danger`. Nunca caminho de pasta, nome de variável ou id interno.
 - Mobile: uma coluna, alvo de toque de 44 pt (iOS) ou 48 dp (Android), botão primário de 48 de altura.
 
-Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Live do Skyberga), a tela mostra tempo e custo estimado em números tabulares, diz que é estimativa, fica em `status.warning` a partir de 80% do teto e para no teto. Escolha de valor fixo vira botões com `aria-pressed`, não campo de texto.
+Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Live do Skyberga), a tela mostra tempo e custo estimado em números tabulares, diz que é estimativa, fica em `status.warning` a partir de 80% do teto e para no teto. Escolha de valor fixo vira botões com `aria-pressed`, não campo de texto. Enquanto microfone ou tela vão a um provedor, o Mac mostra um item na barra de menus (“● AO VIVO mm:ss”) com o que está saindo e **Parar**, para a pessoa ver mesmo com o painel escondido.
 
 ## 7. Texto, tom e idiomas
 

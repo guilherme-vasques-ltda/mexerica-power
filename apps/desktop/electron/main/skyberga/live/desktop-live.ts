@@ -20,6 +20,7 @@ import type { TrustedFrame } from '../../mexerica/skyberga/ipc.ts'
 import { nativeLiveAudio } from './live-audio.ts'
 import { createLiveController } from './live-controller.ts'
 import { createLiveKeyPrompt } from './live-key-prompt.ts'
+import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLiveProvider } from './live-provider.ts'
 import { createLiveToolBridge } from './live-tool-bridge.ts'
@@ -203,6 +204,7 @@ export function registerDesktopLive(
       if (controller.signalFor(grant)) controller.revokeOnDisconnect()
     },
   })
+  const offIndicator = installLiveIndicator(live)
   const offPhase = live.subscribe((snapshot) => {
     if (snapshot.broadcast.state === 'live_connecting' && phase !== 'live_connecting') {
       bound = null
@@ -289,6 +291,7 @@ export function registerDesktopLive(
     }),
     dispose() {
       liveInput.event = undefined
+      offIndicator()
       offPhase()
       offSession()
       offIpc()
