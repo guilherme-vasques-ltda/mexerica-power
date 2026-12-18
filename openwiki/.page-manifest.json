@@ -106,8 +106,8 @@
       "gitHead": "6de5ce80e2abf905d2e5b95aeb667e3ee789c567"
     },
     "/openwiki/runtime/openab-gateway.md": {
-      "gitHead": "a6a68219c9ed389a54dcf3a68abdf7519d0b4b2d",
-      "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456"
+      "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",
+      "gitHead": "5de914a2be0089adfd85cbf0e34fcfd97e2a08be"
     },
     "/openwiki/runtime/runtime-image.md": {
       "gitHead": "8118a1759d8434f742a43eefc4183916245b21ba",
