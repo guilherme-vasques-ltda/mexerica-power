@@ -276,7 +276,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
-          "version": "repo-file-v1:sha256:7af14443e0927ab31b08a81f8292e0724a50075bc6216cec5b36941a4d908d1a"
+          "version": "repo-file-v1:sha256:11d6785ce2d32a59560e9b899faefbcfdcd3b25958756511ca87d24bd3949be4"
         }
       ]
     },
