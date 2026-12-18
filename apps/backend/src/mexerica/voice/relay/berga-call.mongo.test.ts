@@ -175,6 +175,57 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
     expect(await agentMessages().countDocuments({ sessionId: mike })).toBe(0)
   })
 
+  for (const full of [false, true])
+    test(`held as started from a call, with full access ${full ? 'on' : 'off'}: one tool, the overview, and of it only names, counts and states`, async () => {
+      await agentConversations().updateOne({ sessionId: mike }, { $set: { title: 'SECRET Bot' } })
+      await agentConversations().updateOne(
+        { sessionId: berga },
+        { $set: { voiceTurn: { proven: true } } },
+      )
+      try {
+        await withBergaFullAccess(full, async () => {
+          const { tools } = await turn(`voice-held-${String(full)}`, 'call')
+          const names = Object.keys(tools).filter((name) => name !== 'nuphos_tool')
+
+          expect(await heldByVoice(berga)).toBe(true)
+          // Reads a Bot keeps while held are on offer here too, and none of them runs for the Berga.
+          expect(names).toEqual(
+            expect.arrayContaining(['berga_tower', 'berga_delegate', 'memory_get']),
+          )
+          for (const name of names) {
+            const result = await tools[name]!({})
+
+            if (name === 'berga_overview') {
+              expect(result.isError, JSON.stringify(result.content)).not.toBe(true)
+              expect(Object.keys(result.structuredContent ?? {})).toEqual([
+                'bots',
+                'requests',
+                'more',
+              ])
+              expect(JSON.stringify(result)).not.toContain(mike)
+            } else {
+              expect(result.isError, name).toBe(true)
+              expect(JSON.stringify(result.content), name).toContain('live call')
+            }
+          }
+          // The tool that runs the others by name reaches the same answers.
+          if (tools.nuphos_tool) {
+            const through = await tools.nuphos_tool({ tool: 'berga_delegate', arguments: forward })
+            const read = await tools.nuphos_tool({ tool: 'memory_get', arguments: {} })
+
+            expect(through.isError).toBe(true)
+            expect(read.isError).toBe(true)
+          }
+        })
+        expect(await listBergaRequests(scope)).toEqual([])
+        expect(await listBergaProposals(scope)).toEqual([])
+        expect(await agentMessages().countDocuments({ sessionId: mike })).toBe(0)
+      } finally {
+        await agentConversations().updateOne({ sessionId: berga }, { $unset: { voiceTurn: '' } })
+        await agentConversations().updateOne({ sessionId: mike }, { $set: { title: 'Mike' } })
+      }
+    })
+
   test('the same request typed in the app passes that check: the stamp is the only difference', async () => {
     const { context, tools } = await turn('typed-1', 'app')
 
