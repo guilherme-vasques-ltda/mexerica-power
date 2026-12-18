@@ -13,6 +13,8 @@ data class CatalogCard(
     /** The native connector the service is, when it is one; its logo and name are the native card's. */
     val nativeKey: String?,
     val accounts: List<CatalogConnection>,
+    /** An official MCP server the person signs in to on their own (MEP-1032), drawn as a native card. */
+    val official: ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider? = null,
 )
 
 /** What a card says about its accounts, as Desktop's `catalogCardState`; [label] is the one account's name. */
