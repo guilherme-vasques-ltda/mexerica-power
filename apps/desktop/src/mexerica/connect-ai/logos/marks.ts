@@ -5,6 +5,7 @@
 import { CONNECT_AI_PROVIDERS } from '../catalog'
 import { PENDING_PI_PROVIDERS } from '../piCatalog'
 
+import concentrate from './concentrate.svg?url'
 import experiential from './experiential.svg?url'
 import huggingface from './huggingface.svg?url'
 import impossibl from './impossibl.png?url'
@@ -53,6 +54,7 @@ export const assets: Partial<Record<LogoId, string>> = {
   cerebras,
   'cloudflare-ai-gateway': cloudflare,
   'cloudflare-workers-ai': workersai,
+  concentrate,
   deepseek,
   'experiential-labs': experiential,
   fireworks,
