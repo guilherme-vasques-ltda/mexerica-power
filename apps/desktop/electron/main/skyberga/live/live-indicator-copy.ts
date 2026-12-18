@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Locale } from '../../../../src/i18n/languages.ts'
+import type { activeLocaleCode } from '../../i18n.ts'
+
+export type Locale = ReturnType<typeof activeLocaleCode>
 
 // The words of the menu bar item that shows Live is on the air, in every app locale. Kept here,
 // with Skyberga, so the shared locale files stay as they come.

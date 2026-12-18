@@ -78,11 +78,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
+          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:3642b43157c09f29e1c0ced7219467341e1da8683a2ebc6a2c2f4286131ebd5a"
+          "version": "repo-file-v1:sha256:0c4489b79547a1d18fed9822a90e48f35216d9b3bf3685aa343b0ad7defb1493"
         },
         {
           "resource": "repo://apps/runtime/package.json",
@@ -132,11 +132,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
+          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:3642b43157c09f29e1c0ced7219467341e1da8683a2ebc6a2c2f4286131ebd5a"
+          "version": "repo-file-v1:sha256:0c4489b79547a1d18fed9822a90e48f35216d9b3bf3685aa343b0ad7defb1493"
         },
         {
           "resource": "repo://apps/android/package.json",
