@@ -9397,6 +9397,7 @@
   "{name} is turned off": "{name} dimatikan",
   "{name} is using {percent}% of its memory, above its {limit}% limit, so nothing new starts there. Wait for memory to free up, or pick another machine.": "{name} menggunakan {percent}% memorinya, di atas batas {limit}%, jadi tidak ada yang baru dimulai di sana. Tunggu hingga memori kosong, atau pilih mesin lain.",
   "{name} is waiting for a sign-in": "{name} menunggu proses masuk",
+  "{name} isn’t installed on this computer. Update Nuphos there so it can install {name}, then try again.": "{name} belum terpasang di komputer ini. Perbarui Nuphos di sana agar dapat memasang {name}, lalu coba lagi.",
   "{name} left the Vault and its session was ended. If it was signed in another way, end those sessions in Signed-in devices.": "{name} keluar dari Brankas dan sesinya diakhiri. Jika masuk dengan cara lain, akhiri sesi itu di Perangkat yang masuk.",
   "{name} left the Vault, but its session was not ended. If it was lost or stolen, end its session in Signed-in devices.": "{name} keluar dari Brankas, tetapi sesinya tidak diakhiri. Jika hilang atau dicuri, akhiri sesinya di Perangkat yang masuk.",
   "{name} mentioned you in {title}": "{name} menyebut Anda di {title}",

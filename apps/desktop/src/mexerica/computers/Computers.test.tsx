@@ -285,7 +285,7 @@ const row = (device: AgentDevice, here = false, instances: RuntimeInstance[] = [
   </ul>
 )
 
-test('API connections stay out of the computer list without changing the real runtime choice', async () => {
+test('API connections show in the computer list beside its CLIs; old OpenCode rows stay out', async () => {
   const original = agents[0]
   const variant = (
     provider: RuntimeInstance['provider'],
@@ -322,9 +322,12 @@ test('API connections stay out of the computer list without changing the real ru
         (button) => button.textContent,
       )
 
-      assert.doesNotMatch(tiles.join(' '), /OpenCode|Maritaca AI|OpenRouter/u)
+      assert.doesNotMatch(tiles.join(' '), /OpenCode|OpenRouter/u)
+      assert.ok(tiles.includes('Maritaca AI - Connection 1'))
       assert.ok(tiles.includes('Pi'))
       assert.ok(tiles.includes('Mexerica Engine'))
+      await click(view, 'Maritaca AI - Connection 1')
+      assert.equal(select.mock.calls.at(-1)?.[0], 'api-card')
       await click(view, 'Mexerica Engine')
       assert.equal(select.mock.calls.at(-1)?.[0], 'bundled')
     },

@@ -9397,6 +9397,7 @@
   "{name} is turned off": "{name}이(가) 꺼져 있습니다",
   "{name} is using {percent}% of its memory, above its {limit}% limit, so nothing new starts there. Wait for memory to free up, or pick another machine.": "{name}이(가) 메모리를 {percent}% 사용 중이며 한도 {limit}%를 넘어 새 작업을 시작하지 않습니다. 메모리가 확보될 때까지 기다리거나 다른 머신을 선택하세요.",
   "{name} is waiting for a sign-in": "{name}님이 로그인을 기다리고 있습니다",
+  "{name} isn’t installed on this computer. Update Nuphos there so it can install {name}, then try again.": "이 컴퓨터에 {name}이(가) 설치되어 있지 않습니다. {name}을(를) 설치할 수 있도록 그곳에서 Nuphos를 업데이트한 다음 다시 시도하세요.",
   "{name} left the Vault and its session was ended. If it was signed in another way, end those sessions in Signed-in devices.": "{name}이(가) 보관함에서 나갔고 세션이 종료되었습니다. 다른 방식으로 로그인되어 있었다면 로그인된 기기에서 해당 세션을 종료하세요.",
   "{name} left the Vault, but its session was not ended. If it was lost or stolen, end its session in Signed-in devices.": "{name}이(가) 보관함에서 나갔지만 세션은 종료되지 않았습니다. 분실하거나 도난당했다면 로그인된 기기에서 세션을 종료하세요.",
   "{name} mentioned you in {title}": "{name} 님이 {title}에서 회원님을 멘션했습니다",

@@ -9397,6 +9397,7 @@
   "{name} is turned off": "{name}已关闭",
   "{name} is using {percent}% of its memory, above its {limit}% limit, so nothing new starts there. Wait for memory to free up, or pick another machine.": "{name} 已使用 {percent}% 的内存，超过 {limit}% 的上限，因此那里不会启动新内容。请等待内存释放，或选择另一台机器。",
   "{name} is waiting for a sign-in": "{name} 正在等待登录",
+  "{name} isn’t installed on this computer. Update Nuphos there so it can install {name}, then try again.": "这台电脑上未安装 {name}。请在那里更新 Nuphos，以便它能安装 {name}，然后重试。",
   "{name} left the Vault and its session was ended. If it was signed in another way, end those sessions in Signed-in devices.": "{name} 已退出保险库，其会话已结束。如果它还以其他方式登录，请在已登录设备中结束那些会话。",
   "{name} left the Vault, but its session was not ended. If it was lost or stolen, end its session in Signed-in devices.": "{name} 已退出保险库，但其会话未结束。如果它丢失或被盗，请在已登录设备中结束其会话。",
   "{name} mentioned you in {title}": "{name} 在 {title} 提到了你",

@@ -9397,6 +9397,7 @@
   "{name} is turned off": "{name} está desligado",
   "{name} is using {percent}% of its memory, above its {limit}% limit, so nothing new starts there. Wait for memory to free up, or pick another machine.": "{name} está usando {percent}% da memória, acima do limite de {limit}%, então nada novo começa lá. Espere a memória liberar ou escolha outra máquina.",
   "{name} is waiting for a sign-in": "{name} está aguardando um login",
+  "{name} isn’t installed on this computer. Update Nuphos there so it can install {name}, then try again.": "O {name} não está instalado neste computador. Atualize o Nuphos nele para que possa instalar o {name} e tente de novo.",
   "{name} left the Vault and its session was ended. If it was signed in another way, end those sessions in Signed-in devices.": "{name} saiu do Cofre e a sessão dele foi encerrada. Se ele estava conectado de outro jeito, encerre essas sessões em Dispositivos conectados.",
   "{name} left the Vault, but its session was not ended. If it was lost or stolen, end its session in Signed-in devices.": "{name} saiu do Cofre, mas a sessão dele não foi encerrada. Se ele foi perdido ou roubado, encerre a sessão em Dispositivos conectados.",
   "{name} mentioned you in {title}": "{name} mencionou você em {title}",
