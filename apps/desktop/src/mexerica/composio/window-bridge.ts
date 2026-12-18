@@ -6,6 +6,7 @@ import type {
   CatalogProject,
   CatalogWaitingChoice,
 } from './contract'
+import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
 
 export type ConnectorProbe = {
   teamId: string
@@ -39,4 +40,4 @@ export type CatalogWindowApi = {
   atlasForgetCatalogConnection(state: string): Promise<void>
   atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
   onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
-}
+} & OfficialMcpWindowApi

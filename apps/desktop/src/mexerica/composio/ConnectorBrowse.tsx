@@ -8,6 +8,8 @@ import { CATALOG_GRID } from './catalog-card'
 import { categoryIcon } from './category-icons'
 import { CatalogGrid, ShowMore } from './CatalogGrid'
 import { serviceCards } from './service-cards'
+import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
+import { officialMcpCards } from '../official-mcp/use-official-mcp-cards'
 
 import type { BrowseCard, CardSort, CardView } from './browse-card'
 import type { PluginCategoryId } from './catalog-categories'
@@ -34,7 +36,10 @@ export function ConnectorBrowse({
   query: string
 }) {
   const own = (id: PluginCategoryId, view: CardView) =>
-    sections.find((section) => section.id === id)?.cards.filter((card) => inView(card, view)) ?? []
+    [
+      ...(sections.find((section) => section.id === id)?.cards ?? []),
+      ...officialMcpCards(grid.official, id),
+    ].filter((card) => inView(card, view))
   const pluginCount = (list: readonly { slug: string }[], view: CardView) =>
     list.filter(({ slug }) => inView(grid.flags(slug), view)).length
   const count = (id: CategoryPick, view: CardView) =>
@@ -96,6 +101,7 @@ export function ConnectorBrowse({
             </section>
           ))}
           <CatalogGrid grid={grid} showRest={picked.rest} />
+          <OfficialMcpDialogs state={grid.official} />
           {nothing && (
             <div
               role="status"

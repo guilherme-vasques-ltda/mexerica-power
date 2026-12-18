@@ -1,0 +1,31 @@
+// Each card's mark, from the provider's own site; where each one came from is in ORIGEM.md.
+import helium10 from './helium10.png?url'
+import higgsfield from './higgsfield.png?url'
+import junglescout from './junglescout.svg?url'
+import otto from './otto.png?url'
+import titanos from './titanos.png?url'
+import visor from './visor.png?url'
+
+import type { OfficialMcpId } from '../contract'
+
+const LOGOS: Record<OfficialMcpId, string> = {
+  titanos,
+  otto,
+  visor,
+  higgsfield,
+  helium10,
+  junglescout,
+}
+
+export function OfficialMcpLogo({ id, size = 20 }: { id: OfficialMcpId; size?: number }) {
+  return (
+    <img
+      src={LOGOS[id]}
+      alt=""
+      width={size}
+      height={size}
+      className="flex-none rounded-[4px] object-contain"
+      draggable={false}
+    />
+  )
+}

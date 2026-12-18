@@ -22,4 +22,12 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
   atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
     ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
+  mexericaOfficialMcpList: (teamId: string) =>
+    ipcRenderer.invoke('mexerica:officialMcpList', teamId),
+  mexericaStartOfficialMcp: (teamId: string, provider: string, acceptBroad?: boolean) =>
+    ipcRenderer.invoke('mexerica:officialMcpStart', teamId, provider, acceptBroad),
+  mexericaDisconnectOfficialMcp: (teamId: string, provider: string) =>
+    ipcRenderer.invoke('mexerica:officialMcpDisconnect', teamId, provider),
+  mexericaSetOfficialMcpBots: (teamId: string, provider: string, botIds: string[]) =>
+    ipcRenderer.invoke('mexerica:officialMcpBots', teamId, provider, botIds),
 }

@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { takeBotAccessAsk, useBotAccessAsks } from '../../lib/botDetailsPanel'
 import { BotConnectionPolicies } from '../../mexerica/BotConnectionPolicies'
 import { BotGmailAccess } from '../../mexerica/BotGmailAccess'
+import { BotOfficialMcpAccess } from '../../mexerica/official-mcp/BotOfficialMcpAccess'
 import { keepGmailProvider } from '../../mexerica/gmail-contract'
 import { useGmailAccounts } from '../../mexerica/use-gmail-accounts'
 import { BypassControlMenu } from '../agent/panel/composerMenus'
@@ -97,6 +98,7 @@ export function BotAccessSection({
             />
           )}
           {teamId && botId && <BotConnectionPolicies teamId={teamId} botId={botId} />}
+          {teamId && botId && <BotOfficialMcpAccess teamId={teamId} botId={botId} />}
           {bypassControl && <BypassControlMenu bypassControl={bypassControl} hero={false} asRow />}
         </>
       ) : (

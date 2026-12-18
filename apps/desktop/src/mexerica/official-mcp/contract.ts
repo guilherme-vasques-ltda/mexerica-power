@@ -1,0 +1,173 @@
+import { isRouteNotFound, parseAtlasError } from '../../api/errors.ts'
+
+/**
+ * The official MCP servers a person signs in to with their own account (MEP-1032), as the server
+ * lists them under `/teams/:teamId/official-mcp`. The provider's tokens never reach the app: it
+ * only sees whether the person is connected and which of their Bots may use the connection.
+ */
+export const OFFICIAL_MCP_IDS = [
+  'titanos',
+  'otto',
+  'visor',
+  'higgsfield',
+  'helium10',
+  'junglescout',
+] as const
+
+export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
+
+export type OfficialMcpConnection = {
+  provider: OfficialMcpId
+  status: 'active' | 'reconnect' | 'closing'
+  scopes: string[]
+  botIds: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+export type OfficialMcpProvider = {
+  id: OfficialMcpId
+  name: string
+  available: boolean
+  broadOnly: boolean
+  connection?: OfficialMcpConnection
+}
+
+/** What the browser's return finished: the connection, or why it did not. */
+export type OfficialMcpReturn =
+  | { teamId: string; provider: OfficialMcpId; connection: OfficialMcpConnection }
+  | { teamId?: string; provider?: OfficialMcpId; error: string }
+
+const NAMES: Record<OfficialMcpId, string> = {
+  titanos: 'Titanos',
+  otto: 'Otto Doti',
+  visor: 'Visor Finance',
+  higgsfield: 'Higgsfield',
+  helium10: 'Helium 10',
+  junglescout: 'Jungle Scout',
+}
+
+/** The provider's own name, the same in every language. */
+export const officialMcpName = (id: OfficialMcpId): string => NAMES[id]
+
+/** The Connectors grid's category for each card (ids of `catalog-categories.ts`). */
+export type OfficialMcpCategory = 'sales' | 'social' | 'finance' | 'media'
+
+const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
+  titanos: 'sales',
+  otto: 'social',
+  visor: 'finance',
+  higgsfield: 'media',
+  helium10: 'sales',
+  junglescout: 'sales',
+}
+
+/** Where each card sits in the Connectors grid. */
+export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+
+const strings = (value: unknown): string[] | null =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : null
+
+export const isOfficialMcpId = (value: unknown): value is OfficialMcpId =>
+  typeof value === 'string' && (OFFICIAL_MCP_IDS as readonly string[]).includes(value)
+
+export function parseOfficialMcpConnection(value: unknown): OfficialMcpConnection | null {
+  const row = record(value)
+  const scopes = strings(row?.scopes)
+  const botIds = strings(row?.botIds)
+
+  if (
+    !row ||
+    !isOfficialMcpId(row.provider) ||
+    (row.status !== 'active' && row.status !== 'reconnect' && row.status !== 'closing') ||
+    !scopes ||
+    !botIds ||
+    typeof row.createdAt !== 'string' ||
+    typeof row.updatedAt !== 'string'
+  ) {
+    return null
+  }
+
+  return {
+    provider: row.provider,
+    status: row.status,
+    scopes,
+    botIds,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  }
+}
+
+/**
+ * The list the server sent, in the app's order; a provider this app does not know is left out,
+ * and a reply in another shape counts as no list at all.
+ */
+export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | null {
+  const body = record(value)
+
+  if (body?.version !== 1 || !Array.isArray(body.providers)) return null
+  const providers = body.providers.flatMap((item): OfficialMcpProvider[] => {
+    const row = record(item)
+
+    if (
+      !row ||
+      !isOfficialMcpId(row.id) ||
+      typeof row.name !== 'string' ||
+      typeof row.available !== 'boolean' ||
+      typeof row.broadOnly !== 'boolean'
+    ) {
+      return []
+    }
+    const connection = parseOfficialMcpConnection(row.connection)
+
+    return [
+      {
+        id: row.id,
+        name: row.name,
+        available: row.available,
+        broadOnly: row.broadOnly,
+        ...(connection && connection.status !== 'closing' ? { connection } : {}),
+      },
+    ]
+  })
+
+  return OFFICIAL_MCP_IDS.flatMap((id) => providers.find((provider) => provider.id === id) ?? [])
+}
+
+/** A server from before these connectors answers 404: the cards stay hidden. */
+export function officialMcpMissing(error: unknown): boolean {
+  return isRouteNotFound(parseAtlasError(error))
+}
+
+/** The proof of this app instance for one sign-in: 32 random bytes, base64url. */
+export function newInitiator(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32))
+
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '')
+}
+
+/** The sign-in page the server returned, opened only over https. */
+export function isAuthorizeUrl(value: unknown): value is string {
+  return typeof value === 'string' && URL.parse(value)?.protocol === 'https:'
+}
+
+export type OfficialMcpError = 'cancelled' | 'expired' | 'broad_consent' | 'unavailable' | 'failed'
+
+const ERRORS: Record<string, OfficialMcpError> = {
+  access_denied: 'cancelled',
+  official_mcp_not_ready: 'expired',
+  official_mcp_not_found: 'expired',
+  official_mcp_broad_consent: 'broad_consent',
+  official_mcp_unavailable: 'unavailable',
+}
+
+export const officialMcpError = (code: string | undefined): OfficialMcpError =>
+  code && Object.hasOwn(ERRORS, code) ? ERRORS[code] : 'failed'
