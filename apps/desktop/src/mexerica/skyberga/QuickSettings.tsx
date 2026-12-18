@@ -8,7 +8,7 @@ import { effectiveQuickSettings } from './quick-preferences.ts'
 import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
 
-type QuickToggle = 'ink' | 'instant' | 'voiceLocalOnly' | 'verify'
+type QuickToggle = 'ink' | 'instant' | 'voiceLocalOnly'
 
 const CHILD_TOGGLES: readonly {
   key: QuickToggle
@@ -32,12 +32,6 @@ const CHILD_TOGGLES: readonly {
     label: 'Block Live mode',
     description:
       'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.',
-  },
-  {
-    key: 'verify',
-    label: 'Verify results',
-    description:
-      'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.',
   },
 ]
 

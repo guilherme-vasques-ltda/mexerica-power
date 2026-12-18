@@ -12,6 +12,10 @@ describe('the reason code of a failed reply', () => {
   test.each([
     ['No endpoints found that support tool use. Try another model.', 'tools'],
     ['HTTP 429 Too Many Requests', 'usage'],
+    [
+      "Internal error: Prompt tokens limit exceeded: 42000 > 12000. To increase, visit https://openrouter.ai/workspaces/example-workspace/keys/0123456789abcdef and adjust the key's total limit",
+      'usage',
+    ],
     ['401 Unauthorized: invalid api key sk-not-a-real-key', 'auth'],
     ['403 Forbidden', 'auth'],
     ['The request timed out', 'timeout'],

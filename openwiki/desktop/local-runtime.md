@@ -333,6 +333,8 @@ instant switches are on; other requests get a local notice. A local practice
 window is used only for latency and verification tests.
 A Quick setting can block Skyberga Live mode. Local voice pieces exist as tested
 logic only and are not connected to the production HUD or microphone yet.
+Step and goal verification is tested logic only. A completion notice is shown only
+after a confirmed result, and the settings do not offer verification or retry yet.
 During a Show me session a Bot can draw screen annotations. The drawing uses
 coordinates in the window the person allowed, and it is revoked when that
 window or the permission changes.
