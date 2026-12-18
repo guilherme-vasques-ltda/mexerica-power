@@ -55,10 +55,14 @@ const operation = z.discriminatedUnion('kind', [
 
 export function createBotBridge({
   allowed,
+  global = false,
+  disabledTeams = [],
   prefix = GROK_BRIDGE_PATH,
   takeSlot = takeMcpSlot,
 }: {
   allowed: readonly Scope[]
+  global?: boolean
+  disabledTeams?: readonly string[]
   prefix?: string
   takeSlot?: typeof takeMcpSlot
 }) {
@@ -88,7 +92,7 @@ export function createBotBridge({
   })
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
-    if (!allowed.length || c.req.method !== 'POST') return c.body(null, 404)
+    if ((!global && !allowed.length) || c.req.method !== 'POST') return c.body(null, 404)
     const url = new URL(c.req.url)
 
     if (url.href !== `${url.origin}${c.req.path}`) return c.body(null, 404)
@@ -98,7 +102,7 @@ export function createBotBridge({
   const mcp = createOriginalMcp(async (token, room) => {
     await ensureIndexes()
     try {
-      return await connector(token, room, allowed)
+      return await connector(token, room, { global, allowed, disabledTeams })
     } catch (error) {
       if (error instanceof AppError && error.status < 500) return undefined
       throw error
@@ -132,7 +136,11 @@ export function createBotBridge({
     async (c, next) => {
       const teamId = c.req.param('teamId')
 
-      if (!allowed.some((scope) => scope.teamId === teamId))
+      if (
+        !/^[a-f0-9]{24}$/u.test(teamId) ||
+        disabledTeams.includes(teamId) ||
+        (!global && !allowed.some((scope) => scope.teamId === teamId))
+      )
         throw new AppError(404, 'bridge_unavailable', 'Vínculo ou conversa indisponível.')
       const authorization = c.req.header('Authorization')
 
@@ -151,7 +159,10 @@ export function createBotBridge({
 
       if (!identity || !identity.sessionId)
         throw new AppError(403, 'bridge_session_required', 'Use a sessão humana do aplicativo.')
-      if (!allowed.some((scope) => scope.teamId === teamId && scope.userId === identity.user.id))
+      if (
+        !global &&
+        !allowed.some((scope) => scope.teamId === teamId && scope.userId === identity.user.id)
+      )
         throw new AppError(404, 'bridge_unavailable', 'Vínculo ou conversa indisponível.')
       c.set('userId', identity.user.id)
       await next()
