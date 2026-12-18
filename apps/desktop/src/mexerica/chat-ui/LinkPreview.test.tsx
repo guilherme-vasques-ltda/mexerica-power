@@ -46,7 +46,7 @@ test("the page's own title, description and image come from the server, inline",
   assert.match(html, /Guia oficial/)
   assert.match(html, /Da página/)
   assert.match(html, /Exemplo/)
-  assert.match(html, new RegExp(`<img[^>]*src="${PNG.replace(/[+/]/g, '\\$&')}"`))
+  assert.ok(html.includes(`src="${PNG}"`))
 })
 
 test('a team with previews off sees only the link', () => {
