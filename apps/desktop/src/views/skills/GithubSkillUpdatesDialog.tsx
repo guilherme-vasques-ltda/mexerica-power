@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { ModalBody, ModalEmpty, ModalFooter } from '../../mexerica/dialog/ModalLayout'
 import { skillProblemText } from '../../mexerica/skill-problem'
 
 import {
@@ -85,6 +86,68 @@ function UpdateRow({
   )
 }
 
+function UpdatesBody({
+  updates,
+  pending,
+  selected,
+  overwrite,
+  confirmed,
+  onConfirm,
+  onToggle,
+}: {
+  updates: GithubSkillUpdate[] | null
+  pending: boolean
+  selected: string[]
+  overwrite: string[]
+  confirmed: boolean
+  onConfirm: (confirmed: boolean) => void
+  onToggle: (name: string, checked: boolean) => void
+}) {
+  const updatable = updates?.some(canUpdate) ?? false
+
+  return (
+    <ModalBody>
+      {!updates && pending && (
+        <div className="py-2 text-[12.5px] text-tertiary">{t('Checking for updates...')}</div>
+      )}
+      {updates?.length === 0 && (
+        <ModalEmpty title={t('No skills from GitHub')}>
+          {t('No skills installed from GitHub in this scope')}
+        </ModalEmpty>
+      )}
+      {updates && updates.length > 0 && !updatable && (
+        <p role="status" className="pb-2 text-[12.5px] text-secondary">
+          {t('Every skill installed from GitHub is up to date.')}
+        </p>
+      )}
+      {updates?.map((update) => (
+        <UpdateRow
+          key={update.name}
+          update={update}
+          checked={selected.includes(update.name)}
+          full={selected.length >= MAX_UPDATE_NAMES}
+          onChange={(checked) => onToggle(update.name, checked)}
+        />
+      ))}
+      {selected.length >= MAX_UPDATE_NAMES && (
+        <div className="py-1 text-[12px] text-tertiary">
+          {t('Up to {count} skills can be updated at once.', {
+            count: String(MAX_UPDATE_NAMES),
+          })}
+        </div>
+      )}
+      {overwrite.length > 0 && (
+        <label className="mt-2 flex items-start gap-2 rounded-md border border-line-control px-3 py-2 text-[12.5px]">
+          <Checkbox className="mt-0.5" checked={confirmed} onCheckedChange={onConfirm} />
+          <span>
+            {t('Replace the edits made in Nuphos to {names}', { names: overwrite.join(', ') })}
+          </span>
+        </label>
+      )}
+    </ModalBody>
+  )
+}
+
 /** Checks the skills installed from GitHub against their sources and applies picked updates.
  *  Skills edited in Nuphos start unpicked and need an explicit confirmation to overwrite. */
 export function GithubSkillUpdatesDialog({
@@ -104,6 +167,7 @@ export function GithubSkillUpdatesDialog({
   const [confirmed, setConfirmed] = useState(false)
   const [pending, setPending] = useState(false)
   const overwrite = updates ? editedSelected(updates, selected) : []
+  const updatable = updates?.some(canUpdate) ?? false
 
   const run = async (title: string, action: () => Promise<void>, updating = false) => {
     setPending(true)
@@ -179,16 +243,21 @@ export function GithubSkillUpdatesDialog({
         width={520}
         closeOnBackdrop={false}
         footer={
-          <div className="flex items-center justify-end gap-2">
-            {pending && <Loader2 className="mr-auto h-3.5 w-3.5 animate-spin" strokeWidth={2} />}
+          <ModalFooter
+            status={
+              pending ? (
+                <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+              ) : undefined
+            }
+          >
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               size="sm"
               disabled={pending}
               onClick={() => setOpen(false)}
             >
-              {t('Cancel')}
+              {updatable ? t('Cancel') : t('Close')}
             </Button>
             <Button
               type="button"
@@ -198,39 +267,18 @@ export function GithubSkillUpdatesDialog({
             >
               {t('Update')}
             </Button>
-          </div>
+          </ModalFooter>
         }
       >
-        {!updates && pending && (
-          <div className="text-[12px] text-tertiary">{t('Checking for updates...')}</div>
-        )}
-        {updates?.length === 0 && (
-          <div className="text-[12px] text-tertiary">
-            {t('No skills installed from GitHub in this scope')}
-          </div>
-        )}
-        {updates?.map((update) => (
-          <UpdateRow
-            key={update.name}
-            update={update}
-            checked={selected.includes(update.name)}
-            full={selected.length >= MAX_UPDATE_NAMES}
-            onChange={(checked) => toggle(update.name, checked)}
-          />
-        ))}
-        {selected.length >= MAX_UPDATE_NAMES && (
-          <div className="py-1 text-[11px] text-tertiary">
-            {t('Up to {count} skills can be updated at once.', { count: String(MAX_UPDATE_NAMES) })}
-          </div>
-        )}
-        {overwrite.length > 0 && (
-          <label className="mt-2 flex items-start gap-2 rounded-md border border-line-control px-2.5 py-2 text-[12px]">
-            <Checkbox className="mt-0.5" checked={confirmed} onCheckedChange={setConfirmed} />
-            <span>
-              {t('Replace the edits made in Nuphos to {names}', { names: overwrite.join(', ') })}
-            </span>
-          </label>
-        )}
+        <UpdatesBody
+          updates={updates}
+          pending={pending}
+          selected={selected}
+          overwrite={overwrite}
+          confirmed={confirmed}
+          onConfirm={setConfirmed}
+          onToggle={toggle}
+        />
       </Modal>
     </>
   )

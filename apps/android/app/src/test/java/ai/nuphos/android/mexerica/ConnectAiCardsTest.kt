@@ -19,6 +19,12 @@ class ConnectAiCardsTest {
         assertNull(ConnectAiCards.option("mexerica-card:unknown"))
     }
 
+    @Test fun everyProviderCardShowsALogoNotAnInitial() {
+        val cards = ConnectAiCards.cards.filter { it.id != "other" }
+        assertEquals(emptyList<String>(), cards.filter { it.initial != null }.map { it.id })
+        assertEquals(listOf("maritaca.svg", "fireworks.svg", "glm.svg"), cards.mapNotNull { it.logo })
+    }
+
     @Test fun aCardsRuntimeIsTheOpenCodeAddedUnderItsName() {
         assertEquals("kimi", ConnectAiCards.ofRuntime("opencode", "Kimi", other)?.id)
         assertEquals("glm", ConnectAiCards.ofRuntime("opencode", " GLM 2 ", other)?.id)

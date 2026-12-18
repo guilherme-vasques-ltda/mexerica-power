@@ -303,20 +303,25 @@ test('an old saved key offers explicit Pi approval instead of a key form or an O
 test('a gateway card says the conversation goes to it with the person’s key', async () => {
   enabled = true
   engine = { build: 'fixture', profiles: [] }
-  for (const [selected, shown] of [
-    ['impossibl', true],
-    ['openrouter', false],
+  for (const [selected, name] of [
+    ['impossibl', 'Impossibl'],
+    ['concentrate', 'Concentrate AI'],
+    ['openrouter', undefined],
   ] as const) {
     keepDraft({ selected, url: '', model: '' })
     const ui = await openSettings()
 
     try {
       assert.equal(
-        ui.container.textContent?.includes(
-          'The conversation content goes to Impossibl using your key.',
-        ),
-        shown,
+        ui.container.textContent?.includes('The conversation content goes to'),
+        name !== undefined,
       )
+      if (name)
+        assert.ok(
+          ui.container.textContent?.includes(
+            `The conversation content goes to ${name} using your key.`,
+          ),
+        )
     } finally {
       await ui.close()
       dropDraft()

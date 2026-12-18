@@ -7,8 +7,8 @@ import { Button } from '../../ui/button'
 
 import { RuntimeSelector } from './RuntimeSelector'
 
-import type { RuntimeControl } from './RuntimeSelector'
 import type { RuntimeInstance } from '../../../types/runtime'
+import type { RuntimeControl } from './RuntimeSelector'
 
 // The runtime list it opens is on the floating layer, above this dialog (lib/layers.ts).
 const POPUP =
@@ -43,7 +43,7 @@ export function FallbackSetupDialog({
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && !saving && close()}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-modal bg-black/40" />
+        <Dialog.Backdrop className="fixed inset-0 z-modal bg-[var(--modal-scrim)]" />
         <Dialog.Popup className={POPUP}>
           <div className="border-b border-line-control pb-4">
             <Dialog.Title className="text-[18px] font-semibold">

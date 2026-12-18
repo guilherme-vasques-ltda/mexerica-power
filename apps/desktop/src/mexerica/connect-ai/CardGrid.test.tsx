@@ -52,7 +52,8 @@ test('search covers the grouped catalogue without making unsupported entries sel
 
     assert.match(logo('Fireworks')?.getAttribute('src') ?? '', /fireworks-color\.svg/)
     assert.match(logo('Ant Ling')?.getAttribute('src') ?? '', /ling-color\.svg/)
-    assert.equal(logo('Maritaca AI'), null)
+    assert.match(logo('Maritaca AI')?.getAttribute('src') ?? '', /maritaca\.svg/)
+    assert.match(logo('Groq')?.getAttribute('src') ?? '', /groq\.svg/)
     const input = node.querySelector('input')
     const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
 
