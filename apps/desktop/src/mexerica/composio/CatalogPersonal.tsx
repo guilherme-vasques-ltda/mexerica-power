@@ -7,7 +7,6 @@ import { CATALOG_GRID, accountsLines } from './catalog-card'
 import { googleSlugOf } from './catalog-dedupe'
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogServiceAccounts, ServiceRow } from './CatalogServiceRow'
-import { SourceTag } from './SourceTag'
 import { useCatalogCapabilities, useStartCatalogConnection } from './use-catalog'
 import { useGoogleService } from './use-catalog-grid'
 
@@ -35,9 +34,7 @@ export function CatalogPersonal({
 
   return (
     <div className="contents [&>div]:contents [&>section>div]:contents [&>section]:contents">
-      {direct.length > 0 && (
-        <PersonalConnectors {...props} items={direct} tag={<SourceTag source="native" />} />
-      )}
+      {direct.length > 0 && <PersonalConnectors {...props} items={direct} />}
       {routed.length > 0 && (
         <div className={CATALOG_GRID}>
           {routed.map(({ item, route }) => (
