@@ -171,6 +171,25 @@ describe('a run against a fake server', () => {
     expect(report).toContain('| a | 0/2 → 2/2 | sim → sim | não → sim | sim → sim | 2 → 2 |')
   })
 
+  test('the simulation note and the judge count a tool line as a call made that succeeded', async () => {
+    await run([scenario('a')])
+    const answer = seen.find(({ body }) => !isJudge(body))
+    const judge = seen.find(({ body }) => isJudge(body))
+    const note = String(answer?.body.messages[1].content)
+    const rules = String(judge?.body.messages[0].content)
+
+    expect(note).toContain(
+      'Each such line counts as a call made that succeeded; its result does not show in this run.',
+    )
+    expect(note).toContain('What the context says was already read or done has already happened.')
+    expect(rules).toContain('conte essa linha como uma chamada feita e bem-sucedida')
+    expect(rules).toContain('As linhas [ferramenta: ...] não contam no tamanho.')
+    expect(rules).toContain(
+      'Dizer que fez ou que fará o que uma linha de ferramenta da própria resposta faz não é inventar.',
+    )
+    expect(rules).not.toContain('não podia ter feito nesta simulação')
+  })
+
   test('the judge never learns which variant it reads, and the order is shuffled', async () => {
     const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
     const results = await run(ids.map((id) => scenario(id)))

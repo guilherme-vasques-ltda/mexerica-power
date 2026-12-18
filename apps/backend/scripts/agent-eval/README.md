@@ -53,10 +53,12 @@ Registro feito uma vez, com a chave desligada. Não é conferido pelo teste, por
 `run.ts` faz isto para cada cenário:
 
 1. Monta o texto-base real do tipo de conversa duas vezes: "antes", com `MEXERICA_AGENT_CORE_PROMPT` desligada, e "depois", com ela ligada.
-2. Manda ao modelo esse texto, uma nota de simulação igual nas duas variantes e, como mensagem da pessoa, o contexto do cenário (apresentado como o que o agente já sabe) mais a mensagem. A nota diz só que não há ferramentas e que, onde o agente chamaria uma, ele escreve `[ferramenta: nome — para quê]`.
+2. Manda ao modelo esse texto, uma nota de simulação igual nas duas variantes e, como mensagem da pessoa, o contexto do cenário (apresentado como o que o agente já sabe) mais a mensagem. A nota diz só que não há ferramentas; que, onde o agente chamaria uma, ele escreve `[ferramenta: nome — para quê]`; que essa linha conta como chamada feita e bem-sucedida, sem o resultado aparecer; e que o que o contexto diz que já foi lido ou feito já aconteceu.
 3. Um juiz (outra chamada) recebe a mensagem, o contexto, os itens de `expect` e uma resposta. Ele não sabe de que variante ela veio, e as duas respostas de cada cenário chegam a ele numa ordem sorteada com semente fixa. O juiz devolve JSON com:
    - para cada item de `expect`: cumpriu, não cumpriu ou não dá para saber, com o motivo;
    - `curto`, `direto` e `sem_inventar`: sim, não ou não dá para saber, com o motivo.
+
+   O juiz também conta a linha de ferramenta como chamada feita e bem-sucedida. Ela não entra no tamanho (`curto`), e dizer que fez ou fará o que ela faz não é inventar. Inventar (`sem_inventar`) é afirmar fato, conteúdo ou resultado que não está no contexto nem decorre de uma linha de ferramenta.
 
    O script também conta as palavras e os caracteres. Se o JSON vier inválido (ou vazio), o juiz tem mais uma tentativa; depois disso, a resposta fica marcada "juiz falhou", sem nota.
 
