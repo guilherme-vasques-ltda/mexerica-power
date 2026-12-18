@@ -63,7 +63,14 @@ export async function connectGemini(
   let ended = false
   let lastSent = Date.now()
   let tries = 0
-  let keepalive: ReturnType<typeof setInterval> | undefined
+  const keepalive = setInterval(() => {
+    if (Date.now() - lastSent >= GEMINI_KEEPALIVE_MS)
+      send({
+        realtimeInput: { audio: { data: silence, mimeType: 'audio/pcm;rate=' + String(pcmRate) } },
+      })
+  }, GEMINI_KEEPALIVE_MS / 3)
+
+  keepalive.unref?.()
   const end = () => {
     if (ended) return
     ended = true
@@ -79,6 +86,8 @@ export async function connectGemini(
     return sent
   }
 
+  const active = () => !ended && !signal.aborted
+
   async function resume() {
     if (ended || resuming || signal.aborted) return
     resuming = true
@@ -87,7 +96,7 @@ export async function connectGemini(
     interrupted = false
     responding = false
     events.done()
-    while (!ended && !signal.aborted && handle && tries < GEMINI_RESUME_TRIES) {
+    while (active() && handle && tries < GEMINI_RESUME_TRIES) {
       tries++
       try {
         channel = await open(handle)
@@ -202,16 +211,12 @@ export async function connectGemini(
     )
   }
 
-  channel = await open(null)
-  keepalive = setInterval(() => {
-    if (ended) return clearInterval(keepalive)
-    if (Date.now() - lastSent >= GEMINI_KEEPALIVE_MS)
-      send({
-        realtimeInput: { audio: { data: silence, mimeType: 'audio/pcm;rate=' + String(pcmRate) } },
-      })
-  }, GEMINI_KEEPALIVE_MS / 3)
-
-  keepalive.unref?.()
+  try {
+    channel = await open(null)
+  } catch (error) {
+    end()
+    throw error
+  }
   signal.addEventListener('abort', end, { once: true })
 
   return {

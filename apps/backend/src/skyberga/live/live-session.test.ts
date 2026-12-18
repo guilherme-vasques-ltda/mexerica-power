@@ -116,7 +116,7 @@ test('the Gemini token locks the stable model, compression and resumption for th
     key: () => 'cloud-key',
     authorize: async () => true,
     fetch: async (_url, init) => {
-      body = JSON.parse(String(init.body)) as Record<string, unknown>
+      body = JSON.parse(init.body as string) as Record<string, unknown>
 
       return Response.json({ name: 'auth_tokens/temp' })
     },
