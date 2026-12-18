@@ -4,7 +4,11 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createRef } from 'react'
 
-import type { SessionConfigOption } from '../../api/session-config-types'
+import type {
+  SessionConfigOption,
+  SessionConfigPick,
+  SessionConfigState,
+} from '../../api/session-config-types'
 import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
 import type { RuntimeInstance } from '../../types/runtime'
 
@@ -21,9 +25,48 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const shellListeners = new Set<(action: string) => void>()
+const reads: string[] = []
+const claudeModels: SessionConfigState = {
+  status: 'ready',
+  options: [
+    {
+      id: 'model',
+      name: 'Model',
+      kind: 'model',
+      currentValue: 'luna',
+      options: [
+        { value: 'luna', name: 'Luna' },
+        { value: 'vega', name: 'Vega' },
+      ],
+    },
+    {
+      id: 'effort',
+      name: 'Effort',
+      kind: 'effort',
+      currentValue: 'low',
+      options: [
+        { value: 'low', name: 'Low' },
+        { value: 'high', name: 'High' },
+      ],
+    },
+  ],
+}
 
 Object.assign(dom, {
   api: {
+    atlasGetRuntimeModelConfig: (_teamId: string, runtimeId: string, pick: SessionConfigPick) => {
+      reads.push(`${runtimeId}:${JSON.stringify(pick)}`)
+      const [model, effort] = claudeModels.options
+
+      return Promise.resolve({
+        ...claudeModels,
+        options: [
+          { ...model, currentValue: pick.model ?? model!.currentValue },
+          { ...effort, currentValue: pick.effort ?? effort!.currentValue },
+        ],
+      })
+    },
+    localRuntimeRefreshModels: () => Promise.reject(new Error('no local runtime in tests')),
     onAppShortcut: (listener: (action: string) => void) => {
       shellListeners.add(listener)
 
@@ -42,6 +85,7 @@ const { createRoot } = await import('react-dom/client')
 const { ChatPickerColumns } = await import('./ChatPickerColumns')
 const { resetFavoritesForTest } = await import('./modelFavorites')
 const { numberShortcutsClaimed } = await import('./modelNumberShortcut')
+const { heldEnginePick, resetEnginePicksForTest } = await import('./pendingEnginePick')
 
 const agent = (
   id: string,
@@ -85,8 +129,12 @@ const effort: SessionConfigOption = {
 async function mount(overrides: Partial<RuntimeControl> = {}) {
   localStorage.clear()
   resetFavoritesForTest()
+  resetEnginePicksForTest()
+  reads.length = 0
   const steps: string[] = []
   const control: RuntimeControl = {
+    teamId: 'team-1',
+    sessionId: 'chat-1',
     value: { id: 'codex-laptop', provider: 'codex', label: 'Codex' },
     options: [
       agent('codex-laptop', 'codex', 'laptop', 'Work laptop'),
@@ -207,32 +255,77 @@ test('a starred model shows under favorites and stays starred', async () => {
   await view.unmount()
 })
 
-test('another engine lists where it runs, warns, and moving goes through the chat own move', async () => {
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+const modelNames = (body: HTMLElement) =>
+  [...body.querySelectorAll('[role="option"]')].map(
+    (option) => option.querySelector('.truncate .truncate')?.textContent,
+  )
+
+test('another engine lists its models and effort at once, read from where it runs', async () => {
   const view = await mount()
 
   await view.press('[role="toolbar"] button', 'Claude Code')
-  assert.match(view.body.textContent ?? '', /Switching the engine moves this chat to it/u)
-  assert.equal(
-    view.body.querySelector('[role="radiogroup"]'),
-    null,
-    'no effort for an engine not in use',
+  await settle()
+  assert.equal(reads[0], 'claude-laptop:{}', 'read from the nearest computer, nothing picked yet')
+  assert.deepEqual(modelNames(view.body as unknown as HTMLElement), ['Luna', 'Vega'])
+  assert.deepEqual(
+    [...view.body.querySelectorAll('[role="radio"]')].map((radio) => [
+      radio.textContent,
+      radio.getAttribute('aria-checked'),
+    ]),
+    [
+      ['Low', 'true'],
+      ['High', 'false'],
+    ],
   )
-  const places = [...view.body.querySelectorAll('ul button')].map((button) => button.textContent)
+  assert.match(view.body.textContent ?? '', /Where it runs.*Work laptop/u)
+  assert.equal(view.body.querySelector('ul[aria-label="Where Claude Code runs"]'), null)
+  assert.deepEqual(view.steps, [], 'looking at another engine moves nothing')
+  await view.unmount()
+})
+
+test('picking a model on another engine moves the chat there with the model and effort picked', async () => {
+  const view = await mount()
+
+  await view.press('[role="toolbar"] button', 'Claude Code')
+  await settle()
+  await view.press('[role="radio"]', 'High')
+  await settle()
+  assert.equal(reads.at(-1), 'claude-laptop:{"effort":"high"}')
+  await view.press('[role="option"]', 'Vega')
+  assert.deepEqual(view.steps, ['close', 'move:claude-laptop'])
+  assert.deepEqual(heldEnginePick('chat-1')?.picks, { model: 'vega', effort: 'high' })
+  assert.equal(heldEnginePick('chat-1')?.runtimeId, 'claude-laptop')
+  await view.unmount()
+})
+
+test('where it runs is a detail: another computer can be chosen, and its models are read', async () => {
+  const view = await mount()
+
+  await view.press('[role="toolbar"] button', 'Claude Code')
+  await settle()
+  await view.press('button[aria-expanded]')
+  const places = [
+    ...view.body.querySelectorAll('ul[aria-label="Where Claude Code runs"] button'),
+  ].map((button) => button.textContent)
 
   assert.deepEqual(places, ['Work laptop', 'Home desktopAnother computer'])
   await view.press('ul button', 'Home desktop')
+  await settle()
+  assert.equal(reads.at(-1), 'claude-desktop:{}')
+  assert.deepEqual(view.steps, [], 'choosing the computer moves nothing')
+  await view.press('[role="option"]', 'Luna')
   assert.deepEqual(view.steps, ['close', 'move:claude-desktop'])
   await view.unmount()
 })
 
-test('while a move is in flight no place can be picked', async () => {
+test('while a move is in flight no model of another engine can be picked', async () => {
   const view = await mount({ selectDisabled: true })
 
   await view.press('[role="toolbar"] button', 'Claude Code')
-  assert.ok(
-    [...view.body.querySelectorAll<HTMLButtonElement>('ul button')].every(
-      (button) => button.disabled,
-    ),
-  )
+  await settle()
+  await view.press('[role="option"]', 'Vega')
+  assert.deepEqual(view.steps, [])
+  assert.equal(heldEnginePick('chat-1'), undefined)
   await view.unmount()
 })
