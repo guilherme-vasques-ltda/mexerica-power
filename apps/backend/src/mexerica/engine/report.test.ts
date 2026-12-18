@@ -343,8 +343,9 @@ test('only private Linux hosts can offer a dedicated VPS connection', async () =
   expect(paired.mexericaEngine).toBeUndefined()
 })
 
-test('the server can take Impossibl out of the Engine cards, on by default', () => {
+test('the server can take Impossibl or Concentrate AI out of the Engine cards, on by default', () => {
   expect(config.mexericaEngineImpossibl).toBe(true)
+  expect(config.mexericaEngineConcentrate).toBe(true)
   expect(engineCapabilities()).not.toHaveProperty('mexericaEngineCardsOff')
   config.mexericaEngineImpossibl = false
   try {
@@ -352,9 +353,16 @@ test('the server can take Impossibl out of the Engine cards, on by default', () 
       mexericaEngine: 1,
       mexericaEngineCardsOff: ['impossibl'],
     })
+    config.mexericaEngineConcentrate = false
+    expect(engineCapabilities()).toMatchObject({
+      mexericaEngineCardsOff: ['impossibl', 'concentrate'],
+    })
+    config.mexericaEngineImpossibl = true
+    expect(engineCapabilities()).toMatchObject({ mexericaEngineCardsOff: ['concentrate'] })
     config.mexericaEngineEnabled = false
     expect(engineCapabilities()).toEqual({})
   } finally {
     config.mexericaEngineImpossibl = true
+    config.mexericaEngineConcentrate = true
   }
 })

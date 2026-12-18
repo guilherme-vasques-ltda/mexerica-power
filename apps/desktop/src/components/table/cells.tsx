@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { Fragment, memo, useEffect, useRef } from 'react'
 
 import { t } from '../../i18n'
+import { opensRow } from '../../mexerica/table/rowClick'
 
 import { TABLE_CELL_ACTION_CLASS } from './primaryAction'
 
@@ -74,6 +75,12 @@ function TableRowInner<T>({
   onCheck,
   onHover,
 }: TableRowProps<T>) {
+  const primary = columns.find((col) => col.key === primaryActionKey)
+  const openRow =
+    onPrimaryAction && primary && primary.canActivate?.(row) !== false
+      ? () => onPrimaryAction(row)
+      : undefined
+
   return (
     <tr
       // data-index + measureRef let the virtualizer learn the real row height
@@ -89,9 +96,19 @@ function TableRowInner<T>({
             }
           : undefined
       }
+      // The whole row opens its item, not only the name; the name stays the
+      // keyboard entry (Tab, then Enter).
+      onClick={
+        openRow
+          ? (e) => {
+              if (opensRow(e.target, e.currentTarget, window.getSelection()?.toString())) openRow()
+            }
+          : undefined
+      }
       style={rowTint(isChecked, isSel)}
       className={clsx(
         'group table-row-tint h-[30px] transition-colors',
+        openRow && 'cursor-pointer',
         // Subtle inset border marks the focused row without shifting layout.
         // `relative z-[1]` lifts it over the neighbours' bottom borders.
         isFocused && 'relative z-[1] outline outline-1 -outline-offset-1 outline-line-focus',
