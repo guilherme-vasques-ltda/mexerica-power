@@ -275,7 +275,7 @@ const refusal = (command: LiveCommand, error: string) =>
   feedOf(raw({ reply: { ok: false, error } })).command(command)
 
 test('every closed refusal of main arrives as main said it', async () => {
-  assert.equal(LIVE_ERRORS.length, 14)
+  assert.equal(LIVE_ERRORS.length, 15)
   for (const error of LIVE_ERRORS)
     assert.deepEqual(await refusal(commands.stop, error), { ok: false, error })
 })

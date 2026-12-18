@@ -125,8 +125,8 @@ test('listening and speaking show the microphone and the screen exactly as main 
   assert.equal(screenOnly.micButton, null)
 })
 
-test('each of the seven pauses has its own words, and never shows anything as live', () => {
-  assert.equal(LIVE_PAUSE_REASONS.length, 7)
+test('each of the eight pauses has its own words, and never shows anything as live', () => {
+  assert.equal(LIVE_PAUSE_REASONS.length, 8)
   assert.deepEqual(Object.keys(LIVE_PAUSE_COPY).sort(), [...LIVE_PAUSE_REASONS].sort())
   const titles = new Set<string>()
 
@@ -150,8 +150,8 @@ test('each of the seven pauses has its own words, and never shows anything as li
       assert.equal(view.pause.actions.at(-1), 'end')
       titles.add(view.pause.title)
     }
-  // Seven reasons, and the disconnection named once per provider.
-  assert.equal(titles.size, 8)
+  // Eight reasons, and the disconnection named once per provider.
+  assert.equal(titles.size, 9)
   assert.deepEqual(liveView(paused('mic_muted'), false, pt).pause?.actions, ['unmute', 'end'])
   assert.deepEqual(liveView(paused('consent_revoked'), false, pt).pause?.actions, [
     'openSettings',
@@ -177,8 +177,8 @@ test('a state this page cannot read shows nothing as live and nothing as safely 
   }
 })
 
-test('each of the fourteen closed errors has honest words in both languages', () => {
-  assert.equal(LIVE_ERRORS.length, 14)
+test('each of the fifteen closed errors has honest words in both languages', () => {
+  assert.equal(LIVE_ERRORS.length, 15)
   assert.deepEqual(Object.keys(LIVE_ERROR_COPY).sort(), [...LIVE_ERRORS].sort())
   const titles = new Set<string>()
 
@@ -199,7 +199,7 @@ test('each of the fourteen closed errors has honest words in both languages', ()
     )
     assert.doesNotMatch(english, /falling back|fallback|switched to|trying another|instead/i, error)
   }
-  assert.equal(titles.size, 14)
+  assert.equal(titles.size, 15)
   for (const provider of LIVE_PROVIDERS)
     for (const kind of ['missing_key', 'invalid_key', 'disconnected'] as const) {
       const copy = LIVE_ERROR_COPY[`${provider}_${kind}`]
@@ -444,4 +444,35 @@ test('the Live permission never rides with a change of what it covers', async ()
 
   assert.equal(jev.decision.consent, true)
   assert.equal(jev.liveConsent, false)
+})
+
+test('on the air, the panel shows time and estimated spend, and warns near the cap', () => {
+  const metered = (spentMicroUsd: number): LiveSnapshot =>
+    ({
+      ...snapshots.listening,
+      broadcast: {
+        ...snapshots.listening.broadcast,
+        liveMs: 65_000,
+        spentMicroUsd,
+        capMicroUsd: 1_000_000,
+      },
+    }) as LiveSnapshot
+  const calm = liveView(metered(120_000), false, pt).meter
+  const near = liveView(metered(800_000), false, pt).meter
+
+  assert.match(calm?.line ?? '', /^01:05 · cerca de .*0[.,]12 de .*1[.,]00$/)
+  assert.equal(calm?.near, false)
+  assert.equal(near?.near, true)
+  // Without a meter from main, nothing is made up.
+  assert.equal(liveView(snapshots.listening, false, pt).meter, null)
+  assert.equal(liveView(paused('cost_cap'), false, pt).meter, null)
+  assert.match(liveView(paused('cost_cap'), false, pt).pause?.title ?? '', /teto de custo/)
+})
+
+test('the cost cap in the settings is a whole number of cents within the allowed range', () => {
+  const base = readSettings(DEFAULT_SETTINGS)!
+
+  assert.equal(readSettings({ ...base, liveCapCents: 200 })?.liveCapCents, 200)
+  for (const wrong of [0, 5, 2001, 1.5, '100', null])
+    assert.equal(readSettings({ ...base, liveCapCents: wrong }), null, String(wrong))
 })
