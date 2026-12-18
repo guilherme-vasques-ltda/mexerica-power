@@ -25634,6 +25634,64 @@
         }
       }
     },
+    "Only the incoming text" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo el texto que llega"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement le texte reçu"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya teks yang masuk"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "届いたテキストのみ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "들어온 텍스트만"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o texto que chega"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เฉพาะข้อความที่เข้ามา"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅使用收到的文本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅使用收到的文字"
+          }
+        }
+      }
+    },
     "Sign in on this device to do this" : {
       "localizations" : {
         "es" : {
@@ -25747,6 +25805,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未重新開始。有一個項目只能在 Box 上開啟。請在個人裝置上保留一份副本，並確認能開啟後再試。"
+          }
+        }
+      }
+    },
+    "This automation uses only the incoming text. For the Bot to act, write what it should do, for example: Do what the text below asks." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta automatización usa solo el texto que llega. Para que el Bot actúe, escribe lo que debe hacer, por ejemplo: Haz lo que pide el texto de abajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette automatisation utilise uniquement le texte reçu. Pour que le Bot agisse, écrivez ce qu’il doit faire, par exemple : Fais ce que demande le texte ci-dessous."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatisasi ini hanya memakai teks yang masuk. Agar Bot bertindak, tulis apa yang harus dilakukannya, misalnya: Lakukan apa yang diminta teks di bawah ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このオートメーションは届いたテキストだけを使います。Bot に動いてもらうには、何をするかを書いてください。例: 下のテキストの指示どおりにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 자동화는 들어온 텍스트만 사용합니다. Bot이 동작하려면 해야 할 일을 적어 주세요. 예: 아래 텍스트가 요청하는 대로 하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta automação usa só o texto que chega. Para o Bot agir, escreva o que ele deve fazer, por exemplo: Faça o que o texto abaixo pede."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระบบอัตโนมัตินี้ใช้เฉพาะข้อความที่เข้ามา หากต้องการให้ Bot ทำงาน ให้เขียนสิ่งที่ Bot ต้องทำ เช่น: ทำตามที่ข้อความด้านล่างขอ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此自动化只使用收到的文本。要让 Bot 行动，请写下它该做什么，例如：按下面文本的要求去做。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此自動化只使用收到的文字。若要讓 Bot 採取行動，請寫下它該做什麼，例如：照下方文字的要求去做。"
           }
         }
       }
