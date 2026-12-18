@@ -26,6 +26,7 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
+import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { offlineOutboxChannels } from './offline-outbox-channels'
@@ -62,6 +63,7 @@ export const mexericaAppChannels = {
   ...pluginChannels,
   ...botBridgeChannels,
   ...homeChannels,
+  ...mcpIconChannels,
   ...projectChannels,
   ...personalTasksChannels,
   ...personalPeopleChannels,

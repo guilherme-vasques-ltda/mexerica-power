@@ -13,6 +13,7 @@ import type {
   SettingProposal,
 } from './chat-settings/contract'
 import type { CatalogWindowApi } from './composio/window-bridge'
+import type { McpIconWindowApi } from './mcp-icons'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
 import type { ConnectionChecksApi } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
@@ -83,6 +84,7 @@ export type MexericaWindowApi = SealedWindowApi &
   StorageWindowApi &
   DraftWindowApi &
   CatalogWindowApi &
+  McpIconWindowApi &
   ComputerWaitWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
