@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
+import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
 import { SafetyGate, checkCuaGate, isTerminal } from './safety-gate.ts'
 import type { GuardHealth, Surface } from './safety-gate.ts'
 
@@ -58,7 +59,9 @@ function fixture() {
   let read = false
   let approvedCommand: string | null = null
   let deniedApps: string[] = []
+  let page: string | null = null
   const gate = new SafetyGate({
+    browserPage: () => page,
     enabled: () => true,
     currentGrant: () => current,
     surface: () => surface,
@@ -78,6 +81,9 @@ function fixture() {
     gate,
     setSurface: (changes: Partial<Surface>) => {
       surface = { ...surface, ...changes }
+    },
+    setPage: (value: string | null) => {
+      page = value
     },
     setGrant: (value: SkybergaGrant) => {
       current = value
@@ -301,20 +307,28 @@ test('a Mexerica helper or a window named Mexerica is denied for capture and eve
   assert.deepEqual(f.gate.action(intent), { kind: 'allowed' })
 })
 
-test('a page of the app open in a browser is denied, a page of another site is not', () => {
-  const f = fixture()
-  const browser = { bundleId: 'com.google.Chrome', appName: 'Google Chrome' }
+test('a browser window is denied unless the supervised browser proves its page is not the app', () => {
+  registerOwnOrigins(() => ['https://api.example.test'])
+  try {
+    const f = fixture()
+    const browser = { bundleId: 'com.google.Chrome', appName: 'Google Chrome' }
 
-  f.setSurface({ ...browser, windowTitle: 'Mexerica — Conversa' })
-  assert.deepEqual(f.gate.capture(grant), denied)
-  f.setSurface({ ...browser, windowTitle: 'Mexerica — Visual Studio Code' })
-  assert.deepEqual(f.gate.capture(grant), denied)
-  f.setSurface({ ...browser, windowTitle: 'Receitas de mexerica' })
-  assert.equal(f.gate.capture(grant).kind, 'allowed')
-  f.setSurface({
-    bundleId: 'com.microsoft.VSCode',
-    appName: 'Code',
-    windowTitle: 'Mexerica — Visual Studio Code',
-  })
-  assert.equal(f.gate.capture(grant).kind, 'allowed')
+    f.setSurface({ ...browser, windowTitle: 'Receitas' })
+    assert.deepEqual(f.gate.capture(grant), denied, 'neutral title, no address')
+    f.setPage('https://api.example.test/device-approval')
+    f.setSurface({ ...browser, windowTitle: 'Receitas' })
+    assert.deepEqual(f.gate.capture(grant), denied, 'own page behind a neutral title')
+    f.setPage('https://news.example.org/')
+    f.setSurface({ ...browser, windowTitle: 'Mexerica — Conversa' })
+    assert.equal(f.gate.capture(grant).kind, 'allowed', 'another site, whatever the title')
+    f.setPage(null)
+    f.setSurface({
+      bundleId: 'com.microsoft.VSCode',
+      appName: 'Code',
+      windowTitle: 'Mexerica — Visual Studio Code',
+    })
+    assert.equal(f.gate.capture(grant).kind, 'allowed', 'not a browser')
+  } finally {
+    registerOwnOrigins(() => [])
+  }
 })

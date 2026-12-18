@@ -505,3 +505,37 @@ test('the live guard refuses a pid that belongs to Mexerica, whatever its name',
   assert.equal(own.allow, false)
   assert.equal(other.allow, true)
 })
+
+test('a browser window is refused for the driver, since its page cannot be proven not the app', () => {
+  for (const target of [
+    { bundleId: 'com.google.Chrome' },
+    { name: 'Safari' },
+    { path: '/Applications/Firefox.app/Contents/MacOS/firefox' },
+  ]) {
+    const verdict = evaluateCuaCall(call('get_window_state', { pid: 4, window_id: 1 }), {
+      mode: 'observe',
+      target,
+    })
+
+    assert.equal(verdict.allow, false, JSON.stringify(target))
+    assert.match(verdict.allow ? '' : verdict.reason, /browser window/)
+  }
+  assert.equal(
+    evaluateCuaCall(call('screenshot'), { mode: 'observe', frontmost: { name: 'Google Chrome' } })
+      .allow,
+    false,
+  )
+})
+
+test('the live guard refuses a browser pid with a neutral name and a pid it cannot name', async () => {
+  const browser = cuaCallPolicy({
+    resolvePid: async () => ({
+      path: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    }),
+  })
+  const unknown = cuaCallPolicy({ resolvePid: async () => null })
+  const read = { tool: 'screenshot', arguments: { pid: 4321, window_id: 1 } }
+
+  assert.equal((await browser(read)).allow, false)
+  assert.equal((await unknown(read)).allow, false)
+})

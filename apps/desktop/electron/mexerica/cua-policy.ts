@@ -10,7 +10,7 @@ import { execFile } from 'node:child_process'
 import { isChromeTool } from '../../src/mexerica/chrome-agent/arguments.ts'
 
 import { appNameFromPath, isSensitiveApp, normalizeAppName } from './cua-sensitive-apps.ts'
-import { isOwnApp } from './own-desktop.ts'
+import { isBrowserApp, isOwnApp } from './own-desktop.ts'
 
 import type { AppIdentity } from './cua-sensitive-apps.ts'
 
@@ -61,6 +61,8 @@ const refuse = (reason: string): CuaVerdict => ({ allow: false, reason })
 
 const OWN_APP =
   'This window belongs to Mexerica itself, where only the person approves cards and permissions, so nothing ran. Work in another window, or ask the person to do this step.'
+const BROWSER_PAGE =
+  'This is a browser window, and the page it shows cannot be proven here to be outside Mexerica, so nothing ran. Use the Chrome tools for web pages.'
 const SENSITIVE =
   'Computer Use never reads or controls password, keychain or system sign-in apps, so nothing ran.'
 const OBSERVE =
@@ -156,6 +158,7 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
       : { allow: true }
   }
 
+  if (known.some(isBrowserApp)) return refuse(BROWSER_PAGE)
   const targeted = hasTarget(call.arguments)
   const capturesScreen = !input && !NO_SCREEN.has(call.tool ?? '')
 
@@ -165,6 +168,7 @@ export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): Cua
     // Untargeted input and JavaScript land on the app in front, and a capture shows it.
     if (!ctx.frontmost && !ctx.target) return refuse(UNPROVEN)
     if (ctx.frontmost && isOwnApp(ctx.frontmost)) return refuse(OWN_APP)
+    if (ctx.frontmost && isBrowserApp(ctx.frontmost)) return refuse(BROWSER_PAGE)
     if (ctx.frontmost && isSensitiveApp(ctx.frontmost)) return refuse(SENSITIVE)
     if (scoped && capturesScreen) return refuse(WHOLE_SCREEN)
   }

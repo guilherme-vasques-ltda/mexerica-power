@@ -6,7 +6,10 @@ import {
   isBrowserApp,
   isOwnApp,
   isOwnDesktop,
+  isOwnSurface,
   isOwnWebPage,
+  ownOrigins,
+  registerOwnOrigins,
   registerOwnProcesses,
 } from './own-desktop.ts'
 
@@ -56,28 +59,53 @@ test('a broken process list never makes a stranger the app nor throws', () => {
   }
 })
 
-test('a page of the app is told by its title or by the address the app serves', () => {
-  const origins = ['http://localhost:5173/']
+test('a page of the app is told by its address, never by its title', () => {
+  const origins = ['http://localhost:5173/', 'https://api.example.test']
 
-  assert.equal(isOwnWebPage({ title: 'Mexerica' }), true)
-  assert.equal(isOwnWebPage({ title: 'Mexerica — Conversa' }), true)
-  assert.equal(isOwnWebPage({ title: 'Mexerica: Configurações' }), true)
-  assert.equal(isOwnWebPage({ url: 'http://127.0.0.1:5173/chat' }, origins), true)
-  assert.equal(isOwnWebPage({ url: 'http://[::1]:5173/' }, origins), true)
-  assert.equal(isOwnWebPage({ url: 'http://localhost:5174/' }, origins), false)
-  assert.equal(isOwnWebPage({ url: 'https://localhost:5173/' }, origins), false)
-  assert.equal(isOwnWebPage({ url: 'not a url' }, origins), false)
+  assert.equal(isOwnWebPage('https://api.example.test/device-approval?code=1', origins), true)
+  assert.equal(isOwnWebPage('http://127.0.0.1:5173/chat', origins), true)
+  assert.equal(isOwnWebPage('http://[::1]:5173/', origins), true)
+  assert.equal(isOwnWebPage('app://./index.html', origins), true)
+  assert.equal(isOwnWebPage('https://news.example.org/Mexerica', origins), false)
+  assert.equal(isOwnWebPage('http://localhost:5174/', origins), false)
+  assert.equal(isOwnWebPage('https://api.example.test:8443/', origins), false)
 })
 
-test('a title that only mentions the product elsewhere is not a page of the app', () => {
-  for (const title of [
-    'mexerica — Visual Studio Code',
-    'Mexericas da feira',
-    'Notas sobre Mexerica',
-    'Mexerica2 docs',
-    '',
-  ])
-    assert.equal(isOwnWebPage({ title }), false, title)
+test("a page whose address is missing or unreadable counts as the app's", () => {
+  for (const url of [undefined, null, '', 'not a url'])
+    assert.equal(isOwnWebPage(url, ['https://api.example.test']), true, String(url))
+})
+
+test("the registered servers are the app's origins, and a broken source never throws", () => {
+  registerOwnOrigins(() => ['https://api.example.test/v1', 'nonsense'])
+  try {
+    assert.deepEqual(ownOrigins(), ['https://api.example.test'])
+    assert.equal(isOwnWebPage('https://api.example.test/approve'), true)
+    registerOwnOrigins(() => {
+      throw new Error('gone')
+    })
+    assert.deepEqual(ownOrigins(), [])
+  } finally {
+    registerOwnOrigins(() => [])
+  }
+})
+
+test("a browser window is the app's unless a trusted address proves its page is not", () => {
+  registerOwnOrigins(() => ['https://api.example.test'])
+  try {
+    const chrome = { appPid: 9, bundleId: 'com.google.Chrome', appName: 'Google Chrome' }
+
+    assert.equal(isOwnSurface(chrome), true, 'no address: unproven')
+    assert.equal(isOwnSurface(chrome, null), true)
+    assert.equal(isOwnSurface(chrome, 'https://api.example.test/device-approval'), true)
+    assert.equal(isOwnSurface(chrome, 'https://news.example.org/'), false)
+    assert.equal(
+      isOwnSurface({ appPid: 9, bundleId: 'com.apple.calculator', appName: 'Calculator' }),
+      false,
+    )
+  } finally {
+    registerOwnOrigins(() => [])
+  }
 })
 
 test('browsers are told by bundle, name or executable', () => {

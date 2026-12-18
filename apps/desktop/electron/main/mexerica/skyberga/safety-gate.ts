@@ -21,7 +21,7 @@ import {
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-import { isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
+import { isBrowserApp, isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
 import type { LivePointPaste } from './point-reply.ts'
 export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
 
@@ -131,6 +131,8 @@ export type SafetyDependencies = {
   mandatoryApps?: () => readonly string[]
   userForbiddenApps?: () => readonly string[]
   browserAllowed: (binding: BrowserBinding, grant: SkybergaGrant, windowId: number) => boolean
+  /** The page a browser window shows, from the supervised browser only; null when unproven. */
+  browserPage?: (surface: Surface) => string | null
   hadSurfaceRead: (grant: SkybergaGrant, turnId: string) => boolean
   /** A trusted, single-use grant for these exact bytes and turn. */
   consumeExecApproval: (grant: SkybergaGrant, turnId: string, command: string) => boolean
@@ -156,7 +158,10 @@ export class SafetyGate {
   private restricted(surface: Surface) {
     return {
       systemForbidden:
-        isOwnSurface(surface) ||
+        isOwnSurface(
+          surface,
+          isBrowserApp(surface) ? this.deps.browserPage?.(surface) : undefined,
+        ) ||
         surface.category !== 'ordinary' ||
         matchesProtectedApp(systemApps, surface) ||
         matchesProtectedApp(this.deps.mandatoryApps?.() ?? [], surface) ||
@@ -248,7 +253,7 @@ export class SafetyGate {
         return DENIED
       if (
         value.browser &&
-        (isOwnWebPage({ url: value.browser.url }) ||
+        (isOwnWebPage(value.browser.url) ||
           bank.test(normalize(new URL(value.browser.url).hostname.replaceAll('.', ' '))) ||
           !this.deps.browserAllowed(value.browser, value.grant, surface.windowId))
       )

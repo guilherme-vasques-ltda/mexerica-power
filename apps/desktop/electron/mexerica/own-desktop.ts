@@ -9,17 +9,23 @@ const desktopBundleId = 'computer.mexerica.desktop'
 const productName = 'Mexerica'
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
 
-/** Browsers, whose window title is the page's, so a page of ours can be told by it. */
+/** Browsers, whose window shows a page this computer cannot always name. */
 export const BROWSER_APPS = [
   /chrome|chromium|safari|firefox|edge|brave|vivaldi|opera|\barc\b|orion|nuphos|mexerica/i,
   /duckduckgo|torbrowser|\btor browser\b|thebrowser\.dia|\bdia\b|\bcomet\b|librewolf|waterfox|zen[.-]browser/i,
 ]
 
 let ownProcesses: () => Iterable<number> = () => []
+let servedOrigins: () => Iterable<string> = () => []
 
 /** The main process registers every process it runs (renderers, GPU, utilities) once ready. */
 export function registerOwnProcesses(source: () => Iterable<number>): void {
   ownProcesses = source
+}
+
+/** The main process registers the servers whose pages are the app's own (approval pages included). */
+export function registerOwnOrigins(source: () => Iterable<string>): void {
+  servedOrigins = source
 }
 
 function isOwnPid(pid: number | undefined): boolean {
@@ -67,55 +73,53 @@ export function isBrowserApp(app: AppIdentity): boolean {
   return ids.some((id) => BROWSER_APPS.some((pattern) => pattern.test(id)))
 }
 
-/** The addresses the app serves its own pages from: only the dev server; a release uses app://. */
-function ownOrigins(): string[] {
-  const dev = process.env.VITE_DEV_SERVER_URL
+/** Every origin the app's own pages come from: its servers and, in development, its dev server. */
+export function ownOrigins(): string[] {
+  const values: string[] = []
 
-  return dev ? [dev] : []
-}
-
-function isOwnOrigin(url: string, origins: readonly string[]): boolean {
   try {
-    const page = new URL(url)
-
-    return origins.some((value) => {
-      const own = new URL(value)
-
-      if (page.protocol !== own.protocol || page.port !== own.port) return false
-
-      return (
-        page.hostname === own.hostname ||
-        (LOOPBACK.has(page.hostname) && LOOPBACK.has(own.hostname))
-      )
-    })
+    values.push(...servedOrigins())
   } catch {
-    return false
+    // A broken source only drops the extra origins; the page check still fails closed below.
   }
+  if (process.env.VITE_DEV_SERVER_URL) values.push(process.env.VITE_DEV_SERVER_URL)
+
+  return [
+    ...new Set(values.flatMap((value) => (URL.canParse(value) ? [new URL(value).origin] : []))),
+  ]
 }
 
 /**
- * A page of ours open in a browser: its title starts with the product name as the app writes it,
- * or its address is one the app serves. A browser extension that rewrites titles can hide a page
- * from the title check, so the address wins whenever the browser reports it.
+ * A page of the app, told only by its address. A title proves nothing (an extension or the page
+ * itself can rewrite it), so an address that is missing or does not parse counts as the app's.
  */
-export function isOwnWebPage(
-  page: { title?: string; url?: string },
-  origins: readonly string[] = ownOrigins(),
-): boolean {
-  if (page.url && isOwnOrigin(page.url, origins)) return true
-  const title = page.title?.trim() ?? ''
+export function isOwnWebPage(url: string | null | undefined, origins = ownOrigins()): boolean {
+  if (!url || !URL.canParse(url)) return true
+  const page = new URL(url)
 
-  return title.startsWith(productName) && !/[\p{L}\p{N}_]/u.test(title.charAt(productName.length))
+  if (page.protocol === 'app:' || page.protocol === 'file:') return true
+
+  return origins.some((value) => {
+    if (!URL.canParse(value)) return false
+    const own = new URL(value)
+
+    if (page.protocol !== own.protocol || page.port !== own.port) return false
+
+    return (
+      page.hostname === own.hostname || (LOOPBACK.has(page.hostname) && LOOPBACK.has(own.hostname))
+    )
+  })
 }
 
-/** A window of the app, or a browser window showing one of its pages. */
-export function isOwnSurface(surface: {
-  appPid: number
-  bundleId: string
-  appName: string
-  windowTitle: string
-}): boolean {
+/**
+ * A window of the app, or a browser window whose page is not proven to be someone else's. A
+ * browser counts as safe only with the address of its page from a trusted source.
+ */
+export function isOwnSurface(
+  surface: { appPid: number; bundleId: string; appName: string },
+  pageUrl?: string | null,
+): boolean {
   const app = { pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName }
 
-  return isOwnApp(app) || (isBrowserApp(app) && isOwnWebPage({ title: surface.windowTitle }))
+  return isOwnApp(app) || (isBrowserApp(app) && isOwnWebPage(pageUrl))
 }
