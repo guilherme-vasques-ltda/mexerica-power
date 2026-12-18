@@ -61,6 +61,35 @@ class UiBlockTest {
     }
 
     @Test
+    fun textIsTrimmedAsTheCatalogDoes() {
+        assertEquals("Pedidos da semana", UiBlock.infoCard(case("padded title is trimmed"))!!.title)
+        assertEquals("2026-12-01T09:30:00-03:00", UiBlock.infoCard(case("asOf timestamp with offset"))!!.asOf)
+    }
+
+    @Test
+    fun aFenceOverTheBlockLimitIsNotABlock() {
+        val card = """{"v":1,"type":"info-card","props":{"title":"x","stats":[{"label":"a","value":1}]}}"""
+        assertTrue(UiBlock.fromFence(" ".repeat(UiBlock.MAX_BLOCK_BYTES - card.length) + card) is UiBlock.Card)
+        assertNull(UiBlock.fromFence(" ".repeat(UiBlock.MAX_BLOCK_BYTES - card.length + 1) + card))
+    }
+
+    @Test
+    fun pastTenCardsAMessageShowsFallbacks() {
+        fun card(n: Int) = """{"v":1,"type":"info-card","props":{"title":"Card $n","stats":[{"label":"a","value":$n}]},"fallback":"Card $n"}"""
+        val fences = (1..9).joinToString("\n\n") { "```mexerica-ui\n${card(it)}\n```" }
+        val output = JsonValue.parse(card(10))!!.objectValue!!
+        val tool = { id: String, n: Int ->
+            ChatPart.Tool(id, "render_ui", false, ChatPart.Tool.State.OutputAvailable, output = JsonValue.Obj(JsonValue.parse(card(n))!!.objectValue!!))
+        }
+        val parts = listOf(ChatPart.Text(text = fences), tool("c10", 10), ChatPart.Text(text = "```mexerica-ui\n${card(11)}\n```"), tool("c12", 12))
+        val capped = UiBlock.capped(parts)
+        assertEquals(parts.take(2), capped.take(2))
+        assertEquals("Card 11", (capped[2] as ChatPart.Text).text)
+        assertEquals(UiBlock.Fallback("Card 12"), UiBlock.fromTool(capped[3] as ChatPart.Tool))
+        assertEquals(output, (capped[1] as ChatPart.Tool).output!!.objectValue)
+    }
+
+    @Test
     fun numbersAndDatesFollowTheAppLanguage() {
         val brazil = Locale.forLanguageTag("pt-BR")
         assertEquals("1.240", formatStatValue(JsonValue.Number(1240.0), brazil))
