@@ -65,6 +65,12 @@ export type MexericaVoiceSettings = {
   audioTools?: boolean
   /** The audio tool calls one Bot may make per day, on its maker's key. */
   audioToolsDailyLimit?: number
+  /**
+   * Lets a live call reach the Berga, to be asked about the work only: in a voice turn it reads its
+   * overview and every tool that acts refuses. On by default with the voice area; off, the Berga
+   * only takes typed requests, as on a server that predates this.
+   */
+  berga?: boolean
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
@@ -101,5 +107,6 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
       min: 1,
       max: 1000,
     }),
+    berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
   }
 }

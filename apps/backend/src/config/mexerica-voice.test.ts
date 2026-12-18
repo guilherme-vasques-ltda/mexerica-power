@@ -48,6 +48,7 @@ describe('mexericaVoiceConfig', () => {
       botVoice: true,
       audioTools: false,
       audioToolsDailyLimit: 20,
+      berga: false,
     })
   })
 
@@ -59,6 +60,18 @@ describe('mexericaVoiceConfig', () => {
     process.env.MEXERICA_VOICE_AUDIO_TOOLS = 'false'
     process.env.MEXERICA_VOICE_AUDIO_TOOLS_DAILY_LIMIT = '5'
     expect(mexericaVoiceConfig()).toMatchObject({ audioTools: false, audioToolsDailyLimit: 5 })
+  })
+
+  test('a call reaches the Berga by default, has a switch to turn it off, and never does with the area off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_BERGA
+    expect(mexericaVoiceConfig().berga).toBe(true)
+    process.env.MEXERICA_VOICE_BERGA = 'false'
+    expect(mexericaVoiceConfig().berga).toBe(false)
+    process.env.MEXERICA_VOICE_BERGA = 'true'
+    expect(mexericaVoiceConfig().berga).toBe(true)
+    process.env.MEXERICA_VOICE = 'false'
+    expect(mexericaVoiceConfig().berga).toBe(false)
   })
 
   test('the voice per Bot is on by default and has a switch to turn it off', () => {

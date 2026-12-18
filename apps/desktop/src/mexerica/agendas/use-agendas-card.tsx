@@ -3,7 +3,6 @@ import { useState } from 'react'
 
 import { t } from '../../i18n'
 import { CatalogConnector } from '../../views/cloud/CatalogConnector'
-import { SourceTag } from '../composio/SourceTag'
 
 import { useAgendas, useGoogleCalendarReturn } from './use-agendas'
 
@@ -68,7 +67,6 @@ export function agendasCards(card: AgendasCardState, category: string): BrowseCa
           installed={[]}
           connectedSummary={connected}
           logo={<CalendarDays aria-hidden className="h-5 w-5 text-main" strokeWidth={1.8} />}
-          tag={<SourceTag source="native" />}
           actionLabel={connected ? t('Manage') : t('Open')}
           onActivate={() => card.setOpen(true)}
           onAdd={() => card.setOpen(true)}

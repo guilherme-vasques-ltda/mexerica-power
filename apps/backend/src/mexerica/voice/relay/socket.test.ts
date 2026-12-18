@@ -229,6 +229,25 @@ const until = async (check: () => boolean, tries = 200) => {
 }
 
 describe('relay routes', () => {
+  test('a call to the Berga is announced only with its switch on, as one more optional field', async () => {
+    const relay = async (settings: MexericaVoiceSettings) => {
+      const h = harness(settings)
+
+      await h.saveKey()
+
+      return ((await (await h.send('GET', '/capabilities')).json()) as { voice: { relay: object } })
+        .voice.relay
+    }
+    const before = await relay(on)
+    const { berga, ...rest } = (await relay({ ...on, berga: true })) as { berga?: number }
+
+    expect(before).not.toHaveProperty('berga')
+    expect(await relay({ ...on, berga: false })).toEqual(before)
+    expect(berga).toBe(1)
+    // An app before it drops what it does not know: the rest of the offer is unchanged.
+    expect(rest).toEqual(before)
+  })
+
   test('OpenAI alone is offered by default, even with Gemini Bot on and a saved Gemini key', async () => {
     const settings = { ...on, realtimeProviders: undefined, geminiBot: true }
     const h = harness(settings)

@@ -5,7 +5,6 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 import { CatalogConnector } from '../../views/cloud/CatalogConnector'
-import { SourceTag } from '../composio/SourceTag'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { officialMcpDescription, officialMcpSummary } from './copy'
@@ -38,7 +37,6 @@ export function OfficialMcpCard({
       installed={[]}
       connectedSummary={summary}
       logo={<OfficialMcpLogo id={provider.id} />}
-      tag={<SourceTag source="native" />}
       actionLabel={
         !provider.available
           ? t('Details')

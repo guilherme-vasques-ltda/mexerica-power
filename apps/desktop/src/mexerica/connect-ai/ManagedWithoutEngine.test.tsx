@@ -65,7 +65,7 @@ body.append(container)
 let root: ReturnType<typeof createRoot>
 
 const card = () =>
-  [...body.querySelectorAll('button[role="radio"]')].find((element) =>
+  [...body.querySelectorAll('button')].find((element) =>
     element.textContent.startsWith('Mexerica AI'),
   )
 const button = (name: string) =>
@@ -87,6 +87,9 @@ const computer = (opencode: unknown) => ({
 async function show() {
   root = createRoot(container as unknown as HTMLElement)
   await act(async () => root.render(<ConnectAiSection teamId="team" />))
+  const add = button('Add connection')
+
+  if (add) await act(async () => add.click())
 }
 
 afterEach(async () => {
@@ -104,7 +107,7 @@ test('unsupported servers never expose managed connections or install OpenCode',
     assert.equal(card(), undefined)
     assert.equal(button('Install OpenCode'), undefined)
     assert.equal(button('Connect Mexerica AI'), undefined)
-    assert.match(body.textContent, /This server is not offering Mexerica Engine for this computer/)
+    assert.match(body.textContent, /This computer can’t connect an AI with a key right now/)
     assert.equal(body.querySelector('[role="radiogroup"]'), null)
     if (!installed) await act(async () => root.unmount())
   }
