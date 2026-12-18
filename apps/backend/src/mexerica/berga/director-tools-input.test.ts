@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   cardFreeDirectorCall,
+  directorLessonsInput,
   DIRECTOR_LESSONS_TOOL as LESSONS,
   DIRECTOR_SETTINGS_TOOL as SETTINGS,
 } from './director-tools-input'
@@ -31,7 +32,7 @@ describe('Director tools in the private chat', () => {
     expect(cardFreeDirectorCall(SETTINGS, null)).toBe(false)
   })
 
-  test('listing, teaching and editing lessons need no card; removing one still asks', () => {
+  test('listing, teaching and editing lessons need no card', () => {
     expect(cardFreeDirectorCall(LESSONS, { action: 'list' })).toBe(true)
     expect(cardFreeDirectorCall(LESSONS, { action: 'teach', lesson })).toBe(true)
     expect(
@@ -41,10 +42,9 @@ describe('Director tools in the private chat', () => {
         lesson: { meaning: 'outra coisa aqui' },
       }),
     ).toBe(true)
-    expect(cardFreeDirectorCall(LESSONS, { action: 'remove', id })).toBe(false)
   })
 
-  test('a lesson call with the wrong pieces is not let through', () => {
+  test('a lesson call with the wrong pieces, or a removal, is not let through', () => {
     for (const input of [
       { action: 'list', id },
       { action: 'teach' },
@@ -54,11 +54,15 @@ describe('Director tools in the private chat', () => {
       { action: 'teach', lesson: { ...lesson, extra: 1 } },
       { action: 'edit', id: 'not-a-uuid', lesson },
       { action: 'drop', id },
+      { action: 'remove', id },
     ])
       expect(cardFreeDirectorCall(LESSONS, input)).toBe(false)
   })
 
   test('no other tool is let through by this check', () => {
     expect(cardFreeDirectorCall('berga_delegate', {})).toBe(false)
+  })
+  test('the chat tool cannot remove a lesson at all; only the window removes', () => {
+    expect(directorLessonsInput.safeParse({ action: 'remove', id }).success).toBe(false)
   })
 })

@@ -17,7 +17,7 @@ export const directorSettingsInput = z
 export const directorLessonsInput = z
   .object({
     label,
-    action: z.enum(['list', 'teach', 'edit', 'remove']),
+    action: z.enum(['list', 'teach', 'edit']),
     id: z.string().uuid().optional(),
     lesson: lessonFields.optional(),
   })
@@ -27,16 +27,12 @@ export const directorLessonsInput = z
       ? !id && !lesson
       : action === 'teach'
         ? !id && Boolean(lesson)
-        : action === 'edit'
-          ? Boolean(id && lesson)
-          : Boolean(id) && !lesson,
+        : Boolean(id && lesson),
   )
 
-/** Removing a lesson still asks the owner on the card; every other call is the owner's own. */
+/** A call the tool itself accepts is the owner's own. Removing a lesson is not one: only the window removes. */
 export function cardFreeDirectorCall(tool: string, rawInput: unknown): boolean {
   if (tool === DIRECTOR_SETTINGS_TOOL) return directorSettingsInput.safeParse(rawInput).success
-  if (tool !== DIRECTOR_LESSONS_TOOL) return false
-  const parsed = directorLessonsInput.safeParse(rawInput)
 
-  return parsed.success && parsed.data.action !== 'remove'
+  return tool === DIRECTOR_LESSONS_TOOL && directorLessonsInput.safeParse(rawInput).success
 }

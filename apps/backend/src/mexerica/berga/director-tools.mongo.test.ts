@@ -7,6 +7,7 @@ import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
 import { listDirectorLog, readDirector, setupDirector } from './director-store'
 import { directorTools } from './director-tools'
+import { directorLessonsInput } from './director-tools-input'
 
 import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -64,7 +65,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Director tools on MongoDB', () =
     ).rejects.toThrow()
   })
 
-  test('lessons are taught, edited with their before and removed, each logged', async () => {
+  test('lessons are taught and edited with their before, each logged; removing stays in the window', async () => {
     const taught = (await call('berga_director_lessons', {
       action: 'teach',
       lesson: { scope: 'general', words: 'sobe isso', meaning: 'publicar a versão no site' },
@@ -78,16 +79,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Director tools on MongoDB', () =
 
     expect(edited.before.meaning).toBe('publicar a versão no site')
     expect(edited.lesson.meaning).toBe('publicar a versão nova no site')
-    const removed = (await call('berga_director_lessons', { action: 'remove', id })) as {
-      removed: { id: string }
+    expect(directorLessonsInput.safeParse({ action: 'remove', id }).success).toBe(false)
+    const listed = (await call('berga_director_lessons', { action: 'list' })) as {
+      lessons: { id: string }[]
     }
 
-    expect(removed.removed.id).toBe(id)
-    expect(await call('berga_director_lessons', { action: 'list' })).toEqual({ lessons: [] })
+    expect(listed.lessons.map((lesson) => lesson.id)).toEqual([id])
     const log = await listDirectorLog(scope)
 
     expect(log.map((e) => [e.kind, e.via])).toEqual([
-      ['lesson', 'chat'],
       ['lesson', 'chat'],
       ['lesson', 'chat'],
     ])
