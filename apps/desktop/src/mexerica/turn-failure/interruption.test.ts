@@ -21,6 +21,12 @@ test('the server’s lines for a turn without an answer are said in the app’s 
     'Foi parado antes de terminar.',
   )
   assert.equal(
+    interruptionText(
+      'The Mexerica tools could not start: the MCP bridge exited (1): Error: boom. If this computer reaches other computers through HTTPS_PROXY, set it here or in your shell profile. For a private certificate authority, point NODE_EXTRA_CA_CERTS at its PEM file.',
+    ),
+    'As ferramentas da Mexerica não conseguiram iniciar. Verifique as configurações de proxy (HTTPS_PROXY) e certificado (NODE_EXTRA_CA_CERTS) do ambiente de execução e tente de novo.',
+  )
+  assert.equal(
     interruptionText('Loading the session…'),
     'A sessão ainda está abrindo. A mensagem espera e sai em seguida.',
   )
