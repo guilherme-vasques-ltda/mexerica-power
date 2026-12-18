@@ -23,6 +23,7 @@ let confirmLegacy = () => false
 let legacySession: AbortController | undefined
 const legacyWrites: unknown[][] = []
 let canSwitchProfiles = false
+let cardsOff: string[] = []
 let profiles: LocalEngine['profiles'] = []
 const posts: unknown[] = []
 const entry = () => ({
@@ -83,6 +84,7 @@ mock.module('../agent/http.ts', {
               mexericaEngine: 1,
               mexericaEnginePlatforms: [process.platform],
               ...(canSwitchProfiles ? { mexericaEngineProfileSwitch: 1 } : {}),
+              ...(cardsOff.length ? { mexericaEngineCardsOff: cardsOff } : {}),
             }
           : { roleAvatars: true }
       }
@@ -107,7 +109,7 @@ mock.module('./connect-ai.ts', {
 })
 
 const { engineChannels } = await import('./engine-choice.ts')
-const { engineActive, acceptEngineOffer, modelListEnabled, profileSwitchEnabled } =
+const { engineActive, acceptEngineOffer, engineCardsOff, modelListEnabled, profileSwitchEnabled } =
   await import('../main/mexerica/engine/activation.ts')
 const resolve = engineChannels['agent:engineDefault']
 
@@ -154,6 +156,25 @@ test('model preferences and alternate models are negotiated separately per sessi
   assert.equal(modelListEnabled(new AbortController().signal), false)
   account.abort()
   assert.equal(modelListEnabled(account.signal), false)
+})
+
+test('cards the server took out are read per session and fall back to none', () => {
+  const account = new AbortController()
+  const features = { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] }
+
+  assert.equal(acceptEngineOffer(account.signal, features), true)
+  assert.deepEqual([...engineCardsOff(account.signal)], [])
+  acceptEngineOffer(account.signal, {
+    ...features,
+    mexericaEngineCardsOff: ['impossibl', 7, null],
+  })
+  assert.deepEqual([...engineCardsOff(account.signal)], ['impossibl'])
+  assert.deepEqual([...engineCardsOff(new AbortController().signal)], [])
+  acceptEngineOffer(account.signal, { ...features, mexericaEngineCardsOff: 'impossibl' })
+  assert.deepEqual([...engineCardsOff(account.signal)], [])
+  acceptEngineOffer(account.signal, { ...features, mexericaEngineCardsOff: ['impossibl'] })
+  account.abort()
+  assert.deepEqual([...engineCardsOff(account.signal)], [])
 })
 
 test('the Desktop only requests a negotiated switch to a ready sibling connection', async () => {
@@ -270,6 +291,34 @@ test('a rejected key never reaches the catalog and the ready profile still needs
     assert.equal(proof.mock.callCount(), 3)
   } finally {
     connects = before
+  }
+})
+
+test('a card the server took out is announced to the window and cannot be connected', async () => {
+  const offer = engineChannels['agent:engineOffer']
+  const connect = engineChannels['agent:engineConnect']
+  const before = connects
+  const setup = {
+    card: 'impossibl' as const,
+    label: 'Impossibl',
+    value: {
+      type: 'openai-chat' as const,
+      baseUrl: 'https://api.impossibl.com/v1',
+      models: ['fixture/model'],
+      apiKey: 'fixture-key',
+    },
+  }
+
+  capabilities = 1
+  try {
+    assert.deepEqual(await offer(event), { profiles })
+    cardsOff = ['impossibl']
+    assert.deepEqual(await offer(event), { profiles, cardsOff: ['impossibl'] })
+    await assert.rejects(connect(event, 'team', setup))
+    assert.equal(connects, before)
+  } finally {
+    cardsOff = []
+    capabilities = 0
   }
 })
 

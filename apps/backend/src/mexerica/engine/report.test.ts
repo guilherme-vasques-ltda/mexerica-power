@@ -29,7 +29,7 @@ import {
 import { defaultConversationRuntimeId } from '@/lib/claude-code-preview/runtime-routing'
 
 import { requireEmbedded } from './choice'
-import { ENGINE, externalVersion } from './report'
+import { ENGINE, engineCapabilities, externalVersion } from './report'
 import { useEnabledEngine } from './test-enabled'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
@@ -341,4 +341,20 @@ test('only private Linux hosts can offer a dedicated VPS connection', async () =
   })
 
   expect(paired.mexericaEngine).toBeUndefined()
+})
+
+test('the server can take Impossibl out of the Engine cards, on by default', () => {
+  expect(config.mexericaEngineImpossibl).toBe(true)
+  expect(engineCapabilities()).not.toHaveProperty('mexericaEngineCardsOff')
+  config.mexericaEngineImpossibl = false
+  try {
+    expect(engineCapabilities()).toMatchObject({
+      mexericaEngine: 1,
+      mexericaEngineCardsOff: ['impossibl'],
+    })
+    config.mexericaEngineEnabled = false
+    expect(engineCapabilities()).toEqual({})
+  } finally {
+    config.mexericaEngineImpossibl = true
+  }
 })

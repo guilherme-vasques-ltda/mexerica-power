@@ -12,7 +12,11 @@ import { t } from '../main/i18n.ts'
 import { engineCatalog, engineIssue, getLocalRuntimeState } from '../main/local-runtime/index.ts'
 import { offeredModel } from '../main/mexerica/ai-gateway-config.ts'
 import { isCompatibleConnection } from '../main/mexerica/compatible-connection.ts'
-import { modelListEnabled, profileSwitchEnabled } from '../main/mexerica/engine/activation.ts'
+import {
+  engineCardsOff,
+  offerFeatures,
+  profileSwitchEnabled,
+} from '../main/mexerica/engine/activation.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
 import { verifiedCard } from '../main/mexerica/engine/provider-checks.ts'
 
@@ -60,6 +64,7 @@ async function setup(event: IpcMainInvokeEvent, team: string, setup: EngineSetup
   const account = await agentAccount()
 
   if (!id(team) || !engineCatalog || !(await capable(account))) throw unavailable()
+  if (engineCardsOff(account.signal).has(setup.card)) throw unavailable()
   const model =
     setup.card === 'mexerica'
       ? await offeredModel(account, setup.model)
@@ -270,11 +275,7 @@ export const engineChannels = {
 
     stillCurrent(account)
 
-    return {
-      ...state,
-      ...(profileSwitchEnabled(account.signal) && { canSwitchProfiles: true }),
-      ...(modelListEnabled(account.signal) && { canChooseModels: true }),
-    }
+    return { ...state, ...offerFeatures(account.signal) }
   },
   'agent:engineConnect': setup,
   'agent:engineAdoptLegacy': adoptLegacy,
