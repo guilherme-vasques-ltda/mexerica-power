@@ -12,9 +12,13 @@ import { isSynthesizedAutolink } from '../../lib/markdownAutolink'
 import { markdownOnlyRehypePlugins, messageRehypePlugins } from '../../lib/messageRehypePlugins'
 import { isMac } from '../../lib/platform'
 import { Callout } from '../../mexerica/chat-ui/Callout'
+import { getMermaidTranslations } from '../../mexerica/chat-ui/mermaidTranslations'
 import { isCalloutType } from '../../mexerica/chat-ui/remarkCallouts'
 import { SortableTable } from '../../mexerica/chat-ui/SortableTable'
 import { getStreamdownTranslations } from '../../mexerica/chat-ui/streamdownTranslations'
+import { TaskCheckbox, TaskList, TaskListItem } from '../../mexerica/chat-ui/TaskList'
+import { createUiBlockRenderer } from '../../mexerica/chat-ui/uiBlockRenderer'
+import { useMermaidOptions } from '../../mexerica/chat-ui/useMermaidOptions'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
 
@@ -26,12 +30,13 @@ import { MarkdownImage, ReplyImage } from './ReplyImage'
 import type { LinkRenderOptions } from './localPreviewLink'
 import type { ContextMenuItem } from '../ContextMenu'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
+import type { PluginConfig } from 'streamdown'
 
 type StreamdownComponents = ComponentProps<typeof Streamdown>['components']
 const STREAMDOWN_CONTROLS = {
   code: { copy: true, download: false },
   table: { copy: true, download: true, fullscreen: true },
-  mermaid: false,
+  mermaid: { download: true, copy: true, fullscreen: true, panZoom: true },
 }
 const REPLY_IMAGE_URL = /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/ // either host
 
@@ -162,15 +167,25 @@ function createComponents(
 
       return <p className="my-3 leading-[1.75] first:mt-0 last:mb-0">{card ?? children}</p>
     },
-    ul: ({ children }) => (
-      <ul className="my-3 list-outside list-disc space-y-1.5 pl-5">{children}</ul>
-    ),
+    ul: ({ children, className }) =>
+      className?.includes('contains-task-list') ? (
+        <TaskList>{children}</TaskList>
+      ) : (
+        <ul className="my-3 list-outside list-disc space-y-1.5 pl-5">{children}</ul>
+      ),
     ol: ({ children, start }) => (
       <ol start={start} className="my-3 list-outside list-decimal space-y-1.5 pl-5">
         {children}
       </ol>
     ),
-    li: ({ children }) => <li className="leading-[1.75]">{children}</li>,
+    li: ({ children, className }) =>
+      className?.includes('task-list-item') ? (
+        <TaskListItem>{children}</TaskListItem>
+      ) : (
+        <li className="leading-[1.75]">{children}</li>
+      ),
+    input: ({ type, checked }) =>
+      type === 'checkbox' ? <TaskCheckbox checked={Boolean(checked)} /> : null,
     h1: ({ children }) => (
       <h1 className="mt-4 mb-2 text-[19px] leading-snug tracking-[-0.015em] font-semibold text-main">
         {children}
@@ -246,6 +261,14 @@ function createComponents(
   }
 }
 
+// A Bot's ```mexerica-ui fence draws its block; a block it cannot draw shows its fallback (MEP-1092).
+function BlockFallback({ children }: { children: string }) {
+  return <MessageResponse>{children}</MessageResponse>
+}
+const UI_BLOCK_RENDERER = createUiBlockRenderer(BlockFallback)
+const withUiBlocks = (plugins: PluginConfig, on: boolean): PluginConfig =>
+  on ? { ...plugins, renderers: [...(plugins.renderers ?? []), UI_BLOCK_RENDERER] } : plugins
+
 type Props = {
   children: string
   className?: string
@@ -275,8 +298,13 @@ export const MessageResponse = memo(
       () => createComponents(teamId, onLinkClick, renderLink),
       [teamId, onLinkClick, renderLink],
     )
-    const plugins = useMessagePlugins(children, visualize)
-    const translations = useMemo(() => getStreamdownTranslations(), [])
+    const basePlugins = useMessagePlugins(children, visualize)
+    const plugins = useMemo(() => withUiBlocks(basePlugins, visualize), [basePlugins, visualize])
+    const mermaid = useMermaidOptions()
+    const translations = useMemo(
+      () => ({ ...getStreamdownTranslations(), ...getMermaidTranslations() }),
+      [],
+    )
 
     return (
       <div
@@ -295,6 +323,7 @@ export const MessageResponse = memo(
           mode={streaming ? 'streaming' : 'static'}
           isAnimating={streaming}
           controls={STREAMDOWN_CONTROLS}
+          mermaid={mermaid}
           translations={translations}
           lineNumbers={false}
           // cjk: ends an autolink at CJK punctuation. Without it `https://…/ec2，然後`

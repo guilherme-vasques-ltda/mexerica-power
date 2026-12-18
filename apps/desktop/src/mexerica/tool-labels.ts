@@ -52,6 +52,8 @@ function known(tool: string): string | null {
       return t('Transcribe audio or video')
     case 'translate_text':
       return t('Translate text')
+    case 'render_ui':
+      return t('Show a visual block')
     default:
       return calendarToolLabel(tool) ?? audioToolLabel(tool)
   }

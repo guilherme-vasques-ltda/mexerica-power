@@ -135,6 +135,11 @@ impl Markdown {
         }
         for bullet in ["- ", "* ", "+ "] {
             if let Some(rest) = trimmed.strip_prefix(bullet) {
+                if let Some((checked, label)) = crate::mexerica::checklist::parse_task_bullet(rest) {
+                    let mut spans = vec![crate::mexerica::checklist::task_prefix_span(indent, checked)];
+                    spans.extend(inline(label));
+                    return Some(Line::from(spans));
+                }
                 let mut spans = vec![Span::raw(format!("{indent}• "))];
                 spans.extend(inline(rest));
                 return Some(Line::from(spans));

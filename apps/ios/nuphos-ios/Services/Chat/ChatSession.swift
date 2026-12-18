@@ -1346,6 +1346,7 @@ final class ChatSession {
                     "serverQueue": .bool(true),
                     "secretCard": .bool(true),
                     "chartTypes": .array(["area", "bar", "line", "pie", "donut"].map(JSONValue.string)),
+                    "uiCatalog": .array(MexericaUICatalog.announced.map(JSONValue.string)),
                 ],
                 mexericaProjectId: firstPost ? options.mexericaProjectId : nil
             )

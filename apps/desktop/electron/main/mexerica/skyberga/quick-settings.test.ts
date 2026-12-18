@@ -35,7 +35,9 @@ test('fresh account offers Quick and respects the master switch hierarchy', (t) 
   const initial = prefs.load('acct-1')
 
   assert.deepEqual(initial.quick, DEFAULT_QUICK_SETTINGS)
-  assert.equal(effectiveQuickSettings(initial).enabled, true)
+  assert.equal(initial.enabled, false)
+  assert.equal(effectiveQuickSettings(initial).enabled, false)
+  assert.equal(effectiveQuickSettings(prefs.update('acct-1', { enabled: true })).enabled, true)
   prefs.update('acct-1', { quick: { enabled: false } })
 
   // Cannot enable a child flag while Quick parent flag is off.
@@ -72,7 +74,7 @@ test('fresh account offers Quick and respects the master switch hierarchy', (t) 
   assert.throws(() => prefs.update('acct-1', { quick: { enabled: true } }), /Skyberga is disabled/)
 })
 
-test('persisted settings saved before Phase 0 stay enabled without enabling child capabilities', (t) => {
+test('persisted settings saved before Phase 0 start off until the person turns Skyberga on', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'skyberga-quick-legacy-'))
 
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -89,8 +91,11 @@ test('persisted settings saved before Phase 0 stay enabled without enabling chil
   writeFileSync(accountFile(dir, 'legacy-acct'), JSON.stringify(legacy), { mode: 0o600 })
   const loaded = preferences(dir).load('legacy-acct')
 
-  assert.equal(loaded.enabled, true)
+  assert.equal(loaded.enabled, false)
+  assert.equal(loaded.allowAct, false)
   assert.deepEqual(loaded.quick, DEFAULT_QUICK_SETTINGS)
+  preferences(dir).update('legacy-acct', { enabled: true })
+  assert.equal(preferences(dir).load('legacy-acct').enabled, true)
 })
 
 test('corrupted quick settings in persisted JSON fail closed', (t) => {
@@ -170,6 +175,8 @@ test('Quick settings flow safely through IPC, preload and guardSettings and reje
   const loaded = await guarded.load()
 
   assert.deepEqual(loaded.quick, DEFAULT_QUICK_SETTINGS)
+  assert.equal(loaded.enabled, false)
+  await guarded.update({ enabled: true })
 
   const updated = await guarded.update({ quick: { enabled: true, ink: true } })
 
