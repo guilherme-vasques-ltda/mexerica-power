@@ -7,10 +7,12 @@ import { test } from 'node:test'
 
 import { withComputerAccessTunnel } from '../../mexerica/computer-access/tunnel.ts'
 
+import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import {
   announceStopMarks,
   computerAccessAllows,
   computerStopMarks,
+  humanTookScreen,
   markComputerStop,
   onComputerAccessRevoked,
   readComputerAccess,
@@ -18,6 +20,7 @@ import {
   writeComputerAccess,
 } from './computer-access.ts'
 import { LocalCuaStream } from './cua-stream.ts'
+import { LocalExecStream } from './exec-stream.ts'
 
 import type { CuaHost, CuaToolResult } from './cua-host.ts'
 
@@ -249,4 +252,86 @@ test('the status carries the cut marks and is announced again once a stop wrote 
   assert.ok(statuses.length > 0)
   assert.notDeepEqual(statuses.at(-1), before)
   assert.deepEqual(statuses.at(-1), computerStopMarks(dir))
+})
+
+test('the phone taking the screen cuts a call in flight and every call sent before it', async () => {
+  const { dir, deps } = computer()
+
+  writeComputerAccess(dir, { screen: true, apps: true })
+  const stamp = computerStopMarks(dir).screen
+  const waiting = send(
+    deps,
+    { stopMark: stamp },
+    (allowed, signal) =>
+      new Promise((resolve) => {
+        signal.addEventListener('abort', () => resolve(text(allowed() ? 'ran' : 'cancelled')))
+      }),
+  )
+
+  await tick()
+  await tick()
+  humanTookScreen(dir)
+  assert.doesNotMatch(await waiting, /"ran"/)
+  assert.deepEqual(readComputerAccess(dir), { screen: true, apps: true, terminal: false })
+  assert.match(await send(deps, { stopMark: stamp }, () => Promise.resolve(text('ran'))), STOPPED)
+})
+
+/** One terminal dispatch through the exec stream; resolves with what the computer answered. */
+async function dispatch(
+  dir: string,
+  request: Record<string, unknown>,
+  ran: string[],
+): Promise<string> {
+  const stream = new LocalExecStream({
+    terminalGate: (chat) => computerAccessAllows(readComputerAccess(dir), 'terminal', false, chat),
+    stopMark: () => computerStopMarks(dir).terminal,
+    runLocalCommand: async (command) => {
+      ran.push(command)
+
+      return { stdout: 'ok', stderr: '', exitCode: 0 }
+    },
+    abortClientTools: () => {},
+  })
+  const answer = new Promise<string>((resolve) => {
+    stream.addEventListener('message', (event) => resolve(String(event.data)))
+  })
+
+  await tick()
+  stream.send(JSON.stringify({ action: 'list', sessionId: 's', ...request }))
+
+  return await answer
+}
+
+test('a terminal request stamped before a stop never runs, even approved in chat', async () => {
+  const { dir } = computer()
+  const ran: string[] = []
+  const stamp = computerStopMarks(dir).terminal
+
+  assert.match(await dispatch(dir, { approvedInChat: true, stopMark: stamp }, ran), /"ok"/)
+  writeComputerAccess(dir, { terminal: false })
+  const after = await dispatch(dir, { approvedInChat: true, stopMark: stamp }, ran)
+
+  assert.match(after, /person stopped computer use/)
+  assert.equal(ran.length, 1)
+  assert.match(
+    await dispatch(dir, { approvedInChat: true, stopMark: computerStopMarks(dir).terminal }, ran),
+    /"ok"/,
+  )
+  assert.match(await dispatch(dir, { approvedInChat: true }, ran), /"ok"/, 'an older server')
+  assert.equal(ran.length, 3)
+})
+
+test('the dock terminal stream checks the same cut mark', async () => {
+  const { dir } = computer()
+  const stream = createDockTerminalStream(
+    () => true,
+    () => computerStopMarks(dir).terminal,
+  )
+  const answer = new Promise<string>((resolve) => {
+    stream.addEventListener('message', (event) => resolve(String(event.data)))
+  })
+
+  await tick()
+  stream.send(JSON.stringify({ action: 'list', sessionId: 's', stopMark: 'stale' }))
+  assert.match(await answer, /person stopped computer use/)
 })

@@ -4,9 +4,15 @@
 // device tool file stays within its size limit.
 import { askAccessCard, notGrantedText } from './access-card'
 import type { AccessCardFn } from './access-card'
-import { defaultGrantConversation, defaultStandingAccess, defaultStopMark } from './standing'
+import {
+  defaultGrantConversation,
+  defaultStandingAccess,
+  defaultStopMark,
+  STOP_MARK_UNCONFIRMED,
+} from './standing'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import { toolError } from '@/lib/mcp/protocol'
 import type { ToolResult } from '@/lib/mcp/protocol'
 
 export type GateDeps = {
@@ -22,12 +28,15 @@ export type GateDeps = {
     kind: 'screen' | 'apps',
     stopMark?: string,
   ) => Promise<void>
-  /** The computer's current cut mark for the kind (MEP-1077); absent reads the presence. */
+  /**
+   * The computer's current cut mark for the kind (MEP-1077): undefined from an app before cut
+   * marks, null when it cannot be confirmed. Absent reads the presence.
+   */
   stopMark?: (
     ownerUserId: string,
     deviceId: string,
     kind: 'screen' | 'apps',
-  ) => Promise<string | undefined>
+  ) => Promise<string | undefined | null>
   /** The chat card for access that is not switched on; absent uses the real wait. */
   card?: AccessCardFn
 }
@@ -70,11 +79,12 @@ export async function sendGatedCall(args: {
     return { approved: true }
   }
   // Read before any card: a person's stop after this point cuts the call on the computer.
-  const stopMark = args.ownerUserId
-    ? await (deps.stopMark ?? defaultStopMark)(args.ownerUserId, deviceId, kind).catch(
-        () => undefined,
-      )
-    : undefined
+  const read = args.ownerUserId
+    ? await (deps.stopMark ?? defaultStopMark)(args.ownerUserId, deviceId, kind).catch(() => null)
+    : null
+
+  if (read === null) return { approved: false, refusal: toolError(STOP_MARK_UNCONFIRMED) }
+  const stopMark = read
   const standing = deps.standing ?? defaultStandingAccess
   const granted = await standing(ctx, deviceId, kind, stopMark).catch(() => null)
 
@@ -123,11 +133,13 @@ export type GateSocketLike = GateSocket & {
 /** Stops a socket call at the standing-access gate, then sends it when settled. */
 export function installGate(
   socket: GateSocketLike,
-  args: Omit<Parameters<typeof sendGatedCall>[0], 'socket'> & { onRefused: () => void },
+  args: Omit<Parameters<typeof sendGatedCall>[0], 'socket'> & {
+    onRefused: (refusal?: ToolResult) => void
+  },
 ): void {
   socket.addEventListener('open', () => {
-    void sendGatedCall({ ...args, socket }).then(({ approved }) => {
-      if (!approved && !args.isSettled()) args.onRefused()
+    void sendGatedCall({ ...args, socket }).then(({ approved, refusal }) => {
+      if (!approved && !args.isSettled()) args.onRefused(refusal)
     })
   })
 }

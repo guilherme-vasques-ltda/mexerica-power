@@ -213,7 +213,8 @@ export const localRuntimeStatusSchema = z.object({
       terminal: z.string().min(1).max(64).optional(),
     })
     .optional()
-    .catch(undefined),
+    // Malformed marks read as none confirmed, never as an app from before them.
+    .catch({}),
   /** Desktops this computer runs for conversations (a Box: its one X display; a Mac: its screen, :0), once per session using it. */
   desktops: z
     .array(

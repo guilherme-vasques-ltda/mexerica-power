@@ -11,6 +11,7 @@ import {
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 
 import type { ComputerAccessKind } from '@/lib/agent/devices/computer-access'
+import type { LocalRuntimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 export async function defaultStandingAccess(
@@ -53,13 +54,25 @@ export async function defaultGrantConversation(
   })
 }
 
-/** The cut mark the computer last announced for this kind (MEP-1077); absent from older apps. */
+/**
+ * The cut mark the computer last announced for this kind (MEP-1077). Undefined: the computer runs
+ * an app from before cut marks, which keeps the old behavior. Null: the mark cannot be confirmed
+ * (no presence, or an app that announces marks but not this one), so nothing may be sent.
+ */
 export async function defaultStopMark(
   ownerUserId: string,
   deviceId: string,
-  kind: 'screen' | 'apps',
-): Promise<string | undefined> {
-  const presence = await runtimePresenceStore().get(ownerUserId, deviceId)
+  kind: ComputerAccessKind,
+  store: Pick<LocalRuntimePresenceStore, 'get'> = runtimePresenceStore(),
+): Promise<string | undefined | null> {
+  const presence = await store.get(ownerUserId, deviceId).catch(() => null)
 
-  return presence?.status?.stopMarks?.[kind]
+  if (!presence?.status) return null
+  const marks = presence.status.stopMarks
+
+  return marks === undefined ? undefined : (marks[kind] ?? null)
 }
+
+/** What the model reads when the cut mark could not be confirmed. */
+export const STOP_MARK_UNCONFIRMED =
+  'Could not confirm on that computer whether the person stopped computer use, so nothing ran. Try again in a moment.'

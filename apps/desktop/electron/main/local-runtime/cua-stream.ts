@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 310] -- The cut mark (MEP-1077) sits with the gate it extends. */
+/* eslint max-lines: ["error", 315] -- The cut mark (MEP-1077) sits with the gate it extends. */
 import { randomUUID } from 'node:crypto'
 import {
   isChromeTool,
@@ -283,9 +283,13 @@ export const localToolStreams = (
   terminalGate?: (approvedInChat: boolean) => boolean,
   native?: NativeCua,
   onRevoked?: SubscribeCuaRevocation,
-  stopMark?: (kind: 'screen' | 'apps') => string,
+  stopMark?: (kind: 'screen' | 'apps' | 'terminal') => string,
 ) => ({
-  connectExec: (): SocketLike => new LocalExecStream({ terminalGate }),
+  connectExec: (): SocketLike =>
+    new LocalExecStream({
+      terminalGate,
+      ...(stopMark ? { stopMark: () => stopMark('terminal') } : {}),
+    }),
   ...(platform === 'darwin' || platform === 'win32' || native?.chrome
     ? {
         connectCua: (): SocketLike =>

@@ -447,23 +447,76 @@ describe('local_cua', () => {
     })
   })
 
-  test('a computer that announces no cut mark gets the call as before (MEP-1077)', async () => {
+  test('an app from before cut marks gets the call as before (MEP-1077)', async () => {
     const device = fakeDevice((message, socket) => {
       if (message.t === 'call') socket.emit('message', { t: 'result', result: { content: [] } })
     })
 
     await createLocalCuaHandler(
       ctx,
-      deps({
-        connect: device.connect,
-        stopMark: async () => {
-          throw new Error('presence unavailable')
-        },
-      }),
+      deps({ connect: device.connect, stopMark: async () => undefined }),
     )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
 
     expect(device.sockets[0]?.sent[0]).toMatchObject({ computerAccess: 'apps' })
     expect(device.sockets[0]?.sent[0]).not.toHaveProperty('stopMark')
+  })
+
+  test('a cut mark that cannot be confirmed shows no card and sends nothing (MEP-1077)', async () => {
+    for (const stopMark of [
+      async () => null,
+      async () => {
+        throw new Error('presence unavailable')
+      },
+    ]) {
+      const device = fakeDevice(() => {})
+      const asked: string[] = []
+      const result = await createLocalCuaHandler(
+        ctx,
+        deps({
+          connect: device.connect,
+          stopMark,
+          standing: async () => false,
+          card: async (args) => {
+            asked.push(args.label)
+
+            return true
+          },
+        }),
+      )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+      expect(result.isError).toBe(true)
+      expect(JSON.stringify(result.content)).toContain('Could not confirm')
+      expect(asked).toEqual([])
+      expect(device.sockets[0]?.sent).toEqual([])
+    }
+  })
+
+  test('a stop while the card is open leaves the yes and the call on the old mark (MEP-1077)', async () => {
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call') socket.emit('message', { t: 'result', result: { content: [] } })
+    })
+    let mark = 'before-stop'
+    const remembered: unknown[] = []
+
+    await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        stopMark: async () => mark,
+        standing: async () => false,
+        card: async () => {
+          mark = 'after-stop'
+
+          return true
+        },
+        grantConversation: async (_ctx, _device, _kind, stopMark) => {
+          remembered.push(stopMark)
+        },
+      }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(remembered).toEqual(['before-stop'])
+    expect(device.sockets[0]?.sent[0]).toMatchObject({ stopMark: 'before-stop' })
   })
 
   test('the stream routes to the transport owner and carries the actor separately', async () => {

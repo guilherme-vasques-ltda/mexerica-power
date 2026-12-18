@@ -215,6 +215,12 @@ export function markComputerStop(dataDir: string): void {
   storeComputerAccess(dataDir, {}, false, true)
 }
 
+/** A person took the screen from their phone: every call sent before is cut, and in-flight ones end. */
+export function humanTookScreen(dataDir: string): void {
+  markComputerStop(dataDir)
+  revokeComputerAccess(dataDir)
+}
+
 /** Turns every kind off: what the emergency stop does. */
 export function stopAllComputerAccess(dataDir: string): ComputerAccess {
   revokeComputerAccess(dataDir)

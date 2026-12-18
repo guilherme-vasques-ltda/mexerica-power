@@ -13,10 +13,9 @@ import {
   announceStopMarks,
   computerAccessAllows,
   computerStopMarks,
-  markComputerStop,
+  humanTookScreen,
   onComputerAccessRevoked,
   readComputerAccess,
-  revokeComputerAccess,
   withComputerAccessRequest,
 } from './computer-access.ts'
 import { localToolStreams } from './cua-stream.ts'
@@ -59,10 +58,7 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
   const pool = enableMacScreen(dataDir, changed)
   const handOver = (human: boolean) => {
     humanHoldsScreen.current = human
-    if (human) {
-      markComputerStop(dataDir)
-      revokeComputerAccess(dataDir)
-    }
+    if (human) humanTookScreen(dataDir)
     announceControl(human)
   }
   const mac = new MacPidInput(() => macPidBinary(bundleRoot()), foregroundInputAllowed)
@@ -106,7 +102,10 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
         (kind) => computerStopMarks(dataDir)[kind],
       ),
       connectTerminal: () =>
-        createDockTerminalStream((chat: boolean) => computerGate(dataDir)('terminal', chat)),
+        createDockTerminalStream(
+          (chat: boolean) => computerGate(dataDir)('terminal', chat),
+          () => computerStopMarks(dataDir).terminal,
+        ),
     }
   }
 

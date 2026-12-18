@@ -66,7 +66,11 @@ export function gatedToolStreams(
   return {
     connectExec: streams.connectExec as () => SocketLike,
     ...(streams.connectCua ? { connectCua: streams.connectCua } : {}),
-    connectTerminal: () => createDockTerminalStream((chat) => gate('terminal', chat)),
+    connectTerminal: () =>
+      createDockTerminalStream(
+        (chat) => gate('terminal', chat),
+        () => computerStopMarks(dataDir).terminal,
+      ),
   }
 }
 
