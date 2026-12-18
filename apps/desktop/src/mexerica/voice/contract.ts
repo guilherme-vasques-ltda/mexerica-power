@@ -4,7 +4,7 @@ import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 
-export const VOICE_PROVIDERS = ['openai', 'google', 'xai'] as const
+export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs'] as const
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
 export const VOICE_ENGINES = ['speech', 'realtime'] as const
 export type VoiceEngine = (typeof VOICE_ENGINES)[number]

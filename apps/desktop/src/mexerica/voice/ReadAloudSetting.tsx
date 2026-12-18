@@ -7,6 +7,7 @@ import { VOICE_PROVIDER_INFO } from './providers'
 import { saveReadAloudVoice, savedReadAloudVoice } from './read-aloud'
 import { SettingsRow } from './SettingsCard'
 import { SpeechVoicePicker } from './SpeechVoicePicker'
+import { ProviderVoiceNotice } from './VoiceSample'
 
 import type { VoiceKey, VoiceProvider } from './contract'
 import type { ReadAloudVoice } from './read-aloud'
@@ -58,6 +59,7 @@ export function ReadAloudSetting({
       {shown !== 'device' && choices.includes(shown) && (
         <SpeechVoicePicker key={shown} userId={userId} provider={shown} />
       )}
+      {shown !== 'device' && <ProviderVoiceNotice provider={shown} />}
     </SettingsRow>
   )
 }

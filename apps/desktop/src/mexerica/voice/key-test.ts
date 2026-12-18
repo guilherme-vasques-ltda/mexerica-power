@@ -36,6 +36,7 @@ export function voiceKeyTestFailed(code: string | undefined): VoiceKeyTestResult
 export function voiceKeyPageLabel(provider: VoiceProvider): string {
   if (provider === 'openai') return t('Get an OpenAI key')
   if (provider === 'google') return t('Get a Google key')
+  if (provider === 'elevenlabs') return t('Get an ElevenLabs key')
 
   return t('Get a Grok (xAI) key')
 }

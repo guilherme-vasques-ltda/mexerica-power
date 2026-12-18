@@ -8,6 +8,8 @@ export const LIVE_CALL_ERROR_CODES = [
   'voice_model_unavailable',
   'voice_voice_unavailable',
   'voice_provider_limited',
+  'voice_provider_no_credit',
+  'voice_choice_invalid',
   'voice_calls_limited',
   'voice_call_active',
   'not_found',
@@ -64,8 +66,12 @@ export function liveCallErrorText(code: string | undefined): string {
       return t('This model is no longer available. Pick another one.')
     case 'voice_voice_unavailable':
       return t('This voice is no longer available. Pick another one.')
+    case 'voice_choice_invalid':
+      return t('This model or voice is not offered. Pick another one.')
     case 'voice_provider_limited':
       return t('The provider is limiting requests. Wait a few minutes and try again.')
+    case 'voice_provider_no_credit':
+      return t('Your account at this provider has no credit left. Add credit there and try again.')
     case 'voice_calls_limited':
       return t('Too many voice requests in a short time. Try again later.')
     case 'voice_call_active':
