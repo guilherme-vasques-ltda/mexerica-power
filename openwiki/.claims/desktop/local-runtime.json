@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363",
+  "pageVersion": "sha256:63741135d5ae3e5a2a0d07fbccbb9227dd15650396316f4a6d58bfbbe7a0abec",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:b7d1719c1290b935f2980c6fe75aab58fa021c3d32542c5bc7d6705c92a6ef47"
+          "version": "repo-file-v1:sha256:cedf34fb305fb7aea45776f0b99c6ebc750346bfc3d063d4714e6dafcaf825f3"
         }
       ]
     },
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
+          "version": "repo-file-v1:sha256:f783f09179773f0e89cf3f6b529c059256954bb7995aa4fb220b2bbedbef069e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
+          "version": "repo-file-v1:sha256:f783f09179773f0e89cf3f6b529c059256954bb7995aa4fb220b2bbedbef069e"
         }
       ]
     },
@@ -466,7 +466,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
+          "version": "repo-file-v1:sha256:f783f09179773f0e89cf3f6b529c059256954bb7995aa4fb220b2bbedbef069e"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
@@ -480,7 +480,21 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:b7d1719c1290b935f2980c6fe75aab58fa021c3d32542c5bc7d6705c92a6ef47"
+          "version": "repo-file-v1:sha256:cedf34fb305fb7aea45776f0b99c6ebc750346bfc3d063d4714e6dafcaf825f3"
+        }
+      ]
+    },
+    {
+      "id": "claim_08703225051a81380885b64ab56d098a",
+      "statement": "When Skyberga is off no Quick flag takes effect, and when the Quick switch is off its child flags do not either; this phase enables no Quick capability or microphone.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:f783f09179773f0e89cf3f6b529c059256954bb7995aa4fb220b2bbedbef069e"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts",
+          "version": "repo-file-v1:sha256:1b47355c86623bcfe838c70a8d00b48d2ea76cd88859ed34b2990231a01b7446"
         }
       ]
     }

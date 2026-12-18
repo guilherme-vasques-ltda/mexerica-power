@@ -10,6 +10,8 @@ import {
   isLiveConfig,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
+import { readQuickSettings } from './quick-preferences.ts'
+
 import type {
   ConnectionTest,
   JevSource,
@@ -17,6 +19,8 @@ import type {
   ProtectedApp,
   SkybergaSettingsState,
 } from './bridge.ts'
+
+export * from './quick-preferences.ts'
 
 export function selectedOpenRouterModel({
   decision,
@@ -50,8 +54,7 @@ const STATE = [
   'cloudSpend',
 ]
 
-// What the key status of the contract may carry besides `keySaved`. A main that does not know
-// a source leaves its fields out, and they are then read as "no".
+// Optional key status fields besides `keySaved`; absent fields read as false.
 export const optionalKeyFields = [
   'openrouterKeySaved',
   'geminiKeySaved',
@@ -95,11 +98,7 @@ function readOptional(value: Loose): Optional | null {
 }
 type Live = Pick<SkybergaSettingsState, (typeof LIVE)[number]>
 
-/**
- * The Live choices main named, or undefined when they are not right. The config is the
- * contract's, whole: a provider, a credential and at least one medium, at no more than one
- * frame per second. A permission with nothing chosen is not a permission, and is refused.
- */
+/** Live choices named by main, or undefined when invalid or missing a config for consent. */
 function readLive(value: Loose): Live | undefined {
   const live: Live = {}
 
@@ -188,12 +187,14 @@ function readSpend(value: unknown): SkybergaSettingsState['cloudSpend'] | undefi
 
 /** The settings as main sent them, copied field by field. Null when anything is not right. */
 export function readSettings(value: unknown): SkybergaSettingsState | null {
-  if (!fields(value, [...STATE, ...STATE_OPTIONAL, ...LIVE, 'openrouterModel'], false)) return null
+  if (!fields(value, [...STATE, ...STATE_OPTIONAL, ...LIVE, 'openrouterModel', 'quick'], false))
+    return null
   if (!STATE.every((name) => Object.hasOwn(value, name))) return null
   const { shortcuts, decision, openrouterModel } = value
 
   if (Object.hasOwn(value, 'openrouterModel') && !isOpenRouterDecisionModel(openrouterModel))
     return null
+  const quick = Object.hasOwn(value, 'quick') ? readQuickSettings(value.quick) : undefined
   const switches = [value.enabled, value.allowAct, value.listenWhilePointing, value.keySaved]
   const optional = switches.every((on) => typeof on === 'boolean') ? readOptional(value) : null
   const mandatoryApps = readApps(value.mandatoryApps)
@@ -202,6 +203,7 @@ export function readSettings(value: unknown): SkybergaSettingsState | null {
   const live = readLive(value)
 
   if (
+    quick === null ||
     !optional ||
     !live ||
     !fields(shortcuts, ['pointAndAsk', 'focusHud']) ||
@@ -227,8 +229,6 @@ export function readSettings(value: unknown): SkybergaSettingsState | null {
     shortcuts: { pointAndAsk: shortcuts.pointAndAsk, focusHud: shortcuts.focusHud },
     mandatoryApps,
     userApps,
-    // Copied field by field. The model, when main names it, is the one of that source: the
-    // contract refuses any other pair.
     decision: {
       source: decision.source,
       consent: decision.consent,
@@ -239,6 +239,7 @@ export function readSettings(value: unknown): SkybergaSettingsState | null {
     keySaved: value.keySaved === true,
     ...optional,
     ...live,
+    ...(quick ? { quick } : {}),
     cloudSpend,
   }
 }

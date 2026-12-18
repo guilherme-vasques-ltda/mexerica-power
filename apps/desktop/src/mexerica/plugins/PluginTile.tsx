@@ -17,19 +17,30 @@ export function PluginTile({
   meta: ReactNode
   action?: ReactNode
   off?: boolean
-  onOpen: () => void
+  onOpen?: () => void
 }) {
+  const text = (
+    <span className="min-w-0">
+      <span className="plugin-tile-name">{name}</span>
+      <span className="plugin-tile-line" title={description}>
+        {description}
+      </span>
+    </span>
+  )
+
   return (
     <article className="plugin-tile" data-off={off || undefined}>
-      <button type="button" className="plugin-tile-open" onClick={onOpen}>
-        {logo}
-        <span className="min-w-0">
-          <span className="plugin-tile-name">{name}</span>
-          <span className="plugin-tile-line" title={description}>
-            {description}
-          </span>
-        </span>
-      </button>
+      {onOpen ? (
+        <button type="button" className="plugin-tile-open" onClick={onOpen}>
+          {logo}
+          {text}
+        </button>
+      ) : (
+        <div className="plugin-tile-open">
+          {logo}
+          {text}
+        </div>
+      )}
       <div className="plugin-tile-meta">
         <span className="plugin-tile-version">{meta}</span>
         {action}

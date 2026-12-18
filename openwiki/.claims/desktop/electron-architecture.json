@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
+          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:f0296a1f3e90cc2b237b83acf531261c15598e48192c1517a5c2b6e92091352f"
+          "version": "repo-file-v1:sha256:f783f09179773f0e89cf3f6b529c059256954bb7995aa4fb220b2bbedbef069e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
@@ -456,7 +456,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:1085030cf8df42a1c580a396a4b00707e3991850ff32de6c07fc8dddf9bac041"
+          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",

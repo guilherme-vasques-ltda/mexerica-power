@@ -47,6 +47,14 @@ test('Loops: the list and one action per loop, on the routes the server mounts',
     assert.throws(() => homeRequest('t', { kind: 'pauseLoop', loopId } as never))
 })
 
+test('the calendar reads only the person’s own reminders still to come, with no write', () => {
+  assert.deepEqual(homeRequest('team1', { kind: 'reminders' }), {
+    method: 'GET',
+    path: '/teams/team1/agent-reminders?status=pending',
+  })
+  assert.throws(() => homeRequest('../x', { kind: 'reminders' }))
+})
+
 test('nothing but what the contract allows crosses to a route', () => {
   const save = (sections: unknown, expectedRevision: unknown = 0) =>
     homeRequest('t', { kind: 'saveSections', expectedRevision, sections } as never)

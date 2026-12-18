@@ -27,10 +27,10 @@ for (const name of ['addEventListener', 'removeEventListener', 'dispatchEvent', 
 Object.defineProperty(globalThis, 'Event', { configurable: true, writable: true, value: dom.Event })
 
 const { AreaGate } = await import('./AreaOff')
-const { PluginsSection } = await import('./PluginsSection')
+const { AreaTiles } = await import('../plugins/AreaTiles')
 const { createRoot } = await import('react-dom/client')
 
-test('turning People off in Plugins hides it and keeps it one click away; others stay', async () => {
+test('turning People off on the Plugins page dims its card, hides it and keeps it one click away; others stay', async () => {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -39,7 +39,7 @@ test('turning People off in Plugins hides it and keeps it one click away; others
   await act(() =>
     root.render(
       createElement('div', null, [
-        createElement(PluginsSection, { key: 'settings', userId: 'ana' }),
+        createElement(AreaTiles, { key: 'plugins', userId: 'ana' }),
         createElement(
           AreaGate,
           { key: 'people', userId: 'ana', area: 'people', name: 'People' },
@@ -64,6 +64,12 @@ test('turning People off in Plugins hides it and keeps it one click away; others
     assert.match(container.textContent, /people page/u)
     await act(() => toggle('People').click())
     assert.equal(toggle('People').getAttribute('aria-checked'), 'false')
+    assert.deepEqual(
+      [...container.querySelectorAll('article[data-off] .plugin-tile-name')].map(
+        (el) => el.textContent,
+      ),
+      ['People'],
+    )
     assert.doesNotMatch(container.textContent, /people page/u)
     assert.match(container.textContent, /People is turned off/u)
     assert.match(container.textContent, /notes page/u)

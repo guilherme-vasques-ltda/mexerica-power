@@ -14,6 +14,7 @@ import { InstalledSettings } from './installed-settings.ts'
 import { desktopFeatures } from '../../../../../packages/skyberga/src/release.ts'
 import { LiveSettings } from './LiveSettings'
 import { ProtectedApps } from './ProtectedApps'
+import { QuickSettings } from './QuickSettings'
 import { ShortcutKeys, ShortcutRecorder } from './ShortcutRecorder'
 
 import type {
@@ -127,13 +128,11 @@ function Shortcuts({
   )
 }
 
-export function SkybergaSettings({
-  bridge,
-  initial,
-}: {
+type SettingsProps = {
   bridge: SkybergaSettingsBridge
   initial?: SkybergaSettingsState
-}) {
+}
+export function SkybergaSettings({ bridge, initial }: SettingsProps) {
   const [settings, setSettings] = useState<SkybergaSettingsState | null>(initial ?? null)
   const installed = useContext(InstalledSettings)
   const [problem, setProblem] = useState<SkyKey | null>(null)
@@ -295,6 +294,7 @@ export function SkybergaSettings({
           />
         </>
       )}
+      <QuickSettings settings={settings} disabled={off} onSave={save} />
     </div>
   )
 }

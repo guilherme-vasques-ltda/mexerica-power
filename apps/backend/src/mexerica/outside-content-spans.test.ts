@@ -128,7 +128,7 @@ test('ranges are kept only on a server-sent meeting message', () => {
 
   expect(parseMessageMetadata(stored(spans))?.outsideSpans).toEqual(spans)
   expect(parseMessageMetadata(owner)).not.toHaveProperty('outsideSpans')
-  for (const id of ['trigger:t1', 'github', 'channel:c1', 'reminder:r1'])
+  for (const id of ['github', 'channel:c1', 'reminder:r1'])
     expect(
       parseMessageMetadata({ ...stored(spans), sender: { ...stored(spans).sender, id } }),
     ).not.toHaveProperty('outsideSpans')

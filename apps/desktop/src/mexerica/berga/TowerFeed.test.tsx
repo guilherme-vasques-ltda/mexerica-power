@@ -17,6 +17,17 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const changes: unknown[] = []
+const external: string[] = []
+
+Object.assign(dom, {
+  api: {
+    appOpenExternal: (url: string) => {
+      external.push(url)
+
+      return Promise.resolve()
+    },
+  },
+})
 const answered: string[] = []
 let enabled = true
 
@@ -34,7 +45,15 @@ const row = (sessionId: string, live: string, minutes: number, extra = {}) => ({
 })
 const done = Array.from({ length: 7 }, (_, i) => row(`d${String(i)}`, 'done', 100 + i))
 const rows = [
-  row('w1', 'working', 5, { model: 'Sonnet' }),
+  row('w1', 'working', 5, {
+    model: 'Sonnet',
+    requester: { userId: 'u2', name: 'Duda' },
+    project: { id: 'p1', name: 'Site' },
+    prs: [
+      { number: 12, state: 'merged', url: 'https://github.com/o/r/pull/12', repo: 'o/r' },
+      { number: 13, state: 'open', url: 'https://github.com/o/r/pull/13' },
+    ],
+  }),
   row('a1', 'attention', 3),
   row('f1', 'failed', 40),
   ...done,
@@ -84,6 +103,7 @@ const { createRoot } = await import('react-dom/client')
 beforeEach(() => {
   changes.length = 0
   answered.length = 0
+  external.length = 0
   enabled = true
   dom.document.body.innerHTML = ''
 })
@@ -186,5 +206,29 @@ test('a server without BERGA says so', async () => {
 
   assert.equal(view.q('[data-feed-group]').length, 0)
   assert.ok(dom.document.body.textContent?.includes('not available on this server'))
+  await view.unmount()
+})
+
+test('a row says who asked, its project and its pull requests, and a pull request opens outside', async () => {
+  const view = await render()
+  const working = view.q('[data-feed-row="w1"]')[0]
+  const prs = [...working.querySelectorAll('[data-feed-pr]')]
+
+  assert.equal(working.querySelector('[title="Duda"]')?.textContent, 'D', 'the requester’s initial')
+  assert.ok(working.textContent?.includes('Site'))
+  assert.deepEqual(
+    prs.map((pr) => [pr.getAttribute('data-feed-pr'), pr.textContent]),
+    [
+      ['merged', '#12 Merged'],
+      ['open', '#13 Open'],
+    ],
+  )
+  assert.equal(prs[0].getAttribute('title'), 'o/r#12')
+  await click(prs[0])
+  assert.deepEqual(external, ['https://github.com/o/r/pull/12'])
+  assert.equal(view.opened.length, 0, 'the chat stays where it is')
+  const asking = view.q('[data-feed-row="a1"]')[0]
+
+  assert.equal(asking.querySelectorAll('[data-feed-pr]').length, 0, 'an older row shows none')
   await view.unmount()
 })

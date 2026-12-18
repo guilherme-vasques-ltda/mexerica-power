@@ -11,10 +11,35 @@ import { MACHINE_MEMORY_FULL } from './limit'
 
 type Read = (userId: string, deviceId: string) => ReturnType<typeof readBoxMetrics>
 
+const defaultRead: Read = (userId, deviceId) => readBoxMetrics(userId, deviceId)
+
+export type MachineMemoryState = { percent: number | null; limit: number | null; blocked: boolean }
+
+/** This runtime's machine RAM against its limit, or null when there is no machine reading. */
+export async function machineMemoryState(
+  runtimeId: string | undefined,
+  read: Read = defaultRead,
+): Promise<MachineMemoryState | null> {
+  const machine = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
+
+  if (!machine) return null
+  const reading = await read(machine.userId, machine.deviceId).catch(() => null)
+
+  if (!reading?.metrics) return null
+  const percent = reading.memoryPercent ?? null
+  const limit = reading.memoryLimit?.enabled ? reading.memoryLimit.percent : null
+
+  return {
+    percent: percent === null ? null : Math.round(percent),
+    limit,
+    blocked: Boolean(reading.memoryBlocked && reading.memoryLimit),
+  }
+}
+
 /** The refusal for a new session on this runtime's machine, or null when it may start. */
 export async function machineMemoryRefusal(
   runtimeId: string | undefined,
-  read: Read = (userId, deviceId) => readBoxMetrics(userId, deviceId),
+  read: Read = defaultRead,
 ): Promise<AppError | null> {
   const machine = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
 
