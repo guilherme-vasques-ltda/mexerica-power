@@ -151,7 +151,8 @@ export function towerRow(
   }
 }
 
-export async function towerPage(scope: Scope, cursor?: string, mine = false) {
+/** One page of the work the tower lists, newest activity first, before it is shaped. */
+export async function towerRows(scope: Scope, cursor?: string, mine = false) {
   const { conversations, parents, nextCursor } = await getConversations(scope.userId, {
     teamId: scope.teamId,
     scope: mine ? 'mine' : 'team',
@@ -162,6 +163,12 @@ export async function towerPage(scope: Scope, cursor?: string, mine = false) {
   })
   const visible = new Map([...conversations, ...parents].map((row) => [row.sessionId, row]))
   const rows = conversations.filter((row) => !isBot(row) && row.metadata?.source !== 'agent.berga')
+
+  return { rows, visible, nextCursor }
+}
+
+export async function towerPage(scope: Scope, cursor?: string, mine = false) {
+  const { rows, visible, nextCursor } = await towerRows(scope, cursor, mine)
   const ids = rows.flatMap((row) =>
     row.userId === scope.userId && row.taskReport ? [row.taskReport.id] : [],
   )

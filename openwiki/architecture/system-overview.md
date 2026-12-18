@@ -535,6 +535,8 @@ for a team's Bots. Each approved step makes a single model call and checks
 access when the data is read. A paid but unusable gateway response does not
 start another engine in Director mode. The Director routes are declared in
 the access table, so they are not reachable without it.
+Desktop has a Director window and a Director summary card, which show the
+Director's record of work and let the person review it.
 
 ### Berga identity
 
