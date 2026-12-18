@@ -269,7 +269,7 @@ impl ClientHandler for OpenabClientHandler {
         let server = context
             .peer
             .peer_info()
-            .map(|i| i.server_info.name.clone())
+            .and_then(|i| i.server_info.as_ref().map(|s| s.name.clone()))
             .unwrap_or_else(|| "<unknown>".to_string());
         let logger = params.logger.clone().unwrap_or_default();
 
@@ -995,9 +995,10 @@ impl McpRuntimeManager {
         let authorize_url = {
             let mut mgr = client.auth_manager.lock().await;
             let metadata = mgr
-                .discover_metadata()
+                .resolve_metadata()
                 .await
-                .map_err(|e| anyhow!("mcp server {name:?} oauth discovery failed: {e}"))?;
+                .map_err(|e| anyhow!("mcp server {name:?} oauth discovery failed: {e}"))?
+                .metadata;
             // A4 (PKCE S256 hard-check): rmcp only *warns* when the AS advertises
             // PKCE methods without S256. Reject outright so we never proceed with
             // a downgraded `plain` challenge. A server that omits the field is
@@ -2197,7 +2198,6 @@ mod tests {
             caps.elicitation.is_none(),
             "no host bridge (Default handler) → must not advertise elicitation"
         );
-        assert!(caps.tasks.is_none(), "must not advertise tasks");
     }
 
     #[test]
