@@ -34,6 +34,10 @@ sealed class UiBlock {
     companion object {
         const val FENCE = "mexerica-ui"
         private const val MAX_FALLBACK = 8_000
+        const val MAX_BLOCK_BYTES = 64 * 1024
+        const val MAX_BLOCKS_PER_MESSAGE = 10
+        private val FENCE_BLOCK = Regex("^(`{3,}|~{3,})$FENCE[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n\\1[ \\t]*$", RegexOption.MULTILINE)
+        private val ISO_DATE = Regex("""(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-](\d{2}):(\d{2})))?""")
         private val ENVELOPE = setOf("v", "type", "props", "fallback")
         private val PROPS = setOf("title", "subtitle", "stats", "source", "asOf")
         private val STAT = setOf("label", "value", "unit", "delta")
@@ -49,7 +53,36 @@ sealed class UiBlock {
             return fallback?.takeIf { it.isNotEmpty() }?.let(::Fallback)
         }
 
-        fun fromFence(code: String): UiBlock? = resolve(JsonValue.parse(code))
+        fun fromFence(code: String): UiBlock? =
+            if (code.encodeToByteArray().size > MAX_BLOCK_BYTES) null else resolve(JsonValue.parse(code))
+
+        /**
+         * A Bot message's parts with the server's per-message cap applied again, for a message
+         * still streaming or from an older server: past [MAX_BLOCKS_PER_MESSAGE] cards, each block
+         * shows its fallback instead.
+         */
+        fun capped(parts: List<ChatPart>): List<ChatPart> {
+            var drawn = 0
+            fun admit(block: UiBlock?) = block !is Card || drawn++ < MAX_BLOCKS_PER_MESSAGE
+            return parts.map { part ->
+                when {
+                    part is ChatPart.Text && part.text.contains(FENCE) -> {
+                        val text = FENCE_BLOCK.replace(part.text) { match ->
+                            val code = match.groupValues[2]
+                            if (admit(fromFence(code))) match.value
+                            else JsonValue.parse(code)?.get("fallback")?.stringValue?.trim()?.take(MAX_FALLBACK)
+                                ?.takeIf { it.isNotEmpty() } ?: ""
+                        }
+                        if (text == part.text) part else part.copy(text = text)
+                    }
+                    part is ChatPart.Tool && !admit(fromTool(part)) -> {
+                        val fallback = part.output?.get("fallback")?.stringValue?.trim()?.take(MAX_FALLBACK)?.takeIf { it.isNotEmpty() }
+                        part.copy(output = fallback?.let { JsonValue.obj("fallback" to JsonValue.Str(it)) })
+                    }
+                    else -> part
+                }
+            }
+        }
 
         /** A finished `render_ui` call's block; null keeps the usual tool row. */
         fun fromTool(part: ChatPart.Tool): UiBlock? {
@@ -74,7 +107,7 @@ sealed class UiBlock {
                 subtitle = optional(props["subtitle"], 500) { return null },
                 stats = stats.map { stat(it) ?: return null },
                 source = optional(props["source"], 120) { return null },
-                asOf = optional(props["asOf"], 40, min = 10) { return null },
+                asOf = props["asOf"]?.let { asOf(it) ?: return null },
             )
         }
 
@@ -108,10 +141,24 @@ sealed class UiBlock {
             else -> null
         }
 
-        private fun text(value: JsonValue?, max: Int, min: Int = 1): String? =
-            value?.stringValue?.takeIf { it.length in min..max }
+        /** Trimmed before it is measured, as the catalog does; blank is invalid. */
+        private fun text(value: JsonValue?, max: Int): String? =
+            value?.stringValue?.trim()?.takeIf { it.length in 1..max }
 
-        private inline fun optional(value: JsonValue?, max: Int, min: Int = 1, invalid: () -> Nothing): String? =
-            if (value == null) null else text(value, max, min) ?: invalid()
+        private inline fun optional(value: JsonValue?, max: Int, invalid: () -> Nothing): String? =
+            if (value == null) null else text(value, max) ?: invalid()
+
+        /** An ISO 8601 date (`YYYY-MM-DD`) or a timestamp with its zone, as the catalog accepts. */
+        private fun asOf(value: JsonValue): String? {
+            val raw = value.stringValue?.takeIf { it.length in 10..40 } ?: return null
+            val n = ISO_DATE.matchEntire(raw)?.groupValues?.map { it.toIntOrNull() } ?: return null
+            if ((n[2] ?: 0) !in 1..12 || (n[3] ?: 0) !in 1..31) return null
+            val hour = n[4] ?: return raw
+            val (minute, second, fraction) = Triple(n[5] ?: -1, n[6] ?: 0, n[7] ?: 0)
+            val midnight = hour == 24 && minute == 0 && second == 0 && fraction == 0
+            if (hour !in 0..23 && !midnight || minute !in 0..59 || second !in 0..59) return null
+            if ((n[9] ?: 0) !in 0..23 || (n[10] ?: 0) !in 0..59) return null
+            return raw
+        }
     }
 }

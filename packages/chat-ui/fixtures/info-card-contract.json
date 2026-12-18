@@ -356,6 +356,200 @@
         }
       },
       "infoCard": false
+    },
+    {
+      "name": "blank title",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "   ",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "padded title is trimmed",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "  Pedidos da semana  ",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ]
+        }
+      },
+      "infoCard": true
+    },
+    {
+      "name": "blank stat label",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": " ",
+              "value": 1240
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "blank unit",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240,
+              "unit": "  "
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "blank text value",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": "   "
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "asOf not a date",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ],
+          "asOf": "abcdefghij"
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "asOf impossible month",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ],
+          "asOf": "2026-13-01"
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "asOf timestamp with offset",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ],
+          "asOf": "2026-12-01T09:30:00-03:00"
+        }
+      },
+      "infoCard": true
+    },
+    {
+      "name": "asOf timestamp in UTC with fraction",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ],
+          "asOf": "2026-12-01T12:30:00.250Z"
+        }
+      },
+      "infoCard": true
+    },
+    {
+      "name": "asOf timestamp without zone",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ],
+          "asOf": "2026-12-01T09:30:00"
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "asOf hour out of range",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ],
+          "asOf": "2026-12-01T25:00Z"
+        }
+      },
+      "infoCard": false
     }
   ]
 }
