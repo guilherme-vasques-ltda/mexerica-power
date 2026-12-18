@@ -241,6 +241,7 @@ export function launchAcceptedChatTurn(args: {
         localToolsEnabled: chatCtx.localToolsEnabled,
         secretCardEnabled: chatCtx.secretCardEnabled,
         chartTypes: chatCtx.chartTypes,
+        uiCatalog: chatCtx.uiCatalog,
         decisionReplyTo: decisionReplyOf(body),
         ...(args.queued ? { queued: args.queued, direct: args.direct } : {}),
         ...(body.continueAfterInterruption
