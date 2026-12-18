@@ -13,6 +13,8 @@ export type LinkUpdate = {
   changes: LinkChanges
   /** Scripts or binaries among the added and changed files. */
   executables: string[]
+  /** Scripts or binaries anywhere in the new version: what would stay installed. */
+  packageExecutables?: string[]
 }
 
 export type SkillLink = {
@@ -23,6 +25,8 @@ export type SkillLink = {
   name: string
   /** Absent means `notify`, the default. */
   mode?: LinkMode
+  /** Who chose `auto`; an automatic update runs only while this person may change the skill. */
+  autoBy?: string | null
   update?: LinkUpdate | null
   /** A version the person chose to pass over; a newer one is news again. */
   skippedCommit?: string | null

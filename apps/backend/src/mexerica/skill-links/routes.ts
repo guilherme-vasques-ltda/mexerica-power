@@ -118,7 +118,10 @@ export function createSkillLinkRoutes(enabled: () => boolean = skillLinksEnabled
     async (c) => {
       const input = c.req.valid('json')
 
-      await setLink(scopeOf(c), input.name, { mode: input.mode })
+      await setLink(scopeOf(c), input.name, {
+        mode: input.mode,
+        autoBy: input.mode === 'auto' ? c.get('userId') : null,
+      })
 
       return c.json({ ok: true })
     },

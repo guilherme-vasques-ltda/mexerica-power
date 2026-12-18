@@ -3,7 +3,7 @@ import { discoverSkills } from '@/lib/agent/skill-store/github/discover'
 import { skillContentHash, skillFileHashes } from '@/lib/agent/skill-store/github/origin'
 import { byCodeUnit } from '@/lib/agent/sort-order'
 
-import { executablesAmong } from '../skill-packs/executables'
+import { executablesAmong, executablesIn } from '../skill-packs/executables'
 
 import type { LinkChanges, LinkUpdate, SkillLink } from './store'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
@@ -45,6 +45,7 @@ export function compare(
     latestCommit: archive.commitSha,
     changes,
     executables: executablesAmong(found.files, '', [...changes.added, ...changes.changed]),
+    packageExecutables: executablesIn(found.files, ''),
   }
 
   return { update, missing: false }

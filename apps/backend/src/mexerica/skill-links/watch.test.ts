@@ -162,6 +162,26 @@ describe('checkSkillLinks', () => {
     expect(calls.recorded[0]?.found).toMatchObject({ update: { executables: ['run.sh'] } })
   })
 
+  test('auto waits for a person when a script stays and only the instructions change', async () => {
+    const withScript = new Map([...installed, ['run.sh', text('#!/bin/sh')]])
+    const { deps, calls } = harness({
+      origins: [
+        origin({
+          contentHash: skillContentHash(withScript),
+          fileHashes: skillFileHashes(withScript),
+        }),
+      ],
+      links: [link('auto')],
+      files: { 'SKILL.md': skillMd('v2'), 'ref.md': text('ref'), 'run.sh': text('#!/bin/sh') },
+    })
+
+    await checkSkillLinks(deps)
+    expect(calls.applied).toEqual([])
+    expect(calls.recorded[0]?.found).toMatchObject({
+      update: { executables: [], packageExecutables: ['run.sh'] },
+    })
+  })
+
   test('auto that may not apply (edited here) is recorded for a person instead', async () => {
     const { deps, calls } = harness({
       origins: [origin()],
