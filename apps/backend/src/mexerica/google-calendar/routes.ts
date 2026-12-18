@@ -16,10 +16,19 @@ import { startGoogleCalendarSweep } from './departures'
 import { createEventFor, deleteEventFor, updateEventFor } from './event-changes'
 import { calendarsFor, eventsFor } from './events'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
+import {
+  addFeed,
+  deleteFeed,
+  feedsAvailable,
+  listFeeds,
+  renameFeed,
+  requireFeeds,
+} from './feeds/feeds'
 import { eventInput } from './input'
 
 import type { ConnectionDeps } from './connections'
 import type { Owner } from './events-model'
+import type { FeedFetchDeps } from './feeds/fetch'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 
 const DESKTOP_RETURN = appLink('google-calendar-callback')
@@ -38,6 +47,10 @@ const accountBody = z
   .strict()
 const windowQuery = z.object({ from: z.string().max(64), to: z.string().max(64) })
 const eventBody = eventInput.strict()
+const feedName = z.object({ name: z.string().trim().min(1).max(60) }).strict()
+const feedBody = z
+  .object({ name: z.string().trim().min(1).max(60), url: z.string().min(1).max(2048) })
+  .strict()
 
 type Vars = { Variables: AuthVariables & { teamId: string } }
 
@@ -64,7 +77,10 @@ export const personSessionOnly = createMiddleware<Vars>(async (c, next) => {
 })
 
 /** A person's own Google Calendar in a team: connect, choose calendars, and act on events. */
-export function createGoogleCalendarRoutes(deps: ConnectionDeps = {}) {
+export function createGoogleCalendarRoutes(
+  deps: ConnectionDeps = {},
+  feedDeps: FeedFetchDeps = {},
+) {
   const team = new Hono<Vars>()
 
   team.use('*', async (c, next) => {
@@ -90,8 +106,9 @@ export function createGoogleCalendarRoutes(deps: ConnectionDeps = {}) {
     return c.json({
       version: 1 as const,
       google: { available },
-      feeds: { available: false },
+      feeds: { available: feedsAvailable() },
       accounts: available ? await listAccounts(me) : [],
+      ...(feedsAvailable() ? { feedList: await listFeeds(me) } : {}),
     })
   })
 
@@ -118,9 +135,29 @@ export function createGoogleCalendarRoutes(deps: ConnectionDeps = {}) {
     await next()
   })
   team.use('/events', async (_c, next) => {
-    requireGoogleCalendar()
+    if (!googleCalendarAvailable()) requireFeeds()
     await next()
   })
+  team.use('/feeds/*', async (_c, next) => {
+    requireFeeds()
+    await next()
+  })
+  team.use('/feeds', async (_c, next) => {
+    requireFeeds()
+    await next()
+  })
+
+  team.post('/feeds', zv('json', feedBody), async (c) =>
+    c.json(await addFeed(await owner(c), c.req.valid('json'), feedDeps)),
+  )
+
+  team.patch('/feeds/:id', zv('json', feedName), async (c) =>
+    c.json(await renameFeed(await owner(c), c.req.param('id'), c.req.valid('json').name)),
+  )
+
+  team.delete('/feeds/:id', async (c) =>
+    c.json(await deleteFeed(await owner(c), c.req.param('id'))),
+  )
 
   team.get('/accounts/:id/calendars', async (c) =>
     c.json({ calendars: await calendarsFor(await owner(c), c.req.param('id'), deps) }),
@@ -206,4 +243,6 @@ export function createGoogleCalendarRoutes(deps: ConnectionDeps = {}) {
 
 export const googleCalendarRoutes = createGoogleCalendarRoutes()
 
-if (config.mexericaGoogleCalendar.enabled) startGoogleCalendarSweep()
+if (config.mexericaGoogleCalendar.enabled || config.mexericaGoogleCalendar.feedsEnabled) {
+  startGoogleCalendarSweep()
+}
