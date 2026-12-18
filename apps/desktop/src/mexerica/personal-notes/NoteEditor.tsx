@@ -100,7 +100,7 @@ export function NoteEditor({
       (value) => {
         if (current) setServer(value as Note)
       },
-      () => {},
+      () => undefined,
     )
 
     return () => {

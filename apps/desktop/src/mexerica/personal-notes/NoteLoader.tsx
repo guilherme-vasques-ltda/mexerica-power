@@ -9,9 +9,9 @@ import { queryClient } from '../../lib/query/client'
 import { noteQuery } from './client'
 import { NoteEditor } from './NoteEditor'
 
-import type { Category } from '../personal-areas/categories'
 import type { NotesScope } from './contract'
 import type { OpenNote } from './NoteEditor'
+import type { Category } from '../personal-areas/categories'
 
 type Props = { scope: NotesScope }
 
