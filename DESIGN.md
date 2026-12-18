@@ -27,6 +27,7 @@ Este arquivo diz como a Mexerica se parece, fala e se comporta em todas as super
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Desktop             | `packages/design-tokens/src/tokens.mjs`, `apps/desktop/tailwind.config.js`, `apps/desktop/src/index.css`, `apps/desktop/src/mexerica/theme/*`, `apps/desktop/src/components/ui/*` | Tailwind lê os tokens como variáveis CSS (`bg-surface-sheet`, `text-primary`, `bg-action-primary`). |
 | iOS                 | `apps/ios/Shared/Theme.swift`, `apps/ios/nuphos-ios/Assets.xcassets`                                                                                                              | SwiftUI, fonte do sistema, Lucide embutido.                                                         |
+| CarPlay (iPhone)    | `apps/ios/nuphos-ios/Mexerica/CarPlay/`                                                                                                                                           | Só modelos do sistema (lista, tela de voz, alerta); o carro desenha, sem tema nosso.                |
 | Android             | `apps/android/app/src/main/java/ai/nuphos/android/ui/theme/` (`Color.kt`, `Theme.kt`, `Type.kt`, `Shape.kt`, `Motion.kt`), `res/values*/`                                         | Material 3 com cores próprias; cor dinâmica desligada.                                              |
 | Extensão do Chrome  | `apps/extension/static/tokens.css`, `apps/extension/src/shared/brand.ts`                                                                                                          | Espelha os tokens com nomes `--mx-*`.                                                               |
 | CLI                 | `apps/cli/src/app.rs`, `apps/cli/src/render.rs`                                                                                                                                   | Cores ANSI do terminal (ratatui).                                                                   |
@@ -176,7 +177,7 @@ Tudo que flutua usa a escala de `apps/desktop/src/lib/layers.ts` (`z-screen`, `z
 
 ## 4. Ícones
 
-- **Desktop:** `lucide-react`, traço 1,5 a 2, tamanho 14 px (`h-3.5 w-3.5`) em botão e linha, 16 px em barra de ferramentas, 36 px em estado vazio. O botão só de ícone é o `IconButton` (tem rótulo, vira tooltip e nome acessível). Logos de serviço vêm dos componentes `*Mark` e `ProviderMark`.
+- **Desktop:** `lucide-react`, traço 1,5 a 2, tamanho 14 px (`h-3.5 w-3.5`) em botão e linha, 16 px em barra de ferramentas, 36 px em estado vazio. O botão só de ícone é o `IconButton` (tem rótulo, vira tooltip e nome acessível). Logos de serviço vêm dos componentes `*Mark` e `ProviderMark`. Logo de provedor de IA (Conecte sua IA, seletor de modelos) vem de `mexerica/connect-ai/logos/marks.ts`, num ladrilho branco com borda para valer no claro e no escuro; a letra fica só para provedor sem logo pública, e a fonte e a licença de cada arquivo ficam no `ORIGEM.md` ao lado.
 - **iOS:** `LucideIcon(_:)` (Lucide embutido, 16 pt padrão) e os ícones `mx-*`. SF Symbols só onde o sistema espera (menu nativo, compartilhar).
 - **Android:** ícones Material e vetores próprios, tamanho 20 a 24 dp.
 - **CLI:** símbolos de texto fixos: `✓` sucesso, `✗` erro, `⊘` negado, `?` aprovação, `●` rodando, `›` selecionado, `❯` prompt, spinner braille a 120 ms.
@@ -196,7 +197,7 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 | Liga e desliga         | `Switch` (36 x 20, ligado em `action.primary`)                                                      | checkbox para preferência imediata          |
 | Escolher um de vários  | `AppSelect` (`components/ui/select.tsx`), `Combobox` quando há busca                                | `<select>` nativo                           |
 | Menu de ações          | `Menu` (`components/ui/menu.tsx`), `ContextMenu`                                                    | popover feito à mão                         |
-| Diálogo                | `Modal`; confirmação com `AppAlertDialog` / `ConfirmDialog`                                         | div fixa com fundo escuro                   |
+| Diálogo                | `Modal` com `ModalBody` e `ModalFooter`; confirmação com `AppAlertDialog` / `ConfirmDialog` (5.10)  | div fixa com fundo escuro                   |
 | Dica                   | `Tooltip` (já vem no `IconButton`)                                                                  | `title=`                                    |
 | Aviso de resultado     | `toast` (`components/ui/toast.ts`)                                                                  | caixa de erro sob o botão                   |
 | Estado vazio de página | `EmptyState`                                                                                        | ilustração solta e texto centralizado à mão |
@@ -224,6 +225,10 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 
 `components/agent/panel/ModelSelector.tsx` no Desktop, `RuntimePickerSheet` no iOS. Mostra o nome que a pessoa reconhece, o estado (disponível, precisa conectar) e uma linha curta do que muda. Não mostra id cru, nome de fornecedor que a pessoa não contratou nem preço inventado.
 
+No Desktop o seletor tem três colunas (`mexerica/chat/ChatPickerColumns.tsx`): motores, modelos e esforço. A ordem é sempre motor → modelo → esforço. Ao escolher outro motor, os modelos e o esforço dele aparecem na hora (lidos do computador onde ele roda); escolher o modelo é o que leva a conversa para o motor, com a confirmação de sempre quando algo muda. "Onde ele roda" é um detalhe no pé da lista, já escolhido (o computador mais perto primeiro), nunca um passo. A coluna de motores fica visível mesmo enquanto o motor atual ainda não listou os modelos. O painel de detalhes do Bot abre este mesmo seletor nas linhas "Onde ele roda" e "IA usada". Agente local aparece como "Agente · Computador", nunca com a palavra "in" que o servidor grava.
+
+Na lista de modelos de uma conexão (`ConnectionModels`), as variantes `:batch` e `:free`/`:tee` ficam ocultas por padrão, cada grupo com um interruptor (“Ocultar :batch”, “Ocultar :free e :tee”) que só aparece quando a lista tem esse tipo. “Selecionar todos” e “Limpar seleção” valem só para o que está à vista. A regra fica em `connect-ai/modelFilters.ts`, para o seletor de motor usar a mesma.
+
 ### 5.4 Cartões de conector e Mexerica Plugins
 
 `mexerica/plugins/*` (`PluginTile`, `ServiceCard`, `ConnectForm`) e os cartões de MCP. Logo do serviço em tamanho único, nome, uma frase do que faz e um estado em palavras (Conectado, Precisa reconectar, Indisponível). O nome visível do catálogo de integrações é sempre **Mexerica Plugins**. A ação é uma só (Conectar, Gerenciar).
@@ -237,7 +242,7 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem dos cartões 
 - O compositor é `surface.raised` com `--composer-shadow`; em foco ganha a sombra elevada e o contorno de foco.
 - Menção e recurso viram chips (`atlas-mention`, `chat-resource-chip`).
 - Texto longo de raciocínio fica recolhido.
-- Bloco visual do Bot (`render_ui` ou cerca `mexerica-ui`) só aparece na resposta do Bot, nunca na mensagem da pessoa, e só se o app o desenhar (`DESKTOP_UI_CATALOG`). O `info-card` é um cartão `surface.muted` com título, números grandes e variação com seta e cor de status (`status.success` quando melhora, `status.danger` quando piora, `text.tertiary` sem mudança). Bloco inválido ou que o app não desenha mostra o texto de reserva em Markdown, sem erro na tela; enquanto chega, "Preparando o bloco…".
+- Bloco visual do Bot (`render_ui` ou cerca `mexerica-ui`) só aparece na resposta do Bot, nunca na mensagem da pessoa, e só se o app o desenhar (`DESKTOP_UI_CATALOG`). O `info-card` é um cartão `surface.muted` com título, números grandes e variação com seta e cor de status (`status.success` quando melhora, `status.danger` quando piora, `text.tertiary` sem mudança). Bloco inválido ou que o app não desenha mostra o texto de reserva em Markdown, sem erro na tela; enquanto chega, "Preparando o bloco…". No Android e no iOS o mesmo cartão é nativo (`raised` com contorno `outline`, verde `success` quando melhora, `destructive` no Android e `attention` no iOS quando piora, `muted` sem mudança); cada app anuncia em `uiCatalog` só o que desenha.
 
 ### 5.6 Aprovação
 
@@ -265,6 +270,18 @@ Base UI Toast, montado uma vez em `main.tsx`. Erro vindo do servidor passa por `
 - Retomar existe só no próprio computador. O celular e o Bot nunca retomam.
 - Falha ao parar ou retomar vira `toast.apiError`. A explicação longa fica no `Tooltip`, nunca em `title=`.
 
+### 5.10 Diálogos
+
+Todo diálogo do Desktop usa o `Modal` (`components/Modal.tsx`) com as partes de `mexerica/dialog/ModalLayout.tsx`; a confirmação curta usa o `AppAlertDialog`, que tem a mesma moldura. Ninguém monta diálogo com `Dialog.Popup` do Base UI nem com div fixa. O `Modal` desenha a moldura e o cabeçalho; o corpo e o rodapé não têm margem própria, por isso todo conteúdo vai dentro das partes:
+
+- **Moldura:** `surface.sheet`, borda `line.control`, raio 12 (20 no `appearance="prompt"`), sombra `--surface-shadow-raised`, fundo `--modal-scrim` sem desfoque. Largura de 420 a 560 px conforme o conteúdo, no máximo 80% da altura da janela.
+- **Cabeçalho:** título de 15 px/600, descrição opcional de 12,5 px em `text.secondary`, X de fechar no canto. Margem de 20 px dos lados e 16 px em cima e embaixo.
+- **Corpo (`ModalBody`):** 20 px dos lados e 8 px embaixo (24 px até os botões), texto de 13 px. Rola por dentro quando passa da altura.
+- **Rodapé (`ModalFooter`):** botões `sm` alinhados à direita, 8 px entre eles, 20 px dos lados e 16 px em cima e embaixo. Ordem: cancelar (`ghost`) antes da ação principal (`primary`, ou `destructive` quando apaga). Spinner, contagem ou motivo vão à esquerda em `status`. A linha acima do rodapé só aparece enquanto há conteúdo rolando por baixo dele; parado, superfície separa.
+- **Nada para fazer:** a lista vazia vira `ModalEmpty` (título e uma frase) ou uma frase de status no corpo; a ação principal fica desabilitada e o botão de sair diz "Fechar" em vez de "Cancelar".
+- Uma ação principal por diálogo. Esc e o X fecham, a não ser que algo esteja em andamento; o foco volta para quem abriu.
+- `modalLayout.test.ts` barra rodapé ou corpo de `Modal` sem margem e diálogo novo montado com o Base UI fora de `components/ui`.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.
@@ -282,11 +299,17 @@ Toda tela nova prevê os estados abaixo antes do PR.
 Layout:
 
 - Desktop: mesa (`surface.canvas`) com barra lateral e a folha recuada de 8 px; conteúdo alinhado à esquerda, com largura legível. Centralizar só estado vazio, boas-vindas e diálogos curtos.
+- Tabela e lista que abrem um item: a linha inteira abre, com cursor de mão e o destaque de hover da linha; botões, links e caixas de seleção dentro dela mantêm a própria ação, e selecionar texto não abre. Pelo teclado, Tab chega ao nome e Enter abre. Na `Table`, basta passar `onPrimaryAction`.
 - Página de configurações: título, uma frase de contexto e grupos com título pequeno; uma linha por opção, com o controle à direita.
+- Subpágina de configurações (ex.: Conecte sua IA): o que antes abriria uma janela (adicionar, detalhe de um item) abre como página dentro da própria seção, com a trilha no topo (“← Conecte sua IA › Adicionar conexão › OpenRouter”, `ConnectAiCrumbs`). A primeira página é a lista (“Suas conexões”), com uma linha por item que abre o detalhe; “Adicionar conexão” mostra os grupos (Assinaturas, Planos de código, Chaves de acesso, Endereço próprio) com busca. Janela fica só para confirmar o que não tem volta (remover). Peça interna nunca aparece no texto: a pessoa vê o provedor e o modelo.
 - Estado de um recurso do computador (ex.: o cartão "Motor do Skyberga", `EngineCard`): uma linha que diz o que está em uso (nome e versão) ou o motivo concreto de não dar (falta, versão antiga, não iniciou, permissão que falta e onde ativar). Pronto usa `role="status"` e `text-secondary`; problema usa `role="alert"` e `text-status-danger`. Nunca caminho de pasta, nome de variável ou id interno.
 - Mobile: uma coluna, alvo de toque de 44 pt (iOS) ou 48 dp (Android), botão primário de 48 de altura.
 
-Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Live do Skyberga), a tela mostra tempo e custo estimado em números tabulares, diz que é estimativa, fica em `status.warning` a partir de 80% do teto e para no teto. Escolha de valor fixo vira botões com `aria-pressed`, não campo de texto. Enquanto microfone ou tela vão a um provedor, o Mac mostra um item na barra de menus (“● AO VIVO mm:ss”) com o que está saindo e **Parar**, para a pessoa ver mesmo com o painel escondido. Provedor em beta ou com limite (só chave própria, só voz) diz isso no próprio texto da opção, e o controle que não se aplica fica travado com o motivo visível, nunca escondido.
+Registro de atividade (o que um Bot fez no computador, `mexerica/local-activity/ActivityRow.tsx`): cada linha é uma frase em linguagem da pessoa ("O Bot Mike abriu um site no navegador (capy.ai)"), com um ícone de 16 px pelo tipo (navegador, controle do computador, Cofre, arquivos, terminal), quem pediu ("Pedido por: Você") e o resultado em palavras com `StatusBadge` ("Feito", "Terminou com erro", "Não feito: motivo curto", "Sem detalhes"). O que não chegou a rodar é dito como pedido ("pediu para…"). O comando gravado fica recolhido em "Ver detalhes técnicos". Nome de computador que parece nome de rede é mostrado como palavras (`friendlyComputerName`, em `mexerica/computers/computer-name.ts`), sem mudar o nome gravado.
+
+Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Live do Skyberga), a tela mostra tempo e custo estimado em números tabulares, diz que é estimativa, fica em `status.warning` a partir de 80% do teto e para no teto. Escolha de valor fixo vira botões com `aria-pressed`, não campo de texto. Enquanto microfone ou tela vão a um provedor, o Mac mostra um item na barra de menus (“● AO VIVO mm:ss”) com o que está saindo e **Parar**, para a pessoa ver mesmo com o painel escondido. Provedor em beta ou com limite (só chave própria, só voz) diz isso no próprio texto da opção, e o controle que não se aplica fica travado com o motivo visível, nunca escondido. Risco de privacidade que depende de algo que o app não sabe (por exemplo, se a chave do Google é gratuita e pode treinar com o conteúdo) vira aviso em `status.warning` dentro da própria pergunta de permissão, com uma caixa de confirmação que destrava o botão.
+
+CarPlay (tela do carro): só os modelos do sistema, nunca tela desenhada por nós. A tela mostra nomes, contagens e estado; o que o Bot responde, o texto do chat, o título de uma conversa e o conteúdo de uma aprovação nunca aparecem, só são falados. No máximo três telas empilhadas, doze linhas na lista, cinco estados na tela de voz e dois botões nela. Erro vira um alerta de uma frase curta (até 40 caracteres), sem pedir para pegar o celular e sem nome de ajuste, provedor ou chave. Ícones são símbolos do sistema. Tudo tem de funcionar com o iPhone bloqueado.
 
 ## 7. Texto, tom e idiomas
 

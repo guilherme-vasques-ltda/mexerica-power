@@ -26,6 +26,7 @@
     "src",
     "shared/**/*.ts",
     "test-fixtures/appearance/*.tsx",
+    "test-fixtures/local-activity/*.tsx",
     "test-fixtures/machine-memory/*.tsx",
     "test-fixtures/bot-pins/*.tsx",
     "test-fixtures/plugins/*.tsx",
@@ -33,6 +34,7 @@
     "test-fixtures/projects/*.tsx",
     "test-fixtures/projects/*.ts",
     "test-fixtures/skills/*.tsx",
+    "test-fixtures/dialogs/*.tsx",
     "test-fixtures/stream-pacing/*.tsx",
     "test-fixtures/voice/*.tsx"
   ],

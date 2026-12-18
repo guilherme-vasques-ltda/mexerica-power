@@ -177,7 +177,7 @@ export async function checkWithKey(
 export async function compatibleModels(
   response: Response,
   key: string,
-  format?: 'opencode' | 'workers' | 'google' | 'bedrock',
+  format?: 'opencode' | 'workers' | 'google' | 'bedrock' | 'impossibl' | 'concentrate',
 ) {
   if (!response.body) return null
   const reader = response.body.getReader()
@@ -192,7 +192,7 @@ export async function compatibleModels(
     const value = chunk.value as Uint8Array
 
     size += value.length
-    if (size > 1024 * 1024) {
+    if (size > (format === 'concentrate' ? 4 : 1) * 1024 * 1024) {
       await reader.cancel()
 
       return null
@@ -207,7 +207,7 @@ export async function compatibleModels(
     next,
     nextPageToken,
   } = JSON.parse(body + decoder.decode()) as {
-    data?: { id?: unknown; api?: unknown; owned_by?: unknown }[]
+    data?: { id?: unknown; api?: unknown; owned_by?: unknown; endpoints?: unknown }[]
     result?: { name?: unknown; task?: { name?: unknown } }[]
     models?: { name?: unknown; supportedGenerationMethods?: string[] }[]
     has_more?: unknown
@@ -240,6 +240,10 @@ export async function compatibleModels(
                 return (
                   row?.owned_by !== 'openai' &&
                   !(typeof id === 'string' && /^(?:openai\.|gpt-)/iu.test(id))
+                )
+              if (format === 'impossibl')
+                return (
+                  Array.isArray(row?.endpoints) && row.endpoints.includes('/v1/chat/completions')
                 )
 
               return (

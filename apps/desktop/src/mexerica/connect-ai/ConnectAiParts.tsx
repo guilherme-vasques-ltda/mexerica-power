@@ -7,8 +7,10 @@ import { urlProblem } from '../../views/settings/customProviderDraft'
 import { inputClasses } from '../../views/settings/styles'
 
 import { useBotsOn } from './bots'
+import { cardName } from './cardName'
 import { providerEndpoint } from './catalog'
 import { ConnectionModels } from './ConnectionModels'
+import { ProviderLogo } from './logos/ProviderLogo'
 import { SearchableModelSelect } from './SearchableModelSelect'
 
 import type { CardsDraft } from './connectAiDraft'
@@ -63,13 +65,24 @@ export function ManagedModelPicker({
   )
 }
 
-/** A connected card: its key is set; it can take a new one or leave this computer. */
-export function ConnectedCard({
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2" aria-label={title}>
+      <h3 className="text-sm font-semibold text-main">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** One connection as its own page: its name, its models, the Bots that use it and its key. */
+export function ConnectionDetail({
   profile,
   teamId,
   ready,
   disabled,
   canChooseModels,
+  heading: Heading = 'h1',
+  keyForm,
   onRename,
   onReplace,
   onRemove,
@@ -79,36 +92,36 @@ export function ConnectedCard({
   ready: boolean
   disabled: boolean
   canChooseModels: boolean
+  heading?: 'h1' | 'h2'
+  /** The form that takes a new key, while one is being typed. */
+  keyForm?: ReactNode
   onRename: (name: string) => Promise<boolean>
   onReplace: () => void
   onRemove: () => void
 }) {
   const [name, setName] = useState<string>()
-  const [modelsOpen, setModelsOpen] = useState(false)
   const bots = useBotsOn(teamId, profile.runtimeId)
+  const count = profile.models?.length ?? 0
 
   return (
-    <li className="space-y-2 rounded-lg border border-line-control px-3 py-2.5 text-[13px]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="break-words font-medium text-main">{profile.label}</div>
-          <div className="text-xs text-secondary">
-            {ready ? t('Key set') : t('Engine unavailable')}
-          </div>
+    <div className="max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <ProviderLogo id={profile.card} name={cardName(profile.card)} />
+        <div className="min-w-0 flex-1">
+          <Heading className="break-words text-[20px] font-semibold text-main">
+            {profile.label}
+          </Heading>
+          <p className={clsx('text-xs', ready ? 'text-success' : 'text-tertiary')}>
+            {ready ? t('Ready') : t('Unavailable right now')}
+            {count > 0 && (
+              <span className="text-tertiary">
+                {' · '}
+                {count === 1 ? t('Serves 1 model') : t('Serves {count} models', { count })}
+              </span>
+            )}
+          </p>
         </div>
         <span className="flex flex-wrap gap-1">
-          {canChooseModels && (
-            <Button
-              size="sm"
-              variant="ghost"
-              type="button"
-              disabled={disabled}
-              aria-expanded={modelsOpen}
-              onClick={() => setModelsOpen(!modelsOpen)}
-            >
-              {t('Models')}
-            </Button>
-          )}
           <Button
             size="sm"
             variant="ghost"
@@ -124,16 +137,6 @@ export function ConnectedCard({
             variant="ghost"
             type="button"
             disabled={disabled}
-            aria-label={`${t('Replace')} · ${profile.label}`}
-            onClick={onReplace}
-          >
-            {t('Replace')}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            type="button"
-            disabled={disabled}
             aria-label={t('Remove {name}', { name: profile.label })}
             onClick={onRemove}
           >
@@ -142,7 +145,7 @@ export function ConnectedCard({
         </span>
       </div>
       {name !== undefined && (
-        <div className="space-y-2">
+        <div className="max-w-xl space-y-2">
           <Field label={t('Connection name')}>
             <input
               className={inputClasses}
@@ -173,15 +176,35 @@ export function ConnectedCard({
           </div>
         </div>
       )}
-      {canChooseModels && modelsOpen && !disabled && (
-        <ConnectionModels instanceId={profile.instanceId} teamId={teamId} />
+      {canChooseModels && !disabled && (
+        <Part title={t('Models')}>
+          <ConnectionModels instanceId={profile.instanceId} teamId={teamId} />
+        </Part>
       )}
-      <p className="text-xs text-tertiary">
-        {bots.length
-          ? t('Used by: {bots}', { bots: bots.join(', ') })
-          : t('No Bot uses {name} yet. Pick it as a Bot’s runtime.', { name: profile.label })}
-      </p>
-    </li>
+      <Part title={t('Bots that use it')}>
+        <p className="text-xs text-secondary">
+          {bots.length
+            ? bots.join(', ')
+            : t('No Bot uses this connection yet. Pick it in a Bot to use it.')}
+        </p>
+      </Part>
+      {profile.kind === 'card' && (
+        <Part title={t('Access key')}>
+          {keyForm ?? (
+            <Button
+              size="sm"
+              variant="secondary"
+              type="button"
+              disabled={disabled}
+              aria-label={`${t('Replace key')} · ${profile.label}`}
+              onClick={onReplace}
+            >
+              {t('Replace key')}
+            </Button>
+          )}
+        </Part>
+      )}
+    </div>
   )
 }
 
@@ -205,7 +228,6 @@ export function ConnectionFields({
 
   return (
     <>
-      {' '}
       {(cards.selected === 'other' || entry?.endpoint) && (
         <Field
           label={t('Address')}
@@ -229,7 +251,7 @@ export function ConnectionFields({
           />
         </Field>
       )}
-      <Field label={t('API key')}>
+      <Field label={t('Access key')}>
         <input
           type="password"
           autoComplete="off"
