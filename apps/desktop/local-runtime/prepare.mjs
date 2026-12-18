@@ -53,8 +53,9 @@ export const ADAPTERS = {
     entry: 'node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js',
     // Mexerica: the image's WhatsApp, guest and toolless turn profiles, reported the way the image does.
     profile: 'mexerica/whatsapp-turn-profile.mjs',
+    voiceProfile: 'mexerica/voice-turn-profile.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1+mexerica-voice-turn.1',
   },
   codex: {
     dir: 'codex-acp',
@@ -185,6 +186,8 @@ async function buildAdapter(provider) {
   run(process.execPath, ['patch-adapter.mjs', target], adapterDir)
   if (adapter.profile) run(process.execPath, [join(work, adapter.profile), target], adapterDir)
   writeFileSync(target, patchDesktopAdapter(readFileSync(target, 'utf8'), provider))
+  if (adapter.voiceProfile)
+    run(process.execPath, [join(work, adapter.voiceProfile), target], adapterDir)
   rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
   rmSync(join(adapterDir, 'node_modules', '.bin'), { recursive: true, force: true })

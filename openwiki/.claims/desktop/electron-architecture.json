@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:3ce8c663656aa04c45eccdc19b382512483430f3ece95d09a207a6d67fa9614e"
+          "version": "repo-file-v1:sha256:4cba5cd7bf1f69828903c1997fd2c675b01800ee3343b2ffa5e8b2dfe195568c"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:f2ec79b6bf16b93b09c9533035de393c16b71c717a98178f015ad9b1740a6d67"
+          "version": "repo-file-v1:sha256:5d58b497442df1bdd02975ce629e73f1c1fa4139b07e596f34b1904bf19ab0f5"
         }
       ]
     }

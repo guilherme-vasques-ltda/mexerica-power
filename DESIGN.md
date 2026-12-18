@@ -226,6 +226,8 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 
 `mexerica/plugins/*` (`PluginTile`, `ServiceCard`, `ConnectForm`) e os cartões de MCP. Logo do serviço em tamanho único, nome, uma frase do que faz e um estado em palavras (Conectado, Precisa reconectar, Indisponível). O nome visível do catálogo de integrações é sempre **Mexerica Plugins**. A ação é uma só (Conectar, Gerenciar).
 
+Exceção à escala (pedido do dono, 18/12/2026): o selo de origem dos cartões de conector, "Mexerica Native" e "Mexerica Plugins" (`SourceTag`), usa 8 px com peso normal, e não o Micro de 11 px/500, para não competir com o nome do serviço.
+
 ### 5.5 Chat
 
 - A mensagem da pessoa fica numa bolha (`.user-message-bubble`); a resposta do agente é texto corrido na folha, sem bolha.

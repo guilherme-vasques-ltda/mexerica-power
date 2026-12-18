@@ -17,6 +17,7 @@ import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
+import { COMPOSIO_SERVER_DATA } from './composio-server-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
@@ -263,13 +264,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
       collection('mexerica_composio_setup_requests').deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => collection('mexerica_composio_setup_requests').deleteMany({ userId }),
   },
-  {
-    collection: 'mexerica_composio_generic_key_configs',
-    holds: `Which ${PLUGINS_BRAND_NAME} key setup this server uses for each service`,
-    exported: false,
-    why: 'A setting of this server, not of a team',
-    keptBecause: "It holds only a service name and the server's own setup id",
-  },
+  ...COMPOSIO_SERVER_DATA,
   ...VOICE_TEAM_DATA,
   ...X_BOT_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,

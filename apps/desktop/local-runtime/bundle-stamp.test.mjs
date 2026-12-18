@@ -77,7 +77,11 @@ test('the stamp follows the runtime image adapters it stages', () => {
   const before = bundleStamp(dir, runtimeDir)
 
   writeFileSync(join(runtimeDir, 'claude-agent-acp/patch-adapter.mjs'), '// next adapter patch')
-  assert.notEqual(bundleStamp(dir, runtimeDir), before)
+  const staged = bundleStamp(dir, runtimeDir)
+
+  assert.notEqual(staged, before)
+  writeFileSync(join(runtimeDir, 'mexerica/voice-turn-profile.mjs'), '// next voice profile')
+  assert.notEqual(bundleStamp(dir, runtimeDir), staged)
 })
 
 test('every staged runtime source exists in this repository', () => {
@@ -146,9 +150,11 @@ test('the Claude adapter carries the restricted turn profiles and reports all ma
   const claude = ADAPTERS['claude-code']
 
   assert.ok(RUNTIME_SOURCES.includes(claude.profile))
+  assert.ok(RUNTIME_SOURCES.includes(claude.voiceProfile))
   assert.deepEqual(claude.version.split('+').slice(1), [
     'mexerica-whatsapp-turn.1',
     'mexerica-guest-turn.1',
     'mexerica-toolless-turn.1',
+    'mexerica-voice-turn.1',
   ])
 })
