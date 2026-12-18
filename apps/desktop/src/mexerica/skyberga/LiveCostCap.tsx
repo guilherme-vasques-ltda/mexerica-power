@@ -35,40 +35,35 @@ export function LiveCostCap({
           'Live ends when the estimated cost of the session reaches this value. The estimate uses the provider list price; the bill comes from the provider.',
         )}
         muted={disabled}
-        control={
-          <div
-            role="group"
-            aria-label={sky('Cost cap per session')}
-            className="flex flex-wrap gap-1"
-          >
-            {LIVE_CAP_CHOICES.map((cents) => {
-              const chosen = (settings.liveCapCents ?? LIVE_CAP_DEFAULT_CENTS) === cents
+      >
+        <div role="group" aria-label={sky('Cost cap per session')} className="flex flex-wrap gap-1">
+          {LIVE_CAP_CHOICES.map((cents) => {
+            const chosen = (settings.liveCapCents ?? LIVE_CAP_DEFAULT_CENTS) === cents
 
-              return (
-                <button
-                  key={cents}
-                  type="button"
-                  data-live-cap={cents}
-                  aria-pressed={chosen}
-                  disabled={disabled}
-                  onClick={() => {
-                    if (!chosen && isLiveCapCents(cents)) onSave({ liveCapCents: cents })
-                  }}
-                  className={clsx(
-                    'rounded-md border px-2 py-1 text-[12px] font-semibold tabular-nums outline-none',
-                    'focus-visible:ring-2 focus-visible:ring-line-focus disabled:cursor-not-allowed disabled:opacity-60',
-                    chosen
-                      ? 'border-action-primary bg-state-selected text-main'
-                      : 'border-line-control text-secondary hover:bg-state-hover',
-                  )}
-                >
-                  {formatUsd(cents * 10_000)}
-                </button>
-              )
-            })}
-          </div>
-        }
-      />
+            return (
+              <button
+                key={cents}
+                type="button"
+                data-live-cap={cents}
+                aria-pressed={chosen}
+                disabled={disabled}
+                onClick={() => {
+                  if (!chosen && isLiveCapCents(cents)) onSave({ liveCapCents: cents })
+                }}
+                className={clsx(
+                  'rounded-md border px-2 py-1 text-[12px] font-semibold tabular-nums outline-none',
+                  'focus-visible:ring-2 focus-visible:ring-line-focus disabled:cursor-not-allowed disabled:opacity-60',
+                  chosen
+                    ? 'border-action-primary bg-state-selected text-main'
+                    : 'border-line-control text-secondary hover:bg-state-hover',
+                )}
+              >
+                {formatUsd(cents * 10_000)}
+              </button>
+            )
+          })}
+        </div>
+      </SettingsRow>
     </SettingsCard>
   )
 }
