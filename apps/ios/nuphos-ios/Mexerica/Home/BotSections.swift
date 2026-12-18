@@ -2,7 +2,7 @@ import Foundation
 
 /// A person's Sessions on Bots (MEP-413): named groups of Bots, kept per person and per team on the
 /// server (`/teams/:teamId/mexerica-home/sections`). A Bot belongs to one Session at most; a Bot in
-/// none is under "No session". The order of `sessionIds` is the order on screen.
+/// none is under "My Bots". The order of `sessionIds` is the order on screen.
 struct BotSection: Codable, Equatable, Identifiable, Sendable {
     var id: String
     var name: String
@@ -126,7 +126,7 @@ enum BotSections {
         "s" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(20).lowercased()
     }
 
-    /// The Session `sessionId` is in, or nil when it is under "No session".
+    /// The Session `sessionId` is in, or nil when it is under "My Bots".
     static func section(of sessionId: String, in sections: [BotSection]) -> BotSection? {
         sections.first { $0.sessionIds.contains(sessionId) }
     }

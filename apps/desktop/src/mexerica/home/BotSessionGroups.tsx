@@ -98,7 +98,7 @@ function SessionMenu({
 
 /**
  * The Bots list grouped into the person's Sessions (MEP-413), as the phone shows it: each Session
- * with its Bots, then "No session". A Bot's row is dragged onto a Session or onto "No session";
+ * with its Bots, then "My Bots". A Bot's row is dragged onto a Session or onto "My Bots";
  * "Move to" in its menu does the same. The Bots on screen are the only ones a Session can place:
  * what a Session lists beyond them is ignored, never fetched.
  */
@@ -175,7 +175,7 @@ export function BotSessionGroups({
         <SessionDropTarget teamId={teamId} onDropSession={(sessionId) => drop(sessionId, null)}>
           <div className="flex items-center">
             <GroupTitle
-              name={t('No session')}
+              name={t('My Bots')}
               count={loose.count}
               collapsed={looseCollapsed}
               onToggle={() => setLooseCollapsed((value) => !value)}

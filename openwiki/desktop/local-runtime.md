@@ -61,8 +61,6 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/cua-policy.test.ts
   - id: openwiki-source-b21430e910cb7a01048d5093
     resource: repo://apps/desktop/electron/mexerica/engine-choice.test.ts
-  - id: openwiki-source-82251cbbab0550e6f9c318f8
-    resource: repo://apps/desktop/electron/mexerica/engine-updates.test.ts
   - id: openwiki-source-c30541910350ccd3eef2c82b
     resource: repo://apps/desktop/electron/mexerica/own-desktop.ts
   - id: openwiki-source-ca1ec6f5a8d733eb85bf1e71
@@ -79,10 +77,10 @@ sources:
     resource: repo://apps/desktop/local-runtime/skyberga-overlay.swift
   - id: openwiki-source-37e8e78ceda4765e41f343ab
     resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
-  - id: openwiki-source-2837bc36f7bf4b5e607e75ba
-    resource: repo://apps/desktop/src/mexerica/ai-for-bots/ProgramsPart.test.tsx
-  - id: openwiki-source-3fc0d99c41755188632b9185
-    resource: repo://apps/desktop/src/mexerica/ai-for-bots/ProgramsPart.tsx
+  - id: openwiki-source-1e6b3607f8c28554625f1ce0
+    resource: repo://apps/desktop/src/mexerica/ai-for-bots/AutoUpdatesRow.test.tsx
+  - id: openwiki-source-f4aadf491fa1816ee2cf8526
+    resource: repo://apps/desktop/src/mexerica/ai-for-bots/AutoUpdatesRow.tsx
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-2418f8d01d4c52268aae2415
@@ -101,8 +99,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/device-apps/model.test.ts
   - id: openwiki-source-beb1723deffc2757a4ba9b32
     resource: repo://apps/desktop/src/mexerica/engine/newBot.test.ts
-  - id: openwiki-source-a97d0ea3266f26aab53e5f80
-    resource: repo://apps/desktop/src/mexerica/settings/catalog.test.ts
   - id: openwiki-source-ee42d71ec1a330b504844365
     resource: repo://apps/desktop/src/mexerica/skyberga/PointAndAskCard.test.tsx
   - id: openwiki-source-6eab5fa8d0b79a47916f1d07
@@ -184,11 +180,8 @@ not offer the engine, Desktop explains why the connection is unavailable.
 It does not install or start OpenCode as a fallback. Separately configured
 programs remain selectable.
 
-Opening the screen checks for installed programs immediately, without
-updating them. **Look again** repeats the check. The list shows versions
-and distinguishes installed programs from those that need sign-in, are
-ready or are already in use. **Use this** asks for confirmation before
-adding a signed-in program. Automatic updates have a separate switch.
+AI for Bots keeps only the automatic updates switch. The list of installed
+programs is no longer shown there.
 
 ### Several direct connections
 

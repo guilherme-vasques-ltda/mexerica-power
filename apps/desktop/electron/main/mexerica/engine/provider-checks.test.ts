@@ -239,6 +239,32 @@ test('Impossibl proves the key on its account route and lists only chat models',
   assert.equal(calls.filter((url) => url.endsWith('/v1/account')).length, 2)
 })
 
+test('Concentrate AI reads its chat list up to 4 MB and falls back past it', async (t) => {
+  const input = { baseUrl: 'https://api.concentrate.ai/v1', protocol, apiKey } as const
+  const padding = 'x'.repeat(1024)
+  let rows = 1500
+
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(url, 'https://api.concentrate.ai/v1/models?supports.endpoint.chat=true')
+
+    return Response.json({
+      data: Array.from({ length: rows }, (_, index) => ({ id: `vendor/model-${index}`, padding })),
+    })
+  })
+  const listed = await providerChecks('list', input, t.signal)
+
+  assert.equal(listed.status, 'ok')
+  assert.equal(listed.models?.length, 1000)
+  assert.equal(listed.models?.[0], 'vendor/model-0')
+  rows = 4500
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: [
+      ...(CONNECT_AI_PROVIDERS.find(({ id }) => id === 'concentrate')?.fallbackModels ?? []),
+    ],
+  })
+})
+
 class CheckWindow extends EventEmitter {
   mainFrame = { url: 'app://./index.html#/settings' }
   approved = false
