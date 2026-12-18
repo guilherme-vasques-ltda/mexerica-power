@@ -9537,6 +9537,7 @@
   "{days}d {hours}h": "{days} d {hours} h",
   "{device} is offline. The runtime leaves this team now, and {device} deletes it and its sign-in the next time it connects.": "{device} está sin conexión. El entorno de ejecución sale de este equipo ahora, y {device} lo eliminará junto con su inicio de sesión la próxima vez que se conecte.",
   "{domain} is a public email provider, so it can't be used. Sign in with a company email to turn this on.": "{domain} es un proveedor de correo público, así que no se puede usar. Inicia sesión con un correo de empresa para activarlo.",
+  "{done} of {total}": "{done} de {total}",
   "{done} of {total} done today": "{done} de {total} hechas hoy",
   "{done} of {total} steps": "{done} de {total} pasos",
   "{email} connected": "{email} conectado",

@@ -9537,6 +9537,7 @@
   "{days}d {hours}h": "{days} 天 {hours} 小时",
   "{device} is offline. The runtime leaves this team now, and {device} deletes it and its sign-in the next time it connects.": "{device} 目前离线。该运行环境会立即从此团队移除，{device} 下次连接时会删除它及其登录信息。",
   "{domain} is a public email provider, so it can't be used. Sign in with a company email to turn this on.": "{domain} 是公共邮箱服务，无法使用。请使用公司邮箱登录后再开启。",
+  "{done} of {total}": "{done} / {total}",
   "{done} of {total} done today": "今天已完成 {done}/{total}",
   "{done} of {total} steps": "{done}/{total} 个步骤",
   "{email} connected": "已连接 {email}",

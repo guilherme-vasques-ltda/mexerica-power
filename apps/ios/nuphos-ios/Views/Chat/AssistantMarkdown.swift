@@ -99,11 +99,30 @@ struct AssistantMarkdown: View {
                 ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                     switch part {
                     case .markdown(let chunk):
-                        markdown(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
+                        markdownWithTaskLists(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
                     case .callout(let callout):
                         CalloutCard(callout: callout) {
                             AssistantMarkdown(text: callout.body, streaming: streaming, theme: theme, keepsLineBreaks: keepsLineBreaks, onLink: onLink, resolveTransfer: resolveTransfer, chips: chips)
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func markdownWithTaskLists(_ text: String, selectionRequest: Int) -> some View {
+        let parts = MarkdownTaskLists.segments(of: text)
+        if parts.count == 1, case .markdown(let plain) = parts[0] {
+            markdown(plain, selectionRequest: selectionRequest)
+        } else {
+            VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                    switch part {
+                    case .markdown(let chunk):
+                        markdown(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
+                    case .taskList(let items):
+                        ReadOnlyTaskListView(items: items)
                     }
                 }
             }
