@@ -211,6 +211,8 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
       const intent = parseInstantCommand(text)
 
       if (!intent) return { handled: false }
+      if (deps.supports && !deps.supports(intent.kind))
+        return fail(intent.kind, 'none', start, 'quick_unsupported')
       const current = deps.session()
 
       if (!current) return fail(intent.kind, 'none', start, 'quick_not_allowed')

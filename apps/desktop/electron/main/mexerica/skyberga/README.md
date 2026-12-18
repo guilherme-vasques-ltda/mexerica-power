@@ -67,10 +67,10 @@ recovery once a second. Recovery never sends a command or starts another generat
 - The Bot path is available by default. It uses coordinates only: named targets and persistent `keep` annotations are not offered here. Main rechecks window ownership and bounds, and the native overlay clips to the same foreground window. Clearing, changing the window or stopping revokes the coordinates. Live does not advertise `draw` yet.
 - `skyberga-overlay.swift` renders ink ops on a dedicated `inkLayer` keeping `ignoresMouseEvents = true`, `sharingType = .none`, `reduce motion` support, and TTL/`keep` limits.
 
-## Instant local commands and exact-label clicks (Phase 2)
+## Instant local commands (Phase 2)
 
 - `instant.ts` and `instant-tables.ts` implement the closed whole-sentence pt-BR/en grammar (scroll, tabs, zoom, find, back/forward/reload/undo, open app, validated http/https URL, click label, clear, pause/stop/cancel) while rejecting questions, conditionals, negations, HTML, and multi-verb phrases.
 - `label-match.ts` validates helper payloads (<= 200 labels, NFKC normalization, bounded rects) and performs collision-aware exact matching with a single-observation cache invalidated on every interaction.
-- `quick-runner.ts` enforces flags, session mode (`instantInShow` allows light navigation in Show me while keeping undo, open app/URL, and label clicks in Act mode; clear/pause/stop/cancel always work), protected apps, own HUD, locked screen, `SafetyGate`, single-use approval for label clicks, and post-approval pixel revalidation via `frameChanged` (`quick_stale_target`). Telemetry never logs user text, queries, or URLs.
-- `apps/desktop/local-runtime/skyberga-ocr.swift` (built by `prepare.mjs`, smoke-checked by `skyberga-smoke.mjs`) and `ocr-adapter.ts` run on-device Apple Vision OCR over the admitted target window only, returning `quick_unsupported` on non-macOS platforms.
-- `quick-host.ts` connects `createQuickRunner` and `overlay.clearInk` to `registerPanelHost` (`host-ipc.ts`) in `bootstrap.ts`; when `quick.enabled` or `quick.instant` is off (default), HUD text passes through untouched.
+- The Desktop host enables clear drawings through the Phase 1 controller, pause, stop, cancel and opening validated web addresses in Act mode. The web address path rechecks the original grant, window and preferences immediately before opening.
+- Other recognized commands return a local notice without requesting OCR, pixels or model input. The OCR helper and exact-label matching have isolated tests but are not connected to the production HUD.
+- When `quick.enabled` or `quick.instant` is off, HUD text passes through untouched. Quick telemetry never logs user text, queries or addresses.

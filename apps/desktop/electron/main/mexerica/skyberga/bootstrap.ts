@@ -164,7 +164,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     cloudTest: async () => ({ ok: false, reason: 'offline' }),
   })
 
-  const removeHost = registerPanelHost(state, core, trusted, createQuickHostHooks(state, core))
+  const removeHost = registerPanelHost(state, core, trusted, createQuickHostHooks(core))
 
   function bindShortcut() {
     if (accelerator) globalShortcut.unregister(accelerator)

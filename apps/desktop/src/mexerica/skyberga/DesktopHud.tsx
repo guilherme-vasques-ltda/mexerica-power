@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { ThemeProvider } from '../../hooks/ThemeProvider'
 
 import { desktopBridge } from './desktop-bridge.ts'
+import { sky } from './copy.ts'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
@@ -34,6 +35,7 @@ export function DesktopHud() {
   const [bridge] = useState(() => desktopBridge())
   const [conversationId, setConversation] = useState<string | null>(null)
   const [inkVisible, setInkVisible] = useState(false)
+  const [quickNotice, setQuickNotice] = useState<string>()
 
   useEffect(() => {
     let live = true
@@ -62,7 +64,24 @@ export function DesktopHud() {
         theme="inherit"
         useDictation={usePanelDictation}
         onContentSize={resizeContent}
-        onSend={(text) => host.request({ type: 'send', text })}
+        localNotice={quickNotice}
+        onSend={(text) => {
+          setQuickNotice(undefined)
+          if (!host.sendText) return host.request({ type: 'send', text })
+
+          void host.sendText(text).then((result) => {
+            if (result)
+              setQuickNotice(
+                sky(
+                  result === 'quick_paused'
+                    ? 'Skyberga is paused. Resume before running commands.'
+                    : result === 'quick_not_allowed'
+                      ? 'Switch to Act mode to run this instant command.'
+                      : 'This instant command is not available on this device. Try asking Skyberga normally.',
+                ),
+              )
+          })
+        }}
         onClose={() => host.request({ type: 'close' })}
         onReleaseFocus={() => host.request({ type: 'releaseFocus' })}
         onOpenLiveSettings={() => host.request({ type: 'settings', part: 'live' })}

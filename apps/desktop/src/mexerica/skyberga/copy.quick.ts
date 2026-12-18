@@ -13,8 +13,8 @@ export const QUICK_PT_BR = {
   'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
     'Permite que o Skyberga desenhe setas, caixas, cartões e tinta sobre a janela alvo. Apenas visual: nunca clica, digita nem abre links, e apps protegidos ficam de fora.',
   'Instant commands': 'Comandos rápidos',
-  'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
-    'Executa comandos curtos locais (rolar, abas, zoom, buscar, abrir app ou endereço e clicar por rótulo no Mac) sem chamar modelo. A navegação vale no modo Agir e cliques por rótulo continuam pedindo aprovação.',
+  'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
+    'Limpe desenhos, pause, pare ou cancele sem chamar um modelo. Abra endereços da web só no modo Agir. Os demais comandos rápidos ainda não estão disponíveis.',
   'Navigation in Show me': 'Navegação no Mostre-me',
   'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
     'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
@@ -69,8 +69,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Permite que Skyberga dibuje flechas, cuadros, tarjetas y trazos sobre la ventana objetivo. Solo visual: nunca hace clic, escribe ni abre enlaces, y las apps protegidas quedan fuera.',
     'Instant commands': 'Comandos rápidos',
-    'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
-      'Ejecuta comandos cortos locales (desplazar, pestañas, zoom, buscar, abrir app o dirección y clic por etiqueta exacta en Mac) sin llamar a un modelo. La navegación corre en modo Actuar y los clics por etiqueta siguen pidiendo aprobación.',
+    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
+      'Borra dibujos, pausa, detén o cancela sin un modelo. Abre direcciones web solo en el modo Actuar. Los demás comandos rápidos aún no están disponibles.',
     'Navigation in Show me': 'Navegación en Muéstrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
@@ -120,8 +120,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Permet à Skyberga de dessiner des flèches, cadres, cartes et traits sur la fenêtre cible. Uniquement visuel : aucun clic, saisie ni ouverture de lien, et les apps protégées restent exclues.',
     'Instant commands': 'Commandes instantanées',
-    'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
-      'Exécute des commandes locales courtes (défilement, onglets, zoom, recherche, ouverture d’app ou d’adresse et clic par libellé exact sur Mac) sans appeler de modèle. La navigation fonctionne en mode Agir et les clics par libellé demandent toujours une approbation.',
+    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
+      'Effacez les dessins, mettez en pause, arrêtez ou annulez sans modèle. Ouvrez une adresse web uniquement en mode Agir. Les autres commandes rapides ne sont pas encore disponibles.',
     'Navigation in Show me': 'Navigation en mode Montrer',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
@@ -171,8 +171,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Mengizinkan Skyberga menggambar panah, kotak, kartu, dan coretan di atas jendela target. Hanya visual: tidak pernah mengeklik, mengetik, atau membuka tautan, dan aplikasi terlindungi tetap dikecualikan.',
     'Instant commands': 'Perintah instan',
-    'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
-      'Menjalankan perintah lokal singkat (gulir, tab, zoom, cari, buka aplikasi atau alamat, dan klik label persis di Mac) tanpa memanggil model. Navigasi berjalan di mode Bertindak dan klik label tetap meminta persetujuan.',
+    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
+      'Hapus gambar, jeda, hentikan, atau batalkan tanpa model. Buka alamat web hanya dalam mode Bertindak. Perintah cepat lain belum tersedia.',
     'Navigation in Show me': 'Navigasi di mode Tunjukkan',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
@@ -221,8 +221,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '対象ウィンドウ上に矢印・枠・カード・手描き注釈を表示します。表示専用でクリック・入力・リンク開封は行わず、保護対象アプリは除外されます。',
     'Instant commands': 'ローカル即時コマンド',
-    'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
-      'モデルを呼ばずに短いローカル操作（スクロール、タブ、拡大縮小、検索、アプリやURLを開く、Macでの正確なラベルクリック）を実行します。操作は実行モードで行われ、ラベルクリックは引き続き承認が必要です。',
+    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
+      'モデルを使わずに描画の消去、一時停止、停止、キャンセルができます。ウェブアドレスは操作モードでのみ開けます。他のクイックコマンドはまだ使えません。',
     'Navigation in Show me': 'ガイド中のナビゲーション',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
@@ -272,8 +272,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '대상 창 위에 화살표, 상자, 카드, 잉크를 그립니다. 시각 전용이며 클릭·입력·링크 열기를 하지 않고 보호된 앱은 제외됩니다.',
     'Instant commands': '즉시 로컬 명령',
-    'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
-      '모델을 호출하지 않고 짧은 로컬 명령(스크롤, 탭, 확대/축소, 찾기, 앱·주소 열기, Mac의 정확한 라벨 클릭)을 실행합니다. 탐색은 실행 모드에서 동작하며 라벨 클릭은 계속 승인을 요청합니다.',
+    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
+      '모델 없이 그림을 지우거나 일시 정지, 중지, 취소할 수 있습니다. 웹 주소 열기는 실행 모드에서만 가능합니다. 다른 빠른 명령은 아직 사용할 수 없습니다.',
     'Navigation in Show me': '안내 모드에서 탐색 허용',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
@@ -323,8 +323,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'ให้ Skyberga วาดลูกศร กล่อง การ์ด และเส้นหมึกบนหน้าต่างเป้าหมาย แสดงผลเท่านั้น ไม่คลิก ไม่พิมพ์ ไม่เปิดลิงก์ และไม่แตะแอปที่ปกป้อง',
     'Instant commands': 'คำสั่งทันทีในเครื่อง',
-    'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
-      'ทำงานตามคำสั่งสั้นในเครื่อง (เลื่อน แท็บ ซูม ค้นหา เปิดแอปหรือที่อยู่ และคลิกตามป้ายชื่อบน Mac) โดยไม่เรียกโมเดล การนำทางทำงานในโหมดลงมือทำ และการคลิกตามป้ายชื่อยังคงขออนุมัติ',
+    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
+      'ล้างภาพวาด พัก หยุด หรือยกเลิกได้โดยไม่ใช้โมเดล เปิดที่อยู่เว็บได้เฉพาะในโหมดลงมือทำ คำสั่งด่วนอื่นยังไม่พร้อมใช้งาน',
     'Navigation in Show me': 'นำทางในโหมดแสดงให้ดู',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
@@ -372,8 +372,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '允许 Skyberga 在目标窗口上绘制箭头、方框、卡片和笔迹。仅用于视觉展示，绝不点击、输入或打开链接，受保护应用保持排除。',
     'Instant commands': '本地即时指令',
-    'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
-      '不调用模型即可执行简短本地指令（滚动、标签页、缩放、查找、打开应用或网址，以及 Mac 上的精确标签点击）。导航仅在执行模式下运行，标签点击仍需批准。',
+    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
+      '无需模型即可清除绘图、暂停、停止或取消。仅可在操作模式下打开网页地址。其他快捷指令暂不可用。',
     'Navigation in Show me': '指引模式下允许导航',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
@@ -419,8 +419,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '允許 Skyberga 在目標視窗上繪製箭頭、方框、卡片與筆跡。僅供視覺顯示，絕不點擊、輸入或開啟連結，受保護應用程式維持排除。',
     'Instant commands': '本機即時指令',
-    'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.':
-      '不呼叫模型即可執行簡短本機指令（捲動、分頁、縮放、尋找、開啟應用程式或網址，以及 Mac 上的精確標籤點擊）。導覽僅在執行模式下運作，標籤點擊仍需核准。',
+    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
+      '無需模型即可清除繪圖、暫停、停止或取消。僅可在操作模式下開啟網頁地址。其他快速指令尚未提供。',
     'Navigation in Show me': '引導模式下允許導覽',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',

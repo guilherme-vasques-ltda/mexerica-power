@@ -25,6 +25,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
   })
 
   const { registerPanelHost } = await import('./host-ipc.ts')
+  const { createSkybergaPreloadApi } = await import('../../../preload-parts/skyberga.ts')
   const hudFrame = { url: 'app://./skyberga-hud.html' }
   const sourceFrame = {
     url: 'app://./index.html',
@@ -34,6 +35,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
   }
   const hudContents = { mainFrame: hudFrame, isDestroyed: () => false }
   const sourceContents = { mainFrame: sourceFrame, isDestroyed: () => false }
+  let generation = 1
   const state = {
     closed: false,
     source: { webContents: sourceContents },
@@ -51,7 +53,7 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
     controller: {
       grant: () => ({
         sessionId: 's1',
-        generation: 1,
+        generation,
         userId: 'u',
         deviceId: 'd',
         conversationId: 'c',
@@ -79,15 +81,32 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
       : undefined
 
   const dispose = registerPanelHost(state as never, core as never, trusted as never, {
-    onQuickText: (text) => quickEnabled && text === 'rola para baixo',
+    onQuickText: async (text) => {
+      if (text === 'pergunta antiga') {
+        await Promise.resolve()
+        generation++
+      }
+
+      return quickEnabled && text === 'rola para baixo'
+        ? { handled: true, ok: false, intent: 'scroll', error: 'quick_unsupported' }
+        : { handled: false }
+    },
   })
 
   try {
     const handler = handlers.get(HOST_IPC)!
     const hudEvent = { sender: hudContents, senderFrame: hudFrame }
+    const preload = createSkybergaPreloadApi(
+      {
+        invoke: async (_channel, value) => handler(hudEvent, value),
+        on: () => {},
+        removeListener: () => {},
+      },
+      true,
+    )!
 
     // Handled locally -> NOT forwarded to source/model.
-    await handler(hudEvent, { type: 'send', text: 'rola para baixo' })
+    assert.equal(await preload.host.sendText('rola para baixo'), 'quick_unsupported')
     assert.equal(forwarded.length, 0)
 
     // Unhandled natural language -> forwarded to source/model unchanged.
@@ -97,6 +116,9 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
     // Flag off -> instant phrase also forwards unchanged.
     quickEnabled = false
     await handler(hudEvent, { type: 'send', text: 'rola para baixo' })
+    assert.equal(forwarded.length, 2)
+
+    await handler(hudEvent, { type: 'send', text: 'pergunta antiga' })
     assert.equal(forwarded.length, 2)
 
     await handler(hudEvent, { type: 'clearInk' })
