@@ -110,6 +110,9 @@ import androidx.core.view.WindowCompat
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.chatui.CalloutCard
 import ai.nuphos.android.mexerica.chatui.parseCalloutBlockQuote
+import ai.nuphos.android.mexerica.chatui.ReadOnlyTaskCheckbox
+import ai.nuphos.android.mexerica.chatui.ReadOnlyTaskList
+import ai.nuphos.android.mexerica.chatui.parseTaskListBlock
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
@@ -370,9 +373,20 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
         },
         paragraph = gapped(CurrentComponentsBridge.paragraph),
         orderedList = gapped { model -> NuphosList(model, ordered = true, spacing, capCenter, textColor) },
-        unorderedList = gapped { model -> NuphosList(model, ordered = false, spacing, capCenter, textColor) },
+        unorderedList = gapped { model ->
+            val raw = model.content.substring(model.node.startOffset, model.node.endOffset)
+            val taskItems = parseTaskListBlock(raw)
+            if (taskItems != null) {
+                ReadOnlyTaskList(taskItems)
+            } else {
+                NuphosList(model, ordered = false, spacing, capCenter, textColor)
+            }
+        },
         horizontalRule = gapped(CurrentComponentsBridge.horizontalRule),
-        checkbox = { MarkdownCheckBox(it.content, it.node, it.typography.text) },
+        checkbox = {
+            val raw = it.content.substring(it.node.startOffset, it.node.endOffset)
+            ReadOnlyTaskCheckbox(checked = raw.contains('x', ignoreCase = true))
+        },
         table = gapped { NuphosMarkdownTable(it) },
     )
     // Each block sets its own gap above it (markdownGapBefore), so the renderer adds none of its own.

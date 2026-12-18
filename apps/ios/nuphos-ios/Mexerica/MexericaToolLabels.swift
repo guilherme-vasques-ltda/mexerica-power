@@ -157,6 +157,7 @@ enum MexericaToolLabels {
         case "create_bot": String(localized: "Create a Bot")
         case "transcribe_media": String(localized: "Transcribe audio or video")
         case "translate_text": String(localized: "Translate text")
+        case "render_ui": String(localized: "Show a visual block")
         default: nil
         }
     }

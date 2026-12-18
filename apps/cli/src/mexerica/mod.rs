@@ -2,6 +2,7 @@
 
 pub mod callouts;
 pub mod chart_fallback;
+pub mod checklist;
 pub mod engine;
 pub mod files;
 pub mod lang;

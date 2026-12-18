@@ -11,6 +11,7 @@ import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
 import { assertNotHeldChat } from './chat-held-message'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
+import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
@@ -219,6 +220,7 @@ agent.post('/chat', async (c) => {
       localToolsEnabled,
       secretCardEnabled: body.clientCapabilities?.secretCard === true,
       chartTypes: normalizeClientChartTypes(body.clientCapabilities?.chartTypes),
+      uiCatalog: normalizeClientUiCatalog(body.clientCapabilities?.uiCatalog),
       kubeContext,
       canvasContext: c.req.header('X-Atlas-Canvas'),
       diagramId: c.req.header('X-Atlas-Diagram-Id')?.trim() || undefined,
