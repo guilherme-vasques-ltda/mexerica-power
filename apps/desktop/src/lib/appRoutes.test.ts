@@ -1263,3 +1263,55 @@ test('Home has a dashboard route separate from composing a task', () => {
     pageLocationForNavigation(emptyNavigation({ kind: 'team', teamId: T }, 'team.agent')).href,
   )
 })
+
+test('team and detail route ids reject dot segments and encoded slashes', () => {
+  assert.equal(navigationFromAppPath('/teams/%2e%2e/dashboards'), null)
+  assert.equal(navigationFromAppPath('/teams/a%2Fb/dashboards'), null)
+  assert.equal(teamIdFromAppPath('/teams/%2e%2e/dashboards'), null)
+  assert.equal(teamIdFromAppPath('/teams/a%2Fb/dashboards'), null)
+  assert.equal(navigationFromAppPath(`/teams/${T}/dashboards/%2e%2e`), null)
+
+  for (const bad of ['%2E%2E%2F%2E%2E%2Fother', 'a%2Fb', 'a%5Cb', 'x%20y', 'a'.repeat(129)]) {
+    assert.equal(
+      navigationFromAppPath(`/teams/${T}/dashboards/${bad}`)?.nuphosDashboard,
+      undefined,
+      `dashboards/${bad}`,
+    )
+    assert.equal(
+      navigationFromAppPath(`/teams/${T}/designs/${bad}`)?.designDetail,
+      undefined,
+      `designs/${bad}`,
+    )
+    assert.equal(
+      navigationFromAppPath(`/teams/${T}/architecture/${bad}`)?.architectureDetail,
+      undefined,
+      `architecture/${bad}`,
+    )
+  }
+
+  assert.equal(
+    navigationFromAppPath(`/teams/${T}/dashboards/dash_1-a`)?.nuphosDashboard?.dashboardId,
+    'dash_1-a',
+  )
+  assert.equal(
+    navigationFromAppPath(`/teams/${T}/designs/des_1-a`)?.designDetail?.designId,
+    'des_1-a',
+  )
+  assert.equal(
+    navigationFromAppPath(`/teams/${T}/architecture/diag_1-a`)?.architectureDetail?.diagramId,
+    'diag_1-a',
+  )
+})
+
+test('route parsing keeps legitimate slash-bearing segments intact', () => {
+  const roleArn = 'arn:aws:iam::682033483399:role/nuphos'
+  const logGroup = '/aws/lambda/nuphos-worker'
+  const legacy = [
+    `/teams/${T}/infra/aws/682033483399/roles/${encodeURIComponent(roleArn)}`,
+    `/teams/${T}/infra/aws/682033483399/cloudwatch-logs/${encodeURIComponent(logGroup)}`,
+  ]
+
+  for (const path of legacy) {
+    assert.ok(navigationFromAppPath(path), path)
+  }
+})

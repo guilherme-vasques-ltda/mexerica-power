@@ -2,10 +2,12 @@
 // The app's URL vocabulary. appRoutes.test.ts locks produce∘parse∘produce.
 // Each PROVIDER_SECTIONS row serves both directions.
 // Runtime imports must stay free of React for plain `node --test`.
-import { parseDashboardViewRange } from '../dashboards/view/range.ts'
-
 import { kubernetesNavigation } from './app-routes/clusterParse.ts'
-import { architectureDetailOf, designDetailOf } from './app-routes/detailParse.ts'
+import {
+  architectureDetailOf,
+  dashboardDetailOf,
+  designDetailOf,
+} from './app-routes/detailParse.ts'
 import { linearNavigation } from './app-routes/linearParse.ts'
 import { MEXERICA_PAGES, mexericaNavigation } from './app-routes/mexericaParse.ts'
 import {
@@ -13,6 +15,7 @@ import {
   emptyNavigation,
   githubInstallationFromId,
   githubRepositoryFromPath,
+  isPlainRouteId,
   splitAppPath,
 } from './app-routes/parseShared.ts'
 import { pageLocationForNavigation } from './app-routes/producer.ts'
@@ -82,7 +85,7 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
   if (!parts) return null
   const { segs, query } = parts
 
-  if (segs[0] !== 'teams' || !segs[1]) return null
+  if (segs[0] !== 'teams' || !isPlainRouteId(segs[1])) return null
   const teamId = segs[1]
   const rest = segs.slice(2)
   const teamScope: Scope = { kind: 'team', teamId }
@@ -150,21 +153,7 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
     // Legacy: the Dashboards page was called Cost Management.
     case 'cost-management':
     case 'dashboards':
-      return emptyNavigation(
-        teamScope,
-        'team.dashboards',
-        rest[1]
-          ? {
-              nuphosDashboard: {
-                dashboardId: rest[1],
-                dashboardName: 'Dashboard',
-                ...(parseDashboardViewRange(query)
-                  ? { viewRange: parseDashboardViewRange(query) }
-                  : {}),
-              },
-            }
-          : {},
-      )
+      return emptyNavigation(teamScope, 'team.dashboards', dashboardDetailOf(rest[1], query))
     case 'observability': {
       if (rest[1] === 'grafana' && rest[2]) {
         const grafanaInstance = { id: rest[2], name: rest[2], url: '' }
@@ -292,5 +281,5 @@ export function teamIdFromAppPath(path: string): string | null {
 
   if (!parts) return null
 
-  return parts.segs[0] === 'teams' && parts.segs[1] ? parts.segs[1] : null
+  return parts.segs[0] === 'teams' && isPlainRouteId(parts.segs[1]) ? parts.segs[1] : null
 }
