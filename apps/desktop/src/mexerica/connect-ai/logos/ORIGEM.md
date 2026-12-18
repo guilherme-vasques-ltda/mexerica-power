@@ -55,7 +55,9 @@ Os arquivos monocromáticos (`fill="currentColor"`) aparecem em preto, sempre nu
 
 ## iOS e Android
 
-Os cartões do celular usam os mesmos arquivos: `maritaca.svg` (acima), `fireworks-color.svg` e `zai.svg` do Lobe Icons. Ficam em `apps/ios/nuphos-ios/Assets.xcassets/connect-ai-*.imageset/` e `apps/android/app/src/main/assets/connect-ai-logos/`, com duas mudanças técnicas para os leitores de SVG do celular: largura e altura `1em` viram `24`, e `currentColor` vira preto (`#000000`). A licença MIT do Lobe Icons vai junto no Android (`connect-ai-logos/lobe-icons-MIT.txt`). A marca do Bot Maritaca (`logo-maritaca` no iOS e `agent-logos/maritaca.svg` no Android) é o mesmo `favicon.svg` oficial.
+Os cartões do celular usam os mesmos arquivos: `maritaca.svg` (acima), `fireworks-color.svg` e `zai.svg` do Lobe Icons. Ficam em `apps/ios/nuphos-ios/Assets.xcassets/connect-ai-*.imageset/` e `apps/android/app/src/main/assets/connect-ai-logos/`, com duas mudanças técnicas para os leitores de SVG do celular: largura e altura `1em` viram `24`, e `currentColor` vira preto (`#000000`). A licença MIT do Lobe Icons vai junto nos dois apps: no iOS como `lobe-icons-MIT.txt` (arquivo em `apps/ios/nuphos-ios/Mexerica/`, copiado para o pacote do app) e no Android como `connect-ai-logos/lobe-icons-MIT.txt`.
+
+A logo da Maritaca aparece só como rótulo do provedor (cartões e seletor). O avatar do Bot Maritaca (`logo-maritaca` no iOS e `agent-logos/maritaca.svg` no Android) continua com o símbolo neutro do Mexerica, porque os [termos da Maritaca](https://www.maritaca.ai/termos/) reservam a marca e um avatar pode sugerir parceria.
 
 ## Quando a letra fica
 

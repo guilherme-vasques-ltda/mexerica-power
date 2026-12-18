@@ -1842,12 +1842,16 @@ The release's LICENSE and complete THIRD_PARTY_NOTICES.md ship beside the
 binary as cua-driver-LICENSE and cua-driver-THIRD_PARTY_NOTICES.md. See those
 notices for third-party licenses and corresponding source links.
 
-Selected provider icons in Mexerica Desktop, iOS and Android come from
+Selected provider icons in Mexerica Desktop come from
 @lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
 The full license ships with the Desktop assets in third-party/lobe-icons-MIT.txt
-and is kept in apps/desktop/public/third-party/lobe-icons-MIT.txt; Android ships
-it as connect-ai-logos/lobe-icons-MIT.txt. Provider trademarks remain the
-property of their respective owners.
+and is kept in apps/desktop/public/third-party/lobe-icons-MIT.txt. Provider
+trademarks remain the property of their respective owners.
+
+Mexerica iOS and Android also ship selected provider icons from
+@lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
+The full license ships with the iOS app as lobe-icons-MIT.txt and with the
+Android app as connect-ai-logos/lobe-icons-MIT.txt.
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
