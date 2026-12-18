@@ -116,6 +116,7 @@ export function catalogPage<S extends Service>(
         (rank.get(a.place) ?? rank.size) - (rank.get(b.place) ?? rank.size) ||
         a.item.name.localeCompare(b.item.name),
     )
+
   if (query.per !== undefined && query.category === undefined) {
     const taken = new Map<string, number>()
 
