@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { pendingKey } from '@/lib/agent/pending-messages'
@@ -8,7 +9,7 @@ import { AppError } from '@/lib/errors'
 import { withRedis } from '@/lib/redis'
 
 import { refuseClosedEngine } from './engines'
-import { markedAgain, voiceOriginOf } from './origin'
+import { markedAgain, voiceMarked, voiceOriginOf } from './origin'
 
 /**
  * Settles whether a conversation is on a voice turn, once a turn's inputs are known: the message
@@ -46,9 +47,11 @@ export async function settleVoiceTurn(
     if (written.matchedCount !== 1)
       throw new AppError(409, 'voice_turn_unmarked', 'This request could not start; send it again')
 
-    return
+    return true
   }
-  if (!turn.typedByOwner) return
+  const held = async () => voiceMarked(sessionId, (await credentialSourceOf(sessionId))?.sessionId)
+
+  if (!turn.typedByOwner) return held()
   // Read before anything is checked: a mark written from here on has another count and stays.
   const doc = (await agentConversations().findOne(
     { sessionId },
@@ -56,11 +59,13 @@ export async function settleVoiceTurn(
   )) as { voiceSeq?: number } | null
   const voiceSeq = doc?.voiceSeq ?? { $exists: false }
 
-  if (!(await nothingElseHere(turn))) return
-  await agentConversations().updateOne(
-    { sessionId, voiceSeq },
-    { $unset: { voiceTurn: '', voiceBorn: '' } },
-  )
+  if (await nothingElseHere(turn))
+    await agentConversations().updateOne(
+      { sessionId, voiceSeq },
+      { $unset: { voiceTurn: '', voiceBorn: '' } },
+    )
+
+  return held()
 }
 
 /**

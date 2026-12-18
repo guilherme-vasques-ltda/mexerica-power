@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
+          "version": "repo-file-v1:sha256:6ac899cbd26bfd2d57628e148e3a1fae82ad24c6a7fb81d5f71f4eb7732244dc"
         }
       ]
     },
@@ -890,7 +890,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
+          "version": "repo-file-v1:sha256:6ac899cbd26bfd2d57628e148e3a1fae82ad24c6a7fb81d5f71f4eb7732244dc"
         }
       ]
     },
