@@ -7,8 +7,10 @@ import { useState } from 'react'
 import {
   isLiveCredentialSource,
   isLiveProvider,
+  LIVE_BYOK_ONLY,
   LIVE_CREDENTIAL_SOURCES,
   LIVE_PROVIDERS,
+  LIVE_VOICE_ONLY,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 import { Switch } from '../../components/ui/Switch'
 import { locale } from '../../i18n/index.ts'
@@ -17,6 +19,7 @@ import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 import { LIVE_AVAILABILITY } from './copy.live.ts'
 import { sky } from './copy.ts'
 import {
+  fitChoice,
   LIVE_KEY_SOURCE,
   liveChoiceOf,
   liveConfigOf,
@@ -127,9 +130,11 @@ export function LiveSettings({
   const status = liveStatus(settings, choice, sky)
   const availability = LIVE_AVAILABILITY[locale]
   const { provider, credentialSource, voiceEnabled, videoEnabled } = choice
+  const ownKeyOnly = provider !== null && LIVE_BYOK_ONLY.includes(provider)
+  const voiceOnly = provider !== null && LIVE_VOICE_ONLY.includes(provider)
 
   function choose(change: Partial<LiveChoice>) {
-    const next = { ...choice, ...change }
+    const next = fitChoice({ ...choice, ...change })
     const config = liveConfigOf(next)
 
     setDraft(next)
@@ -176,16 +181,22 @@ export function LiveSettings({
               if (isLiveProvider(next)) choose({ provider: next })
             }}
           />
-          <Choice
-            label="Live credential"
-            name="credential"
-            options={CREDENTIALS}
-            value={credentialSource}
-            disabled={disabled}
-            onChoose={(next) => {
-              if (isLiveCredentialSource(next)) choose({ credentialSource: next })
-            }}
-          />
+          {ownKeyOnly ? (
+            <p data-live-own-key-only className="text-[12px] text-tertiary">
+              {sky('Only with your own key.')}
+            </p>
+          ) : (
+            <Choice
+              label="Live credential"
+              name="credential"
+              options={CREDENTIALS}
+              value={credentialSource}
+              disabled={disabled}
+              onChoose={(next) => {
+                if (isLiveCredentialSource(next)) choose({ credentialSource: next })
+              }}
+            />
+          )}
           {credentialSource === 'byok' && (
             <LiveKey
               source={provider ? LIVE_KEY_SOURCE[provider] : null}
@@ -217,7 +228,11 @@ export function LiveSettings({
             <Switch
               checked={voiceEnabled}
               // The last medium left on stays on: a config with nothing live is not a config.
-              disabled={disabled || (saved !== null && voiceEnabled && !videoEnabled)}
+              disabled={
+                disabled ||
+                provider === 'gemini_duplex' ||
+                (saved !== null && voiceEnabled && !videoEnabled)
+              }
               label={sky('Voice|live')}
               onChange={(next) => choose({ voiceEnabled: next })}
             />
@@ -230,7 +245,7 @@ export function LiveSettings({
           control={
             <Switch
               checked={videoEnabled}
-              disabled={disabled || (saved !== null && videoEnabled && !voiceEnabled)}
+              disabled={disabled || voiceOnly || (saved !== null && videoEnabled && !voiceEnabled)}
               label={sky('Screen|live')}
               onChange={(next) => choose({ videoEnabled: next })}
             />

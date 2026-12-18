@@ -7,7 +7,7 @@
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L264-L273",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L266-L275",
           "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:183bd427d1b221454f0ec725b18b54a1c5a65c37fd04186ab669656c581aeff2"
+          "version": "repo-file-v1:sha256:979b97b80f366ad9e906f78e7143495b1cfdf5a8829926238d50e67d821a5f18"
         }
       ]
     },
@@ -57,12 +57,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L124-L192",
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L125-L193",
           "version": "repo-lines-v1:sha256:30085ff25aa130af7a394656275b05a175ef49d05e224a3bc2b97ce585cd1006:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5M2Y2M2Y0ZDM5MmQ1ODMzZDc2NWU0ODU1ODVjNTI5M2NlNGEwOTlhMTY1YmUwOTNlM2IwNTJiM2Y2ZmY1NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MmQ2ZTI5MjE5YWZjNGY3Yzg1MjFmNDA0MDIwNDcyYTQzMWI1MmI0MjRiYTQzNWM1Y2Q1ZmQ2YjExNTViNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZWFiMTZiNjlhNTc1MWMxMWEzOTgxNTBmYjY0MDljMzQyZTk0NzQ1OGU0YmY2ZDQ3NWZlMWJjMWQzMWI0OWIifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:8708d3e52c111e49eed51e11a49559fff1fe45326e736469c0a28d0eb88295ca"
+          "version": "repo-file-v1:sha256:0d74ba9b2c45e3b5e2044c5639c8b572f6230e138eb9f5054e8d20fc2300ba4f"
         }
       ]
     },
@@ -767,12 +767,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L124-L192",
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L125-L193",
           "version": "repo-lines-v1:sha256:30085ff25aa130af7a394656275b05a175ef49d05e224a3bc2b97ce585cd1006:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5M2Y2M2Y0ZDM5MmQ1ODMzZDc2NWU0ODU1ODVjNTI5M2NlNGEwOTlhMTY1YmUwOTNlM2IwNTJiM2Y2ZmY1NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2MmQ2ZTI5MjE5YWZjNGY3Yzg1MjFmNDA0MDIwNDcyYTQzMWI1MmI0MjRiYTQzNWM1Y2Q1ZmQ2YjExNTViNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmZWFiMTZiNjlhNTc1MWMxMWEzOTgxNTBmYjY0MDljMzQyZTk0NzQ1OGU0YmY2ZDQ3NWZlMWJjMWQzMWI0OWIifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:8708d3e52c111e49eed51e11a49559fff1fe45326e736469c0a28d0eb88295ca"
+          "version": "repo-file-v1:sha256:0d74ba9b2c45e3b5e2044c5639c8b572f6230e138eb9f5054e8d20fc2300ba4f"
         }
       ]
     },
@@ -815,7 +815,7 @@
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L264-L273",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L266-L275",
           "version": "repo-lines-v1:sha256:7401480631428779823fac36f2b8be90d2cd43f76af752a7b4ba625571491f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZjRmNWJjMjczMjY5YWZiNjE0NzZhYTkyNjBlOTkxNmQyNTcxMWFmZmExMDliNjQyZjFmY2RkMmRhNTQwODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWJkYTNmYmI2ZDQyNGI4Y2VmMzhkZjU2NjcxNjQ4NTE4MGYzZjA0ZmMyMzQ3NDU0ODkxNGIzZDRiYWVmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMWIyZTNkZGMwODlkYWFkODNjZGIwMzU5ZGNkZDNhYTI0Mzc3ZGQ1NDA0YzYwOWFkOGE4ZTExZWY3NzA1ODUifQ"
         }
       ]
@@ -826,7 +826,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:183bd427d1b221454f0ec725b18b54a1c5a65c37fd04186ab669656c581aeff2"
+          "version": "repo-file-v1:sha256:979b97b80f366ad9e906f78e7143495b1cfdf5a8829926238d50e67d821a5f18"
         }
       ]
     }

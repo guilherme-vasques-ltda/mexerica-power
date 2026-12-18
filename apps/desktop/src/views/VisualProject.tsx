@@ -7,6 +7,7 @@ import { toast } from '../components/ui/toast'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { t } from '../i18n'
 import { WEB_BASE_URL } from '../lib/webBaseUrl'
+import { ModalBody, ModalFooter } from '../mexerica/dialog/ModalLayout'
 import { addNote } from '../mexerica/projects/client'
 import {
   refreshProjects,
@@ -55,28 +56,34 @@ export function VisualProject({ teamId, path, id, name }: Target & { id: string;
             'Everyone who sees the project reads these. They also go into tasks where every reader sees the project.',
           )}
           footer={
-            <Button
-              size="sm"
-              disabled={saving || !projects.some((p) => p.id === project)}
-              onClick={() => void save()}
-            >
-              {t('Save')}
-            </Button>
+            <ModalFooter>
+              <Button
+                size="sm"
+                disabled={saving || !projects.some((p) => p.id === project)}
+                onClick={() => void save()}
+              >
+                {t('Save')}
+              </Button>
+            </ModalFooter>
           }
         >
-          <p className="mb-3 text-sm">
-            {t('Link')} · {name}
-          </p>
-          <AppSelect
-            value={project}
-            ariaLabel={t('Project')}
-            onValueChange={setProject}
-            options={[
-              { value: '', label: t('Choose a project') },
-              ...projects.map((p) => ({ value: p.id, label: p.name })),
-            ]}
-          />
-          <p className="mt-2 text-xs text-secondary">{t('Saved items are visible to the team.')}</p>
+          <ModalBody>
+            <p className="mb-3 text-sm">
+              {t('Link')} · {name}
+            </p>
+            <AppSelect
+              value={project}
+              ariaLabel={t('Project')}
+              onValueChange={setProject}
+              options={[
+                { value: '', label: t('Choose a project') },
+                ...projects.map((p) => ({ value: p.id, label: p.name })),
+              ]}
+            />
+            <p className="mt-2 text-xs text-secondary">
+              {t('Saved items are visible to the team.')}
+            </p>
+          </ModalBody>
         </Modal>
       )}
     </>

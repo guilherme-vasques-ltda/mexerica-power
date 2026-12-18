@@ -51,7 +51,7 @@ export function TimeRangePicker({
           <Popover.Popup
             className={(state) =>
               clsx(
-                't-dropdown flex overflow-hidden rounded-lg border border-line-control/60 bg-main shadow-[0_4px_6px_-5px_rgba(0,0,0,0.2)] outline-none',
+                't-dropdown flex overflow-hidden rounded-lg border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
                 state.open && 'is-open',
                 state.transitionStatus === 'ending' && 'is-closing',
               )

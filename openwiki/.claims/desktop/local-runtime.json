@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0d61a9ca7301fe0c578a8f3e3e584015052d6e7ae3b6b06fc0046a6fd5671f69",
+  "pageVersion": "sha256:27a528547c68569fd98daca8c1e78437f394a58a449cf02eed5e41652ebee079",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -88,7 +88,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
+          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/engine-choice.test.ts",
-          "version": "repo-file-v1:sha256:d86d74e5b718a3f7522908507412da3e2b00fb75e39d3a00862df55edfa189fe"
+          "version": "repo-file-v1:sha256:270a1b20289e6b5320e4197932058411adb6270a11aaf65bf788f6cc03325fb1"
         }
       ]
     },
@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/device-apps/DeviceAppsSection.tsx",
-          "version": "repo-file-v1:sha256:6a3668c897718e3da1c85681539707c9a1602924d2807e3c3636bec926539478"
+          "version": "repo-file-v1:sha256:fa9d83dccb74db66c5b21a9553b46bc2a5e417f558ac184a24df01460b3f4a1c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/device-apps/model.test.ts",
@@ -152,7 +152,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
+          "version": "repo-file-v1:sha256:ed485dfad5cebff8d3920f311a200297539014bba5f57d033083afa531e5ba13"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:0dca591a5cc2f313b42ad709692482bc7dd6c7e7993309ce10ccac47af38a33d"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:0dca591a5cc2f313b42ad709692482bc7dd6c7e7993309ce10ccac47af38a33d"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         }
       ]
     },
@@ -266,7 +266,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx",
-          "version": "repo-file-v1:sha256:1d1e9ede8c3c0bf23e0daf89851e1be27bdcb91f501037ce8b589c1a2d577d41"
+          "version": "repo-file-v1:sha256:3db1bab84e96066d92b0f760012613c643a993680a51112be90dcbadce051a67"
         }
       ]
     },
@@ -299,28 +299,6 @@
       ]
     },
     {
-      "id": "claim_63c21aaafbb15fed5f02576d8511f559",
-      "statement": "AI for Bots combines connection and engine settings. Opening it checks installed programs without updating them, and adding a signed-in program requires confirmation.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:589a278002e14e0c238ed3bc74ad1ff3842a8af344ca5696688f71dcf3bf6732"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/ProgramsPart.test.tsx",
-          "version": "repo-file-v1:sha256:ad916395547997e6dd2c3b31b8d737dcc586913a1d5ae4af4d21226a91bc4ecf"
-        },
-        {
-          "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/ProgramsPart.tsx",
-          "version": "repo-file-v1:sha256:65dde98a9998d4e214081446716f3e4e2bcb1f3599b997e88206b9c24763779e"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/engine-updates.test.ts",
-          "version": "repo-file-v1:sha256:8edd7ef2ba5bf33f670839664cbde065b66b0542de8dd685a64793037fec529f"
-        }
-      ]
-    },
-    {
       "id": "claim_555bc20183a1345e5235f5161eec2633",
       "statement": "Desktop refreshes macOS Accessibility status and displays pairing instructions only for a disconnected Chrome profile.",
       "evidence": [
@@ -344,7 +322,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
+          "version": "repo-file-v1:sha256:ed485dfad5cebff8d3920f311a200297539014bba5f57d033083afa531e5ba13"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
@@ -362,11 +340,11 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
+          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
+          "version": "repo-file-v1:sha256:ed485dfad5cebff8d3920f311a200297539014bba5f57d033083afa531e5ba13"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/choice.ts",
@@ -394,11 +372,11 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
+          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
+          "version": "repo-file-v1:sha256:ed485dfad5cebff8d3920f311a200297539014bba5f57d033083afa531e5ba13"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/LegacyConnectionActions.tsx",
@@ -452,11 +430,11 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/catalog.test.ts",
-          "version": "repo-file-v1:sha256:9520cc97fce5b430fd93df7a4abb54f82e2a87581a8037089cb72cfe386a81e1"
+          "version": "repo-file-v1:sha256:4f0f3a78725943080570175ff2aebfef1a0402323fcbb055f2f423d52ae644ba"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:389c0cf76100a76d765fcc18c8106ae2a2d64871aa2799282d9e6ead8f4c5074"
+          "version": "repo-file-v1:sha256:ed485dfad5cebff8d3920f311a200297539014bba5f57d033083afa531e5ba13"
         }
       ]
     },
@@ -466,7 +444,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:0dca591a5cc2f313b42ad709692482bc7dd6c7e7993309ce10ccac47af38a33d"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
@@ -490,11 +468,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:0dca591a5cc2f313b42ad709692482bc7dd6c7e7993309ce10ccac47af38a33d"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts",
-          "version": "repo-file-v1:sha256:1b47355c86623bcfe838c70a8d00b48d2ea76cd88859ed34b2990231a01b7446"
+          "version": "repo-file-v1:sha256:d34dc30fcdd45e07c2d304e712f2f4b2c560df66c9121994b356b1142ec5dab4"
         }
       ]
     },
@@ -504,7 +482,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:0dca591a5cc2f313b42ad709692482bc7dd6c7e7993309ce10ccac47af38a33d"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/skyberga-overlay.swift",
@@ -518,7 +496,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:0dca591a5cc2f313b42ad709692482bc7dd6c7e7993309ce10ccac47af38a33d"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/instant.ts",
@@ -532,7 +510,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:0dca591a5cc2f313b42ad709692482bc7dd6c7e7993309ce10ccac47af38a33d"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",
@@ -546,7 +524,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:0dca591a5cc2f313b42ad709692482bc7dd6c7e7993309ce10ccac47af38a33d"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",
@@ -561,6 +539,20 @@
         {
           "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
           "version": "repo-file-v1:sha256:ef56a93c23b93c8908c86a4cacf7c21fb11d947932d8274873cad0fd2b4081ae"
+        }
+      ]
+    },
+    {
+      "id": "claim_c926656c5b4a82ad7dc00b2e47c39207",
+      "statement": "AI for Bots keeps only the automatic updates switch; the list of installed programs is no longer shown there.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/AutoUpdatesRow.tsx",
+          "version": "repo-file-v1:sha256:ff3738afd6b0280691323b1142d6cdc6a4de97206baf4c27bfcdebe71a3730b6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/AutoUpdatesRow.test.tsx",
+          "version": "repo-file-v1:sha256:490692ae402a31d8f037e86f680c53e5080577e536f671cc1e4cc23e226b8ae2"
         }
       ]
     }

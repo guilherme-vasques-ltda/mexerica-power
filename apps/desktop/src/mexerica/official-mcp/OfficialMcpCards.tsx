@@ -5,13 +5,13 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 import { CatalogConnector } from '../../views/cloud/CatalogConnector'
-import { SourceTag } from '../composio/SourceTag'
+import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { officialMcpDescription, officialMcpSummary } from './copy'
 import { OfficialMcpLogo } from './logos/OfficialMcpLogo'
 
-import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
 import type { OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
+import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
 import type { OfficialMcpCardsState } from './use-official-mcp-cards'
 
 /** One official connector as a card of the grid, marked as built into Mexerica. */
@@ -37,7 +37,6 @@ export function OfficialMcpCard({
       installed={[]}
       connectedSummary={summary}
       logo={<OfficialMcpLogo id={provider.id} />}
-      tag={<SourceTag source="native" />}
       actionLabel={
         !provider.available
           ? t('Details')
@@ -72,17 +71,17 @@ export function BroadConsentDialog({
       title={t('Broad permission')}
       onClose={onClose}
       footer={
-        <div className="flex justify-end gap-2">
+        <ModalFooter>
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>
             {t('Cancel')}
           </Button>
           <Button type="button" size="sm" disabled={!accepted} onClick={onAccept}>
             {t('Continue in the browser')}
           </Button>
-        </div>
+        </ModalFooter>
       }
     >
-      <div className="space-y-3 px-4 py-3 text-[13px] text-main">
+      <ModalBody className="space-y-3">
         <div className="flex items-center gap-2.5">
           <OfficialMcpLogo id={provider.id} size={24} />
           <span className="font-medium">{provider.name}</span>
@@ -106,7 +105,7 @@ export function BroadConsentDialog({
           />
           <span>{t('I understand and accept the broad permission')}</span>
         </label>
-      </div>
+      </ModalBody>
     </Modal>
   )
 }

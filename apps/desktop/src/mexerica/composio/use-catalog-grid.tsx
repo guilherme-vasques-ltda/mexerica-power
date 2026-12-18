@@ -163,6 +163,11 @@ export function useCatalogGrid({
           .map((service) => filed({ ...service, text: catalogServiceText(service) })),
       ]
     : []
+  const popular = enabled
+    ? source.popular
+        .filter((service) => connectable(service, caps) && !nativeKeyOf(service.slug, notReady))
+        .map((service) => filed({ ...service, text: catalogServiceText(service) }))
+    : []
   const admin = enabled && isAdmin && showSetup
   const pending = admin ? loaded.filter((service) => !connectable(service, caps)) : []
   const adminCards = admin
@@ -302,6 +307,10 @@ export function useCatalogGrid({
       })
     },
     stream: source.stream,
+    /** The first look: each category's first few cards, with "See all" for the rest. */
+    firstLook: source.firstLook,
+    /** The popular Mexerica Plugins services, for the row before the categories. */
+    popular,
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({
       extra: suggestions,

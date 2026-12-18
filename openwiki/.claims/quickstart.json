@@ -80,7 +80,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
+          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:0dca591a5cc2f313b42ad709692482bc7dd6c7e7993309ce10ccac47af38a33d"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         }
       ]
     },
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
+          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",

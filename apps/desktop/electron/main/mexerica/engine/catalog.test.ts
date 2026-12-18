@@ -92,6 +92,31 @@ test('model visibility stays in the profile file and advertises only the selecte
   await assert.rejects(catalog.models({ ...args, action: 'read' }))
 })
 
+test('a card the server took out keeps its saved profile but is no longer ready', async (t) => {
+  const fixtures = setup(t)
+  let off = false
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    cardOff: (card) => off && card === 'other',
+    notify: t.mock.fn(),
+  })
+  const card = await catalog.connect({ card: 'other', label: 'Fixture', value }, config.model)
+
+  assert.equal(card.ready, true)
+  off = true
+  catalog.reset()
+  const state = await catalog.refresh()
+
+  assert.deepEqual(
+    state.profiles.map(({ instanceId, ready }) => ({ instanceId, ready })),
+    [{ instanceId: card.instanceId, ready: false }],
+  )
+  off = false
+  catalog.reset()
+  assert.equal((await catalog.refresh()).profiles[0].ready, true)
+})
+
 test('a legacy connection keeps its ID and key while sibling connections are added and edited', async (t) => {
   const fixtures = setup(t)
   const catalog = selectionCatalog({

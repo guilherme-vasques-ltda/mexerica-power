@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">Pesquisa</string>
     <string name="mexerica_home_tabs">Separadores principais</string>
     <string name="mexerica_home_new_section">Novo grupo</string>
-    <string name="mexerica_home_no_section">Sem grupo</string>
+    <string name="mexerica_home_no_section">Meus Bots</string>
     <string name="mexerica_home_hint">Mantenha um bot premido e arraste-o para um grupo. Toque no nome do grupo para o abrir ou fechar</string>
     <string name="mexerica_home_hint_dismiss">Ocultar dica</string>
     <string name="mexerica_home_section_open">Abrir</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Mudar o nome do grupo</string>
     <string name="mexerica_home_delete">Eliminar</string>
     <string name="mexerica_home_delete_title">Eliminar o grupo %1$s?</string>
-    <string name="mexerica_home_delete_body">Os bots voltam para Sem grupo. Nenhum bot é eliminado</string>
+    <string name="mexerica_home_delete_body">Os bots voltam para Meus Bots. Nenhum bot é eliminado</string>
     <string name="mexerica_home_section_name">Nome</string>
     <string name="mexerica_home_section_placeholder">Ex.: Loja, Clientes, Pessoal</string>
     <string name="mexerica_home_create">Criar</string>

@@ -17,6 +17,7 @@ import { isCalloutType } from '../../mexerica/chat-ui/remarkCallouts'
 import { SortableTable } from '../../mexerica/chat-ui/SortableTable'
 import { getStreamdownTranslations } from '../../mexerica/chat-ui/streamdownTranslations'
 import { TaskCheckbox, TaskList, TaskListItem } from '../../mexerica/chat-ui/TaskList'
+import { createUiBlockRenderer } from '../../mexerica/chat-ui/uiBlockRenderer'
 import { useMermaidOptions } from '../../mexerica/chat-ui/useMermaidOptions'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
@@ -29,6 +30,7 @@ import { MarkdownImage, ReplyImage } from './ReplyImage'
 import type { LinkRenderOptions } from './localPreviewLink'
 import type { ContextMenuItem } from '../ContextMenu'
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
+import type { PluginConfig } from 'streamdown'
 
 type StreamdownComponents = ComponentProps<typeof Streamdown>['components']
 const STREAMDOWN_CONTROLS = {
@@ -259,6 +261,14 @@ function createComponents(
   }
 }
 
+// A Bot's ```mexerica-ui fence draws its block; a block it cannot draw shows its fallback (MEP-1092).
+function BlockFallback({ children }: { children: string }) {
+  return <MessageResponse>{children}</MessageResponse>
+}
+const UI_BLOCK_RENDERER = createUiBlockRenderer(BlockFallback)
+const withUiBlocks = (plugins: PluginConfig, on: boolean): PluginConfig =>
+  on ? { ...plugins, renderers: [...(plugins.renderers ?? []), UI_BLOCK_RENDERER] } : plugins
+
 type Props = {
   children: string
   className?: string
@@ -288,7 +298,8 @@ export const MessageResponse = memo(
       () => createComponents(teamId, onLinkClick, renderLink),
       [teamId, onLinkClick, renderLink],
     )
-    const plugins = useMessagePlugins(children, visualize)
+    const basePlugins = useMessagePlugins(children, visualize)
+    const plugins = useMemo(() => withUiBlocks(basePlugins, visualize), [basePlugins, visualize])
     const mermaid = useMermaidOptions()
     const translations = useMemo(
       () => ({ ...getStreamdownTranslations(), ...getMermaidTranslations() }),

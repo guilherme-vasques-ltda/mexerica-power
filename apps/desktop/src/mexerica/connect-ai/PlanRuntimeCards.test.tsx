@@ -95,14 +95,17 @@ mock.module('../../views/settings/RuntimeLoginDialog', () => ({
 const { createRoot } = await import('react-dom/client')
 const { PlanRuntimeCards } = await import('./PlanRuntimeCards')
 
-async function show(run: (node: ReturnType<typeof dom.document.createElement>) => Promise<void>) {
+async function show(
+  run: (node: ReturnType<typeof dom.document.createElement>) => Promise<void>,
+  connected = false,
+) {
   const node = dom.document.createElement('div')
   const root = createRoot(node as unknown as HTMLElement)
 
   picked = undefined
   dom.document.body.append(node)
   try {
-    await act(async () => root.render(<PlanRuntimeCards teamId="team" />))
+    await act(async () => root.render(<PlanRuntimeCards teamId="team" connected={connected} />))
     await run(node)
   } finally {
     await act(async () => root.unmount())
@@ -115,7 +118,7 @@ test('plans show separate programs, not providers of API keys or their old runti
     assert.equal(node.querySelectorAll('li').length, 8)
     assert.doesNotMatch(node.textContent ?? '', /Maritaca|OpenRouter|\bPi\b|Engine/u)
     assert.match(node.textContent ?? '', /Claude CodeConnected/u)
-    assert.match(node.textContent ?? '', /OpenCodeOffline/u)
+    assert.match(node.textContent ?? '', /OpenCodeNot connected/u)
     assert.equal(picked, undefined)
     const button = node.querySelector<HTMLButtonElement>('button[aria-label="Connect OpenCode"]')
 
@@ -123,6 +126,17 @@ test('plans show separate programs, not providers of API keys or their old runti
     await act(async () => button.click())
     assert.deepEqual(picked, { provider: 'opencode' })
   })
+})
+
+test('the list of connections shows only the programs already signed in', async () => {
+  await show(async (node) => {
+    const rows = [...node.querySelectorAll('li')].map((row) => row.textContent ?? '')
+
+    assert.ok(rows.length > 0)
+    assert.ok(rows.every((row) => /Connected/u.test(row)))
+    assert.ok(rows.some((row) => /Claude Code/u.test(row)))
+    assert.ok(!rows.some((row) => /OpenCode/u.test(row)))
+  }, true)
 })
 
 test('an existing runtime uses its own sign-in and an offline computer cannot start another setup', async () => {

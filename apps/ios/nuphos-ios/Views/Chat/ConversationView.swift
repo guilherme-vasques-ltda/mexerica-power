@@ -609,7 +609,7 @@ struct ConversationView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if !closing.text.isEmpty {
                     AssistantMarkdown(text: closing.text, streaming: false, onLink: open(link:),
-                                      resolveTransfer: { try await session.transferGroup($0) })
+                                      resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
                         .environment(\.visualizePrompt, { draft = $0 })
                         .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -622,7 +622,7 @@ struct ConversationView: View {
             let done = !inProgress(messageId)
             VStack(alignment: .leading, spacing: 6) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
-                                  resolveTransfer: { try await session.transferGroup($0) })
+                                  resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
                     .environment(\.visualizePrompt, { draft = $0 })
                     .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -641,6 +641,8 @@ struct ConversationView: View {
                 AgentThreadBadge(reference: reference, teamId: session.teamId, agents: referencedAgents, onLink: open(link:))
             } else if let card = MexericaDeviceAppCard.card(part) {
                 MexericaDeviceAppCard(part: part, card: card, bot: session.title, token: store.token)
+            } else if let block = UIBlock(tool: part) {
+                UIBlockView(block: block, onLink: open(link:))
             } else if let card = ToolCard(part) {
                 ToolCardView(card: card) { openCard = card }
             } else {

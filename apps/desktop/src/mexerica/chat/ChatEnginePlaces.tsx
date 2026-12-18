@@ -1,7 +1,8 @@
-// The middle column for an engine the chat does not run on: where that engine runs, to move the
-// chat there. The move itself is the chat's own (the checks and the confirmation it already asks).
+// Where another engine would run the chat: a detail under its models, already set to the nearest
+// computer that can take it. Opening it lists the others; picking one only changes the detail.
 import clsx from 'clsx'
-import { Check, Cloud, Monitor } from 'lucide-react'
+import { Check, ChevronDown, Cloud, Monitor } from 'lucide-react'
+import { useState } from 'react'
 
 import { t } from '../../i18n'
 
@@ -21,58 +22,78 @@ function moveFocus(event: KeyboardEvent<HTMLUListElement>) {
 
 export function ChatEnginePlaces({
   engine,
-  disabled,
-  onPick,
+  placeId,
+  onPlace,
 }: {
   engine: ChatEngineChoice
-  /** A move is in flight, or the chat cannot move now. */
-  disabled: boolean
-  onPick: (runtimeId: string) => void
+  placeId: string | undefined
+  onPlace: (runtimeId: string) => void
 }) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-10 shrink-0 items-center border-b border-line-control/60 px-3 text-[13px] font-medium text-main">
-        <span className="truncate">{engine.label}</span>
-      </div>
-      <p className="shrink-0 px-3 pb-1 pt-2 text-xs text-secondary">
-        {t('Switching the engine moves this chat to it. If anything changes, you confirm first.')}
-      </p>
-      <ul
-        aria-label={t('Where {name} runs', { name: engine.label })}
-        onKeyDown={moveFocus}
-        className="flex min-h-0 flex-col gap-0.5 overflow-y-auto p-1 scrollbar-thin"
-      >
-        {engine.places.map((place) => {
-          const Icon = place.instance.local ? Monitor : Cloud
-          const note = place.blocked ?? (place.otherMachine ? t('Another computer') : null)
+  const [open, setOpen] = useState(false)
+  const chosen = engine.places.find((place) => place.instance.id === placeId)
+  const choosable = engine.places.length > 1
 
-          return (
-            <li key={place.instance.id}>
-              <button
-                type="button"
-                disabled={disabled || place.current || place.blocked !== null}
-                aria-current={place.current ? 'true' : undefined}
-                onClick={() => onPick(place.instance.id)}
-                className={clsx(
-                  'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-main outline-none transition-colors',
-                  'hover:bg-state-hover focus-visible:bg-state-selected disabled:cursor-default',
-                  place.blocked !== null && 'opacity-50',
-                )}
-              >
-                <Icon aria-hidden className="size-3.5 shrink-0 text-secondary" />
-                <span className="min-w-0 flex-1 truncate">
-                  {place.label}
-                  {place.detail && <span className="text-secondary"> · {place.detail}</span>}
-                </span>
-                {note && <span className="shrink-0 text-xs text-tertiary">{note}</span>}
-                {place.current && (
-                  <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={2.4} />
-                )}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+  return (
+    <div className="shrink-0 border-t border-line-control/60 p-1">
+      <button
+        type="button"
+        aria-expanded={choosable ? open : undefined}
+        disabled={!choosable}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs outline-none hover:bg-state-hover focus-visible:bg-state-selected disabled:hover:bg-transparent"
+      >
+        <span className="shrink-0 text-secondary">{t('Where it runs')}</span>
+        <span className="min-w-0 flex-1 truncate text-right text-tertiary">
+          {chosen?.label}
+          {chosen?.detail && ` · ${chosen.detail}`}
+        </span>
+        {choosable && (
+          <ChevronDown
+            aria-hidden
+            className={clsx('size-3.5 shrink-0 text-tertiary', open && 'rotate-180')}
+          />
+        )}
+      </button>
+      {open && (
+        <ul
+          aria-label={t('Where {name} runs', { name: engine.label })}
+          onKeyDown={moveFocus}
+          className="flex max-h-32 flex-col gap-0.5 overflow-y-auto scrollbar-thin"
+        >
+          {engine.places.map((place) => {
+            const Icon = place.instance.local ? Monitor : Cloud
+            const note = place.blocked ?? (place.otherMachine ? t('Another computer') : null)
+            const picked = place.instance.id === placeId
+
+            return (
+              <li key={place.instance.id}>
+                <button
+                  type="button"
+                  disabled={place.blocked !== null}
+                  aria-current={picked ? 'true' : undefined}
+                  onClick={() => {
+                    onPlace(place.instance.id)
+                    setOpen(false)
+                  }}
+                  className={clsx(
+                    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-main outline-none transition-colors',
+                    'hover:bg-state-hover focus-visible:bg-state-selected disabled:cursor-default',
+                    place.blocked !== null && 'opacity-50',
+                  )}
+                >
+                  <Icon aria-hidden className="size-3.5 shrink-0 text-secondary" />
+                  <span className="min-w-0 flex-1 truncate">
+                    {place.label}
+                    {place.detail && <span className="text-secondary"> · {place.detail}</span>}
+                  </span>
+                  {note && <span className="shrink-0 text-xs text-tertiary">{note}</span>}
+                  {picked && <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={2.4} />}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }

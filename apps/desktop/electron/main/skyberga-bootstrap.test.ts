@@ -141,6 +141,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('../window-raise.ts', { raiseWindow: () => {} })
   stub('./skyberga/live/live-provider.ts', {
     liveAccounts: {},
+    sameLiveAccount: () => false,
     validLiveKey: () => false,
     createLiveProvider: () => async (_: unknown, signal: AbortSignal) => {
       liveStarts++
@@ -271,6 +272,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
     const load = () => handlers.get(SETTINGS_IPC.load)!(event) as Promise<{ enabled: boolean }>
 
+    assert.equal((await load()).enabled, false)
+    await update({ enabled: true })
     assert.equal((await load()).enabled, true)
     let resume!: () => void
 
