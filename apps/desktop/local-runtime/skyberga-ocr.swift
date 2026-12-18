@@ -122,7 +122,7 @@ private func recognizeLabels(
     let vnRequest = VNRecognizeTextRequest()
     vnRequest.recognitionLevel = .fast
     vnRequest.usesLanguageCorrection = false
-    var langs: [String] = Array(Locale.preferredLanguages.prefix(2))
+    var langs = Array(Locale.preferredLanguages.prefix(2))
     for fallback in ["pt-BR", "en-US"] where !langs.contains(fallback) { langs.append(fallback) }
     vnRequest.recognitionLanguages = langs
 
