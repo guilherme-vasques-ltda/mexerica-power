@@ -206,6 +206,24 @@ try {
         console.log(
           'Live FixtureApp secure field rejects paste (Secure Input: ' + secure.secureInput + ')',
         )
+
+        const openedPractice = await communicate('practice')
+        assert.equal(openedPractice.mode, 'practice')
+        assert.equal(openedPractice.listCount, 3)
+        const savedPractice = await communicate('practice:save')
+        assert.equal(savedPractice.status, 'Saved')
+        const silentEnabled = await communicate('practice:silent')
+        assert.equal(silentEnabled.silentSave, true)
+        const silentSaved = await communicate('practice:save')
+        assert.equal(silentSaved.status, 'Ready')
+        assert.equal(silentSaved.saveCount, 2)
+        const dialogOpened = await communicate('practice:dialog')
+        assert.equal(dialogOpened.dialogOpen, true)
+        const dialogClosed = await communicate('practice:dialog')
+        assert.equal(dialogClosed.dialogOpen, false)
+        console.log(
+          'Live FixtureApp Practice board: save, silent false-positive and modal dialog verified',
+        )
       }
     } finally {
       lines.close()

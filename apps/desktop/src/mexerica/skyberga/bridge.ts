@@ -20,6 +20,8 @@ import type {
   SkybergaErrorCode,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
+import type { SkybergaQuickPatch, SkybergaQuickSettings } from './quick-preferences.ts'
+
 export type {
   CommandReply,
   ExecutionMode,
@@ -29,6 +31,8 @@ export type {
   SessionMode,
   SessionSnapshot,
   SkybergaBridge,
+  SkybergaQuickPatch,
+  SkybergaQuickSettings,
 }
 
 /** What a refused command answers with: a contract error, or the 409 of a competing session. */
@@ -93,6 +97,8 @@ export type SkybergaSettingsState = JevKeyStatus & {
   openaiReuseMexericaKey?: boolean
   /** This month's Mexerica Cloud spend in cents, when main knows it. */
   cloudSpend: { spentCents: number; capCents: number; currency: string } | null
+  /** Skyberga Quick feature flags (all default to off; absent from older saved settings). */
+  quick?: SkybergaQuickSettings
 }
 
 export type SkybergaSettingsPatch = Partial<
@@ -112,6 +118,7 @@ export type SkybergaSettingsPatch = Partial<
     liveConfig: LiveConfig
     liveConsent: boolean
     liveConsentFor: LiveConfig
+    quick: SkybergaQuickPatch
   }
 >
 

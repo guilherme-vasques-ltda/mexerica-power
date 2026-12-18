@@ -14,6 +14,10 @@ import {
   sameLiveConfig,
 } from '../../../../src/mexerica/skyberga/live-preferences.ts'
 import {
+  asksAnyQuickEnable,
+  asksChildQuickEnable,
+  DEFAULT_QUICK_SETTINGS,
+  effectiveQuickSettings,
   fields,
   isShortcut,
   liveKeyFields,
@@ -25,6 +29,7 @@ import {
   selectedOpenRouterModel,
   reuseField,
   reuseFields,
+  validQuickPatch,
 } from '../../../../src/mexerica/skyberga/settings-shape.ts'
 import type {
   ConnectionTest,
@@ -42,7 +47,17 @@ export type {
   SkybergaSettingsPatch,
   SkybergaSettingsState,
 }
-export { selectedOpenRouterModel, fields, reuseFields, liveKeyFields, sameLiveConfig }
+export {
+  asksAnyQuickEnable,
+  asksChildQuickEnable,
+  DEFAULT_QUICK_SETTINGS,
+  effectiveQuickSettings,
+  selectedOpenRouterModel,
+  fields,
+  reuseFields,
+  liveKeyFields,
+  sameLiveConfig,
+}
 export const keyStatusFields = [
   'keySaved',
   ...optionalKeyFields,
@@ -136,6 +151,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
         'source',
         'openrouterModel',
         'consent',
+        'quick',
         ...reuseFields,
       ],
       false,
@@ -145,6 +161,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
   if (Object.hasOwn(v, 'openrouterModel') && !isOpenRouterDecisionModel(v.openrouterModel))
     return false
   if (!validLivePatch(v)) return false
+  if (!validQuickPatch(v)) return false
   for (const key of ['enabled', 'allowAct', 'listenWhilePointing', 'consent', ...reuseFields]) {
     if (Object.hasOwn(v, key) && typeof v[key] !== 'boolean') return false
   }
