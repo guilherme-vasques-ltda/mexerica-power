@@ -46,7 +46,7 @@ mock.module('../berga/BergaSpeech', () => ({
 
 const { InlineBackgroundWork } = await import('./InlineBackgroundWork')
 
-const NOW = Date.parse('2026-12-18T12:00:00.000Z')
+const NOW = Date.now()
 
 const makeTab = (runtimeState?: RuntimeExecution): Tab =>
   ({
@@ -193,6 +193,10 @@ test('expands inline, lists active and recent done sub-tasks, avoids NaN, and op
   })
   assert.equal(trigger.getAttribute('aria-expanded'), 'false')
   assert.equal(host.querySelector('[role="region"]'), null)
+  assert.equal(dom.document.activeElement, trigger)
+  // Live region stays outside the trigger button.
+  assert.equal(trigger.querySelector('[role="status"]'), null)
+  assert.ok(host.querySelector('[role="status"]'))
 })
 
 test('lazy-loads long command output truncated with toggle to show full output', async () => {
@@ -307,4 +311,59 @@ test('limits initially visible rows and expands with Show more / Show less', asy
     showLess.click()
   })
   assert.equal(host.querySelectorAll('[data-bg-item]').length, INLINE_VISIBLE_LIMIT)
+})
+
+test('renders nothing when idle with only recently done sub-tasks', async () => {
+  mockSessions = [
+    makeConversation({
+      sessionId: 'sub-done-only',
+      title: 'Finished worker',
+      createdAt: new Date(NOW - 30_000).toISOString(),
+      lastActiveAt: new Date(NOW - 10_000).toISOString(),
+    }),
+  ]
+  mockRuntimeStates = new Map([['sub-done-only', makeRuntime({ state: 'idle', phase: 'idle' })]])
+
+  const host = await renderNode(
+    <InlineBackgroundWork
+      tab={makeTab(makeRuntime({ state: 'idle', phase: 'idle' }))}
+      teamId="team-1"
+      statusLabel={null}
+      sendingFeedback={false}
+      now={NOW}
+    />,
+  )
+
+  assert.equal(host.innerHTML, '')
+})
+
+test('renders non-clickable subtask rows when onOpenNuphosLink is absent', async () => {
+  mockSessions = [
+    makeConversation({
+      sessionId: 'sub-no-link',
+      title: 'Read-only worker',
+    }),
+  ]
+  mockRuntimeStates = new Map([
+    ['sub-no-link', makeRuntime({ state: 'active', phase: 'executing' })],
+  ])
+
+  const host = await renderNode(
+    <InlineBackgroundWork
+      tab={makeTab(makeRuntime({ state: 'active', phase: 'executing' }))}
+      teamId="team-1"
+      statusLabel="Working…"
+      sendingFeedback={false}
+      now={NOW}
+    />,
+  )
+
+  await act(async () => {
+    ;(host.querySelector('button[aria-expanded]') as HTMLButtonElement).click()
+  })
+
+  const row = host.querySelector('[data-bg-item="subtask:sub-no-link"]')
+
+  assert.ok(row)
+  assert.equal(row.tagName, 'DIV')
 })

@@ -14,19 +14,44 @@ import { BergaTyping } from '../berga/BergaSpeech'
 
 import {
   buildBackgroundWorkModel,
+  commandItemsOf,
   formatBackgroundSummary,
   INLINE_VISIBLE_LIMIT,
 } from './backgroundWorkModel'
-import { CommandRow, SubTaskRow } from './InlineBackgroundWorkRows'
+import { CommandRow, FOCUS_RING, SubTaskRow } from './InlineBackgroundWorkRows'
 
 import type { AgentConversation } from '../../api/agent-types'
 import type { Tab } from '../../components/agent/panel/model'
 import type { KeyboardEvent } from 'react'
 
-const FOCUS_RING =
-  'outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus'
-
 const EMPTY_CONVERSATIONS: readonly AgentConversation[] = []
+
+function StatusText({
+  label,
+  sendingFeedback,
+  executing,
+  liveRegion,
+}: {
+  label: string
+  sendingFeedback: boolean
+  executing: boolean
+  liveRegion: boolean
+}) {
+  const role = liveRegion ? 'status' : undefined
+
+  if (sendingFeedback) {
+    return (
+      <span role={role} className="text-tertiary">
+        {label}
+      </span>
+    )
+  }
+  if (executing) {
+    return <LoadingText>{label}</LoadingText>
+  }
+
+  return <span role={role}>{label}</span>
+}
 
 function InlineBackgroundWorkInner({
   tab,
@@ -48,17 +73,19 @@ function InlineBackgroundWorkInner({
   const runtimeStates = useAgentRuntimeStates()
   const [open, setOpen] = useState(false)
   const [showAll, setShowAll] = useState(false)
-  const [elapsedTick, setElapsedTick] = useState(0)
+  const [clock, setClock] = useState(() => Date.now())
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelId = useId()
 
-  // Advance elapsed time relative to `now` only while expanded with active work.
-  const effectiveNow = open ? now + elapsedTick * 1000 : now
+  // Wall-clock tick only while expanded with active work; never double-counts `now`.
+  const effectiveNow = Math.max(now, clock)
 
   const conversationLists = useMemo(
     () => (conversations.length > 0 ? [conversations] : []),
     [conversations],
   )
+
+  const commands = useMemo(() => commandItemsOf(tab.runtimeState), [tab.runtimeState])
 
   const model = useMemo(
     () =>
@@ -67,34 +94,22 @@ function InlineBackgroundWorkInner({
         conversations: conversationLists,
         runtimeStates,
         runtimeState: tab.runtimeState,
+        commands,
         now: effectiveNow,
       }),
-    [tab.sessionId, conversationLists, runtimeStates, tab.runtimeState, effectiveNow],
+    [tab.sessionId, conversationLists, runtimeStates, tab.runtimeState, commands, effectiveNow],
   )
 
   useEffect(() => {
     if (!open || !model.hasActive) return
-    const id = setInterval(() => setElapsedTick((prev) => prev + 1), 1000)
+    const id = setInterval(() => setClock(Date.now()), 1000)
 
     return () => clearInterval(id)
   }, [open, model.hasActive])
 
   if (tab.agentSetupRequired) return null
 
-  const renderStatusText = (label: string) => {
-    if (sendingFeedback) {
-      return (
-        <span role="status" className="text-tertiary">
-          {label}
-        </span>
-      )
-    }
-    if (runtimeIsExecuting(tab.runtimeState)) {
-      return <LoadingText>{label}</LoadingText>
-    }
-
-    return <span role="status">{label}</span>
-  }
+  const executing = runtimeIsExecuting(tab.runtimeState)
 
   // No background tasks: keep the exact plain status line (or nothing when idle).
   if (!model.hasItems) {
@@ -102,7 +117,12 @@ function InlineBackgroundWorkInner({
 
     return (
       <BergaTyping tab={tab} className="flex items-center gap-2 text-[13px]">
-        {renderStatusText(statusLabel)}
+        <StatusText
+          label={statusLabel}
+          sendingFeedback={sendingFeedback}
+          executing={executing}
+          liveRegion
+        />
       </BergaTyping>
     )
   }
@@ -127,21 +147,23 @@ function InlineBackgroundWorkInner({
     triggerRef.current?.focus()
   }
 
+  const handleToggle = () => {
+    if (!open) setClock(Date.now())
+    setOpen((prev) => !prev)
+  }
+
   return (
     <div onKeyDown={handleKeyDown} className="min-w-0">
+      <span className="sr-only" role="status" aria-live="polite">
+        {primaryLabel}
+      </span>
       <BergaTyping tab={tab} className="flex min-w-0 items-center gap-2 text-[13px]">
         <button
           ref={triggerRef}
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => {
-            setOpen((prev) => {
-              if (!prev) setElapsedTick(0)
-
-              return !prev
-            })
-          }}
+          onClick={handleToggle}
           className={clsx(
             'inline-flex min-w-0 items-center gap-1.5 rounded-md py-0.5 pr-1.5 text-left transition-colors hover:bg-state-hover motion-reduce:transition-none',
             FOCUS_RING,
@@ -154,7 +176,14 @@ function InlineBackgroundWorkInner({
               open && 'rotate-90',
             )}
           />
-          <span className="min-w-0 truncate">{renderStatusText(primaryLabel)}</span>
+          <span className="min-w-0 truncate">
+            <StatusText
+              label={primaryLabel}
+              sendingFeedback={sendingFeedback}
+              executing={executing}
+              liveRegion={false}
+            />
+          </span>
           {summary && (
             <span className="shrink-0 text-[12px] tabular-nums text-tertiary">{summary}</span>
           )}

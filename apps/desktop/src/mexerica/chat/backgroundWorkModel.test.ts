@@ -6,6 +6,7 @@ import {
   formatBackgroundSummary,
   formatElapsedLabel,
   INLINE_VISIBLE_LIMIT,
+  OUTPUT_MAX_DISPLAY_LIMIT,
   OUTPUT_PREVIEW_LIMIT,
   RECENT_DONE_WINDOW_MS,
 } from './backgroundWorkModel.ts'
@@ -216,4 +217,35 @@ test('supports large lists beyond INLINE_VISIBLE_LIMIT', () => {
 
   assert.equal(model.totalCount, INLINE_VISIBLE_LIMIT + 4)
   assert.equal(model.activeCount, INLINE_VISIBLE_LIMIT + 4)
+})
+
+test('caps huge command output to OUTPUT_MAX_DISPLAY_LIMIT keeping tail', () => {
+  const hugeOutput = `START-${'z'.repeat(OUTPUT_MAX_DISPLAY_LIMIT + 500)}-END`
+  const parentRuntime = makeRuntime({
+    tools: [
+      {
+        id: 'cmd-huge',
+        terminal: {
+          status: 'running',
+          terminalId: 'term-huge',
+          command: 'tail -f huge.log',
+          output: hugeOutput,
+        },
+      } as never,
+    ],
+  })
+
+  const model = buildBackgroundWorkModel({
+    sessionId: 'parent-1',
+    conversations: [],
+    runtimeStates: new Map(),
+    runtimeState: parentRuntime,
+    now: NOW,
+  })
+
+  assert.equal(model.commands.length, 1)
+  assert.equal(model.commands[0].outputTruncated, true)
+  assert.equal(model.commands[0].fullOutput.length, OUTPUT_MAX_DISPLAY_LIMIT + 1)
+  assert.ok(model.commands[0].fullOutput.startsWith('…'))
+  assert.ok(model.commands[0].fullOutput.endsWith('-END'))
 })

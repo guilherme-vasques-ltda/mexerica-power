@@ -2,7 +2,6 @@
 // Inspired by BackgroundWorkDetails.tsx from pingdotgg/t3code (MIT License).
 import { shellsFromRuntimeState } from '../../components/agent/panel/shells.ts'
 import { formatWorkDuration } from '../../components/agent/panel/streamText.ts'
-import { trimDisplayBlock } from '../../components/agent/panel/toolPartUtils.ts'
 import { subAgentsOf, subThreadsOf } from '../../components/agent/summary/chatSummaryModel.ts'
 import { t } from '../../i18n/index.ts'
 
@@ -17,6 +16,9 @@ export const RECENT_DONE_WINDOW_MS = 6 * 60 * 60 * 1000
 
 /** Maximum characters shown in a command output preview before expanding. */
 export const OUTPUT_PREVIEW_LIMIT = 400
+
+/** Hard cap for expanded command output so huge terminal buffers never stall layout. */
+export const OUTPUT_MAX_DISPLAY_LIMIT = 32_768
 
 /** Maximum rows shown inline before offering incremental expansion. */
 export const INLINE_VISIBLE_LIMIT = 12
@@ -104,7 +106,7 @@ function subTaskItemOf(subAgent: SubAgent, now: number): BackgroundSubTaskItem {
   const { conversation, state } = subAgent
   const active = state === 'running' || state === 'waiting'
   const firstFace = conversation.faces?.[0]
-  const rawTitle = conversation.title?.trim() ?? ''
+  const rawTitle = conversation.title.trim()
 
   return {
     id: `subtask:${conversation.sessionId}`,
@@ -127,7 +129,11 @@ function truncateOutput(raw: string): {
   outputPreview: string
   outputTruncated: boolean
 } {
-  const fullOutput = raw ? trimDisplayBlock(raw) : ''
+  const cleaned = raw.trim()
+  const fullOutput =
+    cleaned.length > OUTPUT_MAX_DISPLAY_LIMIT
+      ? `…${cleaned.slice(-OUTPUT_MAX_DISPLAY_LIMIT)}`
+      : cleaned
 
   if (fullOutput.length <= OUTPUT_PREVIEW_LIMIT) {
     return { fullOutput, outputPreview: fullOutput, outputTruncated: false }
@@ -140,7 +146,9 @@ function truncateOutput(raw: string): {
   }
 }
 
-function commandItemsOf(runtimeState: RuntimeExecution | undefined): BackgroundCommandItem[] {
+export function commandItemsOf(
+  runtimeState: RuntimeExecution | undefined,
+): BackgroundCommandItem[] {
   return shellsFromRuntimeState(runtimeState).map((shell) => {
     const trimmedCommand = shell.command.trim()
     const isTask = shell.task === true
@@ -170,12 +178,14 @@ export function buildBackgroundWorkModel({
   conversations,
   runtimeStates,
   runtimeState,
+  commands: precomputedCommands,
   now,
 }: {
   sessionId: string
   conversations: readonly (readonly AgentConversation[])[]
   runtimeStates: ReadonlyMap<string, RuntimeExecution>
   runtimeState: RuntimeExecution | undefined
+  commands?: BackgroundCommandItem[]
   now: number
 }): BackgroundWorkModel {
   const threads = subThreadsOf(sessionId, conversations)
@@ -193,7 +203,7 @@ export function buildBackgroundWorkModel({
   }
 
   const subTasks = [...activeSubTasks, ...recentDoneSubTasks]
-  const commands = commandItemsOf(runtimeState)
+  const commands = precomputedCommands ?? commandItemsOf(runtimeState)
   const activeCount = activeSubTasks.length + commands.length
   const doneCount = recentDoneSubTasks.length
   const items: BackgroundWorkItem[] = [...activeSubTasks, ...commands, ...recentDoneSubTasks]
