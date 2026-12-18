@@ -528,6 +528,9 @@ Berga with full access. Routes for Bots accept the owner's own Berga, and the
 Tower can report who asked for a task and which project and pull requests it
 links to. Connections are set only by an explicit mark, never by a schedule.
 
+On Claude Code, Berga's coordination tools are loaded up front, so they are
+available without a separate lookup.
+
 ### Berga Director mode
 
 On the server, Berga can run in Director mode, which plans and reviews work
