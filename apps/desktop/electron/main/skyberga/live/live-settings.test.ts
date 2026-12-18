@@ -8,7 +8,9 @@ import { preferences } from '../../mexerica/skyberga/preferences.ts'
 import { SETTINGS_IPC } from '../../mexerica/skyberga/settings-wire.ts'
 import { createSkybergaPreloadApi } from '../../../preload-parts/skyberga.ts'
 import { resolveSkybergaPreloadApi } from '../../../../src/mexerica/skyberga/preload-adapter.ts'
-import { createLiveKeyPrompt } from './live-key-prompt.ts'
+import { createLiveKeyPrompt, testLiveKey } from './live-key-prompt.ts'
+import { createCredentialFlow } from '../../mexerica/skyberga/credential-flow.ts'
+import type { WebContents } from 'electron'
 import { LIVE_KEY_PROMPT } from './live-key-wire.ts'
 import { liveAccounts } from './live-provider.ts'
 
@@ -56,12 +58,20 @@ test('production preload and UI report dedicated Live keys independently of Deci
       },
     },
     () => {},
-    async () => 'test-only-live-key',
+    async (_sender, options) => {
+      const flow = createCredentialFlow(options)
+
+      assert.equal(await flow.run('save', 'test-only-live-key'), 'untested')
+      assert.equal(await flow.run('test', 'test-only-live-key'), 'tested')
+
+      return (await flow.run('save', 'test-only-live-key')) === 'saved'
+    },
+    async () => true,
   )
   const preload = createSkybergaPreloadApi(
     {
       async invoke(channel, provider) {
-        if (channel === LIVE_KEY_PROMPT) return prompt(provider, () => trusted)
+        if (channel === LIVE_KEY_PROMPT) return prompt(provider, () => trusted, {} as WebContents)
         assert.equal(channel, SETTINGS_IPC.load)
 
         return {
@@ -107,4 +117,38 @@ test('production preload and UI report dedicated Live keys independently of Deci
 
   assert.equal(openai.settings.openaiRealtimeKeySaved, true)
   assert.equal(keys.size, 2)
+})
+
+test('Live key tests obtain but never use a short-lived provider credential and send no media', async () => {
+  const fakeCredential = 'fixture-only'
+  const signal = new AbortController().signal
+
+  for (const provider of ['gemini_live', 'openai_realtime'] as const) {
+    const google = provider === 'gemini_live'
+
+    assert.equal(
+      await testLiveKey(provider, fakeCredential, signal, async (url, request) => {
+        assert.equal(
+          String(url),
+          google
+            ? 'https://generativelanguage.googleapis.com/v1beta/auth_tokens'
+            : 'https://api.openai.com/v1/realtime/client_secrets',
+        )
+        assert.equal(request?.method, 'POST')
+        assert.doesNotMatch(String(request?.body), /fixture-only|input_audio|image|conversationId/)
+        assert.equal(request?.redirect, 'error')
+        const headers = new Headers(request?.headers)
+
+        assert.equal(
+          headers.get(google ? 'x-goog-api-key' : 'authorization'),
+          google ? fakeCredential : `Bearer ${fakeCredential}`,
+        )
+
+        return google
+          ? Response.json({ name: 'fixture-grant' })
+          : new Response(null, { status: 401 })
+      }),
+      google,
+    )
+  }
 })

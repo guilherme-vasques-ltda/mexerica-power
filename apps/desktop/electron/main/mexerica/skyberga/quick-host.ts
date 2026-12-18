@@ -1,40 +1,29 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
-import { join } from 'node:path'
-
-import { isOwnDesktop } from '../../../mexerica/own-desktop.ts'
-
-import { createOcrAdapter } from './ocr-adapter.ts'
 import { createQuickRunner } from './quick-runner.ts'
+import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
-import { bank, isTerminal, matchesProtectedApp, normalize, systemApps } from './surface-policy.ts'
 
-import type { PanelState, createDesktopSession } from './desktop-session.ts'
+import type { createDesktopSession } from './desktop-session.ts'
 import type { PanelHostHooks } from './host-ipc.ts'
-import type { QuickRunResult } from './quick-runner.ts'
+import type { Shell } from 'electron'
 
 /**
  * Builds main-process panel hooks for Quick mode. When `quick.enabled` or `quick.instant` is off
  * (default), `onQuickText` returns false immediately and HUD messages flow unchanged to the model.
  */
 export function createQuickHostHooks(
-  state: PanelState,
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
+  loadShell: () => Promise<Pick<Shell, 'openExternal'>> = () =>
+    import('electron').then(({ shell }) => shell),
 ): PanelHostHooks {
-  const ocr = createOcrAdapter({
-    executable: join(core.root, 'skyberga-ocr'),
-    surface: () => core.driver.surface(),
-    excludedWindows: () => {
-      const hud = state.hud?.captureExclusion()
-
-      return hud ? [hud] : []
-    },
-    protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
-  })
-
+  const quick = () => effectiveQuickSettings(core.values())
+  let pendingUrl: AbortController | undefined
   const runner = createQuickRunner({
+    supports: (kind) =>
+      kind === 'clear' || kind === 'control' || kind === 'open_url' || kind === 'invalid_url',
     flags: () => {
-      const eff = effectiveQuickSettings(core.values())
+      const eff = quick()
 
       return { quick: eff.enabled, instant: eff.instant, instantInShow: eff.instantInShow }
     },
@@ -53,29 +42,7 @@ export function createQuickHostHooks(
 
       return { grant, paused: snap.state === 'paused_human', screenLocked: false }
     },
-    inspectSurface: () => {
-      const sample = core.driver.surface()
-
-      if (!sample) return { kind: 'unavailable' }
-      if (
-        sample.windowId === state.hud?.captureExclusion() ||
-        isOwnDesktop(sample.appPid, sample.bundleId)
-      ) {
-        return { kind: 'own_hud' }
-      }
-      const userApps = core.values().userApps.map(({ bundleId }) => bundleId)
-
-      if (
-        matchesProtectedApp(systemApps, sample) ||
-        matchesProtectedApp(userApps, sample) ||
-        isTerminal(sample) ||
-        bank.test(normalize(`${sample.appName} ${sample.windowTitle}`))
-      ) {
-        return { kind: 'protected' }
-      }
-
-      return { kind: 'allowed', surface: sample }
-    },
+    inspectSurface: () => ({ kind: 'unavailable' }),
     safetyCheck: (_intent, grant) => core.runtime.checkCapture(grant),
     clearInk: () => core.ink.clear('user'),
     pauseSession: () => {
@@ -90,43 +57,49 @@ export function createQuickHostHooks(
     },
     stopSession: () => core.stop(),
     cancelPending: () => {
-      void core.overlay.clearInk('user')
+      pendingUrl?.abort()
     },
     scroll: async () => ({ ok: false, error: 'quick_unsupported' }),
     pressKeys: async () => ({ ok: false, error: 'quick_unsupported' }),
     findInPage: async () => ({ ok: false, error: 'quick_unsupported' }),
     resolveApp: async () => null,
     openApp: async () => ({ ok: false, error: 'quick_unsupported' }),
-    openUrl: async (url, grant) => {
-      if (core.runtime.checkCapture(grant).kind !== 'allowed') {
-        return { ok: false, error: 'quick_protected_app' }
+    openUrl: async (url, grant, signal) => {
+      const before = core.runtime.checkCapture(grant)
+
+      if (before.kind !== 'allowed') return { ok: false, error: 'quick_protected_app' }
+      pendingUrl?.abort()
+      const opening = new AbortController()
+
+      pendingUrl = opening
+      try {
+        const shell = await loadShell()
+        const flags = quick()
+
+        if (
+          opening.signal.aborted ||
+          signal.aborted ||
+          !core.current(grant) ||
+          !flags.enabled ||
+          !flags.instant
+        )
+          return { ok: false, error: 'quick_stale_target' }
+        const after = core.runtime.checkCapture(grant)
+
+        if (after.kind !== 'allowed' || !sameSurface(before.surface, after.surface))
+          return { ok: false, error: 'quick_stale_target' }
+        await shell.openExternal(url)
+
+        return { ok: true }
+      } catch {
+        return { ok: false, error: 'quick_unsupported' }
+      } finally {
+        if (pendingUrl === opening) pendingUrl = undefined
       }
-      const { shell } = await import('electron')
-
-      await shell.openExternal(url)
-
-      return { ok: true }
-    },
-    readLabels: (surface, signal) => ocr(surface, signal, () => Boolean(core.controller.grant())),
-    captureRegion: (surface, rect, signal) => {
-      const grant = core.controller.grant()
-
-      if (!grant) return Promise.resolve(null)
-
-      return core.capture(surface, rect, signal, () => core.current(grant), true)
     },
     requestLabelApproval: async () => 'cancelled',
     clickLabel: async () => ({ ok: false, error: 'quick_unsupported' }),
   })
 
-  return {
-    onQuickText: async (text: string): Promise<boolean> => {
-      const eff = effectiveQuickSettings(core.values())
-
-      if (!eff.enabled || !eff.instant) return false
-      const result: QuickRunResult = await runner.run(text)
-
-      return result.handled
-    },
-  }
+  return { onQuickText: (text) => runner.run(text) }
 }

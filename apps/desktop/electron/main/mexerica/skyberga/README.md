@@ -67,25 +67,20 @@ recovery once a second. Recovery never sends a command or starts another generat
 - The Bot path is available by default. It uses coordinates only: named targets and persistent `keep` annotations are not offered here. Main rechecks window ownership and bounds, and the native overlay clips to the same foreground window. Clearing, changing the window or stopping revokes the coordinates. Live does not advertise `draw` yet.
 - `skyberga-overlay.swift` renders ink ops on a dedicated `inkLayer` keeping `ignoresMouseEvents = true`, `sharingType = .none`, `reduce motion` support, and TTL/`keep` limits.
 
-## Instant local commands and exact-label clicks (Phase 2)
+## Instant local commands (Phase 2)
 
 - `instant.ts` and `instant-tables.ts` implement the closed whole-sentence pt-BR/en grammar (scroll, tabs, zoom, find, back/forward/reload/undo, open app, validated http/https URL, click label, clear, pause/stop/cancel) while rejecting questions, conditionals, negations, HTML, and multi-verb phrases.
 - `label-match.ts` validates helper payloads (<= 200 labels, NFKC normalization, bounded rects) and performs collision-aware exact matching with a single-observation cache invalidated on every interaction.
-- `quick-runner.ts` enforces flags, session mode (`instantInShow` allows light navigation in Show me while keeping undo, open app/URL, and label clicks in Act mode; clear/pause/stop/cancel always work), protected apps, own HUD, locked screen, `SafetyGate`, single-use approval for label clicks, and post-approval pixel revalidation via `frameChanged` (`quick_stale_target`). Telemetry never logs user text, queries, or URLs.
-- `apps/desktop/local-runtime/skyberga-ocr.swift` (built by `prepare.mjs`, smoke-checked by `skyberga-smoke.mjs`) and `ocr-adapter.ts` run on-device Apple Vision OCR over the admitted target window only, returning `quick_unsupported` on non-macOS platforms.
-- `quick-host.ts` connects `createQuickRunner` and `overlay.clearInk` to `registerPanelHost` (`host-ipc.ts`) in `bootstrap.ts`; when `quick.enabled` or `quick.instant` is off (default), HUD text passes through untouched.
+- The Desktop host enables clear drawings through the Phase 1 controller, pause, stop, cancel and opening validated web addresses in Act mode. The web address path rechecks the original grant, window and preferences immediately before opening.
+- Other recognized commands return a local notice without requesting OCR, pixels or model input. The OCR helper and exact-label matching have isolated tests but are not connected to the production HUD.
+- When `quick.enabled` or `quick.instant` is off, HUD text passes through untouched. Quick telemetry never logs user text, queries or addresses.
 
-## Local voice, early transcription and correction (Phase 3)
+## Live veto and local voice groundwork (Phase 3)
 
-- `packages/skyberga/src/quick.ts` and `v1.5.ts` add the 3 closed voice error codes (`voice_unavailable`, `voice_local_unavailable`, `voice_wake_required`) and `VOICE_LIMITS` without changing contracts `1.1–1.4`.
-- `voice/utterance.ts` implements energy-based VAD, pause-triggered early transcription with discard on speech resume, 15s in-memory buffer trimming (zero disk writes), in-memory PCM16 WAV helpers, and overlapping transcript deduplication.
-- `voice/control.ts`, `voice/veto.ts`, and `voice/wake.ts` enforce whole-sentence local controls (`pausa`/`para`/`cancela`/`limpa`), negation/conditional/punctuation veto, correction reconciliation (invalidating pending actions while honestly reporting already-dispatched ones), and configurable wake-word gating.
-- `voice/asr.ts` and `apps/desktop/local-runtime/skyberga-asr.swift` (built in `prepare.mjs`, smoke-checked in `skyberga-smoke.mjs`) expose a common `AsrEngine` interface (`apple-speech` on-device for macOS, `sherpa` stub for Windows/Linux, and deterministic in-memory WAV `fake`).
-- `quick-voice.ts` orchestrates mute, barge-in pause, single microphone ownership with Live, and privacy-safe telemetry (phase + text length only). `desktop-live.ts` and `bootstrap.ts` immediately revoke/block Live whenever `quick.voiceLocalOnly` is enabled.
+- The Quick setting `voiceLocalOnly` is displayed as **Block Live mode**. Enabling it stops Skyberga Live and prevents new Live sessions; turning it off does not restart a session. It does not change other dictation features.
+- The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. They are not connected to the production HUD or microphone in this phase.
 
-## Step and goal verification (Phase 4)
+## Verification groundwork (Phase 4)
 
-- `packages/skyberga/src/quick.ts` and `v1.5.ts` add the 4 closed verification/plan error codes (`verify_unconfirmed`, `verify_failed`, `plan_aborted`, `plan_step_failed`), `VERIFY_LIMITS`, `StepExpectation` (`tree_text` | `region_change` | `none`), `VerificationVerdict`, and the closed privacy-safe `VerificationJournalEntry` validator without changing contracts `1.1–1.4`.
-- `verify-rules.ts`, `verify.ts`, `verify-goal.ts`, `verify-plan.ts`, and `verify-jev.ts` implement deterministic read-only step verification (reusing `FRAME_GRID`/`frameChanged` at ~1.5% and `consistentEvidence`), immediate plan abort on unexpected modal dialogs or target window resizes, conservative "Save" receipt rules (never accepting a bare Save button or prompt-injection screen text), max-1 contradiction recheck, optional consented Jev fallback via `decision-client.ts` (1.5 s timeout, closed functional labels only, zero new endpoints), and opt-in single retry (`quick.verifyRetryOnce`, default off) limited to simple single clicks with empty evidence.
-- `live-tool-bridge.ts` accepts an optional read-only `verifyCheck` port so Live `check` reuses `verify.ts` rules without duplicating verification logic or generating input.
-- `QuickSettings.tsx`, `VerifyNotice.tsx`, `SkybergaHud.tsx`, and `copy.quick.ts` expose the `verifyRetryOnce` toggle, accessible verification notices ("Done" only with confirmed evidence), and all Phase 4 strings across all 10 locales.
+- The verifier, bounded plan rules and HUD notice have isolated tests for confirmed, missing and conflicting evidence. A notice claims completion only when it receives a confirmed result.
+- This phase does not connect an evidence collector, verifier, journal, Jev adapter or retry executor to production. The settings do not offer verification or retry.

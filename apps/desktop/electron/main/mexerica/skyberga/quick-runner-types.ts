@@ -46,6 +46,7 @@ export type ResolvedQuickApp = {
 
 export type QuickRunnerDeps = {
   platform?: NodeJS.Platform
+  supports?: (intent: InstantIntent['kind']) => boolean
   flags: () => { quick: boolean; instant: boolean; instantInShow: boolean }
   session: () => { grant: SkybergaGrant; paused: boolean; screenLocked: boolean } | null
   inspectSurface: () => QuickSurfaceState

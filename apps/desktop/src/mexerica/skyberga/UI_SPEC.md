@@ -1519,59 +1519,29 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 
 ---
 
-## 25. Comandos instantâneos e clique por rótulo (Fase 2)
+## 25. Comandos rápidos (Fase 2)
 
-- **Chave em Configurações › Skyberga Rápido:** abaixo de **Comandos rápidos** (`quick.instant`),
-  a chave filha **Navegação no Mostre-me** (`quick.instantInShow`, desligada por padrão e
-  dependente de `quick.instant`) permite comandos leves de navegação (rolar, abas, zoom, buscar,
-  voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques por rótulo, desfazer e abrir
-  apps/endereços continuam restritos ao modo Agir.
+- **Configurações › Skyberga Rápido › Comandos rápidos** (`quick.instant`): permite limpar
+  desenhos, pausar, parar ou cancelar sem chamar o modelo. Abrir um endereço web exige modo Agir
+  e que a janela, a sessão e as preferências continuem autorizadas no momento da abertura.
 - **Interceptação no processo principal:** quando `quick.enabled` e `quick.instant` estão ligados,
   mensagens curtas do compositor do HUD que casam por frase inteira na gramática fechada (pt-BR/en)
-  são resolvidas localmente em `host-ipc.ts` → `quick-host.ts` → `quick-runner.ts`, sem rede nem
-  modelo; perguntas, condicionais e frases compostas seguem para o fluxo normal.
-- **Clique por rótulo exato (macOS):** lê somente a janela alvo via `skyberga-ocr` (Apple Vision no
-  dispositivo, limite de 200 rótulos e ~400 ms, sem gravar imagem em disco), recusa ambiguidade,
-  sempre exige aprovação de uso único e revalida pixels antes do clique (`quick_stale_target` se o
-  alvo mudou). Em plataformas sem OCR local, retorna `quick_unsupported`.
-- **Idiomas e privacidade:** todos os 10 erros `quick_*` e o rótulo de `instantInShow` estão
-  localizados nos 10 idiomas em `copy.quick.ts`; nenhum texto digitado, pesquisado ou URL é gravado
-  em log.
+  são resolvidas localmente em `host-ipc.ts` → `quick-host.ts` → `quick-runner.ts`.
+  Perguntas, condicionais e frases compostas seguem para o fluxo normal.
+- Cliques por rótulo, rolagem, abas, zoom, busca e abertura de apps ainda não estão ligados. Quando um
+  desses comandos é reconhecido, o painel avisa sem enviar o texto ao modelo nem ler a tela. A opção
+  de navegação no Mostre-me não aparece neste corte.
 
----
+## 26. Bloqueio do Modo Live (Fase 3)
 
-## 26. Voz local, transcrição antecipada e correção (Fase 3)
+- **Bloquear Modo Live** fica desligado por padrão. Ligar encerra a sessão Live do Skyberga e impede
+  que outra comece; desligar não reinicia a sessão.
+- A mudança não altera o ditado das conversas. Transcrição local, escuta contínua e palavra de
+  ativação ainda não aparecem na interface nem são iniciadas pelo app.
 
-- **Chaves em Configurações › Skyberga Rápido:** **Voz local** (`quick.voiceLocalOnly`) e
-  **Escuta contínua por palavra-chave** (`quick.voiceContinuous`, padrão `"skyberga"`), ambas
-  desligadas por padrão. Com **Voz local** ligada, nenhum áudio sai do Mac e o Modo Live fica
-  indisponível/revogado imediatamente.
-- **Dono único do microfone:** quando o Modo Live está ativo (e `voiceLocalOnly` desligado), o
-  Skyberga Rápido reaproveita a transcrição do Live sem abrir segunda captura; sem Live, usa o
-  helper local `skyberga-asr` (Apple Speech on-device no macOS; `voice_local_unavailable` em
-  plataformas sem suporte).
-- **Transcrição antecipada e segurança:** após pausa de 350–500 ms (`utterance.ts`), inicia a
-  transcrição em memória (buffer máximo de 15 s, zero arquivos em disco); se a pessoa retomar a
-  fala antes do fechamento, o resultado antecipado é descartado. Transcrição parcial nunca executa
-  ação.
-- **Veto, barge-in e correção:** condicionais/negações/vírgulas internas são vetados e seguem por
-  inteiro para o modelo; falar durante execução pausa com **"Pausado: você falou"**; correções
-  ("na verdade…", "actually…") invalidam pendências sem fingir desfazer o que já foi despachado.
+## 27. Base da verificação (Fase 4)
 
----
-
-## 27. Verificação de passos e objetivo (Fase 4)
-
-- **Chaves em Configurações › Skyberga Rápido:** **Verificar resultado** (`quick.verify`) e a
-  chave filha **Tentar de novo uma vez sem confirmação** (`quick.verifyRetryOnce`, desligada por
-  padrão e habilitada apenas quando `quick.verify` estiver ligada). Desligar o Skyberga ou o
-  Skyberga Rápido desativa ambas imediatamente.
-- **Aviso somente leitura no HUD (`VerifyNotice.tsx`):** região `role="status"` (`aria-live="polite"`)
-  que mostra **Pronto** exclusivamente quando há evidência confirmada (`confirmed: true`); caso
-  contrário exibe **"Não consegui confirmar se ficou pronto — olhe a tela."** junto do motivo
-  localizado (`verify_failed`, `plan_aborted`, `plan_step_failed`) nos 10 idiomas (`copy.quick.ts`).
-- **Invariante somente leitura e regra conservadora de Salvar:** a verificação nunca gera cliques
-  nem teclas. Para objetivos de salvar, botão "Salvar" visível ou campo preenchido nunca contam como
-  pronto; exige recibo/status visível ("Salvo", "Saved", "Alterações salvas"), permite no máximo 1
-  rechecagem em caso de contradição e interrompe o plano em diálogo modal inesperado ou mudança de
-  tamanho da janela alvo.
+- Os avisos de resultado confirmado e não confirmado são exercitados em simulação. A execução
+  real ainda não produz esses avisos.
+- O painel não oferece verificação automática ou repetição. A etapa não liga captura de
+  verificação, envio ao Jev, gravação de histórico nem novo clique.

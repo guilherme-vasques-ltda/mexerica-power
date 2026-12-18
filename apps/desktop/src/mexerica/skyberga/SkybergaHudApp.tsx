@@ -47,6 +47,7 @@ export type SkybergaHudAppProps = {
   cornerStatus?: boolean
   inkCount?: number
   onClearInk?: () => void
+  localNotice?: string
 }
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
@@ -133,6 +134,11 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         </div>
       )}
       <HudPoint point={point} standalone={!selection} now={now} />
+      {props.localNotice && (
+        <p role="status" className="rounded-xl bg-surface p-3 text-[12px] text-main">
+          {props.localNotice}
+        </p>
+      )}
       {crop.unsent && (
         <p
           role="alert"
