@@ -196,11 +196,11 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift",
-          "version": "repo-file-v1:sha256:42975236d72655ff42812ba189ba42320120ef940455f488f7293f19d315173a"
+          "version": "repo-file-v1:sha256:1474a3c1f834bfc0bb0989a6291f4e62d912443cecb9d3736f9e2bbf7dcdec8f"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt",
-          "version": "repo-file-v1:sha256:f1b097f6cc915c8d5ec245dc7c6cb5eac362376271e89f7f1afcc6125c552b23"
+          "version": "repo-file-v1:sha256:875e1c134b0732a10cb42e6c51ebd09931f15a9e97c1210d1eace83ac625b68d"
         }
       ]
     },

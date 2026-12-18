@@ -26,8 +26,8 @@
       "pageVersion": "sha256:642b0828718953f7161da9c89db9d00f9c7cdec3a0368e1726e7b9ebdf4d4977"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "gitHead": "d77fd4d74b301ce13684e4d9f3dd68b9cd439594",
-      "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698"
+      "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698",
+      "gitHead": "dec5248e9229c987bf03ddcf3362c98aff379cd6"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "gitHead": "b073ed989c61a5333452013072467f9153c4b32e",
