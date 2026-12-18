@@ -11,4 +11,5 @@ export const supportPreloadApi = {
     ipcRenderer.invoke('mexerica:adminTicketStatus', id, status, fixedIn),
   mexericaAdminTicketImage: (id: string, index: number) =>
     ipcRenderer.invoke('mexerica:adminTicketImage', id, index),
+  mexericaAdminXBotConnect: () => ipcRenderer.invoke('mexerica:adminXBotConnect'),
 }

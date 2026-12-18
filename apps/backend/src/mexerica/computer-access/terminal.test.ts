@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { COMPUTER_PAUSED } from './standing'
 import { terminalAccess, withApprovedInChat, withTerminalDecision } from './terminal'
 
 import type { TerminalAccessDeps } from './terminal'
@@ -136,4 +137,17 @@ test('a mark that cannot be confirmed asks nothing and runs nothing; an older ap
       deps({ stopMark: async () => undefined, bySwitch: async () => 'switch' }),
     ),
   ).toEqual({ access: 'switch' })
+})
+
+test('a paused computer gets no card and no terminal (MEP-1077)', async () => {
+  const asked: string[] = []
+
+  expect(
+    await terminalAccess(
+      turn,
+      mac,
+      deps({ stopMark: async () => COMPUTER_PAUSED, bySwitch: async () => 'switch' }, asked),
+    ),
+  ).toEqual({ access: 'paused' })
+  expect(asked).toEqual([])
 })

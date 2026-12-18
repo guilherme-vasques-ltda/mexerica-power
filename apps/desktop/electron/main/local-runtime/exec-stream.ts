@@ -1,3 +1,4 @@
+import { noteComputerUse } from '../../mexerica/computer-use-activity.ts'
 import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 import { randomUUID } from 'node:crypto'
 
@@ -35,6 +36,10 @@ export function approvedInChatOf(command: string): boolean {
   }
 }
 
+/** What the model reads while the person has paused computer use here (MEP-1077). */
+export const COMPUTER_USE_PAUSED =
+  'The person paused computer use on this computer, so nothing ran. Wait for them to resume it there, then ask again.'
+
 /** The computer's cut mark the server stamped on this terminal dispatch (MEP-1077). */
 export function stopMarkOf(command: string): string | undefined {
   try {
@@ -61,6 +66,8 @@ export class LocalExecStream implements SocketLike {
     terminalGate?: (approvedInChat: boolean) => boolean
     /** The terminal's current cut mark (MEP-1077); a dispatch stamped with another never runs. */
     stopMark?: () => string
+    /** Whether the person paused computer use here; while paused no terminal dispatch runs. */
+    paused?: () => boolean
   }
 
   constructor(deps: Partial<LocalExecStream['deps']> = {}) {
@@ -86,18 +93,22 @@ export class LocalExecStream implements SocketLike {
     const terminal = isTerminalDispatch(command)
     const stamped = terminal ? stopMarkOf(command) : undefined
     const cut = stamped !== undefined && this.deps.stopMark?.() !== stamped
+    const paused = terminal && this.deps.paused?.() === true
 
     if (
       skybergaLocked() ||
+      paused ||
       cut ||
       (terminal && !this.deps.terminalGate?.(approvedInChatOf(command)))
     ) {
       this.emit('message', {
         data: JSON.stringify({
           stdout: '',
-          stderr: cut
-            ? 'The person stopped computer use after this request was sent, so nothing ran.'
-            : 'Terminal access is off on this computer, so nothing ran.',
+          stderr: paused
+            ? COMPUTER_USE_PAUSED
+            : cut
+              ? 'The person stopped computer use after this request was sent, so nothing ran.'
+              : 'Terminal access is off on this computer, so nothing ran.',
           exitCode: 1,
         }),
       })
@@ -106,6 +117,7 @@ export class LocalExecStream implements SocketLike {
       return
     }
     this.started = true
+    if (terminal) noteComputerUse()
     void this.deps
       .runLocalCommand(command, { sessionId: this.id })
       .catch((error: unknown) => ({

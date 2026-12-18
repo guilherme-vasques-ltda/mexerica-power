@@ -55,13 +55,15 @@ export async function setComputerAccess(
   teamId: string,
   actorId: string,
   deviceId: string,
-  access: Partial<ComputerAccess>,
+  access: Partial<ComputerAccess> & { paused?: true },
   deps: ComputerAccessControlDeps = defaultDeps,
 ): Promise<ComputerAccess> {
   const device = await deps.manage(actorId, teamId, deviceId)
   const ownerId = device.userId
+  // A pause (MEP-1077) stops every bot there, so it cuts like turning everything off.
+  const paused = access.paused === true
   const turnedOff = COMPUTER_ACCESS_KINDS.filter(
-    (kind) => access[kind] === false && computerAccessOf(device)[kind],
+    (kind) => (paused || access[kind] === false) && computerAccessOf(device)[kind],
   )
 
   if (!(await deps.online(ownerId, deviceId)))
@@ -77,7 +79,7 @@ export async function setComputerAccess(
 
   const explicitlyOff = COMPUTER_ACCESS_KINDS.filter((kind) => access[kind] === false)
 
-  if (explicitlyOff.length > 0)
+  if (paused || explicitlyOff.length > 0)
     // A yes given on a chat card never stands once its kind is off, already-off included.
     await deps.revokeGrants(deviceId).catch(() => {})
   if (turnedOff.length > 0) {

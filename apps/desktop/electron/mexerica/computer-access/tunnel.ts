@@ -8,6 +8,7 @@ import {
   announceStopMarks,
   computerAccessAllows,
   computerStopMarks,
+  computerUsePaused,
   onComputerAccessRevoked,
   readComputerAccess,
   withComputerAccessRequest,
@@ -36,6 +37,7 @@ export function withComputerAccessTunnel(
       ...tunnel.status(),
       computerAccess: readComputerAccess(dataDir),
       stopMarks: computerStopMarks(dataDir),
+      computerPaused: computerUsePaused(dataDir),
     }),
     instances: withComputerAccessRequest(tunnel.instances, dataDir, changed),
   }
@@ -61,6 +63,7 @@ export function gatedToolStreams(
     undefined,
     (listener) => onComputerAccessRevoked(dataDir, listener),
     (kind) => computerStopMarks(dataDir)[kind],
+    () => computerUsePaused(dataDir),
   )
 
   return {
@@ -70,6 +73,7 @@ export function gatedToolStreams(
       createDockTerminalStream(
         (chat) => gate('terminal', chat),
         () => computerStopMarks(dataDir).terminal,
+        () => computerUsePaused(dataDir),
       ),
   }
 }

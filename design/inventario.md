@@ -4,15 +4,15 @@ Levantamento feito no código em 18/12/2026 (main), só leitura. Caminhos relati
 
 ## Resumo por superfície
 
-| Superfície          | Ação (laranja)                                                                              | Base clara                 | Base escura       | Fonte                           |
-| ------------------- | ------------------------------------------------------------------------------------------- | -------------------------- | ----------------- | ------------------------------- |
-| Desktop             | `#B4530A` claro / `#F58A1F` escuro                                                          | neutro `#F4F5F6` (MEP-915) | Ardósia `#0F1113` | Nunito Variable                 |
-| iOS                 | nenhum token global (a "marca" é a tinta `#1C1A17`/`#F2F0EC`); laranja só na linha da Berga | cinza quente `#F5F4F2`     | `#141312`         | sistema                         |
-| Android             | `#B4530A` / `#F58A1F`                                                                       | Creme `#F3E9DA`            | Ardósia `#0F1113` | sistema                         |
-| Extensão            | `#B4530A` / `#F58A1F`                                                                       | Creme `#F3E9DA`            | Ardósia `#0F1113` | Nunito pedida, sem `@font-face` |
-| Páginas do servidor | `#F58A1F`                                                                                   | `#FFF8EE`                  | `#1B1511`         | Nunito pedida, sem `@font-face` |
-| E-mails             | nenhum (cinza; um botão roxo)                                                               | `#F6F6F8`                  | sem escuro        | sistema                         |
-| CLI                 | ANSI do terminal                                                                            | terminal                   | terminal          | terminal                        |
+| Superfície          | Ação (laranja)                                                                              | Base clara                  | Base escura       | Fonte                           |
+| ------------------- | ------------------------------------------------------------------------------------------- | --------------------------- | ----------------- | ------------------------------- |
+| Desktop             | `#B4530A` claro / `#F58A1F` escuro                                                          | neutro `#F4F5F6` (MEP-915)  | Ardósia `#0F1113` | Nunito Variable                 |
+| iOS                 | nenhum token global (a "marca" é a tinta `#1C1A17`/`#F2F0EC`); laranja só na linha da Berga | neutro `#F4F5F6` (MEP-1115) | `#141312`         | sistema                         |
+| Android             | `#B4530A` / `#F58A1F`                                                                       | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | sistema                         |
+| Extensão            | `#B4530A` / `#F58A1F`                                                                       | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | Nunito pedida, sem `@font-face` |
+| Páginas do servidor | `#F58A1F`                                                                                   | `#FFF8EE`                   | `#1B1511`         | Nunito pedida, sem `@font-face` |
+| E-mails             | nenhum (cinza; um botão roxo)                                                               | `#F6F6F8`                   | sem escuro        | sistema                         |
+| CLI                 | ANSI do terminal                                                                            | terminal                    | terminal          | terminal                        |
 
 ## 0. Desktop (`apps/desktop`)
 
@@ -68,6 +68,8 @@ Levantamento feito no código em 18/12/2026 (main), só leitura. Caminhos relati
 - Função: máscaras de rolagem (`SetupInstall.tsx:112`, `modalScroll.tsx:6`, `RuntimesPage.tsx:38`), `UsageBar.tsx:37`, `Avatar.tsx:39`, hachura de `ProtectedShield.tsx:11`.
 
 ## 1. iOS (`apps/ios`)
+
+> Atualização de 18/12/2026 (MEP-1115): os valores **claros** desta seção foram trocados pelo claro neutro do Desktop (ver a tabela 3.2 do DESIGN.md). Os escuros continuam como descritos.
 
 ### 1.1 Cores (`ios/Shared/Theme.swift`, enum `Theme`, rótulo "Nuphos Design System v0.6", linha 11)
 
@@ -148,6 +150,8 @@ Laranja da marca no iOS: apenas `ios/nuphos-ios/Mexerica/Berga/MexericaBergaView
 
 ## 2. Android (`apps/android`)
 
+> Atualização de 18/12/2026 (MEP-1115): os valores **claros** desta seção foram trocados pelo claro neutro do Desktop (ver a tabela 3.2 do DESIGN.md). Os escuros continuam como descritos.
+
 ### 2.1 Tema
 
 Material 3, `MaterialTheme(colorScheme, typography=NuphosTypography, shapes=NuphosShapes)` (`app/src/main/java/ai/nuphos/android/ui/theme/Theme.kt:121-124`). Cor dinâmica (Material You) **existe mas desligada por padrão**: `dynamicColor: Boolean = false` (Theme.kt:109), só em Android 12+ (112-113). Locals extras: `LocalAttention`, `LocalChatCanvas`, `LocalMuted`, `LocalAvatarGradient`, `LocalDarkTheme`.
@@ -222,6 +226,8 @@ Material 3, `MaterialTheme(colorScheme, typography=NuphosTypography, shapes=Nuph
 
 ## 4. Extensão do Chrome
 
+> Atualização de 18/12/2026 (MEP-1115): os valores **claros** desta seção foram trocados pelo claro neutro do Desktop (ver a tabela 3.2 do DESIGN.md). Os escuros continuam como descritos.
+
 ### 4.1 `apps/extension/static/tokens.css` (alinhado a `packages/design-tokens`, linhas 1-2)
 
 Escuro "Ardósia" é o padrão (`:root`, 4-52), claro "Creme" em `:root[data-theme='light']` (54-91).
@@ -280,7 +286,6 @@ Nenhuma foi corrigida aqui: este levantamento não muda código de produto. Cada
 
 | #   | Inconsistência                                 | Onde                                 | Evidência                                                                                                                                                                                                                                                                                                                                                                                          | Proposta                                                                                  |
 | --- | ---------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1   | Três claros diferentes                         | Desktop, Android, extensão, iOS      | Desktop neutro `#F4F5F6` (`lightPalette.ts`); Android e extensão Creme `#F3E9DA`; iOS cinza quente `#F5F4F2` (`ios/Shared/Theme.swift:12`)                                                                                                                                                                                                                                                         | Decidir um claro para todas as plataformas e levar ao pacote de tokens.                   |
 | 2   | Escuro do iOS diferente                        | iOS                                  | `#141312` quente contra Ardósia `#0F1113` (`android/.../Color.kt:32`, `extension/static/tokens.css:9`)                                                                                                                                                                                                                                                                                             | Espelhar os tokens Ardósia no `Theme.swift`.                                              |
 | 3   | iOS sem laranja de ação                        | iOS                                  | `AccentColor` e `Theme.brand` são tinta `#1C1A17`/`#F2F0EC`; laranja só em `MexericaBergaViews.swift:7-10`                                                                                                                                                                                                                                                                                         | `action.primary` no `Theme.swift` e no `AccentColor`.                                     |
 | 5   | Laranja escuro em três versões                 | extensão                             | `brand.ts:7` `#D97210`, `tokens.css:26` `#de7812`, mais `#F58A1F`/`#F58B16` (`desktop/src/mexerica/theme/states.css`: `245, 139, 22`)                                                                                                                                                                                                                                                              | Um valor de hover e um de pressionado no pacote de tokens; `--mx-brand` ler `line.brand`. |
