@@ -19,6 +19,10 @@ sources:
     resource: repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts
   - id: openwiki-source-4a2bfda8786cb5a368da17b0
     resource: repo://apps/backend/scripts/agent-eval/README.md
+  - id: openwiki-source-d2d91b2690fce445f203dc24
+    resource: repo://apps/backend/scripts/agent-eval/eval.ts
+  - id: openwiki-source-39e94e999b2a4f4bb99e4eff
+    resource: repo://apps/backend/scripts/agent-eval/judge.ts
   - id: openwiki-source-d42beab3a8cf93ae1c7cef87
     resource: repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts
   - id: openwiki-source-bbbb84f318a9473507902382
@@ -114,6 +118,10 @@ The suite uses an in-memory database, checks the core switch in both states
 and enforces a size budget for ordinary chats. It verifies that the expected
 instructions are present, not that a model follows them. See the
 [scenario guide](../../apps/backend/scripts/agent-eval/README.md).
+
+A separate model-based ruler in the same folder runs the scenarios with and
+without the core prompt and judges the replies. It needs model access and is
+run on demand, not by the offline test.
 
 `src/mexerica/mcp-assist/app-proof.test.ts` starts a separate app fixture
 process to exercise [device-assisted MCP](../backend/mcp-server.md#device-assisted-access).

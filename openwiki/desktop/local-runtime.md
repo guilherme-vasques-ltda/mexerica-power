@@ -47,8 +47,12 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
   - id: openwiki-source-8a5dfc06a14bbd0d90a78922
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/README.md
+  - id: openwiki-source-b422b35efb3f45a2b40e999a
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/instant.ts
   - id: openwiki-source-d0991fe8df82ea738fbd072b
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts
+  - id: openwiki-source-5449e35cb1c13ce2f24bb652
+    resource: repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts
   - id: openwiki-source-e8c17c0a3f0d6b75946f5b2f
     resource: repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts
   - id: openwiki-source-2a0ad4af496f0ca54f89e5cd
@@ -323,8 +327,14 @@ safety gate requires a verified destination before sending computer input.
 
 Skyberga Quick settings sit below the master switch: when Skyberga is off, no
 Quick flag takes effect, and when the Quick switch is off its child flags do
-not either. This phase enables no Quick capability or microphone. A local
-practice window is used only for latency and verification tests.
+not either. The first phase enabled no Quick capability. Phase 2 recognizes a closed set of
+local commands, such as scrolling, tabs and opening an app, when the Quick and
+instant switches are on; other requests get a local notice. A local practice
+window is used only for latency and verification tests.
+A Quick setting can block Skyberga Live mode. Local voice pieces exist as tested
+logic only and are not connected to the production HUD or microphone yet.
+Step and goal verification is tested logic only. A completion notice is shown only
+after a confirmed result, and the settings do not offer verification or retry yet.
 During a Show me session a Bot can draw screen annotations. The drawing uses
 coordinates in the window the person allowed, and it is revoked when that
 window or the permission changes.

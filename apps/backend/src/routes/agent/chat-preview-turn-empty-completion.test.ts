@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/openab-acp-client'
 import type { UIMessage } from 'ai'
 
+import { systemSender } from '@/lib/agent/message-metadata'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
@@ -175,7 +176,8 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
     await promptEntered
     expect(args.run.done).toBe(false)
     resolvePrompt?.({ stopReason: 'cancelled' })
-    await turn
+    // A stopped turn is not a finished one: nothing may remind its agent to answer.
+    expect(await turn).toBe('cancelled')
 
     expect(seen.finishes).toHaveLength(1)
     expect(seen.interruptions).toEqual([])
@@ -198,7 +200,7 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
       prompt.onTextDelta('_(no response)_')
     }
     promptStopReason = 'cancelled'
-    await runClaudeCodePreviewChatTurn(args)
+    expect(await runClaudeCodePreviewChatTurn(args)).toBe('cancelled')
 
     expect(seen.finishes).toEqual([])
     expect(seen.interruptions).toHaveLength(1)
@@ -212,6 +214,55 @@ describe('runClaudeCodePreviewChatTurn empty completion', () => {
       }),
     ])
     expect(args.run.done).toBe(true)
+  })
+
+  test('automatic Berga turns and 24-hour waits keep their boundary and never look stopped as finished', async () => {
+    const automatic = (streamId: string) => ({
+      ...turnArgs(streamId),
+      origin: 'trigger' as const,
+      messages: [
+        {
+          id: 'm1',
+          role: 'user' as const,
+          metadata: systemSender('berga-autopilot:auto', 'Berga Autopilot'),
+          parts: [{ type: 'text' as const, text: 'Automatic reply.' }],
+        },
+      ],
+    })
+
+    // A completed automatic turn stays finished, so its due notices still fire.
+    expect(await runClaudeCodePreviewChatTurn(automatic('stream-berga-auto'))).toBeUndefined()
+
+    // A stopped automatic turn is cancelled, so no reminder wakes it again.
+    promptStopReason = 'cancelled'
+    expect(await runClaudeCodePreviewChatTurn(automatic('stream-berga-auto-stopped'))).toBe(
+      'cancelled',
+    )
+
+    // A 24-hour held send stopped before dispatch is cancelled as well (MEP-796).
+    const held = turnArgs('stream-wait-24h')
+
+    promptStopReason = 'end_turn'
+    promptBehavior = () => {
+      held.run.abortController.abort()
+    }
+
+    promptResult = () => Promise.resolve({ stopReason: 'cancelled' })
+    expect(
+      await runClaudeCodePreviewChatTurn({
+        ...held,
+        queued: {
+          id: 'held-24h',
+          renderedText: 'fix it',
+          source: 'app',
+          receivedAt: new Date().toISOString(),
+          computerWait: {
+            waitId: 'w-24h',
+            expiresAt: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
+          },
+        },
+      }),
+    ).toBe('cancelled')
   })
 
   test('passes commentary and tools to persistence in their runtime order', async () => {

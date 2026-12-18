@@ -22,6 +22,8 @@ export type InputGuardOptions = {
   onHealthChange?: () => void
   onEvent: (event: GuardEvent, reason?: MotionReason) => void
   onPointing: (gesture: 'begin' | 'end', scope: Scope) => void
+  /** The person opened the session: their physical input is theirs to share, not a takeover. */
+  personStarted?: () => boolean
 }
 
 const noScope = { sessionId: 'skyberga-inactive', generation: 0 }
@@ -81,7 +83,12 @@ export class InputGuard {
 
   update(snapshot: SessionSnapshot): void {
     this.scope = { sessionId: snapshot.sessionId, generation: snapshot.generation }
-    this.send({ op: 'scope', ...this.scope, phase: snapshot.state })
+    this.send({
+      op: 'scope',
+      ...this.scope,
+      phase: snapshot.state,
+      personStarted: this.options.personStarted?.() === true,
+    })
   }
 
   setChord(modifiers: Chord): boolean {
@@ -302,6 +309,7 @@ export function bindSkybergaInputGuard(
   const guard = launch({
     onHealthChange: () => controller.refreshResumeAvailability(),
     onEvent: (event, reason) => controller.handleGuardEvent(event, reason),
+    personStarted: () => controller.personStarted(),
     onPointing: (gesture) => {
       if (gesture === 'begin') controller.beginPointing()
       else void controller.capturePointing({ endOnFailure: true })

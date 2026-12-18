@@ -13,6 +13,7 @@ import { LiveStrip } from './LiveStrip'
 import { modeQuestion, questionStands } from './mode.ts'
 import { useAutoClose } from './useAutoClose.ts'
 import { useHudSession } from './useHudSession.ts'
+import { VerifyNotice } from './VerifyNotice'
 
 import type { ApprovalCardHandle } from './ApprovalCard'
 import type {
@@ -28,6 +29,7 @@ import type { HudView } from './hud-view.ts'
 import type { HudVoice } from './HudComposer'
 import type { ModeQuestion, SkybergaMode } from './mode.ts'
 import type { HudLive } from './useHudLive.ts'
+import type { VerifyHudNotice } from './VerifyNotice'
 import type { Ref } from 'react'
 
 /** How long an ended session stays on screen when the pointer is not over it. */
@@ -65,6 +67,8 @@ export type SkybergaHudViewProps = {
   cornerStatus?: boolean
   inkCount?: number
   onClearInk?: () => void
+  /** Read-only Phase 4 verification result; shows "Done" only when `confirmed` is true. */
+  verification?: VerifyHudNotice | null
 }
 
 /** The first-time question of a mode that acts, and what a choice of mode turns into. */
@@ -226,6 +230,7 @@ export function SkybergaHudView(props: SkybergaHudViewProps) {
         onNoticeAction={controls.onNoticeAction}
         onModeAnswer={controls.answerMode}
       />
+      {props.verification && <VerifyNotice notice={props.verification} />}
       {props.live && <LiveStrip live={props.live} />}
       <HudComposer
         live={props.live}
