@@ -5,14 +5,14 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
-import { RailButton } from '../shell/RailButton'
+import { RailButton } from './RailButton'
 
-import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
-import { railText } from './rail-copy.ts'
-import { NOTICE_PERMISSION, NOTICE_TEXT, SCREEN_SEEN_KEY, railNotice } from './rail-toggle.ts'
+import { resolveSkybergaPreloadApi } from '../skyberga/preload-adapter.ts'
+import { railText } from '../skyberga/rail-copy.ts'
+import { NOTICE_PERMISSION, NOTICE_TEXT, SCREEN_SEEN_KEY, railNotice } from '../skyberga/rail-toggle.ts'
 
-import type { SkybergaSettingsBridge } from './bridge.ts'
-import type { MacGrants, RailNotice } from './rail-toggle.ts'
+import type { SkybergaSettingsBridge } from '../skyberga/bridge.ts'
+import type { MacGrants, RailNotice } from '../skyberga/rail-toggle.ts'
 
 type Grants = {
   read: () => Promise<MacGrants>

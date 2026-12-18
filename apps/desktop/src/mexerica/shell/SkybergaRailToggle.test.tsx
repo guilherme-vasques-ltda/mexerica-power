@@ -19,7 +19,7 @@ for (const [key, value] of Object.entries(browser))
 
 const { SkybergaRailToggle } = await import('./SkybergaRailToggle')
 const { createRoot } = await import('react-dom/client')
-const { SCREEN_SEEN_KEY } = await import('./rail-toggle.ts')
+const { SCREEN_SEEN_KEY } = await import('../skyberga/rail-toggle.ts')
 
 type Settings = { enabled: boolean }
 
