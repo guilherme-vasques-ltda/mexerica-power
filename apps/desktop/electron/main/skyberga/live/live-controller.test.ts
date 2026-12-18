@@ -7,10 +7,12 @@ import {
   LIVE_BARGE_IN_BUDGET_MS,
   LIVE_BARGE_IN_CAUSES,
   LIVE_ERRORS,
+  LIVE_PROVIDERS,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type {
   LiveConfig,
   LivePauseReason,
+  LiveProvider,
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { createLiveController } from './live-controller.ts'
@@ -191,9 +193,9 @@ for (const error of LIVE_ERRORS) {
   test('the closed Live error is valid for its start config: ' + error, async (t) => {
     const selected = {
       ...config,
-      provider: error.startsWith('openai_')
-        ? ('openai_realtime' as const)
-        : ('gemini_live' as const),
+      provider: (LIVE_PROVIDERS.find((each) => error.startsWith(each + '_')) ??
+        'gemini_live') as LiveProvider,
+      ...(error.startsWith('openai_live_') && { videoEnabled: false, maxFps: 0 }),
     }
     const r = rig({
       connect: async () => {

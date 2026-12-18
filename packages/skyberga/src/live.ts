@@ -29,7 +29,16 @@ export const LIVE_PAUSE_REASONS = Object.freeze([
   'consent_revoked',
   'cost_cap',
 ] as const)
-export const LIVE_PROVIDERS = Object.freeze(['gemini_live', 'openai_realtime'] as const)
+export const LIVE_PROVIDERS = Object.freeze([
+  'gemini_live',
+  'openai_realtime',
+  'gemini_duplex',
+  'openai_live',
+] as const)
+/** Providers that run only with the person's own key: Mexerica Cloud never mints for them. */
+export const LIVE_BYOK_ONLY: readonly string[] = Object.freeze(['gemini_duplex', 'openai_live'])
+/** Providers that hear and speak, never see: the screen does not go to them. */
+export const LIVE_VOICE_ONLY: readonly string[] = Object.freeze(['openai_live'])
 export const LIVE_CREDENTIAL_SOURCES = Object.freeze(['cloud', 'byok'] as const)
 export const LIVE_BARGE_IN_CAUSES = Object.freeze([
   'voice',
@@ -64,7 +73,13 @@ export const isLiveConfig = refine(
     },
     { bargeInBudgetMs: budget },
   ),
-  (c) => (c.voiceEnabled || c.videoEnabled) && (!c.videoEnabled || c.maxFps > 0),
+  (c) =>
+    (c.voiceEnabled || c.videoEnabled) &&
+    (!c.videoEnabled || c.maxFps > 0) &&
+    (!LIVE_BYOK_ONLY.includes(c.provider) || c.credentialSource === 'byok') &&
+    (!LIVE_VOICE_ONLY.includes(c.provider) || !c.videoEnabled) &&
+    // Full duplex runs on an unbroken audio stream.
+    (c.provider !== 'gemini_duplex' || c.voiceEnabled),
 )
 export type LiveConfig = Infer<typeof isLiveConfig>
 
@@ -195,6 +210,12 @@ export const LIVE_ERRORS = Object.freeze([
   'openai_realtime_missing_key',
   'openai_realtime_invalid_key',
   'openai_realtime_disconnected',
+  'gemini_duplex_missing_key',
+  'gemini_duplex_invalid_key',
+  'gemini_duplex_disconnected',
+  'openai_live_missing_key',
+  'openai_live_invalid_key',
+  'openai_live_disconnected',
   'live_mic_permission_denied',
   'live_screen_unavailable',
   'live_protected_app',
