@@ -17,8 +17,6 @@ import { accessTokenFor } from './tokens'
 import type { TokenDeps } from './tokens'
 import type { AgentRef } from '@/lib/agents/identity'
 import type { McpProxyFetch } from '@/lib/mcp/proxy'
-import type { TeamAuthVariables } from '@/middleware/auth'
-import type { AgentVars } from '@/routes/agent-sessions/shared'
 import type { Context } from 'hono'
 
 const REQUEST_HEADERS = [
@@ -120,7 +118,9 @@ async function usableConnection(
 export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
   const upstream = deps.upstream ?? pinnedFetch
 
-  return async (c: Context<{ Variables: AgentVars & TeamAuthVariables }>): Promise<Response> => {
+  return async (
+    c: Context<{ Variables: { agent: AgentRef; teamId: string } }>,
+  ): Promise<Response> => {
     const provider = officialMcpProvider(c.req.param('provider') ?? '')
 
     if (!provider || !providerAvailable(provider, config.mexericaOfficialMcp)) {

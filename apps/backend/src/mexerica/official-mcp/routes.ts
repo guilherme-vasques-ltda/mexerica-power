@@ -11,8 +11,7 @@ import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { createOfficialMcpProxyHandler } from './proxy'
 
 import type { FlowDeps } from './grants'
-import type { TeamAuthVariables } from '@/middleware/auth'
-import type { AgentVars } from '@/routes/agent-sessions/shared'
+import type { AgentRef } from '@/lib/agents/identity'
 
 const DESKTOP_RETURN = appLink('official-mcp-callback')
 const initiator = z.string().min(32).max(128)
@@ -25,7 +24,7 @@ const botsBody = z.object({ botIds: z.array(z.string().min(1).max(128)).max(100)
 
 /** A person's own sign-ins to the official MCP servers (MEP-1032), under the team. */
 export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
-  const team = new Hono<{ Variables: TeamAuthVariables }>()
+  const team = new Hono<{ Variables: { teamId: string; userId: string } }>()
 
   team.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
@@ -112,7 +111,7 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
   })
 
   // A conversation's calls to the servers, under the agent session's own authentication.
-  const session = new Hono<{ Variables: AgentVars & TeamAuthVariables }>()
+  const session = new Hono<{ Variables: { agent: AgentRef; teamId: string } }>()
 
   session.on(['POST', 'GET', 'DELETE'], '/:provider', createOfficialMcpProxyHandler(deps))
 
