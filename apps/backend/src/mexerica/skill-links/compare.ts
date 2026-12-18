@@ -7,8 +7,9 @@ import { executablesAmong, executablesIn } from '../skill-packs/executables'
 
 import type { LinkChanges, LinkUpdate, SkillLink } from './store'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
+import type { RepoArchive } from '@/lib/agent/skill-store/github/tarball'
 
-export type Archive = { commitSha: string; files: Map<string, Uint8Array> }
+export type Archive = RepoArchive & { commitSha: string }
 
 /** Changes since the install, by path inside the skill folder. */
 export function changesSince(origin: SkillOrigin, hashes: Record<string, string>): LinkChanges {

@@ -41,6 +41,7 @@ function archive(files: Record<string, Uint8Array>, commitSha = NEW) {
   return {
     commitSha,
     files: new Map(Object.entries(files).map(([path, data]) => [`skills/pdf/${path}`, data])),
+    skipped: [],
   }
 }
 

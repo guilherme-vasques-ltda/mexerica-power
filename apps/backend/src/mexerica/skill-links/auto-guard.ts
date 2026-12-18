@@ -1,25 +1,46 @@
-// Before the watch updates a skill on its own, under the skill's hold: the
-// person who chose "update on its own" must still have chosen it for this
-// version, the skill must still be at the commit that was compared, and that
-// person must still be allowed to change the skill. Otherwise it waits.
+// After the download and right before the write, the watch claims the link: the
+// claim holds only while the person who chose "update on its own" still has it
+// chosen for this version, and while it is held no choice about the link (mode,
+// skipped version, link or unlink) can change. Under the claim it checks that the
+// skill is still at the commit that was compared and that the person may still
+// change it; otherwise the download is dropped. The claim ends with the write, or
+// after its lease.
 import { SKILL_ORIGINS_COLLECTION } from '@/lib/agent/skill-store/github/origin'
 import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity/teams'
 
-import { linkId, modeOf, skillLinks, teamOfScope } from './store'
+import { linkId, notApplying, skillLinks, teamOfScope } from './store'
 
 import type { SkillLink } from './store'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 
+export const AUTO_CLAIM_MS = 10 * 60 * 1000
+
 export type AutoGuardReads = {
-  link: (id: string) => Promise<SkillLink | null>
+  /** Claims the link for writing `sha`; null when it is not set to auto for it, or is claimed. */
+  claim: (id: string, sha: string, now: Date) => Promise<SkillLink | null>
+  release: (id: string) => Promise<void>
   originCommit: (id: string) => Promise<string | null>
   role: (userId: string, teamId: string) => Promise<NuphosTeamRole | null>
 }
 
 const defaultReads: AutoGuardReads = {
-  link: (id) => skillLinks().findOne({ _id: id }),
+  claim: (id, sha, now) =>
+    skillLinks().findOneAndUpdate(
+      {
+        _id: id,
+        mode: 'auto',
+        autoBy: { $type: 'string' },
+        skippedCommit: { $ne: sha },
+        ...notApplying(now),
+      },
+      { $set: { applyingUntil: new Date(now.getTime() + AUTO_CLAIM_MS) } },
+      { returnDocument: 'after' },
+    ),
+  release: async (id) => {
+    await skillLinks().updateOne({ _id: id }, { $unset: { applyingUntil: '' } })
+  },
   originCommit: async (id) => {
     const found = await db()
       .collection<SkillOrigin>(SKILL_ORIGINS_COLLECTION)
@@ -32,25 +53,47 @@ const defaultReads: AutoGuardReads = {
 
 const TEAM_WRITERS: readonly NuphosTeamRole[] = ['ADMINISTRATOR', 'EDITOR']
 
-/** Who authorizes this automatic update now, or null when it must wait for a person. */
-export async function autoUpdateActor(
+async function allowed(
+  origin: Pick<SkillOrigin, 'scope' | 'name' | 'commitSha'>,
+  by: string,
+  reads: AutoGuardReads,
+): Promise<boolean> {
+  if ((await reads.originCommit(linkId(origin.scope, origin.name))) !== origin.commitSha)
+    return false
+  const teamId = teamOfScope(origin.scope)
+  const role = teamId ? await reads.role(by, teamId) : null
+
+  if (!teamId || !role) return false
+  if (origin.scope === `teams/${teamId}`) return TEAM_WRITERS.includes(role)
+
+  return origin.scope === `teams/${teamId}/users/${by}`
+}
+
+export type AutoClaim = { actor: string; [Symbol.asyncDispose]: () => Promise<void> }
+
+/** The claim for this automatic update, naming who authorizes it; null when it must wait for a person. */
+export async function claimAutoUpdate(
   origin: Pick<SkillOrigin, 'scope' | 'name' | 'commitSha'>,
   sha: string,
   reads: AutoGuardReads = defaultReads,
-): Promise<string | null> {
+  now = new Date(),
+): Promise<AutoClaim | null> {
   const id = linkId(origin.scope, origin.name)
-  const [link, commit] = await Promise.all([reads.link(id), reads.originCommit(id)])
-  const by = link?.autoBy
+  const by = (await reads.claim(id, sha, now))?.autoBy
 
-  if (modeOf(link) !== 'auto' || !by || link?.skippedCommit === sha) return null
-  if (commit !== origin.commitSha) return null
-  const teamId = teamOfScope(origin.scope)
+  if (!by) return null
+  const release = () => reads.release(id)
 
-  if (!teamId) return null
-  const role = await reads.role(by, teamId)
+  try {
+    if (!(await allowed(origin, by, reads))) {
+      await release()
 
-  if (!role) return null
-  if (origin.scope === `teams/${teamId}`) return TEAM_WRITERS.includes(role) ? by : null
+      return null
+    }
+  } catch (error) {
+    await release()
+    throw error
+  }
 
-  return origin.scope === `teams/${teamId}/users/${by}` ? by : null
+  return { actor: by, [Symbol.asyncDispose]: release }
 }

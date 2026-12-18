@@ -27,6 +27,8 @@ export type SkillLink = {
   mode?: LinkMode
   /** Who chose `auto`; an automatic update runs only while this person may change the skill. */
   autoBy?: string | null
+  /** Set while an automatic update writes; no choice about the link changes until it ends. */
+  applyingUntil?: Date | null
   update?: LinkUpdate | null
   /** A version the person chose to pass over; a newer one is news again. */
   skippedCommit?: string | null
@@ -41,6 +43,9 @@ export const teamOfScope = (scope: string) =>
   /^teams\/([0-9a-f]{24})(?:\/|$)/.exec(scope)?.[1] ?? null
 
 export const linkId = skillOriginId
+
+/** Matches a link no automatic update is writing now. */
+export const notApplying = (now = new Date()) => ({ applyingUntil: { $not: { $gt: now } } })
 
 export const modeOf = (link: Pick<SkillLink, 'mode'> | null | undefined): LinkMode =>
   link?.mode ?? 'notify'

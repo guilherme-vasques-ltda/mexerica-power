@@ -15,11 +15,12 @@ import { logError, logEvent } from '@/lib/observability'
 import { liveSkillNotice } from '../live-teams'
 import { holdSkillPackSkills, storedLinkedOrigins } from '../skill-packs/stored-origins'
 
-import { autoUpdateActor } from './auto-guard'
+import { claimAutoUpdate } from './auto-guard'
 import { compare } from './compare'
 import { latestSourceCommit } from './latest'
 import { linkId, modeOf, skillLinks, teamOfScope } from './store'
 
+import type { AutoGuardReads } from './auto-guard'
 import type { Archive } from './compare'
 import type { Latest } from './latest'
 import type { SkillLink } from './store'
@@ -49,12 +50,37 @@ export type LinkWatchDeps = {
     found: Pick<SkillLink, 'update' | 'missing'>,
     now: Date,
   ) => Promise<void>
-  /** Applies the update at `sha` as a manual one would; throws when it may not or is no longer chosen. */
-  apply: (origin: SkillOrigin, sha: string) => Promise<void>
+  /** Applies the downloaded version as a manual update would; throws when it may not or is no longer chosen. */
+  apply: (origin: SkillOrigin, archive: Archive) => Promise<void>
 }
 
 class AutoUpdateHeld extends Error {
   override name = 'AutoUpdateHeld'
+}
+
+/** Writes the version already downloaded, only under a claim taken right before the write. */
+export function autoApply(
+  guard?: AutoGuardReads,
+  update: typeof updateGithubSkills = updateGithubSkills,
+  hold: typeof holdSkillPackSkills = holdSkillPackSkills,
+) {
+  return async (origin: SkillOrigin, archive: Archive) => {
+    const sha = archive.commitSha
+
+    await using _hold = await hold(origin.scope, [origin.name])
+    await using claim = await claimAutoUpdate(origin, sha, guard)
+
+    if (!claim) throw new AutoUpdateHeld()
+    await update(
+      origin.scope,
+      { names: [origin.name], overwriteEdited: [], commits: { [origin.name]: sha } },
+      {
+        mutationId: `mexerica-skill-link:auto:${origin.scope}:${origin.name}:${sha}`,
+        actor: { userId: claim.actor, source: 'import' },
+      },
+      async () => archive,
+    )
+  }
 }
 
 const checks = () => db().collection<LinkCheck>('mexerica_skill_link_checks')
@@ -106,20 +132,7 @@ export const defaultLinkWatchDeps: LinkWatchDeps = {
       { upsert: true },
     )
   },
-  apply: async (origin, sha) => {
-    await using _hold = await holdSkillPackSkills(origin.scope, [origin.name])
-    const actor = await autoUpdateActor(origin, sha)
-
-    if (!actor) throw new AutoUpdateHeld()
-    await updateGithubSkills(
-      origin.scope,
-      { names: [origin.name], overwriteEdited: [], commits: { [origin.name]: sha } },
-      {
-        mutationId: `mexerica-skill-link:auto:${origin.scope}:${origin.name}:${sha}`,
-        actor: { userId: actor, source: 'import' },
-      },
-    )
-  },
+  apply: autoApply(),
 }
 
 async function checkSource(
@@ -156,9 +169,11 @@ async function checkSource(
         : { update: null, missing: false }
     const link = modes.get(linkId(origin.scope, origin.name))
 
-    if (found.update && modeOf(link) === 'auto' && found.update.packageExecutables?.length === 0) {
+    const runnable = found.update?.packageExecutables
+
+    if (archive && found.update && modeOf(link) === 'auto' && runnable?.length === 0) {
       try {
-        await deps.apply(origin, sha)
+        await deps.apply(origin, archive)
         await deps.record(origin, { update: null, missing: false }, now)
         logEvent('info', 'mexerica.skill_links.auto_updated', { source: id })
         continue

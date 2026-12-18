@@ -6,6 +6,7 @@ import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { originUrl } from '../../views/skills/githubSkillUpdates'
+import { skillProblemText } from '../skill-problem'
 
 import { LinkSkillDialog } from './LinkSkillDialog'
 import { ChangedFiles, Review } from './SkillLinkReview'
@@ -47,7 +48,7 @@ export function SkillLinkSection({
       await action()
       await refresh()
     } catch (err) {
-      toast.apiError(title, err)
+      toast.apiError(title, err, { safeDescription: (code) => skillProblemText(code) })
     }
   }
   const done = () => {
