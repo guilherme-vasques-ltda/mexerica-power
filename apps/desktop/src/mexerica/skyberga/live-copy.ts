@@ -82,6 +82,11 @@ export const LIVE_PAUSE_COPY: Record<
     line: 'You withdrew the Live mode permission in Settings.',
     actions: ['openSettings', 'end'],
   },
+  cost_cap: {
+    title: 'Live paused: cost cap reached',
+    line: 'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.',
+    actions: ['openSettings', 'end'],
+  },
 }
 
 type ErrorCopy = { title: SkyKey; lines: SkyKey[]; settings: boolean }
@@ -165,6 +170,11 @@ export const LIVE_ERROR_COPY: Record<LiveError, ErrorCopy> = {
     title: 'Live mode is not allowed right now',
     lines: ['A Skyberga safety rule refused the request. Nothing was sent.'],
     settings: false,
+  },
+  live_cost_cap: {
+    title: 'This session reached its cost cap',
+    lines: ['Raise the cap in Settings › Skyberga, or start a new session.'],
+    settings: true,
   },
   live_comm_error: {
     title: 'I lost the connection to the Mac|live',

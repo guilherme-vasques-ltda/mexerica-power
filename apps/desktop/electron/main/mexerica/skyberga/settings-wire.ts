@@ -143,6 +143,7 @@ export function isSettingsPatch(v: unknown): v is SkybergaSettingsPatch {
         'liveConfig',
         'liveConsent',
         'liveConsentFor',
+        'liveCapCents',
         'enabled',
         'allowAct',
         'listenWhilePointing',

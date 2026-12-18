@@ -6,6 +6,7 @@ import {
   isGuardEvent,
   isLiveConfig,
   isSkybergaGrant,
+  LIVE_CAP_DEFAULT_CENTS,
   LIVE_FRAME_GATE,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
@@ -198,6 +199,7 @@ export function registerDesktopLive(
       }
     },
     tool,
+    capCents: () => core.values().liveCapCents ?? LIVE_CAP_DEFAULT_CENTS,
     cancelTools(grant) {
       if (controller.signalFor(grant)) controller.revokeOnDisconnect()
     },

@@ -144,6 +144,7 @@ export async function settingsView(
     }),
     liveConfig: values.liveConfig ?? null,
     liveConsent: values.liveConsent === true,
+    ...(values.liveCapCents !== undefined && { liveCapCents: values.liveCapCents }),
     quick: { ...DEFAULT_QUICK_SETTINGS, ...values.quick },
     enabled: values.enabled,
     allowAct: values.allowAct,
