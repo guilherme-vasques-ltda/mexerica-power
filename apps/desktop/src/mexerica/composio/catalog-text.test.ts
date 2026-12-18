@@ -40,35 +40,73 @@ test('a service we have no words for gets its category line or nothing, never it
   assert.notEqual(pending, '')
 })
 
-test('a service with its own description shows it, and our own words still win', () => {
-  const description = 'Chirp is a social network.'
+test('the catalog description shows only in English; other languages keep their own words', () => {
+  const chirp = {
+    slug: 'chirp',
+    authState: 'composio_managed' as const,
+    category: 'social',
+    description: 'Chirp is a social network.',
+  }
 
+  assert.equal(catalogServiceText(chirp, 'en'), 'Chirp is a social network.')
+  assert.equal(catalogServiceText(chirp, 'pt-BR'), 'Social networks and posts.')
+  assert.equal(catalogServiceText(chirp, 'ja'), 'Social networks and posts.')
   assert.equal(
-    catalogServiceText({
-      slug: 'chirp',
-      authState: 'composio_managed',
-      category: 'social',
-      description,
-    }),
-    description,
-  )
-  assert.equal(
-    catalogServiceText({
-      slug: 'chirp',
-      authState: 'composio_managed',
-      category: 'social',
-      description: ' ',
-    }),
+    catalogServiceText({ ...chirp, description: ' ' }, 'en'),
     'Social networks and posts.',
   )
   assert.equal(
-    catalogServiceText({
-      slug: 'hubspot',
-      authState: 'composio_managed',
-      description: 'HubSpot is a CRM.',
-    }),
+    catalogServiceText({ ...chirp, slug: 'hubspot', description: 'HubSpot is a CRM.' }, 'en'),
     'Contacts, deals and marketing.',
   )
+})
+
+test('the most used catalog services get our own words, translated in every language', () => {
+  for (const slug of [
+    'metaads',
+    'rafflys',
+    'toneden',
+    'typefully',
+    'discord',
+    'slack',
+    'mailchimp',
+    'sendgrid',
+    'intercom',
+    'zendesk',
+    'freshdesk',
+    'quickbooks',
+    'xero',
+    'typeform',
+    'jotform',
+    'supabase',
+    'google_maps',
+    'elevenlabs',
+    'heygen',
+    'linear',
+    'jira',
+    'asana',
+    'trello',
+    'googletasks',
+    'productboard',
+    'attio',
+    'zoho',
+    'gitlab',
+    'excel',
+    'onenote',
+    'figma',
+    'tavily',
+  ]) {
+    const text = catalogServiceText({
+      slug,
+      authState: 'composio_managed',
+      description: 'English.',
+    })
+
+    assert.ok(
+      text !== 'English.' && translated(text),
+      `${slug}: "${text}" is missing a translation`,
+    )
+  }
 })
 
 test('the big social networks file under social and get our own words, in every language', () => {
