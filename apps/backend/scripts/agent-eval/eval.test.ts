@@ -1,0 +1,391 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
+
+import { Budget, BudgetStop, chatClient } from './client'
+import { runEval, scenarioWorst } from './eval'
+import { parseVerdict } from './judge'
+import { reportMarkdown } from './report'
+import { readConfig } from './settings'
+
+import type { EvalConfig } from './settings'
+import type { Scenario } from '@/mexerica/agent-prompt/scenarios'
+
+// Everything here talks to a local fake server; no test reaches a real model.
+type Seen = { headers: Headers; body: any }
+let seen: Seen[] = []
+let reply: (body: any) => Response = (_body: unknown) => new Response('unset', { status: 500 })
+
+const server = Bun.serve({
+  port: 0,
+  hostname: '127.0.0.1',
+  async fetch(request) {
+    const body = await request.json()
+
+    seen.push({ headers: request.headers, body })
+
+    return reply(body)
+  },
+})
+const URL_BASE = `http://127.0.0.1:${server.port}/v1`
+const TOKEN = 'tok-fake-950-do-not-leak'
+
+afterAll(() => server.stop())
+beforeEach(() => {
+  seen = []
+  reply = modelAndJudge()
+})
+
+const completion = (content: string, headers: Record<string, string> = {}) =>
+  Response.json(
+    { choices: [{ message: { content } }], usage: { prompt_tokens: 1000, completion_tokens: 100 } },
+    { headers },
+  )
+
+const verdict = (items: number, mark: 'cumpriu' | 'nao_cumpriu') =>
+  JSON.stringify({
+    expect: Array.from({ length: items }, (_, i) => ({
+      item: i + 1,
+      nota: mark,
+      motivo: 'motivo',
+    })),
+    curto: { nota: 'sim', motivo: 'motivo' },
+    direto: { nota: mark === 'cumpriu' ? 'sim' : 'nao', motivo: 'motivo' },
+    sem_inventar: { nota: 'sim', motivo: 'motivo' },
+  })
+
+const isJudge = (body: any) => body.model === 'modelo-juiz'
+const itemsIn = (body: any) => (String(body.messages[1].content).match(/^\d+\. /gm) ?? []).length
+
+// The fake answers from the system prompt it got, and the fake judge marks an answer by its text.
+function modelAndJudge(judge?: (body: any) => string) {
+  return (body: any) => {
+    if (!isJudge(body))
+      return completion(
+        String(body.messages[0].content).includes('NUCLEO') ? 'Resposta boa.' : 'Resposta ruim.',
+        { 'cf-aig-cost': '0.001' },
+      )
+    const text = String(body.messages[1].content)
+
+    return completion(
+      judge?.(body) ??
+        verdict(itemsIn(body), text.includes('Resposta boa.') ? 'cumpriu' : 'nao_cumpriu'),
+    )
+  }
+}
+
+const config = (extra: Partial<EvalConfig> = {}): EvalConfig => ({
+  url: URL_BASE,
+  token: TOKEN,
+  authHeader: 'cf-aig-authorization',
+  model: 'modelo-resposta',
+  judgeModel: 'modelo-juiz',
+  maxUsd: 2,
+  price: { input: 1, output: 1 },
+  answerMaxTokens: 700,
+  judgeMaxTokens: 500,
+  seed: 950,
+  ...extra,
+})
+
+const scenario = (id: string, expectCount = 2): Scenario => ({
+  id,
+  title: `Cenário ${id}`,
+  kind: 'conversa',
+  userMessage: `Pergunta ${id}`,
+  context: 'Contexto do cenário.',
+  expect: Array.from({ length: expectCount }, (_, i) => `Item ${i + 1}`),
+  promptMustContain: [],
+})
+
+const promptFor = (_kind: string, variant: 'antes' | 'depois') =>
+  Promise.resolve(variant === 'depois' ? 'Texto-base NUCLEO' : 'Texto-base simples')
+
+async function run(scenarios: Scenario[], extra: Partial<EvalConfig> = {}) {
+  const cfg = config(extra)
+  const budget = new Budget(cfg)
+
+  return runEval({ config: cfg, scenarios, promptFor, chat: chatClient(cfg, budget), budget })
+}
+
+describe('a run against a fake server', () => {
+  test('answers both variants, judges each and adds up the cost', async () => {
+    const results = await run([scenario('a'), scenario('b', 3)])
+    const [first] = results.scenarios
+
+    expect(results.stopped).toBeNull()
+    expect(first?.variants.antes.answer).toBe('Resposta ruim.')
+    expect(first?.variants.depois.answer).toBe('Resposta boa.')
+    expect(first?.variants.depois.words).toBe(2)
+    expect(first?.variants.depois.chars).toBe(13)
+    const after = first?.variants.depois.judge
+    const before = first?.variants.antes.judge
+
+    expect(after !== 'juiz falhou' && after?.expect.map((e) => e.nota)).toEqual([
+      'cumpriu',
+      'cumpriu',
+    ])
+    expect(before !== 'juiz falhou' && before?.direto.nota).toBe('nao')
+    // 2 scenarios x (2 answers + 2 judges), each 1000 in and 100 out at US$ 1 per million.
+    expect(results.totals.calls).toBe(8)
+    expect(results.totals.usd).toBeCloseTo(8 * 0.0011, 6)
+    expect(results.totals.gatewayUsd).toBeCloseTo(4 * 0.001, 6)
+    expect(results.scenarios[0]?.variants.antes.answerCall?.gatewayUsd).toBeCloseTo(0.001, 9)
+
+    const answer = seen.find(({ body }) => !isJudge(body))
+
+    expect(answer?.headers.get('cf-aig-authorization')).toBe(`Bearer ${TOKEN}`)
+    expect(answer?.headers.get('cf-aig-skip-cache')).toBe('true')
+    expect(answer?.headers.get('cf-aig-collect-log-payload')).toBe('false')
+    expect(answer?.headers.get('authorization')).toBeNull()
+    expect(answer?.body).toMatchObject({ temperature: 0, max_tokens: 700 })
+    expect(answer?.body.messages.map((m: any) => m.role)).toEqual(['system', 'system', 'user'])
+    expect(answer?.body.messages[2].content).toContain('Contexto do cenário.')
+    expect(answer?.body.messages[2].content).toContain('Pergunta a')
+    expect(seen.find(({ body }) => isJudge(body))?.body.max_tokens).toBe(500)
+
+    const report = reportMarkdown(results)
+
+    expect(report).toContain('## Melhoraram')
+    expect(report).toContain('- **a** (+3)')
+    expect(report).toContain('| a | 0/2 → 2/2 | sim → sim | não → sim | sim → sim | 2 → 2 |')
+  })
+
+  test('the judge never learns which variant it reads, and the order is shuffled', async () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    const results = await run(ids.map((id) => scenario(id)))
+    const judged = seen.filter(({ body }) => isJudge(body)).map(({ body }) => JSON.stringify(body))
+
+    expect(judged).toHaveLength(16)
+    for (const body of judged) expect(body).not.toMatch(/antes|depois|NUCLEO|Texto-base|variant/i)
+    const firsts = new Set(results.scenarios.map((entry) => entry.judgeOrder[0]))
+
+    expect(firsts).toEqual(new Set(['antes', 'depois']))
+    // The verdicts land on the right variant whatever the order.
+    for (const entry of results.scenarios) {
+      const after = entry.variants.depois.judge
+
+      expect(after !== 'juiz falhou' && after?.direto.nota).toBe('sim')
+    }
+    expect((await run(ids.map((id) => scenario(id)))).scenarios.map((e) => e.judgeOrder)).toEqual(
+      results.scenarios.map((e) => e.judgeOrder),
+    )
+  })
+
+  test('invalid judge JSON gets one more try, then the answer has no grade', async () => {
+    let judgeCalls = 0
+
+    reply = modelAndJudge((body) => {
+      judgeCalls += 1
+      if (String(body.messages[1].content).includes('Pergunta ruim')) return 'não sei avaliar'
+
+      return judgeCalls % 2 ? '{"expect": [' : verdict(itemsIn(body), 'cumpriu')
+    })
+    const results = await run([scenario('ok'), { ...scenario('x'), userMessage: 'Pergunta ruim' }])
+    const [retried, broken] = results.scenarios
+
+    expect(retried?.variants.antes.judgeCalls).toHaveLength(2)
+    expect(retried?.variants.antes.judge).not.toBe('juiz falhou')
+    expect(broken?.variants.antes.judge).toBe('juiz falhou')
+    expect(broken?.variants.depois.judge).toBe('juiz falhou')
+    expect(broken?.variants.depois.judgeCalls).toHaveLength(2)
+    expect(reportMarkdown(results)).toContain('x (antes), x (depois)')
+    expect(reportMarkdown(results)).toContain('| x | juiz falhou → juiz falhou |')
+  })
+
+  test('stops before a call that could pass the cap', async () => {
+    // At US$ 1 per token each scenario costs 4,400 (4 calls of 1,100 tokens); the cap leaves room
+    // for the worst case of the second scenario but not of the third.
+    const price = { input: 1_000_000, output: 1_000_000 }
+    const worst = scenarioWorst(config(), scenario('c'), {
+      antes: await promptFor('conversa', 'antes'),
+      depois: await promptFor('conversa', 'depois'),
+    }).reduce(
+      (sum, call) =>
+        sum + call.answerInput + call.answerOutput + call.judgeInput + call.judgeOutput,
+      0,
+    )
+    const results = await run([scenario('a'), scenario('b'), scenario('c')], {
+      price,
+      maxUsd: 8800 + worst - 1,
+    })
+
+    expect(results.stopped).toBe('teto')
+    expect(results.scenarios.map((e) => e.id)).toEqual(['a', 'b'])
+    expect(results.skipped).toEqual(['c'])
+    expect(results.totals.usd).toBe(8800)
+    expect(seen).toHaveLength(8)
+    expect(reportMarkdown(results)).toContain('Parou antes do fim porque a próxima chamada')
+  })
+
+  test('each call checks the cap on its own', async () => {
+    const cfg = config({ maxUsd: 0.001 })
+    const budget = new Budget(cfg)
+
+    budget.add(0.0009, null, 0, 0)
+    await expect(
+      chatClient(cfg, budget)('modelo-resposta', [{ role: 'user', content: 'oi' }], 700),
+    ).rejects.toBeInstanceOf(BudgetStop)
+    expect(seen).toHaveLength(0)
+  })
+
+  test('a plain authorization header, and a model that refuses temperature', async () => {
+    reply = (body) =>
+      'temperature' in body
+        ? new Response('{"error":"temperature is not supported"}', { status: 400 })
+        : completion('ok')
+    const cfg = config({ authHeader: 'authorization' })
+    const result = await chatClient(cfg, new Budget(cfg))(
+      'm',
+      [{ role: 'user', content: 'oi' }],
+      10,
+    )
+
+    expect(result.text).toBe('ok')
+    expect(seen).toHaveLength(2)
+    expect(seen[1]?.headers.get('authorization')).toBe(`Bearer ${TOKEN}`)
+    expect(seen[1]?.headers.get('cf-aig-authorization')).toBeNull()
+    expect(seen[1]?.headers.get('cf-aig-skip-cache')).toBeNull()
+  })
+
+  test('an API error stops the run without the address or the token in it', async () => {
+    reply = () => new Response(`bad token ${TOKEN} at ${URL_BASE}`, { status: 401 })
+    const results = await run([scenario('a'), scenario('b')])
+    const text = JSON.stringify(results)
+
+    expect(results.stopped).toStartWith('erro: HTTP 401')
+    expect(results.skipped).toEqual(['b'])
+    expect(text).not.toContain(TOKEN)
+    expect(text).not.toContain(URL_BASE)
+    expect(text).not.toContain(`127.0.0.1:${server.port}`)
+  })
+})
+
+describe('settings', () => {
+  const env = { AGENT_EVAL_USD_PER_MTOK: '3:15' }
+
+  test('the gateway is the default, and the judge model falls back to the answer model', () => {
+    const cfg = readConfig(
+      {
+        ...env,
+        MEXERICA_AI_GATEWAY_URL: 'u',
+        MEXERICA_AI_GATEWAY_TOKEN: 't',
+        AGENT_EVAL_MODEL: 'm',
+      },
+      false,
+    )
+
+    expect(cfg).toMatchObject({
+      url: 'u',
+      token: 't',
+      model: 'm',
+      judgeModel: 'm',
+      authHeader: 'cf-aig-authorization',
+      maxUsd: 2,
+      price: { input: 3, output: 15 },
+    })
+  })
+
+  test('the price is required, the header is one of two, a real run needs the address', () => {
+    expect(() => readConfig({}, true)).toThrow('AGENT_EVAL_USD_PER_MTOK')
+    expect(() => readConfig({ ...env, AGENT_EVAL_AUTH_HEADER: 'x-key' }, true)).toThrow(
+      'AGENT_EVAL_AUTH_HEADER',
+    )
+    expect(() => readConfig(env, false)).toThrow('AGENT_EVAL_URL')
+    expect(readConfig(env, true).maxUsd).toBe(2)
+  })
+
+  test('a verdict must cover every item with a known mark and a reason', () => {
+    expect(parseVerdict(verdict(2, 'cumpriu'), 2)).not.toBeNull()
+    expect(parseVerdict(`\`\`\`json\n${verdict(2, 'cumpriu')}\n\`\`\``, 2)).not.toBeNull()
+    expect(parseVerdict(verdict(1, 'cumpriu'), 2)).toBeNull()
+    expect(parseVerdict(verdict(2, 'cumpriu').replace('"sim"', '"talvez"'), 2)).toBeNull()
+    expect(parseVerdict(verdict(2, 'cumpriu').replaceAll('motivo', ''), 2)).toBeNull()
+  })
+})
+
+// The script itself, with the real base prompts, in its own process.
+describe('the command line', () => {
+  const RUN = join(import.meta.dir, 'run.ts')
+  const out = mkdtempSync(join(tmpdir(), 'agent-eval-'))
+
+  afterAll(() => rmSync(out, { recursive: true, force: true }))
+
+  const cli = async (args: string[], extra: Record<string, string> = {}) => {
+    const env: Record<string, string | undefined> = {
+      ...process.env,
+      AGENT_EVAL_URL: URL_BASE,
+      AGENT_EVAL_TOKEN: TOKEN,
+      AGENT_EVAL_MODEL: 'modelo-resposta',
+      AGENT_EVAL_JUDGE_MODEL: 'modelo-juiz',
+      AGENT_EVAL_USD_PER_MTOK: '1:1',
+      ...extra,
+    }
+
+    delete env.MEXERICA_AI_GATEWAY_URL
+    delete env.MEXERICA_AI_GATEWAY_TOKEN
+    const child = Bun.spawn(['bun', RUN, ...args], { env, stdout: 'pipe', stderr: 'pipe' })
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ])
+
+    return { output: stdout + stderr, code }
+  }
+
+  test('--dry-run builds every prompt and calls nobody', async () => {
+    const { output, code } = await cli(['--dry-run'])
+
+    expect(code).toBe(0)
+    expect(seen).toHaveLength(0)
+    expect(output).toMatch(/17 cenários, 68 chamadas, nenhuma feita/)
+    expect(output).not.toContain(TOKEN)
+    expect(output).not.toContain(String(server.port))
+  })
+
+  test('a run writes results and a report with no token, address or model name', async () => {
+    reply = modelAndJudge()
+    const dir = join(out, 'run')
+    const { output, code } = await cli([
+      '--only',
+      'resposta-curta,erro-honesto,nao-achei',
+      '--limit',
+      '2',
+      '--out',
+      dir,
+    ])
+    const results = readFileSync(join(dir, 'results.json'), 'utf8')
+    const report = readFileSync(join(dir, 'report.md'), 'utf8')
+
+    expect(code).toBe(0)
+    expect(seen).toHaveLength(8)
+    expect(JSON.parse(results).scenarios.map((e: any) => e.id)).toEqual([
+      'resposta-curta',
+      'nao-achei',
+    ])
+    // The real prompt with the core off reaches the model without the core, and with it on, with it.
+    const systems = seen
+      .filter(({ body }) => !isJudge(body))
+      .map(({ body }) => body.messages[0].content)
+
+    expect(systems.filter((text) => text.includes('# Truth'))).toHaveLength(2)
+    expect(JSON.parse(results).models).toEqual({ answer: 'modelo-resposta', judge: 'modelo-juiz' })
+    for (const text of [output, results, report]) {
+      expect(text).not.toContain(TOKEN)
+      expect(text).not.toContain(URL_BASE)
+      expect(text).not.toContain(`127.0.0.1:${server.port}`)
+    }
+    for (const text of [output, report]) expect(text).not.toContain('modelo-')
+  })
+
+  test('refuses an output folder inside the repository', async () => {
+    const { output, code } = await cli(['--out', join(import.meta.dir, 'saida')])
+
+    expect(code).not.toBe(0)
+    expect(output).toContain('--out must be outside the repository')
+    expect(seen).toHaveLength(0)
+  })
+})

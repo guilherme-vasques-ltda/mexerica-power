@@ -24,6 +24,9 @@ export type VoiceCapabilities = {
   limits: { maxCallSeconds: number; silenceSeconds: number }
   /** Live calls the server carries; without it this app shows no call button. */
   relay?: RelayOffer
+  /** The Voice screen in blocks; without it, from an older server or one that turned it off, the
+   * earlier screen shows. */
+  settingsV2?: true
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
   insecureServer?: true
 }
@@ -209,6 +212,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     speechVoices: known(VOICE_PROVIDERS, voice.speechVoices),
     limits: { maxCallSeconds, silenceSeconds },
     ...(relay ? { relay } : {}),
+    ...(voice.settingsV2 === true ? { settingsV2: true as const } : {}),
   }
 }
 

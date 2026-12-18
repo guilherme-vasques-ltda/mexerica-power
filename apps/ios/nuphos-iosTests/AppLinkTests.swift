@@ -40,6 +40,22 @@ enum AppLinkTests {
             #expect(route(handoff(page)) == nil, Comment(rawValue: handoff(page)))
         }
 
+        // Plan links accept only plain ids and refuse dot segments or encoded slashes.
+        for page in [
+            "https://web.mexerica.app/teams/\(team)/plans/%2e%2e",
+            "https://web.mexerica.app/teams/\(team)/plans/%2E%2E%2Fother",
+            "https://web.mexerica.app/teams/\(team)/plans/..%5Cother",
+            "https://web.mexerica.app/teams/\(team)/plans/a%2Fb",
+            "https://web.mexerica.app/teams/..%5Cother/plans/plan-1",
+            "https://web.mexerica.app/teams/\(team)/plans/plan-1/extra",
+            "https://web.mexerica.app/teams/\(team)/plans/a b",
+            "https://web.mexerica.app/teams/\(team)/plans/\(String(repeating: "a", count: 129))",
+        ] {
+            #expect(route(page) == nil, Comment(rawValue: page))
+            #expect(route(handoff(page)) == nil, Comment(rawValue: handoff(page)))
+        }
+        #expect(route("https://web.mexerica.app/teams/team-1/plans/plan_1-a") == .plan(PlanLink.Target(teamId: "team-1", planId: "plan_1-a")))
+
         // The hand-off carries no more trust than the page inside it.
         for link in [
             handoff("https://evil.com/teams/\(team)/agent/\(child)"),

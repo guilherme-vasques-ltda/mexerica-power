@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountFailure, accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
+import { assertSafeRequestRoute } from '../atlas/request-path.ts'
 import { requestContext } from '../auth/request-context.ts'
 import { authSession } from '../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
@@ -59,6 +60,7 @@ export async function callJson<T>(
   timeoutMs?: number,
   context?: SignedIn,
 ): Promise<T> {
+  assertSafeRequestRoute(route)
   const account = context ?? (await agentAccount())
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,

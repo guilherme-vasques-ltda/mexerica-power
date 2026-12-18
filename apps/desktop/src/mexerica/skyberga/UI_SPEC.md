@@ -1538,3 +1538,10 @@ nenhuma frase leva a outro provedor ou a outra credencial.
   que outra comece; desligar não reinicia a sessão.
 - A mudança não altera o ditado das conversas. Transcrição local, escuta contínua e palavra de
   ativação ainda não aparecem na interface nem são iniciadas pelo app.
+
+## 27. Base da verificação (Fase 4)
+
+- Os avisos de resultado confirmado e não confirmado são exercitados em simulação. A execução
+  real ainda não produz esses avisos.
+- O painel não oferece verificação automática ou repetição. A etapa não liga captura de
+  verificação, envio ao Jev, gravação de histórico nem novo clique.
