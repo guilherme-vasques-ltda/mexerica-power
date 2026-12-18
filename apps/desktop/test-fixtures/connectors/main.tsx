@@ -32,12 +32,14 @@ const stats = {
   settledMs: 0,
   startedAt: 0,
 }
+
 Object.assign(window, { __catalogStats: stats })
 
 /** Every answer counted as the JSON a server would send. */
 const sent = <T,>(body: T): Promise<T> => {
   stats.requests += 1
   stats.bytes += JSON.stringify(body).length
+
   return new Promise((done) =>
     setTimeout(() => {
       stats.settledMs = Math.round(performance.now() - stats.startedAt)
@@ -80,7 +82,11 @@ function page(query: Query) {
 
     return {
       items: shown
-        .filter(({ place }) => (taken[place] = (taken[place] ?? 0) + 1) <= (query.per ?? 0))
+        .filter(({ place }) => {
+          taken[place] = (taken[place] ?? 0) + 1
+
+          return taken[place] <= (query.per ?? 0)
+        })
         .map(({ item }) => item),
       nextCursor: null,
     }
@@ -146,8 +152,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
   mexericaOfficialMcpList: () => Promise.resolve(null),
 }
 
-const fallback = (name: string) => () =>
-  Promise.resolve(/^(on[A-Z])/u.test(name) ? () => {} : /list|List|s$/u.test(name) ? [] : null)
+const fallback = (name: string) => () => Promise.resolve(/(?:list|List|s)$/u.test(name) ? [] : null)
 
 const api = new Proxy(known, {
   get: (target, name: string) =>
@@ -165,7 +170,7 @@ const { t } = await import('../../src/i18n')
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
-function Demo() {
+export function Demo() {
   const [header, setHeader] = React.useState<{ title: string; back?: () => void } | null>(null)
   const [filter, setFilter] = React.useState(params.get('q') ?? '')
 

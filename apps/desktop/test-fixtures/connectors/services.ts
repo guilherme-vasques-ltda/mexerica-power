@@ -21,6 +21,8 @@ const KNOWN = [
   ['agentphone', 'AgentPhone', 'messaging'],
 ] as const
 
+const TOTAL = 1677
+
 const CATEGORIES = [
   'messaging',
   'project-management',
@@ -111,8 +113,9 @@ export function catalogServices() {
     description: `${name} actions for agents.`,
   }))
 
-  for (let index = 0; items.length < 1677; index++) {
-    const name = `${START[index % START.length]} ${END[Math.floor(index / START.length) % END.length]}${index >= 520 ? ` ${String(Math.floor(index / 520) + 1)}` : ''}`
+  for (let index = 0; index < TOTAL - KNOWN.length; index++) {
+    const round = index >= 520 ? ` ${String(Math.floor(index / 520) + 1)}` : ''
+    const name = `${START[index % START.length]} ${END[Math.floor(index / START.length) % END.length]}${round}`
     const category = CATEGORIES[(index * 5 + Math.floor(index / 3)) % CATEGORIES.length]
 
     items.push({
