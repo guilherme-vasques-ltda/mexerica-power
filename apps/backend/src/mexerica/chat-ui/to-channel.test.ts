@@ -44,7 +44,15 @@ describe('blocks as text where none is drawn (MEP-1096)', () => {
     const text = blockText(long, CHANNEL_BLOCK_MAX_CHARS)
 
     expect(text.length).toBeLessThanOrEqual(CHANNEL_BLOCK_MAX_CHARS)
-    expect(text.endsWith('(open the app to see all of it)')).toBe(true)
+    expect(text.endsWith('(abra o app para ver tudo)')).toBe(true)
+    expect(
+      blockText(long, CHANNEL_BLOCK_MAX_CHARS, 'en').endsWith('(open the app to see all of it)'),
+    ).toBe(true)
+    expect(
+      blockText(long, CHANNEL_BLOCK_MAX_CHARS, 'ja-JP').endsWith(
+        '（すべてはアプリで確認できます）',
+      ),
+    ).toBe(true)
     expect(blockText(CARD, CHANNEL_BLOCK_MAX_CHARS)).toBe(toMarkdown(CARD as never))
   })
 
