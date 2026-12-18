@@ -11,8 +11,7 @@ import { SILENCE_CHOICES } from './protocol'
 
 import type { VoiceProvider } from '../capabilities'
 import type { EndReason } from './protocol'
-import type { AuthVariables } from '@/middleware/auth'
-import type { MiddlewareHandler } from 'hono'
+import type { Env, MiddlewareHandler } from 'hono'
 
 /**
  * The team the request was verified in must be the conversation's, and on the socket also the one
@@ -87,12 +86,12 @@ export function relayProvider(
   return provider
 }
 
-export function relayProviderGate(
+export function relayProviderGate<E extends Env>(
   provider: VoiceProvider,
   providers: () => readonly VoiceProvider[],
-  relayOn: MiddlewareHandler<{ Variables: AuthVariables }>,
+  relayOn: MiddlewareHandler<E>,
 ) {
-  return createMiddleware<{ Variables: AuthVariables }>((c, next) => {
+  return createMiddleware<E>((c, next) => {
     relayProvider(provider, providers())
 
     return relayOn(c, next)
