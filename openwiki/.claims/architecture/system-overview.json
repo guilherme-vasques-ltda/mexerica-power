@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:84de01bd45bb469d0ebf694fe69ebe25542d2eaa8fafaea9742ca5a32510271c"
+          "version": "repo-file-v1:sha256:8e57eaefdeb78e5ccf7fde3fe4c7fc5db4f8123f12e8782d4db23016dca82f2d"
         }
       ]
     },
@@ -732,7 +732,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:84de01bd45bb469d0ebf694fe69ebe25542d2eaa8fafaea9742ca5a32510271c"
+          "version": "repo-file-v1:sha256:8e57eaefdeb78e5ccf7fde3fe4c7fc5db4f8123f12e8782d4db23016dca82f2d"
         }
       ]
     },
