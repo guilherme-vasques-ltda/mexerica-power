@@ -15,6 +15,8 @@ data class ConversationTrigger(
     val nextRunAt: String? = null,
     val canManage: Boolean = false,
     val messageTemplate: String? = null,
+    /** The message is the event's text alone, with nothing for the Bot to do; absent from older servers. */
+    val eventOnlyMessage: Boolean = false,
 ) {
     val schedule: String get() = scheduleDescription ?: if (triggerType == "cron") Words(R.string.fixed_schedule, cronExpression.orEmpty()) else Words(R.string.fixed_webhook_when)
 }
