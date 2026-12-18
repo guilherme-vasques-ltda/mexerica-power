@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { Shield } from 'lucide-react'
+
 import { filterSettingsNavGroups, settingsNavGroups } from '../../views/settings/settingsNav.ts'
 import { withManagementSettings } from '../admin/settings-nav.ts'
 import { withConnectAiSettings } from '../connect-ai/settings-nav.ts'
@@ -156,4 +158,19 @@ test('Connect your AI and Engines are one screen, AI for Bots', () => {
 
   assert.equal(items.find((item) => item.key === 'device.connectAi')?.label, 'AI for Bots')
   assert.ok(!items.some((item) => item.key === ENGINES_SECTION))
+})
+
+test('Authentication is now Security, with a shield, and the old words still find it', () => {
+  const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
+  const item = groups
+    .flatMap((group) => group.items)
+    .find((i) => i.key === 'account.authentication')
+
+  assert.equal(item?.label, 'Security')
+  assert.equal(item?.icon, Shield)
+  for (const query of ['security', 'authentication', 'passkeys', 'recovery codes', 'two-factor'])
+    assert.ok(
+      keysOf(filterSettingsNavGroups(groups, query)).includes('account.authentication'),
+      query,
+    )
 })
