@@ -11,6 +11,8 @@ import { linkClickMode } from '../../lib/linkClickMode'
 import { isSynthesizedAutolink } from '../../lib/markdownAutolink'
 import { markdownOnlyRehypePlugins, messageRehypePlugins } from '../../lib/messageRehypePlugins'
 import { isMac } from '../../lib/platform'
+import { Callout } from '../../mexerica/chat-ui/Callout'
+import { isCalloutType } from '../../mexerica/chat-ui/remarkCallouts'
 import { SortableTable } from '../../mexerica/chat-ui/SortableTable'
 import { getStreamdownTranslations } from '../../mexerica/chat-ui/streamdownTranslations'
 import { ContextMenu } from '../ContextMenu'
@@ -205,11 +207,27 @@ function createComponents(
         </ChatLink>
       )
     },
-    blockquote: ({ children }) => (
-      <blockquote className="my-2 border-l-2 border-line-control pl-3 text-tertiary">
-        {children}
-      </blockquote>
-    ),
+    blockquote: ({ children, ...props }) => {
+      const attrs = props as Record<string, unknown>
+      const calloutType = attrs['data-callout']
+
+      if (isCalloutType(calloutType)) {
+        const title =
+          typeof attrs['data-callout-title'] === 'string' ? attrs['data-callout-title'] : undefined
+
+        return (
+          <Callout type={calloutType} title={title}>
+            {children}
+          </Callout>
+        )
+      }
+
+      return (
+        <blockquote className="my-2 border-l-2 border-line-control pl-3 text-tertiary">
+          {children}
+        </blockquote>
+      )
+    },
     hr: () => <hr className="my-3 border-line-control" />,
     table: ({ children }) => <SortableTable>{children}</SortableTable>,
     thead: ({ children }) => <thead className="bg-surface-sunken/60">{children}</thead>,

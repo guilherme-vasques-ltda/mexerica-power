@@ -1,6 +1,9 @@
 // What the panel says about Live mode, drawn from one Live snapshot and nothing else. The
 // microphone and the screen are shown as live only when a snapshot main sent, and this page
 // could read, says so.
+import { LIVE_CAP_WARN } from '../../../../../packages/skyberga/src/v1.4.ts'
+
+import { skyLanguage } from './copy.ts'
 import { LIVE_CREDENTIAL_COPY, LIVE_PAUSE_COPY, LIVE_PROVIDER_COPY } from './live-copy.ts'
 
 import type {
@@ -41,6 +44,8 @@ export type LiveView = {
   micButton: 'mute' | 'unmute' | null
   canInterrupt: boolean
   pause: { reason: LivePauseReason; title: string; line: string; actions: LiveAction[] } | null
+  /** Time on the air and the estimated spend of the session, while something is on the air. */
+  meter: { line: string; near: boolean } | null
 }
 
 const PHASES = {
@@ -68,6 +73,42 @@ const NOTHING: LiveView = {
   micButton: null,
   canInterrupt: false,
   pause: null,
+  meter: null,
+}
+
+/** Dollars from millionths, in the app's language, with cents. */
+export function formatUsd(microUsd: number, language: string = skyLanguage()) {
+  return new Intl.NumberFormat(language, {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(microUsd / 1_000_000)
+}
+
+/** Minutes and seconds, or hours too after the first hour. */
+export function formatAired(ms: number) {
+  const total = Math.floor(ms / 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const hours = Math.floor(total / 3600)
+  const rest = pad(Math.floor((total % 3600) / 60)) + ':' + pad(total % 60)
+
+  return hours > 0 ? String(hours) + ':' + rest : rest
+}
+
+function meterOf(broadcast: LiveSnapshot['broadcast'], say: Say): LiveView['meter'] {
+  const { liveMs, spentMicroUsd, capMicroUsd } = broadcast
+
+  if (liveMs === undefined || spentMicroUsd === undefined || !capMicroUsd) return null
+
+  return {
+    line: say('{time} · about {spent} of {cap}', {
+      time: formatAired(liveMs),
+      spent: formatUsd(spentMicroUsd),
+      cap: formatUsd(capMicroUsd),
+    }),
+    near: spentMicroUsd >= capMicroUsd * LIVE_CAP_WARN,
+  }
 }
 
 const micButton = (live: boolean) => (live ? 'mute' : 'unmute')
@@ -99,6 +140,7 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
     return { kind, state: shown, label: say((kind === 'mic' ? MIC : SCREEN)[shown]) }
   }
   const copy = broadcast.pausedReason ? LIVE_PAUSE_COPY[broadcast.pausedReason] : null
+  const cap = formatUsd(broadcast.capMicroUsd ?? 0)
 
   return {
     phase,
@@ -117,12 +159,13 @@ export function liveView(snapshot: LiveSnapshot | null, unknown: boolean, say: S
           ],
     micButton: paused || !config.voiceEnabled ? null : micButton(broadcast.micLive),
     canInterrupt: phase === 'speaking',
+    meter: phase === 'listening' || phase === 'speaking' ? meterOf(broadcast, say) : null,
     pause:
       copy && broadcast.pausedReason
         ? {
             reason: broadcast.pausedReason,
-            title: say(copy.title, { provider }),
-            line: say(copy.line, { provider }),
+            title: say(copy.title, { provider, cap }),
+            line: say(copy.line, { provider, cap }),
             actions: copy.actions,
           }
         : null,

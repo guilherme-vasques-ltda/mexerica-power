@@ -1403,6 +1403,11 @@ Faixa entre o corpo e o composer, com borda Laranja:
   existir transmissão, o cabeçalho mostra **Parar** mesmo com a sessão encerrada. `Esc` `Esc`
   continua sendo do processo principal e para tudo.
 - Conectando: “Conectando ao Gemini Live… Nada está sendo enviado ainda.” e **Cancelar**.
+- **Medidor** (`data-live-meter`), logo abaixo da origem: “01:05 · cerca de US$ 0,12 de US$ 1,00”,
+  em números tabulares. Tempo no ar e custo estimado da sessão, vindos do snapshot
+  (`liveMs`, `spentMicroUsd`, `capMicroUsd`); sem esses campos, não aparece nada inventado. A
+  partir de 80% do teto, o texto fica âmbar (`text-status-warning`) e ganha “Perto do teto”.
+  A dica diz “Estimativa. O provedor cobra na sua conta.”
 
 ### 22.4 Pausas (`live_paused`)
 
@@ -1418,6 +1423,7 @@ pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
 | `window_lost`           | Live pausado: perdi a janela         | Continuar o Live, Encerrar o Live    |
 | `provider_disconnected` | Live pausado: {provedor} desconectou | Continuar o Live, Encerrar o Live    |
 | `consent_revoked`       | Live pausado: permissão retirada     | Abrir Configurações, Encerrar o Live |
+| `cost_cap`              | Live pausado: teto de custo atingido | Abrir Configurações, Encerrar o Live |
 
 - **Continuar o Live** é um `startLive` novo, com a mesma configuração, e só por clique. Nada
   retoma sozinho, nem quando a causa some.
@@ -1426,8 +1432,11 @@ pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
   Live ou a permissão mudou nas Configurações. Confira lá primeiro.”
 - Pausa por privacidade nunca oferece **Reativar microfone**.
 - `provider_disconnected` diz “Não troquei de provedor.”
+- `cost_cap`: o Main fecha a conexão, o microfone e a tela quando o custo estimado da sessão
+  chega ao teto. Continuar e Reativar microfone recusam com `live_cost_cap` enquanto o teto não
+  subir; uma sessão nova do Skyberga começa do zero.
 
-### 22.5 Os 14 erros
+### 22.5 Os 15 erros
 
 Aviso vermelho com `role="alert"`, o código em `data-live-error` e **Entendi**. Nenhum botão e
 nenhuma frase leva a outro provedor ou a outra credencial.
@@ -1438,6 +1447,7 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 - `live_mic_permission_denied`, `live_screen_unavailable`: apontam a permissão do macOS.
 - `live_protected_app`, `live_secure_input`: “Nada foi enviado.”
 - `live_consent_revoked`: “A permissão do Jev não vale aqui.”
+- `live_cost_cap`: “Esta sessão chegou ao teto de custo” e leva às Configurações.
 - `live_stale_generation`, `live_policy_denied`, `live_comm_error`: dizem que nada foi feito,
   ou que não se sabe se o pedido chegou.
 - Um erro que não cabe na transmissão pedida (`isLiveErrorFor`: outro provedor, ou chave numa
@@ -1464,6 +1474,10 @@ nenhuma frase leva a outro provedor ou a outra credencial.
   - A confirmação envia `{ liveConsent: true, liveConsentFor: liveConfig }`. O Main compara
     a configuração confirmada com a salva e recusa confirmações de outra configuração.
 - Aviso fixo: “Sem troca silenciosa. Se o provedor escolhido falhar, o Live para e avisa.”
+- Cartão próprio **Teto de custo por sessão**: botões com `aria-pressed` para US$ 0,50, 1, 2, 5,
+  10 e 20 (padrão US$ 1; `liveCapCents` de 10 a 2000). Sem campo de texto. A estimativa usa o
+  preço de tabela do provedor por minuto de sessão aberta, arredondada para cima; a cobrança é
+  do provedor. Nada é guardado no servidor.
 
 ### 22.7 Acessibilidade
 
