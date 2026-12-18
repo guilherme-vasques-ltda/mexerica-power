@@ -175,7 +175,10 @@ test('only an authenticated team can check the selected desktop before session s
 
   expect(reply.status).toBe(200)
   expect(reply.headers.get('cache-control')).toBe('no-store')
-  expect(await reply.json()).toMatchObject({ enabled: true })
+  expect(await reply.json()).toMatchObject({
+    enabled: true,
+    liveProviders: ['gemini_live', 'openai_realtime', 'gemini_duplex', 'openai_live'],
+  })
   expect((await app.request(url + 'different')).status).toBe(403)
   expect((await routes(false).request('/teams/team' + url + 'mac')).status).toBe(404)
 })

@@ -110,7 +110,11 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
     if (!link || typeof (await link.request('locked')) !== 'boolean') return c.body(null, 403)
     c.header('Cache-Control', 'no-store')
 
-    return c.json({ enabled: true, cloud: false })
+    return c.json({
+      enabled: true,
+      cloud: false,
+      liveProviders: liveOn() ? config.mexericaSkyberga.liveProviders : [],
+    })
   })
   app.post('/skyberga/live/session', (c) => {
     if (!liveOn()) return c.notFound()
@@ -120,7 +124,10 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
     const userId = c.get('userId')
     const handle = createLiveSessionHandler({
       enabled: liveOn,
-      key: (provider) => config.mexericaSkyberga.liveKeys[provider],
+      key: (provider) =>
+        config.mexericaSkyberga.liveProviders.includes(provider)
+          ? config.mexericaSkyberga.liveKeys[provider]
+          : undefined,
       authorize: async (grant, liveConfig, claim, streamId) => {
         if (grant.userId !== userId) return false
         const link = await open(

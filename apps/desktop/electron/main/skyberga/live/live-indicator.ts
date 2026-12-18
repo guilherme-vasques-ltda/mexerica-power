@@ -10,6 +10,8 @@ import type { Locale } from '../../../../src/i18n/languages.ts'
 export const LIVE_PROVIDER_NAMES: Record<LiveProvider, string> = {
   gemini_live: 'Gemini Live',
   openai_realtime: 'OpenAI Realtime',
+  gemini_duplex: 'Gemini Live Duplex',
+  openai_live: 'GPT-Live 1.2',
 }
 
 export type IndicatorView = { title: string; sending: string; meter: string | null; stop: string }

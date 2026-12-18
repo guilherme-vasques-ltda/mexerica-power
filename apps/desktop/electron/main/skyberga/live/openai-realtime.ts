@@ -27,7 +27,7 @@ export async function openaiClientSecret(key: string, signal: AbortSignal, send 
 }
 
 // OpenAI only accepts 24 kHz. Resample native 16 kHz PCM at the provider boundary.
-function pcm24(bytes: Uint8Array) {
+export function pcm24(bytes: Uint8Array) {
   const input = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const samples = bytes.length / 2
   const output = Buffer.alloc(Math.floor(samples * 1.5) * 2)
