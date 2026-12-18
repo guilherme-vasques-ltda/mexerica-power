@@ -43,7 +43,7 @@ export function liveIndicator(snapshot: LiveSnapshot | null, locale: Locale): In
         })
 
   return {
-    title: `● ${  words.live  } ${  time}`,
+    title: `● ${words.live} ${time}`,
     sending: fillText(sending, { provider }),
     meter,
     stop: words.stop,
