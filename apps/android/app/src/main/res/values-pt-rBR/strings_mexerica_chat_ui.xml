@@ -5,4 +5,7 @@
     <string name="mexerica_callout_important">Importante</string>
     <string name="mexerica_callout_warning">Aviso</string>
     <string name="mexerica_callout_caution">Cuidado</string>
+    <string name="chat_ui_trend_up">Subiu</string>
+    <string name="chat_ui_trend_down">Caiu</string>
+    <string name="chat_ui_trend_flat">Sem mudança</string>
 </resources>
