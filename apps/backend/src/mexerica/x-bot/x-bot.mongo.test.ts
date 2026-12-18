@@ -12,6 +12,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { sessionSealKeys } from '../whatsapp/session-crypto'
 import { sealTokens } from './bot-access'
 import { ackRows, mongoAckStore, savedInConversation } from './live'
+import { mongoXLinkStore, xLinks } from './links'
 import { botTokens, mongoBotTokenStore } from './token-store'
 
 import type { AckRow } from './acks'
@@ -30,7 +31,9 @@ const row = (id: string, userId = OWNER): AckRow => ({
   teamId: TEAM,
   sessionId: SESSION,
   postId: POST,
+  xUserId: 'X-ANA',
   replyText: 'salva isso',
+  quota: [],
   status: 'pending',
   createdAt: T0,
   updatedAt: T0,
@@ -42,11 +45,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the @mexericabot stores on Mongo
     await connectDb()
     await botTokens().deleteMany({})
     await ackRows().deleteMany({ teamId: TEAM })
+    await xLinks().deleteMany({ _id: { $in: [OWNER, STRANGER] } })
   })
 
   afterAll(async () => {
     await botTokens().deleteMany({})
     await ackRows().deleteMany({ teamId: TEAM })
+    await xLinks().deleteMany({ _id: { $in: [OWNER, STRANGER] } })
     await agentMessages().deleteMany({ sessionId: SESSION })
     await agentConversations().deleteMany({ sessionId: SESSION })
     await closeDb()
@@ -90,13 +95,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the @mexericabot stores on Mongo
   test('a connection start opens once', async () => {
     const store = mongoBotTokenStore()
 
+    const verifier = sealTokens(keys, { accessToken: 'v', refreshToken: 'v', expiresAt: 0 }).access
+
     await store.addPending({
       _id: 'st',
-      verifier: 'v',
-      adminUserId: OWNER,
+      purpose: 'link',
+      userId: OWNER,
+      verifier,
+      challenge: 'c',
       expiresAt: new Date(T0.getTime() + 60_000),
     })
-    expect((await store.takePending('st', T0))?.verifier).toBe('v')
+    expect((await store.claimPending('st', 'h1', T0))?.bindingHash).toBe('h1')
+    expect(await store.claimPending('st', 'h2', T0)).toBeNull()
+    expect((await store.takePending('st', T0))?.bindingHash).toBe('h1')
     expect(await store.takePending('st', T0)).toBeNull()
     expect((await store.read())?.username).toBe('mexericabot')
   })
@@ -109,13 +120,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the @mexericabot stores on Mongo
     expect(await store.insert(row(`${POST}:${STRANGER}`, STRANGER))).toBe(true)
     expect(await store.claimMention(`${POST}:${OWNER}`, 'm1')).toBe(true)
     expect(await store.claimMention(`${POST}:${STRANGER}`, 'm1')).toBe(false)
-    expect(await store.countSince(new Date(T0.getTime() - 1000), OWNER)).toBe(1)
-    expect(await store.countSince(new Date(T0.getTime() - 1000))).toBeGreaterThanOrEqual(2)
     await store.finish(`${POST}:${OWNER}`, 'answered', { replyId: '9' })
     expect(await ackRows().findOne({ _id: `${POST}:${OWNER}` })).toMatchObject({
       status: 'answered',
       replyId: '9',
     })
+  })
+
+  test('quota is reserved atomically under concurrency and given back', async () => {
+    const store = mongoAckStore()
+    const bucket = {
+      id: `test-${new ObjectId().toHexString()}`,
+      limit: 3,
+      expiresAt: new Date(T0.getTime() + 60_000),
+    }
+    const other = { ...bucket, id: `${bucket.id}-b`, limit: 100 }
+    const taken = await Promise.all(
+      Array.from({ length: 12 }, () => store.reserve([other, bucket])),
+    )
+
+    expect(taken.filter(Boolean)).toHaveLength(3)
+    await store.release([bucket.id, other.id])
+    expect(await store.reserve([bucket])).toBe(true)
+    expect(await store.reserve([bucket])).toBe(false)
+  })
+
+  test('one X account links to one person', async () => {
+    const links = mongoXLinkStore()
+
+    expect(await links.save({ _id: OWNER, xUserId: 'X-ANA', username: 'ana', linkedAt: T0 })).toBe(
+      true,
+    )
+    expect(
+      await links.save({ _id: STRANGER, xUserId: 'X-ANA', username: 'ana', linkedAt: T0 }),
+    ).toBe(false)
+    expect((await links.get(OWNER))?.xUserId).toBe('X-ANA')
+    await links.remove(OWNER)
+    expect(await links.get(OWNER)).toBeNull()
   })
 
   test('the save counts only once it is in the person’s conversation', async () => {
@@ -145,5 +186,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the @mexericabot stores on Mongo
     } as never)
     expect(await savedInConversation(ack)).toBe(true)
     expect(await savedInConversation({ ...ack, userId: STRANGER })).toBe(false)
+    expect(await savedInConversation({ ...ack, postId: POST.slice(0, -1) })).toBe(false)
+    expect(
+      await savedInConversation({ ...ack, createdAt: new Date(T0.getTime() + 60 * 60_000) }),
+    ).toBe(false)
   })
 })

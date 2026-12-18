@@ -11,16 +11,18 @@ import { AppError, errorHandler } from '@/lib/errors'
 import { sessionSealKeys } from '../whatsapp/session-crypto'
 import { ackId, findMention, requestAck, runAck } from './acks'
 import { ACCESS_CONTEXT, botAccess, REFRESH_CONTEXT, sealTokens } from './bot-access'
-import { finishConnection, startConnection } from './connect'
-import { createXBotRoutes, xBotCapabilities } from './routes'
+import { claimLink, finishConnection, hashBinding, startBotConnection, startLink } from './connect'
+import { createXBotRoutes, xBotAdminRoutes, xBotCapabilities } from './routes'
 import { ackLanguage, ackTexts } from './words'
-import { authorizeUrl, classify, XApiError, xClient } from './x-api'
+import { authorizeUrl, botScopes, classify, LINK_SCOPES, XApiError, xClient } from './x-api'
 
 import type { AckDeps, AckGate, AckRow, AckStatus, AckStore } from './acks'
+import type { XLink, XLinkStore } from './links'
 import type { XBotRouteDeps } from './routes'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { MiddlewareHandler } from 'hono'
 import type { BotTokenRow, BotTokenStore, PendingConnection } from './token-store'
+import type { XMention } from './x-api'
 
 const USER = '64b5f1c2e4b0a1d2c3e4f501'
 const OTHER = '64b5f1c2e4b0a1d2c3e4f502'
@@ -35,14 +37,21 @@ const keys = sessionSealKeys(
 )
 const T0 = new Date('2026-12-18T12:00:00Z')
 
-const SIGNED_IN: Record<string, string> = { 'Bearer token-a': USER, 'Bearer token-b': OTHER }
+const SIGNED_IN: Record<string, string> = {
+  'Bearer token-a': USER,
+  'Bearer token-b': OTHER,
+  'Bearer cli-a': USER,
+}
 
 /** The app's sign-in, as the routes receive it: a known bearer sets the person, else 401. */
 const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, next) => {
-  const userId = SIGNED_IN[c.req.header('authorization') ?? '']
+  const header = c.req.header('authorization') ?? ''
+  const userId = SIGNED_IN[header]
 
   if (!userId) throw new AppError(401, 'unauthorized', 'Sign in')
   c.set('userId', userId)
+  if (header.startsWith('Bearer cli-')) c.set('cliToken', { kind: 'personal' } as never)
+  else c.set('sessionId', `session-${userId}`)
   await next()
 }
 
@@ -92,6 +101,14 @@ function memoryTokens(initial: BotTokenRow | null = null) {
     },
     async addPending(p) {
       pending.set(p._id, p)
+    },
+    async claimPending(state, bindingHash, now) {
+      const p = pending.get(state)
+
+      if (!p || p.bindingHash || p.expiresAt <= now) return null
+      p.bindingHash = bindingHash
+
+      return p
     },
     async takePending(state, now) {
       const p = pending.get(state)
@@ -170,13 +187,14 @@ describe('X API client', () => {
         redirectUri: 'https://api.example/mexerica/x-bot/oauth/callback',
         state: 's',
         challenge: 'c',
+        scopes: botScopes(false),
       }),
     )
 
     expect(url.origin + url.pathname).toBe('https://x.com/i/oauth2/authorize')
-    expect(url.searchParams.get('scope')).toBe(
-      'tweet.read tweet.write users.read like.read like.write offline.access',
-    )
+    expect(url.searchParams.get('scope')).toBe('tweet.read tweet.write users.read offline.access')
+    expect(botScopes(true)).toContain('like.write')
+    expect(LINK_SCOPES).toEqual(['tweet.read', 'users.read'])
     expect(url.searchParams.get('code_challenge_method')).toBe('S256')
     expect(url.searchParams.get('redirect_uri')).toBe(
       'https://api.example/mexerica/x-bot/oauth/callback',
@@ -350,9 +368,32 @@ describe('bot access token', () => {
   })
 })
 
-describe('one-time connection', () => {
-  const deps = (store: BotTokenStore, username: string) => ({
+function memoryLinks(initial: XLink[] = []) {
+  const links = new Map(initial.map((link) => [link._id, link]))
+  const store: XLinkStore & { links: Map<string, XLink> } = {
+    links,
+    get: async (userId) => links.get(userId) ?? null,
+    async save(link) {
+      if ([...links.values()].some((l) => l.xUserId === link.xUserId && l._id !== link._id))
+        return false
+      links.set(link._id, link)
+
+      return true
+    },
+    async remove(userId) {
+      links.delete(userId)
+    },
+  }
+
+  return store
+}
+
+const MINE = 'mine-1'
+
+function connectDeps(store: BotTokenStore, username: string, over: Record<string, unknown> = {}) {
+  return {
     store,
+    links: memoryLinks(),
     client: {
       exchangeCode: async (code: string, verifier: string) => {
         expect(code).toBe('the-code')
@@ -370,38 +411,173 @@ describe('one-time connection', () => {
     clientId: 'cid',
     redirectUri: 'https://api.example/mexerica/x-bot/oauth/callback',
     username: 'mexericabot',
+    like: false,
     now: () => T0,
-  })
+    ...over,
+  }
+}
 
-  test('keeps the bot account, sealed', async () => {
+const asAdmin = (id: string | null) => () => Promise.resolve(id)
+
+describe('the bot connection', () => {
+  test('keeps the bot account, sealed, for the admin who started it in this browser', async () => {
     const store = memoryTokens()
-    const url = new URL(await startConnection(deps(store, 'MexericaBot'), USER))
-    const state = url.searchParams.get('state')!
+    const deps = connectDeps(store, 'MexericaBot')
+    const { authorizeUrl: url, binding } = await startBotConnection(deps, USER)
+    const state = new URL(url).searchParams.get('state')!
 
-    expect(await finishConnection(deps(store, 'MexericaBot'), state, 'the-code')).toBe('connected')
+    expect(new URL(url).searchParams.get('scope')).not.toContain('like')
+    expect(
+      await finishConnection(deps, {
+        state,
+        code: 'the-code',
+        binding,
+        adminUserId: asAdmin(USER),
+      }),
+    ).toBe('connected')
     expect(store.row()).toMatchObject({ status: 'connected', botUserId: '42', connectedBy: USER })
     expect(JSON.stringify(store.row())).not.toContain('plain-refresh-token-one')
-    expect(await finishConnection(deps(store, 'MexericaBot'), state, 'the-code')).toBe('expired')
+    expect(
+      await finishConnection(deps, {
+        state,
+        code: 'the-code',
+        binding,
+        adminUserId: asAdmin(USER),
+      }),
+    ).toBe('expired')
   })
 
-  test('refuses any other account', async () => {
+  test('a return in another browser, or without the admin session, is refused', async () => {
     const store = memoryTokens()
-    const state = new URL(await startConnection(deps(store, 'someone'), USER)).searchParams.get(
-      'state',
-    )!
+    const deps = connectDeps(store, 'mexericabot')
+    const first = await startBotConnection(deps, USER)
+    const second = await startBotConnection(deps, USER)
+    const third = await startBotConnection(deps, USER)
+    const stateOf = (url: string) => new URL(url).searchParams.get('state')!
 
-    expect(await finishConnection(deps(store, 'someone'), state, 'the-code')).toBe('wrong_account')
+    expect(
+      await finishConnection(deps, {
+        state: stateOf(first.authorizeUrl),
+        code: 'the-code',
+        adminUserId: asAdmin(USER),
+      }),
+    ).toBe('other_browser')
+    expect(
+      await finishConnection(deps, {
+        state: stateOf(second.authorizeUrl),
+        code: 'the-code',
+        binding: second.binding,
+        adminUserId: asAdmin(null),
+      }),
+    ).toBe('not_admin')
+    expect(
+      await finishConnection(deps, {
+        state: stateOf(third.authorizeUrl),
+        code: 'the-code',
+        binding: third.binding,
+        adminUserId: asAdmin(OTHER),
+      }),
+    ).toBe('not_admin')
+    expect(store.row()).toBeNull()
+  })
+
+  test('refuses another account, by handle or by permanent id', async () => {
+    const store = memoryTokens()
+
+    for (const deps of [
+      connectDeps(store, 'someone'),
+      connectDeps(store, 'mexericabot', { botUserId: '777' }),
+    ]) {
+      const { authorizeUrl: url, binding } = await startBotConnection(deps, USER)
+      const state = new URL(url).searchParams.get('state')!
+
+      expect(
+        await finishConnection(deps, {
+          state,
+          code: 'the-code',
+          binding,
+          adminUserId: asAdmin(USER),
+        }),
+      ).toBe('wrong_account')
+    }
     expect(store.row()).toBeNull()
   })
 
   test('a start older than ten minutes is gone', async () => {
     const store = memoryTokens()
-    const state = new URL(await startConnection(deps(store, 'mexericabot'), USER)).searchParams.get(
-      'state',
-    )!
-    const late = { ...deps(store, 'mexericabot'), now: () => new Date(T0.getTime() + 11 * 60_000) }
+    const { authorizeUrl: url, binding } = await startBotConnection(
+      connectDeps(store, 'mexericabot'),
+      USER,
+    )
+    const late = connectDeps(store, 'mexericabot', {
+      now: () => new Date(T0.getTime() + 11 * 60_000),
+    })
 
-    expect(await finishConnection(late, state, 'the-code')).toBe('expired')
+    expect(
+      await finishConnection(late, {
+        state: new URL(url).searchParams.get('state')!,
+        code: 'the-code',
+        binding,
+        adminUserId: asAdmin(USER),
+      }),
+    ).toBe('expired')
+  })
+})
+
+describe('linking a person’s X account', () => {
+  test('the first browser to open the ticket owns it, and the link is the X account it signs in as', async () => {
+    const store = memoryTokens()
+    const deps = connectDeps(store, 'ana', {
+      client: {
+        exchangeCode: async () => ({
+          accessToken: 'a',
+          refreshToken: 'r',
+          expiresAt: T0.getTime() + 1000,
+        }),
+        me: async () => ({ id: 'X-ANA', username: 'ana' }),
+      },
+    })
+    const ticket = await startLink(deps, USER)
+    const claimed = (await claimLink(deps, ticket))!
+
+    expect(await claimLink(deps, ticket)).toBeNull()
+    expect(new URL(claimed.authorizeUrl).searchParams.get('scope')).toBe('tweet.read users.read')
+    expect(
+      await finishConnection(deps, {
+        state: ticket,
+        code: 'c',
+        binding: claimed.binding,
+        adminUserId: asAdmin(null),
+      }),
+    ).toBe('linked')
+    expect(await deps.links.get(USER)).toMatchObject({ xUserId: 'X-ANA', username: 'ana' })
+    expect(store.row()).toBeNull()
+  })
+
+  test('an X account linked to someone else stays theirs', async () => {
+    const store = memoryTokens()
+    const deps = connectDeps(store, 'ana', {
+      links: memoryLinks([{ _id: OTHER, xUserId: 'X-ANA', username: 'ana', linkedAt: T0 }]),
+      client: {
+        exchangeCode: async () => ({ accessToken: 'a', refreshToken: 'r', expiresAt: 1 }),
+        me: async () => ({ id: 'X-ANA', username: 'ana' }),
+      },
+    })
+    const ticket = await startLink(deps, USER)
+    const { binding } = (await claimLink(deps, ticket))!
+
+    expect(
+      await finishConnection(deps, {
+        state: ticket,
+        code: 'c',
+        binding,
+        adminUserId: asAdmin(null),
+      }),
+    ).toBe('in_use')
+  })
+
+  test('the binding is a hash, never the cookie itself', () => {
+    expect(hashBinding('abc')).not.toContain('abc')
   })
 })
 
@@ -412,6 +588,16 @@ type FakeX = {
   calls: string[]
 }
 
+const mention = (over: Partial<XMention> = {}): XMention => ({
+  id: MENTION,
+  text: '@ana @mexericabot salva isso https://t.co/abc',
+  authorId: 'X-ANA',
+  createdAt: T0.toISOString(),
+  lang: 'pt',
+  repliedTo: POST,
+  ...over,
+})
+
 function fakeX(overrides: Partial<FakeX> = {}): FakeX {
   const calls: string[] = []
 
@@ -420,14 +606,7 @@ function fakeX(overrides: Partial<FakeX> = {}): FakeX {
     mentions: async () => {
       calls.push('mentions')
 
-      return [
-        {
-          id: MENTION,
-          text: '@ana @mexericabot salva isso https://t.co/abc',
-          lang: 'pt',
-          repliedTo: POST,
-        },
-      ]
+      return [mention()]
     },
     like: async (_t, _b, post) => {
       calls.push(`like:${post}`)
@@ -443,11 +622,19 @@ function fakeX(overrides: Partial<FakeX> = {}): FakeX {
 
 function memoryAcks() {
   const rows = new Map<string, AckRow>()
-  const store: AckStore & { rows: Map<string, AckRow> } = {
+  const counts = new Map<string, number>()
+  const store: AckStore & { rows: Map<string, AckRow>; counts: Map<string, number> } = {
     rows,
-    countSince: async (since, userId) =>
-      [...rows.values()].filter((r) => r.createdAt >= since && (!userId || r.userId === userId))
-        .length,
+    counts,
+    async reserve(buckets) {
+      if (buckets.some((b) => (counts.get(b.id) ?? 0) >= b.limit)) return false
+      for (const b of buckets) counts.set(b.id, (counts.get(b.id) ?? 0) + 1)
+
+      return true
+    },
+    async release(ids) {
+      for (const id of ids) counts.set(id, Math.max(0, (counts.get(id) ?? 0) - 1))
+    },
     async insert(row) {
       if (rows.has(row._id)) return false
       rows.set(row._id, { ...row })
@@ -471,6 +658,8 @@ function memoryAcks() {
   return store
 }
 
+const LINKED: Record<string, string> = { [USER]: 'X-ANA', [OTHER]: 'X-BIA' }
+
 function ackDeps(over: Partial<AckDeps> & { x?: FakeX } = {}) {
   const timers: { run: () => void; ms: number }[] = []
   const gate: AckGate = { pausedUntil: 0, likesOff: false, creditsAlertedAt: 0 }
@@ -484,6 +673,7 @@ function ackDeps(over: Partial<AckDeps> & { x?: FakeX } = {}) {
     expireAccess: async () => {},
     x: fakeX(),
     saved: async () => true,
+    linkedXUser: async (userId) => LINKED[userId] ?? null,
     schedule: (run, ms) => timers.push({ run, ms }),
     now: () => T0,
     ...over,
@@ -503,27 +693,46 @@ const request = (userId = USER, postId = POST) => ({
 
 const rowOf = (deps: AckDeps, userId = USER) =>
   (deps.store as ReturnType<typeof memoryAcks>).rows.get(ackId(POST, userId))!
+const used = (deps: AckDeps) =>
+  [...(deps.store as ReturnType<typeof memoryAcks>).counts.values()].reduce((a, b) => a + b, 0)
 
 describe('answer request', () => {
-  test('off, duplicate and scheduled', async () => {
+  test('off, not linked, duplicate and scheduled', async () => {
     const off = ackDeps({ enabled: () => false })
 
     expect(await requestAck(off.deps, request())).toBe('off')
     const { deps, timers } = ackDeps()
 
+    expect(await requestAck(deps, request('64b5f1c2e4b0a1d2c3e4f599'))).toBe('not_linked')
+    expect(used(deps)).toBe(0)
     expect(await requestAck(deps, request())).toBe('scheduled')
     expect(timers[0]?.ms).toBe(15_000)
+    expect(rowOf(deps).xUserId).toBe('X-ANA')
     expect(await requestAck(deps, request())).toBe('duplicate')
+    expect(used(deps)).toBe(3)
   })
 
   test('limits each person and the whole server', async () => {
-    const { deps } = ackDeps({ limits: { perUserPerHour: 2, perUserPerDay: 30, globalPerHour: 3 } })
+    const { deps } = ackDeps({
+      limits: { perUserPerHour: 2, perUserPerDay: 30, globalPerHour: 3 },
+    })
 
     expect(await requestAck(deps, request(USER, '1'))).toBe('scheduled')
     expect(await requestAck(deps, request(USER, '2'))).toBe('scheduled')
     expect(await requestAck(deps, request(USER, '3'))).toBe('limited')
     expect(await requestAck(deps, request(OTHER, '4'))).toBe('scheduled')
     expect(await requestAck(deps, request(OTHER, '5'))).toBe('limited')
+  })
+
+  test('requests at the same time never pass the limit', async () => {
+    const { deps } = ackDeps({
+      limits: { perUserPerHour: 3, perUserPerDay: 30, globalPerHour: 100 },
+    })
+    const answers = await Promise.all(
+      Array.from({ length: 10 }, (_, i) => requestAck(deps, request(USER, String(100 + i)))),
+    )
+
+    expect(answers.filter((a) => a === 'scheduled')).toHaveLength(3)
   })
 
   test('nothing is asked of X while it holds the bot back', async () => {
@@ -542,7 +751,7 @@ describe('answer job', () => {
     }
   }
 
-  test('likes the saved post and answers the mention in the person’s language', async () => {
+  test('likes the saved post and answers the person’s own mention in their language', async () => {
     const x = fakeX()
     const { deps, timers } = ackDeps({ x })
 
@@ -557,9 +766,10 @@ describe('answer job', () => {
       liked: true,
       mentionId: MENTION,
     })
+    expect(used(deps)).toBe(3)
   })
 
-  test('waits for the save to land, then gives up quietly', async () => {
+  test('waits for the save to land, then gives up quietly and gives the quota back', async () => {
     const x = fakeX()
     const { deps, timers } = ackDeps({ x, saved: async () => false })
 
@@ -570,13 +780,16 @@ describe('answer job', () => {
     await runAck(deps, rowOf(deps), 2)
     expect(rowOf(deps).status).toBe('not_saved')
     expect(x.calls).toEqual([])
+    expect(used(deps)).toBe(0)
   })
 
-  test('never answers a mention it cannot match to the save', async () => {
+  test('never answers a mention someone else wrote, or one that is not about the save', async () => {
     const x = fakeX({
       mentions: async () => [
-        { id: MENTION, text: '@mexericabot something else', repliedTo: POST },
-        { id: '5', text: '@mexericabot salva isso', repliedTo: '123' },
+        mention({ authorId: 'X-STRANGER' }),
+        mention({ id: '6', text: '@mexericabot something else' }),
+        mention({ id: '5', repliedTo: '123' }),
+        mention({ id: '7', createdAt: new Date(T0.getTime() - 60 * 60_000).toISOString() }),
       ],
     })
     const { deps, timers } = ackDeps({ x })
@@ -585,11 +798,23 @@ describe('answer job', () => {
     for (let i = 0; i < 3; i++) await runAck(deps, rowOf(deps), i)
     expect(rowOf(deps).status).toBe('no_mention')
     expect(timers).toHaveLength(3)
+    expect(x.calls.filter((c) => c.startsWith('reply'))).toHaveLength(0)
+    expect(used(deps)).toBe(0)
+  })
+
+  test('two matching mentions are ambiguous and get nothing', async () => {
+    const x = fakeX({ mentions: async () => [mention(), mention({ id: '1870000000000000051' })] })
+    const { deps } = ackDeps({ x })
+
+    await requestAck(deps, request())
+    await runAck(deps, rowOf(deps), 0)
+    expect(rowOf(deps).status).toBe('ambiguous')
+    expect(x.calls.filter((c) => c.startsWith('reply'))).toHaveLength(0)
   })
 
   test('one mention gets one answer', async () => {
     const x = fakeX()
-    const { deps } = ackDeps({ x })
+    const { deps } = ackDeps({ x, linkedXUser: async () => 'X-ANA' })
 
     await requestAck(deps, request(USER))
     await requestAck(deps, request(OTHER))
@@ -610,9 +835,10 @@ describe('answer job', () => {
     expect(rowOf(deps).status).toBe('rate_limited')
     expect(deps.gate.pausedUntil).toBe(T0.getTime() + 900_000)
     expect(await requestAck(deps, request(OTHER))).toBe('paused')
+    expect(used(deps)).toBe(0)
   })
 
-  test('no credits ends quietly and pauses for an hour', async () => {
+  test('no credits ends quietly, pauses for an hour and gives the quota back', async () => {
     const x = fakeX({ reply: () => Promise.reject(new XApiError('credits', 402)) })
     const { deps } = ackDeps({ x })
 
@@ -620,6 +846,17 @@ describe('answer job', () => {
     await runAck(deps, rowOf(deps), 0)
     expect(rowOf(deps).status).toBe('no_credits')
     expect(deps.gate.pausedUntil).toBe(T0.getTime() + 3_600_000)
+    expect(used(deps)).toBe(0)
+  })
+
+  test('a reply lost on the way keeps its quota, in case X took it', async () => {
+    const x = fakeX({ reply: () => Promise.reject(new Error('socket hang up')) })
+    const { deps } = ackDeps({ x })
+
+    await requestAck(deps, request())
+    await runAck(deps, rowOf(deps), 0)
+    expect(rowOf(deps).status).toBe('failed')
+    expect(used(deps)).toBe(3)
   })
 
   test('a like X refuses still answers, and likes stop being asked', async () => {
@@ -630,6 +867,16 @@ describe('answer job', () => {
     await runAck(deps, rowOf(deps), 0)
     expect(rowOf(deps)).toMatchObject({ status: 'answered', liked: false })
     expect(deps.gate.likesOff).toBe(true)
+  })
+
+  test('with likes off, nothing is liked', async () => {
+    const x = fakeX()
+    const { deps } = ackDeps({ x, like: false })
+
+    await requestAck(deps, request())
+    await runAck(deps, rowOf(deps), 0)
+    expect(x.calls.some((c) => c.startsWith('like'))).toBe(false)
+    expect(rowOf(deps).status).toBe('answered')
   })
 
   test('a text X calls duplicate is said another way', async () => {
@@ -680,13 +927,12 @@ describe('answer job', () => {
 
 describe('matching and words', () => {
   test('finds the person’s reply despite handles, links and spacing', () => {
-    expect(
-      findMention(
-        [{ id: '9', text: '@ana  @mexericabot   Salva isso! https://t.co/x', repliedTo: POST }],
-        POST,
-        '@mexericabot salva isso!',
-      )?.id,
-    ).toBe('9')
+    const found = findMention(
+      [mention({ id: '9', text: '@ana  @mexericabot   Salva isso! https://t.co/x' })],
+      { xUserId: 'X-ANA', postId: POST, replyText: '@mexericabot salva isso!', createdAt: T0 },
+    )
+
+    expect(found).toMatchObject({ id: '9' })
   })
 
   test('answers in Portuguese or English', () => {
@@ -699,37 +945,49 @@ describe('matching and words', () => {
 })
 
 describe('routes', () => {
-  function app(over: Partial<XBotRouteDeps> = {}) {
+  function app(over: Partial<XBotRouteDeps> = {}, admin: string | null = null) {
     const requests: unknown[] = []
     const hono = new Hono()
     const { deps } = ackDeps()
+    const tokens = memoryTokens(connectedRow(new Date(T0.getTime() + 3_600_000)))
+    const links = memoryLinks()
+    const connect = connectDeps(tokens, 'ana', {
+      links,
+      client: {
+        exchangeCode: async () => ({ accessToken: 'a', refreshToken: 'r', expiresAt: 1 }),
+        me: async () => ({ id: 'X-ANA', username: 'ana' }),
+      },
+    })
 
     hono.onError(errorHandler)
     hono.route(
       '/mexerica/x-bot',
-      createXBotRoutes(requireAuth, {
-        configured: () => true,
-        tokens: () => memoryTokens(connectedRow(new Date(T0.getTime() + 3_600_000))),
-        acks: () => ({
-          ...deps,
-          store: {
-            ...deps.store,
-            insert: async (row) => {
-              requests.push(row)
+      createXBotRoutes(
+        { requireAuth, adminOf: async () => admin },
+        {
+          configured: () => true,
+          tokens: () => tokens,
+          links: () => links,
+          acks: () => ({
+            ...deps,
+            store: {
+              ...deps.store,
+              insert: async (row) => {
+                requests.push(row)
 
-              return true
+                return true
+              },
             },
-          },
-        }),
-        connect: () => {
-          throw new Error('not used')
+          }),
+          connect: () => connect,
+          membership: async (userId, teamId) => userId === USER && teamId === TEAM,
+          origin: () => 'https://api.example',
+          ...over,
         },
-        membership: async (userId, teamId) => userId === USER && teamId === TEAM,
-        ...over,
-      }),
+      ),
     )
 
-    return { hono, requests }
+    return { hono, requests, links }
   }
 
   const post = (hono: Hono, token: string, body: unknown) =>
@@ -762,10 +1020,11 @@ describe('routes', () => {
     expect(await on.json()).toEqual({ xBotAcks: true })
   })
 
-  test('a signed-in member asks; strangers and loose posts do not', async () => {
+  test('a signed-in member asks; tokens, strangers and loose posts do not', async () => {
     const { hono, requests } = app()
 
     expect((await hono.request('/mexerica/x-bot/acks', { method: 'POST' })).status).toBe(401)
+    expect((await post(hono, 'cli-a', body)).status).toBe(403)
     expect((await post(hono, 'token-b', body)).status).toBe(403)
     expect(
       (await post(hono, 'token-a', { ...body, postUrl: 'https://evil.example/status/1' })).status,
@@ -774,7 +1033,7 @@ describe('routes', () => {
 
     expect(ok.status).toBe(202)
     expect(await ok.json()).toEqual({ status: 'scheduled' })
-    expect(requests).toMatchObject([{ userId: USER, postId: POST, teamId: TEAM }])
+    expect(requests).toMatchObject([{ userId: USER, postId: POST, xUserId: 'X-ANA' }])
   })
 
   test('a broken X side never fails the request', async () => {
@@ -787,11 +1046,93 @@ describe('routes', () => {
     expect((await post(hono, 'token-a', body)).status).toBe(202)
   })
 
+  test('a person links their X account through a ticket their browser claims', async () => {
+    const { hono, links } = app()
+    const auth = { authorization: 'Bearer token-a' }
+
+    expect(
+      (
+        await hono.request('/mexerica/x-bot/link', {
+          method: 'POST',
+          headers: { authorization: 'Bearer cli-a' },
+        })
+      ).status,
+    ).toBe(403)
+    const started = await hono.request('/mexerica/x-bot/link', { method: 'POST', headers: auth })
+    const { startUrl } = (await started.json()) as { startUrl: string }
+    const ticket = new URL(startUrl).searchParams.get('ticket')!
+
+    expect(startUrl.startsWith('https://api.example/mexerica/x-bot/link/start?ticket=')).toBe(true)
+    const opened = await hono.request(`/mexerica/x-bot/link/start?ticket=${ticket}`)
+    const cookie = opened.headers.get('set-cookie')!
+
+    expect(opened.status).toBe(302)
+    expect(cookie).toContain('HttpOnly')
+    expect(cookie).toContain('Path=/mexerica/x-bot/oauth')
+    expect((await hono.request(`/mexerica/x-bot/link/start?ticket=${ticket}`)).status).toBe(400)
+    const elsewhere = await hono.request(`/mexerica/x-bot/oauth/callback?state=${ticket}&code=c`)
+
+    expect(await elsewhere.text()).toContain('Outro navegador')
+    expect(links.links.size).toBe(0)
+  })
+
+  test('the callback finishes the link in the browser that started it', async () => {
+    const { hono, links } = app()
+    const started = await hono.request('/mexerica/x-bot/link', {
+      method: 'POST',
+      headers: { authorization: 'Bearer token-a' },
+    })
+    const ticket = new URL(
+      ((await started.json()) as { startUrl: string }).startUrl,
+    ).searchParams.get('ticket')!
+    const opened = await hono.request(`/mexerica/x-bot/link/start?ticket=${ticket}`)
+    const cookie = opened.headers.get('set-cookie')!.split(';')[0]!
+    const done = await hono.request(`/mexerica/x-bot/oauth/callback?state=${ticket}&code=c`, {
+      headers: { cookie },
+    })
+
+    expect(done.status).toBe(200)
+    expect(links.links.get(USER)).toMatchObject({ xUserId: 'X-ANA' })
+    const status = await hono.request('/mexerica/x-bot/link', {
+      headers: { authorization: 'Bearer token-a' },
+    })
+
+    expect(await status.json()).toEqual({ linked: true, username: 'ana' })
+  })
+
   test('the callback without a valid start says so', async () => {
     const { hono } = app()
     const res = await hono.request('/mexerica/x-bot/oauth/callback?error=access_denied&state=s')
 
     expect(res.status).toBe(400)
     expect(await res.text()).toContain('Não deu certo')
+  })
+
+  test('the admin starts the bot connection with a POST that ties it to their browser', async () => {
+    const tokens = memoryTokens()
+    const connect = connectDeps(tokens, 'mexericabot')
+    const admin = new Hono<{ Variables: { adminUserId?: string } }>()
+
+    admin.use('*', async (c, next) => {
+      c.set('adminUserId', USER)
+      await next()
+    })
+    admin.route(
+      '/',
+      xBotAdminRoutes({
+        configured: () => true,
+        tokens: () => tokens,
+        connect: () => connect,
+      } as never),
+    )
+    const form = await admin.request('/mexerica/x-bot/connect')
+
+    expect(await form.text()).toContain('method="post"')
+    expect(form.headers.get('set-cookie')).toBeNull()
+    const started = await admin.request('/mexerica/x-bot/connect', { method: 'POST' })
+
+    expect(started.status).toBe(303)
+    expect(started.headers.get('location')).toStartWith('https://x.com/i/oauth2/authorize')
+    expect(started.headers.get('set-cookie')).toContain('Path=/mexerica/x-bot/oauth')
   })
 })

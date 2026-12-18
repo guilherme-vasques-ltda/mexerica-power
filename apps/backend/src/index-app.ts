@@ -49,6 +49,7 @@ import { jsonEtag } from '@/middleware/etag'
 import { requestLog } from '@/middleware/request-log'
 import { otelHono } from '@/otel'
 import { adminRoutes } from '@/routes/admin'
+import { requireAdmin } from '@/routes/admin/auth'
 import * as agentRoutes from '@/routes/agent'
 import { botImportRoutes } from '@/routes/agent/routes-bot-imports'
 import { agentJournal } from '@/routes/agent-journal'
@@ -97,6 +98,9 @@ import { vercelAppRoutes } from '@/routes/vercel-app'
 import { webhooksRoutes } from '@/routes/webhooks'
 import { internalWellKnownRoutes, wellKnownRoutes } from '@/routes/well-known'
 import { whatsappRoutes } from '@/routes/whatsapp'
+
+import type { AdminVars } from '@/routes/admin/auth'
+import type { Context } from 'hono'
 
 export { websocket } from 'hono/bun'
 
@@ -163,7 +167,23 @@ app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())
 app.route(
   '/mexerica/x-bot',
-  createXBotRoutes((c, next) => requireAuth(c, next)),
+  createXBotRoutes({
+    requireAuth: (c, next) => requireAuth(c, next),
+    adminOf: async (c) => {
+      const admin = c as unknown as Context<{ Variables: AdminVars }>
+      let adminUserId: string | null = null
+
+      try {
+        await requireAdmin(admin, async () => {
+          adminUserId = admin.get('adminUserId') ?? null
+        })
+      } catch {
+        return null
+      }
+
+      return adminUserId
+    },
+  }),
 )
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-storage', createBotStorageObjectRoutes())

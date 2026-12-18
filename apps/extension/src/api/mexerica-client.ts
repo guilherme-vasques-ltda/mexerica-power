@@ -361,6 +361,24 @@ export class MexericaClient {
     return data.xBotAcks === true
   }
 
+  /** The X account linked to this person, when the server offers the @mexericabot answer. */
+  async xAccountLink(): Promise<{ linked: boolean; username?: string }> {
+    return this.requestJson('/mexerica/x-bot/link')
+  }
+
+  /** A one-time page that signs the person in to X to link their account. */
+  async startXAccountLink(): Promise<string> {
+    const data = await this.requestJson<{ startUrl: string }>('/mexerica/x-bot/link', {
+      method: 'POST',
+    })
+
+    return data.startUrl
+  }
+
+  async unlinkXAccount(): Promise<void> {
+    await this.requestJson('/mexerica/x-bot/link', { method: 'DELETE' })
+  }
+
   /** Asks the server to like the saved X post and answer the person's mention; never blocks a save. */
   async requestXBotAck(body: XBotAckRequest): Promise<void> {
     await this.requestJson('/mexerica/x-bot/acks', {

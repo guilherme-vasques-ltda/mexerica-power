@@ -86,3 +86,38 @@ describe('MexericaClient X bot calls', () => {
     expect(await new MexericaClient('https://api.example', 'tok').xBotAcksAvailable()).toBe(false)
   })
 })
+
+describe('MexericaClient X account link', () => {
+  test('reads, starts and removes the link on the server routes', async () => {
+    const calls: { url: string; method: string }[] = []
+
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET'
+
+      calls.push({ url, method })
+      const body =
+        method === 'POST'
+          ? { startUrl: 'https://api.example/mexerica/x-bot/link/start?ticket=t' }
+          : method === 'GET'
+            ? { linked: true, username: 'ana' }
+            : { ok: true }
+
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    }) as typeof fetch
+    const client = new MexericaClient('https://api.example', 'tok')
+
+    expect(await client.xAccountLink()).toEqual({ linked: true, username: 'ana' })
+    expect(await client.startXAccountLink()).toBe(
+      'https://api.example/mexerica/x-bot/link/start?ticket=t',
+    )
+    await client.unlinkXAccount()
+    expect(calls).toEqual([
+      { url: 'https://api.example/mexerica/x-bot/link', method: 'GET' },
+      { url: 'https://api.example/mexerica/x-bot/link', method: 'POST' },
+      { url: 'https://api.example/mexerica/x-bot/link', method: 'DELETE' },
+    ])
+  })
+})

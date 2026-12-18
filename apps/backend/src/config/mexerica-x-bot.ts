@@ -17,6 +17,8 @@ export function mexericaXBotConfig() {
     username: (optional('MEXERICA_X_BOT_USERNAME') ?? 'mexericabot')
       .replace(/^@+/, '')
       .toLowerCase(),
+    /** The bot's permanent X user id; when set, a sign-in as any other id is refused. */
+    userId: optional('MEXERICA_X_BOT_USER_ID'),
     /** Defaults to <MEXERICA_PUBLIC_URL>/mexerica/x-bot/oauth/callback. */
     redirectUri: optional('MEXERICA_X_BOT_REDIRECT_URI'),
     /** The like next to the reply. Off: X removed likes from its self-serve plans; true turns it on. */

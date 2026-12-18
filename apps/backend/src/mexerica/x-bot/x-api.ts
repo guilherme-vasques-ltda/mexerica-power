@@ -4,14 +4,19 @@ import { createHash, randomBytes } from 'node:crypto'
 
 export const X_API = 'https://api.x.com'
 export const X_AUTHORIZE = 'https://x.com/i/oauth2/authorize'
-export const X_SCOPES = [
-  'tweet.read',
-  'tweet.write',
-  'users.read',
-  'like.read',
-  'like.write',
-  'offline.access',
-] as const
+/** The bot account: post, read its mentions, keep a refresh token; likes only when they are on. */
+export function botScopes(like: boolean): string[] {
+  return [
+    'tweet.read',
+    'tweet.write',
+    'users.read',
+    ...(like ? ['like.read', 'like.write'] : []),
+    'offline.access',
+  ]
+}
+
+/** A person linking their X account: who they are, nothing else and nothing kept. */
+export const LINK_SCOPES = ['tweet.read', 'users.read']
 
 const TIMEOUT_MS = 10_000
 
@@ -50,6 +55,7 @@ export type XTokens = {
 export type XMention = {
   id: string
   text: string
+  authorId?: string
   lang?: string
   createdAt?: string
   repliedTo?: string
@@ -98,6 +104,7 @@ export function authorizeUrl(args: {
   redirectUri: string
   state: string
   challenge: string
+  scopes: readonly string[]
 }): string {
   const url = new URL(X_AUTHORIZE)
 
@@ -105,7 +112,7 @@ export function authorizeUrl(args: {
     response_type: 'code',
     client_id: args.clientId,
     redirect_uri: args.redirectUri,
-    scope: X_SCOPES.join(' '),
+    scope: args.scopes.join(' '),
     state: args.state,
     code_challenge: args.challenge,
     code_challenge_method: 'S256',
@@ -202,7 +209,7 @@ export function xClient(
       const query = new URLSearchParams({
         start_time: since.toISOString(),
         max_results: '100',
-        'tweet.fields': 'created_at,lang,referenced_tweets',
+        'tweet.fields': 'author_id,created_at,lang,referenced_tweets',
       })
       const res = await call(`/2/users/${encodeURIComponent(botId)}/mentions?${query.toString()}`, {
         headers: bearer(accessToken),
@@ -211,6 +218,7 @@ export function xClient(
         data?: {
           id?: unknown
           text?: unknown
+          author_id?: unknown
           lang?: unknown
           created_at?: unknown
           referenced_tweets?: { type?: unknown; id?: unknown }[]
@@ -223,6 +231,7 @@ export function xClient(
               {
                 id: post.id,
                 text: post.text,
+                ...(typeof post.author_id === 'string' ? { authorId: post.author_id } : {}),
                 ...(typeof post.lang === 'string' ? { lang: post.lang } : {}),
                 ...(typeof post.created_at === 'string' ? { createdAt: post.created_at } : {}),
                 ...(() => {

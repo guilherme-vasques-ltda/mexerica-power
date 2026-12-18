@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import type { TeamDataEntry } from './registry'
 
 const acks = () => db().collection<{ _id: string }>('mexerica_x_bot_acks')
+const links = () => db().collection<{ _id: string }>('mexerica_x_links')
 
 export const X_BOT_TEAM_DATA: TeamDataEntry[] = [
   {
@@ -15,6 +16,20 @@ export const X_BOT_TEAM_DATA: TeamDataEntry[] = [
     eraseTeam: (teamId) => acks().deleteMany({ teamId }),
     eraseAccount: (userId) => acks().deleteMany({ userId }),
     expiresWithin: '30 days',
+  },
+  {
+    collection: 'mexerica_x_links',
+    holds: "Each person's linked X account: its id and handle, no token",
+    exported: false,
+    why: 'An identity of the person, proven by their own sign-in to X',
+    eraseAccount: (userId) => links().deleteOne({ _id: userId }),
+  },
+  {
+    collection: 'mexerica_x_bot_quota',
+    holds: 'Answer counters per person and for the server, per hour and per day',
+    exported: false,
+    why: 'Rate limit state',
+    expiresWithin: 'two of its counting windows',
   },
   {
     collection: 'mexerica_x_bot_tokens',

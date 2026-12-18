@@ -22,6 +22,7 @@ export type AckStatus =
   | 'answered'
   | 'not_saved'
   | 'no_mention'
+  | 'ambiguous'
   | 'not_connected'
   | 'duplicate'
   | 'rate_limited'
@@ -34,8 +35,12 @@ export type AckRow = {
   teamId: string
   sessionId: string
   postId: string
+  /** The X account the person linked: only its mention can be answered. */
+  xUserId: string
   /** What the person typed in their reply, to find it among the bot's mentions. */
   replyText: string
+  /** The quota buckets this row holds, given back when nothing was posted. */
+  quota: string[]
   locale?: string
   status: AckStatus
   mentionId?: string
@@ -46,8 +51,12 @@ export type AckRow = {
   expiresAt: Date
 }
 
+export type QuotaBucket = { id: string; limit: number; expiresAt: Date }
+
 export type AckStore = {
-  countSince(since: Date, userId?: string): Promise<number>
+  /** Takes one unit from every bucket at once, or none when any is spent. */
+  reserve(buckets: QuotaBucket[]): Promise<boolean>
+  release(ids: string[]): Promise<void>
   /** False when the person already asked for this post. */
   insert(row: AckRow): Promise<boolean>
   /** False when another row already answered this mention. */
@@ -73,6 +82,8 @@ export type AckDeps = {
   x: Pick<XClient, 'mentions' | 'like' | 'reply'>
   /** The saved post is in the person's conversation. */
   saved: (row: AckRow) => Promise<boolean>
+  /** The X account the person linked, if any. */
+  linkedXUser: (userId: string) => Promise<string | null>
   schedule: (run: () => void, ms: number) => void
   now?: () => Date
 }
@@ -86,7 +97,7 @@ export type AckRequest = {
   locale?: string
 }
 
-export type AckAnswer = 'scheduled' | 'off' | 'paused' | 'limited' | 'duplicate'
+export type AckAnswer = 'scheduled' | 'off' | 'paused' | 'not_linked' | 'limited' | 'duplicate'
 
 const RETENTION_MS = 30 * 24 * HOUR
 
@@ -101,19 +112,40 @@ function normalize(text: string): string {
     .trim()
 }
 
-/** The person's reply among the bot's mentions: a reply to the saved post with the text they typed. */
+/**
+ * The person's reply among the bot's mentions: written by their linked X account, in reply to the
+ * saved post, after the save began and with the text they typed. Two such replies are ambiguous.
+ */
 export function findMention(
   mentions: XMention[],
-  postId: string,
-  replyText: string,
-): XMention | null {
-  const typed = normalize(replyText)
-
-  return (
-    mentions
-      .filter((mention) => mention.repliedTo === postId && normalize(mention.text).includes(typed))
-      .sort((a, b) => a.id.length - b.id.length || (a.id < b.id ? -1 : 1))[0] ?? null
+  row: Pick<AckRow, 'xUserId' | 'postId' | 'replyText' | 'createdAt'>,
+): XMention | 'ambiguous' | null {
+  const typed = normalize(row.replyText)
+  const since = row.createdAt.getTime() - MENTION_LOOKBACK_MS
+  const found = mentions.filter(
+    (mention) =>
+      mention.authorId === row.xUserId &&
+      mention.repliedTo === row.postId &&
+      Date.parse(mention.createdAt ?? '') >= since &&
+      normalize(mention.text).includes(typed),
   )
+
+  return found.length > 1 ? 'ambiguous' : (found[0] ?? null)
+}
+
+function buckets(userId: string, now: Date, limits: AckLimits): QuotaBucket[] {
+  const at = now.getTime()
+  const bucket = (name: string, size: number, limit: number) => {
+    const window = Math.floor(at / size)
+
+    return { id: `${name}:${String(window)}`, limit, expiresAt: new Date((window + 2) * size) }
+  }
+
+  return [
+    bucket(`user-hour:${userId}`, HOUR, limits.perUserPerHour),
+    bucket(`user-day:${userId}`, 24 * HOUR, limits.perUserPerDay),
+    bucket('global-hour', HOUR, limits.globalPerHour),
+  ]
 }
 
 export async function requestAck(deps: AckDeps, request: AckRequest): Promise<AckAnswer> {
@@ -121,22 +153,17 @@ export async function requestAck(deps: AckDeps, request: AckRequest): Promise<Ac
 
   if (!deps.enabled()) return 'off'
   if (deps.gate.pausedUntil > now.getTime()) return 'paused'
-  const hourAgo = new Date(now.getTime() - HOUR)
-  const [userHour, userDay, global] = await Promise.all([
-    deps.store.countSince(hourAgo, request.userId),
-    deps.store.countSince(new Date(now.getTime() - 24 * HOUR), request.userId),
-    deps.store.countSince(hourAgo),
-  ])
+  const xUserId = await deps.linkedXUser(request.userId)
 
-  if (
-    userHour >= deps.limits.perUserPerHour ||
-    userDay >= deps.limits.perUserPerDay ||
-    global >= deps.limits.globalPerHour
-  )
-    return 'limited'
+  if (!xUserId) return 'not_linked'
+  const quota = buckets(request.userId, now, deps.limits)
+
+  if (!(await deps.store.reserve(quota))) return 'limited'
   const row: AckRow = {
     _id: ackId(request.postId, request.userId),
     ...request,
+    xUserId,
+    quota: quota.map((bucket) => bucket.id),
     replyText: request.replyText.slice(0, 1_000),
     status: 'pending',
     createdAt: now,
@@ -144,7 +171,11 @@ export async function requestAck(deps: AckDeps, request: AckRequest): Promise<Ac
     expiresAt: new Date(now.getTime() + RETENTION_MS),
   }
 
-  if (!(await deps.store.insert(row))) return 'duplicate'
+  if (!(await deps.store.insert(row))) {
+    await deps.store.release(row.quota)
+
+    return 'duplicate'
+  }
   deps.schedule(() => void runAck(deps, row, 0), ACK_DELAYS_MS[0])
 
   return 'scheduled'
@@ -192,31 +223,39 @@ async function answer(deps: AckDeps, access: BotAccess, mention: XMention, row: 
 
 export async function runAck(deps: AckDeps, row: AckRow, attempt: number): Promise<void> {
   const now = () => deps.now?.() ?? new Date()
+  /** Ends the row; nothing was posted, so its quota goes back. */
+  const unposted = async (status: AckStatus) => {
+    await deps.store.finish(row._id, status, { updatedAt: now() })
+    await deps.store.release(row.quota)
+  }
   const again = async (status: AckStatus) => {
     const next = ACK_DELAYS_MS[attempt + 1]
 
-    if (next === undefined) return deps.store.finish(row._id, status, { updatedAt: now() })
+    if (next === undefined) return unposted(status)
     deps.schedule(() => void runAck(deps, row, attempt + 1), next - ACK_DELAYS_MS[attempt]!)
   }
   let access: BotAccess | null = null
+  /** A reply X may have taken: its quota is kept. */
+  let replying = false
 
   try {
-    if (deps.gate.pausedUntil > now().getTime())
-      return await deps.store.finish(row._id, 'rate_limited', { updatedAt: now() })
+    if (deps.gate.pausedUntil > now().getTime()) return await unposted('rate_limited')
     if (!(await deps.saved(row))) return await again('not_saved')
     access = await deps.access()
-    if (!access) return await deps.store.finish(row._id, 'not_connected', { updatedAt: now() })
+    if (!access) return await unposted('not_connected')
     const mentions = await deps.x.mentions(
       access.token,
       access.botUserId,
       new Date(row.createdAt.getTime() - MENTION_LOOKBACK_MS),
     )
-    const mention = findMention(mentions, row.postId, row.replyText)
+    const mention = findMention(mentions, row)
 
+    if (mention === 'ambiguous') return await unposted('ambiguous')
     if (!mention) return await again('no_mention')
-    if (!(await deps.store.claimMention(row._id, mention.id)))
-      return await deps.store.finish(row._id, 'duplicate', { updatedAt: now() })
+    if (!(await deps.store.claimMention(row._id, mention.id))) return await unposted('duplicate')
     const liked = await likeSaved(deps, access, row.postId)
+
+    replying = true
     const replyId = await answer(deps, access, mention, row)
 
     await deps.store.finish(row._id, 'answered', { replyId, liked, updatedAt: now() })
@@ -235,6 +274,12 @@ export async function runAck(deps: AckDeps, row: AckRow, attempt: number): Promi
         await deps.expireAccess(access.version).catch(() => {})
       logError('mexerica_x_bot_answer_failed', error, {}, 'warn')
     }
-    await deps.store.finish(row._id, status, { updatedAt: now() }).catch(() => {})
+    const definite = error instanceof XApiError && error.kind !== 'other'
+
+    await (
+      replying && !definite
+        ? deps.store.finish(row._id, status, { updatedAt: now() })
+        : unposted(status)
+    ).catch(() => {})
   }
 }
