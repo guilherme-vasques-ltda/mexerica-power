@@ -56,6 +56,7 @@ export function CardGrid({
     ).map((item) => item.id),
     ...(matches(cardName('other')) ? ['other' as const] : []),
   ]
+  const gateway = CONNECT_AI_PROVIDERS.find((item) => item.id === selected && item.gateway)
   const pending = PENDING_PI_PROVIDERS.filter(([, name]) => matches(name))
   const mexerica = matches(cardName('mexerica'))
   const programs = PLAN_PROGRAMS.filter(
@@ -136,6 +137,13 @@ export function CardGrid({
             >
               {keys.map(radio)}
             </div>
+          )}
+          {gateway && (
+            <p className="text-xs leading-5 text-secondary">
+              {t('The conversation content goes to {name} using your key.', {
+                name: gateway.name,
+              })}
+            </p>
           )}
           {pending.length > 0 && (
             <details open={query.trim() ? true : undefined} className="text-xs text-secondary">

@@ -7653,6 +7653,7 @@
   "The connection could not be finished. Try again.": "無法完成連線。請再試一次。",
   "The connection to the server dropped.": "與伺服器的連線已中斷。",
   "The connection was cancelled.": "連線已取消。",
+  "The conversation content goes to {name} using your key.": "對話內容會使用你的金鑰傳送到 {name}。",
   "The conversation is too long for the model": "對話太長，超出模型的上限",
   "The copy is not encrypted: anyone who can open its folder can read it.": "副本未加密：任何能開啟其所在資料夾的人都能讀取。",
   "The credential is stored securely on the server and is never given to the Bot. Connecting does not start work.": "The credential is stored securely on the server and is never given to the Bot. Connecting does not start work.",

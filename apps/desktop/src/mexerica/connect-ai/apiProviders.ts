@@ -253,6 +253,7 @@ export const ADDITIONAL_API_PROVIDERS = [
     keyProof: '/v1/account',
     rootProof: true,
     modelFormat: 'impossibl',
+    gateway: true,
     fallbackModels: [
       'impossibl/kimi-k3.1-pro-abliterated',
       'impossibl/glm-5.3-abliterated',
@@ -276,6 +277,7 @@ export const ADDITIONAL_API_PROVIDERS = [
     rootProof: true,
     keyProofMissing: true,
     modelFormat: 'concentrate',
+    gateway: true,
     fallbackModels: [
       'claude-sonnet-5-5',
       'gpt-6-sol',

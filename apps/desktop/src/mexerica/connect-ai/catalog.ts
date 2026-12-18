@@ -27,6 +27,8 @@ export type ConnectAiProvider = {
   keyProofMissing?: true
   keyProofOrigin?: string
   modelFormat?: 'opencode' | 'google' | 'bedrock' | 'impossibl' | 'concentrate'
+  /** A gateway that forwards the conversation to other companies' models. */
+  gateway?: true
   /** Offered when the provider's model list cannot be read. */
   fallbackModels?: readonly string[]
   endpoint?: 'azure' | 'bedrock' | 'workers'
