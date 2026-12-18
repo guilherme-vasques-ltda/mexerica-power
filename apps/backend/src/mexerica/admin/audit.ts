@@ -1,6 +1,9 @@
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+import { logError } from '@/lib/observability'
+
+import type { MiddlewareHandler } from 'hono'
 
 export type AdminAuditEntry = {
   _id?: ObjectId
@@ -46,4 +49,34 @@ export async function listAdminAudit(limit: number, before?: string): Promise<Ad
     id: _id.toHexString(),
     at: at.toISOString(),
   }))
+}
+
+const MAX_PATH = 300
+/** The check the panel makes before it shows itself; it reads no data. */
+const UNRECORDED = /^(?:\/admin)?\/session$/
+
+/**
+ * Keeps who opened which admin route and when, after the admin check let them in. Only the
+ * method, the path and the answer's status are kept: never the query, the body or the answer.
+ */
+export const recordAdminAccess: MiddlewareHandler<{ Variables: { adminUserId?: string } }> = async (
+  c,
+  next,
+) => {
+  await next()
+  const adminUserId = c.get('adminUserId')
+  const { method, path } = c.req
+
+  if (!adminUserId || method === 'OPTIONS' || method === 'HEAD' || UNRECORDED.test(path)) return
+  try {
+    await recordAdminEntry({
+      adminUserId,
+      method,
+      path: path.slice(0, MAX_PATH),
+      status: c.res.status,
+      at: new Date(),
+    })
+  } catch (error) {
+    logError('mexerica.admin_audit.write_failed', error)
+  }
 }

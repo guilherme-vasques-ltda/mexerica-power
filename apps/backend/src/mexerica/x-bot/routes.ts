@@ -1,7 +1,8 @@
 // /mexerica/x-bot: what the extension asks (is the answer on, link my X account, answer this save),
 // and the fixed OAuth callback every sign-in to X comes back to. The admin side (the bot's one-time
-// connection) is mounted with the other admin routes. A server without these answers 404 and the
-// extension asks for nothing.
+// connection) is mounted with the other admin routes, and again under /mexerica/x-bot/admin for an
+// admin who just signed in on the web. A server without these answers 404 and the extension asks
+// for nothing.
 import { Hono } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'
@@ -9,6 +10,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import { recordAdminAccess } from '@/mexerica/admin/audit'
 import { zv } from '@/lib/validate'
 
 import { liveGate, requestAck } from './acks'
@@ -48,7 +50,10 @@ const liveDeps: XBotRouteDeps = {
 /** What the app hands these routes: its sign-in, and who the admin behind a request is. */
 export type XBotAppAuth = {
   requireAuth: MiddlewareHandler<{ Variables: AuthVariables }>
+  /** The admin of the panel's own sign-in. */
   adminOf: (c: Context) => Promise<string | null>
+  /** The admin of a recent web sign-in; it counts only on the bot's connection pages. */
+  webAdminOf: (c: Context) => Promise<string | null>
 }
 
 type AdminCaller = { Variables: { adminUserId?: string } }
@@ -111,6 +116,24 @@ function bindBrowser(c: Context, binding: string) {
     sameSite: 'Lax',
     maxAge: BIND_SECONDS,
   })
+}
+
+const SIGN_IN_FIRST = page(
+  'Entre primeiro',
+  'Entre como administrador do servidor em <a href="/auth/social/login">/auth/social/login</a> e volte a esta página em até 15 minutos.',
+)
+
+/** Lets a recent web sign-in of an admin through, on the bot's connection pages only. */
+function webAdminGate(auth: XBotAppAuth): MiddlewareHandler<AdminCaller> {
+  return async (c, next) => {
+    const adminUserId = await auth.webAdminOf(c)
+
+    if (!adminUserId) return c.html(SIGN_IN_FIRST, 401)
+    if (c.req.method !== 'GET' && c.req.header('Sec-Fetch-Site') !== 'same-origin')
+      throw new AppError(403, 'forbidden', 'Start the connection from its page')
+    c.set('adminUserId', adminUserId)
+    await next()
+  }
 }
 
 /** `auth` comes from the app, which owns the sign-in and admin checks. */
@@ -188,7 +211,7 @@ export function createXBotRoutes(auth: XBotAppAuth, deps: XBotRouteDeps = liveDe
             state,
             code,
             ...(binding ? { binding } : {}),
-            adminUserId: () => auth.adminOf(c),
+            adminUserId: async () => (await auth.adminOf(c)) ?? (await auth.webAdminOf(c)),
           })
         : 'failed'
     const ok = outcome === 'connected' || outcome === 'linked'
@@ -196,14 +219,25 @@ export function createXBotRoutes(auth: XBotAppAuth, deps: XBotRouteDeps = liveDe
     return c.html(page(...OUTCOMES[outcome]), ok ? 200 : 400)
   })
 
+  const webAdmin = new Hono<AdminCaller>()
+
+  webAdmin.use('*', webAdminGate(auth), recordAdminAccess)
+  webAdmin.route('/', botConnectionPages(deps))
+  app.route('/admin', webAdmin)
+
   return app
 }
 
-/** Instance admins: the bot's connection state, and the start of its one-time connection. */
+/** Instance admins, behind the panel's admin check: the same pages under /admin/mexerica/x-bot. */
 export function xBotAdminRoutes(deps: XBotRouteDeps = liveDeps) {
+  return new Hono<AdminCaller>().route('/mexerica/x-bot', botConnectionPages(deps))
+}
+
+/** The bot's connection state, and the start of its one-time connection. */
+function botConnectionPages(deps: XBotRouteDeps) {
   const admin = new Hono<AdminCaller>()
 
-  admin.get('/mexerica/x-bot', async (c) => {
+  admin.get('/', async (c) => {
     const row = deps.configured() ? await deps.tokens().read() : null
 
     return c.json({
@@ -223,7 +257,7 @@ export function xBotAdminRoutes(deps: XBotRouteDeps = liveDeps) {
     })
   })
 
-  admin.get('/mexerica/x-bot/connect', (c) =>
+  admin.get('/connect', (c) =>
     c.html(
       page(
         'Conectar a conta do bot no X',
@@ -233,7 +267,7 @@ export function xBotAdminRoutes(deps: XBotRouteDeps = liveDeps) {
     ),
   )
 
-  admin.post('/mexerica/x-bot/connect', async (c) => {
+  admin.post('/connect', async (c) => {
     if (!deps.configured())
       throw new AppError(409, 'x_bot_not_configured', 'Set the X app keys and the token key first')
     const started = await startBotConnection(deps.connect(), c.get('adminUserId')!)

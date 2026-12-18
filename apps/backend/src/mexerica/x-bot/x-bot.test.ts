@@ -7,12 +7,14 @@ import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { AppError, errorHandler } from '@/lib/errors'
+import { requireAdmin } from '@/routes/admin/auth'
 
 import { sessionSealKeys } from '../whatsapp/session-crypto'
 import { ackId, findMention, requestAck, runAck } from './acks'
 import { ACCESS_CONTEXT, botAccess, REFRESH_CONTEXT, sealTokens } from './bot-access'
 import { claimLink, finishConnection, hashBinding, startBotConnection, startLink } from './connect'
 import { createXBotRoutes, xBotAdminRoutes, xBotCapabilities } from './routes'
+import { WEB_ADMIN_FRESH_MS, WEB_SESSION_COOKIE, webAdminCheck } from './web-admin'
 import { ackLanguage, ackTexts } from './words'
 import { authorizeUrl, botScopes, classify, LINK_SCOPES, XApiError, xClient } from './x-api'
 
@@ -945,7 +947,11 @@ describe('matching and words', () => {
 })
 
 describe('routes', () => {
-  function app(over: Partial<XBotRouteDeps> = {}, admin: string | null = null) {
+  function app(
+    over: Partial<XBotRouteDeps> = {},
+    admin: string | null = null,
+    webAdmin: string | null = null,
+  ) {
     const requests: unknown[] = []
     const hono = new Hono()
     const { deps } = ackDeps()
@@ -963,7 +969,7 @@ describe('routes', () => {
     hono.route(
       '/mexerica/x-bot',
       createXBotRoutes(
-        { requireAuth, adminOf: async () => admin },
+        { requireAuth, adminOf: async () => admin, webAdminOf: async () => webAdmin },
         {
           configured: () => true,
           tokens: () => tokens,
@@ -1134,5 +1140,133 @@ describe('routes', () => {
     expect(started.status).toBe(303)
     expect(started.headers.get('location')).toStartWith('https://x.com/i/oauth2/authorize')
     expect(started.headers.get('set-cookie')).toContain('Path=/mexerica/x-bot/oauth')
+  })
+  test('a recent web sign-in of an admin opens only the bot connection pages', async () => {
+    const out = app({}, null, null)
+    const refused = await out.hono.request('/mexerica/x-bot/admin/connect')
+
+    expect(refused.status).toBe(401)
+    expect(await refused.text()).toContain('/auth/social/login')
+    const { hono } = app({}, null, USER)
+    const status = await hono.request('/mexerica/x-bot/admin')
+
+    expect(status.status).toBe(200)
+    expect(await status.json()).toMatchObject({ configured: true, status: 'connected' })
+    expect(await (await hono.request('/mexerica/x-bot/admin/connect')).text()).toContain(
+      'method="post"',
+    )
+  })
+
+  test('the web start needs a POST from its own page', async () => {
+    const { hono } = app({}, null, USER)
+
+    for (const site of [undefined, 'cross-site', 'same-site', 'none']) {
+      const res = await hono.request('/mexerica/x-bot/admin/connect', {
+        method: 'POST',
+        headers: site ? { 'sec-fetch-site': site } : {},
+      })
+
+      expect(res.status).toBe(403)
+    }
+  })
+
+  test('the bot connects from a web sign-in, finishing in the same browser and admin', async () => {
+    const tokens = memoryTokens()
+    const connect = connectDeps(tokens, 'mexericabot')
+    const shared = { tokens: () => tokens, connect: () => connect }
+    const start = async (who: string) => {
+      const res = await app(shared, null, who).hono.request('/mexerica/x-bot/admin/connect', {
+        method: 'POST',
+        headers: { 'sec-fetch-site': 'same-origin' },
+      })
+
+      return {
+        state: new URL(res.headers.get('location')!).searchParams.get('state')!,
+        cookie: res.headers.get('set-cookie')!.split(';')[0]!,
+      }
+    }
+    const finish = async (who: string, started: { state: string; cookie: string }) =>
+      await (
+        await app(shared, null, who).hono.request(
+          `/mexerica/x-bot/oauth/callback?state=${encodeURIComponent(started.state)}&code=the-code`,
+          { headers: { cookie: started.cookie } },
+        )
+      ).text()
+
+    expect(await finish(OTHER, await start(USER))).toContain('Sem permissão')
+    expect(await finish(USER, await start(USER))).toContain('Conta conectada')
+    expect((await tokens.read())?.username).toBe('mexericabot')
+  })
+})
+
+describe('web admin sign-in', () => {
+  const TOKEN = 'nus_web-session-token'
+  const request = (cookie?: string) =>
+    new Hono()
+      .get('/', async (c) => c.text(String(await check(c))))
+      .request('/', {
+        headers: cookie ? { cookie } : {},
+      })
+  let check = webAdminCheck()
+
+  function deps(over: Partial<Parameters<typeof webAdminCheck>[0]> = {}) {
+    return {
+      adminTeamId: () => TEAM,
+      sessionStart: async (token: string) =>
+        token === TOKEN ? { userId: USER, createdAt: new Date(T0.getTime() - 60_000) } : null,
+      sessionUser: async (token: string) => (token === TOKEN ? USER : null),
+      mfaOn: async () => false,
+      isMember: async (userId: string, teamId: string) => userId === USER && teamId === TEAM,
+      now: () => T0.getTime(),
+      ...over,
+    }
+  }
+
+  const answer = async (
+    over: Partial<Parameters<typeof webAdminCheck>[0]> = {},
+    cookie?: string,
+  ) => {
+    check = webAdminCheck(deps(over))
+
+    return await (await request(cookie ?? `${WEB_SESSION_COOKIE}=${TOKEN}`)).text()
+  }
+
+  test('a fresh web sign-in of an admin without two-step sign-in is the admin', async () => {
+    expect(await answer()).toBe(USER)
+  })
+
+  test('anything short of that is nobody', async () => {
+    expect(await answer({}, 'nuphos_token=' + TOKEN)).toBe('null')
+    expect(await answer({ adminTeamId: () => undefined })).toBe('null')
+    expect(
+      await answer({
+        sessionStart: async () => ({
+          userId: USER,
+          createdAt: new Date(T0.getTime() - WEB_ADMIN_FRESH_MS - 1),
+        }),
+      }),
+    ).toBe('null')
+    expect(
+      await answer({
+        sessionStart: async () => ({ userId: USER, createdAt: new Date(T0.getTime() + 60_000) }),
+      }),
+    ).toBe('null')
+    expect(await answer({ sessionUser: async () => null })).toBe('null')
+    expect(await answer({ sessionUser: async () => OTHER })).toBe('null')
+    expect(await answer({ mfaOn: async () => true })).toBe('null')
+    expect(await answer({ isMember: async () => false })).toBe('null')
+  })
+
+  test('the web sign-in still opens nothing else under /admin', async () => {
+    const panel = new Hono()
+
+    panel.onError(errorHandler)
+    panel.use('*', requireAdmin)
+    panel.get('/admin/session', (c) => c.text('in'))
+    const res = await panel.request('/admin/session', {
+      headers: { cookie: `${WEB_SESSION_COOKIE}=${TOKEN}` },
+    })
+
+    expect(res.status).toBe(401)
   })
 })
