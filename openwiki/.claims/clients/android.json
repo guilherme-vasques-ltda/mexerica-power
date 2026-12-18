@@ -206,7 +206,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt",
-          "version": "repo-file-v1:sha256:1c4a8f945f40287aa9029fd8edc354754eac0b2cf439c1026f4f9c6be4eedf05"
+          "version": "repo-file-v1:sha256:584dfb12550749fb01d78beab58e05a96519ab68db1c3cd9480af54689afa2c0"
         }
       ]
     },
