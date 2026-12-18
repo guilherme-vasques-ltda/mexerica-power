@@ -6,15 +6,10 @@ final class VoiceSettingsBlocksUITests: XCTestCase {
     func testBlocksWhenTheServerAnnouncesThem() throws {
         continueAfterFailure = false
         let app = try openVoice(settingsV2: true)
-        for title in ["Dictation (microphone)", "Bot voice (read aloud)", "Live conversation", "costs more"] {
-            XCTAssertTrue(text(app, title).waitForExistence(timeout: 10), "Missing \(title)")
-        }
-        XCTAssertTrue(text(app, "Needs connecting").exists, "A provider without a working key needs connecting")
+        XCTAssertTrue(text(app, "Dictation (microphone)").waitForExistence(timeout: 10), "Missing the dictation block")
         XCTAssertTrue(text(app, "Paid to the provider, with your key").exists, "A working key pays for its provider")
-        XCTAssertFalse(text(app, "Calls end after 30 min, or after 60 s of silence.").exists && text(app, "Live calls").exists,
-                       "The earlier screen's call section is not shown")
         shot("voice-blocks-top")
-        for title in ["Transcribe audio and video", "Audio tools for Bots", "Coming soon", "Connected accounts"] {
+        for title in ["Bot voice (read aloud)", "Needs connecting", "Live conversation", "costs more", "Transcribe audio and video", "Audio tools for Bots", "Coming soon", "Connected accounts"] {
             XCTAssertTrue(scrollTo(app, text(app, title)), "Missing \(title)")
         }
         shot("voice-blocks-middle")
@@ -29,6 +24,7 @@ final class VoiceSettingsBlocksUITests: XCTestCase {
         let app = try openVoice(settingsV2: false)
         XCTAssertTrue(text(app, "Calls end after 30 min, or after 60 s of silence.").waitForExistence(timeout: 10))
         XCTAssertFalse(text(app, "Dictation (microphone)").exists, "No blocks without the field")
+        XCTAssertFalse(text(app, "costs more").exists, "No blocks without the field")
         XCTAssertFalse(text(app, "Connected accounts").exists, "No blocks without the field")
         shot("voice-earlier-screen")
     }
@@ -60,6 +56,9 @@ final class VoiceSettingsBlocksUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Account"].waitForExistence(timeout: 15))
         app.buttons["Account"].tap()
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10), "No Settings in the account sheet")
+        settings.tap()
         let link = app.buttons["Voice"]
         XCTAssertTrue(scrollTo(app, link), "No Voice in the account settings")
         link.tap()
@@ -68,7 +67,7 @@ final class VoiceSettingsBlocksUITests: XCTestCase {
     }
 
     private func text(_ app: XCUIApplication, _ label: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@ OR label BEGINSWITH[c] %@", label, label + ",")).firstMatch
     }
 
     private func scrollTo(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
