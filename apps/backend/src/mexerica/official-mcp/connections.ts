@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 
 import { availableProvider, providerAvailable } from './availability'
 import { closeConnection, connectionView, discardPending } from './grants'
+import { currentEntry } from './membership'
 import { OFFICIAL_MCP_PROVIDER_IDS, officialMcpProvider } from './providers'
 import { officialMcpConnections, officialMcpPending, ready } from './store'
 
@@ -13,9 +14,18 @@ import type { OfficialMcpProvider } from './providers'
 /** The catalog for one person: every provider, whether it can be used, and their connection. */
 export async function listForPerson(input: { teamId: string; userId: string }) {
   await ready()
-  const connections = await officialMcpConnections()
-    .find({ teamId: input.teamId, userId: input.userId, status: { $ne: 'closing' } })
-    .toArray()
+  const membership = await currentEntry(input.teamId, input.userId)
+  const connections =
+    membership === null
+      ? []
+      : await officialMcpConnections()
+          .find({
+            teamId: input.teamId,
+            userId: input.userId,
+            membership,
+            status: { $ne: 'closing' },
+          })
+          .toArray()
 
   return OFFICIAL_MCP_PROVIDER_IDS.map((id) => {
     const provider = officialMcpProvider(id)!
@@ -99,7 +109,7 @@ export async function setBots(input: {
 
 /** Every connection and sign-in matched: revoked where possible, then removed. */
 export async function eraseWhere(
-  filter: { teamId?: string; userId?: string },
+  filter: { teamId?: string; userId?: string; membership?: { $ne: number } },
   deps: FlowDeps = {},
 ): Promise<void> {
   await ready()

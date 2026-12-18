@@ -9,6 +9,8 @@ import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
 
 import { providerAvailable } from './availability'
 import { eraseWhere } from './connections'
+import { closeConnection } from './grants'
+import { stillMember } from './membership'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { officialMcpConnections, ready } from './store'
@@ -100,6 +102,12 @@ async function usableConnection(
   })
 
   if (!connection) return null
+  // A connection made in an earlier entry in the team ended with it.
+  if (!(await stillMember(connection))) {
+    await closeConnection({ _id: connection._id }, deps.fetch).catch(() => undefined)
+
+    return null
+  }
   const source = await (deps.source ?? credentialSourceOf)(agent.sessionId)
 
   if (!source || source.userId !== owner) return null

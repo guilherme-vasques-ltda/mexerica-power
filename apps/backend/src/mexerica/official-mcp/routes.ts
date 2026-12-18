@@ -7,6 +7,7 @@ import { zv } from '@/lib/validate'
 import { appLink } from '../app-link'
 
 import { disconnect, listForPerson, setBots } from './connections'
+import { startOfficialMcpSweep } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { createOfficialMcpProxyHandler } from './proxy'
 
@@ -119,3 +120,5 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
 }
 
 export const officialMcpRoutes = createOfficialMcpRoutes()
+
+startOfficialMcpSweep()

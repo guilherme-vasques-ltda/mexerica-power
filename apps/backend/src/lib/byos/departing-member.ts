@@ -5,6 +5,7 @@ import { revokeTeamMemberAccess } from '@/lib/agent/devices/local-share-revoke'
 import { bindingOwner, isPrivateAccess } from '@/lib/byos/access'
 import { logEvent } from '@/lib/observability'
 import { revokeComposioOnDeparture } from '@/mexerica/composio-departures'
+import { revokeOfficialMcpOnDeparture } from '@/mexerica/official-mcp/departures'
 import { teamByosBindings } from '@/models'
 
 import type { BindingAccess } from '@/models'
@@ -17,6 +18,7 @@ export async function revokeDepartedMember(teamId: string, userId: string, by: D
   await revokeTeamMemberAccess(teamId, userId, by)
   await disconnectDepartedMemberBindings(new ObjectId(teamId), userId, by)
   await revokeComposioOnDeparture(teamId, userId, by.via)
+  await revokeOfficialMcpOnDeparture(teamId, userId)
 }
 
 /**

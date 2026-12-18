@@ -4,6 +4,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { availableProvider, callbackUri } from './availability'
+import { clientFor } from './clients'
 import {
   closeConnection,
   connectionView,
@@ -11,12 +12,12 @@ import {
   openGrant,
   sweepAbandoned,
 } from './grants'
-import { authorizeUrl, exchangeCode, registerClient, revokeGrant, verifyProvider } from './oauth'
+import { authorizeUrl, exchangeCode, revokeGrant, verifyProvider } from './oauth'
+import { currentEntry, stillMember } from './membership'
 import { officialMcpProvider } from './providers'
 import { openOfficial, sealOfficial } from './seal'
 import {
   connectionContext,
-  officialMcpClients,
   officialMcpConnections,
   officialMcpPending,
   pendingContext,
@@ -26,12 +27,13 @@ import {
 } from './store'
 
 import type { FlowDeps, OfficialMcpConnectionView } from './grants'
-import type { OAuthFetch } from './oauth'
-import type { OfficialMcpProvider } from './providers'
 import type { OfficialMcpConnection, OfficialMcpGrant } from './store'
 
 const PENDING_TTL_MS = 10 * 60_000
 const INITIATOR = /^[A-Za-z0-9_-]{32,128}$/u
+
+const notMember = () =>
+  new AppError(403, 'forbidden', 'Only a member of this team can sign in here')
 
 const metadataFailure = () =>
   new AppError(
@@ -39,36 +41,6 @@ const metadataFailure = () =>
     'official_mcp_provider_changed',
     'The provider no longer matches its official sign-in; try again later',
   )
-
-async function clientFor(
-  provider: OfficialMcpProvider,
-  redirectUri: string,
-  fetchImpl?: OAuthFetch,
-): Promise<string> {
-  const id = `${provider.id}:${redirectUri}`
-  const known = await officialMcpClients().findOne({ _id: id })
-
-  if (known) return known.clientId
-  const clientId = await registerClient(provider, redirectUri, fetchImpl)
-
-  try {
-    await officialMcpClients().insertOne({
-      _id: id,
-      provider: provider.id,
-      redirectUri,
-      clientId,
-      createdAt: new Date(),
-    })
-
-    return clientId
-  } catch {
-    const raced = await officialMcpClients().findOne({ _id: id })
-
-    if (!raced) throw new AppError(503, 'official_mcp_unavailable', 'Try again')
-
-    return raced.clientId
-  }
-}
 
 /**
  * Starts a sign-in for the person in this team. A newer start replaces an older one. A provider
@@ -97,6 +69,9 @@ export async function startSignIn(
     )
   }
   await ready()
+  const membership = await currentEntry(input.teamId, input.userId)
+
+  if (membership === null) throw notMember()
   const redirectUri = callbackUri(provider)
 
   if (!redirectUri) throw new AppError(404, 'official_mcp_unavailable', 'Not available')
@@ -131,6 +106,7 @@ export async function startSignIn(
     userId: input.userId,
     phase: 'authorizing',
     initiatorHash: sha256(input.initiator),
+    membership,
     clientId,
     redirectUri,
     scopes: [...provider.scopes],
@@ -261,6 +237,12 @@ export async function completeSignIn(
   }
   const grant = openGrant(pending.grant, pendingContext(stateHash, 'grant'))
 
+  if (!(await stillMember(pending))) {
+    await revokeGrant(provider, { clientId: pending.clientId, grant }, deps.fetch).catch(
+      () => false,
+    )
+    throw notMember()
+  }
   await closeConnection(
     { teamId: input.teamId, userId: input.userId, provider: provider.id },
     deps.fetch,
@@ -271,6 +253,7 @@ export async function completeSignIn(
     teamId: input.teamId,
     userId: input.userId,
     provider: provider.id,
+    membership: pending.membership,
     status: 'active',
     generation: 1,
     clientId: pending.clientId,
@@ -289,6 +272,11 @@ export async function completeSignIn(
       () => false,
     )
     throw new AppError(409, 'official_mcp_conflict', 'Another sign-in finished first; try again')
+  }
+  // A departure that ran while this was written did not see it: close it here.
+  if (!(await stillMember(connection))) {
+    await closeConnection({ _id }, deps.fetch)
+    throw notMember()
   }
 
   return connectionView(connection)

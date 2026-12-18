@@ -5,10 +5,13 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { revokeDepartedMember } from '@/lib/byos/departing-member'
 import { errorHandler } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
 
 import { officialMcpProviders } from './availability'
 import { disconnect, eraseWhere, listForPerson, setBots } from './connections'
+import { reconcileDepartures, revokeOfficialMcpOnDeparture, sweepOfficialMcp } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { sweepAbandoned } from './grants'
 import { fakeProvider } from './provider.fixture'
@@ -25,6 +28,28 @@ const titanos = OFFICIAL_MCP_PROVIDERS.titanos
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
+const otherTeam = new ObjectId().toHexString()
+
+type Entry = { userId: string; ended?: boolean }
+
+async function seedTeam(team: string, entries: Entry[]) {
+  await teams().deleteOne({ _id: new ObjectId(team) })
+  await teams().insertOne({
+    _id: new ObjectId(team),
+    name: 'Team',
+    avatarUrl: '',
+    ownerID: new ObjectId(),
+    contactEmails: [],
+    members: entries.map((entry, at) => ({
+      userId: new ObjectId(entry.userId),
+      role: 'MEMBER',
+      joinedAt: new Date(at),
+      ...(entry.ended ? { deletedAt: new Date() } : {}),
+    })),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as never)
+}
 const initiator = 'i'.repeat(43)
 const settings = config.mexericaOfficialMcp
 const publicUrl = config.agent.publicBackendUrl
@@ -39,9 +64,9 @@ const fetchAll = (async (url: string, init: never) =>
   )) as never
 const deps = () => ({ fetch: fetchAll })
 
-async function signIn(provider = helium, user = userId) {
+async function signIn(provider = helium, user = userId, team = teamId) {
   const started = await startSignIn(
-    { teamId, userId: user, provider: provider.id, initiator, acceptBroad: true },
+    { teamId: team, userId: user, provider: provider.id, initiator, acceptBroad: true },
     deps(),
   )
   const back = (provider.id === 'titanos' ? titanosFake : fake).approve(started.authorizeUrl)
@@ -52,12 +77,12 @@ async function signIn(provider = helium, user = userId) {
   return { started, back, callback }
 }
 
-async function connect(provider = helium, user = userId) {
-  const { callback } = await signIn(provider, user)
+async function connect(provider = helium, user = userId, team = teamId) {
+  const { callback } = await signIn(provider, user, team)
 
   return completeSignIn(
     {
-      teamId,
+      teamId: team,
       userId: user,
       provider: provider.id,
       state: callback.state,
@@ -85,7 +110,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     await closeDb()
   })
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await seedTeam(teamId, [{ userId }, { userId: otherId }])
+    await seedTeam(otherTeam, [{ userId }])
     config.mexericaOfficialMcp = {
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
@@ -104,6 +131,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       officialMcpPending().deleteMany({}),
       officialMcpClients().deleteMany({}),
       agentConversations().deleteMany({ teamId }),
+      teams().deleteMany({ _id: { $in: [new ObjectId(teamId), new ObjectId(otherTeam)] } }),
     ])
   })
 
@@ -553,6 +581,107 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(await officialMcpPending().countDocuments()).toBe(0)
       expect(fake.state.revoked).toContain('rt-3')
       expect(titanosFake.state.revoked.length).toBeGreaterThan(0)
+    })
+  })
+
+  describe('departure', () => {
+    const left = (entries: Entry[]) => seedTeam(teamId, entries)
+
+    test('leaving the team revokes everything at once, with no call to the server', async () => {
+      await connect()
+      await signIn(titanos)
+      await connect(helium, userId, otherTeam)
+      await left([{ userId, ended: true }, { userId: otherId }])
+      await revokeOfficialMcpOnDeparture(teamId, userId, deps())
+
+      expect(await officialMcpConnections().countDocuments({ teamId })).toBe(0)
+      expect(await officialMcpPending().countDocuments({ teamId })).toBe(0)
+      expect(fake.state.revoked).toContain('rt-3')
+      expect(titanosFake.state.revoked.length).toBeGreaterThan(0)
+      expect(await officialMcpConnections().countDocuments({ teamId: otherTeam, userId })).toBe(1)
+    })
+
+    test('the leave and removal hook closes the sign-ins of that team only', async () => {
+      await signIn()
+      await signIn(helium, userId, otherTeam)
+      await left([{ userId, ended: true }, { userId: otherId }])
+      await revokeDepartedMember(teamId, userId, { actorUserId: otherId, via: 'team_removal' })
+
+      expect(await officialMcpPending().countDocuments({ teamId })).toBe(0)
+      expect(await officialMcpPending().countDocuments({ teamId: otherTeam })).toBe(1)
+    })
+
+    test('someone not in the team cannot start a sign-in', async () => {
+      await left([{ userId, ended: true }])
+      await expect(signIn()).rejects.toMatchObject({ code: 'forbidden' })
+    })
+
+    test('a sign-in finished after leaving is revoked and never stored', async () => {
+      const { callback } = await signIn()
+
+      await left([{ userId, ended: true }])
+      await expect(
+        completeSignIn(
+          {
+            teamId,
+            userId,
+            provider: 'helium10',
+            state: callback.state,
+            code: callback.code,
+            initiator,
+          },
+          deps(),
+        ),
+      ).rejects.toMatchObject({ code: 'forbidden' })
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(fake.state.revoked.length).toBeGreaterThan(0)
+    })
+
+    test('joining again brings back no earlier connection or sign-in', async () => {
+      await connect()
+      const { callback } = await signIn(titanos)
+
+      await left([{ userId, ended: true }, { userId: otherId }, { userId }])
+      expect((await listForPerson({ teamId, userId })).every((row) => !row.connection)).toBe(true)
+      expect(await reconcileDepartures(deps())).toBe(1)
+      expect((await listForPerson({ teamId, userId })).every((row) => !row.connection)).toBe(true)
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+      expect(fake.state.revoked).toContain('rt-3')
+      await expect(
+        completeSignIn(
+          {
+            teamId,
+            userId,
+            provider: 'titanos',
+            state: callback.state,
+            code: callback.code,
+            initiator,
+          },
+          deps(),
+        ),
+      ).rejects.toMatchObject({ code: 'official_mcp_not_ready' })
+    })
+
+    test('the periodic sweep finishes departures and abandoned sign-ins without any sign-in', async () => {
+      await connect()
+      await signIn(helium, userId, otherTeam)
+      await officialMcpPending().updateMany({}, { $set: { expiresAt: new Date(0) } })
+      await left([{ userId, ended: true }, { userId: otherId }])
+      await sweepOfficialMcp(deps())
+
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+      expect(await officialMcpPending().countDocuments()).toBe(0)
+      expect(fake.state.revoked.length).toBeGreaterThanOrEqual(2)
+    })
+
+    test('a deleted team keeps nothing after the sweep, and members still in a team keep theirs', async () => {
+      await connect()
+      await connect(helium, userId, otherTeam)
+      await teams().updateOne({ _id: new ObjectId(teamId) }, { $set: { deletedAt: new Date() } })
+      await sweepOfficialMcp(deps())
+
+      expect(await officialMcpConnections().countDocuments({ teamId })).toBe(0)
+      expect(await officialMcpConnections().countDocuments({ teamId: otherTeam })).toBe(1)
     })
   })
 })

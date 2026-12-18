@@ -28,6 +28,8 @@ export type OfficialMcpPending = {
   phase: 'authorizing' | 'exchanging' | 'approved'
   /** sha256 of the secret the starting app holds; completion needs it. */
   initiatorHash: string
+  /** The person's entry in the team when the sign-in started; another entry cannot use it. */
+  membership: number
   clientId: string
   redirectUri: string
   scopes: string[]
@@ -51,6 +53,8 @@ export type OfficialMcpConnection = {
   teamId: string
   userId: string
   provider: OfficialMcpProviderId
+  /** The person's entry in the team it was made in; it ends with that entry. */
+  membership: number
   /** `reconnect`: the grant is unusable and was discarded; `closing`: being disconnected. */
   status: 'active' | 'reconnect' | 'closing'
   /** Bumped on every write of the grant; a refresh that started on an older one is discarded. */
