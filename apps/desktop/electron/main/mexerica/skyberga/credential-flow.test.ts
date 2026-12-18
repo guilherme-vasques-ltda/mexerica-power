@@ -108,6 +108,10 @@ test('six destinations use the same isolated page without a stored credential or
     assert.match(html, /default-src 'none'/)
     assert.match(html, />Testar</)
     assert.match(html, />Salvar</)
-    assert.doesNotMatch(html, /<script|<img|<input[^>]*value=/)
+    const markup = html.toLowerCase()
+
+    assert.equal(markup.includes('<script'), false)
+    assert.equal(markup.includes('<img'), false)
+    assert.doesNotMatch(markup, /<input[^>]*value=/)
   }
 })
