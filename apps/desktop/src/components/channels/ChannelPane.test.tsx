@@ -639,7 +639,7 @@ for (const botOnboarding of [undefined, 'active'] as const)
 
     assert.ok(
       [...(panel?.querySelectorAll('button') ?? [])].some(
-        (button) => button.getAttribute('title') === 'Open session',
+        (button) => button.getAttribute('title') === 'Open conversation',
       ),
       "Bot details offer the Bot's Task",
     )
