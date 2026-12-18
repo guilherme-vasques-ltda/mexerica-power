@@ -290,3 +290,70 @@ test('a late handshake is closed on revocation and cannot activate media', async
   assert.equal(closed, 1)
   assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'protected_app')
 })
+
+test('the meter shows time on the air and the estimated spend against the cap', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 100 })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  clock += 60_000
+  t.mock.timers.tick(1000)
+  const { broadcast } = r.live.snapshot()!
+
+  assert.equal(broadcast.state, 'live_listening')
+  assert.equal(broadcast.liveMs, 60_000)
+  assert.equal(broadcast.spentMicroUsd, 38_000)
+  assert.equal(broadcast.capMicroUsd, 1_000_000)
+})
+
+test('reaching the cap ends the stream, and starting again in the session is refused', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  let cap = 10
+  const r = rig({ now: () => clock, capCents: () => cap })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  clock += 2 * 60_000
+  t.mock.timers.tick(1000)
+  assert.equal(r.live.snapshot()?.broadcast.state, 'live_listening')
+  clock += 60_000
+  t.mock.timers.tick(1000)
+  const paused = r.live.snapshot()!.broadcast
+
+  assert.equal(paused.state, 'live_paused')
+  assert.equal(paused.pausedReason, 'cost_cap')
+  assert.equal(paused.micLive || paused.screenLive, false)
+  assert.ok(r.calls.closed >= 2, 'the provider socket and the microphone are closed')
+  const chunks = r.calls.chunks
+
+  r.input().audio(Uint8Array.of(1, 0))
+  assert.equal(r.calls.chunks, chunks, 'nothing more goes out')
+  assert.deepEqual(await r.live.command(start), { ok: false, error: 'live_cost_cap' })
+  assert.deepEqual(
+    await r.live.command({ ...scope, type: 'unmuteMic' }),
+    { ok: false, error: 'live_cost_cap' },
+    'no other command turns it back on',
+  )
+  // Raising the cap is the person's choice, and lets the session go on.
+  cap = 100
+  assert.ok((await r.live.command(start)).ok)
+})
+
+test('a new Skyberga session starts the meter from zero', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 10 })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  clock += 5 * 60_000
+  t.mock.timers.tick(1000)
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'cost_cap')
+  const next = { sessionId: 'live-next', generation: 1 }
+
+  r.live.sync(next)
+  assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, 0)
+})

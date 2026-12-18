@@ -27,6 +27,7 @@ export const LIVE_PAUSE_REASONS = Object.freeze([
   'window_lost',
   'provider_disconnected',
   'consent_revoked',
+  'cost_cap',
 ] as const)
 export const LIVE_PROVIDERS = Object.freeze(['gemini_live', 'openai_realtime'] as const)
 export const LIVE_CREDENTIAL_SOURCES = Object.freeze(['cloud', 'byok'] as const)
@@ -81,6 +82,10 @@ const metrics = {
   // Retain real measurements even when a deadline was missed.
   lastBargeInMs: refine(finite, (n) => n >= 0),
   framesSent: counter,
+  // The session's estimated spend, against its cap, in millionths of a dollar.
+  liveMs: counter,
+  spentMicroUsd: counter,
+  capMicroUsd: counter,
 }
 const connected = {
   active: on,
@@ -198,6 +203,7 @@ export const LIVE_ERRORS = Object.freeze([
   'live_stale_generation',
   'live_policy_denied',
   'live_comm_error',
+  'live_cost_cap',
 ] as const)
 export const isLiveError = literal(...LIVE_ERRORS)
 export type LiveError = Infer<typeof isLiveError>

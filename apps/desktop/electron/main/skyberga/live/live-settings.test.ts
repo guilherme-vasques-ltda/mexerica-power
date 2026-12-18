@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { preferences } from '../../mexerica/skyberga/preferences.ts'
-import { SETTINGS_IPC } from '../../mexerica/skyberga/settings-wire.ts'
+import { isSettingsPatch, SETTINGS_IPC } from '../../mexerica/skyberga/settings-wire.ts'
 import { createSkybergaPreloadApi } from '../../../preload-parts/skyberga.ts'
 import { resolveSkybergaPreloadApi } from '../../../../src/mexerica/skyberga/preload-adapter.ts'
 import { createLiveKeyPrompt, testLiveKey } from './live-key-prompt.ts'
@@ -151,4 +151,19 @@ test('Live key tests obtain but never use a short-lived provider credential and 
       google,
     )
   }
+})
+
+test('a cost cap patch is accepted only as whole cents within range', () => {
+  assert.equal(isSettingsPatch({ liveCapCents: 100 }), true)
+  for (const wrong of [0, 9, 2001, 1.5, '100', null])
+    assert.equal(isSettingsPatch({ liveCapCents: wrong }), false, String(wrong))
+})
+
+test('the cost cap is kept per account and survives a restart', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'live-cap-'))
+
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  preferences(dir).update('person', { liveCapCents: 500 })
+  assert.equal(preferences(dir).load('person').liveCapCents, 500)
+  assert.equal(preferences(dir).load('other').liveCapCents, undefined)
 })
