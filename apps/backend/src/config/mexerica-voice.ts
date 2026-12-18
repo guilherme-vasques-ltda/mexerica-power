@@ -1,4 +1,6 @@
-import { bool, boundedInt } from './env'
+import { bool, boundedInt, optional } from './env'
+
+export const DEFAULT_REALTIME_PROVIDERS = ['openai'] as const
 
 /**
  * Mexerica voice: every switch is off until the area is tested for real. The limits are the
@@ -7,6 +9,7 @@ import { bool, boundedInt } from './env'
 export type MexericaVoiceSettings = {
   enabled: boolean
   realtime: boolean
+  realtimeProviders?: readonly string[]
   tts: boolean
   stt: boolean
   maxCallSeconds: number
@@ -27,10 +30,22 @@ export type MexericaVoiceSettings = {
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
   const enabled = bool('MEXERICA_VOICE', false)
+  const realtimeProviders = optional('MEXERICA_VOICE_REALTIME_PROVIDERS')
 
   return {
     enabled,
     realtime: enabled && bool('MEXERICA_VOICE_REALTIME', false),
+    realtimeProviders:
+      realtimeProviders === undefined
+        ? DEFAULT_REALTIME_PROVIDERS
+        : [
+            ...new Set(
+              realtimeProviders
+                .split(',')
+                .map((provider) => provider.trim())
+                .filter(Boolean),
+            ),
+          ],
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
     stt: enabled && bool('MEXERICA_VOICE_STT', false),
     maxCallSeconds:

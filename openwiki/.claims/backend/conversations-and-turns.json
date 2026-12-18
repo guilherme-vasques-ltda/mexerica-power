@@ -162,7 +162,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
-          "version": "repo-file-v1:sha256:c0bcf57ca3f26cd1888a368d6c3e2aad3a15cb16ac1548d7ac0e416114961932"
+          "version": "repo-file-v1:sha256:c78e2d708f56377a0f3840dd9c5852027d873551b2ec8a7784da2b4018137841"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/router.ts",
@@ -170,7 +170,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:8e46b5cb5e0c7dcade5311dcfbbc559456fedbae86b51da8fdc7cdb2e47f8083"
+          "version": "repo-file-v1:sha256:5aea447de63ee4081edf31036d3b1c76215091e1d61d60042dd8d59511008b72"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -228,11 +228,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:8e46b5cb5e0c7dcade5311dcfbbc559456fedbae86b51da8fdc7cdb2e47f8083"
+          "version": "repo-file-v1:sha256:5aea447de63ee4081edf31036d3b1c76215091e1d61d60042dd8d59511008b72"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:83b1fc80352a6f67ea595028910080dc044a4f6f510345436dfd1c6d46667074"
+          "version": "repo-file-v1:sha256:bec01c5532758649356ca19271f135bf90dd18824ce0176b833626a6d8a97b3d"
         }
       ]
     },
