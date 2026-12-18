@@ -44,7 +44,7 @@ export function ArtifactShareButton({
           <Popover.Popup
             className={(popup) =>
               clsx(
-                't-dropdown w-[320px] rounded-xl border border-line-control/60 bg-main p-3 shadow-[0_10px_28px_-6px_rgba(0,0,0,0.6)] outline-none',
+                't-dropdown w-[320px] rounded-xl border border-line-control/60 bg-surface-raised p-3 shadow-[shadow:var(--surface-shadow)] outline-none',
                 popup.open && 'is-open',
                 popup.transitionStatus === 'ending' && 'is-closing',
               )

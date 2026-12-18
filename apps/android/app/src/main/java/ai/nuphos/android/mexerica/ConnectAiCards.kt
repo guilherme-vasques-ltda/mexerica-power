@@ -30,17 +30,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 
 object ConnectAiCards {
-    /** [name] is null for "Other compatible AI", whose name is translated. */
-    data class Card(val id: String, val name: String?, val initial: Color? = null)
+    /**
+     * [name] is null for "Other compatible AI", whose name is translated. [logo] is its mark in
+     * assets/connect-ai-logos (sources in the Desktop's connect-ai/logos/ORIGEM.md).
+     */
+    data class Card(val id: String, val name: String?, val initial: Color? = null, val logo: String? = null)
 
     const val PREFIX = "mexerica-card:"
     val cards = listOf(
-        Card("maritaca", "Maritaca AI", Color(0xFF1F8A4C)),
-        Card("fireworks", "Fireworks", Color(0xFF6720FF)),
+        Card("maritaca", "Maritaca AI", logo = "maritaca.svg"),
+        Card("fireworks", "Fireworks", logo = "fireworks.svg"),
         Card("kimi", "Kimi"),
-        Card("glm", "GLM", Color(0xFF2D5BFF)),
+        Card("glm", "GLM", logo = "glm.svg"),
         Card("openrouter", "OpenRouter"),
         Card("other", null),
     )
@@ -71,7 +75,7 @@ fun connectAiOtherName() = stringResource(R.string.connect_ai_other)
 fun connectAiCardOf(runtime: AgentRuntime?): ConnectAiCards.Card? =
     ConnectAiCards.ofRuntime(runtime?.provider, runtime?.local?.agentLabel ?: runtime?.label, connectAiOtherName())
 
-/** A card's mark: the published one where its rule allows, else its initial in a color. */
+/** A card's mark, else its initial in a color. */
 @Composable
 fun ConnectAiMark(card: ConnectAiCards.Card, size: Dp) {
     val shape = RoundedCornerShape(size / 4)
@@ -83,7 +87,10 @@ fun ConnectAiMark(card: ConnectAiCards.Card, size: Dp) {
             Icon(Icons.Outlined.Power, null, Modifier.size(size * 0.6f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         else -> Box(Modifier.size(size).clip(shape).background(Color.White), contentAlignment = Alignment.Center) {
-            Image(if (card.id == "kimi") KIMI else OPENROUTER, null, Modifier.padding(size / 8).size(size * 0.75f))
+            val inset = Modifier.padding(size / 8).size(size * 0.75f)
+            if (card.logo != null) AsyncImage(model = "file:///android_asset/connect-ai-logos/${card.logo}",
+                imageLoader = ai.nuphos.android.ui.components.agentImageLoader(), contentDescription = null, modifier = inset)
+            else Image(if (card.id == "kimi") KIMI else OPENROUTER, null, inset)
         }
     }
 }
