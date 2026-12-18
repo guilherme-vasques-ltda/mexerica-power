@@ -7653,6 +7653,7 @@
   "The connection could not be finished. Try again.": "Não foi possível terminar a conexão. Tente de novo.",
   "The connection to the server dropped.": "A conexão com o servidor caiu.",
   "The connection was cancelled.": "A conexão foi cancelada.",
+  "The conversation content goes to {name} using your key.": "O conteúdo da conversa vai para o {name} usando a sua chave.",
   "The conversation is too long for the model": "A conversa é longa demais para o modelo",
   "The copy is not encrypted: anyone who can open its folder can read it.": "A cópia não é cifrada: quem abrir a pasta dela consegue ler.",
   "The credential is stored securely on the server and is never given to the Bot. Connecting does not start work.": "A credencial é guardada com segurança no servidor e nunca é entregue ao Bot. Conectar não inicia nenhum trabalho.",
