@@ -1,4 +1,5 @@
-import { isAutomationEvent, isLoopEvent } from './calendarData'
+import { isAutomationEvent, isGoogleEvent, isLoopEvent } from './calendarData'
+import { GoogleEventDetails } from './GoogleEventDetails'
 import { LoopCheckDetails } from './LoopCheckDetails'
 import { OccurrenceDetails } from './OccurrenceDetails'
 import { PersonalItemDetails } from './PersonalItemDetails'
@@ -33,6 +34,8 @@ export function EventDetails({
         onOpenConversation={onOpenConversation}
       />
     )
+  if (isGoogleEvent(row))
+    return <GoogleEventDetails row={row} teamId={teamId} timeZone={timeZone} onDone={onDone} />
   if (isLoopEvent(row))
     return (
       <LoopCheckDetails

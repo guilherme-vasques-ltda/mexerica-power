@@ -141,6 +141,7 @@ test('calendars and events keep the rows that match the contract', () => {
     sources: [
       { kind: 'google', id: 'acc1', name: 'ana@example.com', status: 'complete' },
       { kind: 'feed', id: 'f1', name: 'Feriados', status: 'unavailable' },
+      { kind: 'google', id: 'acc2', name: 'Trabalho', status: 'partial' },
       { kind: 'other', id: 'x', name: 'x', status: 'complete' },
     ],
   })
@@ -153,7 +154,10 @@ test('calendars and events keep the rows that match the contract', () => {
     ],
   )
   assert.equal(listed?.events[0].attendees[0].email, 'bia@example.com')
-  assert.equal(listed?.sources.length, 2)
+  assert.deepEqual(
+    listed?.sources.map(({ status }) => status),
+    ['complete', 'unavailable', 'partial'],
+  )
   assert.equal(parseGoogleCalendarEvents({ sources: [] }), null)
 })
 

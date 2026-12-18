@@ -42,7 +42,7 @@ export type GoogleCalendarSource = {
   kind: 'google' | 'feed'
   id: string
   name: string
-  status: 'complete' | 'unavailable'
+  status: 'complete' | 'partial' | 'unavailable'
 }
 
 export type GoogleCalendarEvents = {
@@ -159,7 +159,7 @@ export function parseGoogleCalendarEvents(value: unknown): GoogleCalendarEvents 
         oneOf(row.kind, ['google', 'feed'] as const) &&
         text(row.id) &&
         text(row.name) &&
-        oneOf(row.status, ['complete', 'unavailable'] as const)
+        oneOf(row.status, ['complete', 'partial', 'unavailable'] as const)
         ? [{ kind: row.kind, id: row.id, name: row.name, status: row.status }]
         : []
     }),

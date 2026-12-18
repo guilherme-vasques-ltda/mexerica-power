@@ -152,3 +152,8 @@ test('no visible word of jargon on the new screen', () => {
 
   for (const word of ['Engine', 'relay', 'STT', 'TTS', 'US$']) assert.ok(!html.includes(word), word)
 })
+
+test("the Bots' voices row shows only where the server keeps a voice per Bot", () => {
+  assert.ok(!show({ ...offer, settingsV2: true }).includes('Bots&#x27; voices'))
+  assert.ok(show({ ...offer, settingsV2: true, botVoice: 1 }).includes('Bots&#x27; voices'))
+})

@@ -46,4 +46,28 @@ describe('setComputerAccess', () => {
 
     expect(revoked).toEqual([])
   })
+
+  test('a pause from the phone reaches the computer and cuts streams and approvals (MEP-1077)', async () => {
+    const revoked: string[] = []
+    const sent: unknown[] = []
+    const cut: string[][] = []
+    const deps: ComputerAccessControlDeps = {
+      ...harness(revoked),
+      manage: async () => ({ ...device, computerAccess: { screen: true } }) as AgentDevice,
+      set: async (_target, access) => {
+        sent.push(access)
+
+        return { screen: true, apps: false, terminal: false }
+      },
+      revokeStreams: async (_devices, actorIds) => {
+        cut.push(actorIds)
+      },
+    }
+
+    await setComputerAccess('t1', 'owner', 'mac', { paused: true }, deps)
+
+    expect(sent).toEqual([{ paused: true }])
+    expect(revoked).toEqual(['mac'])
+    expect(cut).toEqual([['owner']])
+  })
 })

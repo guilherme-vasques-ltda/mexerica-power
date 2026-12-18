@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
 import { restorePersistedTab } from '../../app/workspacePersistence'
+import { numberShortcutsClaimed } from '../../mexerica/chat/modelNumberShortcut'
 import { OPEN_COMPUTERS } from '../../views/onboarding/setup/agentSetupStore'
 import {
   TEAM_SETTINGS_DEFAULT_SECTION,
@@ -80,6 +82,8 @@ export function useWorkspaceShortcuts(a: Args) {
       }
       const tabMatch = /^select-tab-([1-9])$/.exec(action)
 
+      // Mexerica (MEP-1111): the open model picker takes ⌘1…⌘9 for its models.
+      if (tabMatch && numberShortcutsClaimed()) return
       if (tabMatch) {
         const n = Number(tabMatch[1])
 

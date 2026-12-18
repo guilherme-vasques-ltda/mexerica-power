@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 315] -- The cut mark (MEP-1077) sits with the gate it extends. */
+/* eslint max-lines: ["error", 330] -- The cut mark and the pause (MEP-1077) sit with the gate they extend. */
 import { randomUUID } from 'node:crypto'
 import {
   isChromeTool,
@@ -7,13 +7,14 @@ import {
   reservedNativeTool,
 } from '../../../src/mexerica/chrome-agent/arguments.ts'
 import { brandText } from '../../../src/mexerica/brand.ts'
+import { noteComputerUse } from '../../mexerica/computer-use-activity.ts'
 import { cuaCallPolicy, isInputCall } from '../../mexerica/cua-policy.ts'
 
 import { runChromeTool } from './chrome-agent-adapter.ts'
 import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 import { CUA_INPUT_BLOCKED, CuaHost, cuaInputCleanup, failed } from './cua-host.ts'
 import { cuaDriverConfig, fitFrame } from './cua-stream-config.ts'
-import { LocalExecStream } from './exec-stream.ts'
+import { COMPUTER_USE_PAUSED, LocalExecStream } from './exec-stream.ts'
 
 import type { ChromeBridge } from '../mexerica/chrome-agent/bridge.ts'
 import type { MacPidInput } from './mac-pid-input.ts'
@@ -41,6 +42,7 @@ type Listener = (event: SocketEvent) => void
 
 const hosts = new Map<string, CuaHost>()
 
+const PAUSED = COMPUTER_USE_PAUSED
 const STOPPED =
   'The person stopped computer use after this call was sent, so nothing ran. Wait for them to turn access back on, then ask again.'
 
@@ -66,6 +68,8 @@ export class LocalCuaStream implements SocketLike {
     driver: () => ServerConfig | null
     host: (key: string, session: string, config: ServerConfig) => CuaHost
     policy: CuaCallPolicy // Mexerica's computer-side guard (MEP-712), never absent
+    /** Whether the person paused computer use here; while paused nothing runs. */
+    paused?: () => boolean
     /** The kind's current cut mark; a person's stop changes it. Absent runs without one. */
     stopMark?: (kind: 'screen' | 'apps') => string
   }
@@ -162,7 +166,11 @@ export class LocalCuaStream implements SocketLike {
       this.unsubscribe?.refresh?.()
 
       return (
-        !signal.aborted && uncut() && !skybergaLocked() && this.deps.gate?.(kind, chat) === true
+        !signal.aborted &&
+        uncut() &&
+        this.deps.paused?.() !== true &&
+        !skybergaLocked() &&
+        this.deps.gate?.(kind, chat) === true
       )
     }
     const native = this.deps.native
@@ -178,6 +186,7 @@ export class LocalCuaStream implements SocketLike {
       this.unsubscribe = this.deps.onRevoked?.((revoked) => {
         if (revoked === 'all' || revoked === kind || !uncut()) this.cancel()
       })
+      if (this.deps.paused?.()) return failed(PAUSED)
       if (!uncut()) return failed(STOPPED)
       if (!gate()) return failed('Computer access is off on this computer, so nothing ran.')
       veto = setInterval(() => {
@@ -188,6 +197,7 @@ export class LocalCuaStream implements SocketLike {
 
       if (cleanup.blocked && !(await cleanup.recover())) return failed(CUA_INPUT_BLOCKED)
       if (!gate()) return failed('The call was cancelled before it ran.')
+      noteComputerUse()
       if (isMacInputTool(call.tool))
         return (
           (await native?.mac?.run(call, signal, gate)) ??
@@ -284,10 +294,12 @@ export const localToolStreams = (
   native?: NativeCua,
   onRevoked?: SubscribeCuaRevocation,
   stopMark?: (kind: 'screen' | 'apps' | 'terminal') => string,
+  paused?: () => boolean,
 ) => ({
   connectExec: (): SocketLike =>
     new LocalExecStream({
       terminalGate,
+      paused,
       ...(stopMark ? { stopMark: () => stopMark('terminal') } : {}),
     }),
   ...(platform === 'darwin' || platform === 'win32' || native?.chrome
@@ -298,6 +310,7 @@ export const localToolStreams = (
             native,
             onRevoked,
             stopMark,
+            paused,
             driver: () => {
               // Only macOS has grants to ask for, and only there does Desktop embed the driver.
               if (platform !== 'darwin' && platform !== 'win32') return null

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the picker's effort column adds its lines */
 import clsx from 'clsx'
 import { Cpu, Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -177,6 +178,8 @@ export function ModelSelector({
   if (loading && !slow && !error && !data) return null
 
   const searchable = inComposer && model
+  // Mexerica (MEP-1111): with the engine offered, effort is the picker's own column.
+  const effortColumn = Boolean(searchable && control.engine)
   const chip = (
     <ModelPickerChip
       {...{ chipRef, open, hero, saving, name, level, unavailable: status === 'offline' }}
@@ -191,10 +194,10 @@ export function ModelSelector({
   )
   const panelFooter = (
     <>
-      {(effort || fast) && (
+      {((effort && !effortColumn) || fast) && (
         <div className={clsx((model || effort) && 'border-t border-line-control/60')}>
           <ModelEffortPanel
-            effort={effort}
+            effort={effortColumn ? undefined : effort}
             fast={fast}
             blocked={blocked && !saving}
             saving={saving}
@@ -224,6 +227,8 @@ export function ModelSelector({
         trigger={chip}
         footer={panelFooter}
         onSelect={pickModel}
+        effort={effort}
+        onSelectEffort={select}
         teamId={control.teamId}
         runtimeId={control.runtimeId}
         engine={control.engine}

@@ -39,6 +39,16 @@ const liveDeps: WebAdminDeps = {
   now: Date.now,
 }
 
+/** Whether a person is in this server's admin team now; unconfigured means nobody is. */
+export async function isInstanceAdmin(
+  userId: string,
+  deps: Pick<WebAdminDeps, 'adminTeamId' | 'isMember'> = liveDeps,
+): Promise<boolean> {
+  const teamId = deps.adminTeamId()
+
+  return Boolean(teamId) && (await deps.isMember(userId, teamId!))
+}
+
 /**
  * The admin behind the browser's web sign-in, or null. The sign-in must be recent, the person a
  * member of the admin team, and the account without two-step sign-in, which the web sign-in

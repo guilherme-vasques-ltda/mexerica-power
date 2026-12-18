@@ -14,13 +14,15 @@ export const READ_ALOUD_KEPT: typeof VOICE_IMPLEMENTED = {
 
 /** Keys kept in memory and a sealer that only marks the text, for route tests. */
 export function memoryDeps(
-  overrides: Partial<Omit<VoiceRouteDeps, 'store' | 'choices'>> = {},
+  overrides: Partial<Omit<VoiceRouteDeps, 'store' | 'choices' | 'bots'>> = {},
 ): VoiceRouteDeps & {
   keys: Map<string, StoredVoiceKey>
   staged: Map<string, StoredVoiceKey>
   chosen: Map<string, Record<string, SpeechChoice>>
+  botVoices: Map<string, { teamId: string; userId: string; choice: unknown }>
   store: StagedKeyStore
 } {
+  const botVoices = new Map<string, { teamId: string; userId: string; choice: unknown }>()
   const keys = new Map<string, StoredVoiceKey>()
   const staged = new Map<string, StoredVoiceKey>()
   const counts = new Map<string, number>()
@@ -31,6 +33,25 @@ export function memoryDeps(
     keys,
     staged,
     chosen,
+    botVoices,
+    bots: {
+      saved: (botIds) =>
+        Promise.resolve(
+          new Map(
+            botIds.flatMap((botId) => {
+              const saved = botVoices.get(botId)
+
+              return saved ? [[botId, saved.choice] as const] : []
+            }),
+          ),
+        ),
+      save: ({ botId, teamId, userId }, choice) => {
+        botVoices.set(botId, { teamId, userId, choice })
+
+        return Promise.resolve()
+      },
+    },
+    ownedBot: () => Promise.resolve(null),
     choices: {
       saved: (userId) => Promise.resolve({ ...chosen.get(userId) }),
       save: (userId, provider, choice) => {

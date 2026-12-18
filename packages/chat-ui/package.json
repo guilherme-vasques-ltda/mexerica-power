@@ -1,0 +1,22 @@
+{
+  "name": "@mexerica/chat-ui",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Single source of truth for Mexerica chat UI blocks: Zod schemas, limits, Markdown fallbacks, and JSON Schema export.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.mts",
+      "default": "./src/index.mjs"
+    },
+    "./schema": "./schema/catalog.schema.json"
+  },
+  "scripts": {
+    "build:schema": "node scripts/build-schema.mjs",
+    "test": "node --test src/*.test.mjs"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  }
+}
