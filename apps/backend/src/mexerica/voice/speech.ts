@@ -134,15 +134,32 @@ const unreachable = () =>
 const tooLarge = () =>
   new AppError(502, 'voice_audio_too_large', 'The audio for this text was too large')
 
+/** What a provider's refusal means, in our own codes; the provider's own text is never read. */
+export function providerRefusal(status: number, provider: VoiceProvider): AppError {
+  if (status === 401 || status === 403)
+    return new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
+  if (status === 402)
+    return new AppError(402, 'voice_provider_no_credit', 'The provider account has no credit left')
+  if (status === 429)
+    return new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
+  if (status === 404 && provider === 'elevenlabs')
+    return new AppError(422, 'voice_voice_unavailable', 'This voice is not in the account')
+
+  return unreachable()
+}
+
 /** A body that declares more than the limit is refused before any of it is read. */
-const declaredOver = (response: Response, max: number) => {
+export const declaredOver = (response: Response, max: number) => {
   const length = Number(response.headers.get('content-length') ?? '')
 
   return Number.isFinite(length) && length > max
 }
 
 /** Reads a whole body, stopping and cancelling the provider's answer once it passes `max`. */
-async function readCapped(body: ReadableStream<Uint8Array>, max: number): Promise<Uint8Array> {
+export async function readCapped(
+  body: ReadableStream<Uint8Array>,
+  max: number,
+): Promise<Uint8Array> {
   const reader = body.getReader()
   const parts: Uint8Array[] = []
   let size = 0
@@ -212,19 +229,7 @@ export async function synthesize(
   }
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined)
-    if (response.status === 401 || response.status === 403) {
-      throw new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
-    }
-    if (response.status === 402) {
-      throw new AppError(402, 'voice_provider_no_credit', 'The provider account has no credit left')
-    }
-    if (response.status === 429) {
-      throw new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
-    }
-    if (response.status === 404 && provider === 'elevenlabs') {
-      throw new AppError(422, 'voice_voice_unavailable', 'This voice is not in the account')
-    }
-    throw unreachable()
+    throw providerRefusal(response.status, provider)
   }
   // Google sends the audio as Base64 inside JSON: a third more, plus room for the rest of the JSON.
   const maxBody = provider === 'google' ? Math.ceil((maxBytes * 4) / 3) + 64 * 1024 : maxBytes

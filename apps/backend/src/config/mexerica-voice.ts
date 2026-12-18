@@ -58,6 +58,13 @@ export type MexericaVoiceSettings = {
    * do with a server that predates it, and every Bot follows the account's choices.
    */
   botVoice?: boolean
+  /**
+   * Lets a person give their Bots audio tools with their own provider key (ElevenLabs first). On by
+   * default; off, the apps keep showing the tools as coming soon, as with a server that predates them.
+   */
+  audioTools?: boolean
+  /** The audio tool calls one Bot may make per day, on its maker's key. */
+  audioToolsDailyLimit?: number
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
@@ -89,5 +96,10 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     geminiBot: enabled && bool('MEXERICA_VOICE_GEMINI_BOT', false),
     settingsV2: bool('MEXERICA_VOICE_SETTINGS_V2', true),
     botVoice: bool('MEXERICA_VOICE_BOT_VOICE', true),
+    audioTools: enabled && bool('MEXERICA_VOICE_AUDIO_TOOLS', true),
+    audioToolsDailyLimit: boundedInt('MEXERICA_VOICE_AUDIO_TOOLS_DAILY_LIMIT', 20, {
+      min: 1,
+      max: 1000,
+    }),
   }
 }
