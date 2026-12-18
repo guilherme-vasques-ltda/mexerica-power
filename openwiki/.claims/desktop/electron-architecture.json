@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
+          "version": "repo-file-v1:sha256:b1716959db3c4eca4f6eaffeb0f561fc9759f2766e5bf0a06f24185e4264e699"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
