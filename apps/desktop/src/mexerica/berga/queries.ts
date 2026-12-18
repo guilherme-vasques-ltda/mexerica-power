@@ -169,6 +169,30 @@ export function useBergaBotSections(teamId: string | undefined): boolean {
   return Boolean(teamId && userId) && !check.isError && check.data?.botSections === true
 }
 
+/** The server has the Director mode window (`director: 1`); an older one hides it. */
+export function useBergaDirector(teamId: string | undefined): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data?.director === true
+}
+
+/** The Director's lessons can be listed and edited (`directorLessons: 1`). */
+export function useBergaDirectorLessons(teamId: string | undefined): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data?.directorLessons === true
+}
+
 export function useBergaAutopilotEnabled(teamId: string | undefined): boolean {
   const user = useCurrentUser()
   const userId = user?.id ?? ''
