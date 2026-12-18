@@ -4,13 +4,14 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import { CARD_VIEWS, inView, sortCards } from './browse-card'
-import { CATALOG_GRID } from './catalog-card'
 import { categoryIcon } from './category-icons'
-import { CatalogGrid, ShowMore } from './CatalogGrid'
+import { CatalogGrid } from './CatalogGrid'
+import { CatalogRows } from './CatalogRows'
 import { serviceCards } from './service-cards'
 
 import type { BrowseCard, CardSort, CardView } from './browse-card'
 import type { PluginCategoryId } from './catalog-categories'
+import type { CatalogBlock } from './CatalogRows'
 import type { CatalogGridState, CategoryPick } from './use-catalog-grid'
 
 /** A category of the grid with the cards the app has for it: native ones and the member's own. */
@@ -33,34 +34,34 @@ export function ConnectorBrowse({
   /** The search typed, to say nothing matches it when nothing is left to list. */
   query: string
 }) {
-  const own = (id: PluginCategoryId, view: CardView) =>
+  const own = (id: CategoryPick, view: CardView) =>
     sections.find((section) => section.id === id)?.cards.filter((card) => inView(card, view)) ?? []
-  const pluginCount = (list: readonly { slug: string }[], view: CardView) =>
-    list.filter(({ slug }) => inView(grid.flags(slug), view)).length
-  const count = (id: CategoryPick, view: CardView) =>
-    id === 'more'
-      ? pluginCount(grid.allRest, view)
-      : own(id, view).length + pluginCount(grid.allIn(id), view)
+  const count = (id: CategoryPick, view: CardView) => own(id, view).length + grid.countIn(id, view)
   const categories: { id: CategoryPick; title: string }[] = [
     ...sections.map(({ id, title }) => ({ id, title })),
-    ...(grid.allRest.length > 0 ? [{ id: 'more' as const, title: t('More services') }] : []),
+    ...(grid.countIn('more', 'all') > 0 || grid.picked === 'more'
+      ? [{ id: 'more' as const, title: t('More services') }]
+      : []),
   ]
   const total = (view: CardView) => categories.reduce((sum, { id }) => sum + count(id, view), 0)
   const listed = categories
     .map((category) => ({ ...category, count: count(category.id, grid.view) }))
-    .filter((category) => category.count > 0)
+    .filter((category) => category.count > 0 || category.id === grid.picked)
   const current = listed.some(({ id }) => id === grid.picked) ? grid.picked : null
   const picked = grid.pickFrom(sections)
-  const shown = picked.sections.flatMap((section) => {
-    const plugins = grid.shownIn(section.id)
+  const blocks: CatalogBlock[] = [
+    ...picked.sections,
+    ...(picked.rest ? [{ id: 'more' as const, title: t('More services') }] : []),
+  ].flatMap(({ id, title }) => {
+    if (!grid.reached(id)) return []
     const cards = sortCards(
-      [...own(section.id, grid.view), ...serviceCards(grid, plugins.services)],
+      [...own(id, grid.view), ...serviceCards(grid, grid.shownIn(id))],
       grid.sort,
     )
 
-    return cards.length > 0 ? [{ ...section, cards, more: plugins.more }] : []
+    return cards.length > 0 ? [{ id, title, cards }] : []
   })
-  const nothing = shown.length === 0 && (!picked.rest || grid.rest.length === 0)
+  const nothing = blocks.length === 0 && !grid.stream.hasNext
 
   return (
     <div className="pt-1">
@@ -85,17 +86,9 @@ export function ConnectorBrowse({
         ))}
       </div>
       <div className="flex items-start gap-6">
-        <div className="@container min-w-0 flex-1 space-y-8">
-          {shown.map((section) => (
-            <section key={section.id} data-category={section.id}>
-              <h2 className="mb-3 text-[13px] font-medium text-main">{section.title}</h2>
-              <div className={CATALOG_GRID}>
-                {section.cards.map(({ node }) => node)}
-                <ShowMore grid={grid} id={section.id} more={section.more} />
-              </div>
-            </section>
-          ))}
-          <CatalogGrid grid={grid} showRest={picked.rest} />
+        <div className="min-w-0 flex-1 space-y-6">
+          <CatalogRows blocks={blocks} more={grid.stream.hasNext} onNear={grid.stream.fetchNext} />
+          <CatalogGrid grid={grid} />
           {nothing && (
             <div
               role="status"
@@ -151,7 +144,7 @@ export function ConnectorBrowse({
                     >
                       <Icon aria-hidden className="h-3.5 w-3.5 flex-none" strokeWidth={2} />
                       <span className="min-w-0 flex-1 truncate">{title}</span>
-                      {grid.indexed && (
+                      {grid.complete && (
                         <span className="text-[11px] tabular-nums text-tertiary">{n}</span>
                       )}
                     </button>

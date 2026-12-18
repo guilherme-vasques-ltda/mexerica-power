@@ -810,7 +810,10 @@ test('the whole catalog comes in one list, kept six hours and answered stale whi
     '/toolkits?type=native&limit=1000',
     '/toolkits?type=native&limit=1000&cursor=cGFnZToy',
   ])
-  expect((await listIndex()).items[0]).toMatchObject({ slug: 'first0', description: '' })
+  expect((await listIndex()).items[0]).toMatchObject({
+    slug: 'first0',
+    description: 'Example integration',
+  })
   expect(nativeReads()).toHaveLength(2)
 
   round = 1
@@ -858,7 +861,7 @@ test('the index is announced by default and served on ?all=1; turned off, the ro
     composioCatalogIndex: 1,
   })
   expect(await (await on.app.request(`${base}/services?all=1`, auth)).json()).toMatchObject({
-    items: [{ slug: 'notion', description: '' }],
+    items: [{ slug: 'notion', description: 'Example integration' }],
     nextCursor: null,
   })
 
@@ -870,6 +873,40 @@ test('the index is announced by default and served on ?all=1; turned off, the ro
   expect(await (await off.app.request(`${base}/services?all=1`, auth)).json()).toMatchObject({
     nextCursor: 'cGFnZToy',
   })
+})
+
+test('with the index on, counts and category pages come from it; turned off, both are 404', async () => {
+  const request = mock(() =>
+    Promise.resolve({
+      ...headers,
+      items: [toolkit('notion'), toolkit('vimeo')],
+      next_cursor: null,
+    }),
+  )
+  const on = setup(request, {
+    mexericaComposioCatalog: true,
+    mexericaComposioCatalogIndex: true,
+    composio: { apiKey: 'fixture-configured' },
+  })
+
+  expect(await (await on.app.request(`${base}/capabilities`, auth)).json()).toMatchObject({
+    composioCatalogPages: 1,
+  })
+  expect(
+    await (await on.app.request(`${base}/counts?order=document&hide=vimeo`, auth)).json(),
+  ).toEqual({ total: 1, categories: { more: 1 } })
+  expect(
+    await (await on.app.request(`${base}/pages?category=more&q=not`, auth)).json(),
+  ).toMatchObject({ items: [{ slug: 'notion' }], nextCursor: null })
+  expect((await on.app.request(`${base}/pages?cursor=x`, auth)).status).toBe(400)
+
+  const off = setup(request)
+
+  expect(await (await off.app.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+    'composioCatalogPages',
+  )
+  expect((await off.app.request(`${base}/counts`, auth)).status).toBe(404)
+  expect((await off.app.request(`${base}/pages`, auth)).status).toBe(404)
 })
 
 test('the project own toolkits are advertised only with their switch and connections', async () => {
