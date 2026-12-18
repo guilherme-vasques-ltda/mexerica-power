@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:47ac3095b467b6691da2d896d30db34fec54aee12dd789f06513d1ed05bfbff8",
+  "pageVersion": "sha256:8cf5c7bdd235b63351a9acf42da05591d53fafea7bb2d152bd79881ee0a9b552",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -508,7 +508,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:c47061a182bd42886722b1916312b08179e63cd20f1a13169415a778cb037b74"
+          "version": "repo-file-v1:sha256:a546dc3127527b9a2bb3d67b9d0f7e42bd2d4f47e7280305893645159a629db0"
         }
       ]
     },
@@ -858,11 +858,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.ts",
-          "version": "repo-file-v1:sha256:0931b56d802544c4b4ddc6b04f961ca77989709d3ebd0a6a0092203afa871ccf"
+          "version": "repo-file-v1:sha256:500720fbe75bb5b2e70a970100edee35a656248922d0625ad8e87d16743be88a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
-          "version": "repo-file-v1:sha256:5d58f08167a688414dd046b52fd0aa9bb34d0e8e3ffdb047dfac0d57775146fd"
+          "version": "repo-file-v1:sha256:45235cdb85afab40f2529998b03d6c09b3fc96447118acc9a863d4f2f55074ac"
         }
       ]
     },
@@ -934,7 +934,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:c47061a182bd42886722b1916312b08179e63cd20f1a13169415a778cb037b74"
+          "version": "repo-file-v1:sha256:a546dc3127527b9a2bb3d67b9d0f7e42bd2d4f47e7280305893645159a629db0"
         }
       ]
     },
@@ -944,7 +944,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:c47061a182bd42886722b1916312b08179e63cd20f1a13169415a778cb037b74"
+          "version": "repo-file-v1:sha256:a546dc3127527b9a2bb3d67b9d0f7e42bd2d4f47e7280305893645159a629db0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/permission.ts",
@@ -952,7 +952,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.test.ts",
-          "version": "repo-file-v1:sha256:8767f03916d54e02195e7b0112aa10365aaa8d41cf163fc87b816f88f98241a9"
+          "version": "repo-file-v1:sha256:06811f709c504ce7caa5a64e9393c81be95e25d9f36d4c97bf9fc62fdefe77f0"
         }
       ]
     },
@@ -963,6 +963,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
           "version": "repo-file-v1:sha256:d26a571c99daf7f0d85e0b40208465a621d9aa27fe62d37cbad932c032fe8882"
+        }
+      ]
+    },
+    {
+      "id": "claim_85cdb246cf7b7462646967570c768700",
+      "statement": "On Claude Code, Berga coordination tools are loaded up front and available without a separate lookup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
+          "version": "repo-file-v1:sha256:a546dc3127527b9a2bb3d67b9d0f7e42bd2d4f47e7280305893645159a629db0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.test.ts",
+          "version": "repo-file-v1:sha256:06811f709c504ce7caa5a64e9393c81be95e25d9f36d4c97bf9fc62fdefe77f0"
         }
       ]
     }

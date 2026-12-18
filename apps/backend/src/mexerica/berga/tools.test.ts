@@ -1,5 +1,6 @@
 import { afterAll, expect, spyOn, test } from 'bun:test'
 
+import { config } from '@/config'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import * as voiceOrigin from '@/mexerica/voice/relay/origin'
@@ -65,6 +66,26 @@ test('with full access off, the coordinator MCP offers and handles the twelve co
   expect(offered).toEqual(handled)
   expect(handled.filter((name) => !own.has(name))).toEqual(coordination)
   expect(surface.instructions).not.toContain('create_thread')
+})
+
+const loadedUpFront = (definitions: readonly unknown[]) =>
+  definitions
+    .filter((d) => (d as { _meta?: Record<string, unknown> })._meta?.['anthropic/alwaysLoad'])
+    .map((d) => (d as { name: string }).name)
+
+test('the coordinator’s decision card is loaded up front only while MEXERICA_BERGA_ALWAYS_LOADED is on (MEP-1020)', async () => {
+  expect(config.mexericaBergaAlwaysLoaded).toBe(true)
+  const on = await coordinator()
+
+  expect(loadedUpFront(on.surface.toolDefinitions)).toEqual(['request_user_decision'])
+  Object.assign(config, { mexericaBergaAlwaysLoaded: false })
+  const off = await coordinator().finally(() =>
+    Object.assign(config, { mexericaBergaAlwaysLoaded: true }),
+  )
+  const handled = (tools: object) => Object.keys(tools).sort((a, b) => a.localeCompare(b))
+
+  expect(loadedUpFront(off.surface.toolDefinitions)).toEqual([])
+  expect(handled(off.tools)).toEqual(handled(on.tools))
 })
 
 test('no active private turn, no disclosure or write. Specialist can only suggest a handoff', async () => {
