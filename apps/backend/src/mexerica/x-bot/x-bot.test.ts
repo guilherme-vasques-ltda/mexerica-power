@@ -6,9 +6,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { Hono } from 'hono'
 
-import { errorHandler } from '@/lib/errors'
-import { useIdentity } from '@/lib/test/doubles/identity'
-import { requireAuth } from '@/middleware/auth'
+import { AppError, errorHandler } from '@/lib/errors'
 
 import { sessionSealKeys } from '../whatsapp/session-crypto'
 import { ackId, findMention, requestAck, runAck } from './acks'
@@ -20,6 +18,8 @@ import { authorizeUrl, classify, XApiError, xClient } from './x-api'
 
 import type { AckDeps, AckGate, AckRow, AckStatus, AckStore } from './acks'
 import type { XBotRouteDeps } from './routes'
+import type { AuthVariables } from '@/lib/identity/request-variables'
+import type { MiddlewareHandler } from 'hono'
 import type { BotTokenRow, BotTokenStore, PendingConnection } from './token-store'
 
 const USER = '64b5f1c2e4b0a1d2c3e4f501'
@@ -35,15 +35,16 @@ const keys = sessionSealKeys(
 )
 const T0 = new Date('2026-12-18T12:00:00Z')
 
-useIdentity({
-  authenticateToken: async (token: string) =>
-    token === 'token-a'
-      ? ({ user: { id: USER, email: 'a@mexerica.test', name: 'A' } } as never)
-      : token === 'token-b'
-        ? ({ user: { id: OTHER, email: 'b@mexerica.test', name: 'B' } } as never)
-        : null,
-  getTeamMembership: async () => null,
-})
+const SIGNED_IN: Record<string, string> = { 'Bearer token-a': USER, 'Bearer token-b': OTHER }
+
+/** The app's sign-in, as the routes receive it: a known bearer sets the person, else 401. */
+const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, next) => {
+  const userId = SIGNED_IN[c.req.header('authorization') ?? '']
+
+  if (!userId) throw new AppError(401, 'unauthorized', 'Sign in')
+  c.set('userId', userId)
+  await next()
+}
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -357,7 +358,11 @@ describe('one-time connection', () => {
         expect(code).toBe('the-code')
         expect(verifier.length).toBeGreaterThan(40)
 
-        return { accessToken: 'a1', refreshToken: 'r1', expiresAt: T0.getTime() + 7_200_000 }
+        return {
+          accessToken: 'plain-access-token-one',
+          refreshToken: 'plain-refresh-token-one',
+          expiresAt: T0.getTime() + 7_200_000,
+        }
       },
       me: async () => ({ id: '42', username }),
     },
@@ -375,7 +380,7 @@ describe('one-time connection', () => {
 
     expect(await finishConnection(deps(store, 'MexericaBot'), state, 'the-code')).toBe('connected')
     expect(store.row()).toMatchObject({ status: 'connected', botUserId: '42', connectedBy: USER })
-    expect(JSON.stringify(store.row())).not.toContain('r1')
+    expect(JSON.stringify(store.row())).not.toContain('plain-refresh-token-one')
     expect(await finishConnection(deps(store, 'MexericaBot'), state, 'the-code')).toBe('expired')
   })
 
@@ -702,7 +707,7 @@ describe('routes', () => {
     hono.onError(errorHandler)
     hono.route(
       '/mexerica/x-bot',
-      createXBotRoutes((c, next) => requireAuth(c, next), {
+      createXBotRoutes(requireAuth, {
         configured: () => true,
         tokens: () => memoryTokens(connectedRow(new Date(T0.getTime() + 3_600_000))),
         acks: () => ({
