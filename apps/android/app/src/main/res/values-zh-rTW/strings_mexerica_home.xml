@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">搜尋</string>
     <string name="mexerica_home_tabs">主要分頁</string>
     <string name="mexerica_home_new_section">新增工作階段</string>
-    <string name="mexerica_home_no_section">無工作階段</string>
+    <string name="mexerica_home_no_section">我的機器人</string>
     <string name="mexerica_home_hint">按住機器人並拖曳到工作階段。點一下工作階段名稱即可展開或收合</string>
     <string name="mexerica_home_hint_dismiss">隱藏提示</string>
     <string name="mexerica_home_section_open">展開</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">重新命名工作階段</string>
     <string name="mexerica_home_delete">刪除</string>
     <string name="mexerica_home_delete_title">要刪除工作階段 %1$s 嗎？</string>
-    <string name="mexerica_home_delete_body">其中的機器人會回到「無工作階段」。不會刪除任何機器人</string>
+    <string name="mexerica_home_delete_body">其中的機器人會回到「我的機器人」。不會刪除任何機器人</string>
     <string name="mexerica_home_section_name">名稱</string>
     <string name="mexerica_home_section_placeholder">例如：商店、客戶、個人</string>
     <string name="mexerica_home_create">建立</string>

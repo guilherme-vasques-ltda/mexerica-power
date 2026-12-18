@@ -115,7 +115,7 @@ export function SidebarInvitations({
           <Popover.Popup
             className={(state) =>
               clsx(
-                't-dropdown w-[264px] overflow-hidden rounded-lg border border-line-control/60 bg-main shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)] outline-none',
+                't-dropdown w-[264px] overflow-hidden rounded-lg border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
                 state.open && 'is-open',
                 state.transitionStatus === 'ending' && 'is-closing',
               )

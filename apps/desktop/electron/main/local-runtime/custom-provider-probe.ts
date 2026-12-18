@@ -177,7 +177,7 @@ export async function checkWithKey(
 export async function compatibleModels(
   response: Response,
   key: string,
-  format?: 'opencode' | 'workers' | 'google' | 'bedrock' | 'impossibl',
+  format?: 'opencode' | 'workers' | 'google' | 'bedrock' | 'impossibl' | 'concentrate',
 ) {
   if (!response.body) return null
   const reader = response.body.getReader()
@@ -192,7 +192,7 @@ export async function compatibleModels(
     const value = chunk.value as Uint8Array
 
     size += value.length
-    if (size > 1024 * 1024) {
+    if (size > (format === 'concentrate' ? 4 : 1) * 1024 * 1024) {
       await reader.cancel()
 
       return null

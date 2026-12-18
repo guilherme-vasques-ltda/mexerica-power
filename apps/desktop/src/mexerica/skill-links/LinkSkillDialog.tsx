@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { skillProblemText } from '../skill-problem'
 
 import { linkSource } from './contract'
@@ -68,8 +69,8 @@ export function LinkSkillDialog({
       width={480}
       closeOnBackdrop={false}
       footer={
-        <div className="flex items-center justify-end gap-2">
-          <Button type="button" variant="secondary" size="sm" disabled={pending} onClick={onClose}>
+        <ModalFooter>
+          <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={onClose}>
             {t('Cancel')}
           </Button>
           <Button
@@ -80,10 +81,10 @@ export function LinkSkillDialog({
           >
             {t('Link')}
           </Button>
-        </div>
+        </ModalFooter>
       }
     >
-      <div className="flex flex-col gap-3 text-[12px]">
+      <ModalBody className="flex flex-col gap-3 text-[12.5px]">
         <label className="flex flex-col gap-1">
           <span className="text-secondary">{t('Repository')}</span>
           <input
@@ -121,7 +122,7 @@ export function LinkSkillDialog({
             'Public repositories only. Nothing in the skill changes now: when GitHub has a different version, you review the files before updating.',
           )}
         </p>
-      </div>
+      </ModalBody>
     </Modal>
   )
 }

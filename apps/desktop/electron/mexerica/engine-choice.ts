@@ -104,12 +104,12 @@ async function adoptLegacy(event: IpcMainInvokeEvent, team: string, instanceId: 
     stillCurrent(account)
     if (!saved) throw unavailable()
     const confirmed = await showAppDialog(window, {
-      title: t('Use Mexerica Engine'),
+      title: t('Use the saved key'),
       message: t('Use this saved connection on {server}?', { server: new URL(account.api).host }),
       detail: t(
-        'The Engine uses the key already saved on this computer. Existing Bots keep their current motor.',
+        'The key already saved on this computer is used. Existing Bots keep the AI they use now.',
       ),
-      confirmLabel: t('Use Mexerica Engine'),
+      confirmLabel: t('Use the saved key'),
       cancelLabel: t('Cancel'),
     })
 
