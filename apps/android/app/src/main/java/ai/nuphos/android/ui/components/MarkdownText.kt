@@ -108,6 +108,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.chatui.CalloutCard
+import ai.nuphos.android.mexerica.chatui.parseCalloutBlockQuote
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
@@ -355,7 +357,17 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
         heading6 = gapped(CurrentComponentsBridge.heading6),
         setextHeading1 = gapped(CurrentComponentsBridge.setextHeading1),
         setextHeading2 = gapped(CurrentComponentsBridge.setextHeading2),
-        blockQuote = gapped(CurrentComponentsBridge.blockQuote),
+        blockQuote = gapped { model ->
+            val raw = model.content.substring(model.node.startOffset, model.node.endOffset)
+            val callout = parseCalloutBlockQuote(raw)
+            if (callout != null) {
+                CalloutCard(callout, renderBody = { bodyText ->
+                    MarkdownText(bodyText, compact = compact, bodyStyle = bodyStyle, chips = chips)
+                })
+            } else {
+                CurrentComponentsBridge.blockQuote(model)
+            }
+        },
         paragraph = gapped(CurrentComponentsBridge.paragraph),
         orderedList = gapped { model -> NuphosList(model, ordered = true, spacing, capCenter, textColor) },
         unorderedList = gapped { model -> NuphosList(model, ordered = false, spacing, capCenter, textColor) },

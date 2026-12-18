@@ -41,7 +41,7 @@ test('the read-aloud voice choice is offered only where the server says, never o
 
   assert.deepEqual(parseVoiceCapabilities({ voice: older })?.speechVoices, [])
   assert.deepEqual(
-    parseVoiceCapabilities({ voice: { ...offer, speechVoices: ['xai', 'elevenlabs'] } })
+    parseVoiceCapabilities({ voice: { ...offer, speechVoices: ['xai', 'deepgram'] } })
       ?.speechVoices,
     ['xai'],
   )
@@ -81,8 +81,8 @@ test('a newer server that offers more stays usable with what this app knows', ()
   const newer = {
     ...offer,
     call: ['speech', 'video'],
-    keys: ['openai', 'elevenlabs'],
-    tts: ['google', 'elevenlabs'],
+    keys: ['openai', 'deepgram'],
+    tts: ['google', 'deepgram'],
     extra: true,
   }
 
@@ -151,7 +151,7 @@ test('saved keys show only what the server shows, and an unknown provider is lef
 
   assert.deepEqual(
     parseVoiceKeys({
-      keys: [key, { ...key, provider: 'elevenlabs' }],
+      keys: [key, { ...key, provider: 'deepgram' }],
     }),
     [key],
   )
@@ -296,7 +296,7 @@ test('seeing and removing saved keys carry no AI sharing notice; every other voi
     ['POST', '/mexerica-voice/keys/openai/test'],
     ['GET', '/mexerica-voice/capabilities'],
     ['POST', '/mexerica-voice/speech'],
-    ['DELETE', '/mexerica-voice/keys/elevenlabs'],
+    ['DELETE', '/mexerica-voice/keys/deepgram'],
     ['DELETE', '/mexerica-voice/keys/openai/extra'],
   ])
     assert.equal(isVoiceKeyOwnerRequest(method, path), false, `${method} ${path}`)
