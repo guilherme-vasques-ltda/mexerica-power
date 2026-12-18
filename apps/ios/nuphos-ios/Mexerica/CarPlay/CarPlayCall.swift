@@ -54,6 +54,8 @@ final class CarPlayCall {
             teamId = team
             sessionId = botId
         case .berga(let team):
+            // A server that does not offer a call with the Berga is never asked for one.
+            guard offer?.relay?.berga == VoiceRelayOffer.bergaVersion else { return finish(.noComputer) }
             do {
                 sessionId = try await MexericaBergaAPI(token: token, teamId: team).openChat(locale: Locale.current.identifier(.bcp47))
                 teamId = team

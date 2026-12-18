@@ -87,6 +87,9 @@ enum LiveCallModelTests {
               "a server before the choice is never asked for it: its Gemini calls open as before")
         let botOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"geminiBot":1"#).utf8))
         check(botOffer?.relay?.geminiBot == 1 && botOffer?.relay?.geminiTerms == 1, "the choice's version is read beside the terms'")
+        let bergaOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"berga":1"#).utf8))
+        check(bergaOffer?.relay?.berga == VoiceRelayOffer.bergaVersion && offer?.relay?.berga == nil,
+              "a call with the Berga is offered only by a server that says so")
         check(LiveCallModel.readsGeminiBot(provider: "google", offer: botOffer?.relay), "a Gemini call reads the choice where it is announced")
         check(!LiveCallModel.readsGeminiBot(provider: "openai", offer: botOffer?.relay), "an OpenAI call never reads it")
         func bot(_ json: String) -> GeminiBotChoice? { LiveCallModel.geminiBot(Data(json.utf8)) }
