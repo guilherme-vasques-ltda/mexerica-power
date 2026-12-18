@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cfeda18568a8341265dffca543dfae68ef0c05b319605b80703bf46406dc09dc",
+  "pageVersion": "sha256:9305ec1614bae8c153c14233227cbb48248c3280d44bcd25056d5fb2530c809d",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -648,11 +648,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/personal-people/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1914016176903ac0a32ad35ef73940076b4587919e6161a449d502127bfa701a"
+          "version": "repo-file-v1:sha256:66a3fbc1bd8f5a54a10f81b2ec69a6efda6c22a8a57c1dee3efab7e32431a961"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/personal-notes/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:896393fb4e5efd3764a84594afed9ecfd08b978d9e78b7258d5a50d646ed3727"
+          "version": "repo-file-v1:sha256:4a4a1ab96601f1d9799da8266860d6d3a92fb487d0302ab470b8129286e95af0"
         }
       ]
     },
@@ -670,11 +670,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx",
-          "version": "repo-file-v1:sha256:e045873b08cebc210c7b231baab2784ef3ea88cdc300cb3dfe3897aa605d0315"
+          "version": "repo-file-v1:sha256:a880460c7cb830a7ec6080a4ac228c6db9d84ec0117d7542bcf0c5541208476f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx",
-          "version": "repo-file-v1:sha256:3e46283719acb152a07f369517c2d3a0ab08da5caef1f2618ea74b37384c3710"
+          "version": "repo-file-v1:sha256:c0203eef63db8532102fe5bd72d20995178aa1cdc5293e49a7a4628198735da0"
         }
       ]
     },
@@ -692,11 +692,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
-          "version": "repo-file-v1:sha256:ba93792c3239d98436f5b793115e31264fa1dc45927a2cef2721dedec5faefad"
+          "version": "repo-file-v1:sha256:eaddc4ef4bd9551b495f65c64570cbefad6f442a69781b6bf3fe5e467454712f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
-          "version": "repo-file-v1:sha256:74325427ebc49f8d390ee8c7fe9abf2c604da84467b6cbf555f921382ccb85d8"
+          "version": "repo-file-v1:sha256:ecffcdb686f57303ad906d59ecaa4abda17496dc00919adb05f9e44aed6f6c55"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.safety.test.tsx",
@@ -986,15 +986,29 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
-          "version": "repo-file-v1:sha256:ba93792c3239d98436f5b793115e31264fa1dc45927a2cef2721dedec5faefad"
+          "version": "repo-file-v1:sha256:eaddc4ef4bd9551b495f65c64570cbefad6f442a69781b6bf3fe5e467454712f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/NoteEditor.tsx",
-          "version": "repo-file-v1:sha256:b354895acbabe83f95444acdbc28e92ef81946da9f0d8ee973cf6cae0dd7ae57"
+          "version": "repo-file-v1:sha256:67b261f8c006fd0a1c671f622b2f2ba009a6824a4b68e2a4d9eed4e95f8a8320"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
-          "version": "repo-file-v1:sha256:74325427ebc49f8d390ee8c7fe9abf2c604da84467b6cbf555f921382ccb85d8"
+          "version": "repo-file-v1:sha256:ecffcdb686f57303ad906d59ecaa4abda17496dc00919adb05f9e44aed6f6c55"
+        }
+      ]
+    },
+    {
+      "id": "claim_d5321d2439d950a6eb3a4ada96e0a8af",
+      "statement": "Notes can have a colour, be pinned or archived, a person can carry contact details, and the server can show a notice in these areas.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/NoteEditor.tsx",
+          "version": "repo-file-v1:sha256:67b261f8c006fd0a1c671f622b2f2ba009a6824a4b68e2a4d9eed4e95f8a8320"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
+          "version": "repo-file-v1:sha256:ecffcdb686f57303ad906d59ecaa4abda17496dc00919adb05f9e44aed6f6c55"
         }
       ]
     }
