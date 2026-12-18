@@ -9,6 +9,7 @@ import { usePersonalCredentials } from '../../views/cloud/use-personal-credentia
 import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
+import { useAgendasCard } from '../agendas/use-agendas-card'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 
 import { catalogCardState } from './catalog-card'
@@ -111,6 +112,7 @@ export function useCatalogGrid({
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
   const official = useOfficialMcpCards(teamId, matches)
+  const agendas = useAgendasCard(teamId, matches)
   const loaded = all.filter(
     ({ slug, name }) =>
       !isQueryCatalogCard(slug) &&
@@ -268,6 +270,8 @@ export function useCatalogGrid({
     adminCards,
     /** The official connectors the person signs in to with their own account (MEP-1032). */
     official,
+    /** The Calendars card: Google accounts and calendars by link (MEP-1073, MEP-1074). */
+    agendas,
     searching,
     waitingToSearch,
     detail,
@@ -292,7 +296,7 @@ export function useCatalogGrid({
 
         if (found) return [found]
 
-        return official.inCategory(id).length > 0
+        return official.inCategory(id).length > 0 || agendas.inCategory(id).length > 0
           ? [{ id, title, items: [], personalItems: [] }]
           : []
       })
