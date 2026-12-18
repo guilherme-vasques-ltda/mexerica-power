@@ -37,6 +37,7 @@ useIdentity({
 const on: MexericaVoiceSettings = {
   enabled: true,
   realtime: true,
+  realtimeProviders: ['openai', 'google'],
   tts: false,
   stt: false,
   maxCallSeconds: 1800,
@@ -228,6 +229,41 @@ const until = async (check: () => boolean, tries = 200) => {
 }
 
 describe('relay routes', () => {
+  test('OpenAI alone is offered by default, even with Gemini Bot on and a saved Gemini key', async () => {
+    const settings = { ...on, realtimeProviders: undefined, geminiBot: true }
+    const h = harness(settings)
+
+    await h.saveKey(person, 'google')
+    await h.saveKey()
+    const offer = (await (await h.send('GET', '/capabilities')).json()) as {
+      voice: { relay: object }
+    }
+
+    expect(offer.voice.relay).toHaveProperty('providers', ['openai'])
+    expect(offer.voice.relay).not.toHaveProperty('geminiTerms')
+    expect(offer.voice.relay).not.toHaveProperty('geminiBot')
+    expect(
+      (await h.send('POST', '/relay/calls', { sessionId: 'c', provider: 'google' })).status,
+    ).toBe(404)
+    expect((await h.send('GET', '/relay/gemini-bot')).status).toBe(404)
+    expect((await h.openCall()).res.status).toBe(200)
+    expect(h.provider.opened.opens).toBe(0)
+  })
+
+  test('a provider outside the list cannot upgrade an already issued ticket', async () => {
+    const settings = { ...on }
+    const h = harness(settings)
+
+    await h.saveKey()
+    const { res, id } = await h.openCall()
+
+    expect(res.status).toBe(200)
+    settings.realtimeProviders = ['google']
+    expect((await h.upgrade(id, 'fixture-person')).status).toBe(404)
+    expect(h.provider.opened.opens).toBe(0)
+    expect(h.slots.size).toBe(0)
+  })
+
   test('the offer lists relay only with the live switch on and room for calls', async () => {
     const read = async (settings: MexericaVoiceSettings) =>
       (
@@ -252,6 +288,7 @@ describe('relay routes', () => {
     })
     expect((await read({ ...on, realtime: false })).relay).toBeUndefined()
     expect((await read({ ...on, maxCalls: 0 })).relay).toBeUndefined()
+    expect((await read({ ...on, realtimeProviders: ['xai', 'unknown'] })).relay).toBeUndefined()
   })
 
   test('opening a call needs the live switch, a working key and a known provider', async () => {

@@ -5,6 +5,7 @@ import { mexericaVoiceConfig } from './mexerica-voice'
 const keys = [
   'MEXERICA_VOICE',
   'MEXERICA_VOICE_REALTIME',
+  'MEXERICA_VOICE_REALTIME_PROVIDERS',
   'MEXERICA_VOICE_TTS',
   'MEXERICA_VOICE_STT',
   'MEXERICA_VOICE_MAX_CALL_SECONDS',
@@ -29,6 +30,7 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig()).toEqual({
       enabled: false,
       realtime: false,
+      realtimeProviders: ['openai'],
       tts: false,
       stt: false,
       maxCallSeconds: 1800,
@@ -39,6 +41,15 @@ describe('mexericaVoiceConfig', () => {
       geminiBot: false,
       settingsV2: true,
     })
+  })
+
+  test('the live provider list defaults to OpenAI and preserves an explicit restriction', () => {
+    delete process.env.MEXERICA_VOICE_REALTIME_PROVIDERS
+    expect(mexericaVoiceConfig().realtimeProviders).toEqual(['openai'])
+    process.env.MEXERICA_VOICE_REALTIME_PROVIDERS = 'google, openai, google'
+    expect(mexericaVoiceConfig().realtimeProviders).toEqual(['google', 'openai'])
+    process.env.MEXERICA_VOICE_REALTIME_PROVIDERS = ', '
+    expect(mexericaVoiceConfig().realtimeProviders).toEqual([])
   })
 
   test('the Voice screen in blocks is on by default and has a switch to turn it off', () => {

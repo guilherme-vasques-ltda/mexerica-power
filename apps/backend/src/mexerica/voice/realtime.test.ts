@@ -26,6 +26,7 @@ useIdentity({
 const on: MexericaVoiceSettings = {
   enabled: true,
   realtime: true,
+  realtimeProviders: ['openai', 'google'],
   tts: false,
   stt: false,
   maxCallSeconds: 1800,
@@ -341,6 +342,17 @@ test('live voice is off with the switch off, and needs the app session', async (
 
   expect((await send('GET', '/realtime/openai/options', undefined, 'nobody')).status).toBe(401)
   expect((await send('POST', '/realtime/google/preview', {}, 'nobody')).status).toBe(401)
+})
+
+test('a configured Gemini key cannot open live options or previews on an OpenAI-only server', async () => {
+  const { send, calls } = harness(undefined, { ...on, realtimeProviders: ['openai'] })
+
+  await send('PUT', '/keys/google', { key: KEY })
+  const before = calls.length
+
+  expect((await send('GET', '/realtime/google/options')).status).toBe(404)
+  expect((await send('POST', '/realtime/google/preview', {})).status).toBe(404)
+  expect(calls).toHaveLength(before)
 })
 
 test('the call path of older builds is gone', async () => {

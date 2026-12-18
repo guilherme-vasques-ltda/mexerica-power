@@ -1,3 +1,5 @@
+import { createMiddleware } from 'hono/factory'
+
 import { AppError } from '@/lib/errors'
 
 import { voiceProvider } from '../keys'
@@ -9,6 +11,7 @@ import { SILENCE_CHOICES } from './protocol'
 
 import type { VoiceProvider } from '../capabilities'
 import type { EndReason } from './protocol'
+import type { Env, MiddlewareHandler } from 'hono'
 
 /**
  * The team the request was verified in must be the conversation's, and on the socket also the one
@@ -73,6 +76,28 @@ export function silenceOf(picked: unknown, silence: { seconds: number; maxSecond
   return Math.min(typeof picked === 'number' ? picked : silence.seconds, silence.maxSeconds)
 }
 
+export function relayProvider(
+  provider: string,
+  providers: readonly VoiceProvider[],
+): VoiceProvider {
+  if (!voiceProvider(provider) || !providers.includes(provider))
+    throw new AppError(404, 'not_found', 'Live calls are not available')
+
+  return provider
+}
+
+export function relayProviderGate<E extends Env>(
+  provider: VoiceProvider,
+  providers: () => readonly VoiceProvider[],
+  relayOn: MiddlewareHandler<E>,
+) {
+  return createMiddleware<E>((c, next) => {
+    relayProvider(provider, providers())
+
+    return relayOn(c, next)
+  })
+}
+
 export function callRequest(
   body: unknown,
   providers: readonly VoiceProvider[],
@@ -80,12 +105,13 @@ export function callRequest(
 ) {
   const fields = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>
   const { sessionId } = fields
-  const provider = typeof fields.provider === 'string' ? fields.provider : ''
 
   if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200)
     throw new AppError(400, 'invalid_request', 'A conversation is required')
-  if (!voiceProvider(provider) || !providers.includes(provider))
-    throw new AppError(404, 'not_found', 'Live calls are not available')
+  const provider = relayProvider(
+    typeof fields.provider === 'string' ? fields.provider : '',
+    providers,
+  )
   const model =
     fields.model === undefined
       ? LIVE_MODELS[provider]?.[0]
