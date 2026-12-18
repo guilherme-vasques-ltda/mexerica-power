@@ -22,11 +22,20 @@ import type { Link, Scope, Turn } from './store'
 export async function connector(
   secret: string,
   room: string | undefined,
-  allowed: readonly Scope[],
+  {
+    global,
+    allowed,
+    disabledTeams,
+  }: {
+    global: boolean
+    allowed: readonly Scope[]
+    disabledTeams: readonly string[]
+  },
 ) {
-  if (!allowed.length) return
+  if (!global && !allowed.length) return
   const binding = await bridgeLinks().findOne({
-    $or: [...allowed],
+    ...(!global && { $or: [...allowed] }),
+    teamId: { $nin: [...disabledTeams] },
     bearer: hash(secret),
     revoked: { $ne: true },
     $expr: activeClock,
