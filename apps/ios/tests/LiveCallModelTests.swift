@@ -235,12 +235,13 @@ enum LiveCallModelTests {
 
         // Options and the saved model.
         let options = LiveCallOptions.parse(Data("""
-        {"options":{"provider":"openai","models":["gpt-live-1.1","gpt-live-1"],"defaultModel":"gpt-live-1.1","voices":["marin","cedar"],"defaultVoice":"marin"}}
+        {"options":{"provider":"openai","models":["gpt-live-1.2","gpt-live-1.1","gpt-live-1"],"defaultModel":"gpt-live-1.2","voices":["marin","cedar"],"defaultVoice":"marin"}}
         """.utf8))
-        check(options?.models == ["gpt-live-1.1", "gpt-live-1"] && options?.defaultVoice == "marin", "options decode")
+        check(options?.models == ["gpt-live-1.2", "gpt-live-1.1", "gpt-live-1"] && options?.defaultVoice == "marin", "options decode")
+        check(options?.model(saved: "gpt-live-1.1") == "gpt-live-1.1", "a saved 1.1 stays selected")
         check(options?.model(saved: "gpt-live-1") == "gpt-live-1", "a saved model still offered is kept")
-        check(options?.model(saved: "gpt-realtime") == "gpt-live-1.1", "a saved model no longer offered falls back to the default")
-        check(options?.model(saved: nil) == "gpt-live-1.1", "no choice uses the default")
+        check(options?.model(saved: "gpt-realtime") == "gpt-live-1.2", "a saved model no longer offered falls back to the default")
+        check(options?.model(saved: nil) == "gpt-live-1.2", "no choice uses the default")
         check(options?.voice(saved: "cedar") == "cedar" && options?.voice(saved: "gone") == "marin", "voices fall back the same way")
         check(LiveCallModel.pick(saved: nil, offered: ["a", "b"], fallback: "z") == "a", "a default not offered takes the first")
         check(LiveCallOptions.parse(Data(#"{"options":{"provider":"openai","models":[],"defaultModel":"x","voices":["a"],"defaultVoice":"a"}}"#.utf8)) == nil,
