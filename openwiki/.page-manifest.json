@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/repository-layout-and-tooling.md": {
-      "gitHead": "6ab590e77ac9765ef2a0ca958ee24d83ae8b74b9",
-      "pageVersion": "sha256:0e7cb1802671043119355d7fc9e22b884453f6242d6d26fbe6e3df27b70d54f8"
+      "pageVersion": "sha256:650535bcde9a91f907242375db12896c83e18558ab0a23620dd08a81421796c4",
+      "gitHead": "6a6f192ec8e04fbf953a5911dfae484db0f104cb"
     },
     "/openwiki/architecture/system-overview.md": {
       "gitHead": "643d7ed9b6c23596cd517860dc7c747fbf5a257e",
@@ -102,8 +102,8 @@
       "pageVersion": "sha256:1e31b125d4b8b390a27ffd6b6177fdaf2d1c7201f36d3460bb3f59968a5a727d"
     },
     "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
-      "gitHead": "c7fc85a8150236d82d5362fae157c807cbab984c"
+      "gitHead": "6a6f192ec8e04fbf953a5911dfae484db0f104cb",
+      "pageVersion": "sha256:d037ae18d10475337ad47b59d5c1b977dc1261c1252089f6a38ccbc340a56ca4"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "gitHead": "a6a68219c9ed389a54dcf3a68abdf7519d0b4b2d",
