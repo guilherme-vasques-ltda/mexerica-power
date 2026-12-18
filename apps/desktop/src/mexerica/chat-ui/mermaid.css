@@ -1,0 +1,30 @@
+/* Restyle Streamdown Mermaid blocks and fullscreen overlay with Mexerica design tokens. */
+.message-response [data-streamdown='mermaid-block'] {
+  background-color: rgba(var(--color-surface-sunken), 0.5);
+  border-color: rgba(var(--color-line-control), 0.7);
+  color: rgb(var(--color-text-primary));
+}
+
+.message-response [data-streamdown='mermaid-block-actions'] {
+  background-color: rgb(var(--color-surface-raised));
+  border-color: rgba(var(--color-line-control), 0.8);
+  color: rgb(var(--color-text-tertiary));
+}
+
+.message-response [data-streamdown='mermaid-block-actions'] button {
+  color: rgb(var(--color-text-tertiary));
+}
+
+.message-response [data-streamdown='mermaid-block-actions'] button:hover {
+  color: rgb(var(--color-text-primary));
+}
+
+.message-response [data-streamdown='mermaid-block'] > div:last-child {
+  background-color: rgb(var(--color-surface-sheet));
+  border-color: rgba(var(--color-line-control), 0.7);
+}
+
+[data-streamdown='mermaid-fullscreen'] {
+  background-color: rgba(var(--color-surface-sheet), 0.96);
+  color: rgb(var(--color-text-primary));
+}
