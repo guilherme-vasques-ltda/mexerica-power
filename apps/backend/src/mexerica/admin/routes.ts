@@ -8,6 +8,7 @@ import { meteringReport } from './metering'
 import { adminSummary } from './metrics'
 import { MONTH, monthUsage } from './usage'
 import { supportTicketAdminRoutes } from '../support-tickets/admin'
+import { xBotAdminRoutes } from '../x-bot/routes'
 
 import type { AccountOrder, AccountSort } from './accounts'
 import type { AdminVars } from '@/routes/admin/auth'
@@ -97,4 +98,5 @@ export function registerMexericaAdminRoutes(admin: Hono<{ Variables: AdminVars }
     }),
   )
   admin.route('/', supportTicketAdminRoutes())
+  admin.route('/', xBotAdminRoutes())
 }

@@ -29,11 +29,19 @@ enum SessionLink {
 
     /// The raw path segments of a link to the app's own web origin — exactly
     /// `webBase`, as desktop's `isAppWebUrl` compares it — or of a bare path.
+    /// Segments with raw or percent-encoded dot segments, slashes, or
+    /// backslashes are refused before any id reaches an API path.
     static func appPath(of url: URL) -> [String]? {
         if url.scheme != nil || url.host() != nil {
             guard url.scheme == "https", url.host()?.lowercased() == URL(string: webBase)?.host(), url.port == nil else { return nil }
         }
-        return url.path().split(separator: "/").map(String.init)
+        let parts = url.path(percentEncoded: true).split(separator: "/").map(String.init)
+        guard !parts.contains(where: { part in
+            let lower = part.lowercased()
+            return lower == "." || lower == ".." || lower.contains("%2e") || lower.contains("%2f")
+                || lower.contains("%5c") || part.contains("\\")
+        }) else { return nil }
+        return parts
     }
 
     private static func segment(_ value: String) -> String {
