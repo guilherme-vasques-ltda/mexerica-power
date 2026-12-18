@@ -8,7 +8,7 @@ import { raiseWindow } from '../../../window-raise.ts'
 import { isDev } from '../../env.ts'
 import { cuaDriverConfig } from '../../local-runtime/cua-stream.ts'
 import { bundleRoot, getLocalRuntimeState } from '../../local-runtime/index.ts'
-import { withSessionConsent } from './settings-wire.ts'
+import { effectiveQuickSettings, withSessionConsent } from './settings-wire.ts'
 import { computerGate } from '../../local-runtime/mac-screen-app.ts'
 import { accountKeyOf } from '../../window-session-core.ts'
 import { activeWindowPane } from '../../window-session.ts'
@@ -27,7 +27,8 @@ import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/s
 import { createCaptureAdapter } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
-import { sameGrant } from './safety-gate.ts'
+import { sameGrant, sameSurface } from './safety-gate.ts'
+import { createBotInk } from './bot-ink.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
@@ -251,8 +252,29 @@ export function createDesktopSession(state: PanelState) {
     decisionSettings: decision,
   })
   const { controller } = runtime
+  const inkEnabled = (grant: SkybergaGrant) =>
+    grant.mode === 'show' && current(grant) && effectiveQuickSettings(values()).ink
+  const ink = createBotInk({
+    overlay,
+    enabled: inkEnabled,
+    surface: (grant) => {
+      if (!inkEnabled(grant)) return null
+      const snapshot = controller.snapshot(grant)
+
+      if (snapshot?.state !== 'idle' && snapshot?.state !== 'observing') return null
+      const admitted = runtime.checkCapture(grant)
+
+      if (admitted.kind !== 'allowed') return null
+      const metadata = driver.metadata(admitted.surface)
+
+      return metadata && sameSurface(admitted.surface, metadata)
+        ? { ...admitted.surface, bounds: metadata.windowFrame, displayId: metadata.displayId }
+        : null
+    },
+  })
 
   return {
+    ink,
     runtime,
     crops,
     controller,

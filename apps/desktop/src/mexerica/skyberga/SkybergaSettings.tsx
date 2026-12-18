@@ -140,12 +140,10 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
   const revision = useRef(0)
 
   useEffect(() => {
-    if (!settings) return
-    const part = settingsDestination()
+    const part = settings ? settingsDestination() : null
 
-    if (part === 'jev' || part === 'protectedApps' || part === 'live') {
+    if (part === 'jev' || part === 'protectedApps' || part === 'live')
       document.getElementById(`skyberga-${part}`)?.scrollIntoView({ block: 'start' })
-    }
   }, [settings])
 
   useEffect(() => {

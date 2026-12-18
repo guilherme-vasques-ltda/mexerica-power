@@ -1503,3 +1503,16 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 - **Idiomas:** os textos do cartão têm tradução nos 10 idiomas suportados pelo aplicativo
   (`copy.quick.ts` + `copy.ts`).
 - **Arquivos:** `quick-preferences.ts`, `QuickSettings.tsx`, `copy.quick.ts`.
+
+---
+
+## 24. Anotações livres na tela (`ink`, contrato 1.5 — Fase 1)
+
+- **Botão no cabeçalho do HUD:** quando a sessão está ativa e há anotações desenhadas na tela
+  (`inkCount > 0`), o cabeçalho exibe o botão secundário **Limpar desenhos** ao lado de **Parar**.
+  Clicar envia `clearInk`, limpa imediatamente o overlay e notifica o modelo.
+- **Pass-through e privacidade:** a camada `inkLayer` do overlay Swift mantém
+  `ignoresMouseEvents = true` e `sharingType = .none` (cliques atravessam; desenhos não aparecem
+  na captura enviada ao modelo). Com `reduce motion`, tinta e traços aparecem sem animação.
+- **Segurança:** pedidos de senha/código são recusados com `ink_secret_request`; HTML e links
+  clicáveis viram texto puro; apps protegidos, HUD próprio e tela bloqueada são recusados.

@@ -12,9 +12,9 @@ import {
   validQuickPatch,
 } from './quick-preferences.ts'
 
-test('the Quick master switch defaults to on without enabling future capabilities', () => {
+test('Quick and Bot ink are available by default without enabling future capabilities', () => {
   assert.equal(DEFAULT_QUICK_SETTINGS.enabled, true)
-  assert.equal(DEFAULT_QUICK_SETTINGS.ink, false)
+  assert.equal(DEFAULT_QUICK_SETTINGS.ink, true)
   assert.equal(DEFAULT_QUICK_SETTINGS.instant, false)
   assert.equal(DEFAULT_QUICK_SETTINGS.instantInShow, false)
   assert.equal(DEFAULT_QUICK_SETTINGS.voiceLocalOnly, false)

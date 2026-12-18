@@ -45,6 +45,8 @@ export type SkybergaHudAppProps = {
   onContentSize?: (size: { width: number; height: number }) => void
   now?: () => number
   cornerStatus?: boolean
+  inkCount?: number
+  onClearInk?: () => void
 }
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
@@ -146,6 +148,8 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       )}
       <SkybergaHudView
         cornerStatus={props.cornerStatus}
+        inkCount={props.inkCount}
+        onClearInk={props.onClearInk}
         snapshot={snapshot}
         refused={hud.refused}
         resuming={hud.resuming}

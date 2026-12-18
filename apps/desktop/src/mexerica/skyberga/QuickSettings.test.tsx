@@ -18,6 +18,8 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { SkybergaSettings } = await import('./SkybergaSettings')
+const { SkybergaHudView } = await import('./SkybergaHud')
+const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { createMemorySettingsBridge } = await import('./memory-settings.ts')
 const { DEFAULT_QUICK_SETTINGS } = await import('./quick-preferences.ts')
 const { createRoot } = await import('react-dom/client')
@@ -90,6 +92,9 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
   assert.equal(bridge.current().quick?.enabled, true)
   assert.equal(toggle('Draw on screen').disabled, false)
 
+  assert.equal(toggle('Draw on screen').getAttribute('aria-checked'), 'true')
+  await click(toggle('Draw on screen'))
+  assert.equal(bridge.current().quick?.ink, false)
   await click(toggle('Draw on screen'))
   await click(toggle('Verify results'))
   assert.equal(bridge.current().quick?.ink, true)
@@ -111,4 +116,58 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
     assert.equal(sw.getAttribute('aria-checked'), 'false', label)
     assert.equal(sw.disabled, true, label)
   }
+})
+
+test('SkybergaHudView shows Clear drawings only when annotations exist on an active session', async () => {
+  let cleared = 0
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  mounted.push(root)
+  const noop = () => {
+    /* intentionally empty */
+  }
+  const renderHud = async (inkCount: number, snapshot = skybergaFixtures.idle) => {
+    await act(async () => {
+      root.render(
+        createElement(SkybergaHudView, {
+          snapshot,
+          inkCount,
+          onClearInk: () => {
+            cleared += 1
+          },
+          onStop: noop,
+          onClose: noop,
+          onResume: noop,
+          onModeChange: noop,
+          onApproval: noop,
+          onSend: noop,
+        }),
+      )
+      await settle()
+    })
+  }
+  const findClear = () =>
+    [...container.querySelectorAll('button')].find(
+      (btn) => btn.textContent.trim() === 'Clear drawings',
+    ) as unknown as HTMLButtonElement | undefined
+
+  await renderHud(0)
+  assert.equal(findClear(), undefined)
+
+  await renderHud(2)
+  const btn = findClear()
+
+  assert.ok(btn)
+  await act(async () => {
+    btn.click()
+    await settle()
+  })
+  assert.equal(cleared, 1)
+
+  // Stopped session hides Clear drawings.
+  await renderHud(2, skybergaFixtures.stopped)
+  assert.equal(findClear(), undefined)
 })
