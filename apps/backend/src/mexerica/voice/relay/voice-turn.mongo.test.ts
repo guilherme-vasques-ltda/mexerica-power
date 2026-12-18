@@ -1245,7 +1245,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       ).toBeNull()
     })
 
-    test('Berga only takes typed requests, even on an engine allowed for voice', async () => {
+    test('with its switch off, Berga only takes typed requests, even on an engine allowed for voice', async () => {
+      const was = config.mexericaVoice.berga
+
+      config.mexericaVoice.berga = false
       runtime()
       await agentConversations().updateOne(
         { sessionId: BOT },
@@ -1270,6 +1273,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           ),
         ).resolves.toBe(false)
       } finally {
+        config.mexericaVoice.berga = was
         await agentConversations().updateOne(
           { sessionId: BOT },
           { $unset: { 'metadata.source': '' } },

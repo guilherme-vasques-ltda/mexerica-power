@@ -48,9 +48,11 @@ describe('mexericaVoiceConfig', () => {
     })
   })
 
-  test('a call reaches the Berga only with its own switch on, and never with the area off', () => {
+  test('a call reaches the Berga by default, has a switch to turn it off, and never does with the area off', () => {
     process.env.MEXERICA_VOICE = 'true'
     delete process.env.MEXERICA_VOICE_BERGA
+    expect(mexericaVoiceConfig().berga).toBe(true)
+    process.env.MEXERICA_VOICE_BERGA = 'false'
     expect(mexericaVoiceConfig().berga).toBe(false)
     process.env.MEXERICA_VOICE_BERGA = 'true'
     expect(mexericaVoiceConfig().berga).toBe(true)
