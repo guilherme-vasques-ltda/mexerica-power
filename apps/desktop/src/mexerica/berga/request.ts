@@ -1,3 +1,4 @@
+import { directorRequest } from './director/request-director.ts'
 import { autopilotRequest } from './request-autopilot.ts'
 import { AUTONOMY_ID, isMinute } from './types.ts'
 
@@ -141,6 +142,15 @@ const HANDLERS: {
   autopilotRules: autopilotRequest,
   autopilotSuggestRules: autopilotRequest,
   autopilotAnswerRule: autopilotRequest,
+  director: directorRequest,
+  directorSetSettings: directorRequest,
+  directorWake: directorRequest,
+  directorReset: directorRequest,
+  directorLog: directorRequest,
+  directorLessons: directorRequest,
+  directorAddLesson: directorRequest,
+  directorEditLesson: directorRequest,
+  directorRemoveLesson: directorRequest,
 }
 
 /** Main's only way from an operation to an authenticated route; anything else throws. */
