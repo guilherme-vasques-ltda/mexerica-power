@@ -6,11 +6,13 @@ import {
 } from '@tanstack/react-query'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { locale } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import {
   bergaCapabilities,
+  openBergaChat,
   readAttention,
   readAutopilotAudit,
   readAutopilotProposals,
@@ -167,6 +169,27 @@ export function useBergaBotSections(teamId: string | undefined): boolean {
   )
 
   return Boolean(teamId && userId) && !check.isError && check.data?.botSections === true
+}
+
+/**
+ * The person's Berga chat in this team, where the server lets Berga work as a Bot; undefined
+ * elsewhere, while loading, or with no computer to run it yet.
+ */
+export function useBergaChatId(teamId: string | undefined): string | undefined {
+  const userId = useCurrentUser()?.id ?? ''
+  const asBot = useBergaBotSections(teamId)
+  const chat = useQuery(
+    {
+      queryKey: [...bergaKeys.all(teamId ?? '', userId), 'chat'],
+      queryFn: () => openBergaChat(teamId ?? '', locale),
+      enabled: asBot,
+      staleTime: Infinity,
+      retry: false,
+    },
+    queryClient,
+  )
+
+  return asBot && !chat.isError ? chat.data : undefined
 }
 
 /** The server has the Director mode window (`director: 1`); an older one hides it. */
