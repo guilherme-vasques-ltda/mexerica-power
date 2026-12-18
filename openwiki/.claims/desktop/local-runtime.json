@@ -170,7 +170,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/cua-policy.test.ts",
-          "version": "repo-file-v1:sha256:e1101d96c0c60c0d384acd3c1c1e855c599ea885e66e5a70d1281c7ac2c05a4d"
+          "version": "repo-file-v1:sha256:fc45c825191d7518d2174da49856ec0e8257089d35c86f4826ec575f5c251ad8"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts",
@@ -426,7 +426,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.ts",
-          "version": "repo-file-v1:sha256:131c262dd3d2a6841d62a51d3baccf820d3b8bbe9bce50301aa232c68e634bbf"
+          "version": "repo-file-v1:sha256:c3bdc5cc44b276019f0a15d3d7b6680e78fb32c4043b91b494a02dc9099ad21a"
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts",
@@ -434,11 +434,11 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/own-desktop.ts",
-          "version": "repo-file-v1:sha256:c19a8b1303002acb443291a8140ecf2066574bc3bded6952494956c15dc5a114"
+          "version": "repo-file-v1:sha256:6dd2bd95db16fb6e16bcb2ee4ecde60bbdf271d38db09b0ea43ed22578c37d82"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
-          "version": "repo-file-v1:sha256:5f623d3570374f0fa23f9eb51885d6a835230a4b62c50dcc9b662b7beb83ce97"
+          "version": "repo-file-v1:sha256:ffc09b0a12ea705ca449ed7ab7cfc1b8ee93e6e562b9488fb61bcf6cb213ca67"
         }
       ]
     },
@@ -470,7 +470,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
-          "version": "repo-file-v1:sha256:5f623d3570374f0fa23f9eb51885d6a835230a4b62c50dcc9b662b7beb83ce97"
+          "version": "repo-file-v1:sha256:ffc09b0a12ea705ca449ed7ab7cfc1b8ee93e6e562b9488fb61bcf6cb213ca67"
         }
       ]
     },
@@ -551,6 +551,16 @@
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",
           "version": "repo-file-v1:sha256:68d12bda2fbbfa25125896381064f09fe3612449b609a6e8b48d90fd9867d735"
+        }
+      ]
+    },
+    {
+      "id": "claim_505625cdd89f59cbe1b838f5117c8e61",
+      "statement": "RUNTIME_SOURCES in bundle-stamp.mjs is the list of runtime image files the local runtime reuses, and the bundle stamp digests them together with the stamp sources.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
+          "version": "repo-file-v1:sha256:ef56a93c23b93c8908c86a4cacf7c21fb11d947932d8274873cad0fd2b4081ae"
         }
       ]
     }
