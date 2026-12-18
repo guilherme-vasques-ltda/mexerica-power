@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { formatAired, formatUsd } from '../../../../../../packages/skyberga/src/v1.4.ts'
-import { fillText } from '../../../../src/i18n/languages.ts'
 
 import { LIVE_INDICATOR_COPY } from './live-indicator-copy.ts'
 
 import type { LiveProvider, LiveSnapshot } from '../../../../../../packages/skyberga/src/v1.4.ts'
-import type { Locale } from '../../../../src/i18n/languages.ts'
+import type { Locale } from './live-indicator-copy.ts'
+
+const fillText = (text: string, vars: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (match, key: string) => vars[key] ?? match)
 
 export const LIVE_PROVIDER_NAMES: Record<LiveProvider, string> = {
   gemini_live: 'Gemini Live',
