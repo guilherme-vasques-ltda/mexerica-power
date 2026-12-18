@@ -116,6 +116,8 @@ describe('lean tools on OpenCode', () => {
 const leader = [
   'berga_overview',
   'berga_delegate',
+  'berga_director_lessons',
+  'berga_director_settings',
   'berga_propose_bot',
   'berga_stop',
   'berga_tower',
