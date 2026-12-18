@@ -108,28 +108,26 @@ const panel = {
 const noop = () => {}
 const asyncNoop = () => Promise.resolve(true)
 
-const entries: Record<string, () => ReactNode> = {
-  'skill-updates': () => (
+const entries: Record<string, ReactNode> = {
+  'skill-updates': (
     <GithubSkillUpdatesDialog teamId="demo" scope="team" disabled={false} onUpdated={noop} />
   ),
-  'skill-updates-empty': () => (
+  'skill-updates-empty': (
     <GithubSkillUpdatesDialog teamId="demo" scope="team" disabled={false} onUpdated={noop} />
   ),
-  'link-skill': () => (
+  'link-skill': (
     <LinkSkillDialog teamId="demo" scope="team" name="pdf" open onClose={noop} onLinked={noop} />
   ),
-  'broad-consent': () => (
+  'broad-consent': (
     <BroadConsentDialog
       provider={{ id: 'notion', name: 'Notion', available: true } as never}
       onAccept={noop}
       onClose={noop}
     />
   ),
-  'ask-agent': () => (
-    <AskAgentDialog screens={['Início', 'Cardápio']} onClose={noop} onSend={noop} />
-  ),
-  'rename-page': () => <RenamePageDialog name="Cardápio" onClose={noop} onSave={noop} />,
-  'add-to-design': () => (
+  'ask-agent': <AskAgentDialog screens={['Início', 'Cardápio']} onClose={noop} onSend={noop} />,
+  'rename-page': <RenamePageDialog name="Cardápio" onClose={noop} onSave={noop} />,
+  'add-to-design': (
     <AddToDesignDialog
       teamId="demo"
       sessionId={null}
@@ -147,7 +145,7 @@ const entries: Record<string, () => ReactNode> = {
       onAdded={noop}
     />
   ),
-  'invite-member': () => (
+  'invite-member': (
     <InviteMemberModal
       open
       submitting={false}
@@ -159,7 +157,7 @@ const entries: Record<string, () => ReactNode> = {
       onSubmit={noop}
     />
   ),
-  confirm: () => (
+  confirm: (
     <AppAlertDialog
       open
       title="Arquivar a conversa “Plano de vendas”?"
@@ -169,7 +167,7 @@ const entries: Record<string, () => ReactNode> = {
       onClose={noop}
     />
   ),
-  'confirm-destructive': () => (
+  'confirm-destructive': (
     <AppAlertDialog
       open
       destructive
@@ -180,7 +178,7 @@ const entries: Record<string, () => ReactNode> = {
       onClose={noop}
     />
   ),
-  'modal-basic': () => (
+  'modal-basic': (
     <Modal
       open
       onClose={noop}
@@ -197,7 +195,7 @@ const entries: Record<string, () => ReactNode> = {
       <div className="px-5 py-4 text-[13px]">Conta do Gmail de vendas</div>
     </Modal>
   ),
-  'watch-destination': () => (
+  'watch-destination': (
     <WatchDestinationDialog
       subjectName="Pedidos da loja"
       teamId="demo"
@@ -205,8 +203,8 @@ const entries: Record<string, () => ReactNode> = {
       onContinue={noop}
     />
   ),
-  'powered-by-instabox': () => <PoweredByInstaBox onOpen={noop} />,
-  'worktree-actions': () => (
+  'powered-by-instabox': <PoweredByInstaBox onOpen={noop} />,
+  'worktree-actions': (
     <WorktreeActions
       record={
         {
@@ -230,19 +228,17 @@ const entries: Record<string, () => ReactNode> = {
       onNew={noop}
     />
   ),
-  'panel-editor': () => (
-    <PanelEditorModal teamId="demo" panel={null} onCancel={noop} onSave={noop} />
-  ),
-  'alert-modal': () => (
+  'panel-editor': <PanelEditorModal teamId="demo" panel={null} onCancel={noop} onSave={noop} />,
+  'alert-modal': (
     <AlertModal teamId="demo" dashboardId="d1" panel={panel as never} onClose={noop} />
   ),
-  'avatar-crop': () => (
+  'avatar-crop': (
     <AvatarCropDialog kind="photo" file={photo} onSave={() => Promise.resolve()} onClose={noop} />
   ),
 }
 
 const name = params.get('d')
-const render = new Map(Object.entries(entries)).get(name ?? '')
+const shown = new Map(Object.entries(entries)).get(name ?? '')
 const root = document.getElementById('root')
 
 if (!root) throw new Error('Missing preview mount point')
@@ -250,9 +246,7 @@ createRoot(root).render(
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
       <div className="flex h-screen items-start bg-appBg p-6 text-main">
-        {render ? (
-          render()
-        ) : (
+        {shown ?? (
           <ul className="text-[13px]">
             {Object.keys(entries).map((key) => (
               <li key={key}>
