@@ -10,6 +10,7 @@ import type {
   LiveProvider,
   SkybergaGrant,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
+import { geminiLiveTokenBody } from '../../../../../packages/skyberga/src/live-gemini.ts'
 import { read } from '@/mexerica/skyberga/jev-request'
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
@@ -47,15 +48,7 @@ async function mint(provider: LiveProvider, key: string, send: Fetch, signal: Ab
       },
       body: JSON.stringify(
         gemini
-          ? {
-              uses: 1,
-              newSessionExpireTime: new Date(now + 60_000).toISOString(),
-              expireTime: new Date(now + 6 * 60_000).toISOString(),
-              bidiGenerateContentSetup: {
-                model: 'models/gemini-4-live',
-                generationConfig: { responseModalities: ['AUDIO'] },
-              },
-            }
+          ? geminiLiveTokenBody(now)
           : {
               expires_after: { anchor: 'created_at', seconds: 60 },
               session: { type: 'realtime', model: 'gpt-realtime-2.1' },

@@ -25,6 +25,7 @@ import {
   NO_LIVE_CHOICE,
 } from './live-settings.ts'
 import { LIVE_CREDENTIAL_COPY, LIVE_PROVIDER_COPY } from './live-view.ts'
+import { LiveCostCap } from './LiveCostCap'
 import { LiveConsent, LiveKey } from './LiveSettingsParts'
 
 import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
@@ -137,121 +138,124 @@ export function LiveSettings({
   }
 
   return (
-    <SettingsCard
-      title={sky('Live mode')}
-      footer={sky(
-        'Voice and screen in real time, with one provider you choose. Protected apps and password fields pause everything.',
-      )}
-    >
-      <div className="space-y-3 px-4 py-3">
-        <p
-          role="status"
-          data-live-ready={!disabled && status.ready}
-          className={clsx(
-            'flex items-start gap-1.5 text-[12.5px] font-semibold',
-            TONES[disabled ? 'neutral' : status.tone],
-          )}
-        >
-          <AudioLines aria-hidden size={15} className="mt-0.5 shrink-0" />
-          {disabled ? (
-            availability.off
-          ) : saved ? (
-            status.line
-          ) : (
-            <span>
-              <strong className="block font-semibold text-main">{availability.setup}</strong>{' '}
-              <span className="font-normal">{status.line}</span>
-            </span>
-          )}
-        </p>
-        <Choice
-          label="Live provider"
-          name="provider"
-          options={PROVIDERS}
-          value={provider}
-          disabled={disabled}
-          onChoose={(next) => {
-            if (isLiveProvider(next)) choose({ provider: next })
-          }}
-        />
-        <Choice
-          label="Live credential"
-          name="credential"
-          options={CREDENTIALS}
-          value={credentialSource}
-          disabled={disabled}
-          onChoose={(next) => {
-            if (isLiveCredentialSource(next)) choose({ credentialSource: next })
-          }}
-        />
-        {credentialSource === 'byok' && (
-          <LiveKey
-            source={provider ? LIVE_KEY_SOURCE[provider] : null}
-            saved={provider !== null && liveKeySaved(settings, provider)}
-            disabled={disabled}
-            onAskKey={onAskKey}
-          />
+    <>
+      <SettingsCard
+        title={sky('Live mode')}
+        footer={sky(
+          'Voice and screen in real time, with one provider you choose. Protected apps and password fields pause everything.',
         )}
-        <p
-          role="note"
-          className="flex gap-2 rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-[12px] leading-[17px] text-secondary"
-        >
-          <TriangleAlert aria-hidden size={15} className="mt-0.5 shrink-0 text-status-warning" />
-          <span>
-            <strong className="font-bold text-main">{sky('No silent switching.')}</strong>{' '}
-            {sky(
-              'If the chosen provider fails, Live stops and says so. Skyberga never switches providers or credentials on its own, and never uses a subscription sign-in.',
-            )}
-          </span>
-        </p>
-      </div>
-      <SettingsRow
-        label={sky('Voice|live')}
-        description={sky(
-          'Your microphone goes live while Live mode is on, and the answer is spoken.',
-        )}
-        muted={disabled}
-        control={
-          <Switch
-            checked={voiceEnabled}
-            // The last medium left on stays on: a config with nothing live is not a config.
-            disabled={disabled || (saved !== null && voiceEnabled && !videoEnabled)}
-            label={sky('Voice|live')}
-            onChange={(next) => choose({ voiceEnabled: next })}
-          />
-        }
-      />
-      <SettingsRow
-        label={sky('Screen|live')}
-        description={sky('Your screen goes at up to 1 frame per second, only when it changes.')}
-        muted={disabled}
-        control={
-          <Switch
-            checked={videoEnabled}
-            disabled={disabled || (saved !== null && videoEnabled && !voiceEnabled)}
-            label={sky('Screen|live')}
-            onChange={(next) => choose({ videoEnabled: next })}
-          />
-        }
       >
-        {saved !== null && voiceEnabled !== videoEnabled && (
-          <p data-live-one-medium className="text-[12px] text-tertiary">
-            {sky('At least one of the two stays on.')}
+        <div className="space-y-3 px-4 py-3">
+          <p
+            role="status"
+            data-live-ready={!disabled && status.ready}
+            className={clsx(
+              'flex items-start gap-1.5 text-[12.5px] font-semibold',
+              TONES[disabled ? 'neutral' : status.tone],
+            )}
+          >
+            <AudioLines aria-hidden size={15} className="mt-0.5 shrink-0" />
+            {disabled ? (
+              availability.off
+            ) : saved ? (
+              status.line
+            ) : (
+              <span>
+                <strong className="block font-semibold text-main">{availability.setup}</strong>{' '}
+                <span className="font-normal">{status.line}</span>
+              </span>
+            )}
           </p>
-        )}
-      </SettingsRow>
-      <LiveConsent
-        config={saved}
-        consent={settings.liveConsent === true}
-        disabled={disabled}
-        onChange={(liveConsent) =>
-          onSave(
-            liveConsent && saved
-              ? { liveConsent: true, liveConsentFor: saved }
-              : { liveConsent: false },
-          )
-        }
-      />
-    </SettingsCard>
+          <Choice
+            label="Live provider"
+            name="provider"
+            options={PROVIDERS}
+            value={provider}
+            disabled={disabled}
+            onChoose={(next) => {
+              if (isLiveProvider(next)) choose({ provider: next })
+            }}
+          />
+          <Choice
+            label="Live credential"
+            name="credential"
+            options={CREDENTIALS}
+            value={credentialSource}
+            disabled={disabled}
+            onChoose={(next) => {
+              if (isLiveCredentialSource(next)) choose({ credentialSource: next })
+            }}
+          />
+          {credentialSource === 'byok' && (
+            <LiveKey
+              source={provider ? LIVE_KEY_SOURCE[provider] : null}
+              saved={provider !== null && liveKeySaved(settings, provider)}
+              disabled={disabled}
+              onAskKey={onAskKey}
+            />
+          )}
+          <p
+            role="note"
+            className="flex gap-2 rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-[12px] leading-[17px] text-secondary"
+          >
+            <TriangleAlert aria-hidden size={15} className="mt-0.5 shrink-0 text-status-warning" />
+            <span>
+              <strong className="font-bold text-main">{sky('No silent switching.')}</strong>{' '}
+              {sky(
+                'If the chosen provider fails, Live stops and says so. Skyberga never switches providers or credentials on its own, and never uses a subscription sign-in.',
+              )}
+            </span>
+          </p>
+        </div>
+        <SettingsRow
+          label={sky('Voice|live')}
+          description={sky(
+            'Your microphone goes live while Live mode is on, and the answer is spoken.',
+          )}
+          muted={disabled}
+          control={
+            <Switch
+              checked={voiceEnabled}
+              // The last medium left on stays on: a config with nothing live is not a config.
+              disabled={disabled || (saved !== null && voiceEnabled && !videoEnabled)}
+              label={sky('Voice|live')}
+              onChange={(next) => choose({ voiceEnabled: next })}
+            />
+          }
+        />
+        <SettingsRow
+          label={sky('Screen|live')}
+          description={sky('Your screen goes at up to 1 frame per second, only when it changes.')}
+          muted={disabled}
+          control={
+            <Switch
+              checked={videoEnabled}
+              disabled={disabled || (saved !== null && videoEnabled && !voiceEnabled)}
+              label={sky('Screen|live')}
+              onChange={(next) => choose({ videoEnabled: next })}
+            />
+          }
+        >
+          {saved !== null && voiceEnabled !== videoEnabled && (
+            <p data-live-one-medium className="text-[12px] text-tertiary">
+              {sky('At least one of the two stays on.')}
+            </p>
+          )}
+        </SettingsRow>
+        <LiveConsent
+          config={saved}
+          consent={settings.liveConsent === true}
+          disabled={disabled}
+          onChange={(liveConsent) =>
+            onSave(
+              liveConsent && saved
+                ? { liveConsent: true, liveConsentFor: saved }
+                : { liveConsent: false },
+            )
+          }
+        />
+      </SettingsCard>
+      <LiveCostCap settings={settings} disabled={disabled} onSave={onSave} />
+    </>
   )
 }

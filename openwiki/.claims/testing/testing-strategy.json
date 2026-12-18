@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
+          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -178,7 +178,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/scripts/mexerica/README.md",
-          "version": "repo-file-v1:sha256:cb95988798fc9fd6caec1b84df8ca00a4e104aec483e0a402f687560731c3895"
+          "version": "repo-file-v1:sha256:47a9430a7d69c096b2a1f1262fc160bdfd5468ac5d072a4c5eabf82b2d6fc206"
         },
         {
           "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs",
@@ -314,7 +314,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:77862091e02ccd5512a49321f4236ec88543b1f88aad5b35a43babf04650bccf"
+          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",

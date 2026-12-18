@@ -16,9 +16,16 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 
-import { liveMediaFacts, makeLiveSnapshot, pauseError, sameScope } from './live-snapshot.ts'
+import {
+  liveMediaFacts,
+  makeLiveSnapshot,
+  pauseError,
+  sameScope,
+  startError,
+} from './live-snapshot.ts'
 import type { Scope } from './live-snapshot.ts'
 import { connectMedia } from './live-media.ts'
+import { createLiveMeter } from './live-meter.ts'
 import type { Media, LiveOptions } from './live-media.ts'
 import { LiveFault } from './live-transport.ts'
 
@@ -39,6 +46,7 @@ export function createLiveController(options: LiveOptions) {
   let muted = false
   let speaking = false
   let connecting = false
+  const meter = createLiveMeter(now, options.capCents)
 
   function publish() {
     if (!scope) return null
@@ -47,7 +55,7 @@ export function createLiveController(options: LiveOptions) {
       ++revision,
       config,
       { connecting, muted, speaking, pause },
-      { framesSent, lastBargeInMs },
+      { framesSent, lastBargeInMs, ...meter.metrics() },
     )
     for (const listener of listeners) listener(snapshot)
 
@@ -57,6 +65,7 @@ export function createLiveController(options: LiveOptions) {
   function close() {
     const old = stream
 
+    meter.land()
     stream = undefined
     speaking = false
     connecting = false
@@ -91,6 +100,7 @@ export function createLiveController(options: LiveOptions) {
       muted = false
       framesSent = 0
       lastBargeInMs = 0
+      meter.reset()
     }
     scope = next
     if (next) publish()
@@ -138,28 +148,18 @@ export function createLiveController(options: LiveOptions) {
   async function start(grant: SkybergaGrant, selected: LiveConfig): Promise<LiveCommandReply> {
     if (stream) return fail('live_policy_denied')
     if (options.consent && !options.consent(selected)) return fail('live_consent_revoked')
+    if (meter.reached()) return fail('live_cost_cap')
     config = selected
     pause = null
     muted = false
     connecting = true
     framesSent = 0
     lastBargeInMs = 0
-    const active: Stream = {
-      grant,
-      abort: new AbortController(),
-      tools: 0,
-    }
+    const active: Stream = { grant, abort: new AbortController(), tools: 0 }
     const signal = active.abort.signal
 
     stream = active
-    const failure = () =>
-      fail(
-        sameScope(scope, grant)
-          ? pause === 'provider_disconnected'
-            ? `${selected.provider}_disconnected`
-            : pauseError(pause)
-          : 'live_stale_generation',
-      )
+    const failure = () => fail(startError(sameScope(scope, grant), pause, selected))
     const admitted = (): LiveAudioFacts | null =>
       check(active, selected) ? liveMediaFacts(grant, selected) : null
 
@@ -213,6 +213,8 @@ export function createLiveController(options: LiveOptions) {
       const value = publish()!
 
       if (stream !== active) return failure()
+      // Closing the stream lands the meter, so a tick always belongs to this stream.
+      meter.air(selected, (reached) => (reached ? suspend('cost_cap') : publish()))
       activate()
 
       return stream === active ? { ok: true, snapshot: value } : failure()

@@ -7,9 +7,9 @@ import {
   isOpenRouterDecisionModel,
   isJevKeyStatus,
   isJevModel,
-  isLiveConfig,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
+import { LIVE, readLive } from './live-shape.ts'
 import { readQuickSettings } from './quick-preferences.ts'
 
 import type {
@@ -73,7 +73,6 @@ export const reuseField = {
 export const reuseFields = Object.values(reuseField)
 export const liveKeyFields = ['geminiLiveKeySaved', 'openaiRealtimeKeySaved'] as const
 const STATE_OPTIONAL = [...optionalKeyFields, ...reuseFields, ...liveKeyFields] as const
-const LIVE = ['liveConfig', 'liveConsent'] as const
 
 type Optional = Pick<SkybergaSettingsState, (typeof STATE_OPTIONAL)[number]>
 
@@ -95,25 +94,6 @@ function readOptional(value: Loose): Optional | null {
   // The contract's own check: a provider is never both "has a key in Mexerica" and "signed in
   // with a subscription only".
   return isJevKeyStatus(status) ? named : null
-}
-type Live = Pick<SkybergaSettingsState, (typeof LIVE)[number]>
-
-/** Live choices named by main, or undefined when invalid or missing a config for consent. */
-function readLive(value: Loose): Live | undefined {
-  const live: Live = {}
-
-  if (Object.hasOwn(value, 'liveConfig')) {
-    const config = value.liveConfig
-
-    if (config !== null && !isLiveConfig(config)) return undefined
-    live.liveConfig = config === null ? null : { ...config }
-  }
-  if (Object.hasOwn(value, 'liveConsent')) {
-    if (typeof value.liveConsent !== 'boolean') return undefined
-    live.liveConsent = value.liveConsent
-  }
-
-  return live.liveConsent === true && !live.liveConfig ? undefined : live
 }
 const REASONS: ReadonlySet<unknown> = new Set([
   'offline',

@@ -21,7 +21,7 @@ export const SPEECH_MAX_AUDIO_BYTES = 32 * 1024 * 1024
 
 /**
  * Each provider's text-to-speech call, with the model and voice the person chose from the offered
- * ones; a fourth provider (ElevenLabs) fits as another entry.
+ * ones, or, for ElevenLabs, from the voices already in their account.
  */
 export const SPEECH: Record<
   VoiceProvider,
@@ -72,6 +72,16 @@ export const SPEECH: Record<
           language: 'auto',
           output_format: { codec: 'mp3' },
         }),
+      },
+    }),
+  },
+  elevenlabs: {
+    request: (key, text, choice) => ({
+      url: `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(choice.voice)}?output_format=mp3_44100_128`,
+      init: {
+        method: 'POST',
+        headers: { 'xi-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, model_id: choice.model }),
       },
     }),
   },
@@ -205,8 +215,14 @@ export async function synthesize(
     if (response.status === 401 || response.status === 403) {
       throw new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
     }
+    if (response.status === 402) {
+      throw new AppError(402, 'voice_provider_no_credit', 'The provider account has no credit left')
+    }
     if (response.status === 429) {
       throw new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
+    }
+    if (response.status === 404 && provider === 'elevenlabs') {
+      throw new AppError(422, 'voice_voice_unavailable', 'This voice is not in the account')
     }
     throw unreachable()
   }
