@@ -1,0 +1,33 @@
+import { Loader2 } from 'lucide-react'
+
+import { t } from '../../i18n'
+
+import { InfoCard } from './InfoCard'
+
+import type { ChatUiBlock } from '@mexerica/chat-ui'
+import type { ReactNode } from 'react'
+
+/** The component for each block this app draws; DESKTOP_UI_CATALOG lists the same ones. */
+export function UiBlockView({ block }: { block: ChatUiBlock }): ReactNode {
+  if (block.type === 'info-card') return <InfoCard block={block} />
+
+  return null
+}
+
+export function UiBlockLoading() {
+  return (
+    <div className="flex items-center gap-2 py-1 text-[12.5px] text-tertiary">
+      <Loader2 aria-hidden className="size-3.5 animate-spin" strokeWidth={2} />
+      {t('Preparing the block…')}
+    </div>
+  )
+}
+
+/** A fence this app can neither draw nor fall back from: its text, as code. */
+export function UiBlockCode({ code }: { code: string }) {
+  return (
+    <pre className="my-2 overflow-x-auto rounded-lg bg-surface-muted p-3 font-mono text-[12px] text-secondary">
+      {code}
+    </pre>
+  )
+}

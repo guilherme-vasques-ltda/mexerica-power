@@ -12,12 +12,13 @@ import {
   LIVE_PAUSE_REASONS,
   LIVE_PROVIDERS,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
-
 import { LOCALES } from '../../i18n/languages.ts'
+
 import { LIVE_AVAILABILITY, LIVE_PT_BR } from './copy.live.ts'
 import { SKY_PT_BR } from './copy.ts'
 import { sayIn } from './describe.ts'
 import {
+  fitChoice,
   LIVE_KEY_SOURCE,
   liveChoiceOf,
   liveConfigOf,
@@ -53,7 +54,12 @@ const paused = (reason: string, config = configs.gemini): LiveSnapshot =>
       pausedReason: reason,
     },
   }) as LiveSnapshot
-const OTHER = { gemini_live: /OpenAI|Realtime/, openai_realtime: /Gemini|Google/ } as const
+const OTHER = {
+  gemini_live: /OpenAI|Realtime|GPT/,
+  gemini_duplex: /OpenAI|Realtime|GPT/,
+  openai_realtime: /Gemini|Google/,
+  openai_live: /Gemini|Google/,
+} as const
 
 test('with Live off, or with no snapshot, the panel has nothing to say about Live', () => {
   for (const snapshot of [null, snapshots.off]) {
@@ -177,8 +183,8 @@ test('a state this page cannot read shows nothing as live and nothing as safely 
   }
 })
 
-test('each of the fifteen closed errors has honest words in both languages', () => {
-  assert.equal(LIVE_ERRORS.length, 15)
+test('each of the twenty-one closed errors has honest words in both languages', () => {
+  assert.equal(LIVE_ERRORS.length, 21)
   assert.deepEqual(Object.keys(LIVE_ERROR_COPY).sort(), [...LIVE_ERRORS].sort())
   const titles = new Set<string>()
 
@@ -199,7 +205,7 @@ test('each of the fifteen closed errors has honest words in both languages', () 
     )
     assert.doesNotMatch(english, /falling back|fallback|switched to|trying another|instead/i, error)
   }
-  assert.equal(titles.size, 15)
+  assert.equal(titles.size, 21)
   for (const provider of LIVE_PROVIDERS)
     for (const kind of ['missing_key', 'invalid_key', 'disconnected'] as const) {
       const copy = LIVE_ERROR_COPY[`${provider}_${kind}`]
@@ -292,7 +298,7 @@ test('a Live choice becomes a config only when all of it was chosen, and nothing
   ] as const
 
   for (const choice of partial) assert.equal(liveConfigOf(choice), null, JSON.stringify(choice))
-  for (const provider of LIVE_PROVIDERS)
+  for (const provider of ['gemini_live', 'openai_realtime'] as const)
     for (const credentialSource of ['cloud', 'byok'] as const)
       for (const [voiceEnabled, videoEnabled] of [
         [true, true],
@@ -313,9 +319,65 @@ test('a Live choice becomes a config only when all of it was chosen, and nothing
         assert.deepEqual(config && liveConfigOf(liveChoiceOf(config)), config)
       }
   assert.equal(LIVE_MAX_FPS, 1)
+  // The beta providers run only with the person's own key, and GPT-Live only with voice.
+  const own = { credentialSource: 'byok', voiceEnabled: true } as const
+
+  assert.equal(
+    liveConfigOf({
+      ...own,
+      provider: 'gemini_duplex',
+      credentialSource: 'cloud',
+      videoEnabled: false,
+    }),
+    null,
+  )
+  assert.equal(
+    liveConfigOf({
+      ...own,
+      provider: 'openai_live',
+      credentialSource: 'cloud',
+      videoEnabled: false,
+    }),
+    null,
+  )
+  assert.equal(liveConfigOf({ ...own, provider: 'openai_live', videoEnabled: true }), null)
+  assert.equal(
+    liveConfigOf({ ...own, provider: 'gemini_duplex', voiceEnabled: false, videoEnabled: true }),
+    null,
+  )
+  for (const provider of ['gemini_duplex', 'openai_live'] as const)
+    assert.equal(isLiveConfig(liveConfigOf({ ...own, provider, videoEnabled: false })), true)
   assert.deepEqual(LIVE_KEY_SOURCE, {
     gemini_live: 'gemini_live',
     openai_realtime: 'openai_realtime',
+    gemini_duplex: 'gemini_live',
+    openai_live: 'openai_realtime',
+  })
+})
+
+test('a beta provider is fitted to what it allows: own key, and voice', () => {
+  const chosen = {
+    provider: null,
+    credentialSource: 'cloud',
+    voiceEnabled: false,
+    videoEnabled: true,
+  } as const
+
+  assert.deepEqual(fitChoice({ ...chosen, provider: 'openai_live' }), {
+    provider: 'openai_live',
+    credentialSource: 'byok',
+    voiceEnabled: true,
+    videoEnabled: false,
+  })
+  assert.deepEqual(fitChoice({ ...chosen, provider: 'gemini_duplex' }), {
+    provider: 'gemini_duplex',
+    credentialSource: 'byok',
+    voiceEnabled: true,
+    videoEnabled: true,
+  })
+  assert.deepEqual(fitChoice({ ...chosen, provider: 'gemini_live' }), {
+    ...chosen,
+    provider: 'gemini_live',
   })
 })
 

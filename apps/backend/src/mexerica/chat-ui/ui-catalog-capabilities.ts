@@ -15,7 +15,7 @@ export function normalizeClientUiCatalog(raw: unknown): ChatUiCatalogId[] | unde
 }
 
 /** What /agent/mexerica-chat-ui/capabilities says: the field it reads and the blocks it knows. */
-export const chatUiCapabilities = () => ({ uiCatalog: 1, catalog: [...CATALOG_IDS] })
+export const chatUiCapabilities = () => ({ uiCatalog: 1, renderUi: 1, catalog: [...CATALOG_IDS] })
 
 /** An app asks before relying on blocks; a server without the route answers 404, so none. */
 export function createChatUiRoutes() {

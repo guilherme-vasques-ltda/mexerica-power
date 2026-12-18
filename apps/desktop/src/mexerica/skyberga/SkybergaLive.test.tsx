@@ -550,13 +550,21 @@ test('a muted microphone with no screen offers to unmute, and a withdrawn permis
   assert.deepEqual(revoked.sent, [{ sessionId: 'live-demo', generation: 4, type: 'stopLive' }])
 })
 
-test('each of the fourteen closed errors is said as main said it, with no other provider offered', async () => {
+test('each of the closed errors is said as main said it, with no other provider offered', async () => {
   for (const error of LIVE_ERRORS) {
     // The error is shown for a stream it can be about: the person's key of that provider.
     const config = [
       configs.gemini,
       configs.openai,
       { ...configs.gemini, credentialSource: 'byok' as const },
+      { ...configs.gemini, provider: 'gemini_duplex' as const, credentialSource: 'byok' as const },
+      {
+        ...configs.openai,
+        provider: 'openai_live' as const,
+        credentialSource: 'byok' as const,
+        videoEnabled: false,
+        maxFps: 0,
+      },
     ].find((candidate) => isLiveErrorFor(candidate, error))
 
     assert.ok(config, error)
