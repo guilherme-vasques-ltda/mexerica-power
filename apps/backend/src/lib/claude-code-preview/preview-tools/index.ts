@@ -36,6 +36,7 @@ import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-modul
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
+import { channelsOf } from '../preview-prompt-channels'
 import { publishPreviewFrame } from '../run-frame-bridge'
 
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
@@ -191,7 +192,7 @@ type ModuleFactory = (ctx: PreviewToolContext) => Promise<PreviewToolModule>
 export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionResourceToolModule()),
   () => Promise.resolve(threadToolModule()),
-  () => Promise.resolve(channelToolModule()),
+  async (ctx) => channelToolModule((await channelsOf(ctx.sessionId)).length > 0),
   () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(channelInviteToolModule()),
   resolveMeetingToolModule,

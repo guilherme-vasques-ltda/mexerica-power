@@ -43,6 +43,13 @@ for Codex, `session-config.mjs`).
 For local Desktop deep-link tests, set `ATLAS_REGISTER_NUPHOS_PROTOCOL=1` to
 register the development executable as the `nuphos://` protocol handler.
 
+Desktop, and the `mexerica agent` host, which runs the same probe, refuse a computer's own
+Claude Code older than 2.1.326: older releases cannot read MCP servers over stdin, which is
+how the Claude Agent SDK sends them. The adapter keeps its `mcpServersDelivery: 'argv'`
+fallback for a version that cannot be read or is a prerelease, and for runtime images whose
+operator sets `CLAUDE_CODE_EXECUTABLE`. Below the minimum, the probe keeps the CLI's version
+so Desktop and the backend still offer its update.
+
 ## What is in the image
 
 Three things, in layers:
@@ -784,3 +791,12 @@ does not touch the OS keyring sign-in that other Antigravity apps on the compute
 Separate containers only isolate authentication when
 operators also keep their OS keyrings, homes and mounts separate; Mexerica does not verify
 that deployment property. No real-account cross-app login/logout has been tested.
+
+### Live-call turns on Claude Code
+
+For live-call turns, the Claude Code image advertises `mexerica-voice-turn.1`.
+The backend checks the capability on the connection opening the session. These
+turns use a fresh session with an empty working directory, a fixed list of
+native tools (no shell), and no reuse of the conversation's normal runtime
+session. Older or incompatible runtimes are asked to use written chat instead.
+This does not turn on live calls.

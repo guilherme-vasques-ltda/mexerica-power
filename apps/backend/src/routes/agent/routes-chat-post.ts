@@ -5,7 +5,6 @@ import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { AppError } from '@/lib/errors'
-import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
@@ -214,7 +213,6 @@ agent.post('/chat', async (c) => {
       requestId,
       streamId,
       userId,
-      nuphosToken: c.get('cliToken') ? c.get('authToken') : signNuphosToken(userId, 8 * 60 * 60),
       locale,
       currentUrl: header('X-Atlas-Url') ?? header('referer') ?? header('origin') ?? null,
       localToolsEnabled,

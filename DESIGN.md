@@ -1,0 +1,410 @@
+<!-- Mexerica design system. Fonte única das regras visuais e de texto de todas as superfícies. -->
+
+# DESIGN.md: o design system da Mexerica
+
+Este arquivo diz como a Mexerica se parece, fala e se comporta em todas as superfícies que a pessoa vê: Desktop (Electron e React), iOS, Android, CLI, extensão do Chrome, páginas do servidor e e-mails.
+
+**Para agentes e pessoas:** quem mexe em UI lê este arquivo antes e segue o que ele diz. Toda mudança de visual, token, componente, texto de interface ou padrão de tela atualiza este arquivo (e, se for o caso, [design/tokens.json](design/tokens.json)) **no mesmo PR**. Se o código e este arquivo discordarem, o PR que mudou o código está incompleto.
+
+- Valores de cor saem do código: [packages/design-tokens/src/tokens.mjs](packages/design-tokens/src/tokens.mjs) e, no claro do Desktop, [apps/desktop/src/mexerica/theme/lightPalette.ts](apps/desktop/src/mexerica/theme/lightPalette.ts). O resumo legível por máquina é [design/tokens.json](design/tokens.json), gerado por `node design/gerar-tokens.mjs` (confira com `--check`).
+- O levantamento do que existe hoje em cada superfície, com arquivo e linha, e as inconsistências conhecidas estão em [design/inventario.md](design/inventario.md).
+- Regras de componente do Desktop que já têm teste (Base UI, toast, primitivos) continuam em [apps/desktop/CLAUDE.md](apps/desktop/CLAUDE.md). Este arquivo as resume e não as substitui.
+
+## 1. Princípios
+
+1. **Calmo e de trabalho.** A Mexerica é onde times conversam com agentes o dia todo. A tela é quieta: superfícies neutras, texto bem legível e uma cor de destaque só onde algo pede ação ou atenção.
+2. **O Laranja é a única cor quente com significado.** Ele marca a ação principal, a seleção e a marca. Não é decoração, fundo de seção nem gradiente.
+3. **Superfície separa, linha não.** Áreas se separam por degraus de superfície (canvas, painel, folha, elevada). Linha é para controle (campo, botão secundário, menu), não para dividir a tela.
+4. **Hierarquia por tamanho, peso e espaço, não por enfeite.** Um título se destaca por ser maior ou mais pesado e por ter espaço em volta, não por um selo, um ícone em quadradinho ou um gradiente.
+5. **Uma coisa importante por vez.** Uma ação primária por vista. Cartão só para uma coisa que a pessoa age sobre ela. Modal só quando precisa interromper.
+6. **Dizer em palavras.** Estado, erro e contagem aparecem em texto, não só em cor, ícone ou barra.
+7. **Todas as plataformas andam juntas.** Uma mudança de marca, cor, texto ou comportamento vale para Desktop, iOS, Android, CLI, extensão e servidor. Se o PR cobre só uma parte, ele diz quais ficaram de fora.
+8. **Personalidade com moderação.** As Mexeriquinhas e o tom amigável aparecem em momentos certos (boas-vindas, estado vazio, espera, comemoração), nunca no caminho de quem está trabalhando.
+
+## 2. Onde cada superfície guarda o seu tema
+
+| Superfície          | Arquivos de tema                                                                                                                                                                  | Observação                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Desktop             | `packages/design-tokens/src/tokens.mjs`, `apps/desktop/tailwind.config.js`, `apps/desktop/src/index.css`, `apps/desktop/src/mexerica/theme/*`, `apps/desktop/src/components/ui/*` | Tailwind lê os tokens como variáveis CSS (`bg-surface-sheet`, `text-primary`, `bg-action-primary`). |
+| iOS                 | `apps/ios/Shared/Theme.swift`, `apps/ios/nuphos-ios/Assets.xcassets`                                                                                                              | SwiftUI, fonte do sistema, Lucide embutido.                                                         |
+| Android             | `apps/android/app/src/main/java/ai/nuphos/android/ui/theme/` (`Color.kt`, `Theme.kt`, `Type.kt`, `Shape.kt`, `Motion.kt`), `res/values*/`                                         | Material 3 com cores próprias; cor dinâmica desligada.                                              |
+| Extensão do Chrome  | `apps/extension/static/tokens.css`, `apps/extension/src/shared/brand.ts`                                                                                                          | Espelha os tokens com nomes `--mx-*`.                                                               |
+| CLI                 | `apps/cli/src/app.rs`, `apps/cli/src/render.rs`                                                                                                                                   | Cores ANSI do terminal (ratatui).                                                                   |
+| Páginas do servidor | `apps/backend/src/mexerica/browser-page.ts`                                                                                                                                       | Página curta de retorno de login e avisos.                                                          |
+| E-mails             | `apps/backend/src/lib/email-otp-copy.ts`, `team-invitations.ts`, `identity/sign-in-alert.ts`, `download-link-email.ts`                                                            | HTML em tabela com estilos em linha.                                                                |
+| Arte                | `brand/`                                                                                                                                                                          | Regras de uso em [brand/LICENCA-DA-ARTE.md](brand/LICENCA-DA-ARTE.md).                              |
+
+Regra: um valor de cor novo entra primeiro em `packages/design-tokens/src/tokens.mjs` e depois é espelhado nas outras plataformas. Ninguém cria cor só numa tela.
+
+## 3. Tokens
+
+Os tokens têm nome pelo **papel** (`surface.sheet`, `text.secondary`, `action.primary`), nunca pela aparência (`orange-500`). Use sempre o token; hex, `rgb()` ou cor nomeada do Tailwind (`bg-orange-500`, `text-gray-400`) dentro de uma tela é erro.
+
+### 3.1 Marca
+
+| Nome             | Valor     | Uso                                                                                        |
+| ---------------- | --------- | ------------------------------------------------------------------------------------------ |
+| Laranja          | `#F58A1F` | Ação primária, seleção e linha da marca no escuro; linha da marca nos dois temas; símbolo. |
+| Laranja queimado | `#B4530A` | Ação primária no claro (o Laranja não chega a 4,5:1 sobre fundo claro: 2,33:1).            |
+| Folha            | `#5C9B3A` | Detalhe da marca (folha da mexerica). Como texto de sucesso use `status.success`.          |
+| Espresso         | `#2A1C14` | Tinta do tema Creme.                                                                       |
+| Creme            | `#FFF8EE` | Folha do tema Creme e texto sobre o laranja queimado.                                      |
+
+O Laranja nunca vira texto pequeno sobre fundo claro. Em fundo claro, texto de link usa `text.link`.
+
+### 3.2 Cores por tema
+
+Há três paletas em uso. O **escuro (Ardósia)** é o padrão do Desktop e da extensão. O **claro do Desktop** é neutro (cinza frio, desde a MEP-915). O **claro Creme** é o claro do pacote de tokens, usado hoje pelo Android e pela extensão. O iOS ainda tem paleta própria (ver inconsistências).
+
+| Token              | Escuro (Ardósia) | Claro do Desktop | Claro Creme     | Para que serve                                                |
+| ------------------ | ---------------- | ---------------- | --------------- | ------------------------------------------------------------- |
+| `surface.canvas`   | `#0F1113`        | `#F4F5F6`        | `#F3E9DA`       | Mesa: o fundo da janela.                                      |
+| `surface.panel`    | `#1D2024`        | `#F9FAFB`        | `#FBF2E4`       | Caixa da lista ao lado do canvas.                             |
+| `surface.sheet`    | `#171A1D`        | `#FFFFFF`        | `#FFF8EE`       | Folha onde o conteúdo principal vive.                         |
+| `surface.raised`   | `#23272B`        | `#FFFFFF`        | `#FFFDF9`       | Menu, popover, compositor, cartão que pede ação.              |
+| `surface.sunken`   | `#282C31`        | `#EEEFF1`        | `#F0E6D6`       | Poço: campo, bolha, botão desabilitado.                       |
+| `surface.hover`    | `#30353B`        | `#E9EBED`        | `#E6DAC6`       | Hover opaco de controle.                                      |
+| `surface.muted`    | `#F3F4F6` a 8%   | `#242424` a 6%   | `#2A1C14` a 6%  | Esqueleto, código em linha, chip não selecionado.             |
+| `state.hover`      | `#F3F4F6` a 5%   | `#242424` a 4%   | `#2A1C14` a 4%  | Hover translúcido de linha e botão fantasma.                  |
+| `state.selected`   | `#F58A1F` a 18%  | `#F47A3F` a 14%  | `#F58A1F` a 16% | Linha ou item selecionado.                                    |
+| `text.primary`     | `#F3F4F6`        | `#242424`        | `#2A1C14`       | Texto principal e títulos.                                    |
+| `text.secondary`   | `#AEB4BC`        | `#494B4E`        | `#5E4E42`       | Texto de apoio.                                               |
+| `text.tertiary`    | `#9AA1AA`        | `#5E6064`        | `#6B5A4D`       | Metadado, hora, ícone quieto.                                 |
+| `text.inverse`     | `#171A1D`        | `#FFF8EE`        | `#FFF8EE`       | Texto sobre `action.primary` e `status.danger`.               |
+| `text.link`        | `#F58A1F`        | `#9A4805`        | `#9A4805`       | Link no meio do texto.                                        |
+| `line.control`     | `#32373D`        | `#DCDDE0`        | `#EADFCF`       | Borda de controle. Nunca divisória de área.                   |
+| `line.focus`       | `#9AA1AA`        | `#B4530A`        | `#6B5A4D`       | Anel de foco.                                                 |
+| `line.brand`       | `#F58A1F`        | `#F58A1F`        | `#F58A1F`       | Fio laranja sob a barra do topo e marca de item ativo.        |
+| `action.primary`   | `#F58A1F`        | `#B4530A`        | `#B4530A`       | Botão primário, interruptor ligado.                           |
+| `status.success`   | `#7DBB5B`        | `#3A7023`        | `#3A7023`       | Concluído, conectado.                                         |
+| `status.warning`   | `#F5A623`        | `#A04606`        | `#A04606`       | Atenção sem urgência, limite perto.                           |
+| `status.danger`    | `#F06757`        | `#B91C1C`        | `#B91C1C`       | Erro, ação destrutiva.                                        |
+| `status.attention` | `#F47A3F`        | `#B83A0A`        | `#B83A0A`       | Pede a pessoa: não lido, pergunta esperando.                  |
+| `data.1`           | `#7C9CCB`        | `#2F4F7F`        | `#2F4F7F`       | Série de gráfico e mapa de calor (intensidade por opacidade). |
+
+Fundos de avatar dos Bots (iguais nos dois temas, porque a arte foi feita para discos claros): `avatar.white #FFFFFF`, `sand #F2E7D3`, `peach #F8DCCB`, `rose #F6D5DE`, `lilac #E5DCF5`, `sky #D6E6F7`, `mint #D3EEDF`, `sage #E1E9D1`, `slate #E1E4EA`.
+
+Estados de tarefa do Desktop (`apps/desktop/src/mexerica/theme/states.css`): cada estado tem uma cor de **texto** (lida como palavra) e uma de **preenchimento** (barra e ponto). Feito, trabalhando, esperando, parado e falhou. Barra e ponto nunca levam o significado sozinhos: a contagem em palavras fica embaixo.
+
+Estilo Clássico: o Desktop tem um segundo estilo, independente do claro e escuro (`data-mexerica-style='classic'`, paletas Grafite e Porcelana em `classic.css`). Ele troca só os valores; os nomes dos tokens são os mesmos. Componente novo funciona nos quatro casos (Mexerica escuro, Mexerica claro, Clássico escuro, Clássico claro) sem código especial.
+
+### 3.3 Tipografia
+
+- **Família:** Nunito Variable (`@fontsource-variable/nunito`, licença OFL em `apps/desktop/public/licenses/`) no Desktop, com a pilha `-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif`. iOS e Android usam a fonte do sistema. Código, caminhos e números de terminal usam a mono (`SF Mono, Menlo, Monaco, monospace`); mono não é fantasia de "técnico".
+- **Corpo do Desktop:** 13 px, altura de linha 1,45, tracking `-0.005em`, suavização em escala de cinza.
+- **Escala do Desktop (px):**
+
+| Papel            | Tamanho | Peso       | Exemplo                                             |
+| ---------------- | ------- | ---------- | --------------------------------------------------- |
+| Micro            | 11      | 500        | contador, atalho, selo                              |
+| Legenda          | 12      | 400 ou 500 | hora, metadado, rótulo de campo                     |
+| Descrição        | 12,5    | 400        | texto de apoio sob um título                        |
+| Corpo            | 13      | 400        | mensagem, linha de lista                            |
+| Controle         | 14      | 500        | título de bloco, botão `md`, título de estado vazio |
+| Destaque         | 15      | 600        | título de cartão ou de diálogo                      |
+| Título           | 18      | 600        | título de seção grande                              |
+| Título de página | 22      | 600 ou 700 | cabeçalho de página e boas-vindas                   |
+
+Código novo usa só estes tamanhos. Os tamanhos 10, 10,5, 11,5 e 13,5 px existem no código e são legado: não use em tela nova e troque quando mexer na tela.
+
+- **Pesos:** 400 texto, 500 rótulo e botão, 600 título, 700 só em título de página ou número grande. Não use 300 nem 800 na UI do app.
+- **iOS:** use os estilos de texto do `Theme` (`body = .callout`, `secondary = .footnote`, `caption`, `micro = .caption2`) para respeitar o Dynamic Type. `font(.system(size:))` com número fixo não entra em código novo.
+- **Android:** use `MaterialTheme.typography` (`NuphosTypography`, em sp). Não escreva `fontSize` solto.
+- **Medida:** texto corrido com no máximo uns 70 caracteres por linha (`max-w-md` a `max-w-prose`; `readableWidth` 720 no iOS).
+- Números que se comparam (contagem, custo, tempo) usam algarismos tabulares (`tabular-nums`).
+
+### 3.4 Espaço
+
+Base de 4 px. Valores permitidos: 2, 4, 6, 8, 12, 16, 20, 24, 32 (Tailwind `0.5, 1, 1.5, 2, 3, 4, 5, 6, 8`). iOS: `Theme.Space` (8, 12, 16, 20). Android: os mesmos valores em dp.
+
+- Itens de um mesmo grupo ficam juntos (4 a 8); grupos diferentes se separam mais (16 a 24). Mais espaço acima de um título do que abaixo.
+- A folha do Desktop fica a 8 px da mesa (`--sheet-inset`).
+- Não use `px` arbitrário (`p-[7px]`) para "acertar" um alinhamento; corrija a estrutura.
+
+### 3.5 Raios
+
+| Uso                                      | Raio  | Desktop                                                             |
+| ---------------------------------------- | ----- | ------------------------------------------------------------------- |
+| Selo, marca pequena                      | 4     | `rounded`                                                           |
+| Campo, botão de ícone `sm`, item de menu | 6     | `rounded-md`                                                        |
+| Menu, select, toast, botão de ícone `md` | 8     | `rounded-lg`                                                        |
+| Botão de texto                           | 10    | `rounded-[10px]` (iOS `Theme.Radius.button`, Android `ButtonShape`) |
+| Cartão, bloco                            | 12    | `rounded-xl`                                                        |
+| Folha do workspace, cartão no mobile     | 14    | `--sheet-radius` (iOS `Theme.Radius.card`, Android `CardShape`)     |
+| Diálogo grande                           | 20    | `rounded-[20px]` no `Modal`                                         |
+| Pílula, avatar, interruptor              | total | `rounded-full`                                                      |
+
+Um elemento dentro de outro arredondado usa raio menor que o de fora (raio de fora menos o recuo).
+
+### 3.6 Elevação e sombra
+
+Elevação se declara uma vez: ou a superfície muda de degrau, ou há sombra suave, ou há borda de controle. Não empilhe borda grossa, sombra grande e brilho no mesmo elemento.
+
+| Nível              | Variável                                                   | Onde                            |
+| ------------------ | ---------------------------------------------------------- | ------------------------------- |
+| Folha              | `--sheet-shadow`                                           | A folha principal sobre a mesa. |
+| Superfície         | `--surface-shadow`                                         | Menu, select, popover.          |
+| Superfície elevada | `--surface-shadow-raised`                                  | Diálogo.                        |
+| Compositor         | `--composer-shadow` e `--composer-shadow-raised` (em foco) | Caixa de mensagem.              |
+
+No claro as sombras usam o tom da tinta, não preto puro. `shadow-2xl`, sombra colorida, brilho (`0 0 20px` colorido) e sombra dura deslocada não entram.
+
+### 3.7 Camadas
+
+Tudo que flutua usa a escala de `apps/desktop/src/lib/layers.ts` (`z-screen`, `z-modal`, `z-floating`, `z-lightbox`, `z-step-up`, `z-toast`, `z-drag`). Não escreva `z-[…]` para sobreposição; `layers.test.ts` barra.
+
+### 3.8 Movimento
+
+| Movimento                     | Duração                                         | Curva                                         |
+| ----------------------------- | ----------------------------------------------- | --------------------------------------------- |
+| Resposta de botão e hover     | 150 a 160 ms                                    | `ease-out`                                    |
+| Troca de texto                | 150 ms                                          | `ease-in-out`                                 |
+| Menu abre / fecha             | 180 / 140 ms                                    | `cubic-bezier(0.16, 1, 0.3, 1)`               |
+| Abas                          | 120 ms                                          | idem                                          |
+| Página, painel, redimensionar | 280 ms                                          | `cubic-bezier(0.22, 1, 0.36, 1)`              |
+| Diálogo abre / fecha          | 340 / 160 ms                                    | `cubic-bezier(0.22, 1, 0.36, 1)`, escala 0,96 |
+| Android                       | 200 (conteúdo), 260 (tamanho), 380 (crescer) ms | molas sem quique (`Motion.kt`)                |
+| iOS                           | `.snappy(duration: 0.22 a 0.25)`                |                                               |
+
+- Pressionar um botão encolhe um pouco (`active:scale-[0.97]`).
+- Saída é mais rápida que entrada.
+- Sem quique, sem elástico, sem animação em loop fora de "trabalhando" ou "gravando".
+- **Movimento reduzido é obrigatório:** no Desktop, `motion-reduce:transition-none` ou um bloco `@media (prefers-reduced-motion: reduce)`; no iOS, `@Environment(\.accessibilityReduceMotion)`; no Android, a escala do animador do sistema.
+- Use as variáveis de `index.css` (`--dropdown-*`, `--modal-*`, `--page-*`) e as classes `t-*` de `src/styles/transitions.css` em vez de criar duração nova.
+
+## 4. Ícones
+
+- **Desktop:** `lucide-react`, traço 1,5 a 2, tamanho 14 px (`h-3.5 w-3.5`) em botão e linha, 16 px em barra de ferramentas, 36 px em estado vazio. O botão só de ícone é o `IconButton` (tem rótulo, vira tooltip e nome acessível). Logos de serviço vêm dos componentes `*Mark` e `ProviderMark`.
+- **iOS:** `LucideIcon(_:)` (Lucide embutido, 16 pt padrão) e os ícones `mx-*`. SF Symbols só onde o sistema espera (menu nativo, compartilhar).
+- **Android:** ícones Material e vetores próprios, tamanho 20 a 24 dp.
+- **CLI:** símbolos de texto fixos: `✓` sucesso, `✗` erro, `⊘` negado, `?` aprovação, `●` rodando, `›` selecionado, `❯` prompt, spinner braille a 120 ms.
+- Um ícone tem a cor do texto ao lado (`text-tertiary` quieto, `text-primary` ativo). Ícone colorido só para status.
+- **Emoji não é ícone.** Emoji só aparece quando é conteúdo da pessoa (mensagem, reação).
+- ✨ (`Sparkles`) não é o símbolo de "IA". Use um ícone que diga a ação (enviar, escrever, perguntar).
+- Ícone sozinho precisa de nome acessível. Ícone ao lado de texto é decorativo (`aria-hidden`).
+
+## 5. Componentes e quando usar
+
+Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois `src/components/ui/*` e `src/components/*`; componente novo só com aprovação. `primitiveGuard.test.ts` barra `<select>` cru, `role="switch"` à mão e botão preenchido redondo feito na tela.
+
+| Preciso de             | Use                                                                                                 | Não use                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Ação com texto         | `Button` (`primary`, `secondary`, `ghost`, `destructive`; tamanhos `xs` 24, `sm` 32, `md` 36, `lg`) | `<button>` estilizado na tela               |
+| Ação só com ícone      | `IconButton` (`sm` 24, `md` 28, `lg` 32)                                                            | ícone clicável sem rótulo                   |
+| Liga e desliga         | `Switch` (36 x 20, ligado em `action.primary`)                                                      | checkbox para preferência imediata          |
+| Escolher um de vários  | `AppSelect` (`components/ui/select.tsx`), `Combobox` quando há busca                                | `<select>` nativo                           |
+| Menu de ações          | `Menu` (`components/ui/menu.tsx`), `ContextMenu`                                                    | popover feito à mão                         |
+| Diálogo                | `Modal`; confirmação com `AppAlertDialog` / `ConfirmDialog`                                         | div fixa com fundo escuro                   |
+| Dica                   | `Tooltip` (já vem no `IconButton`)                                                                  | `title=`                                    |
+| Aviso de resultado     | `toast` (`components/ui/toast.ts`)                                                                  | caixa de erro sob o botão                   |
+| Estado vazio de página | `EmptyState`                                                                                        | ilustração solta e texto centralizado à mão |
+| Carregando lista       | `TableSkeleton`, `SkeletonReveal`                                                                   | spinner no meio da página                   |
+| Contagem               | `CountBadge`                                                                                        | número em bolha colorida à mão              |
+| Status em ponto        | `StatusDot`, `StatusBadge` (com texto)                                                              | só cor                                      |
+| Atalho                 | `Kbd`, `ShortcutHint`                                                                               | texto "Cmd+K" solto                         |
+| Cabeçalho de página    | `PageHeader`, `SectionHeader`, `Toolbar`                                                            | título com selo ou "eyebrow" em cima        |
+
+### 5.1 Botões
+
+- **Uma ação primária por vista.** O primário é `action.primary` com `text.inverse`. A segunda ação é `secondary`; sair ou cancelar é `ghost`.
+- Rótulo diz o que acontece, com verbo: "Conectar", "Enviar convite", "Apagar Bot". Nunca "OK", "Clique aqui" ou "Enviar" quando dá para ser específico.
+- Destrutivo (`destructive`) só para a ação que apaga ou revoga, e sempre com confirmação que nomeia o que se perde.
+- Desabilitado vai para `surface.sunken` com `text.tertiary` (não fica translúcido). Se a razão não é óbvia, um tooltip ou uma linha de texto diz por quê.
+- Carregando: o botão mantém a largura, mostra o rótulo do que está acontecendo ("Conectando…") e não aceita novo clique.
+
+### 5.2 Cartões
+
+- Cartão é para **uma coisa sobre a qual a pessoa age**: um pedido de aprovação, um plano, um conector, um segredo. Lista de coisas iguais é lista, não grade de cartões.
+- Nunca cartão dentro de cartão. Dentro de um cartão, separe com espaço e tamanho de texto.
+- Cartão usa `surface.raised` sobre a folha (ou `raisedCard` no iOS), raio 12 (14 no mobile) e uma única forma de elevação.
+
+### 5.3 Seletor de modelo e de motor
+
+`components/agent/panel/ModelSelector.tsx` no Desktop, `RuntimePickerSheet` no iOS. Mostra o nome que a pessoa reconhece, o estado (disponível, precisa conectar) e uma linha curta do que muda. Não mostra id cru, nome de fornecedor que a pessoa não contratou nem preço inventado.
+
+### 5.4 Cartões de conector e Mexerica Plugins
+
+`mexerica/plugins/*` (`PluginTile`, `ServiceCard`, `ConnectForm`) e os cartões de MCP. Logo do serviço em tamanho único, nome, uma frase do que faz e um estado em palavras (Conectado, Precisa reconectar, Indisponível). O nome visível do catálogo de integrações é sempre **Mexerica Plugins**. A ação é uma só (Conectar, Gerenciar).
+
+### 5.5 Chat
+
+- A mensagem da pessoa fica numa bolha (`.user-message-bubble`); a resposta do agente é texto corrido na folha, sem bolha.
+- Chamada de ferramenta aparece como uma linha com rótulo traduzido e estado (`ToolPartView`, `ToolRunView`). Nunca nome cru de ferramenta nem prefixo `mcp__`. Use `tool-labels.ts`.
+- O compositor é `surface.raised` com `--composer-shadow`; em foco ganha a sombra elevada e o contorno de foco.
+- Menção e recurso viram chips (`atlas-mention`, `chat-resource-chip`).
+- Texto longo de raciocínio fica recolhido.
+
+### 5.6 Aprovação
+
+`views/inbox/ToolApprovalCard.tsx`, o cartão de aprovação da conversa, `mexerica/skyberga/ApprovalCard.tsx`, os cartões de pergunta, segredo e plano do iOS. Regras:
+
+- Título diz o que o agente quer fazer, em linguagem da pessoa ("Enviar e-mail para 3 pessoas"), e o detalhe técnico fica recolhido.
+- Duas ações: aprovar (primária) e negar (`secondary` ou `ghost`). Se houver "aprovar sempre", ele é a terceira e menos destacada.
+- Enter só confirma depois que o cartão recebeu o foco de propósito; um Enter que já vinha da digitação não aprova nada.
+- O cartão sai da lista quando o pedido acaba, e a pessoa vê o resultado em palavras.
+
+### 5.7 Popover, menu e select
+
+`surface.raised`, borda `line-control` a 60%, raio 8, sombra `--surface-shadow`, padding 4, largura mínima 180. Abrem com `--dropdown-open-dur`. Item de menu tem 28 a 32 px de altura e ícone de 14 px.
+
+### 5.8 Toast
+
+Base UI Toast, montado uma vez em `main.tsx`. Erro vindo do servidor passa por `toast.apiError(título, erro)`; `toast.error` só para texto que você escreveu. Um toast tem título curto e, se ajudar, uma ação ("Abrir pasta").
+
+## 6. Padrões de tela e estados
+
+Toda tela nova prevê os estados abaixo antes do PR.
+
+| Estado                   | Como fica                                                                                                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vazio (primeiro uso)** | `EmptyState`: ícone quieto de 36 px, o nome da função como título, uma ou duas frases do que ela faz e por que vale a pena, e no máximo uma ação primária (mais, opcionalmente, "pedir ao agente"). Uma Mexeriquinha pode aparecer aqui. |
+| **Vazio por filtro**     | Uma linha de texto no lugar da lista ("Nenhuma tarefa com esse filtro") e o jeito de limpar o filtro. Sem ilustração.                                                                                                                    |
+| **Carregando**           | Esqueleto com a forma do conteúdo (`surface.muted`). Spinner só em ação curta dentro de botão ou linha. Nada de tela branca.                                                                                                             |
+| **Erro**                 | Toast com o que aconteceu e o que fazer. Se a tela inteira não carregou, uma linha de texto e "Tentar de novo" no lugar do conteúdo. Nunca pilha de erro, código interno ou texto do servidor sem tradução.                              |
+| **Desabilitado**         | Visual de `surface.sunken` + `text.tertiary`, cursor `not-allowed`, e o motivo quando não é óbvio.                                                                                                                                       |
+| **Sucesso**              | Mudança de estado na própria tela (o item aparece, o botão vira "Conectado"); toast só quando o resultado não está à vista.                                                                                                              |
+| **Esperando a pessoa**   | `status.attention`, contagem em `CountBadge` e o texto do que se espera.                                                                                                                                                                 |
+
+Layout:
+
+- Desktop: mesa (`surface.canvas`) com barra lateral e a folha recuada de 8 px; conteúdo alinhado à esquerda, com largura legível. Centralizar só estado vazio, boas-vindas e diálogos curtos.
+- Página de configurações: título, uma frase de contexto e grupos com título pequeno; uma linha por opção, com o controle à direita.
+- Mobile: uma coluna, alvo de toque de 44 pt (iOS) ou 48 dp (Android), botão primário de 48 de altura.
+
+## 7. Texto, tom e idiomas
+
+### 7.1 Tom
+
+- Direto, gentil e concreto. Frases curtas, voz ativa, segunda pessoa ("Você pode reconectar a qualquer momento").
+- Sem jargão técnico quando existe palavra comum. Sem exclamação em erro. Sem "Ops!" nem piadinha quando algo falhou.
+- Erro diz o que aconteceu e o que fazer: "Não foi possível conectar ao Gmail. Tente de novo ou reconecte a conta."
+- Nada de texto de preenchimento, "lorem ipsum", promessa vaga ("poderoso", "sem esforço", "revolucionário") ou número inventado. Exemplo em captura usa dado fictício e plausível.
+- Capitalização de frase em títulos e botões ("Conectar conta", não "Conectar Conta"). Nomes próprios do produto mantêm a maiúscula: Bot, Tarefa, Cofre, Mexerica Plugins.
+
+### 7.2 Marca no texto
+
+- O produto se chama **Mexerica** em todo texto visível, em todas as plataformas. A palavra do produto de origem nunca aparece para a pessoa; no Desktop e no servidor, `brandText()` (`apps/desktop/src/mexerica/brand.ts`, `apps/backend/src/mexerica/brand.ts`) faz a troca, e texto novo já nasce com Mexerica.
+- O catálogo de integrações se chama **Mexerica Plugins** na UI, nas mensagens do bot, nos e-mails e no texto que o modelo recebe. O nome do fornecedor por trás não aparece.
+- O motor próprio aparece como **Mexerica Engine**.
+- Nunca mostre nome de modelo interno, preço, máquina ou decisão interna em texto de interface que não tenha sido pedido pela função.
+
+### 7.3 Idiomas
+
+- O Desktop escreve o texto em inglês e usa a frase inglesa como chave (`t('Connect account')`). A tradução fica em `apps/desktop/src/i18n/locales/<idioma>.json`. Idiomas: en, pt-BR, es, fr, id, ja, ko, th, zh-CN, zh-TW.
+- iOS: `apps/ios/Shared/Localizable.xcstrings` (mesmos 10 idiomas). Android: `res/values-*/strings_*.xml` (os mesmos e `values-pt`). Extensão: `static/_locales/` (en e pt_BR). CLI: `src/mexerica/lang.rs`.
+- **Todo texto novo visível entra traduzido em todos os idiomas da superfície no mesmo PR**, incluindo rótulo e estado de ferramenta, título de etapa e mensagem de erro. A resposta aparece no idioma escolhido no app.
+- O português é o do Brasil. Exemplos (os dois primeiros e o de rede vêm do app; os outros mostram o tom esperado):
+
+| Situação               | pt-BR                                                            | en                                                           |
+| ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| Botão de conectar      | Conectar                                                         | Connect                                                      |
+| Vazio                  | Ainda não há Bots                                                | No Bots yet                                                  |
+| Erro de rede           | Verifique sua conexão e tente de novo.                           | Check your connection and try again.                         |
+| Confirmação destrutiva | Apagar o Bot "Suporte"? As conversas dele também serão apagadas. | Delete the Bot "Support"? Its conversations are deleted too. |
+| Esperando aprovação    | O Bot quer enviar 1 e-mail. Aprovar?                             | The Bot wants to send 1 email. Approve?                      |
+
+- Datas, horas e números usam `Intl` com o idioma do app; nunca formato montado à mão.
+- O layout aguenta texto 30% mais longo que o inglês (alemão e francês crescem; japonês encolhe). Sem largura fixa em botão com texto.
+
+## 8. Acessibilidade
+
+- **Contraste (WCAG 2.2 AA):** texto normal 4,5:1, texto grande e ícone que informa 3:1. Os tokens de texto passam em todos os temas (ex.: `text.tertiary` sobre a folha: 6,70:1 no escuro, 6,30:1 no claro do Desktop, 6,23:1 no Creme). `apps/desktop/src/lib/themeContrast.test.ts` e `railIconContrast.test.ts` medem; quem cria par novo de cor acrescenta a medida no teste.
+- `line.control` tem contraste baixo de propósito (1,25 a 1,46:1); por isso um controle nunca depende só da borda para ser visto. No estilo Clássico, campo, checkbox e interruptor desligado ganham a linha de foco.
+- **Foco visível sempre:** `:focus-visible` com `line.focus` (anel interno de 1 px no escuro; contorno de 2 px no claro em linha da lateral e no compositor). Nunca `outline: none` sem um substituto.
+- **Teclado:** tudo que se faz com o mouse se faz com o teclado. Ordem de Tab segue a leitura. Esc fecha diálogo e menu e devolve o foco para quem abriu. Atalhos aparecem em `Kbd` e na ajuda de atalhos.
+- **Nome acessível:** todo botão só de ícone tem `label`; imagem que informa tem texto alternativo; decorativa é escondida (`aria-hidden`, `accessibilityHidden(true)`, `contentDescription = null`).
+- **Anúncios:** mudança importante que não move o foco é anunciada (`apps/desktop/src/mexerica/a11y/announce.ts`).
+- **Cor nunca sozinha:** status tem texto ou ícone junto; gráfico tem rótulo.
+- **Alvo de toque:** 44 pt no iOS, 48 dp no Android; 24 px no mínimo no Desktop.
+- **Texto que cresce:** iOS com Dynamic Type, Android em sp. O layout não corta texto no maior tamanho comum.
+- **Movimento reduzido:** ver 3.8.
+- Terminal: a CLI respeita o tema do terminal (cores ANSI nomeadas) e não depende só de cor para dizer sucesso ou erro (há símbolo).
+
+## 9. Claro e escuro
+
+- O Desktop segue a escolha da pessoa (sistema, claro ou escuro; o padrão é o sistema) e pinta o escuro antes de ler a escolha. O iOS e o Android seguem o sistema.
+- Toda tela é conferida nos dois temas (e, no Desktop, também no estilo Clássico) antes do PR.
+- No escuro o Laranja é a ação; no claro a ação é o laranja queimado. Não use o mesmo hex nos dois.
+- Uma ilha `.theme-dark` fica escura nos dois temas (ex.: terminal, prévia).
+- Imagem e logo com fundo transparente são conferidos sobre os dois fundos.
+- Sombra no claro é tom de tinta e leve; no escuro é preta e mais funda, com um fio claro (`--surface-hairline`) para separar.
+
+## 10. Arte, mascote e marca
+
+- Arte em `brand/` segue [brand/LICENCA-DA-ARTE.md](brand/LICENCA-DA-ARTE.md): Mexeriquinhas (pelúcia 3D) são Apache-2.0; logo, mascote, símbolo, ícone do app, figurinhas e cenas de feltro têm direitos reservados e só são usados dentro da Mexerica.
+- Qual arquivo de logo usar: `brand/assets/logo/LEIA-ME.txt`.
+- Mexeriquinhas no app: `MexeriquinhaImage` e `mexeriquinhas.ts`. Os quadros têm significado: `livre`, `piscar`, `trabalhando`, `precisa-resposta`, `dormindo`, `erro`. Use o quadro que corresponde ao estado real.
+- Não gere arte nova de marca dentro de um PR de UI. Arte nova entra com origem registrada em `brand/ARTE-HASHES.tsv` e regra de uso no `LICENCA-DA-ARTE.md`.
+- Ilustração genérica de banco de imagens, desenho "rabisco" em SVG e mascote de terceiros não entram.
+
+## 11. Anti slop: faça e não faça
+
+"Slop" é a cara de interface gerada sem decisão: padrões que aparecem em qualquer produto quando ninguém escolheu nada. Estas regras valem para pessoas e agentes. Quando uma delas parece atrapalhar um caso real, a exceção vai escrita no PR e, se ficar, na seção 12.
+
+| Não faça                                                             | Faça                                                                     |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Gradiente roxo, azul ou rosa de fundo, em botão ou em texto          | Superfície lisa do tema; o Laranja só onde há ação ou seleção            |
+| Texto com gradiente                                                  | Peso e tamanho                                                           |
+| Emoji como ícone, marcador de lista ou status (🚀 ✅ 🔥 💡)          | Ícone Lucide ou nenhum ícone                                             |
+| ✨ para "IA"                                                         | Ícone e verbo da ação                                                    |
+| Cartão dentro de cartão                                              | Espaço e hierarquia de texto dentro de um só bloco                       |
+| Grade de três cartões iguais com ícone, título e duas linhas         | Lista com o que importa primeiro, ou uma frase                           |
+| Ícone em quadradinho colorido em cima de cada título                 | Título sozinho; ícone na linha, do tamanho do texto                      |
+| Rótulo pequeno em caixa alta acima do título ("eyebrow")             | Só o título                                                              |
+| Número enorme com rótulo pequeno como "dashboard" de enfeite         | O número dentro de uma frase, ou uma tabela                              |
+| Sombra grande (`shadow-2xl`), sombra colorida, brilho                | As quatro sombras da seção 3.6                                           |
+| Vidro e desfoque como decoração                                      | Superfície opaca; desfoque só em transição curta                         |
+| Borda grossa colorida num lado de um cartão arredondado              | Fundo de seleção (`state.selected`) ou borda inteira                     |
+| Cinza sobre fundo colorido                                           | `text.inverse` ou a tinta do próprio tom                                 |
+| Tudo centralizado                                                    | Alinhado à esquerda; centro só em vazio, boas-vindas e diálogo curto     |
+| Uma fonte só, tudo do mesmo tamanho e peso                           | A escala da seção 3.3, com contraste de peso entre título e texto        |
+| Tamanho de fonte quebrado novo (10,5, 11,5, 13,5 px)                 | Um tamanho da escala                                                     |
+| `p-[7px]`, `rounded-[9px]`, hex na tela                              | Token, escala de espaço e de raio                                        |
+| Texto de preenchimento, promessa vaga, "Bem-vindo ao futuro"         | O que a função faz, em uma frase                                         |
+| "Clique aqui", "OK", "Enviar" genérico                               | Verbo + objeto: "Enviar convite"                                         |
+| Erro "Algo deu errado"                                               | O que falhou e o que fazer                                               |
+| Modal para tudo                                                      | Diálogo só para interromper ou confirmar; o resto na própria tela        |
+| Spinner de tela cheia                                                | Esqueleto com a forma do conteúdo                                        |
+| Animação em tudo, quique, elástico, entrada em cascata em toda seção | Um movimento curto onde ajuda a entender; respeito ao movimento reduzido |
+| Dado inventado em captura ("+327% de produtividade")                 | Dado fictício plausível, rotulado como exemplo                           |
+| Nome cru de ferramenta, `mcp__`, id de modelo, stack trace           | Rótulo traduzido e estado em palavras                                    |
+| Ilustração genérica ou de terceiros                                  | Mexeriquinha certa para o estado, ou nada                                |
+| Mono como fantasia de "técnico"                                      | Mono só para código, caminho e dado                                      |
+
+Como conferir rápido: `rg -n "bg-gradient|from-purple|from-violet|shadow-2xl|text-\[(10\.5|11\.5|13\.5)px\]|#[0-9a-fA-F]{6}" <arquivos do PR>` e olhe cada resultado.
+
+## 12. Exceções aceitas
+
+- **Barra de 3 px à esquerda da linha selecionada na lateral** (`ardosia.css`, claro e Clássico): é a marca de seleção da lista, testada para contraste, e não um enfeite de cartão. Não copie para cartão.
+- **Gradientes funcionais:** máscara de rolagem (`header-edge`, `modalScroll`, `--t-scroll-fade-*`), sombra de coluna fixa de tabela, barra de uso com limite (`UsageBar`) e o degradê do avatar padrão. São efeito com função, não decoração.
+- **Cor de terceiros** dentro do logo ou do botão oficial de um serviço (ex.: o botão do provedor na tela de ligar conta) segue o guia daquele serviço.
+- **Bolha da mensagem da pessoa** usa cores fixas no escuro (`#2E343B` com `#F3F4F6`, 11,42:1) para ficar igual em toda conversa.
+
+## 13. Checklist de revisão de UI para PR
+
+Cole no PR e marque. Um item que não se aplica fica marcado com "n/a".
+
+- [ ] Li o DESIGN.md e segui. Se mudei visual, token, componente ou padrão, atualizei o DESIGN.md neste PR (e rodei `node design/gerar-tokens.mjs` se mexi em token).
+- [ ] Cores só por token; nenhum hex, `rgb()` ou cor nomeada do Tailwind na tela.
+- [ ] Tamanhos de fonte, espaços e raios da escala; nada arbitrário novo.
+- [ ] Reusei componente existente (Base UI, `components/ui`); nada de primitivo refeito.
+- [ ] Uma ação primária por vista; rótulos com verbo.
+- [ ] Estados vazio, carregando, erro, desabilitado e sucesso estão previstos.
+- [ ] Conferido no escuro, no claro e, no Desktop, no estilo Clássico.
+- [ ] Contraste de texto 4,5:1 (3:1 para texto grande e ícone que informa); par novo de cor entrou no teste de contraste.
+- [ ] Foco visível, tudo por teclado, Esc fecha e devolve o foco, botão de ícone com rótulo.
+- [ ] Movimento reduzido respeitado; nada de animação nova fora da seção 3.8.
+- [ ] Texto novo traduzido em todos os idiomas da superfície; nada de nome cru de ferramenta, palavra do produto de origem ou nome do fornecedor de plugins.
+- [ ] Passei pela lista anti slop (seção 11) e não há item dela no PR.
+- [ ] Arte de `brand/` usada dentro da regra de licença.
+- [ ] Disse quais plataformas ficaram de fora e por quê, se a mudança não cobre todas.
+- [ ] Captura antes e depois no PR, com dado fictício, nos dois temas.
+
+## 14. Como manter este arquivo
+
+- Mudou um token: altere `packages/design-tokens/src/tokens.mjs` (ou `lightPalette.ts` no claro do Desktop), espelhe nas plataformas, rode `node design/gerar-tokens.mjs` e atualize a tabela 3.2.
+- Mudou um valor fora das cores (escala, raio, movimento): altere o código, a constante em `design/gerar-tokens.mjs` e a seção correspondente aqui.
+- Criou ou mudou um componente: atualize a seção 5 com quando usar e quando não usar.
+- Corrigiu uma inconsistência listada em `design/inventario.md`: tire-a da lista.
+- `scripts/design-md.test.mjs` (roda no `bun run test` da raiz) falha quando o `design/tokens.json` está desatualizado ou quando um token de cor do pacote não aparece neste arquivo.
+- Regra nova vira uma linha aqui, no lugar da regra antiga, sem duplicar em outro arquivo.
