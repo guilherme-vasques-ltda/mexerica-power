@@ -15,11 +15,7 @@ import {
 import { turnLanguage } from '@/lib/agent/db/ancestor-user-texts'
 import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { isBot } from '@/lib/agent/db/read-state'
-import {
-  attributionHeader,
-  parseMessageMetadata,
-  renderAttributedMessage,
-} from '@/lib/agent/message-metadata'
+import { attributionHeader, parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { renderInjectedUserMessages } from '@/lib/agent/pending-messages'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
@@ -27,7 +23,7 @@ import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-pre
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
-import { outsideSpansBody } from '@/mexerica/outside-content'
+import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
@@ -70,7 +66,7 @@ function userText(message: UIMessage): string {
 export function lastUserMessageText(messages: UIMessage[]): string {
   const message = messages.findLast((m) => m.role === 'user')
 
-  return message ? renderAttributedMessage(message.id, userText(message), message.metadata) : ''
+  return message ? renderStoredMessage(message.id, userText(message), message.metadata) : ''
 }
 
 /**
@@ -119,9 +115,7 @@ export function turnPrompt(args: {
       [history, ...turn, args.carried, args.language && responseLanguageLine(args.language), header]
         .filter(Boolean)
         .join('\n\n'),
-    text:
-      args.resume ??
-      (last ? outsideSpansBody(parseMessageMetadata(last.metadata), userText(last)) : ''),
+    text: args.resume ?? (last ? storedMessageBody(userText(last), last.metadata) : ''),
   }
 }
 

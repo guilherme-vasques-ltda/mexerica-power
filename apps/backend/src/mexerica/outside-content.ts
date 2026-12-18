@@ -105,7 +105,8 @@ function isNumberPair(span: unknown): span is OutsideSpan {
   )
 }
 
-const splitsPair = (text: string, at: number) =>
+/** Whether `at` falls between the two halves of one character. */
+export const splitsPair = (text: string, at: number) =>
   /[\uD800-\uDBFF]/u.test(text.charAt(at - 1)) && /[\uDC00-\uDFFF]/u.test(text.charAt(at))
 
 function validSpans(spans: OutsideSpan[], text: string): boolean {
@@ -121,75 +122,57 @@ function validSpans(spans: OutsideSpan[], text: string): boolean {
   return true
 }
 
-/**
- * A marked message's metadata for its text with `removed` code units cut from the start and
- * `added` put before what is left (an ellipsis): ranges move with the text, and a message with
- * nothing marked left loses them.
- */
-export function shiftedOutsideSpans(metadata: unknown, removed: number, added = 0): unknown {
-  const raw = (metadata as { outsideSpans?: unknown } | null | undefined)?.outsideSpans
-
-  if (removed === 0 && added === 0) return metadata
-  if (!Array.isArray(raw) || raw.length === 0 || !raw.every(isNumberPair)) return metadata
-  const spans = raw.flatMap(([start, end]) =>
-    end > removed
-      ? [[Math.max(start - removed, 0) + added, end - removed + added] as OutsideSpan]
-      : [],
-  )
-  const { outsideSpans: _dropped, ...rest } = metadata as { outsideSpans?: unknown }
-
-  return spans.length > 0 ? { ...rest, outsideSpans: spans } : rest
-}
-
-/** A queued message's text as the model reads it, trimmed, with its ranges moved to match. */
-export function trimmedForModel(text: string, metadata: unknown): [string, unknown] {
-  return [text.trim(), shiftedOutsideSpans(metadata, text.length - text.trimStart().length)]
-}
-
 /** The ranges over a text that may have been cut short (a queued message's length limit). */
 const fittedSpans = (spans: OutsideSpan[], text: string): OutsideSpan[] =>
   spans.flatMap(([start, end]) =>
     start < text.length ? [[start, Math.min(end, text.length)] as OutsideSpan] : [],
   )
 
-/**
- * When a Trigger's ranges do not fit its text, everything from the first range's start to the end
- * is fenced, or the whole body when that start cannot be read: never less than the ranges said.
- */
-function unfittedTriggerBody(stored: OutsideSpan[], text: string): string {
-  const start = stored[0]?.[0]
+/** Where a Trigger's ranges that do not fit its text start being fenced: never after them. */
+function unfittedTriggerStart(stored: OutsideSpan[], text: string): number {
+  const start = stored[0]?.[0] ?? 0
 
   logEvent('warn', 'agent.trigger.event_values_unfitted', { ranges: stored.length })
-  if (start === undefined || start <= 0 || start >= text.length || splitsPair(text, start))
-    return fenceEventValue(text)
-  const before = text.slice(0, start)
-  const lead = before.endsWith('\n') ? before : `${before}\n`
 
-  return `${lead}${fenceEventValue(text.slice(start))}`
+  return start > 0 && start < text.length && !splitsPair(text, start) ? start : 0
 }
 
 /**
- * The body the model reads for a meeting or Trigger message with marked ranges: each range
- * fenced, the server's or owner's words left as they are. Ranges past a cut text end with it. An
- * empty list fences the whole body. Other ranges that do not fit fence a meeting body whole and a
- * Trigger's from its first range on. A message without ranges keeps its text as it always has.
+ * The ranges a meeting or Trigger text is fenced by, from what its message stored. Ranges past a
+ * cut text end with it. An empty list fences the whole text. Other ranges that do not fit fence a
+ * meeting text whole and a Trigger's from its first range on. Undefined leaves the text as it is.
+ */
+export function settledOutsideSpans(
+  attribution: { sender: { id: string }; outsideSpans?: OutsideSpan[] } | undefined,
+  text: string,
+): OutsideSpan[] | undefined {
+  if (!attribution?.outsideSpans || text.length === 0) return undefined
+  const stored = attribution.outsideSpans
+  const kind = spansKind(attribution.sender.id)
+
+  if (!kind) return undefined
+  const spans = fittedSpans(stored, text)
+
+  if (validSpans(spans, text)) return spans
+  if (kind === 'meeting' && stored.length > 0 && spans.length === 0) return undefined
+  if (kind === 'meeting' || stored.length === 0) return [[0, text.length]]
+
+  return [[unfittedTriggerStart(stored, text), text.length]]
+}
+
+/**
+ * The body the model reads for a meeting or Trigger message with marked ranges: each settled range
+ * fenced, the server's or owner's words left as they are. A message without ranges keeps its text
+ * as it always has. Reached through `renderStoredMessage`, which also trims and cuts the text.
  */
 export function outsideSpansBody(
   attribution: { sender: { id: string }; outsideSpans?: OutsideSpan[] } | undefined,
   text: string,
 ): string {
-  const kind = attribution && spansKind(attribution.sender.id)
-  const stored = attribution?.outsideSpans
+  const spans = settledOutsideSpans(attribution, text)
 
-  if (!kind || !stored) return text
-  const fence = kind === 'meeting' ? fenceMeetingContent : fenceEventValue
-  const spans = fittedSpans(stored, text)
-
-  if (kind === 'meeting' && stored.length > 0 && spans.length === 0) return text
-  if (!validSpans(spans, text))
-    return kind === 'meeting' || stored.length === 0
-      ? fence(text)
-      : unfittedTriggerBody(stored, text)
+  if (!attribution || !spans) return text
+  const fence = isMeetingSender(attribution.sender.id) ? fenceMeetingContent : fenceEventValue
   let body = ''
   let at = 0
 

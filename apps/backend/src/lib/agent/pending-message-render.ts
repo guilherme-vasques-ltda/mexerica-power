@@ -1,7 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { trimmedForModel } from '@/mexerica/outside-content'
-
-import { renderAttributedMessage } from './message-metadata'
+import { renderStoredMessage } from '@/mexerica/stored-message-text'
 
 import type { PendingUserMessage } from './pending-messages'
 
@@ -10,10 +8,7 @@ import type { PendingUserMessage } from './pending-messages'
 export function renderInjectedUserMessages(messages: PendingUserMessage[]): string {
   return messages
     .map((message) =>
-      renderAttributedMessage(
-        message.id,
-        ...trimmedForModel(message.renderedText, message.metadata),
-      ),
+      renderStoredMessage(message.id, message.renderedText, message.metadata, { trim: true }),
     )
     .filter(Boolean)
     .join('\n\n---\n\n')

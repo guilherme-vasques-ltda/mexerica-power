@@ -20,7 +20,8 @@ import { resolveMessageTemplate } from '@/lib/agent/trigger-executor-context'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { lastUserMessageText, turnPrompt } from '@/routes/agent/chat-preview-prepare'
 
-import { shiftedOutsideSpans, withOutsideSpans } from './outside-content'
+import { withOutsideSpans } from './outside-content'
+import { renderStoredMessage } from './stored-message-text'
 import { isEventTemplateField, withTriggerEventSpans } from './trigger-event-values'
 
 import type { OutsideSpan } from './outside-content'
@@ -126,17 +127,15 @@ test('the start of the text cut off (history budget) moves the ranges with it', 
   config.mexericaTriggerEventValues = true
   const text = `${'a'.repeat(10)}VALUE tail`
   const metadata = { ...plain(), outsideSpans: [[10, 15]] as OutsideSpan[] }
-  const cut = `…${text.slice(8)}`
+  const cut = (drop: number, spans = metadata) =>
+    renderStoredMessage('m1', text, spans, { start: { drop, marker: '…' } })
 
-  expect(shiftedOutsideSpans(metadata, 8, 1)).toMatchObject({ outsideSpans: [[3, 8]] })
-  expect(renderAttributedMessage('m1', cut, shiftedOutsideSpans(metadata, 8, 1))).toContain(
-    `…aa\n${fenced('VALUE')}`,
+  expect(cut(8)).toEndWith(`\n\n…aa\n${fenced('VALUE')}\n${NOTE}\n tail`)
+  expect(cut(12)).toEndWith(`\n\n…\n${fenced('LUE')}\n${NOTE}\n tail`)
+  expect(cut(15)).toEndWith('\n\n… tail')
+  expect(cut(8, { ...plain(), outsideSpans: [] })).toEndWith(
+    `\n\n…\n${fenced('aaVALUE tail')}\n${NOTE}`,
   )
-  expect(shiftedOutsideSpans(metadata, 15, 1)).not.toHaveProperty('outsideSpans')
-  expect(shiftedOutsideSpans(metadata, 12, 1)).toMatchObject({ outsideSpans: [[1, 4]] })
-  expect(shiftedOutsideSpans({ ...plain(), outsideSpans: [] }, 8, 1)).toMatchObject({
-    outsideSpans: [],
-  })
 })
 
 test('the newest history message cut from its start keeps its value fenced', () => {

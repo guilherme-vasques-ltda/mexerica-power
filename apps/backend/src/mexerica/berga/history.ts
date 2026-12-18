@@ -6,6 +6,8 @@
 // This block restates them from server state, without AI, so the new provider
 // picks the same intent up and does not redo what already ran. It is rendered
 // into the prompt only; nothing here is written back to the transcript.
+import { carriesOutsideSpans } from '@/mexerica/stored-message-text'
+
 import { renderContinuity } from './history-budget'
 import {
   answerOf,
@@ -134,7 +136,7 @@ function listSection(title: string, lines: string[]): string | null {
 function intentSections(prior: UIMessage[]): (string | null)[] {
   const requests = prior
     .slice(0, recentStart(prior))
-    .filter((m) => m.role === 'user' && !answerOf(m))
+    .filter((m) => m.role === 'user' && !answerOf(m) && !carriesOutsideSpans(m.metadata))
   const [first, ...earlier] = requests
 
   return [
