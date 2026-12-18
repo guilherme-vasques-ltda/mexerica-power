@@ -69,7 +69,7 @@ test('a new all-day event ends the day after its last day, as Google counts it',
 })
 
 test('no title, or an end before the start, cannot be saved', () => {
-  const form = { ...blankForm(new Date(2026, 11, 18)), title: 'x' }
+  const form = { ...blankForm(new Date(2026, 11, 18), new Date(2026, 11, 18, 9)), title: 'x' }
 
   assert.equal(formInput({ ...form, title: '  ' }, ZONE), null)
   assert.equal(formInput({ ...form, endTime: form.startTime }, ZONE), null)
