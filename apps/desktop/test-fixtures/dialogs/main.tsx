@@ -227,7 +227,7 @@ const entries: Record<string, () => ReactNode> = {
       onAction={asyncNoop}
       onRefresh={asyncNoop}
       onTerminal={asyncNoop}
-      onNew={asyncNoop}
+      onNew={noop}
     />
   ),
   'panel-editor': () => (
