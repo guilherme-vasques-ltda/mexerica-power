@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { eraseFeedsWhere } from './feeds/feeds'
 import { revokeToken } from './google-oauth'
 import { openCalendar } from './seal'
 import {
@@ -218,7 +219,7 @@ export async function disconnectAccount(
   return { revoked: closed.revoked }
 }
 
-/** Every connection and sign-in matched: revoked where possible, then removed. */
+/** Every connection, sign-in and linked calendar matched: revoked where possible, then removed. */
 export async function eraseWhere(
   filter: { teamId?: string; userId?: string; membership?: { $ne: number } },
   deps: ConnectionDeps = {},
@@ -235,4 +236,5 @@ export async function eraseWhere(
     .find({ ...filter, status: 'closing' })
     .toArray())
     await finishClosing(row, deps.fetch, true)
+  await eraseFeedsWhere(filter)
 }

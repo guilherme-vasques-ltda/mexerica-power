@@ -11,13 +11,15 @@ import { config } from '@/config'
 import { db } from '@/lib/db'
 
 import { googleCalendarAvailable } from '../google-calendar/availability'
+import { feedsAvailable } from '../google-calendar/feeds/feeds'
 
 import { humanTurnToken } from './runtime-caller'
 
 import type { AuthVariables } from '@/middleware/auth'
 
-/** Device apps and the Google Calendar both answer only the person's own typed message. */
-export const humanTurnsNeeded = () => config.mexericaDeviceApps.enabled || googleCalendarAvailable()
+/** Device apps and the calendars all answer only the person's own typed message. */
+export const humanTurnsNeeded = () =>
+  config.mexericaDeviceApps.enabled || googleCalendarAvailable() || feedsAvailable()
 
 type HumanTurnDoc = {
   _id: string

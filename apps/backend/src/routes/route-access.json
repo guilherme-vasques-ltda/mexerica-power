@@ -1501,5 +1501,8 @@
   "GET /teams/:teamId/google-calendar/events": "member",
   "POST /teams/:teamId/google-calendar/accounts/:id/calendars/:calendarId/events": "member",
   "PATCH /teams/:teamId/google-calendar/accounts/:id/calendars/:calendarId/events/:eventId": "member",
-  "DELETE /teams/:teamId/google-calendar/accounts/:id/calendars/:calendarId/events/:eventId": "member"
+  "DELETE /teams/:teamId/google-calendar/accounts/:id/calendars/:calendarId/events/:eventId": "member",
+  "POST /teams/:teamId/google-calendar/feeds": "member",
+  "PATCH /teams/:teamId/google-calendar/feeds/:id": "member",
+  "DELETE /teams/:teamId/google-calendar/feeds/:id": "member"
 }

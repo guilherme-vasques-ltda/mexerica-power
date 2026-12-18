@@ -12,7 +12,8 @@ import { currentEntry } from '../official-mcp/membership'
 import { googleCalendarAvailable } from './availability'
 import { directChat, directChatDefaults } from './direct-chat'
 import { createEventFor, deleteEventFor, updateEventFor } from './event-changes'
-import { eventsFor, sourcesFor } from './events'
+import { eventsFor, linkedSourcesFor, sourcesFor } from './events'
+import { feedsAvailable } from './feeds/feeds'
 import { eventInput } from './input'
 
 import type { DirectChatDeps } from './direct-chat'
@@ -55,13 +56,13 @@ export const calendarToolDefinitions = [
   {
     name: CALENDAR_TOOLS.sources,
     description:
-      'The Google accounts and calendars the person connected in Mexerica and this Bot may use, with their ids and whether each can be written.',
+      'The Google accounts and calendars the person connected in Mexerica and this Bot may use, with their ids and whether each can be written, and the calendars they follow by link (read only).',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: CALENDAR_TOOLS.events,
     description:
-      'The person’s Google Calendar events between from and to (at most 62 days), from every calendar this Bot may see. Sources marked partial or unavailable were not fully read: never call a time free from them.',
+      'The person’s calendar events between from and to (at most 62 days), from every Google calendar this Bot may see and every calendar they follow by link (those are read only). Sources marked partial or unavailable were not fully read: never call a time free from them.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -132,7 +133,7 @@ export type CalendarToolDeps = {
 }
 
 const defaults = (): CalendarToolDeps => ({
-  enabled: () => googleCalendarAvailable(),
+  enabled: () => googleCalendarAvailable() || feedsAvailable(),
   direct: directChatDefaults(),
   membership: currentEntry,
   calendar: {},
@@ -195,6 +196,7 @@ export function calendarToolModule(deps: CalendarToolDeps = defaults()): Preview
       return {
         [CALENDAR_TOOLS.sources]: tool(CALENDAR_TOOLS.sources, async (owner, botId) => ({
           accounts: await sourcesFor(owner, bot(botId), deps.calendar),
+          linkedCalendars: await linkedSourcesFor(owner, bot(botId)),
         })),
         [CALENDAR_TOOLS.events]: tool(CALENDAR_TOOLS.events, async (owner, botId, raw) =>
           eventsFor(owner, windowArgs.parse(raw), bot(botId), deps.calendar),
