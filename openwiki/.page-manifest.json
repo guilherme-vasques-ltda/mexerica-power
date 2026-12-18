@@ -30,8 +30,8 @@
       "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "gitHead": "44b1a8da9c65934c524f308f2eac58d5c0566538",
-      "pageVersion": "sha256:ce77d91c467f1fa5d3099b2839c87b4bf51e49947128bfe28e7888dfd590758b"
+      "pageVersion": "sha256:9852b622faa37482dde25975e42b748d7f0986d5823866b97ba980ff8bcbbb36",
+      "gitHead": "b073ed989c61a5333452013072467f9153c4b32e"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "gitHead": "523e8e69efc5947b1480b21317bb97768058b61b",

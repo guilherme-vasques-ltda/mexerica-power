@@ -90,7 +90,7 @@
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:4fed052ed6a4df223901e56b677c4b4e26e533b6bff94bf8a9a9967d1d99489f"
+          "version": "repo-file-v1:sha256:71214ca76dc6a19211ad5793cd1eea241ce32a22ded9537b1335d3d0ed1ee503"
         }
       ]
     },
@@ -144,7 +144,7 @@
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:4fed052ed6a4df223901e56b677c4b4e26e533b6bff94bf8a9a9967d1d99489f"
+          "version": "repo-file-v1:sha256:71214ca76dc6a19211ad5793cd1eea241ce32a22ded9537b1335d3d0ed1ee503"
         },
         {
           "resource": "repo://apps/runtime/package.json",
