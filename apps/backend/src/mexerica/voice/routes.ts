@@ -8,17 +8,18 @@ import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
+import { accountVoicesFor } from './account-voices'
 import { mongoBotVoiceStore } from './bot-voice-store'
 import { botVoiceRoutes, ownedBot } from './bot-voice-routes'
-import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
+import { STT_PROVIDERS, VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { requireVoiceConsent, savedConsent } from './consent'
 import { requireKeyOwner } from './key-owner'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { openProviderSocket } from './provider-socket'
 import { mountRealtimeRoutes } from './realtime-routes'
-import { SPEECH_MAX_AUDIO_BYTES, speechText, synthesize } from './speech'
-import { mongoSpeechChoiceStore, speechChoiceFor, speechVoiceRoutes } from './speech-voices'
+import { mountSpeechRoute } from './speech-route'
+import { mongoSpeechChoiceStore, speechVoiceRoutes } from './speech-voices'
 import { transcribe } from './transcription'
 import {
   recordingChecked,
@@ -28,8 +29,10 @@ import {
   transcriptionPrompt,
 } from './transcription-upload'
 
+export { VOICE_SPEECH_PER_HOUR } from './speech-route'
+
 import type { BotVoiceDeps } from './bot-voice-routes'
-import type { VoiceProvider } from './capabilities'
+import type { SttProvider, VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { SpeechChoiceStore } from './speech-voices'
@@ -65,8 +68,6 @@ export type VoiceRouteDeps = {
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const VOICE_KEY_CHECKS_PER_HOUR = 30
-/** Read-aloud requests one person may send per hour, each billed to their own key. */
-export const VOICE_SPEECH_PER_HOUR = 300
 /** Dictations one person may send to a provider per hour. */
 export const VOICE_TRANSCRIPTIONS_PER_HOUR = 300
 const HOUR_MS = 60 * 60 * 1000
@@ -99,6 +100,13 @@ export function createMexericaVoiceRoutes(
     if (!voiceProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
 
     return value
+  }
+  const sttProviderOf = (value: string): SttProvider => {
+    const provider = STT_PROVIDERS.find((name) => name === value)
+
+    if (!provider) throw new AppError(404, 'not_found', 'Unknown voice provider')
+
+    return provider
   }
   const refuseDeleted = async (userId: string): Promise<never> => {
     await deps.removeAll(userId)
@@ -167,15 +175,21 @@ export function createMexericaVoiceRoutes(
 
     return c.json(voice ? { voice } : {})
   })
-  app.route('/bots', botVoiceRoutes(offer, deps))
+  const account = accountVoicesFor(deps)
+
+  app.route('/bots', botVoiceRoutes(offer, { ...deps, account }))
   app.route(
     '/speech/voices',
-    speechVoiceRoutes(() => offer()?.speechVoices ?? [], providerOf, deps.choices),
+    speechVoiceRoutes(() => offer()?.speechVoices ?? [], providerOf, deps.choices, account),
   )
 
   app.put('/keys/:provider', requireEnabled, async (c) => {
     const userId = c.get('userId')
     const provider = providerOf(c.req.param('provider'))
+
+    // A key only a provider that reads aloud takes is asked for only while it reads.
+    if (!voiceCapabilities(settings, deps.implemented, deps.now())?.keys.includes(provider))
+      throw new AppError(404, 'not_found', 'Unknown voice provider')
     const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null
     const key = voiceKeyText(body?.key)
     const secret = deps.sealer.seal(key)
@@ -223,43 +237,7 @@ export function createMexericaVoiceRoutes(
     return c.json({ key: voiceKeyView({ ...stored, status, checkedAt }) })
   })
 
-  /** Reads text aloud with the person's own key; the audio is handed straight back, never kept. */
-  app.post('/speech', requireEnabled, async (c) => {
-    if (!settings.tts) throw new AppError(404, 'not_found', 'Read aloud is not available')
-    const userId = c.get('userId')
-    const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
-    const provider = providerOf(typeof body?.provider === 'string' ? body.provider : '')
-
-    if (!offer()?.tts.includes(provider))
-      throw new AppError(404, 'not_found', 'Read aloud is not available')
-    const text = speechText(body?.text)
-    const stored = await deps.store.get(userId, provider)
-
-    if (stored?.status !== 'ok') {
-      throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
-    }
-    const choice = await speechChoiceFor(deps.choices, userId, provider, body)
-
-    if (!(await deps.store.reserve(`speech:${userId}`, VOICE_SPEECH_PER_HOUR, HOUR_MS))) {
-      throw new AppError(
-        429,
-        'voice_speech_limited',
-        'Too many read-aloud requests; try again later',
-      )
-    }
-    const audio = await synthesize(
-      provider,
-      deps.sealer.open(stored.secret),
-      text,
-      deps.upstream,
-      c.req.raw.signal,
-      SPEECH_MAX_AUDIO_BYTES,
-      choice,
-    ).catch(markIfRefused(stored))
-
-    return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
-  })
-
+  mountSpeechRoute(app, settings, deps, { offer, providerOf, account, markIfRefused })
   mountRealtimeRoutes(app, settings, deps)
   const transcriptionQuota = transcriptionQuotaFor(settings.stt, (userId) =>
     deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),
@@ -275,7 +253,7 @@ export function createMexericaVoiceRoutes(
       const body = await c.req.parseBody().catch(() => {
         throw new AppError(400, 'invalid_input', 'A recording is required')
       })
-      const provider = providerOf(typeof body.provider === 'string' ? body.provider : '')
+      const provider = sttProviderOf(typeof body.provider === 'string' ? body.provider : '')
       const checked = recordingChecked(body.file, provider)
       const stored = await deps.store.get(userId, provider)
 

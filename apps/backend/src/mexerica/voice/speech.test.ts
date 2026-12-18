@@ -131,7 +131,7 @@ test('no key, a broken key or text out of bounds never reach the provider', asyn
   for (const text of ['', '   ', 'x'.repeat(SPEECH_MAX_CHARS + 1), 42]) {
     expect((await send('POST', '/speech', { provider: 'openai', text })).status).toBe(422)
   }
-  expect((await send('POST', '/speech', { provider: 'elevenlabs', text: 'oi' })).status).toBe(404)
+  expect((await send('POST', '/speech', { provider: 'deepgram', text: 'oi' })).status).toBe(404)
   const saved = await deps.store.get(person, 'openai')
 
   await deps.store.mark(person, 'openai', saved!.revision, 'invalid', new Date())

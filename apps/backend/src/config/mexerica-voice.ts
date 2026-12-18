@@ -2,6 +2,25 @@ import { bool, boundedInt, optional } from './env'
 
 export const DEFAULT_REALTIME_PROVIDERS = ['openai'] as const
 
+/** The providers that may read replies aloud, all of them unless the switch list says otherwise. */
+export const DEFAULT_READ_ALOUD_PROVIDERS = ['google', 'xai', 'elevenlabs'] as const
+
+/** A comma-separated list of providers, or the default when the variable is not set. */
+function providerList(name: string, fallback: readonly string[]): readonly string[] {
+  const value = optional(name)
+
+  if (value === undefined) return fallback
+
+  return [
+    ...new Set(
+      value
+        .split(',')
+        .map((provider) => provider.trim())
+        .filter(Boolean),
+    ),
+  ]
+}
+
 /**
  * Mexerica voice: every switch is off until the area is tested for real. The limits are the
  * factory ceilings a call never passes, whatever the person picks.
@@ -10,6 +29,11 @@ export type MexericaVoiceSettings = {
   enabled: boolean
   realtime: boolean
   realtimeProviders?: readonly string[]
+  /**
+   * The providers that may read replies aloud while read aloud is on: Google, Grok and ElevenLabs
+   * by default. An empty list keeps only the computer's own voice.
+   */
+  readAloudProviders?: readonly string[]
   tts: boolean
   stt: boolean
   maxCallSeconds: number
@@ -40,22 +64,18 @@ export type MexericaVoiceSettings = {
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
   const enabled = bool('MEXERICA_VOICE', false)
-  const realtimeProviders = optional('MEXERICA_VOICE_REALTIME_PROVIDERS')
 
   return {
     enabled,
     realtime: enabled && bool('MEXERICA_VOICE_REALTIME', false),
-    realtimeProviders:
-      realtimeProviders === undefined
-        ? DEFAULT_REALTIME_PROVIDERS
-        : [
-            ...new Set(
-              realtimeProviders
-                .split(',')
-                .map((provider) => provider.trim())
-                .filter(Boolean),
-            ),
-          ],
+    realtimeProviders: providerList(
+      'MEXERICA_VOICE_REALTIME_PROVIDERS',
+      DEFAULT_REALTIME_PROVIDERS,
+    ),
+    readAloudProviders: providerList(
+      'MEXERICA_VOICE_READ_ALOUD_PROVIDERS',
+      DEFAULT_READ_ALOUD_PROVIDERS,
+    ),
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
     stt: enabled && bool('MEXERICA_VOICE_STT', false),
     maxCallSeconds:

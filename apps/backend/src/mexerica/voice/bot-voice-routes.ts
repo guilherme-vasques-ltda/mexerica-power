@@ -2,8 +2,10 @@ import { Hono } from 'hono'
 
 import { AppError } from '@/lib/errors'
 
+import { ACCOUNT_VOICE_PROVIDERS } from './account-voices'
 import { botVoiceBadge, savedBotVoice, sentBotVoice } from './bot-voice'
 
+import type { AccountVoices } from './account-voices'
 import type { BotVoiceBadge, BotVoice } from './bot-voice'
 import type { BotVoiceStore } from './bot-voice-store'
 import type { VoiceCapabilities } from './capabilities'
@@ -19,6 +21,8 @@ export type BotVoiceDeps = {
   bots: BotVoiceStore
   store: Pick<VoiceKeyStore, 'list'>
   ownedBot: (c: Ctx, botId: string) => Promise<OwnedBot | null>
+  /** The maker's own voices, for a provider that reads with them. */
+  account?: AccountVoices
 }
 
 /** Bots one listing may ask about at once. */
@@ -81,6 +85,17 @@ export function botVoiceRoutes(offer: () => VoiceCapabilities | undefined, deps:
     const voice = available()
     const bot = await owned(c)
     const choice = sentBotVoice(await c.req.json().catch(() => null), voice)
+    const reader = choice.mode === 'custom' ? choice.readAloud : null
+
+    if (
+      reader &&
+      reader.provider !== 'device' &&
+      ACCOUNT_VOICE_PROVIDERS.includes(reader.provider) &&
+      !(await (deps.account?.(bot.userId, reader.provider) ?? Promise.resolve([]))).some(
+        (own) => own.id === reader.voice,
+      )
+    )
+      throw new AppError(422, 'voice_choice_invalid', 'This voice is not in your account')
 
     await deps.bots.save(bot, choice)
 

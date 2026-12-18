@@ -125,6 +125,40 @@ test('who answers the call lists only the providers the server offers for calls'
   assert.ok(!html.includes('Google'))
 })
 
+test("a Bot reading with the maker's own voice shows its name, a preview and what it means", () => {
+  const voice = 'AccountVoice0001'
+
+  queryClient.setQueryData([...voiceKey(USER), 'speech-voices'], {
+    elevenlabs: {
+      models: ['eleven_v4_turbo', 'eleven_v4'],
+      voices: [voice],
+      labels: { [voice]: 'Rachel' },
+      chosen: { model: 'eleven_v4_turbo', voice },
+    },
+  })
+  const html = show(
+    { ...offer, tts: ['google', 'elevenlabs'], speechVoices: ['google', 'elevenlabs'] },
+    {
+      voice: {
+        mode: 'custom',
+        speaks: true,
+        readAloud: { provider: 'elevenlabs', model: 'eleven_v4_turbo', voice },
+        live: { enabled: false },
+      },
+      badge: 'read-aloud',
+    },
+  )
+
+  for (const words of [
+    'ElevenLabs',
+    'Rachel',
+    'Listen to a preview',
+    'This voice is made by AI. The text of each reply you listen to is sent to ElevenLabs, using your key.',
+  ])
+    assert.ok(html.includes(words), words)
+  assert.ok(!html.includes(`>${voice}<`))
+})
+
 test('a Bot that does not speak shows only the switch and the badge', () => {
   const html = show(offer, { voice: { mode: 'default', speaks: false }, badge: 'none' })
 

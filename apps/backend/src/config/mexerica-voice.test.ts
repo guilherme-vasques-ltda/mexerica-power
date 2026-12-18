@@ -6,6 +6,7 @@ const keys = [
   'MEXERICA_VOICE',
   'MEXERICA_VOICE_REALTIME',
   'MEXERICA_VOICE_REALTIME_PROVIDERS',
+  'MEXERICA_VOICE_READ_ALOUD_PROVIDERS',
   'MEXERICA_VOICE_TTS',
   'MEXERICA_VOICE_STT',
   'MEXERICA_VOICE_MAX_CALL_SECONDS',
@@ -32,6 +33,7 @@ describe('mexericaVoiceConfig', () => {
       enabled: false,
       realtime: false,
       realtimeProviders: ['openai'],
+      readAloudProviders: ['google', 'xai', 'elevenlabs'],
       tts: false,
       stt: false,
       maxCallSeconds: 1800,
@@ -60,6 +62,15 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig().realtimeProviders).toEqual(['google', 'openai'])
     process.env.MEXERICA_VOICE_REALTIME_PROVIDERS = ', '
     expect(mexericaVoiceConfig().realtimeProviders).toEqual([])
+  })
+
+  test('reading aloud with Google, Grok and ElevenLabs is on by default and one list turns it off', () => {
+    delete process.env.MEXERICA_VOICE_READ_ALOUD_PROVIDERS
+    expect(mexericaVoiceConfig().readAloudProviders).toEqual(['google', 'xai', 'elevenlabs'])
+    process.env.MEXERICA_VOICE_READ_ALOUD_PROVIDERS = 'xai, google, xai'
+    expect(mexericaVoiceConfig().readAloudProviders).toEqual(['xai', 'google'])
+    process.env.MEXERICA_VOICE_READ_ALOUD_PROVIDERS = 'none'
+    expect(mexericaVoiceConfig().readAloudProviders).toEqual(['none'])
   })
 
   test('the Voice screen in blocks is on by default and has a switch to turn it off', () => {

@@ -115,6 +115,11 @@ const CHECKS: Record<
     url: 'https://api.x.ai/v1/models',
     headers: { Authorization: `Bearer ${key}` },
   }),
+  // A read of one voice: the key must list the account's voices to read with them.
+  elevenlabs: (key) => ({
+    url: 'https://api.elevenlabs.io/v2/voices?page_size=1',
+    headers: { 'xi-api-key': key },
+  }),
 }
 
 export const VOICE_PROVIDER_HOSTS = Object.values(CHECKS).map(

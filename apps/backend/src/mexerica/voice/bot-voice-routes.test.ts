@@ -213,6 +213,51 @@ describe('a Bot voice', () => {
   })
 })
 
+describe("a Bot reading with the maker's own voices", () => {
+  const OWN = 'MakerOwnVoice00001'
+  const elevenChoice = (voice: string) => ({
+    mode: 'custom',
+    speaks: true,
+    readAloud: { provider: 'elevenlabs', model: 'eleven_v4_turbo', voice },
+    live: { enabled: false },
+  })
+
+  beforeEach(async () => {
+    deps = memoryDeps({
+      implemented: READ_ALOUD_KEPT,
+      ownedBot,
+      upstream: () => Promise.resolve(Response.json({ voices: [{ voice_id: OWN, name: 'Own' }] })),
+    })
+    await deps.store.put({
+      userId: MAKER,
+      provider: 'elevenlabs',
+      secret: deps.sealer.seal('fixture-eleven'),
+      revision: 'r1',
+      last4: '0000',
+      status: 'ok',
+      checkedAt: new Date(),
+      updatedAt: new Date(),
+    })
+  })
+
+  test("keeps a voice from the maker's account", async () => {
+    expect(await ask(`/bots/${BOT}`, { body: elevenChoice(OWN) })).toMatchObject({
+      status: 200,
+      body: { voice: elevenChoice(OWN) },
+    })
+  })
+
+  test('refuses a voice the account does not have, keeping nothing', async () => {
+    const refused = await ask(`/bots/${BOT}`, { body: elevenChoice('SomeoneElse000001') })
+
+    expect(refused).toMatchObject({
+      status: 422,
+      body: { error: { code: 'voice_choice_invalid' } },
+    })
+    expect(deps.botVoices.get(BOT)).toBeUndefined()
+  })
+})
+
 describe('the Bot list', () => {
   test("answers only for the caller's own Bots", async () => {
     await ask(`/bots/${BOT}`, { body: { mode: 'default', speaks: false } })
