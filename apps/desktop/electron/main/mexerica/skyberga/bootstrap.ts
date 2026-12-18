@@ -130,6 +130,8 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     keychain: core.keychain,
     load: async () => ({ ...values(), decision: decision() }),
     update: async (_, patch, status) => {
+      if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
+
       const saved = core.prefs.update(
         core.account(),
         patch.consent === undefined ? patch : { ...patch, source: 'byok' },
@@ -282,7 +284,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       settings.dispose()
       panelProtocol.unhandle('app')
       removeHost()
-      void core.ink.clear('stop')
+      void core.ink.dispose()
       offHud()
       offVisual()
       const pending = controller.shutdown()

@@ -278,8 +278,8 @@ export function containsSecretRequest(text: string): boolean {
 export function sanitizeInkText(raw: string, multiline: boolean): string {
   let out = raw.replace(/\r\n?/g, '\n')
 
-  // Remove HTML tags and comments completely.
-  out = out.replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?[a-zA-Z][^>]*>/g, '')
+  // Drop markup and any remaining delimiters; ink is never interpreted as HTML.
+  out = out.replace(/<(?:!--[\s\S]*?-->|\/?[a-zA-Z][^<>]*>)?|>/gu, '')
   // Markdown images become alt text only (never load external images).
   out = out.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
   // Markdown links become their visible label only (nothing clickable).

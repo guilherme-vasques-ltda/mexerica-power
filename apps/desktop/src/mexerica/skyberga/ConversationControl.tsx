@@ -70,6 +70,7 @@ function Control({ teamId, conversationId, send, bridge }: { bridge: DesktopBrid
       case 'cropAck':
       case 'cropCheck':
       case 'cropReady':
+      case 'clearInk':
       case 'context':
       case 'releaseFocus':
       case 'close':

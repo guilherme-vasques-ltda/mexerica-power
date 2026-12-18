@@ -198,6 +198,7 @@ describe('ink contract validation and line parser (v1.5)', () => {
       ),
     ).toBe('Click here img')
     expect(sanitizeInkText('Open https://evil.invalid/login now', false)).toBe('Open now')
+    expect(sanitizeInkText('plain <label', false)).not.toMatch(/[<>]/)
     expect(containsSecretRequest('Digite sua senha aqui')).toBe(true)
     expect(containsSecretRequest('Please enter your password now')).toBe(true)
     expect(containsSecretRequest('Informe o código do banco')).toBe(true)

@@ -23,18 +23,34 @@ const packet = {
 test('device admits a current draw ticket only on its verified window and clears after user stop', async (t) => {
   let now = 1000
   let enabled = true
+  let canWatch = true
   const bounds = { x: 100, y: 80, width: 320, height: 240 }
   const start = { identity: 'window-a', appPid: 42, windowId: 3, displayId: 'display', bounds }
   let surface = start
   const sent: unknown[] = []
   const clears: string[] = []
+  const watcher: { lose?: (id?: string) => void } = {}
+  let finishDraw: (() => void) | undefined
+  let hold = false
   const ink = createBotInk({
     now: () => now,
     enabled: () => enabled,
     surface: (current) => (enabled && current.sessionId === grant.sessionId ? surface : null),
     overlay: {
+      watchInk: async () => canWatch,
+      onInkLoss: (listener) => {
+        watcher.lose = listener
+
+        return () => {
+          watcher.lose = undefined
+        }
+      },
       async ink(ops, display, window) {
         sent.push({ ops, display, window })
+        if (hold)
+          await new Promise<void>((resolve) => {
+            finishDraw = resolve
+          })
 
         return { ok: true, drawnIds: ['mark'], erased: 0, cleared: 0 }
       },
@@ -108,5 +124,27 @@ test('device admits a current draw ticket only on its verified window and clears
   now += 8100
   assert.equal((await ink.submit({ ...draw, ...expiry }, grant, packet.turnId)).ok, false)
   enabled = false
+  assert.equal(await ink.issue(grant, packet.turnId), null)
+
+  enabled = true
+  const undrawn = await ink.issue(grant, packet.turnId)
+
+  assert.ok(undrawn)
+  assert.ok(watcher.lose)
+  watcher.lose(undrawn.frameId)
+  assert.equal((await ink.submit({ ...draw, ...undrawn }, grant, packet.turnId)).ok, false)
+  const refreshed = await ink.issue(grant, packet.turnId)
+
+  assert.ok(refreshed)
+  assert.notEqual(refreshed.frameId, undrawn.frameId)
+  hold = true
+  const pending = ink.submit({ ...draw, ...refreshed }, grant, packet.turnId)
+
+  assert.ok(finishDraw)
+  await ink.clear('user')
+  finishDraw()
+  assert.equal((await pending).ok, false)
+  assert.equal((await ink.submit({ ...draw, ...refreshed }, grant, packet.turnId)).ok, false)
+  canWatch = false
   assert.equal(await ink.issue(grant, packet.turnId), null)
 })

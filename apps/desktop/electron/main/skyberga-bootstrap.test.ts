@@ -182,6 +182,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     createOverlayHost: () => ({
       render: () => {},
       restart: () => {},
+      watchInk: async () => true,
+      onInkLoss: () => () => undefined,
       ink: async () => {
         drawn++
 
@@ -373,6 +375,24 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.equal(
       ((await request({ ...inkDevice, op: 'ink', request: draw })) as { skyberga: { ok: boolean } })
         .skyberga.ok,
+      false,
+    )
+    assert.equal(drawn, 1)
+    const beforeOptOut = (await request({ ...inkDevice, op: 'ink-frame' })) as {
+      skyberga: Record<string, unknown>
+    }
+
+    assert.ok(beforeOptOut.skyberga.frameId)
+    await update({ quick: { ink: false } })
+    await update({ quick: { ink: true } })
+    assert.equal(
+      (
+        (await request({
+          ...inkDevice,
+          op: 'ink',
+          request: { ...draw, ...beforeOptOut.skyberga },
+        })) as { skyberga: { ok: boolean } }
+      ).skyberga.ok,
       false,
     )
     assert.equal(drawn, 1)

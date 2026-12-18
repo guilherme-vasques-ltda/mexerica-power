@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import AppKit
+import ApplicationServices
 import CoreGraphics
 import Foundation
 import QuartzCore
@@ -237,6 +238,7 @@ private struct Command: Decodable {
     let reason: String?
     let inkOps: [InkWireOp]?
     let inkWindow: InkWindow?
+    let inkFrameId: String?
     let sessionId: String?
     let generation: Int?
     let requestId: String?
@@ -959,6 +961,52 @@ private final class Display {
 
 private final class Overlay {
     private var displays = [Display]()
+    private var inkWatch: (id: String, window: InkWindow, observer: AXObserver, expiry: TimeInterval)?
+
+    func invalidateInk() {
+        guard let watch = inkWatch else { return }
+        inkWatch = nil
+        CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(watch.observer), .commonModes)
+        displays.forEach { _ = $0.clearInk() }
+        send(["inkRevoked": watch.id])
+    }
+
+    private func watchInk(_ id: String, window: InkWindow) -> Bool {
+        invalidateInk()
+        guard id.count == 32, id.allSatisfy({ $0.isASCII && $0.isHexDigit }),
+              let rect = window.permittedRect else { return false }
+        let app = AXUIElementCreateApplication(window.appPid)
+        AXUIElementSetMessagingTimeout(app, 0.1)
+        var focusedValue: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &focusedValue) == .success,
+              let focusedValue, CFGetTypeID(focusedValue) == AXUIElementGetTypeID() else { return false }
+        let focused = unsafeBitCast(focusedValue, to: AXUIElement.self)
+        var positionValue: CFTypeRef?
+        var sizeValue: CFTypeRef?
+        var position = CGPoint.zero
+        var size = CGSize.zero
+        guard AXUIElementCopyAttributeValue(focused, kAXPositionAttribute as CFString, &positionValue) == .success,
+              AXUIElementCopyAttributeValue(focused, kAXSizeAttribute as CFString, &sizeValue) == .success,
+              let positionValue, CFGetTypeID(positionValue) == AXValueGetTypeID(),
+              let sizeValue, CFGetTypeID(sizeValue) == AXValueGetTypeID(),
+              AXValueGetValue(unsafeBitCast(positionValue, to: AXValue.self), .cgPoint, &position),
+              AXValueGetValue(unsafeBitCast(sizeValue, to: AXValue.self), .cgSize, &size),
+              rect == CGRect(origin: position, size: size) else { return false }
+        var observer: AXObserver?
+        let callback: AXObserverCallback = { _, _, _, context in
+            if let context { Unmanaged<Overlay>.fromOpaque(context).takeUnretainedValue().invalidateInk() }
+        }
+        guard AXObserverCreate(window.appPid, callback, &observer) == .success, let observer else { return false }
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        guard AXObserverAddNotification(observer, app, kAXFocusedWindowChangedNotification as CFString, context) == .success,
+              AXObserverAddNotification(observer, focused, kAXMovedNotification as CFString, context) == .success,
+              AXObserverAddNotification(observer, focused, kAXResizedNotification as CFString, context) == .success,
+              AXObserverAddNotification(observer, focused, kAXUIElementDestroyedNotification as CFString, context) == .success,
+              window.permittedRect == rect else { return false }
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
+        inkWatch = (id, window, observer, ProcessInfo.processInfo.systemUptime + 8)
+        return true
+    }
 
     func rebuild() {
         hide()
@@ -971,6 +1019,7 @@ private final class Overlay {
     }
 
     func hide() {
+        invalidateInk()
         displays.forEach { display in
             display.clearAnnotations()
             _ = display.clearInk()
@@ -990,20 +1039,33 @@ private final class Overlay {
             completion = nil
         }
         switch command.op {
-        case "hide": displays.forEach { $0.hide() }
+        case "hide":
+            invalidateInk()
+            displays.forEach { $0.hide() }
         case "clearInk":
             let cleared = displays.reduce(0) { $0 + $1.clearInk() }
+            invalidateInk()
             send(["inkCleared": cleared, "reason": command.reason ?? "user"])
+            return
+        case "watchInk":
+            let ok: Bool
+            if let id = command.inkFrameId, let window = command.inkWindow {
+                ok = watchInk(id, window: window)
+            } else { ok = false }
+            if let inkId = command.inkId { send(["inkAck": inkId, "ok": ok]) }
             return
         case "ink":
             let ops = command.inkOps ?? []
             let target = displays.first { String($0.screenId) == command.displayId }
-            if let target, let window = command.inkWindow?.permittedRect {
+            if let target, let watch = inkWatch, watch.id == command.inkFrameId,
+               watch.expiry > ProcessInfo.processInfo.systemUptime,
+               let window = watch.window.permittedRect {
                 let res = target.applyInk(ops, within: window)
                 if let inkId = command.inkId {
                     send(["inkAck": inkId, "ok": true, "drawnIds": res.drawnIds, "erased": res.erased, "cleared": res.cleared])
                 }
             } else if let inkId = command.inkId {
+                invalidateInk()
                 send(["inkAck": inkId, "ok": false, "drawnIds": [], "erased": 0, "cleared": 0])
             }
             return
@@ -1162,6 +1224,8 @@ if Array(CommandLine.arguments.dropFirst()) == ["--key-prompt", "openrouter"] {
     overlay.rebuild()
     let screens = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { _ in overlay.rebuild() }
     let spaces = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { _ in overlay.rebuild() }
+    let activation = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { _ in overlay.invalidateInk() }
+    let session = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.sessionDidResignActiveNotification, object: nil, queue: .main) { _ in overlay.invalidateInk() }
     DispatchQueue.global(qos: .userInteractive).async {
         while let line = readLine() {
             if line.utf8.count <= 32768, let command = try? JSONDecoder().decode(Command.self, from: Data(line.utf8)) {
@@ -1173,5 +1237,7 @@ if Array(CommandLine.arguments.dropFirst()) == ["--key-prompt", "openrouter"] {
     app.run()
     NotificationCenter.default.removeObserver(screens)
     NSWorkspace.shared.notificationCenter.removeObserver(spaces)
+    NSWorkspace.shared.notificationCenter.removeObserver(activation)
+    NSWorkspace.shared.notificationCenter.removeObserver(session)
 }
 #endif

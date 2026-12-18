@@ -20,6 +20,7 @@ import { isFreshGeometry } from './geometry.ts'
 import type { PointOverlayGeometry } from './point-capture.ts'
 import type { InkOverlayOp } from './ink-controller.ts'
 import type { InkWindow } from './bot-ink.ts'
+import { readInkAck } from './bot-ink.ts'
 
 type Bounds = OverlayTarget['bounds']
 type Options = {
@@ -69,6 +70,7 @@ export function createOverlayHost(options: Options) {
       }
     | undefined
   let pendingClearInk: ((res: { cleared: number }) => void) | undefined
+  const inkLoss = new Set<(id?: string) => void>()
   let protectedBounds: Bounds | undefined
   let doneUntil = 0
 
@@ -77,6 +79,7 @@ export function createOverlayHost(options: Options) {
     pending?.finish(null)
     pendingInk?.finish({ ok: false, drawnIds: [], erased: 0, cleared: 0 })
     pendingClearInk?.({ cleared: 0 })
+    for (const listener of inkLoss) listener()
   }
   function fail(current: ChildProcessWithoutNullStreams) {
     if (child !== current) return
@@ -208,18 +211,16 @@ export function createOverlayHost(options: Options) {
 
           return
         }
+        if (typeof reply.inkRevoked === 'string') {
+          for (const listener of inkLoss) listener(reply.inkRevoked)
+
+          return
+        }
         if (pendingInk && reply.inkAck === pendingInk.id && typeof reply.ok === 'boolean') {
           const done = pendingInk.finish
 
           pendingInk = undefined
-          done({
-            ok: reply.ok,
-            drawnIds: Array.isArray(reply.drawnIds)
-              ? reply.drawnIds.filter((v: unknown): v is string => typeof v === 'string')
-              : [],
-            erased: typeof reply.erased === 'number' ? reply.erased : 0,
-            cleared: typeof reply.cleared === 'number' ? reply.cleared : 0,
-          })
+          done(readInkAck(reply))
 
           return
         }
@@ -318,6 +319,26 @@ export function createOverlayHost(options: Options) {
     })
   }
   if (!options.deferLaunch) start()
+
+  function inkExchange(payload: object) {
+    const empty = { ok: false, drawnIds: [] as string[], erased: 0, cleared: 0 }
+
+    if (!available()) return Promise.resolve(empty)
+    pendingInk?.finish(empty)
+    const inkId = ++serial
+
+    return new Promise<typeof empty>((resolve) => {
+      const finish = (res: typeof empty) => {
+        clearTimeout(timer)
+        if (pendingInk?.id === inkId) pendingInk = undefined
+        resolve(res)
+      }
+      const timer = setTimeout(() => finish(empty), 1500)
+
+      pendingInk = { id: inkId, finish }
+      if (!send({ ...payload, inkId })) finish(empty)
+    })
+  }
 
   return {
     render(snapshot: unknown, expiresAt?: number, pointGeometry?: PointOverlayGeometry) {
@@ -424,33 +445,24 @@ export function createOverlayHost(options: Options) {
 
       return send({ op: 'shield', displayId, rect })
     },
-    ink(ops: readonly InkOverlayOp[], displayId?: string, window?: InkWindow) {
-      if (!available()) {
-        return Promise.resolve({ ok: false, drawnIds: [] as string[], erased: 0, cleared: 0 })
-      }
-      pendingInk?.finish({ ok: false, drawnIds: [], erased: 0, cleared: 0 })
-      const inkId = ++serial
-
-      return new Promise<{ ok: boolean; drawnIds: string[]; erased: number; cleared: number }>(
-        (resolve) => {
-          const timer = setTimeout(() => {
-            if (pendingInk?.id === inkId) pendingInk = undefined
-            resolve({ ok: false, drawnIds: [], erased: 0, cleared: 0 })
-          }, 1500)
-
-          pendingInk = {
-            id: inkId,
-            finish: (res) => {
-              clearTimeout(timer)
-              if (pendingInk?.id === inkId) pendingInk = undefined
-              resolve(res)
-            },
-          }
-          if (!send({ op: 'ink', inkId, displayId, inkWindow: window, inkOps: ops })) {
-            pendingInk?.finish({ ok: false, drawnIds: [], erased: 0, cleared: 0 })
-          }
-        },
+    watchInk(frameId: string, window: InkWindow) {
+      return inkExchange({ op: 'watchInk', inkFrameId: frameId, inkWindow: window }).then(
+        ({ ok }) => ok,
       )
+    },
+    onInkLoss(listener: (id?: string) => void) {
+      inkLoss.add(listener)
+
+      return () => inkLoss.delete(listener)
+    },
+    ink(ops: readonly InkOverlayOp[], displayId?: string, window?: InkWindow, frameId?: string) {
+      return inkExchange({
+        op: 'ink',
+        displayId,
+        inkWindow: window,
+        inkFrameId: frameId,
+        inkOps: ops,
+      })
     },
     clearInk(reason: 'user' | 'stop' | 'session' = 'user') {
       if (!available()) return Promise.resolve({ cleared: 0 })

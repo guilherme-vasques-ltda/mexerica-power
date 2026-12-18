@@ -15,6 +15,17 @@ const INK_MS = 2000
 export type InkSurface = SurfaceIdentity & { bounds: InkScreenRect; displayId: string }
 export type InkWindow = Pick<InkSurface, 'appPid' | 'windowId' | 'bounds'>
 type Ack = { ok: boolean; drawnIds: string[]; erased: number; cleared: number }
+export function readInkAck(reply: Record<string, unknown>): Ack {
+  return {
+    ok: reply.ok === true,
+    drawnIds: Array.isArray(reply.drawnIds)
+      ? reply.drawnIds.filter((value: unknown): value is string => typeof value === 'string')
+      : [],
+    erased: typeof reply.erased === 'number' ? reply.erased : 0,
+    cleared: typeof reply.cleared === 'number' ? reply.cleared : 0,
+  }
+}
+
 type Frame = {
   grant: SkybergaGrant
   turnId: string
@@ -28,13 +39,20 @@ const undrawn = { ok: false, drawnIds: [], erased: 0, cleared: 0 }
 export function createBotInk(options: {
   surface: (grant: SkybergaGrant) => InkSurface | null
   overlay: {
-    ink: (ops: readonly InkOverlayOp[], displayId: string, window: InkWindow) => Promise<Ack>
+    watchInk: (frameId: string, window: InkWindow) => Promise<boolean>
+    onInkLoss: (listener: (id?: string) => void) => () => void
+    ink: (
+      ops: readonly InkOverlayOp[],
+      displayId: string,
+      window: InkWindow,
+      frameId: string,
+    ) => Promise<Ack>
     clearInk: (reason: 'user' | 'stop' | 'session') => Promise<{ cleared: number }>
   }
   now?: () => number
   enabled: (grant: SkybergaGrant) => boolean
 }) {
-  const now = options.now ?? Date.now
+  const now = options.now ?? (() => performance.now())
   let frame: Frame | undefined
   let pending = false
   let epoch = 0
@@ -88,6 +106,7 @@ export function createBotInk(options: {
               ops.map((op) => ('ttlMs' in op ? { ...op, ttlMs: INK_MS } : op)),
               current.surface.displayId,
               current.surface,
+              current.ticket.frameId,
             )
           : Promise.resolve(undrawn)
       },
@@ -107,6 +126,9 @@ export function createBotInk(options: {
 
     return { cleared: 0 }
   }
+  const offLoss = options.overlay.onInkLoss((id) => {
+    if (frame && (id === undefined || id === frame.ticket.frameId)) void clear('session')
+  })
 
   return {
     async issue(grant: SkybergaGrant, turnId: string) {
@@ -137,7 +159,22 @@ export function createBotInk(options: {
           frameSize: { width, height },
         }
 
-        frame = { grant, turnId, ticket, surface, expiresAt: now() + FRAME_MS }
+        const candidate = { grant, turnId, ticket, surface, expiresAt: now() + FRAME_MS }
+
+        frame = candidate
+        timer = setInterval(() => {
+          if (frame && !valid(frame, frame.grant)) void clear('session')
+        }, 300)
+        timer.unref()
+        if (
+          !(await options.overlay.watchInk(ticket.frameId, surface)) ||
+          frame !== candidate ||
+          !valid(candidate, grant)
+        ) {
+          if (frame === candidate) await clear('session')
+
+          return null
+        }
 
         return ticket
       } finally {
@@ -190,6 +227,11 @@ export function createBotInk(options: {
       }
     },
     clear,
+    dispose() {
+      offLoss()
+
+      return clear('stop')
+    },
     subscribe(listener: (drawn: boolean) => void) {
       listeners.add(listener)
 
