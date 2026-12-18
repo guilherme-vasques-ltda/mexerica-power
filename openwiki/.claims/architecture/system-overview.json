@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:e1911156a16f1965e0eb312ac7242ff100671cbb6c5d5f317a5a2cd9f7a05251"
+          "version": "repo-file-v1:sha256:0c34f2150df3cff5aa5864d7015e3d4ac77f7e71b70a56009ae304e9ca6f1cb4"
         }
       ]
     },
@@ -1023,6 +1023,20 @@
         {
           "resource": "repo://apps/extension/src/shared/x-mentions.ts",
           "version": "repo-file-v1:sha256:33877c5cca05508b99e39ee2f70bcc6bd83fa61a8f34d3e93c7ea1a3037800d9"
+        }
+      ]
+    },
+    {
+      "id": "claim_113b8e9df86923943dbf99e3ed669406",
+      "statement": "POST /agent/chat resolves the team, conversation and credential access, re-attaches to an existing run for the same streamId, resolves the conversation's runtime (queuing when sign-in is pending or the computer is offline), admits the message, launches the turn in the background and returns a server-sent-event stream of the run.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-post-admission.ts",
+          "version": "repo-file-v1:sha256:a5e2306ad10183b3a4e98a278dbcea79f5a56301e9a53a4c3597f2ee698d1d79"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
+          "version": "repo-file-v1:sha256:0c34f2150df3cff5aa5864d7015e3d4ac77f7e71b70a56009ae304e9ca6f1cb4"
         }
       ]
     }

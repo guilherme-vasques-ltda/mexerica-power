@@ -582,7 +582,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
-          "version": "repo-file-v1:sha256:ee5af0587ac7eae62f8224cceca887a8d14131d77428df8ab9178579e39ceebb"
+          "version": "repo-file-v1:sha256:4c4f7b4ebd9c365c48d815e62e3080e97ada53e446818207011b5570d7e875bb"
         }
       ]
     },
@@ -836,7 +836,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
-          "version": "repo-file-v1:sha256:ee5af0587ac7eae62f8224cceca887a8d14131d77428df8ab9178579e39ceebb"
+          "version": "repo-file-v1:sha256:4c4f7b4ebd9c365c48d815e62e3080e97ada53e446818207011b5570d7e875bb"
         }
       ]
     }
