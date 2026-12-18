@@ -93,6 +93,33 @@ const links = [
     checkedAt: day(0.08),
   },
 ]
+const card = (id: string, description: string, installs: number, stars: number | null) => ({
+  id,
+  name: id.split('/').at(-1) ?? id,
+  repo: id.split('/').slice(0, 2).join('/'),
+  installs,
+  stars,
+  description,
+  url: `https://skills.sh/${id}`,
+})
+const discovered = [
+  card(
+    'exemplo-org/documentos/planilhas',
+    'Lê e cria planilhas com fórmulas conferidas.',
+    68_600,
+    12_400,
+  ),
+  card('exemplo-org/documentos/pdf', 'Lê, preenche e junta arquivos PDF.', 54_100, 12_400),
+  card('estudio-demo/design/interface', 'Desenha telas limpas e acessíveis.', 41_800, 3_900),
+  card('lab-ficticio/pesquisa/fontes', 'Pesquisa na web citando cada fonte.', 22_300, null),
+  card('lab-ficticio/codigo/revisao', 'Revisa código antes do merge.', 18_900, 860),
+  card(
+    'time-exemplo/textos/pt-br-simples',
+    'Escreve em português simples para leigos.',
+    7_200,
+    140,
+  ),
+]
 const members = [{ id: 'u1', name: 'Guilherme', username: 'gui', role: 'ADMINISTRATOR' }]
 const known: Record<string, (...args: unknown[]) => unknown> = {
   atlasListTeamMembers: () => members,
@@ -152,6 +179,33 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
   mexericaSkillPackCapabilities: () => false,
   mexericaSkillLinkCapabilities: () => true,
   mexericaSkillLinks: () => links,
+  mexericaSkillsDiscoverCapabilities: () => [
+    'popular',
+    'engineering',
+    'design',
+    'documents',
+    'research',
+    'browser',
+    'video',
+    'marketing',
+    'data',
+  ],
+  mexericaSkillsDiscoverSearch: () => discovered,
+  mexericaSkillsDiscoverPreview: () => ({
+    repo: 'exemplo-org/documentos',
+    commitSha: NEW,
+    source: 'exemplo-org/documentos/skills/planilhas',
+    skill: {
+      name: 'planilhas',
+      description: 'Lê e cria planilhas com fórmulas conferidas.',
+      fileCount: 4,
+      totalBytes: 18_400,
+      problem: null,
+    },
+    files: ['SKILL.md', 'exemplos.md', 'referencia/formulas.md', 'scripts/recalcular.py'],
+    executables: ['scripts/recalcular.py'],
+    license: 'MIT License',
+  }),
 }
 const api = new Proxy(known, {
   get:
