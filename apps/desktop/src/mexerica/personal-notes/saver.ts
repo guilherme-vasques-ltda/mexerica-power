@@ -95,24 +95,3 @@ export function createSaver(
     },
   }
 }
-
-const TITLE = 200
-
-/**
- * A quick note: its first line is the title and the rest is the text. A first line longer than a
- * title is cut at a space and what does not fit opens the text, so nothing typed is lost.
- */
-export function quickFields(text: string, category: string) {
-  const [line = '', ...rest] = text.trim().split('\n')
-  const first = line.trim()
-
-  if (first.length <= TITLE) return { title: first, body: rest.join('\n').trim(), category }
-  const space = first.lastIndexOf(' ', TITLE)
-  const cut = space > 0 ? space : TITLE
-
-  return {
-    title: first.slice(0, cut).trim(),
-    body: [first.slice(cut).trim(), ...rest].join('\n').trim(),
-    category,
-  }
-}

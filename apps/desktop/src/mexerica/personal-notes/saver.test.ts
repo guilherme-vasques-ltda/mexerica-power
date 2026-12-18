@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { createSaver, quickFields } from './saver.ts'
+import { createSaver } from './saver.ts'
 
 import type { SaveResult } from './saver.ts'
 
@@ -64,12 +64,4 @@ test('a failure keeps the text, and a conflict waits for a choice', async () => 
   saver.rebase({ rev: 7, fields: fields('servidor') }, false)
   assert.equal(saver.draft.body, 'servidor')
   assert.equal(saver.status, 'saved')
-})
-
-test('a quick note splits its first line into the title', () => {
-  assert.deepEqual(quickFields('  Mercado\nleite\nmaçã ', 'Casa'), {
-    title: 'Mercado',
-    body: 'leite\nmaçã',
-    category: 'Casa',
-  })
 })

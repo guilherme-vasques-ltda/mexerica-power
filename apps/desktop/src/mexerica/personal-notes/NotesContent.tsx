@@ -4,21 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { EmptyState } from '../../components/EmptyState'
+import { Modal } from '../../components/Modal'
+import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { categoriesFor, categoryLabel, inCategory } from '../personal-areas/categories'
 import { CategoryBar } from '../personal-areas/CategoryBar'
 
-import { applyOperation, describe, when } from './actions'
-import { newOperation, notesSearchQuery } from './client'
-import { MAX_BODY } from './contract'
+import { when } from './actions'
+import { notesSearchQuery } from './client'
+import { NewNoteModal } from './NewNoteModal'
 import { NoteLoader } from './NoteLoader'
-import { quickFields } from './saver'
 
-import type { NotesOperation, NotesScope, NoteSummary } from './contract'
+import type { NotesScope, NoteSummary } from './contract'
 import type { OpenNote } from './NoteEditor'
 import '../personal-areas/personal-areas.css'
 
@@ -30,12 +30,12 @@ export function NotesContent({
   teamName,
   offline,
 }: Props & { notes: NoteSummary[]; teamName?: string; offline: boolean }) {
-  const [quick, setQuick] = useState('')
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
-  const [layout, setLayout] = useState<'list' | 'grid'>('list')
+  const [layout, setLayout] = useState<'list' | 'grid'>('grid')
   const [selected, setSelected] = useState<string>()
+  const [writing, setWriting] = useState(false)
   const [leaving, setLeaving] = useState<string | null>()
   const open = useRef<OpenNote | null>(null)
   const register = useCallback((note: OpenNote | null) => {
@@ -43,9 +43,6 @@ export function NotesContent({
   }, [])
   const cards = useRef(new Map<string, HTMLButtonElement>())
   const found = useQuery(notesSearchQuery(scope, query), queryClient)
-  const [creating, setCreating] = useState(false)
-  const sending = useRef(false)
-  const quickRequest = useRef<{ text: string; operation: NotesOperation } | undefined>(undefined)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(search.trim()), 250)
@@ -63,6 +60,7 @@ export function NotesContent({
   )
   const source = query ? (found.data ?? []) : notes
   const shown = source.filter((note) => inCategory('notes', note.category, category))
+  const title = notes.find((note) => note.id === selected)?.title
 
   async function choose(id: string | undefined) {
     if (id === selected) return
@@ -74,33 +72,12 @@ export function NotesContent({
     setSelected(id)
   }
 
-  async function addQuick() {
-    if (sending.current || offline) return
-    const fields = quickFields(quick, category)
+  function close() {
+    const id = selected
 
-    if (!fields.title && !fields.body) return
-    if (quickRequest.current?.text !== quick)
-      quickRequest.current = {
-        text: quick,
-        operation: newOperation({ kind: 'note.create', id: crypto.randomUUID(), fields }),
-      }
-    const { operation } = quickRequest.current
-
-    sending.current = true
-    setCreating(true)
-    try {
-      await applyOperation(scope, operation)
-    } catch (error) {
-      toast.error(t('Note not created'), describe(error))
-
-      return
-    } finally {
-      sending.current = false
-      setCreating(false)
-    }
-    quickRequest.current = undefined
-    setQuick('')
-    void choose(operation.id)
+    void choose(undefined).then(() => {
+      if (id) cards.current.get(id)?.focus()
+    })
   }
 
   function moveFocus(event: React.KeyboardEvent, id: string) {
@@ -117,13 +94,17 @@ export function NotesContent({
     cards.current.get(next.id)?.focus()
   }
 
+  const newNote = (
+    <Button size="sm" disabled={offline} onClick={() => setWriting(true)}>
+      <Plus className="size-4" aria-hidden />
+      {t('New note')}
+    </Button>
+  )
+
   return (
-    <div className="personal-area" data-personal-notes="">
-      <aside
-        aria-label={t('Notes')}
-        className={`personal-area-list ${selected ? 'max-md:hidden' : ''}`}
-      >
-        <header className="flex items-start gap-2">
+    <div className="personal-area is-board" data-personal-notes="">
+      <div className="personal-area-list">
+        <header className="flex flex-wrap items-start gap-2">
           <div className="personal-area-title min-w-0 flex-1">
             <h1>{t('Notes')}</h1>
             <p>
@@ -140,105 +121,93 @@ export function NotesContent({
             icon={layout === 'list' ? <LayoutGrid aria-hidden /> : <List aria-hidden />}
             onClick={() => setLayout(layout === 'list' ? 'grid' : 'list')}
           />
+          {newNote}
         </header>
-        <form
-          className="personal-area-add"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void addQuick()
-          }}
-        >
-          <textarea
-            rows={2}
-            aria-label={t('Quick note')}
-            placeholder={t('Write a quick note. Enter saves, Shift+Enter adds a line.')}
-            value={quick}
-            maxLength={MAX_BODY}
-            readOnly={creating}
-            aria-busy={creating}
-            onChange={(event) => setQuick(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                void addQuick()
-              }
+        {notes.length === 0 && !query ? (
+          <EmptyState
+            icon={NotebookPen}
+            title={t('No notes yet')}
+            description={t('Keep ideas, lists and reminders here. Only you can see them.')}
+            primaryAction={{
+              label: t('New note'),
+              icon: Plus,
+              disabled: offline,
+              onClick: () => setWriting(true),
             }}
           />
-          <button
-            type="submit"
-            aria-label={t('Save note')}
-            title={t('Save note')}
-            disabled={!quick.trim() || creating || offline}
-          >
-            <Plus size={16} aria-hidden />
-          </button>
-        </form>
-        <InputGroup className="flex h-8 items-center gap-2 rounded-md border border-main bg-surface px-2.5">
-          <Search className="size-3.5 text-tertiary" aria-hidden />
-          <InputGroupInput
-            className="text-[12.5px]"
-            type="search"
-            aria-label={t('Search notes')}
-            placeholder={t('Search title and text')}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </InputGroup>
-        <CategoryBar
-          label={t('Categories')}
-          categories={categories}
-          value={category}
-          total={notes.length}
-          onChange={setCategory}
-        />
-        <ul
-          aria-label={query ? t('Search results') : t('Notes')}
-          aria-busy={query ? found.isFetching : undefined}
-          className={`personal-area-rows is-notes ${layout === 'grid' ? 'is-grid' : ''}`}
-        >
-          {shown.map((note) => (
-            <li key={note.id}>
-              <button
-                type="button"
-                ref={(element) => {
-                  if (element) cards.current.set(note.id, element)
-                  else cards.current.delete(note.id)
-                }}
-                aria-current={note.id === selected ? 'true' : undefined}
-                onClick={() => void choose(note.id)}
-                onKeyDown={(event) => moveFocus(event, note.id)}
-              >
-                <span className="w-full truncate text-[13px] font-medium">
-                  {note.title || t('Untitled note')}
-                </span>
-                <span
-                  className={`w-full text-[11.5px] text-secondary ${layout === 'grid' ? 'line-clamp-4 whitespace-pre-line [overflow-wrap:anywhere]' : 'truncate'}`}
-                >
-                  {note.preview || t('No text')}
-                </span>
-                <span className="w-full truncate text-[11px] text-tertiary">
-                  {[categoryLabel('notes', note.category), when(note.updatedAt)]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </button>
-            </li>
-          ))}
-          {shown.length === 0 && (
-            <li className="personal-area-empty col-span-2">
-              {query
-                ? found.isError
-                  ? t('Search is unavailable right now.')
-                  : found.isFetching
-                    ? t('Searching…')
-                    : t('No note has this text.')
-                : t('No notes yet. Write the first one above.')}
-            </li>
-          )}
-        </ul>
-      </aside>
-      <section className={`personal-area-sheet ${selected ? '' : 'max-md:hidden'}`}>
-        {selected ? (
+        ) : (
+          <>
+            <InputGroup className="flex h-9 w-full max-w-[560px] items-center gap-2 self-center rounded-lg border border-main bg-surface px-3">
+              <Search className="size-3.5 text-tertiary" aria-hidden />
+              <InputGroupInput
+                className="text-[13px]"
+                type="search"
+                aria-label={t('Search notes')}
+                placeholder={t('Search title and text')}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </InputGroup>
+            <CategoryBar
+              label={t('Categories')}
+              categories={categories}
+              value={category}
+              total={notes.length}
+              onChange={setCategory}
+            />
+            <ul
+              aria-label={query ? t('Search results') : t('Notes')}
+              aria-busy={query ? found.isFetching : undefined}
+              className={`personal-area-rows is-notes ${layout === 'grid' ? 'is-board-grid' : 'is-board-list'}`}
+            >
+              {shown.map((note) => (
+                <li key={note.id}>
+                  <button
+                    type="button"
+                    ref={(element) => {
+                      if (element) cards.current.set(note.id, element)
+                      else cards.current.delete(note.id)
+                    }}
+                    aria-current={note.id === selected ? 'true' : undefined}
+                    onClick={() => void choose(note.id)}
+                    onKeyDown={(event) => moveFocus(event, note.id)}
+                  >
+                    {(note.title || !note.preview) && (
+                      <span>{note.title || t('Untitled note')}</span>
+                    )}
+                    {note.preview && (
+                      <span className="personal-area-card-text">{note.preview}</span>
+                    )}
+                    <span className="personal-area-card-meta">
+                      {note.category && <em>{categoryLabel('notes', note.category)}</em>}
+                      <small>{when(note.updatedAt)}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {shown.length === 0 && (
+                <li className="personal-area-empty">
+                  {query
+                    ? found.isError
+                      ? t('Search is unavailable right now.')
+                      : found.isFetching
+                        ? t('Searching…')
+                        : t('No note has this text.')
+                    : t('No note in this category.')}
+                </li>
+              )}
+            </ul>
+          </>
+        )}
+      </div>
+      <Modal
+        open={selected !== undefined}
+        title={title || t('Untitled note')}
+        titleHidden
+        width={680}
+        onClose={close}
+      >
+        {selected && (
           <NoteLoader
             key={selected}
             scope={scope}
@@ -247,20 +216,19 @@ export function NotesContent({
             register={register}
             offline={offline}
             onGone={() => setSelected(undefined)}
-            onBack={() => {
-              const id = selected
-
-              void choose(undefined).then(() => cards.current.get(id)?.focus())
-            }}
-          />
-        ) : (
-          <EmptyState
-            icon={NotebookPen}
-            title={t('Choose a note')}
-            description={t('Pick a note to read and edit it here.')}
+            onBack={close}
           />
         )}
-      </section>
+      </Modal>
+      {writing && (
+        <NewNoteModal
+          scope={scope}
+          categories={categories}
+          category={category}
+          offline={offline}
+          onClose={() => setWriting(false)}
+        />
+      )}
       <ConfirmDialog
         open={leaving !== undefined}
         title={t('Leave without saving?')}

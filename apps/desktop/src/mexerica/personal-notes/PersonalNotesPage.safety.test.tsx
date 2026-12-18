@@ -105,11 +105,11 @@ function type(element: Element | null | undefined, value: string) {
   setter?.call(input, value)
   input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
 }
-const field = (label: string) => container.querySelector(`[aria-label="${label}"]`)
+const field = (label: string) => dom.document.body.querySelector(`[aria-label="${label}"]`)
 const body = () => (field('Note text') as unknown as HTMLTextAreaElement | null)?.value
 const button = (name: string) =>
   [
-    ...container.querySelectorAll('button'),
+    ...dom.document.body.querySelectorAll('button'),
     ...(globalThis.document as unknown as Document).body.querySelectorAll('button'),
   ].find(
     (el) => el.textContent?.trim() === name || el.getAttribute('aria-label') === name,
@@ -189,7 +189,7 @@ test('keeping my version while offline waits, then saves once access is back', a
   type(field('Note text'), 'minha versão')
   await wait(1_200)
   await settle()
-  assert.match(container.textContent ?? '', /Changed elsewhere/u)
+  assert.match(dom.document.body.textContent ?? '', /Changed elsewhere/u)
   const before = applied.length
 
   mode = 'down'
