@@ -78,7 +78,7 @@
       "pageVersion": "sha256:1c621e17933cab3481e29db9979f0353a07528c23ceb0943b32e522031057e23"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "gitHead": "adfbc6282e7e170e199ee2101c07bf4882b13fb6",
+      "gitHead": "9f50e480da87dd2959e1f5cf20f0715d7553b45d",
       "pageVersion": "sha256:69b69ac5e5a44109b9d2128b01432877da1c84abd7a15fe87795c0e982af3758"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
@@ -86,8 +86,8 @@
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "pageVersion": "sha256:33861ff5b14e2fd341859dec4b5131e4bb91334761be2d97771f45cf744658c5",
-      "gitHead": "adfbc6282e7e170e199ee2101c07bf4882b13fb6"
+      "gitHead": "9f50e480da87dd2959e1f5cf20f0715d7553b45d",
+      "pageVersion": "sha256:61c17b3afa2c7e0dd78c948ef47307ce9c6f58238f524abad777220eb2d1c6e9"
     },
     "/openwiki/operations/local-development.md": {
       "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56",
@@ -98,12 +98,12 @@
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "gitHead": "643d7ed9b6c23596cd517860dc7c747fbf5a257e",
+      "gitHead": "9f50e480da87dd2959e1f5cf20f0715d7553b45d",
       "pageVersion": "sha256:1e31b125d4b8b390a27ffd6b6177fdaf2d1c7201f36d3460bb3f59968a5a727d"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
-      "gitHead": "643d7ed9b6c23596cd517860dc7c747fbf5a257e"
+      "gitHead": "9f50e480da87dd2959e1f5cf20f0715d7553b45d"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "gitHead": "a6a68219c9ed389a54dcf3a68abdf7519d0b4b2d",
