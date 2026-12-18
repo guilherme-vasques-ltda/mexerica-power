@@ -115,7 +115,12 @@ test('the cut mark is read before the card and kept with the yes and the request
 test('a mark that cannot be confirmed asks nothing and runs nothing; an older app keeps working (MEP-1077)', async () => {
   const asked: string[] = []
 
-  for (const failing of [async () => null, async () => Promise.reject(new Error('down'))])
+  for (const failing of [
+    async () => null,
+    async () => {
+      throw new Error('down')
+    },
+  ])
     expect(
       await terminalAccess(
         turn,
