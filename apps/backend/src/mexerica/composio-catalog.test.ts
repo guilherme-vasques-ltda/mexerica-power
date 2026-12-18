@@ -10,7 +10,9 @@ import { health } from '@/routes/health'
 
 import { createComposioCatalog } from './composio-catalog'
 import { createCatalogIndex } from './composio-catalog-index'
+import { createCatalogRefresh } from './composio-catalog-refresh'
 import { createComposioCatalogRoutes } from './composio-catalog-routes'
+import { memoryCatalogStore } from './composio-catalog-store-testing'
 
 import type { db } from '@/lib/db'
 
@@ -89,18 +91,21 @@ function setup(
   },
 ) {
   const app = new Hono()
+  const store = memoryCatalogStore()
+  const refresh = createCatalogRefresh({ request, store, wait: () => Promise.resolve() })
   const routes = createComposioCatalogRoutes(
     flags,
     createComposioCatalog(request),
     undefined,
-    createCatalogIndex(request),
+    createCatalogIndex(request, { store, refresh }),
+    store,
   )
 
   routes.onError(errorHandler)
   app.route(base, routes)
   app.notFound(notFoundHandler)
 
-  return { app, request }
+  return { app, request, warm: refresh }
 }
 
 test.each([
@@ -790,41 +795,48 @@ test('the server announces the moved Google services only with their switch and 
   }
 })
 
-test('the whole catalog comes in one list, kept six hours and answered stale while it refreshes', async () => {
-  let clock = 0
-  let round = 0
+test('the whole catalog comes from the stored copy: opening never reads the provider', async () => {
   const request = mock((_method: string, path: string) =>
     Promise.resolve(
       path.includes('cursor=')
-        ? { ...headers, items: [toolkit(`second${round}`)], next_cursor: null }
-        : { ...headers, items: [toolkit(`first${round}`)], next_cursor: 'cGFnZToy' },
+        ? { ...headers, items: [toolkit('second')], next_cursor: null }
+        : { ...headers, items: [toolkit('first')], next_cursor: 'cGFnZToy' },
     ),
   )
-  const listIndex = createCatalogIndex(request, { now: () => clock })
+  const store = memoryCatalogStore()
+  const started: Promise<boolean>[] = []
+  const refresh = createCatalogRefresh({ request, store, wait: () => Promise.resolve() })
+  const listIndex = createCatalogIndex(request, {
+    store,
+    refresh: () => {
+      const run = refresh()
 
-  expect((await listIndex()).items.map(({ slug }) => slug)).toEqual(['first0', 'second0'])
+      started.push(run)
+
+      return run
+    },
+  })
   const nativeReads = () =>
     request.mock.calls.map(([, path]) => path).filter((path) => path.includes('type=native'))
 
+  // No copy yet: the answer says the catalog is warming and the first refresh starts behind it.
+  await expect(listIndex()).rejects.toMatchObject({ status: 503, code: 'composio_catalog_warming' })
+  expect(started).toHaveLength(1)
+  await started[0]
   expect(nativeReads()).toEqual([
-    '/toolkits?type=native&limit=1000',
-    '/toolkits?type=native&limit=1000&cursor=cGFnZToy',
+    '/toolkits?type=native&limit=250',
+    '/toolkits?type=native&limit=250&cursor=cGFnZToy',
   ])
-  expect((await listIndex()).items[0]).toMatchObject({
-    slug: 'first0',
-    description: 'Example integration',
-  })
-  expect(nativeReads()).toHaveLength(2)
 
-  round = 1
-  clock = 7 * 60 * 60 * 1000
-  expect((await listIndex()).items[0]?.slug).toBe('first0')
-  await new Promise((resolve) => setTimeout(resolve, 0))
-  expect((await listIndex()).items[0]?.slug).toBe('first1')
-  expect(nativeReads()).toHaveLength(4)
+  const reads = nativeReads().length
+
+  expect((await listIndex()).items.map(({ slug }) => slug)).toEqual(['first', 'second'])
+  expect((await listIndex()).items[0]).toMatchObject({ description: 'Example integration' })
+  expect(nativeReads()).toHaveLength(reads)
+  expect(started).toHaveLength(1)
 })
 
-test('a catalog list older than a week is read again before answering, and a failed read is a 503', async () => {
+test('a stored copy of any age is served as is, and a failed refresh keeps it', async () => {
   let clock = 0
   let fail = false
   const request = mock(() =>
@@ -832,15 +844,15 @@ test('a catalog list older than a week is read again before answering, and a fai
       ? Promise.reject(new Error('offline'))
       : Promise.resolve({ ...headers, items: [toolkit('notion')], next_cursor: null }),
   )
-  const listIndex = createCatalogIndex(request, { now: () => clock })
+  const store = memoryCatalogStore()
+  const refresh = createCatalogRefresh({ request, store, wait: () => Promise.resolve() })
+  const listIndex = createCatalogIndex(request, { store, refresh, now: () => clock })
 
-  await listIndex()
-  clock = 8 * 24 * 60 * 60 * 1000
+  await refresh()
+  clock = 30 * 24 * 60 * 60 * 1000
   fail = true
-  await expect(listIndex()).rejects.toMatchObject({
-    status: 503,
-    code: 'composio_catalog_unavailable',
-  })
+  await expect(refresh()).rejects.toThrow('offline')
+  expect((await listIndex()).items.map(({ slug }) => slug)).toEqual(['notion'])
 })
 
 test('the index is announced by default and served on ?all=1; turned off, the route pages as before', async () => {
@@ -848,7 +860,7 @@ test('the index is announced by default and served on ?all=1; turned off, the ro
     Promise.resolve({
       ...headers,
       items: [toolkit('notion')],
-      next_cursor: path.includes('limit=1000') ? null : 'cGFnZToy',
+      next_cursor: path.includes('limit=250') ? null : 'cGFnZToy',
     }),
   )
   const on = setup(request, {
@@ -857,6 +869,7 @@ test('the index is announced by default and served on ?all=1; turned off, the ro
     composio: { apiKey: 'fixture-configured' },
   })
 
+  await on.warm()
   expect(await (await on.app.request(`${base}/capabilities`, auth)).json()).toMatchObject({
     composioCatalogIndex: 1,
   })
@@ -889,6 +902,7 @@ test('with the index on, counts and category pages come from it; turned off, bot
     composio: { apiKey: 'fixture-configured' },
   })
 
+  await on.warm()
   expect(await (await on.app.request(`${base}/capabilities`, auth)).json()).toMatchObject({
     composioCatalogPages: 1,
   })
