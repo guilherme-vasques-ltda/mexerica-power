@@ -80,7 +80,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
+          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:69325a725a0aabbcffdbe62e002236e1a2af849a28c8f2417c4ed23ab9919040"
+          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
