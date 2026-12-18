@@ -743,16 +743,16 @@ static TEXTS: [(&str, [&str; 9]); 114] = [
         "已移除你的密钥。",
         "已移除你的金鑰。",
     ]),
-    ("Audio and video transcription", [
-        "Transcrição de áudio e vídeo",
-        "Transcripción de audio y video",
-        "Transcription audio et vidéo",
+    ("Transcribe audio and video", [
+        "Transcrever áudio e vídeo",
+        "Transcribir audio y video",
+        "Transcrire l’audio et la vidéo",
         "Transkripsi audio dan video",
         "音声と動画の文字起こし",
         "오디오 및 동영상 받아쓰기",
-        "การถอดเสียงจากเสียงและวิดีโอ",
-        "音频和视频转写",
-        "音訊和影片轉寫",
+        "ถอดความเสียงและวิดีโอ",
+        "转写音频和视频",
+        "轉寫音訊和影片",
     ]),
     ("Paste your Mamute key and press Enter:", [
         "Cole a sua chave da Mamute e aperte Enter:",

@@ -204,15 +204,12 @@ test('mode changes, takeover, Secure Input and tap loss require explicit healthy
   )
   assert.equal(r.controller.snapshot(owner)?.state, 'idle')
   for (const [type, source, reason] of [
-    ['takeover', 'eventTap', 'keyboard'],
+    ['takeover', 'eventTap', 'takeover'],
     ['secureInput', 'secureInput', 'secureInput'],
     ['tapLost', 'eventTap', 'tapLost'],
   ] as const) {
     blocker = reason
-    r.controller.handleGuardEvent(
-      { ...r.scope(), timestamp: 1, type, source },
-      type === 'takeover' ? 'keyboard' : undefined,
-    )
+    r.controller.handleGuardEvent({ ...r.scope(), timestamp: 1, type, source })
     await flush()
     const paused = r.controller.snapshot(owner)
 
@@ -220,7 +217,7 @@ test('mode changes, takeover, Secure Input and tap loss require explicit healthy
     assert.equal(paused.pauseReason, reason)
     assert.deepEqual(await r.command('resume'), {
       ok: false,
-      error: reason === 'tapLost' ? 'comm_error' : 'busy_human',
+      error: { takeover: 'busy_human', secureInput: 'secure_input', tapLost: 'tap_lost' }[reason],
     })
     if (reason !== 'tapLost') blocker = null
     await r.controller.recoverForResume()
@@ -413,10 +410,12 @@ test('an abandoned executor reply cannot strand a resumed generation', async () 
   await flush()
   await r.command('respondApproval', { ticketId: r.ticket(), decision: 'approve' })
   await flush()
-  r.controller.handleGuardEvent(
-    { ...r.scope(), type: 'takeover', source: 'eventTap', timestamp: 9 },
-    'mouse',
-  )
+  r.controller.handleGuardEvent({
+    ...r.scope(),
+    type: 'takeover',
+    source: 'eventTap',
+    timestamp: 9,
+  })
   assert.equal((await old).uncertainExecution, true)
   await flush()
   assert.ok((await r.command('resume')).ok)
@@ -1143,4 +1142,75 @@ test('switching OpenRouter models publishes a new snapshot and invalidates pendi
   r.controller.refreshDecisionSettings()
   assert.equal(r.controller.snapshot(owner)?.decision.model, model)
   assert.ok(r.controller.decisionConsentRevision() > epoch)
+})
+
+test('in a session the person opened, their own mouse and keys never pause the Bot', async () => {
+  const r = rig()
+
+  assert.equal(r.controller.personStarted(), false)
+  await r.start()
+  assert.equal(r.controller.personStarted(), true)
+  await r.command('setMode', { mode: 'act' })
+  await flush()
+  for (const reason of ['mouse', 'keyboard'] as const) {
+    r.controller.handleGuardEvent(
+      { ...r.scope(), timestamp: 1, type: 'takeover', source: 'eventTap' },
+      reason,
+    )
+    await flush()
+    assert.equal(r.controller.snapshot(owner)?.state, 'idle', reason)
+  }
+  assert.equal((await r.controller.run(r.intent('while-typing', 'show'))).status, 'completed')
+})
+
+test('input another process synthesises, the pointing chord and Stop still pause or end it', async () => {
+  for (const reason of [undefined, 'pointing'] as const) {
+    const r = rig()
+
+    await r.start()
+    await r.command('setMode', { mode: 'act' })
+    await flush()
+    r.controller.handleGuardEvent(
+      { ...r.scope(), timestamp: 1, type: 'takeover', source: 'eventTap' },
+      reason,
+    )
+    await flush()
+    const paused = r.controller.snapshot(owner)
+
+    assert.ok(paused?.state === 'paused_human', String(reason))
+    assert.equal(paused.pauseReason, reason ?? 'takeover')
+  }
+  const r = rig()
+
+  await r.start()
+  await r.command('stop')
+  assert.equal(r.controller.snapshot(owner)?.state, 'stopped')
+  assert.equal(r.controller.personStarted(), false)
+})
+
+test('a missing safety signal or a password field never reads as "you are using the Mac"', async () => {
+  let blocker: ReturnType<SessionDependencies['blockingReason']> = null
+  const r = rig({ blockingReason: () => blocker })
+
+  await r.start()
+  for (const [reason, error] of [
+    ['tapLost', 'tap_lost'],
+    ['secureInput', 'secure_input'],
+    ['disconnected', 'comm_error'],
+    ['takeover', 'busy_human'],
+  ] as const) {
+    blocker = reason
+    assert.deepEqual(await r.command('setMode', { mode: 'act' }), { ok: false, error }, reason)
+    assert.deepEqual(await r.command('beginPointing'), { ok: false, error }, reason)
+    blocker = null
+    await r.command('setMode', { mode: 'act' })
+    await flush()
+    blocker = reason
+    const result = await r.controller.run(r.intent(`blocked-${reason}`, 'show'))
+
+    assert.equal(result.status === 'failed' ? result.error : result.status, error)
+    blocker = null
+    await r.command('setMode', { mode: 'show' })
+    await flush()
+  }
 })

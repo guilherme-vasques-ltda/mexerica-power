@@ -11,6 +11,7 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
+import { mcpIconsPreloadApi } from './mcp-icons-preload'
 import { skillLinksPreloadApi } from './skill-links-preload'
 import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { memoryPreloadApi } from './memory-preload'
@@ -213,6 +214,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...pluginsPreloadApi,
     ...botConnectorsPreloadApi,
     ...homePreloadApi,
+    ...mcpIconsPreloadApi,
     ...skillLinksPreloadApi,
     ...skillsDiscoverPreloadApi,
     ...projectsPreloadApi,

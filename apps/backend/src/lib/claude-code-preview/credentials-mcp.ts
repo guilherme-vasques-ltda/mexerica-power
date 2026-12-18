@@ -117,6 +117,7 @@ export function previewSessionActor(
 }
 
 export type PreviewSessionAccessOptions = {
+  renewal?: boolean
   engine?: import('@/mexerica/engine/actions').ChatGrant
   coordinationOnly?: boolean
   external?: boolean
@@ -163,6 +164,7 @@ export async function previewSessionAccess(
     sessionId: conversationId,
     teamId,
     apiOrigin: base,
+    ...(options?.renewal ? { ttlSec: 8 * 60 * 60 } : {}),
     humanTurn: options?.humanTurn,
     engine: options?.engine,
     coordinationOnly: options?.coordinationOnly,

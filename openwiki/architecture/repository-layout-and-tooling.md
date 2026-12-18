@@ -13,10 +13,10 @@ sources:
     resource: repo://.github/workflows/mexerica-pr-checks.yml
   - id: openwiki-source-e9146e148376fdf6f6f74f04
     resource: repo://.prettierrc.json
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
   - id: openwiki-source-faf9b23d544f7b940f16665f
     resource: repo://apps/backend/Dockerfile
+  - id: openwiki-source-bd419873501c28f93dc23d21
+    resource: repo://apps/desktop/package.json
   - id: openwiki-source-b2229ecd768c1f89caaaf3dc
     resource: repo://apps/extension/package.json
   - id: openwiki-source-5b7b09afbbf76089e78c1fca

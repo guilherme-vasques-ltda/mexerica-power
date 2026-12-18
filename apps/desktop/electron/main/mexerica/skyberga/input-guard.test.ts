@@ -116,3 +116,30 @@ test('transport drop fails closed and abort before native arm acknowledgement pr
   assert.equal(f.events.at(-1)?.source, 'watchdog')
   assert.equal(f.guard.blockingReason(), 'tapLost')
 })
+
+test('the native guard learns whether the person opened the session with every scope', () => {
+  const pipe = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+  })
+  const commands: Record<string, unknown>[] = []
+  let opened = false
+
+  pipe.stdin.on('data', (v) => commands.push(JSON.parse(String(v))))
+  const guard = new InputGuard(pipe, {
+    onEvent: () => undefined,
+    onPointing: () => undefined,
+    personStarted: () => opened,
+  })
+
+  guard.update(snapshot)
+  opened = true
+  guard.update({ ...snapshot, generation: 2 })
+  const scopes = commands.filter((command) => command.op === 'scope')
+
+  assert.deepEqual(
+    scopes.map((command) => command.personStarted),
+    [false, true],
+  )
+  guard.close()
+})
