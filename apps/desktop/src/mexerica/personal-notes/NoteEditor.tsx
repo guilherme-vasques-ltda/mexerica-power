@@ -13,6 +13,7 @@ import { apply, describe, fieldsOf, saveNote, when } from './actions'
 import { notesCall, NotesError } from './client'
 import { MAX_BODY } from './contract'
 import { discardDraft, draftKey, dropDraft, keepDraft, takeDraft } from './drafts'
+import { NoteStyle } from './NoteStyle'
 import { createSaver } from './saver'
 
 import type { Category } from '../personal-areas/categories'
@@ -119,7 +120,7 @@ export function NoteEditor({
 
   return (
     <div
-      className="flex flex-col gap-3 px-6 pb-5"
+      className="personal-area-vars flex flex-col gap-3 px-6 pb-5"
       onKeyDown={(event) => {
         if (!event.currentTarget.contains(event.target as Node)) return
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
@@ -171,6 +172,17 @@ export function NoteEditor({
         disabled={status === 'conflict'}
         onChange={(category) => edit({ category })}
       />
+      {draft.color !== undefined && (
+        <NoteStyle
+          value={{
+            color: draft.color,
+            pinned: draft.pinned ?? false,
+            archived: draft.archived ?? false,
+          }}
+          disabled={status === 'conflict'}
+          onChange={edit}
+        />
+      )}
       {status === 'conflict' && server && (
         <section
           aria-label={t('Compare versions')}

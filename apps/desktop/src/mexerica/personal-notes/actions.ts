@@ -8,10 +8,21 @@ import { newOperation, notesCall, NotesError, notesKeys, transient } from './cli
 import type { NoteFields, NotesCommand, NotesOperation, NotesScope } from './contract'
 import type { SaveResult } from './saver'
 
-export const fieldsOf = ({ title, body, category }: NoteFields): NoteFields => ({
+/** Color, pin and archive travel only when the server gave them, so an older one never sees them. */
+export const fieldsOf = ({
   title,
   body,
   category,
+  color,
+  pinned,
+  archived,
+}: NoteFields): NoteFields => ({
+  title,
+  body,
+  category,
+  ...(color === undefined ? {} : { color }),
+  ...(pinned === undefined ? {} : { pinned }),
+  ...(archived === undefined ? {} : { archived }),
 })
 
 export function when(value: string) {

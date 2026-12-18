@@ -11,6 +11,7 @@ import { CategoryPicker } from '../personal-areas/CategoryPicker'
 import { applyOperation, describe } from './actions'
 import { newOperation } from './client'
 import { MAX_BODY } from './contract'
+import { NoteStyle } from './NoteStyle'
 
 import type { Category } from '../personal-areas/categories'
 import type { NoteFields, NotesOperation, NotesScope } from './contract'
@@ -21,15 +22,22 @@ export function NewNoteModal({
   categories,
   category,
   offline,
+  extras,
   onClose,
 }: {
   scope: NotesScope
   categories: readonly Category[]
   category: string
   offline: boolean
+  extras: boolean
   onClose: () => void
 }) {
-  const [fields, setFields] = useState<NoteFields>({ title: '', body: '', category })
+  const [fields, setFields] = useState<NoteFields>(() => ({
+    title: '',
+    body: '',
+    category,
+    ...(extras ? { color: '', pinned: false, archived: false } : {}),
+  }))
   const [saving, setSaving] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const request = useRef<{ fields: NoteFields; operation: NotesOperation } | undefined>(undefined)
@@ -78,7 +86,7 @@ export function NewNoteModal({
       }
     >
       <div
-        className="flex flex-col gap-3 px-5 pb-4"
+        className="personal-area-vars flex flex-col gap-3 px-5 pb-4"
         onKeyDown={(event) => {
           const shortcut = event.metaKey || event.ctrlKey
 
@@ -114,6 +122,14 @@ export function NewNoteModal({
           disabled={saving}
           onChange={(value) => edit({ category: value })}
         />
+        {fields.color !== undefined && (
+          <NoteStyle
+            value={{ color: fields.color, pinned: fields.pinned ?? false, archived: false }}
+            archive={false}
+            disabled={saving}
+            onChange={edit}
+          />
+        )}
         {offline && (
           <p role="status" className="text-[12px] text-tertiary">
             {t('No connection. Your changes stay here and saving waits until it is back.')}

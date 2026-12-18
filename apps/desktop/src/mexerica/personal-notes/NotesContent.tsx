@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { LayoutGrid, List, NotebookPen, Plus, Search } from 'lucide-react'
+import { Archive, LayoutGrid, List, NotebookPen, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -10,12 +10,12 @@ import { IconButton } from '../../components/ui/icon-button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { categoriesFor, categoryLabel, inCategory } from '../personal-areas/categories'
+import { categoriesFor, inCategory } from '../personal-areas/categories'
 import { CategoryBar } from '../personal-areas/CategoryBar'
 
-import { when } from './actions'
 import { notesSearchQuery } from './client'
 import { NewNoteModal } from './NewNoteModal'
+import { NoteBoard } from './NoteBoard'
 import { NoteLoader } from './NoteLoader'
 
 import type { NotesScope, NoteSummary } from './contract'
@@ -29,13 +29,15 @@ export function NotesContent({
   notes,
   teamName,
   offline,
-}: Props & { notes: NoteSummary[]; teamName?: string; offline: boolean }) {
+  extras,
+}: Props & { notes: NoteSummary[]; teamName?: string; offline: boolean; extras: boolean }) {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [layout, setLayout] = useState<'list' | 'grid'>('grid')
   const [selected, setSelected] = useState<string>()
   const [writing, setWriting] = useState(false)
+  const [archived, setArchived] = useState(false)
   const [leaving, setLeaving] = useState<string | null>()
   const open = useRef<OpenNote | null>(null)
   const register = useCallback((note: OpenNote | null) => {
@@ -59,7 +61,9 @@ export function NotesContent({
     [notes],
   )
   const source = query ? (found.data ?? []) : notes
-  const shown = source.filter((note) => inCategory('notes', note.category, category))
+  const shown = source.filter(
+    (note) => inCategory('notes', note.category, category) && Boolean(note.archived) === archived,
+  )
   const title = notes.find((note) => note.id === selected)?.title
 
   async function choose(id: string | undefined) {
@@ -80,20 +84,6 @@ export function NotesContent({
     })
   }
 
-  function moveFocus(event: React.KeyboardEvent, id: string) {
-    const index = shown.findIndex((row) => row.id === id)
-    const next =
-      event.key === 'ArrowDown' || event.key === 'ArrowRight'
-        ? shown[index + 1]
-        : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
-          ? shown[index - 1]
-          : undefined
-
-    if (!next) return
-    event.preventDefault()
-    cards.current.get(next.id)?.focus()
-  }
-
   const newNote = (
     <Button size="sm" disabled={offline} onClick={() => setWriting(true)}>
       <Plus className="size-4" aria-hidden />
@@ -106,7 +96,7 @@ export function NotesContent({
       <div className="personal-area-list">
         <header className="flex flex-wrap items-start gap-2">
           <div className="personal-area-title min-w-0 flex-1">
-            <h1>{t('Notes')}</h1>
+            <h1>{archived ? t('Archived notes') : t('Notes')}</h1>
             <p>
               {teamName ? t('Private · {team}', { team: teamName }) : t('Private in this team')}
             </p>
@@ -116,6 +106,14 @@ export function NotesContent({
               </p>
             )}
           </div>
+          {extras && (
+            <IconButton
+              label={archived ? t('Back to notes') : t('Archived notes')}
+              icon={archived ? <NotebookPen aria-hidden /> : <Archive aria-hidden />}
+              aria-pressed={archived}
+              onClick={() => setArchived(!archived)}
+            />
+          )}
           <IconButton
             label={layout === 'list' ? t('Show as cards') : t('Show as list')}
             icon={layout === 'list' ? <LayoutGrid aria-hidden /> : <List aria-hidden />}
@@ -155,48 +153,26 @@ export function NotesContent({
               total={notes.length}
               onChange={setCategory}
             />
-            <ul
-              aria-label={query ? t('Search results') : t('Notes')}
-              aria-busy={query ? found.isFetching : undefined}
-              className={`personal-area-rows is-notes ${layout === 'grid' ? 'is-board-grid' : 'is-board-list'}`}
-            >
-              {shown.map((note) => (
-                <li key={note.id}>
-                  <button
-                    type="button"
-                    ref={(element) => {
-                      if (element) cards.current.set(note.id, element)
-                      else cards.current.delete(note.id)
-                    }}
-                    aria-current={note.id === selected ? 'true' : undefined}
-                    onClick={() => void choose(note.id)}
-                    onKeyDown={(event) => moveFocus(event, note.id)}
-                  >
-                    {(note.title || !note.preview) && (
-                      <span>{note.title || t('Untitled note')}</span>
-                    )}
-                    {note.preview && (
-                      <span className="personal-area-card-text">{note.preview}</span>
-                    )}
-                    <span className="personal-area-card-meta">
-                      {note.category && <em>{categoryLabel('notes', note.category)}</em>}
-                      <small>{when(note.updatedAt)}</small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {shown.length === 0 && (
-                <li className="personal-area-empty">
-                  {query
-                    ? found.isError
-                      ? t('Search is unavailable right now.')
-                      : found.isFetching
-                        ? t('Searching…')
-                        : t('No note has this text.')
-                    : t('No note in this category.')}
-                </li>
-              )}
-            </ul>
+            <NoteBoard
+              notes={shown}
+              layout={layout}
+              label={query ? t('Search results') : t('Notes')}
+              busy={query ? found.isFetching : undefined}
+              empty={
+                query
+                  ? found.isError
+                    ? t('Search is unavailable right now.')
+                    : found.isFetching
+                      ? t('Searching…')
+                      : t('No note has this text.')
+                  : archived
+                    ? t('No archived notes.')
+                    : t('No note in this category.')
+              }
+              selected={selected}
+              cards={cards}
+              onOpen={(id) => void choose(id)}
+            />
           </>
         )}
       </div>
@@ -226,6 +202,7 @@ export function NotesContent({
           categories={categories}
           category={category}
           offline={offline}
+          extras={extras}
           onClose={() => setWriting(false)}
         />
       )}

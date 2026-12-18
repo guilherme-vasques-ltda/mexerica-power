@@ -40,6 +40,9 @@ export function PersonDetail({
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[22px] font-bold tracking-tight">{person.name}</h2>
           {group && <p className="text-[12.5px] text-secondary">{group}</p>}
+          {person.contact && (
+            <p className="truncate text-[12.5px] text-secondary">{person.contact}</p>
+          )}
         </div>
         <Button variant="secondary" size="sm" onClick={onEdit}>
           <Pencil className="size-3.5" aria-hidden />
