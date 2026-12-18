@@ -14,6 +14,8 @@ export type CatalogPageQuery = {
   /** Only these services; absent for every one. */
   only?: readonly string[]
   cursor?: string
+  /** The first this many services of every category, in one answer (`preview`). */
+  per?: number
 }
 
 export type CatalogCounts = { total: number; categories: Record<string, number> }
@@ -48,6 +50,7 @@ export function catalogPageSearch(query: Omit<CatalogPageQuery, 'cursor'> & { cu
   if (query.hide.length) params.set('hide', query.hide.join(','))
   if (query.only) params.set('only', query.only.join(','))
   if (query.cursor) params.set('cursor', query.cursor)
+  if (query.per) params.set('per', String(query.per))
 
   return params.size ? `?${params.toString()}` : ''
 }

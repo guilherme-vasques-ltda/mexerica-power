@@ -4,7 +4,8 @@ import { api } from '../../api'
 import { queryClient } from '../../lib/query/client'
 
 import { catalogKey, useCatalogIndex, useCatalogServices } from './use-catalog'
-import { useCatalogCounts, useCatalogPages } from './use-catalog-pages'
+import { FIRST_LOOK, POPULAR_KEYS } from './catalog-popular'
+import { useCatalogCounts, useCatalogPages, useCatalogPick } from './use-catalog-pages'
 
 import type { CardView } from './browse-card'
 import type { CatalogCapabilities, CatalogService } from './contract'
@@ -96,10 +97,31 @@ export function useCatalogSource({
   const paged = enabled && !pagesOn && !indexed && (!indexOn || index.isError)
   const list = useCatalogServiceList(teamId, search, paged && !waitingToSearch)
   const base = { q: search, order: remote.order, hide: remote.hide }
+  /**
+   * The first look: no search, no category and every card. A server with the preview sends each
+   * category's first few in one answer and the grid offers "See all"; the rest stays on it.
+   */
+  const firstLook =
+    pagesOn &&
+    caps?.preview === true &&
+    !search &&
+    !waitingToSearch &&
+    remote.category === undefined &&
+    remote.only === undefined
+  const preview = useCatalogPick(
+    teamId,
+    { order: remote.order, hide: remote.hide, per: FIRST_LOOK },
+    firstLook,
+  )
+  const popular = useCatalogPick(
+    teamId,
+    { order: remote.order, hide: remote.hide, only: POPULAR_KEYS },
+    firstLook,
+  )
   const pages = useCatalogPages(
     teamId,
     { ...base, category: remote.category, only: remote.only },
-    pagesOn && !waitingToSearch && remote.only?.length !== 0,
+    pagesOn && !firstLook && !waitingToSearch && remote.only?.length !== 0,
   )
   const counted = (only: readonly string[] | undefined) =>
     pagesOn && !waitingToSearch && only?.length !== 0
@@ -127,18 +149,24 @@ export function useCatalogSource({
     return found && connectable(found, caps) ? found : null
   }
   const loadedPages = remote.only?.length === 0 ? [] : (pages.data?.pages ?? [])
-  const stream: Stream = pagesOn
-    ? {
-        hasNext: remote.only?.length !== 0 && (pages.hasNextPage || pages.isPending),
-        loading: pages.isFetching,
-        fetchNext: () => {
-          if (pages.hasNextPage) void pages.fetchNextPage({ cancelRefetch: false })
-        },
-      }
-    : { hasNext: false, loading: false, fetchNext: () => {} }
+  const stream: Stream = firstLook
+    ? { hasNext: preview.isPending, loading: preview.isFetching, fetchNext: () => {} }
+    : pagesOn
+      ? {
+          hasNext: remote.only?.length !== 0 && (pages.hasNextPage || pages.isPending),
+          loading: pages.isFetching,
+          fetchNext: () => {
+            if (pages.hasNextPage) void pages.fetchNextPage({ cancelRefetch: false })
+          },
+        }
+      : { hasNext: false, loading: false, fetchNext: () => {} }
 
   return {
     indexed,
+    /** Each category shows its first few, with the rest behind "See all". */
+    firstLook,
+    /** The popular services the server has, for the row before the categories. */
+    popular: firstLook ? (popular.data?.items ?? []) : [],
     /** Whether the server pages the catalog and counts it. */
     paging: pagesOn,
     /** The server's count of a category's services in a tab; undefined until it answers. */
@@ -156,11 +184,14 @@ export function useCatalogSource({
       (pagesOn && !waitingToSearch && counts.all.data != null),
     searching:
       (paged && (waitingToSearch || (list.isPending && list.isFetching))) ||
-      (pagesOn && (waitingToSearch || (pages.isPending && pages.isFetching))) ||
+      (firstLook && preview.isPending && preview.isFetching) ||
+      (pagesOn && !firstLook && (waitingToSearch || (pages.isPending && pages.isFetching))) ||
       (indexOn && !indexed && index.isFetching),
-    all: pagesOn
-      ? loadedPages.flatMap((page) => page.items)
-      : (indexed ?? (waitingToSearch ? [] : (list.data ?? []))),
+    all: firstLook
+      ? (preview.data?.items ?? [])
+      : pagesOn
+        ? loadedPages.flatMap((page) => page.items)
+        : (indexed ?? (waitingToSearch ? [] : (list.data ?? []))),
     /** A Google service the catalog offers, when it can be connected. */
     google: (slug: string) => (indexed ? fromIndex(slug) : (looked[slug] ?? null)),
   }

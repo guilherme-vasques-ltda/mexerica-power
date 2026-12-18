@@ -8,12 +8,12 @@ import { t } from '../../i18n'
 import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
 import { McpIcon, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
+import { STICKY_HEADER, useHeaderHeight } from '../../mexerica/composio/use-header-height'
 import { PERSONAL_CATEGORY, credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
-import { BrowseActions } from './connector-browse-actions'
 import { ConnectorHeaderContext } from './connector-header'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
@@ -71,7 +71,6 @@ export function IntegrationCatalog({
   filter,
   onFilterChange,
   onAdd,
-  onOpenAddModal,
   onOpen,
   onOpenSettingsSection,
 }: {
@@ -83,7 +82,6 @@ export function IntegrationCatalog({
   filter: string
   onFilterChange: (filter: string) => void
   onAdd: (key: AddIntegrationKey) => void
-  onOpenAddModal: () => void
   onOpen: (rows: IntegrationPlatformRow[]) => void
   onOpenSettingsSection: (section: string) => void
 }) {
@@ -118,6 +116,7 @@ export function IntegrationCatalog({
   const sharing = sharingQuery.data?.sharing
   const mcpIcons = useMcpIcons(teamId) ?? null
   const setHeader = useContext(ConnectorHeaderContext)
+  const [measureHeader, headerStyle] = useHeaderHeight<HTMLElement>()
 
   useEffect(() => {
     setHeader?.({
@@ -174,19 +173,14 @@ export function IntegrationCatalog({
     )
 
   return (
-    <div className="connector-quiet-focus flex-1 overflow-y-auto">
+    <div className="connector-quiet-focus flex-1" style={headerStyle}>
       <div className="@container w-full px-6 pb-8 pt-2 selectable">
-        <header className={catalogTab === 'browse' ? 'mb-2' : 'mb-8'}>
+        <header ref={measureHeader} className={catalogTab === 'browse' ? STICKY_HEADER : 'mb-8'}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
               {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
             </h1>
-            {catalogTab === 'browse' && (
-              <div className="flex min-w-0 items-center gap-2">
-                <div className="w-64">{search}</div>
-                <BrowseActions onAdd={onOpenAddModal} onManage={() => setCatalogTab('mine')} />
-              </div>
-            )}
+            {catalogTab === 'browse' && <div className="w-80 max-w-full">{search}</div>}
           </div>
           <p className="mb-5 mt-1.5 text-[13.5px] text-secondary">
             {t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
@@ -292,6 +286,8 @@ export function IntegrationCatalog({
               ],
             }))}
             query={filter.trim()}
+            onAddOwn={() => onAdd('mcp')}
+            onManage={() => setCatalogTab(plugins.view === 'shared' ? 'shared' : 'mine')}
           />
         )}
       </div>
