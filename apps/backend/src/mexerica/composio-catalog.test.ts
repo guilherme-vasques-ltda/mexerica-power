@@ -809,9 +809,11 @@ test('the whole catalog comes from the stored copy: opening never reads the prov
   const listIndex = createCatalogIndex(request, {
     store,
     refresh: () => {
-      started.push(refresh())
+      const run = refresh()
 
-      return started.at(-1) as Promise<boolean>
+      started.push(run)
+
+      return run
     },
   })
   const nativeReads = () =>
