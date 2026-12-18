@@ -905,6 +905,7 @@ test('with the index on, counts and category pages come from it; turned off, bot
   await on.warm()
   expect(await (await on.app.request(`${base}/capabilities`, auth)).json()).toMatchObject({
     composioCatalogPages: 1,
+    composioCatalogPreview: 1,
   })
   expect(
     await (await on.app.request(`${base}/counts?order=document&hide=vimeo`, auth)).json(),
@@ -912,12 +913,19 @@ test('with the index on, counts and category pages come from it; turned off, bot
   expect(
     await (await on.app.request(`${base}/pages?category=more&q=not`, auth)).json(),
   ).toMatchObject({ items: [{ slug: 'notion' }], nextCursor: null })
+  expect(
+    await (await on.app.request(`${base}/pages?order=document&per=1`, auth)).json(),
+  ).toMatchObject({ items: [{ slug: 'notion' }], nextCursor: null })
   expect((await on.app.request(`${base}/pages?cursor=x`, auth)).status).toBe(400)
+  expect((await on.app.request(`${base}/pages?per=99`, auth)).status).toBe(400)
 
   const off = setup(request)
 
   expect(await (await off.app.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
     'composioCatalogPages',
+  )
+  expect(await (await off.app.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+    'composioCatalogPreview',
   )
   expect((await off.app.request(`${base}/counts`, auth)).status).toBe(404)
   expect((await off.app.request(`${base}/pages`, auth)).status).toBe(404)

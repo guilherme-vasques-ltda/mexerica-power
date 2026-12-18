@@ -233,7 +233,15 @@ Na lista de modelos de uma conexão (`ConnectionModels`), as variantes `:batch` 
 
 `mexerica/plugins/*` (`PluginTile`, `ServiceCard`, `ConnectForm`) e os cartões de MCP. Logo do serviço em tamanho único, nome, uma frase do que faz e um estado em palavras (Conectado, Precisa reconectar, Indisponível). O nome visível do catálogo de integrações é sempre **Mexerica Plugins**. A ação é uma só (Conectar, Gerenciar).
 
-Exceção à escala (pedido do dono, 18/12/2026): o selo de origem dos cartões de conector, "Mexerica Native" e "Mexerica Plugins" (`SourceTag`), usa 8 px com peso normal, e não o Micro de 11 px/500, para não competir com o nome do serviço.
+Janela de Conectores do Desktop (`mexerica/composio/ConnectorBrowse.tsx`):
+
+- O título e a busca ficam presos no topo enquanto a lista rola; a lista de categorias fica presa logo abaixo deles.
+- Ao abrir (aba Todos, sem busca e sem categoria) a janela mostra a fileira **Populares** e as 8 primeiras de cada categoria, com "Ver todos (n)" no título da categoria. A categoria escolhida, a busca e as outras abas listam tudo, uma página por vez ao rolar, desenhando só as linhas visíveis.
+- Cada caminho aparece uma vez: adicionar é o próprio catálogo; "Gerenciar conexões" é um link discreto nas abas Conectados e Compartilhados; o servidor MCP próprio é o link "Não achou? Adicione um servidor MCP próprio" no fim da lista.
+- O cartão não leva selo de origem. A linha abaixo do nome é a nossa frase traduzida; sem ela, a linha fica vazia (nunca a frase da categoria repetida nem o texto do catálogo em inglês fora do inglês).
+- O logo carrega sob demanda sobre um quadrado neutro (`state.hover`); sem logo, ou se ele falhar, a inicial aparece no mesmo quadrado neutro, sem cor própria.
+
+Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Native" e "Mexerica Plugins" (`SourceTag`), que hoje só aparece na lista de conexões dos Bots, onde as duas origens se misturam, usa 8 px com peso normal, e não o Micro de 11 px/500, para não competir com o nome do serviço.
 
 ### 5.5 Chat
 
