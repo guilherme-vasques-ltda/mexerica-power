@@ -2,18 +2,13 @@ import { Button as BaseButton } from '@base-ui/react/button'
 import clsx from 'clsx'
 
 import { locale, t } from '../../i18n'
-import {
-  dayKey,
-  eventDotClasses,
-  formatEventTime,
-  sameDay,
-} from '../../views/triggers/calendar/model'
+import { dayKey, eventDotClasses, sameDay } from '../../views/triggers/calendar/model'
 
 import {
   dayFormat,
   dayLabel,
   eventName,
-  isLoopEvent,
+  eventTime,
   isRecord,
   occurrenceLabel,
 } from './calendarData'
@@ -158,7 +153,7 @@ function MonthCell({
                     dateTime={row.start.toISOString()}
                     className="shrink-0 tabular-nums text-secondary"
                   >
-                    {formatEventTime(row.start)}
+                    {eventTime(row)}
                   </time>
                   <span
                     className={clsx(
@@ -168,7 +163,7 @@ function MonthCell({
                   >
                     {eventName(row)}
                   </span>
-                  <StatusMark status={row.status} loop={isLoopEvent(row)} />
+                  <StatusMark row={row} />
                 </BaseButton>
               </li>
             )

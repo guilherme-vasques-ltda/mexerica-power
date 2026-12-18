@@ -10,6 +10,7 @@ export type HomeOperation =
   | { kind: 'sections' }
   | { kind: 'saveSections'; expectedRevision: number; sections: BotSection[] }
   | { kind: 'loops' }
+  | { kind: 'reminders' }
   | { kind: 'pauseLoop' | 'resumeLoop' | 'removeLoop'; loopId: string }
 
 export type HomeResponse =
@@ -89,6 +90,12 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
     }
     case 'loops':
       return { method: 'GET', path: `${base}/loops` }
+    // The person's own reminders still to come, from the existing owner-only reminders route.
+    case 'reminders':
+      return {
+        method: 'GET',
+        path: `/teams/${encodeURIComponent(teamId)}/agent-reminders?status=pending`,
+      }
     case 'pauseLoop':
       return { method: 'POST', path: `${loopPath(base, unchecked.loopId)}/pause` }
     case 'resumeLoop':

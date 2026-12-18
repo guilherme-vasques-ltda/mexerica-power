@@ -9,6 +9,7 @@ import type { CalendarLayer, CalendarSource, CalendarSourceKind } from './calend
 
 const groups: { kind: CalendarSourceKind; title: string }[] = [
   { kind: 'bot', title: t('Bots') },
+  { kind: 'personal', title: t('Personal') },
   { kind: 'place', title: t('Channels and groups') },
   { kind: 'other', title: t('Other') },
 ]
@@ -113,7 +114,11 @@ export function SourceFilters({
             {rows.map((source) => {
               const shown = !hidden.has(source.key)
               const name =
-                kind === 'other' ? t('Unknown destination') : source.name || t('Untitled')
+                kind === 'other'
+                  ? t('Unknown destination')
+                  : kind === 'personal'
+                    ? t('My tasks')
+                    : source.name || t('Untitled')
 
               return (
                 <label
