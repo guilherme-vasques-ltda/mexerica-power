@@ -118,7 +118,7 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/README.md",
-          "version": "repo-file-v1:sha256:730915aac11194286eb8e60f28ae52f5f74025977392b89e0256b5813d090cd0"
+          "version": "repo-file-v1:sha256:65678dfc596340e9befef042c8e1217a69e230fa64ddc33d852afbea76b7cb2b"
         },
         {
           "resource": "repo://apps/desktop/chrome-extension/README.md",
