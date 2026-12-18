@@ -9,7 +9,12 @@ import { RailButton } from './RailButton'
 
 import { resolveSkybergaPreloadApi } from '../skyberga/preload-adapter.ts'
 import { railText } from '../skyberga/rail-copy.ts'
-import { NOTICE_PERMISSION, NOTICE_TEXT, SCREEN_SEEN_KEY, railNotice } from '../skyberga/rail-toggle.ts'
+import {
+  NOTICE_PERMISSION,
+  NOTICE_TEXT,
+  SCREEN_SEEN_KEY,
+  railNotice,
+} from '../skyberga/rail-toggle.ts'
 
 import type { SkybergaSettingsBridge } from '../skyberga/bridge.ts'
 import type { MacGrants, RailNotice } from '../skyberga/rail-toggle.ts'
