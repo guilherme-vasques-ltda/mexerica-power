@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
-import { AuthenticationSection } from '../../mexerica/AuthenticationSection'
+import { SecuritySection } from '../../mexerica/security/SecuritySection'
 import { DeviceAppsSection } from '../../mexerica/device-apps/DeviceAppsSection'
 import { BotReactionsSection } from '../../mexerica/reactions/BotReactionsSection'
 import { VoiceSettingsSection } from '../../mexerica/voice/VoiceSettingsSection'
@@ -51,7 +51,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   ),
   'account.devices': ({ onSignOut }) => <SignedInDevicesSection onSignOut={onSignOut} />,
   'account.authentication': ({ user, onSignOut }) => (
-    <AuthenticationSection email={user.email} onSignOut={onSignOut} />
+    <SecuritySection email={user.email} onSignOut={onSignOut} />
   ),
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
   'account.voice': ({ user, team }) => <VoiceSettingsSection userId={user.id} teamId={team?.id} />,
