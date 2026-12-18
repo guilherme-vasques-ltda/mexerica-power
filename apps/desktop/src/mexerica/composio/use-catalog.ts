@@ -10,6 +10,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { refreshConnectionNames } from '../use-connection-names'
 
 import { readStoredIndex, saveStoredIndex } from './catalog-index-store'
+import { warmingRetry } from './catalog-warming'
 import { catalogConnectError, setupRequestError } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 
@@ -92,6 +93,7 @@ export function useCatalogIndex(teamId: string, enabled: boolean) {
       },
       ...(stored ? { initialData: stored.items, initialDataUpdatedAt: stored.savedAt } : {}),
       staleTime: 5 * 60 * 1000,
+      ...warmingRetry,
     },
     queryClient,
   )

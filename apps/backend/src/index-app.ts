@@ -17,6 +17,7 @@ import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
+import { startComposioCatalogRefresh } from '@/mexerica/composio-catalog-refresh'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
@@ -238,6 +239,7 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startComposioCatalogRefresh()
 }
 
 export function stopMexericaJobs(): Promise<void> {

@@ -12,6 +12,7 @@ export function byosIntegrationsConfig() {
     mexericaGoogleDirectOAuth: bool('MEXERICA_GOOGLE_DIRECT_OAUTH', false),
     mexericaComposioCatalog: bool('MEXERICA_COMPOSIO_CATALOG', false),
     mexericaComposioCatalogIndex: bool('MEXERICA_COMPOSIO_CATALOG_INDEX', true),
+    mexericaComposioCatalogLogos: bool('MEXERICA_COMPOSIO_CATALOG_LOGOS', true),
     mexericaComposioCustomToolkits: bool('MEXERICA_COMPOSIO_CUSTOM_TOOLKITS', true),
     mexericaComposioCatalogGoogledrive: bool('MEXERICA_COMPOSIO_CATALOG_GOOGLEDRIVE', false),
     mexericaComposioCatalogGooglecalendar: bool('MEXERICA_COMPOSIO_CATALOG_GOOGLECALENDAR', false),

@@ -17,6 +17,7 @@ import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
+import { COMPOSIO_CATALOG_DATA } from './composio-catalog-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
@@ -265,6 +266,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     why: 'A setting of this server, not of a team',
     keptBecause: "It holds only a service name and the server's own setup id",
   },
+  ...COMPOSIO_CATALOG_DATA,
   ...VOICE_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...COMPUTER_ACCESS_TEAM_DATA,
