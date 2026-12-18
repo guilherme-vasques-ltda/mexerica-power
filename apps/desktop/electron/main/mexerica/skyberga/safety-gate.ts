@@ -1,11 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- The own-app page check sits with the other browser checks. */
 import {
   canCapture,
   isActionIntent,
   isCuaGateResult,
   isSkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import { isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
+import type {
+  BrowserBinding,
+  CuaGateResult,
+  SkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.2.ts'
 
 import {
   bank,
@@ -16,14 +21,8 @@ import {
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-
-import type {
-  BrowserBinding,
-  CuaGateResult,
-  SkybergaGrant,
-} from '../../../../../../packages/skyberga/src/v1.2.ts'
+import { isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
 import type { LivePointPaste } from './point-reply.ts'
-
 export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
 
 const ALLOWED = Object.freeze({ kind: 'allowed' } as const)
@@ -161,7 +160,7 @@ export class SafetyGate {
         surface.category !== 'ordinary' ||
         matchesProtectedApp(systemApps, surface) ||
         matchesProtectedApp(this.deps.mandatoryApps?.() ?? [], surface) ||
-        bank.test(normalize(`${surface.appName  } ${  surface.windowTitle}`)),
+        bank.test(normalize(surface.appName + ' ' + surface.windowTitle)),
       userForbidden: matchesProtectedApp(this.deps.userForbiddenApps?.() ?? [], surface),
     }
   }
