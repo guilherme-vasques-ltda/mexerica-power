@@ -6,6 +6,7 @@ import { t } from '../../../i18n/index.ts'
 import { reportFrontendError } from '../../../lib/frontendErrorReporter.ts'
 import { markOwnedAgentStream } from '../../../lib/ownedAgentStreams.ts'
 import { mexericaToolNoun } from '../../../mexerica/tool-labels.ts'
+import { interruptionText } from '../../../mexerica/turn-failure/interruption.ts'
 
 import { SANDBOX_EXPIRED_MESSAGE } from './constants.ts'
 
@@ -35,6 +36,9 @@ export function normalizeAgentError(message: unknown): string {
   // error banner. Strip it before anything else; the main-process logs and the
   // IPC channel still carry the full context for debugging.
   const base = sanitizeUpstreamErrorText(text.split('\ncontext=')[0].trim())
+  const known = interruptionText(base)
+
+  if (known) return known
   const normalized = base.toLowerCase()
 
   // AI_MissingToolResultsError: the transcript carries a tool call with

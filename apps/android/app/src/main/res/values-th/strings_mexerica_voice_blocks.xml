@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">การพิมพ์ด้วยเสียง (ไมโครโฟน)</string>
+    <string name="mexerica_voice_block_dictation_help">พูดผ่านปุ่มไมโครโฟน แล้วข้อความจะปรากฏในช่องข้อความ</string>
+    <string name="mexerica_voice_tag_included">รวมอยู่แล้ว</string>
+    <string name="mexerica_voice_tag_paid">ชำระกับผู้ให้บริการด้วยคีย์ของคุณ</string>
+    <string name="mexerica_voice_tag_needs_connecting">ต้องเชื่อมต่อ</string>
+    <string name="mexerica_voice_block_read_title">เสียงของ Bot (อ่านออกเสียง)</string>
+    <string name="mexerica_voice_block_read_help">ปุ่มฟังใต้คำตอบแต่ละข้อ: Bot จะอ่านสิ่งที่เขียนไว้</string>
+    <string name="mexerica_voice_phone_voice">เสียงของโทรศัพท์นี้</string>
+    <string name="mexerica_voice_tag_free">ฟรี</string>
+    <string name="mexerica_voice_block_live_title">สนทนาสด</string>
+    <string name="mexerica_voice_tag_costs_more">ค่าใช้จ่ายสูงกว่า</string>
+    <string name="mexerica_voice_block_live_help">โทรคุยกับ Bot: คุณพูดแล้ว Bot ตอบกลับเป็นเสียงทันที</string>
+    <string name="mexerica_voice_block_live_unavailable">ขณะนี้เซิร์ฟเวอร์นี้ยังไม่มีการสนทนาสด</string>
+    <string name="mexerica_voice_block_transcription_title">ถอดความเสียงและวิดีโอ</string>
+    <string name="mexerica_voice_block_transcription_help">บอทของคุณแปลงข้อความเสียงและวิดีโอที่ได้รับเป็นข้อความได้</string>
+    <string name="mexerica_voice_block_transcription_unavailable">เซิร์ฟเวอร์นี้ไม่มีบริการถอดความเสียงและวิดีโอ</string>
+    <string name="mexerica_voice_block_tools_title">เครื่องมือเสียงสำหรับ Bot</string>
+    <string name="mexerica_voice_tag_soon">เร็ว ๆ นี้</string>
+    <string name="mexerica_voice_block_tools_help">เร็ว ๆ นี้ Bot ของคุณจะสร้างเสียงได้ เช่น เสียงบรรยายและเสียงพูด ด้วยบริการที่คุณเชื่อมต่อ</string>
+    <string name="mexerica_voice_block_tools_empty">ยังไม่มีอะไรให้ตั้งค่า ไม่มีการใช้งานหรือเรียกเก็บเงินในส่วนนี้</string>
+    <string name="mexerica_voice_accounts_title">บัญชีที่เชื่อมต่อ</string>
+    <string name="mexerica_voice_accounts_help">คีย์เดียวต่อผู้ให้บริการใช้ได้กับทุกอย่างที่ผู้ให้บริการนั้นทำ คีย์จะถูกเก็บแบบเข้ารหัสและจะไม่แสดงอีก</string>
+    <string name="mexerica_voice_used_for">ใช้สำหรับ: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">ยังไม่มีส่วนใดในเซิร์ฟเวอร์นี้ใช้คีย์นี้</string>
+    <string name="mexerica_voice_use_dictation">การพิมพ์ด้วยเสียง</string>
+    <string name="mexerica_voice_use_bot_voice">เสียงของ Bot</string>
+</resources>
