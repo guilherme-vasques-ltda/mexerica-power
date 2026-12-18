@@ -8,12 +8,14 @@ import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { isMac } from '../../lib/platform'
 import { queryClient } from '../../lib/query/client'
+import { useBergaChatId } from '../berga/queries'
 
 import { AppRowView } from './AppRowView'
 import { isDestinationApp } from './contract'
 import { DestinationList } from './DestinationList'
 import { destinationApps } from './destinations'
 import { appRow, macApps, nowSummary } from './model'
+import { pickerBots } from './picker'
 import {
   useAskSystem,
   useDeviceAppGrants,
@@ -83,8 +85,12 @@ export function DeviceAppsSection({ teamId, mac = isMac }: { teamId: string; mac
   const thisMac = useThisMac(mac && capabilities.apps.length > 0)
   const offers = macApps(capabilities, thisMac.data, mac)
   const rows = useQuery(agentSessionsQuery(teamId), queryClient).data ?? []
-  const bots = rows.filter(
-    (row) => isBotRow(row) && row.isOwner !== false && !row.group && row.kind !== 'channel',
+  const berga = useBergaChatId(teamId)
+  const bots = pickerBots(
+    rows.filter(
+      (row) => isBotRow(row) && row.isOwner !== false && !row.group && row.kind !== 'channel',
+    ),
+    berga,
   )
   const [picked, setPicked] = useState('')
   const chosen = bots.find((b) => b.sessionId === picked) ?? bots[0]

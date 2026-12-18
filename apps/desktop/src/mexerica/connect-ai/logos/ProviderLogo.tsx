@@ -8,6 +8,7 @@ import { BRAND_SYMBOL } from '../../brandAssets'
 
 import experiential from './experiential.svg?url'
 import huggingface from './huggingface.svg?url'
+import impossibl from './impossibl.png?url'
 import baseten from './lobe/baseten.svg?url'
 import cerebras from './lobe/cerebras-color.svg?url'
 import deepseek from './lobe/deepseek-color.svg?url'
@@ -42,6 +43,7 @@ const assets: Partial<Record<LogoId, string>> = {
   'experiential-labs': experiential,
   fireworks,
   huggingface,
+  impossibl,
   mistral,
   'moonshotai-cn': moonshot,
   opencode,

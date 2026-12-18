@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { CHANNEL_BLOCK_MAX_CHARS, blocksToText } from '@/mexerica/chat-ui/to-channel'
+
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 
@@ -14,6 +17,7 @@ export async function externalPost(
   /** Open a thread under the message answered when it is in the channel itself. */
   inThread = false,
 ): Promise<{ id: string; telegramThreadId?: number }> {
+  text = blocksToText(text, CHANNEL_BLOCK_MAX_CHARS)
   // Lazy so importing this does not pull in either client.
   if (channel.external === 'telegram') {
     const { postToTelegram } = await import('@/lib/telegram/external-chat-post')
