@@ -28,7 +28,7 @@ export type LiveOptions = {
   ) => Promise<boolean>
   cancelTools: (grant: SkybergaGrant) => void
   /** The person's cap per session, in cents. */
-  capCents?: () => number
+  capCents?: () => number | undefined
   now?: () => number
 }
 export type Media = {

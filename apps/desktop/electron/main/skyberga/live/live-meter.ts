@@ -8,7 +8,7 @@ import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts
  */
 const TICK_MS = 1000
 
-export function createLiveMeter(now: () => number, capCents?: () => number) {
+export function createLiveMeter(now: () => number, capCents?: () => number | undefined) {
   let timer: ReturnType<typeof setInterval> | undefined
   let liveMs = 0
   let spentMicroUsd = 0
