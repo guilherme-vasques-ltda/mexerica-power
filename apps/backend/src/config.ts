@@ -37,6 +37,7 @@ import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
 import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaSharedTasksConfig } from './config/mexerica-shared-tasks'
+import { mexericaOfficialMcpConfig } from './config/mexerica-official-mcp'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
@@ -99,6 +100,7 @@ export const config = {
   mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
   mexericaSharedTasks: mexericaSharedTasksConfig(),
+  mexericaOfficialMcp: mexericaOfficialMcpConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),

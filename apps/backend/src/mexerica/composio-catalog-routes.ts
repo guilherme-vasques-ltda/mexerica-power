@@ -15,6 +15,7 @@ import { configuredPersonalKeyToolkits } from './composio-personal-key'
 import { requestedToolkits } from './composio-setup-requests'
 import { teamConnectionsOn } from './composio-team-connections'
 import { braveInputSchema, braveToolSlug, isMcpOnlyCatalogToolkit } from './connector-query-tools'
+import { officialMcpProviders } from './official-mcp/availability'
 
 import type { PersonalKeyConfigs } from './composio-personal-key'
 import type { AuthVariables } from '@/middleware/auth'
@@ -112,6 +113,7 @@ export function createComposioCatalogRoutes(
           }
         : {}),
       ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
+      ...(officialMcpProviders().length ? { officialMcp: officialMcpProviders() } : {}),
     })
   })
 

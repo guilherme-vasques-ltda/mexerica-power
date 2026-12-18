@@ -21,6 +21,7 @@ import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { MEMORY_DATA } from './memory-data'
+import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
 import {
   eraseDepartureMarks,
@@ -79,6 +80,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...APPROVAL_DATA,
+  ...OFFICIAL_MCP_TEAM_DATA,
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',
