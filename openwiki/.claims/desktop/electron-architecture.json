@@ -434,7 +434,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts",
-          "version": "repo-file-v1:sha256:e2c78b613f9253ab8b4b4fedcbd42c8cede8f963d29148a7f50a23957c2ec4d6"
+          "version": "repo-file-v1:sha256:ed4548633fd63f54d7b99d6011537ae01563cb3ffb4c738449ed7bae3b2ecd94"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:7d597c15da5184d07bfe9c88a9792b039f0f743899bcdf46c27de9e144223738"
+          "version": "repo-file-v1:sha256:5f256f4e9797e82585d46213dcf81738ca82a24d0e62e071f7216ea08f37f22c"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:ad7cda4ed75b2a3b7951e4a8878d09d98b02a511a8ea8ffdbcaf5ea3add3b4aa"
+          "version": "repo-file-v1:sha256:2605dae32b9b4143fc7e59e5e7e529a9dc6d151520b9133b525c2bc9abb74faa"
         }
       ]
     },

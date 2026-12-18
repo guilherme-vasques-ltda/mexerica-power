@@ -26,12 +26,13 @@ export function saveReadAloudVoice(userId: string, voice: ReadAloudVoice) {
 
 /** A voice that speaks on this computer, never one that sends the text to a network service. */
 export function localVoice<
-  V extends Pick<SpeechSynthesisVoice, 'lang' | 'localService' | 'default'>,
->(voices: V[], lang: string): V | null {
+  V extends Pick<SpeechSynthesisVoice, 'lang' | 'localService' | 'default'> & { name?: string },
+>(voices: V[], lang: string, named?: string): V | null {
   const local = voices.filter((voice) => voice.localService)
   const base = lang.split('-')[0]?.toLowerCase() ?? ''
 
   return (
+    (named ? local.find((voice) => voice.name === named) : undefined) ??
     local.find((voice) => voice.lang.toLowerCase() === lang.toLowerCase()) ??
     local.find((voice) => voice.lang.toLowerCase().split('-')[0] === base) ??
     local.find((voice) => voice.default) ??
@@ -183,6 +184,7 @@ export function stopReading() {
  * choice reads with that model and voice instead of the saved one, as the preview does. A reply
  * whose provider the server stopped reading with, as OpenAI from 6 January 2027, goes on with this
  * computer's voice from the part it refused, and `withdrawn` lets the caller fetch the new offer.
+ * A Bot's own computer voice is asked for by name, and falls back to the usual one when missing.
  */
 export async function readAloud(
   id: string,
@@ -190,6 +192,7 @@ export async function readAloud(
   voice: ReadAloudVoice,
   choice?: SpeechChoice,
   withdrawn?: () => void,
+  deviceVoice?: string,
 ): Promise<void> {
   const speakable = speakableText(text)
   let reader = voice
@@ -225,7 +228,7 @@ export async function readAloud(
       if (state.stopped) return
       if (reader === 'device') {
         const lang = locale === 'en' ? 'en-US' : locale
-        const own = localVoice(await installedVoices(), lang)
+        const own = localVoice(await installedVoices(), lang, deviceVoice)
 
         if (state.stopped) return
         if (!own) throw new NoLocalVoice()

@@ -5,11 +5,13 @@ import {
   FIXED_IN,
   parseTicket,
   TICKET_STATUSES,
+  xBotStartUrl,
 } from '../../src/mexerica/admin/contract.ts'
 import { accountFailure, accountSignal, stillCurrent } from '../account-request.ts'
 import { agentAccount, AtlasHttpError } from '../agent/http.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
+import { openExternal } from '../main/open-external.ts'
 
 import type { AdminOp, TicketStatus } from '../../src/mexerica/admin/contract.ts'
 
@@ -112,10 +114,25 @@ export async function ticketImage(id: string, index: number): Promise<string> {
   return `data:image/jpeg;base64,${Buffer.from(bytes).toString('base64')}`
 }
 
+/**
+ * Opens the browser on the server's one-time link that signs the bot in to X (MEP-1071). The
+ * ticket is asked with the app's own admin session, which already passed two-step sign-in.
+ */
+export async function connectXBot(): Promise<void> {
+  const response = await adminRequest('/admin/mexerica/x-bot/connect-ticket', {})
+
+  if (!response.ok) throw await refusal(response)
+  const url = xBotStartUrl((await agentAccount()).api, await response.json())
+
+  if (!url) throw new Error('Invalid link')
+  await openExternal(url)
+}
+
 /** The management panel's IPC channels, spread into the app's (agent-channels.ts). */
 export const adminChannels = {
   'mexerica:admin': (_e: unknown, op: AdminOp) => readAdmin(op),
   'mexerica:adminTicketStatus': (_e: unknown, id: string, status: TicketStatus, fixedIn?: string) =>
     setTicketStatus(id, status, fixedIn),
   'mexerica:adminTicketImage': (_e: unknown, id: string, index: number) => ticketImage(id, index),
+  'mexerica:adminXBotConnect': () => connectXBot(),
 }

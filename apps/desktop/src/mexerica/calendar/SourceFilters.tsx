@@ -10,6 +10,8 @@ import type { CalendarLayer, CalendarSource, CalendarSourceKind } from './calend
 const groups: { kind: CalendarSourceKind; title: string }[] = [
   { kind: 'bot', title: t('Bots') },
   { kind: 'personal', title: t('Personal') },
+  { kind: 'google', title: t('Google Calendar') },
+  { kind: 'feed', title: t('Calendars by link') },
   { kind: 'place', title: t('Channels and groups') },
   { kind: 'other', title: t('Other') },
 ]

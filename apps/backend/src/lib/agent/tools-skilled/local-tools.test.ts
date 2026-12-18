@@ -347,6 +347,17 @@ describe('shared dock terminal authorization', () => {
     })
   })
 
+  test('a terminal on a paused computer runs nothing (MEP-1077)', async () => {
+    const before = dispatchCalls.length
+    const tool = createLocalTerminalTool(twoDevices, turn, () =>
+      Promise.resolve({ access: 'paused' as const }),
+    ) as ExecTool
+    const result = await tool.execute({ label: 'open', action: 'open', device: 'd1' }, {})
+
+    expect(result).toMatchObject({ error: expect.stringContaining('paused computer use') })
+    expect(dispatchCalls).toHaveLength(before)
+  })
+
   test('a terminal whose cut mark cannot be confirmed runs nothing (MEP-1077)', async () => {
     const before = dispatchCalls.length
     const tool = createLocalTerminalTool(twoDevices, turn, () =>

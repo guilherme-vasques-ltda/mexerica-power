@@ -67,6 +67,7 @@ export type ConversationPreviewContext = {
   /** Whether that turn's client declared it can run local (Desktop) tools. */
   localTools?: boolean
   secretCard?: boolean
+  chartTypes?: string[]
   /** The runtime's guess at the next user prompt; '' while the ended turn awaits one. */
   promptSuggestion?: string
 }

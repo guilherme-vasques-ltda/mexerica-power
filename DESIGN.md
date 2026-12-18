@@ -47,40 +47,42 @@ Os tokens têm nome pelo **papel** (`surface.sheet`, `text.secondary`, `action.p
 | Laranja          | `#F58A1F` | Ação primária, seleção e linha da marca no escuro; linha da marca nos dois temas; símbolo. |
 | Laranja queimado | `#B4530A` | Ação primária no claro (o Laranja não chega a 4,5:1 sobre fundo claro: 2,33:1).            |
 | Folha            | `#5C9B3A` | Detalhe da marca (folha da mexerica). Como texto de sucesso use `status.success`.          |
-| Espresso         | `#2A1C14` | Tinta do tema Creme.                                                                       |
-| Creme            | `#FFF8EE` | Folha do tema Creme e texto sobre o laranja queimado.                                      |
+| Espresso         | `#2A1C14` | Tinta da arte e do logo. Não é cor de texto da UI.                                         |
+| Creme            | `#FFF8EE` | Texto sobre o laranja queimado e sobre `status.danger` no claro (`text.inverse`).          |
 
 O Laranja nunca vira texto pequeno sobre fundo claro. Em fundo claro, texto de link usa `text.link`.
 
 ### 3.2 Cores por tema
 
-Há três paletas em uso. O **escuro (Ardósia)** é o padrão do Desktop e da extensão. O **claro do Desktop** é neutro (cinza frio, desde a MEP-915). O **claro Creme** é o claro do pacote de tokens, usado hoje pelo Android e pela extensão. O iOS ainda tem paleta própria (ver inconsistências).
+Há duas paletas. O **escuro (Ardósia)** e o **claro**, que é o claro neutro do Desktop (cinza frio). Por decisão do dono (18/12/2026, MEP-1115), o claro do Desktop vale para todas as plataformas: Desktop, iOS, Android e extensão. O claro Creme que ainda existe em `themes.light` do pacote de tokens não aparece em tela: o Desktop o substitui por `lightPalette.ts`, e as outras plataformas espelham o resultado. Nenhuma tela nova usa o Creme.
 
-| Token              | Escuro (Ardósia) | Claro do Desktop | Claro Creme     | Para que serve                                                |
-| ------------------ | ---------------- | ---------------- | --------------- | ------------------------------------------------------------- |
-| `surface.canvas`   | `#0F1113`        | `#F4F5F6`        | `#F3E9DA`       | Mesa: o fundo da janela.                                      |
-| `surface.panel`    | `#1D2024`        | `#F9FAFB`        | `#FBF2E4`       | Caixa da lista ao lado do canvas.                             |
-| `surface.sheet`    | `#171A1D`        | `#FFFFFF`        | `#FFF8EE`       | Folha onde o conteúdo principal vive.                         |
-| `surface.raised`   | `#23272B`        | `#FFFFFF`        | `#FFFDF9`       | Menu, popover, compositor, cartão que pede ação.              |
-| `surface.sunken`   | `#282C31`        | `#EEEFF1`        | `#F0E6D6`       | Poço: campo, bolha, botão desabilitado.                       |
-| `surface.hover`    | `#30353B`        | `#E9EBED`        | `#E6DAC6`       | Hover opaco de controle.                                      |
-| `surface.muted`    | `#F3F4F6` a 8%   | `#242424` a 6%   | `#2A1C14` a 6%  | Esqueleto, código em linha, chip não selecionado.             |
-| `state.hover`      | `#F3F4F6` a 5%   | `#242424` a 4%   | `#2A1C14` a 4%  | Hover translúcido de linha e botão fantasma.                  |
-| `state.selected`   | `#F58A1F` a 18%  | `#F47A3F` a 14%  | `#F58A1F` a 16% | Linha ou item selecionado.                                    |
-| `text.primary`     | `#F3F4F6`        | `#242424`        | `#2A1C14`       | Texto principal e títulos.                                    |
-| `text.secondary`   | `#AEB4BC`        | `#494B4E`        | `#5E4E42`       | Texto de apoio.                                               |
-| `text.tertiary`    | `#9AA1AA`        | `#5E6064`        | `#6B5A4D`       | Metadado, hora, ícone quieto.                                 |
-| `text.inverse`     | `#171A1D`        | `#FFF8EE`        | `#FFF8EE`       | Texto sobre `action.primary` e `status.danger`.               |
-| `text.link`        | `#F58A1F`        | `#9A4805`        | `#9A4805`       | Link no meio do texto.                                        |
-| `line.control`     | `#32373D`        | `#DCDDE0`        | `#EADFCF`       | Borda de controle. Nunca divisória de área.                   |
-| `line.focus`       | `#9AA1AA`        | `#B4530A`        | `#6B5A4D`       | Anel de foco.                                                 |
-| `line.brand`       | `#F58A1F`        | `#F58A1F`        | `#F58A1F`       | Fio laranja sob a barra do topo e marca de item ativo.        |
-| `action.primary`   | `#F58A1F`        | `#B4530A`        | `#B4530A`       | Botão primário, interruptor ligado.                           |
-| `status.success`   | `#7DBB5B`        | `#3A7023`        | `#3A7023`       | Concluído, conectado.                                         |
-| `status.warning`   | `#F5A623`        | `#A04606`        | `#A04606`       | Atenção sem urgência, limite perto.                           |
-| `status.danger`    | `#F06757`        | `#B91C1C`        | `#B91C1C`       | Erro, ação destrutiva.                                        |
-| `status.attention` | `#F47A3F`        | `#B83A0A`        | `#B83A0A`       | Pede a pessoa: não lido, pergunta esperando.                  |
-| `data.1`           | `#7C9CCB`        | `#2F4F7F`        | `#2F4F7F`       | Série de gráfico e mapa de calor (intensidade por opacidade). |
+| Token              | Escuro (Ardósia) | Claro           | Para que serve                                                |
+| ------------------ | ---------------- | --------------- | ------------------------------------------------------------- |
+| `surface.canvas`   | `#0F1113`        | `#F4F5F6`       | Mesa: o fundo da janela.                                      |
+| `surface.panel`    | `#1D2024`        | `#F9FAFB`       | Caixa da lista ao lado do canvas.                             |
+| `surface.sheet`    | `#171A1D`        | `#FFFFFF`       | Folha onde o conteúdo principal vive.                         |
+| `surface.raised`   | `#23272B`        | `#FFFFFF`       | Menu, popover, compositor, cartão que pede ação.              |
+| `surface.sunken`   | `#282C31`        | `#EEEFF1`       | Poço: campo, bolha, botão desabilitado.                       |
+| `surface.hover`    | `#30353B`        | `#E9EBED`       | Hover opaco de controle.                                      |
+| `surface.muted`    | `#F3F4F6` a 8%   | `#242424` a 6%  | Esqueleto, código em linha, chip não selecionado.             |
+| `state.hover`      | `#F3F4F6` a 5%   | `#242424` a 4%  | Hover translúcido de linha e botão fantasma.                  |
+| `state.selected`   | `#F58A1F` a 18%  | `#F47A3F` a 14% | Linha ou item selecionado.                                    |
+| `text.primary`     | `#F3F4F6`        | `#242424`       | Texto principal e títulos.                                    |
+| `text.secondary`   | `#AEB4BC`        | `#494B4E`       | Texto de apoio.                                               |
+| `text.tertiary`    | `#9AA1AA`        | `#5E6064`       | Metadado, hora, ícone quieto.                                 |
+| `text.inverse`     | `#171A1D`        | `#FFF8EE`       | Texto sobre `action.primary` e `status.danger`.               |
+| `text.link`        | `#F58A1F`        | `#9A4805`       | Link no meio do texto.                                        |
+| `line.control`     | `#32373D`        | `#DCDDE0`       | Borda de controle. Nunca divisória de área.                   |
+| `line.focus`       | `#9AA1AA`        | `#B4530A`       | Anel de foco.                                                 |
+| `line.brand`       | `#F58A1F`        | `#F58A1F`       | Fio laranja sob a barra do topo e marca de item ativo.        |
+| `action.primary`   | `#F58A1F`        | `#B4530A`       | Botão primário, interruptor ligado.                           |
+| `status.success`   | `#7DBB5B`        | `#3A7023`       | Concluído, conectado.                                         |
+| `status.warning`   | `#F5A623`        | `#A04606`       | Atenção sem urgência, limite perto.                           |
+| `status.danger`    | `#F06757`        | `#B91C1C`       | Erro, ação destrutiva.                                        |
+| `status.attention` | `#F47A3F`        | `#B83A0A`       | Pede a pessoa: não lido, pergunta esperando.                  |
+| `data.1`           | `#7C9CCB`        | `#2F4F7F`       | Série de gráfico e mapa de calor (intensidade por opacidade). |
+
+Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`LightScheme`), `res/values/colors.xml` (janela de abertura), `apps/extension/static/tokens.css` (`:root[data-theme='light']`) e `apps/ios/Shared/Theme.swift` (com `LaunchBackground` e `AccentColor`). Quem muda um valor claro muda nos quatro lugares no mesmo PR. O escuro do iOS ainda é próprio (MEP-1116).
 
 Fundos de avatar dos Bots (iguais nos dois temas, porque a arte foi feita para discos claros): `avatar.white #FFFFFF`, `sand #F2E7D3`, `peach #F8DCCB`, `rose #F6D5DE`, `lilac #E5DCF5`, `sky #D6E6F7`, `mint #D3EEDF`, `sage #E1E9D1`, `slate #E1E4EA`.
 
@@ -253,6 +255,15 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem dos cartões 
 
 Base UI Toast, montado uma vez em `main.tsx`. Erro vindo do servidor passa por `toast.apiError(título, erro)`; `toast.error` só para texto que você escreveu. Um toast tem título curto e, se ajudar, uma ação ("Abrir pasta").
 
+### 5.9 Parar Bots na barra do topo
+
+`mexerica/computer-use/ComputerUseControl.tsx`, na barra do topo do Desktop, antes do indicador de diagnóstico. Não aparece quando nenhum Bot usa o computador.
+
+- Com um Bot usando a tela, os apps ou o terminal neste computador no último minuto: botão `ghost` `sm` "Parar Bots", com a mão (`Hand`) em `text-warning`. Ele para todos os Bots aqui e corta o que já foi pedido.
+- Parado: `role="status"` com o ícone `CirclePause` em `text-warning`, o texto "Bots parados neste computador" e o botão `secondary` `xs` "Retomar".
+- Retomar existe só no próprio computador. O celular e o Bot nunca retomam.
+- Falha ao parar ou retomar vira `toast.apiError`. A explicação longa fica no `Tooltip`, nunca em `title=`.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.
@@ -271,6 +282,7 @@ Layout:
 
 - Desktop: mesa (`surface.canvas`) com barra lateral e a folha recuada de 8 px; conteúdo alinhado à esquerda, com largura legível. Centralizar só estado vazio, boas-vindas e diálogos curtos.
 - Página de configurações: título, uma frase de contexto e grupos com título pequeno; uma linha por opção, com o controle à direita.
+- Estado de um recurso do computador (ex.: o cartão "Motor do Skyberga", `EngineCard`): uma linha que diz o que está em uso (nome e versão) ou o motivo concreto de não dar (falta, versão antiga, não iniciou, permissão que falta e onde ativar). Pronto usa `role="status"` e `text-secondary`; problema usa `role="alert"` e `text-status-danger`. Nunca caminho de pasta, nome de variável ou id interno.
 - Mobile: uma coluna, alvo de toque de 44 pt (iOS) ou 48 dp (Android), botão primário de 48 de altura.
 
 Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Live do Skyberga), a tela mostra tempo e custo estimado em números tabulares, diz que é estimativa, fica em `status.warning` a partir de 80% do teto e para no teto. Escolha de valor fixo vira botões com `aria-pressed`, não campo de texto. Enquanto microfone ou tela vão a um provedor, o Mac mostra um item na barra de menus (“● AO VIVO mm:ss”) com o que está saindo e **Parar**, para a pessoa ver mesmo com o painel escondido. Provedor em beta ou com limite (só chave própria, só voz) diz isso no próprio texto da opção, e o controle que não se aplica fica travado com o motivo visível, nunca escondido.
@@ -312,7 +324,7 @@ Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Liv
 
 ## 8. Acessibilidade
 
-- **Contraste (WCAG 2.2 AA):** texto normal 4,5:1, texto grande e ícone que informa 3:1. Os tokens de texto passam em todos os temas (ex.: `text.tertiary` sobre a folha: 6,70:1 no escuro, 6,30:1 no claro do Desktop, 6,23:1 no Creme). `apps/desktop/src/lib/themeContrast.test.ts` e `railIconContrast.test.ts` medem; quem cria par novo de cor acrescenta a medida no teste.
+- **Contraste (WCAG 2.2 AA):** texto normal 4,5:1, texto grande e ícone que informa 3:1. Os tokens de texto passam em todos os temas (ex.: `text.tertiary` sobre a folha: 6,70:1 no escuro, 6,30:1 no claro). `apps/desktop/src/lib/themeContrast.test.ts` e `railIconContrast.test.ts` medem; quem cria par novo de cor acrescenta a medida no teste.
 - `line.control` tem contraste baixo de propósito (1,25 a 1,46:1); por isso um controle nunca depende só da borda para ser visto. No estilo Clássico, campo, checkbox e interruptor desligado ganham a linha de foco.
 - **Foco visível sempre:** `:focus-visible` com `line.focus` (anel interno de 1 px no escuro; contorno de 2 px no claro em linha da lateral e no compositor). Nunca `outline: none` sem um substituto.
 - **Teclado:** tudo que se faz com o mouse se faz com o teclado. Ordem de Tab segue a leitura. Esc fecha diálogo e menu e devolve o foco para quem abriu. Atalhos aparecem em `Kbd` e na ajuda de atalhos.

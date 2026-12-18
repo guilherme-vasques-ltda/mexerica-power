@@ -84,6 +84,8 @@ export type VoiceCapabilities = {
   }
   /** The Voice settings screen in blocks; absent on servers before it or with its switch off. */
   settingsV2?: true
+  /** The version of each Bot's own voice, under /voice/bots; absent on servers before it or off. */
+  botVoice?: 1
 }
 
 /**
@@ -121,6 +123,7 @@ export function voiceCapabilities(
     speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
     ...(settings.settingsV2 ? { settingsV2: true as const } : {}),
+    ...(settings.botVoice ? { botVoice: 1 as const } : {}),
     ...(relay.length
       ? {
           relay: {

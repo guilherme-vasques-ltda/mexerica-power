@@ -105,8 +105,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the @mexericabot stores on Mongo
       challenge: 'c',
       expiresAt: new Date(T0.getTime() + 60_000),
     })
-    expect((await store.claimPending('st', 'h1', T0))?.bindingHash).toBe('h1')
-    expect(await store.claimPending('st', 'h2', T0)).toBeNull()
+    expect(await store.claimPending('st', 'bot', 'h0', T0)).toBeNull()
+    expect(await store.claimPending('st', 'link', 'h1', T0)).toMatchObject({
+      _id: 'st',
+      bindingHash: 'h1',
+    })
+    expect(await store.claimPending('st', 'link', 'h2', T0)).toBeNull()
     expect((await store.takePending('st', T0))?.bindingHash).toBe('h1')
     expect(await store.takePending('st', T0)).toBeNull()
     expect((await store.read())?.username).toBe('mexericabot')

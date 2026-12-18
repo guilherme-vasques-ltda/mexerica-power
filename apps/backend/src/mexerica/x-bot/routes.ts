@@ -14,9 +14,17 @@ import { recordAdminAccess } from '@/mexerica/admin/audit'
 import { zv } from '@/lib/validate'
 
 import { liveGate, requestAck } from './acks'
-import { claimLink, finishConnection, startBotConnection, startLink } from './connect'
+import {
+  claimBotTicket,
+  claimLink,
+  finishConnection,
+  startBotConnection,
+  startBotTicket,
+  startLink,
+} from './connect'
 import { connectDeps, liveAckDeps, redirectUri, xBotConfigured } from './live'
 import { mongoXLinkStore } from './links'
+import { BIND_COOKIE, BIND_PATH, bindBrowser, OUTCOMES, page } from './pages'
 import { mongoBotTokenStore } from './token-store'
 
 import type { AckDeps } from './acks'
@@ -54,13 +62,11 @@ export type XBotAppAuth = {
   adminOf: (c: Context) => Promise<string | null>
   /** The admin of a recent web sign-in; it counts only on the bot's connection pages. */
   webAdminOf: (c: Context) => Promise<string | null>
+  /** Whether a person is in the admin team now. */
+  isAdmin: (userId: string) => Promise<boolean>
 }
 
 type AdminCaller = { Variables: { adminUserId?: string } }
-
-const BIND_COOKIE = 'mexerica_x_oauth'
-const BIND_PATH = '/mexerica/x-bot/oauth'
-const BIND_SECONDS = 10 * 60
 
 const objectId = z.string().regex(/^[0-9a-f]{24}$/i)
 const statusUrl =
@@ -89,33 +95,6 @@ export async function xBotCapabilities(deps: XBotRouteDeps): Promise<{ xBotAcks?
   const row = await deps.tokens().read()
 
   return row?.status === 'connected' ? { xBotAcks: true } : {}
-}
-
-const page = (title: string, text: string, form = '') =>
-  `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${title}</title><body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem"><h1>${title}</h1><p>${text}</p>${form}</body></html>`
-
-const OUTCOMES: Record<ConnectOutcome, readonly [string, string]> = {
-  connected: ['Conta conectada', 'A conta do bot está conectada. Pode fechar esta página.'],
-  linked: ['Conta do X ligada', 'Sua conta do X está ligada ao Mexerica. Pode fechar esta página.'],
-  expired: ['Link vencido', 'Comece de novo.'],
-  other_browser: ['Outro navegador', 'Termine a conexão no mesmo navegador em que ela começou.'],
-  not_admin: ['Sem permissão', 'Entre como administrador do servidor e comece de novo.'],
-  wrong_account: [
-    'Conta errada',
-    'Esta não é a conta do bot. Saia do X, entre como a conta do bot e comece de novo.',
-  ],
-  in_use: ['Conta já ligada', 'Esta conta do X já está ligada a outra conta do Mexerica.'],
-  failed: ['Não deu certo', 'O X não confirmou a conexão. Tente de novo em alguns minutos.'],
-}
-
-function bindBrowser(c: Context, binding: string) {
-  setCookie(c, BIND_COOKIE, binding, {
-    path: BIND_PATH,
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Lax',
-    maxAge: BIND_SECONDS,
-  })
 }
 
 const SIGN_IN_FIRST = page(
@@ -199,6 +178,17 @@ export function createXBotRoutes(auth: XBotAppAuth, deps: XBotRouteDeps = liveDe
     return c.redirect(claimed.authorizeUrl, 302)
   })
 
+  app.get('/connect/start', async (c) => {
+    const ticket = c.req.query('ticket') ?? ''
+    const claimed =
+      deps.configured() && ticket ? await claimBotTicket(deps.connect(), ticket) : null
+
+    if (!claimed) return c.html(page(...OUTCOMES.expired), 400)
+    bindBrowser(c, claimed.binding)
+
+    return c.redirect(claimed.authorizeUrl, 302)
+  })
+
   app.get('/oauth/callback', async (c) => {
     const state = c.req.query('state') ?? ''
     const code = c.req.query('code') ?? ''
@@ -212,6 +202,7 @@ export function createXBotRoutes(auth: XBotAppAuth, deps: XBotRouteDeps = liveDe
             code,
             ...(binding ? { binding } : {}),
             adminUserId: async () => (await auth.adminOf(c)) ?? (await auth.webAdminOf(c)),
+            isAdmin: auth.isAdmin,
           })
         : 'failed'
     const ok = outcome === 'connected' || outcome === 'linked'
@@ -230,7 +221,20 @@ export function createXBotRoutes(auth: XBotAppAuth, deps: XBotRouteDeps = liveDe
 
 /** Instance admins, behind the panel's admin check: the same pages under /admin/mexerica/x-bot. */
 export function xBotAdminRoutes(deps: XBotRouteDeps = liveDeps) {
-  return new Hono<AdminCaller>().route('/mexerica/x-bot', botConnectionPages(deps))
+  const admin = new Hono<AdminCaller>()
+
+  // The app's admin panel: a short one-time link the admin's browser opens to sign in to X.
+  admin.post('/mexerica/x-bot/connect-ticket', async (c) => {
+    if (!deps.configured())
+      throw new AppError(409, 'x_bot_not_configured', 'Set the X app keys and the token key first')
+    const ticket = await startBotTicket(deps.connect(), c.get('adminUserId')!)
+
+    return c.json({
+      startUrl: `${deps.origin()}/mexerica/x-bot/connect/start?ticket=${encodeURIComponent(ticket)}`,
+    })
+  })
+
+  return admin.route('/mexerica/x-bot', botConnectionPages(deps))
 }
 
 /** The bot's connection state, and the start of its one-time connection. */

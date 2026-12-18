@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- The engine card's channel (MEP-1078) sits with the others. */
 import { randomBytes } from 'node:crypto'
 
 import { credentialServices } from '../../../../../../brand/credential-services.ts'
@@ -103,6 +104,7 @@ export function registerSkybergaSettingsIpc(
     })
   }
   handle(SETTINGS_IPC.load, 0, (user) => state(user))
+  handle(SETTINGS_IPC.engine, 0, () => options.engine?.() ?? null)
   handle(SETTINGS_IPC.update, 1, async (user, event, patch) => {
     if (
       !isSettingsPatch(patch) ||
