@@ -420,7 +420,7 @@ test('there is no field for a key, and no piece of one is ever on the page', asy
     live.querySelectorAll('input:not([type="radio"]), textarea, [contenteditable]').length,
     0,
   )
-  assert.equal(live.querySelectorAll('input[type="radio"]').length, 4)
+  assert.equal(live.querySelectorAll('input[type="radio"]').length, 6)
   assert.equal(page.all('input[type="password"]').length, 0)
   assert.equal(
     page.all('input').some((input) => /key|chave|token|secret/i.test(input.outerHTML)),

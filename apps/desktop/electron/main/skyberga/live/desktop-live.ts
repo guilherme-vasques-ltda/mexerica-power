@@ -22,7 +22,7 @@ import { createLiveController } from './live-controller.ts'
 import { createLiveKeyPrompt } from './live-key-prompt.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
-import { createLiveProvider } from './live-provider.ts'
+import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
 import { createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
 import { LiveFault } from './live-transport.ts'
@@ -237,7 +237,7 @@ export function registerDesktopLive(
     (provider) => {
       const config = live.snapshot()?.config
 
-      if (config?.provider === provider && config.credentialSource === 'byok')
+      if (config?.credentialSource === 'byok' && sameLiveAccount(config.provider, provider))
         live.suspend('consent_revoked')
     },
     credentialDialog,

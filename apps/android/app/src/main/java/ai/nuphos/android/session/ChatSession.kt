@@ -25,6 +25,7 @@ import ai.nuphos.android.model.ReactionDrafts
 import ai.nuphos.android.model.Reactor
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.chatui.MexericaUiCatalog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -1410,6 +1411,7 @@ class ChatSession(
                     "serverQueue" to JsonValue.Bool(true),
                     "secretCard" to JsonValue.Bool(true),
                     "chartTypes" to JsonValue.Arr(listOf("area", "bar", "line", "pie", "donut").map(JsonValue::Str)),
+                    "uiCatalog" to JsonValue.Arr(MexericaUiCatalog.announced.map(JsonValue::Str)),
                 ),
                 runtimeId = if (shouldResume == true) null else outgoingCreationBinding?.runtimeId,
                 agentRuntime = if (shouldResume == true) null else outgoingCreationBinding?.agentRuntime,

@@ -31,6 +31,8 @@ export type PreviewToolContext = {
   secretCard?: boolean
   /** Chart types that client can render. */
   chartTypes?: string[]
+  /** Chat UI blocks that client draws, as catalog ids. */
+  uiCatalog?: string[]
   /** Architecture diagram the desktop tab has open, when any. */
   diagramId?: string
   /** Slack thread the conversation is bound to, when any. */
