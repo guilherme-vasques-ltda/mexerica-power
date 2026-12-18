@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ce77d91c467f1fa5d3099b2839c87b4bf51e49947128bfe28e7888dfd590758b",
+  "pageVersion": "sha256:9852b622faa37482dde25975e42b748d7f0986d5823866b97ba980ff8bcbbb36",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -252,7 +252,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:99c234d438eb630bd26e1b07f6bed7c110360f9d9e99de4ffbdc72dbd76dcb66"
+          "version": "repo-file-v1:sha256:77afb240e81e8de5e647b1e4b3062d8e08de1f5ce71cce050a1a6bcb7d6246a7"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
@@ -266,7 +266,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift",
-          "version": "repo-file-v1:sha256:a487e5cf3232be35cd09680f6834a2b2a53652ae693eadc65e72b83099f37faa"
+          "version": "repo-file-v1:sha256:cda380824b01eb72b513774f9d8aea0099a6607a7095993a70750e491ac1d021"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
@@ -490,7 +490,7 @@
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_restart.rs",
-          "version": "repo-file-v1:sha256:ae851781ec9a2cc25cd77a21489a1e5135b7dab1e79eb25d59cb63a79c1b4dec"
+          "version": "repo-file-v1:sha256:05b620915a72515bec2c64dfd370776d07fb266be93d28e3ea5d942997b5c05d"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-restart.test.ts",
@@ -502,7 +502,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
-          "version": "repo-file-v1:sha256:f48dba99c2258b467175f068a001dc55d7844c7279bf559cf10883ad23f07c81"
+          "version": "repo-file-v1:sha256:5b278d53c5d01341c984c1a1ba4a4566ab82a2bc1ed8e6a4e7039c0f8abb6582"
         }
       ]
     },
@@ -677,6 +677,20 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-password/crypto.ts",
           "version": "repo-file-v1:sha256:fd4ccc76077b88b976ef814b544634a0bd69a565cfd7ff7d92b330772656b439"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b9b5e5fa455f207672abeffb2593038",
+      "statement": "The CLI, iOS and Android apps can open the Vault with the vault password, and an Android device forgets its kept Vault key on restart.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
+          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
+          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
         }
       ]
     }

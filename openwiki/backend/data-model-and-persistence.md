@@ -326,6 +326,8 @@ The server can open the Vault with its vault password. Only one vault device
 can change that password, and the check is enforced on the server.
 On a new device, Desktop can open the Vault with the vault password. A device
 trusts only its own key, and signing out forgets the Vault key.
+The CLI, iOS and Android apps can also open the Vault with the vault password.
+An Android device forgets its kept Vault key on restart.
 
 `lib/vault.ts` stores a user's personal secrets **encrypted on their own
 devices**. The backend keeps device public keys (X25519), item ciphertext and

@@ -726,7 +726,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
-          "version": "repo-file-v1:sha256:a46f2b7ae130a7392511e42736fe7b314ae8e7f085f2fda901a8de6a7f86a7ab"
+          "version": "repo-file-v1:sha256:5d58f08167a688414dd046b52fd0aa9bb34d0e8e3ffdb047dfac0d57775146fd"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
