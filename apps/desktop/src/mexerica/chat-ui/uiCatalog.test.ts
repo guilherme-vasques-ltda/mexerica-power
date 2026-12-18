@@ -7,7 +7,7 @@ import {
   DESKTOP_UI_CATALOG,
   NO_CHAT_UI_CAPABILITIES,
   parseChatUiCapabilities,
-} from './uiCatalog.ts'
+} from '../../../shared/mexerica/chat-ui-catalog.ts'
 
 test('the Desktop announces only catalog ids, each once', () => {
   assert.deepEqual(filterCatalogIds([...DESKTOP_UI_CATALOG]), [...DESKTOP_UI_CATALOG])
