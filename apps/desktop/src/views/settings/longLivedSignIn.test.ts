@@ -9,10 +9,7 @@ test('a fresh one-year token says when it expires and offers nothing', () => {
   const view = longLivedSignIn('2027-10-29T12:00:00Z', now)
 
   assert.equal(view.renew, false)
-  assert.match(
-    view.note,
-    /^Signed in with a one-year access code\. It expires on /,
-  )
+  assert.match(view.note, /^Signed in with a one-year access code\. It expires on /)
 })
 
 test('the last month offers renewing, and a lapsed token says so', () => {
