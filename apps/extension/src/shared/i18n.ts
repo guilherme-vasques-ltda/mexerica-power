@@ -66,7 +66,7 @@ const PT_BR = {
   xMentionsTitle: 'Menções no X (Twitter)',
   xMentionsEnableLabel: 'Capturar menções em replies no X',
   xMentionsEnableDesc:
-    'Quando você mencionar o handle configurado num reply no x.com, o Mexerica envia o post e a thread acima para o painel lateral sem postar nada no X.',
+    'Quando você mencionar o handle configurado num reply no x.com, o Mexerica envia o post e a thread acima para o painel lateral. Depois de salvar, a @mexericabot pode curtir o post e responder à sua menção no X para confirmar; a extensão em si não posta nada.',
   xMentionsHandlesLabel: 'Handles monitorados (separados por vírgula)',
   xMentionsHandlesHint: 'Ex.: mexericabot',
   xMentionsBotLabel: 'Bot ou conversa de destino no X',
@@ -213,7 +213,7 @@ const EN: Record<keyof typeof PT_BR, string> = {
   xMentionsTitle: 'X (Twitter) mentions',
   xMentionsEnableLabel: 'Capture mentions in X replies',
   xMentionsEnableDesc:
-    'When you mention a configured handle in a reply on x.com, Mexerica sends the post and thread above to the side panel without posting anything on X.',
+    'When you mention a configured handle in a reply on x.com, Mexerica sends the post and thread above to the side panel. Once it is saved, @mexericabot may like the post and answer your mention on X to confirm; the extension itself posts nothing.',
   xMentionsHandlesLabel: 'Watched handles (comma-separated)',
   xMentionsHandlesHint: 'e.g. mexericabot',
   xMentionsBotLabel: 'Target Bot or chat for X threads',

@@ -222,6 +222,28 @@ export function normalizeXPostUrl(href: string | null | undefined): string | und
   }
 }
 
+export type XBotAckRequest = {
+  teamId: string
+  sessionId: string
+  postUrl: string
+  replyText: string
+  locale: string
+}
+
+/** What the server needs to answer on X for a save: the post replied to and what the person typed. */
+export function xBotAckRequest(
+  payload: XMentionPayload,
+  teamId: string,
+  sessionId: string,
+  locale: string,
+): XBotAckRequest | null {
+  const saved = payload.posts.at(-1)?.url
+
+  if (!saved || !teamId || !sessionId) return null
+
+  return { teamId, sessionId, postUrl: saved, replyText: payload.replyText, locale }
+}
+
 const UNTRUSTED_TAG_RE = /<\/?untrusted_browser_page[^>]*>/gi
 
 function cleanUntrusted(input: string, maxLen: number): string {
