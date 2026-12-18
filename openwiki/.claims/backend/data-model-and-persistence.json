@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:37152187834c921eeee21e551cc006b8b1e19277b7a38d9461b58fdfcab25c17",
+  "pageVersion": "sha256:ce77d91c467f1fa5d3099b2839c87b4bf51e49947128bfe28e7888dfd590758b",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -220,7 +220,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/views/settings/VaultSection.tsx",
-          "version": "repo-file-v1:sha256:175786d16a1ad9f3f6a829a9daaed6756e15afec61acc82e3d6a85fce12228df"
+          "version": "repo-file-v1:sha256:e171bbf4db5c524efbbc9075c7523e73ea3832b63e0b6cac25d40f5dcce69134"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
@@ -659,6 +659,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
           "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
+        }
+      ]
+    },
+    {
+      "id": "claim_4818d9df823ac54014bbc76294421c8d",
+      "statement": "On a new device Desktop can open the Vault with the vault password; a device trusts only its own key and signing out forgets the Vault key.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-password/service.ts",
+          "version": "repo-file-v1:sha256:b06a4c1576122989901ad6a7606aad87fdea8c2ff9bde84e3fd7a61ef5d46170"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-password/service.test.ts",
+          "version": "repo-file-v1:sha256:0a48c6e2d04e5256b4e7d199740e7246b44798db93c8775784f655ce69a90746"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-password/crypto.ts",
+          "version": "repo-file-v1:sha256:fd4ccc76077b88b976ef814b544634a0bd69a565cfd7ff7d92b330772656b439"
         }
       ]
     }
