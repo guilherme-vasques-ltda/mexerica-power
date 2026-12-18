@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 310] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
 import { keychainFor } from '../../../auth/token-store.ts'
@@ -218,6 +219,7 @@ export function createDesktopSession(state: PanelState) {
         : null
     },
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
+    browserPage: (surface) => driver.browser.pageOf(surface.appPid, surface.windowId),
     userForbiddenApps: () => values().userApps.map((a) => a.bundleId),
     // Raw legacy calls cannot attest their origin or a one-use exec approval.
     hadSurfaceRead: () => true,
