@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { syncBrandWordmarks } from './icons'
+import { DEFAULT_X_HANDLES_SETTING, migrateXHandlesSetting } from './x-mentions'
 
 import type { BackgroundMode, DriverMode } from './protocol'
 
@@ -42,7 +43,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   language: 'auto',
   notifications: false,
   xMentionsEnabled: true,
-  xMentionsHandles: 'mexerica, mexericaapp',
+  xMentionsHandles: DEFAULT_X_HANDLES_SETTING,
 }
 
 const KEYS = {
@@ -55,7 +56,13 @@ export async function loadSettings(): Promise<ExtensionSettings> {
   const raw = await chrome.storage.local.get(KEYS.settings)
   const saved = raw[KEYS.settings] as Partial<ExtensionSettings> | undefined
 
-  return { ...DEFAULT_SETTINGS, ...(saved ?? {}) }
+  const settings = { ...DEFAULT_SETTINGS, ...(saved ?? {}) }
+
+  return {
+    ...settings,
+    xMentionsHandles:
+      migrateXHandlesSetting(settings.xMentionsHandles) ?? DEFAULT_X_HANDLES_SETTING,
+  }
 }
 
 export async function saveSettings(patch: Partial<ExtensionSettings>): Promise<ExtensionSettings> {
