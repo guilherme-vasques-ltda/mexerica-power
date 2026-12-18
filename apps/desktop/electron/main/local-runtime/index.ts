@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
 import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
-import { engineActive, modelListEnabled } from '../mexerica/engine/activation.ts'
+import { engineActive, engineCardsOff, modelListEnabled } from '../mexerica/engine/activation.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
@@ -303,6 +303,7 @@ export const engineCatalog =
         identity: engineIdentity,
         legacy: legacyCards,
         modelList,
+        cardOff: (card) => engineCardsOff(authSession.context().signal).has(card),
         notify: () => tunnel?.sendStatus(),
       })
     : undefined

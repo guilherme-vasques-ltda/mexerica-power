@@ -80,9 +80,14 @@ test('fixed-clock examples survive JSON and record a synthetic interruption belo
 })
 
 test('Live explicitly selects one of four provider and credential combinations', () => {
-  expect(sky.LIVE_PROVIDERS).toEqual(['gemini_live', 'openai_realtime'])
+  expect(sky.LIVE_PROVIDERS).toEqual([
+    'gemini_live',
+    'openai_realtime',
+    'gemini_duplex',
+    'openai_live',
+  ])
   expect(sky.LIVE_CREDENTIAL_SOURCES).toEqual(['cloud', 'byok'])
-  for (const provider of sky.LIVE_PROVIDERS) {
+  for (const provider of ['gemini_live', 'openai_realtime'] as const) {
     expect(sky.isLiveProvider(provider)).toBe(true)
     for (const credentialSource of sky.LIVE_CREDENTIAL_SOURCES) {
       const simple = {

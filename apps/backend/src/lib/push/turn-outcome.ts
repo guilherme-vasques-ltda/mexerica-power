@@ -2,6 +2,7 @@
 
 import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { blocksToText } from '@/mexerica/chat-ui/to-channel'
 import { pushCopy } from '@/mexerica/push-copy'
 
 export function conversationTitle(
@@ -173,7 +174,7 @@ export function outcomeBody(
   if (planNumber != null) return copy.plan(planNumber)
   switch (outcome.kind) {
     case 'finished':
-      return truncate(plainText(outcome.text)) || copy.finishedNoText
+      return truncate(plainText(blocksToText(outcome.text))) || copy.finishedNoText
     case 'approval':
       return outcome.toolName ? copy.approvalTool(outcome.toolName) : copy.approval
     case 'failed':

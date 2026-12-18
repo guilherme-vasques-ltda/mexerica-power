@@ -7,7 +7,8 @@ A session opt-out remains in force until the session explicitly opts in or ends.
 freshly observed editable control and a single-use approval. The HUD receives only a description of the edit.
 
 The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
-the feature operationally. The per-account `enabled` preference survives app restarts. A new session
+the feature operationally. The per-account `enabled` switch starts off on a new profile and survives
+app restarts once the person sets it; a profile saved before that choice was recorded starts off. A new session
 still requires an explicit user action and starts in Show me. Execution modes
 are available by default on a new profile but require an explicit mode change and
 the action's own approval. Live has no default provider, media or consent.

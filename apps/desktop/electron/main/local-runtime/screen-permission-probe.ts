@@ -23,7 +23,9 @@ export function screenPermission(binary: string, request: boolean): Promise<bool
     )
 
     child.stdin?.on('error', () => resolve(false))
-    child.stdin?.end(
+    // The helper reads a closed stdin as a cancel (mac-screen-host.swift, pidCancelled), so it
+    // stays open until the helper answers; the helper exits after its one reply.
+    child.stdin?.write(
       `${JSON.stringify({
         version: 1,
         id,

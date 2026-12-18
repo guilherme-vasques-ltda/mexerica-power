@@ -29,6 +29,8 @@ export type LocalEngine = {
   canSwitchProfiles?: true
   legacy?: { instanceId: string; card: CardId }[]
   canChooseModels?: true
+  /** Cards this server took out of the Engine. */
+  cardsOff?: CardId[]
   profiles: (Profile & {
     ready: boolean
     runtimeId: string

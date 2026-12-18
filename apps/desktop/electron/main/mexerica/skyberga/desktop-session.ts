@@ -20,6 +20,7 @@ import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
 import { skybergaEnabled } from './entry.ts'
 import { createLiveInput } from '../../skyberga/live/live-input.ts'
+import { setLiveOffer } from '../../skyberga/live/live-offer.ts'
 import { startSkybergaInputGuard } from './input-guard.ts'
 import { createOverlayHost } from './overlay-host.ts'
 import { preferences } from './preferences.ts'
@@ -135,7 +136,9 @@ export function createDesktopSession(state: PanelState) {
     const response = await cloudRequest(b, connected())
 
     if (!response.ok) return false
-    const result = (await response.json()) as { enabled?: boolean }
+    const result = (await response.json()) as { enabled?: boolean; liveProviders?: unknown }
+
+    setLiveOffer(result.liveProviders)
 
     return result.enabled === true
   }
