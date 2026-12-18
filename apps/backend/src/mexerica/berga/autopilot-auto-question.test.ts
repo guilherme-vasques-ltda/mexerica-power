@@ -234,6 +234,7 @@ describe('what the last turn took in from outside', () => {
     ['a Mexerica read of team data', ['mcp__nuphos-tools__channel_read']],
     ['a coding plugin', ['mcp__nuphos-tools__plugin_project_overview']],
     ['a browser', ['mcp__nuphos-tools__local_browser']],
+    ['a Skyberga annotation', ['mcp__nuphos-tools__skyberga_ink']],
     ['a tool nobody classified', ['Read', 'Frobnicate']],
   ]
 
