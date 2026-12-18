@@ -8,9 +8,13 @@ import type { ChatUiCatalogId } from '@mexerica/chat-ui'
 export const DESKTOP_UI_CATALOG: readonly ChatUiCatalogId[] = []
 
 /** What /agent/mexerica-chat-ui/capabilities announced; an older server announces nothing. */
-export type ChatUiServerCapabilities = { uiCatalog: boolean; catalog: string[] }
+export type ChatUiServerCapabilities = { uiCatalog: boolean; renderUi: boolean; catalog: string[] }
 
-export const NO_CHAT_UI_CAPABILITIES: ChatUiServerCapabilities = { uiCatalog: false, catalog: [] }
+export const NO_CHAT_UI_CAPABILITIES: ChatUiServerCapabilities = {
+  uiCatalog: false,
+  renderUi: false,
+  catalog: [],
+}
 
 export function parseChatUiCapabilities(raw: unknown): ChatUiServerCapabilities {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return NO_CHAT_UI_CAPABILITIES
@@ -21,5 +25,5 @@ export function parseChatUiCapabilities(raw: unknown): ChatUiServerCapabilities 
     ? body.catalog.filter((id): id is string => typeof id === 'string')
     : []
 
-  return { uiCatalog: true, catalog }
+  return { uiCatalog: true, renderUi: body.renderUi === 1, catalog }
 }

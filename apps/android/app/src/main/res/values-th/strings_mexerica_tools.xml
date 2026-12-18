@@ -7,6 +7,7 @@
     <string name="mx_tool_create_bot">สร้าง Bot</string>
     <string name="mx_tool_transcribe_media">ถอดความเสียงหรือวิดีโอ</string>
     <string name="mx_tool_translate_text">แปลข้อความ</string>
+    <string name="mx_tool_render_ui">แสดงบล็อกภาพ</string>
     <string name="mx_step_naming_this_task">กำลังตั้งชื่องานนี้</string>
     <string name="mx_tool_failed">%1$s ไม่สำเร็จ</string>
 </resources>
