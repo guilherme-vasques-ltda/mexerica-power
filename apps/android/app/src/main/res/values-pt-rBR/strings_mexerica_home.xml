@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">Busca</string>
     <string name="mexerica_home_tabs">Abas principais</string>
     <string name="mexerica_home_new_section">Nova sessão</string>
-    <string name="mexerica_home_no_section">Sem sessão</string>
+    <string name="mexerica_home_no_section">Meus Bots</string>
     <string name="mexerica_home_hint">Segure um bot e arraste para uma sessão. Toque no nome da sessão para abrir ou fechar</string>
     <string name="mexerica_home_hint_dismiss">Esconder dica</string>
     <string name="mexerica_home_section_open">Abrir</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Renomear sessão</string>
     <string name="mexerica_home_delete">Apagar</string>
     <string name="mexerica_home_delete_title">Apagar a sessão %1$s?</string>
-    <string name="mexerica_home_delete_body">Os bots voltam para Sem sessão. Nenhum bot é apagado</string>
+    <string name="mexerica_home_delete_body">Os bots voltam para Meus Bots. Nenhum bot é apagado</string>
     <string name="mexerica_home_section_name">Nome</string>
     <string name="mexerica_home_section_placeholder">Ex.: Loja, Clientes, Pessoal</string>
     <string name="mexerica_home_create">Criar</string>

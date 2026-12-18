@@ -19,7 +19,7 @@ sealed interface SectionOp {
         override fun apply(sections: List<BotSection>) = sections.map { if (it.id == id) it.copy(name = name.trim()) else it }
     }
 
-    /** The Session goes; its Bots fall back to "No session". No Bot is deleted. */
+    /** The Session goes; its Bots fall back to "My Bots". No Bot is deleted. */
     data class Delete(val id: String) : SectionOp {
         override fun apply(sections: List<BotSection>) = sections.filterNot { it.id == id }
     }
@@ -29,7 +29,7 @@ sealed interface SectionOp {
     }
 
     /**
-     * Moves a Bots row into [to] (null = "No session"), at [index] or at the end. [aliases] are the other ids the
+     * Moves a Bots row into [to] (null = "My Bots"), at [index] or at the end. [aliases] are the other ids the
      * same row has been stored under (a Bot's id before its chat existed), so a row is never in two Sessions.
      */
     data class Move(val sessionId: String, val to: String?, val aliases: Set<String> = emptySet(), val index: Int? = null) : SectionOp {
@@ -55,7 +55,7 @@ sealed interface SectionOp {
     }
 }
 
-/** A group on the Bots page: a Session, or "No session" when [section] is null. */
+/** A group on the Bots page: a Session, or "My Bots" when [section] is null. */
 data class BotGroup(val section: BotSection?, val rows: List<AgentConversation>)
 
 object BotSections {
@@ -75,7 +75,7 @@ object BotSections {
     fun ids(row: AgentConversation): Set<String> = setOfNotNull(row.sessionId, row.botId)
 
     /**
-     * The Bots rows grouped by Session, in each Session's own order, then "No session" in the list's order.
+     * The Bots rows grouped by Session, in each Session's own order, then "My Bots" in the list's order.
      * An id that no longer names a row (a deleted or archived Bot) is ignored on screen.
      */
     fun group(rows: List<AgentConversation>, sections: List<BotSection>): List<BotGroup> {
