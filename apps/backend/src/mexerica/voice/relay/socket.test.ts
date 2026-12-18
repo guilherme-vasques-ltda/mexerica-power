@@ -370,7 +370,10 @@ describe('relay routes', () => {
     expect(h.provider.opened.headers).toEqual({ Authorization: `Bearer ${KEY}` })
     const start = h.provider.opened.sent[0]
 
-    expect(start).toMatchObject({ type: 'session.start', session: { store: false } })
+    expect(start).toMatchObject({
+      type: 'session.start',
+      session: { model: 'gpt-live-1.2', store: false },
+    })
     socket.send(new Uint8Array(1920).fill(7))
     await until(() => got.binary.length === 1)
     expect(got.binary[0]).toEqual(new Uint8Array(1920).fill(7))

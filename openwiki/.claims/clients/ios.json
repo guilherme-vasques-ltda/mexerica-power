@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:bc284857a8b8c756e6c0352dcfa2ffb8ce3aea21f416929fb70c500a54555561"
+          "version": "repo-file-v1:sha256:5b62def47f4f2edfc086f658739393377c7cc3590d7bd13a65809c7ecd70bc72"
         }
       ]
     },

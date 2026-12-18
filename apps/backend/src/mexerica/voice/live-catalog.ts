@@ -10,7 +10,7 @@ import type { VoiceProvider } from './capabilities'
  * not number their versions in order, so its models keep this order.
  */
 export const LIVE_MODELS: Partial<Record<VoiceProvider, readonly string[]>> = {
-  openai: ['gpt-live-1.1', 'gpt-live-1'],
+  openai: ['gpt-live-1.2', 'gpt-live-1.1', 'gpt-live-1'],
   google: ['gemini-live-1', 'gemini-4-live', 'gemini-3.8-live'],
 }
 

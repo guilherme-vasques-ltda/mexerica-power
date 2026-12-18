@@ -55,8 +55,9 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
   }),
   mexericaLiveCallOptions: (provider: unknown) => ({
     provider,
-    models: provider === 'google' ? ['gemini-live-1', 'gemini-4-live'] : ['gpt-live-1.1'],
-    defaultModel: provider === 'google' ? 'gemini-live-1' : 'gpt-live-1.1',
+    models:
+      provider === 'google' ? ['gemini-live-1', 'gemini-4-live'] : ['gpt-live-1.2', 'gpt-live-1.1'],
+    defaultModel: provider === 'google' ? 'gemini-live-1' : 'gpt-live-1.2',
     voices: provider === 'google' ? ['Kore', 'Puck'] : ['marin', 'cedar'],
     defaultVoice: provider === 'google' ? 'Kore' : 'marin',
   }),
