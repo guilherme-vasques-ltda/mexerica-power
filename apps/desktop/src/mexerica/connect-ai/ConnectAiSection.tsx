@@ -146,6 +146,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
             saved={profiles.map((item) => item.card)}
             legacy={offer.data?.legacy?.map((item) => item.card) ?? []}
             offered={models.length > 0 || profiles.some((item) => item.card === 'mexerica')}
+            off={offer.data?.cardsOff}
             teamId={teamId}
             showPlans={showPlans}
             onPick={pick}
