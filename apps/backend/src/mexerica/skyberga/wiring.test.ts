@@ -2,6 +2,7 @@
 import { test, expect } from 'bun:test'
 import { Hono } from 'hono'
 import { config } from '@/config'
+import { liveProvidersOf } from '@/config/mexerica-skyberga'
 import { skybergaFixtures } from '../../../../../packages/skyberga/src/fixtures.ts'
 import { registerSkybergaRoutes, skybergaModules } from './wiring'
 import { allowUnscopedCall } from './session-policy'
@@ -238,4 +239,15 @@ test('skyberga_ink negotiates v1.5 + flag, blocks secrets server-side and relays
 
   expect(ok.isError).toBeFalsy()
   expect(relayed).toBe(1)
+})
+
+test('an empty Live provider list offers all of them, and a list turns off the ones it leaves out', () => {
+  expect(liveProvidersOf([])).toEqual([
+    'gemini_live',
+    'openai_realtime',
+    'gemini_duplex',
+    'openai_live',
+  ])
+  expect(liveProvidersOf(['openai_live', 'gemini_live'])).toEqual(['gemini_live', 'openai_live'])
+  expect(liveProvidersOf(['gemini', 'openai'])).toEqual([])
 })
