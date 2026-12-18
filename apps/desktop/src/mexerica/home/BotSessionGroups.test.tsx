@@ -122,8 +122,8 @@ test('with no Session the Bots list as before, and a New Session button', async 
   const view = await render()
 
   assert.deepEqual(rows(view.container), ['agent-session:a', 'agent-session:b', 'agent-session:c'])
-  assert.equal(view.container.textContent?.includes('New Session'), false)
-  assert.equal(view.container.textContent?.includes('No session'), false)
+  assert.equal(view.container.textContent?.includes('New group'), false)
+  assert.equal(view.container.textContent?.includes('No group'), false)
   await view.unmount()
 })
 
@@ -141,7 +141,7 @@ test('Bots appear under their Session in its order, the rest under No session', 
   assert.equal(drops[1].textContent, 'Vazia0')
   assert.equal(named(drops[1], 'Vazia, 0 Bots')?.getAttribute('aria-expanded'), 'true')
   assert.deepEqual(rows(drops[2]), ['agent-session:b'])
-  assert.ok(drops[2].textContent?.includes('No session'))
+  assert.ok(drops[2].textContent?.includes('No group'))
   await view.unmount()
 })
 
@@ -193,7 +193,7 @@ test('a Session’s menu offers rename, open or close, and delete', async () => 
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
   const view = await render()
 
-  await act(async () => named(view.container, 'Session options')?.click())
+  await act(async () => named(view.container, 'Group options')?.click())
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 30))
   })
@@ -201,7 +201,7 @@ test('a Session’s menu offers rename, open or close, and delete', async () => 
     node.textContent?.trim(),
   )
 
-  assert.deepEqual(items, ['Rename', 'Close', 'Delete Session'])
+  assert.deepEqual(items, ['Rename', 'Close', 'Delete group'])
   await view.unmount()
 })
 

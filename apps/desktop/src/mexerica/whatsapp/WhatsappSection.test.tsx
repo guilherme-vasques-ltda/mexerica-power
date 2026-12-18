@@ -233,7 +233,7 @@ test('a turn refusal is named by its reason; without a key the switches show but
   const view = await render()
 
   try {
-    assert.match(view.container.textContent ?? '', /Update this bot's runtime/u)
+    assert.match(view.container.textContent ?? '', /Update this bot's AI/u)
     await view.open()
     const text = view.container.textContent ?? ''
 
@@ -318,7 +318,7 @@ test('with the bridge on the bot computer, a runtime without it explains instead
       if (missing) {
         assert.match(text, /WhatsApp needs a computer with Mexerica Desktop/u)
         assert.match(text, /never on the server/u)
-        assert.match(text, /Change it in Runtime/u)
+        assert.match(text, /Change it in AI/u)
         assert.doesNotMatch(text, /Link with QR code/u)
       } else {
         assert.doesNotMatch(text, /WhatsApp needs a computer/u)
