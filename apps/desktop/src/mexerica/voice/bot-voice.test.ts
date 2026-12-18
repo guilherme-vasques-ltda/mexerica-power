@@ -2,14 +2,18 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  botCallProviders,
   botReadAloud,
   botSpeaks,
+  offeredBotLive,
   parseBotVoice,
   parseBotVoiceView,
   parseBotVoiceViews,
 } from './bot-voice.ts'
 import { parseVoiceCapabilities } from './contract.ts'
 import { localVoice } from './read-aloud.ts'
+
+import type { VoiceCapabilities, VoiceProvider } from './contract.ts'
 
 const offer = {
   version: 1,
@@ -103,4 +107,25 @@ test("a Bot's computer voice missing here reads with this computer's usual one",
   assert.equal(localVoice([pt, en], 'pt-BR', 'Samantha'), en)
   assert.equal(localVoice([pt, en], 'pt-BR', 'Gone'), pt)
   assert.equal(localVoice([pt, online], 'pt-BR', 'Online'), pt)
+})
+
+test("a Bot's calls offer only the providers the server offers for calls now", () => {
+  const calls = (providers: VoiceProvider[]) =>
+    ({
+      ...offer,
+      relay: { protocol: 1, providers, maxCallSeconds: 1800, silenceChoices: [] },
+    }) as VoiceCapabilities
+
+  assert.deepEqual(botCallProviders(calls(['openai'])), ['openai'])
+  assert.deepEqual(botCallProviders(calls(['openai', 'google'])), ['openai', 'google'])
+  assert.deepEqual(botCallProviders(offer as VoiceCapabilities), [])
+})
+
+test('a live provider the server stopped offering moves to one it offers, or turns off', () => {
+  const google = { enabled: true, provider: 'google', voice: 'Puck' } as const
+
+  assert.deepEqual(offeredBotLive(google, ['openai', 'google']), google)
+  assert.deepEqual(offeredBotLive(google, ['openai']), { enabled: true, provider: 'openai' })
+  assert.deepEqual(offeredBotLive(google, []), { enabled: false })
+  assert.deepEqual(offeredBotLive({ enabled: false }, []), { enabled: false })
 })

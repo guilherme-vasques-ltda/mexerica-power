@@ -97,6 +97,34 @@ test("a Bot's own voice shows what reads its replies and the live conversation s
     assert.ok(html.includes(words), words)
 })
 
+test('the block says whose key a reply read aloud or a call uses today', () => {
+  const html = show(offer, { voice: { mode: 'default', speaks: true }, badge: 'live' })
+
+  assert.ok(
+    html.includes('Listening to a reply or calling uses the key of whoever is using the app.'),
+  )
+  assert.ok(!html.includes('whoever made the Bot'))
+})
+
+test('who answers the call lists only the providers the server offers for calls', () => {
+  const html = show(
+    { ...offer, relay: { ...offer.relay, providers: ['openai'] } },
+    {
+      voice: {
+        mode: 'custom',
+        speaks: true,
+        readAloud: { provider: 'device' },
+        live: { enabled: true, provider: 'google', voice: 'Puck' },
+      },
+      badge: 'read-aloud',
+    },
+  )
+
+  assert.ok(html.includes('Who answers the call'))
+  assert.ok(html.includes('OpenAI'))
+  assert.ok(!html.includes('Google'))
+})
+
 test('a Bot that does not speak shows only the switch and the badge', () => {
   const html = show(offer, { voice: { mode: 'default', speaks: false }, badge: 'none' })
 

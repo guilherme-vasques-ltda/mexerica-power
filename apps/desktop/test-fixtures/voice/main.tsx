@@ -1,5 +1,5 @@
 // Settings > Voice with made-up data, for screenshots: vite --config vite.voice-preview.config.mjs
-// ?theme=dark, ?lang=en, ?relay=1 (a server that carries live calls), ?v1=1 (the earlier screen).
+// ?theme=dark, ?lang=en, ?relay=1 (a server that carries live calls with OpenAI, its default), ?v1=1 (the earlier screen).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -25,11 +25,10 @@ const voice = {
     ? {
         relay: {
           protocol: 1,
-          providers: ['openai', 'google'],
+          providers: ['openai'],
           audio: ['pcm16'],
           maxCallSeconds: 1800,
           silenceChoices: [30, 60, 120],
-          geminiTerms: 1,
         },
       }
     : {}),
@@ -54,7 +53,7 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
           speaks: true,
           readAloud: { provider: 'device' },
           live: params.get('relay')
-            ? { enabled: true, provider: 'google', voice: 'Puck' }
+            ? { enabled: true, provider: 'openai', voice: 'marin' }
             : { enabled: false },
         }
       : { mode: 'default', speaks: params.get('mute') ? false : true },

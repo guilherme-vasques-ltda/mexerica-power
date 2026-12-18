@@ -18,8 +18,13 @@ const settings: MexericaVoiceSettings = {
   maxCalls: 20,
   maxCallsPerPerson: 1,
   botVoice: true,
+  realtimeProviders: ['openai', 'google'],
 }
 const withRelay = voiceCapabilities(settings, READ_ALOUD_KEPT)!
+const openaiCalls = voiceCapabilities(
+  { ...settings, realtimeProviders: undefined },
+  READ_ALOUD_KEPT,
+)!
 const withoutRelay = voiceCapabilities({ ...settings, realtime: false }, READ_ALOUD_KEPT)!
 
 type Own = Extract<BotVoice, { mode: 'custom' }>
@@ -143,6 +148,24 @@ describe('a Bot voice sent by an app', () => {
     )
   })
 
+  test('a live provider the server does not offer for calls is refused', () => {
+    const google = {
+      mode: 'custom',
+      speaks: true,
+      readAloud: { provider: 'device' },
+      live: { enabled: true, provider: 'google' },
+    }
+
+    expect(openaiCalls.relay?.providers).toEqual(['openai'])
+    expect(() => sentBotVoice(google, openaiCalls)).toThrow(
+      expect.objectContaining({ status: 422 }) as Error,
+    )
+    expect(() => sentBotVoice(google, withoutRelay)).toThrow(
+      expect.objectContaining({ status: 422 }) as Error,
+    )
+    expect(sentBotVoice(google, withRelay)).toMatchObject({ live: { provider: 'google' } })
+  })
+
   test('a read-aloud provider the server does not offer is refused', () => {
     const offer = { ...withRelay, tts: [] }
 
@@ -174,6 +197,19 @@ describe('a saved Bot voice', () => {
     }
 
     expect(savedBotVoice(saved, withRelay)).toEqual({ mode: 'default', speaks: false })
+  })
+
+  test('a live provider the server stopped offering is kept, and the Bot only reads aloud', () => {
+    const saved = {
+      mode: 'custom',
+      speaks: true,
+      readAloud: { provider: 'device' },
+      live: { enabled: true, provider: 'google' },
+    }
+    const read = savedBotVoice(saved, openaiCalls)
+
+    expect(read).toMatchObject({ mode: 'custom', live: { enabled: true, provider: 'google' } })
+    expect(botVoiceBadge(read, openaiCalls, [ok('google'), ok('openai')])).toBe('read-aloud')
   })
 })
 
@@ -209,5 +245,10 @@ describe('the Bot voice badge', () => {
     expect(botVoiceBadge(live, withRelay, [ok('openai')])).toBe('live')
     expect(botVoiceBadge(DEFAULT_BOT_VOICE, withRelay, [ok('google')])).toBe('live')
     expect(botVoiceBadge(DEFAULT_BOT_VOICE, withRelay, [ok('xai')])).toBe('read-aloud')
+  })
+
+  test('the account default counts as live only with a provider the server offers for calls', () => {
+    expect(botVoiceBadge(DEFAULT_BOT_VOICE, openaiCalls, [ok('google')])).toBe('read-aloud')
+    expect(botVoiceBadge(DEFAULT_BOT_VOICE, openaiCalls, [ok('openai')])).toBe('live')
   })
 })

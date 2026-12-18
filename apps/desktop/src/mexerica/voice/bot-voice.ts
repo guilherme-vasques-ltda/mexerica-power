@@ -1,6 +1,7 @@
 import { VOICE_PROVIDERS } from './contract.ts'
+import { LIVE_CALL_PROVIDERS } from './realtime-contract.ts'
 
-import type { VoiceProvider } from './contract.ts'
+import type { VoiceCapabilities, VoiceProvider } from './contract.ts'
 
 /** What reads a Bot's replies aloud: this computer's voice, by name, or a provider's voice. */
 export type BotReadAloud =
@@ -91,6 +92,20 @@ export function parseBotVoiceViews(value: unknown): Record<string, BotVoiceView>
   }
 
   return views
+}
+
+/** The providers that may answer a Bot's calls: only the ones this server offers for calls now. */
+export const botCallProviders = (voice: VoiceCapabilities): VoiceProvider[] =>
+  (voice.relay?.providers ?? []).filter((p) => LIVE_CALL_PROVIDERS.includes(p))
+
+/**
+ * A Bot's live conversation as the screen shows and saves it: one with a provider the server no
+ * longer offers moves to the first one it does, or turns off when it offers none.
+ */
+export function offeredBotLive(live: BotLive, offered: readonly VoiceProvider[]): BotLive {
+  if (!live.enabled || (live.provider && offered.includes(live.provider))) return live
+
+  return offered[0] ? { enabled: true, provider: offered[0] } : { enabled: false }
 }
 
 /** Whether a Bot's replies may be read aloud: a Bot that does not speak shows no listen button. */

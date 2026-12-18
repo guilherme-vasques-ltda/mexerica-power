@@ -5,8 +5,9 @@ import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
+import { botCallProviders } from './bot-voice'
 import { VOICE_PROVIDER_INFO } from './providers'
-import { LIVE_CALL_PROVIDERS, liveCallKeyRevision, liveCallOptionsKey } from './realtime-contract'
+import { liveCallKeyRevision, liveCallOptionsKey } from './realtime-contract'
 import { SettingsRow } from './SettingsCard'
 import { voiceKey } from './use-voice'
 
@@ -27,7 +28,7 @@ export function BotLiveRows({
   live: BotLive
   onChange: (live: BotLive) => void
 }) {
-  const offered = (voice.relay?.providers ?? []).filter((p) => LIVE_CALL_PROVIDERS.includes(p))
+  const offered = botCallProviders(voice)
   const provider = live.provider && offered.includes(live.provider) ? live.provider : offered[0]
   const options = useQuery(
     {

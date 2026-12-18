@@ -62,12 +62,12 @@ function sentReadAloud(sent: unknown, voice: VoiceCapabilities): BotReadAloud {
   }
 }
 
-function sentLive(sent: unknown): BotLive {
+function sentLive(sent: unknown, callable: readonly VoiceProvider[]): BotLive {
   const { enabled, provider, model, voice } = (sent ?? {}) as Record<string, unknown>
 
   if (typeof enabled !== 'boolean') refuse('Say whether live conversation is on')
   if (!enabled) return { enabled: false }
-  if (!isProvider(provider) || !VOICE_LIVE_PROVIDERS.includes(provider))
+  if (!isProvider(provider) || !callable.includes(provider))
     refuse('This service has no live conversation')
   const live = provider as VoiceProvider
   const picked = realtimeModelText(live, model)
@@ -80,8 +80,11 @@ function sentLive(sent: unknown): BotLive {
   }
 }
 
-/** A choice sent by an app, refused unless every part is one this server knows. */
-export function sentBotVoice(sent: unknown, voice: VoiceCapabilities): BotVoice {
+function botVoiceOf(
+  sent: unknown,
+  voice: VoiceCapabilities,
+  callable: readonly VoiceProvider[],
+): BotVoice {
   const { mode, speaks, readAloud, live } = (sent ?? {}) as Record<string, unknown>
 
   if (typeof speaks !== 'boolean') refuse('Say whether the Bot speaks')
@@ -92,8 +95,16 @@ export function sentBotVoice(sent: unknown, voice: VoiceCapabilities): BotVoice 
     mode: 'custom',
     speaks: speaks as boolean,
     readAloud: sentReadAloud(readAloud, voice),
-    live: sentLive(live),
+    live: sentLive(live, callable),
   }
+}
+
+/**
+ * A choice sent by an app, refused unless every part is one this server knows. A live conversation
+ * names one of the providers this server offers for calls now.
+ */
+export function sentBotVoice(sent: unknown, voice: VoiceCapabilities): BotVoice {
+  return botVoiceOf(sent, voice, voice.relay?.providers ?? [])
 }
 
 /**
@@ -124,10 +135,13 @@ export function botVoiceBadge(
   return callable ? 'live' : 'read-aloud'
 }
 
-/** A saved choice as this build reads it: anything it no longer knows falls back to the default. */
+/**
+ * A saved choice as this build reads it: anything it no longer knows falls back to the default. A
+ * live provider the server no longer offers for calls is kept, and the badge reads it as reading aloud.
+ */
 export function savedBotVoice(saved: unknown, voice: VoiceCapabilities): BotVoice {
   try {
-    return saved ? sentBotVoice(saved, voice) : DEFAULT_BOT_VOICE
+    return saved ? botVoiceOf(saved, voice, VOICE_LIVE_PROVIDERS) : DEFAULT_BOT_VOICE
   } catch {
     const speaks = (saved as { speaks?: unknown }).speaks
 

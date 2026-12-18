@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { deviceVoiceStore } from './blocks/voice-blocks'
+import { botCallProviders, offeredBotLive } from './bot-voice'
 import { BotLiveRows } from './BotLiveRows'
 import { BotVoiceBadge } from './BotVoiceBadge'
 import { VOICE_PROVIDER_INFO } from './providers'
@@ -81,7 +82,10 @@ export function BotVoiceSection({
   if (!offered || !voice || !view) return null
   const current = view.voice
   const change = (next: BotVoice) => save.mutate(next)
-  const own = current.mode === 'custom' ? current : null
+  const own =
+    current.mode === 'custom'
+      ? { ...current, live: offeredBotLive(current.live, botCallProviders(voice)) }
+      : null
   const readAloud = own?.readAloud
   const reader = readAloud?.provider ?? 'device'
   const readers = ['device', ...voice.tts]
@@ -206,7 +210,7 @@ export function BotVoiceSection({
         </>
       )}
       <p className="px-4 py-3 text-[12px] text-tertiary">
-        {t("This Bot's voice uses the key of whoever made the Bot.")}
+        {t('Listening to a reply or calling uses the key of whoever is using the app.')}
       </p>
     </SettingsCard>
   )
