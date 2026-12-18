@@ -147,7 +147,11 @@ function IncognitoRoom({
         />
       </div>
       {room.stage.kind === 'confirm' ? (
-        <ConfirmHost host={room.stage.host} onConfirm={() => void room.create(true)} />
+        <ConfirmHost
+          host={room.stage.host}
+          again={room.stage.again}
+          onConfirm={() => room.stage.kind === 'confirm' && room.confirm(room.stage.host)}
+        />
       ) : (
         <Transcript
           messages={room.messages}

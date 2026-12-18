@@ -7662,6 +7662,7 @@
   "The changes to this person have not been saved.": "Les modifications de cette personne n’ont pas été enregistrées.",
   "The choice stays on this device and shows while the app runs. While it is closed, the system shows the default icon.": "Le choix reste sur cet appareil et s’affiche tant que l’app est ouverte. Quand elle est fermée, le système affiche l’icône par défaut.",
   "The cluster is saved. Fix the cause and re-check from its page.": "Le cluster est enregistré. Corrigez la cause et relancez la vérification depuis sa page.",
+  "The code changed. Check the new code before you continue.": "Le code a changé. Vérifiez le nouveau code avant de continuer.",
   "The code matches": "Le code correspond",
   "The command installs the Mexerica CLI in its private directory.": "La commande installe la CLI Mexerica dans son dossier privé.",
   "The computer could not start. Delete it on the Runtimes page and try again.": "L’ordinateur n’a pas pu démarrer. Supprimez-le sur la page Environnements d’exécution et réessayez.",

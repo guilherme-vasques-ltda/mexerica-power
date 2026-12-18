@@ -37,6 +37,10 @@ type Call = [string, ...unknown[]]
 const calls: Call[] = []
 const thread: { role: string; text: string }[] = []
 let needsConfirmation = false
+let hostName = 'Mac do escritório'
+let fingerprint = 'AB12'
+/** Main's answer to the next create: the key it finds may not be the one shown. */
+let createFails: string | null = null
 
 Object.assign(dom, {
   api: {
@@ -45,13 +49,19 @@ Object.assign(dom, {
 
       return {
         deviceId: 'mac-2',
-        name: 'Mac do escritório',
-        fingerprint: 'AB12',
+        name: hostName,
+        fingerprint,
         needsConfirmation,
       }
     },
     mexericaPrivateCreate: async (...args: unknown[]) => {
       calls.push(['create', ...args])
+      if (createFails) {
+        const code = createFails
+
+        createFails = null
+        throw new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code })}`)
+      }
 
       return { room: 'room-1' }
     },
@@ -116,7 +126,7 @@ test('the button opens the side chat with no ceremony when the Bot runs on this 
   assert.ok(container.querySelector('[data-incognito-panel="side"]'))
   assert.deepEqual(calls, [
     ['host', 'local_u1_mac-1'],
-    ['create', 'bot-1', 'local_u1_mac-1', false],
+    ['create', 'bot-1', 'local_u1_mac-1', undefined],
   ])
 
   const field = container.querySelector('textarea') as unknown as HTMLTextAreaElement
@@ -174,9 +184,63 @@ test('a Bot on another computer asks once for its code before any room exists', 
 
   await act(async () => matches.click())
   await settle()
-  assert.deepEqual(calls.at(-1), ['create', 'bot-1', 'local_u1_mac-1', true])
+  assert.deepEqual(calls.at(-1), [
+    'create',
+    'bot-1',
+    'local_u1_mac-1',
+    { deviceId: 'mac-2', fingerprint: 'AB12' },
+  ])
   assert.doesNotMatch(container.textContent ?? '', /AB12/)
   assert.deepEqual(toasts, [])
   await act(() => root.unmount())
   needsConfirmation = false
+})
+
+test('a key swapped after the code was shown asks again with the new code, never opens', async () => {
+  calls.length = 0
+  toasts.length = 0
+  needsConfirmation = true
+  hostName = ''
+  const { container, root } = await mount()
+  const button = (label: string) =>
+    [...container.querySelectorAll('button')].find(
+      (item) => item.textContent === label || item.getAttribute('aria-label') === label,
+    ) as unknown as HTMLElement
+
+  await act(async () => setIncognitoPanel({ bot: 'bot-1' }))
+  await act(async () => button('New incognito chat').click())
+  await settle()
+
+  // No name: a plain one, never the device id.
+  assert.match(container.textContent ?? '', /Bot computer/)
+  assert.doesNotMatch(container.textContent ?? '', /mac-2/)
+
+  // Between showing AB12 and the click, main finds another key.
+  createFails = 'private_needs_confirmation'
+  fingerprint = 'CD34'
+  await act(async () => button('The code matches').click())
+  await settle()
+
+  assert.deepEqual(calls.slice(-2), [
+    ['create', 'bot-1', 'local_u1_mac-1', { deviceId: 'mac-2', fingerprint: 'AB12' }],
+    ['host', 'local_u1_mac-1'],
+  ])
+  assert.match(container.textContent ?? '', /The code changed/)
+  assert.match(container.textContent ?? '', /CD34/)
+  assert.ok(container.querySelector('[data-incognito-panel]'))
+  assert.deepEqual(toasts, [])
+
+  await act(async () => button('The code matches').click())
+  await settle()
+  assert.deepEqual(calls.at(-1), [
+    'create',
+    'bot-1',
+    'local_u1_mac-1',
+    { deviceId: 'mac-2', fingerprint: 'CD34' },
+  ])
+  assert.doesNotMatch(container.textContent ?? '', /CD34/)
+  await act(() => root.unmount())
+  needsConfirmation = false
+  hostName = 'Mac do escritório'
+  fingerprint = 'AB12'
 })

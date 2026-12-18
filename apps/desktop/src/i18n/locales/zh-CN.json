@@ -7662,6 +7662,7 @@
   "The changes to this person have not been saved.": "此人员的更改尚未保存。",
   "The choice stays on this device and shows while the app runs. While it is closed, the system shows the default icon.": "选择仅保存在此设备上，并在应用运行时显示。应用关闭时，系统显示默认图标。",
   "The cluster is saved. Fix the cause and re-check from its page.": "集群已保存。请排除原因后，在其页面中重新检查。",
+  "The code changed. Check the new code before you continue.": "代码已更改。继续之前请核对新代码。",
   "The code matches": "代码一致",
   "The command installs the Mexerica CLI in its private directory.": "此命令会将 Mexerica CLI 安装到其专用目录。",
   "The computer could not start. Delete it on the Runtimes page and try again.": "电脑无法启动。请在“运行环境”页面中将其删除后重试。",

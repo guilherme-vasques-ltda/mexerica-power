@@ -3,6 +3,7 @@
 // for the Bot's answer. Rooms live in memory while the app runs, never on disk.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { announce } from '../a11y/announce'
@@ -19,7 +20,8 @@ const ANSWER_MS = 6 * 60 * 1000
 /** One room per Bot while the app runs; never written anywhere. */
 const rooms = new Map<string, string>()
 
-type Stage = { kind: 'starting' } | { kind: 'confirm'; host: PrivateHost } | { kind: 'ready' }
+type Stage =
+  { kind: 'starting' } | { kind: 'confirm'; host: PrivateHost; again?: true } | { kind: 'ready' }
 
 /** `runtimeId`: undefined while the Bot is still loading, null when it has no computer. */
 export function useIncognitoRoom(bot: string, known: string | null | undefined) {
@@ -43,29 +45,40 @@ export function useIncognitoRoom(bot: string, known: string | null | undefined) 
     [bot],
   )
 
-  const create = useCallback(
-    async (confirmed: boolean) => {
+  const failed = useCallback((err: unknown) => {
+    toast.apiError(t('Incognito did not open'), err, { safeDescription: privateFailureText })
+    setIncognitoPanel({ bot: null })
+  }, [])
+
+  /**
+   * Opens the room. With no confirmation main decides alone (this computer, or
+   * the pinned host); a confirmation names the device and code the person saw,
+   * and if main finds another key by then, the new code is shown to check again.
+   */
+  const begin = useCallback(
+    async (confirmed?: { deviceId: string; fingerprint: string }) => {
       try {
+        const host = confirmed ? null : await window.api.mexericaPrivateHost(runtimeId)
+
+        if (host?.needsConfirmation) {
+          setStage({ kind: 'confirm', host })
+
+          return
+        }
         opened((await window.api.mexericaPrivateCreate(bot, runtimeId, confirmed)).room)
       } catch (err) {
-        toast.apiError(t('Incognito did not open'), err, { safeDescription: privateFailureText })
-        setIncognitoPanel({ bot: null })
+        if (confirmed && parseAtlasError(err).code === 'private_needs_confirmation')
+          await window.api
+            .mexericaPrivateHost(runtimeId)
+            .then((host) => setStage({ kind: 'confirm', host, again: true }), failed)
+        else failed(err)
       }
     },
-    [bot, runtimeId, opened],
+    [bot, runtimeId, opened, failed],
   )
 
-  const begin = useCallback(async () => {
-    try {
-      const host = await window.api.mexericaPrivateHost(runtimeId)
-
-      if (host.needsConfirmation) setStage({ kind: 'confirm', host })
-      else await create(false)
-    } catch (err) {
-      toast.apiError(t('Incognito did not open'), err, { safeDescription: privateFailureText })
-      setIncognitoPanel({ bot: null })
-    }
-  }, [runtimeId, create])
+  const confirm = (host: PrivateHost) =>
+    void begin({ deviceId: host.deviceId, fingerprint: host.fingerprint })
 
   // Starts once per Bot, after the panel shows; a new chat starts again by its own button.
   const started = useRef(rooms.has(bot))
@@ -139,5 +152,5 @@ export function useIncognitoRoom(bot: string, known: string | null | undefined) 
     void begin()
   }
 
-  return { stage, messages, waiting: waiting !== null, send, create, restart }
+  return { stage, messages, waiting: waiting !== null, send, confirm, restart }
 }

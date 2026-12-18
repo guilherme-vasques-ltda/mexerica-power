@@ -7662,6 +7662,7 @@
   "The changes to this person have not been saved.": "この人への変更は保存されていません。",
   "The choice stays on this device and shows while the app runs. While it is closed, the system shows the default icon.": "この選択はこのデバイスにのみ保存され、アプリの実行中に表示されます。アプリを閉じているときは、システムが既定のアイコンを表示します。",
   "The cluster is saved. Fix the cause and re-check from its page.": "クラスターは保存されました。原因を修正して、クラスターのページから再確認してください。",
+  "The code changed. Check the new code before you continue.": "コードが変わりました。続ける前に新しいコードを確認してください。",
   "The code matches": "コードが一致します",
   "The command installs the Mexerica CLI in its private directory.": "このコマンドは Mexerica CLI を専用ディレクトリにインストールします。",
   "The computer could not start. Delete it on the Runtimes page and try again.": "コンピュータを起動できませんでした。［ランタイム］ページで削除してから、もう一度お試しください。",

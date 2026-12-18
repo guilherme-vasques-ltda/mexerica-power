@@ -20,11 +20,25 @@ import type { PrivateHost, PrivateMessage } from './contract'
 const ENGINE_NAME = 'Claude Code'
 
 /** The one step a Bot on another computer needs the first time: the code that computer shows. */
-export function ConfirmHost({ host, onConfirm }: { host: PrivateHost; onConfirm: () => void }) {
+export function ConfirmHost({
+  host,
+  again,
+  onConfirm,
+}: {
+  host: PrivateHost
+  /** The code changed after it was shown: this is the new one. */
+  again?: boolean
+  onConfirm: () => void
+}) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-5 text-[13px]">
+      {again && (
+        <p className="text-main" role="status">
+          {t('The code changed. Check the new code before you continue.')}
+        </p>
+      )}
       <p className="text-main">
-        {t('This Bot runs on another computer: {name}.', { name: host.name })}
+        {t('This Bot runs on another computer: {name}.', { name: host.name || t('Bot computer') })}
       </p>
       <p className="text-secondary">
         {t('On that computer, open Settings › Vault and check that it shows this code:')}
