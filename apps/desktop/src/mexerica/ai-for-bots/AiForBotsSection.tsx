@@ -7,6 +7,7 @@ import { SectionHeader } from '../../views/settings/shared'
 import { cardName } from '../connect-ai/cardName'
 import { ConnectAiSection } from '../connect-ai/ConnectAiSection'
 import { useMexericaAiModels } from '../connect-ai/mexerica-ai-offer'
+import { PlanRuntimeCards } from '../connect-ai/PlanRuntimeCards'
 import { useConnectAiLinks } from '../connect-ai/state'
 import { useEngineEnabled } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
@@ -122,7 +123,7 @@ function OwnAccount({ teamId }: { teamId: string | undefined }) {
       </p>
       {open || connected ? (
         <div className="mt-3">
-          <ConnectAiSection teamId={teamId} bare />
+          <ConnectAiSection teamId={teamId} bare showPlans={false} />
           {!connected && (
             <Button size="sm" variant="ghost" className="mt-2" onClick={() => setOpen(false)}>
               {t('Hide')}
@@ -167,7 +168,11 @@ export function AiForBotsSection({
               'Already pay a monthly plan, like ChatGPT, Claude or Google? Its program on this computer lets your Bots use that plan, with no extra charge from Mexerica. These are the programs we found here.',
             )}
           </p>
-          <ProgramsPart onOpenThisComputer={onOpenThisComputer} />
+          <PlanRuntimeCards teamId={teamId} />
+          <details className="mt-3 text-[12px] text-secondary">
+            <summary className="cursor-pointer">{t('Updates')}</summary>
+            <ProgramsPart onOpenThisComputer={onOpenThisComputer} />
+          </details>
         </Part>
       </div>
     </div>

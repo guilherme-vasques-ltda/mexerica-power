@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:beadbcc62d851a758957706d181c3b0a6963cecf4667acc121a860720dff2471",
+  "pageVersion": "sha256:37152187834c921eeee21e551cc006b8b1e19277b7a38d9461b58fdfcab25c17",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:fc7a7bea8325ad60900ef51a44c7ef2d2ee49cda1c49ce25f1dd8c46ea4bdd2c"
+          "version": "repo-file-v1:sha256:4257c409cecc7b6651ff12bdf9c4333d7611a7f789188c0c552dc54f34cd72ff"
         }
       ]
     },
@@ -126,11 +126,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
-          "version": "repo-file-v1:sha256:224db5fed79d17f94c255d4d85a419edb81620a574035a985687407a7ebb68dd"
+          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:30eae8fd36cb0ae5af288cdd0aafe941f24cd9391e7084c9fafdee2e3532fc20"
+          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
         }
       ]
     },
@@ -166,7 +166,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
-          "version": "repo-file-v1:sha256:72be99f16272b60efd47e2c394f7a4e588ca8fe3690429c80ea6d07c771cee01"
+          "version": "repo-file-v1:sha256:911e2661faaa3b05b5315c52661038eb77f6a383c6436a5b5ffc2a7257dffe66"
         }
       ]
     },
@@ -374,7 +374,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
-          "version": "repo-file-v1:sha256:84faa07d0ff5e92d7e15368ff8d00903419fd8b727c3bfbae09d584409d56e2e"
+          "version": "repo-file-v1:sha256:700761c754c9960e2c65d57b8252930a9d3db6828a3b3f45f07fc381b5aca232"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts",
@@ -392,7 +392,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/proof.ts",
-          "version": "repo-file-v1:sha256:eb5f0520f97c805abb8d6a9dee2732a17168f6a2b6665e887367543db2181816"
+          "version": "repo-file-v1:sha256:3d4312002398d233cefc92bb6e83597f3fcceb5c2872e9c615395b8608a339ec"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-approval.test.ts",
@@ -454,7 +454,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/generation.ts",
-          "version": "repo-file-v1:sha256:7ba9605cfeb7524720bba3dd7cecf70105f20b12afb8e6716b9ccc11982cbd7e"
+          "version": "repo-file-v1:sha256:9c11dbf23e8922630ef61b2815be1cbd684795598b7513f8b488e0a9937279f9"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts",
@@ -512,7 +512,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:30eae8fd36cb0ae5af288cdd0aafe941f24cd9391e7084c9fafdee2e3532fc20"
+          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts",
@@ -548,7 +548,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
+          "version": "repo-file-v1:sha256:c13019639fc105477a7596506cd4535f6772dff2055d07f2272d8db2a48f2f73"
         }
       ]
     },
@@ -617,6 +617,48 @@
         {
           "resource": "repo://apps/backend/src/mexerica/session-recents/routes.test.ts",
           "version": "repo-file-v1:sha256:e93cfd334a3c762210bc0496cbb51bfd107a48b9d180723be4c01d656e9ffc9b"
+        }
+      ]
+    },
+    {
+      "id": "claim_3e33c9dade951aa8767371ca40ee0919",
+      "statement": "setupIndexes creates indexes in named groups delegated to each module, and tolerates Mongo index conflict errors 85/86 with a warning instead of aborting startup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/models/indexes.ts",
+          "version": "repo-file-v1:sha256:4257c409cecc7b6651ff12bdf9c4333d7611a7f789188c0c552dc54f34cd72ff"
+        }
+      ]
+    },
+    {
+      "id": "claim_ede3c444878bb8b07fd3c8422c8c11da",
+      "statement": "Vault approval v2 requires another enrolled personal device for approval. Self-removal is possible but the final approver must remain. A Box cannot approve. Removal atomically ends a linked session other than the caller's.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
+          "version": "repo-file-v1:sha256:700761c754c9960e2c65d57b8252930a9d3db6828a3b3f45f07fc381b5aca232"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts",
+          "version": "repo-file-v1:sha256:5db1c804c18bfc252c9d5da4931b3a6d7f3bbaf176ee156797ea84cd2a5b3366"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts",
+          "version": "repo-file-v1:sha256:17b1aa341009ca9d670dc87e43ada8488a12fce2c41830f84426781a5b35f1ec"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ead4893cf2b5a59f5abfacbd0666563",
+      "statement": "The Vault can be opened with its vault password, and only one vault device can change that password, enforced on the server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
+          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
+          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
         }
       ]
     }

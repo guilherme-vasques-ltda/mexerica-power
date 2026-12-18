@@ -4,6 +4,7 @@
 // channel delivery, …), served to the Claude Code runtime per conversation.
 import { createHash } from 'node:crypto'
 
+import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { brandSurface } from '@/mexerica/model-brand'
 
 import { mergeToolHandlers } from './preview-tool-context'
@@ -51,10 +52,9 @@ export function nuphosToolsSurface(
   agentRuntime?: string,
   role?: PreviewToolContext['bergaRole'],
 ): McpSurface {
-  const advice =
-    role === 'leader'
-      ? `Coordinate with berga_overview and berga_delegate. The person's own tasks, contacts and notes you handle yourself with the personal_* tools. ${DECISIONS}`
-      : NUPHOS_TOOLS_INSTRUCTIONS
+  const advice = coordinatesOnly(role)
+    ? `Coordinate with berga_overview and berga_delegate. The person's own tasks, contacts and notes you handle yourself with the personal_* tools. ${DECISIONS}`
+    : NUPHOS_TOOLS_INSTRUCTIONS
 
   return brandSurface({
     serverName: 'nuphos-tools',

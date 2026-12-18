@@ -9,14 +9,28 @@ export type HomeOperation =
   | { kind: 'capabilities' }
   | { kind: 'sections' }
   | { kind: 'saveSections'; expectedRevision: number; sections: BotSection[] }
+  | { kind: 'loops' }
+  | { kind: 'reminders' }
+  | { kind: 'pauseLoop' | 'resumeLoop' | 'removeLoop'; loopId: string }
 
 export type HomeResponse =
   { ok: true; value: unknown } | { ok: false; status: number; message: string }
 
-export type HomeHttpRequest = { method: 'GET' | 'PUT'; path: string; body?: unknown }
+export type HomeHttpRequest = {
+  method: 'GET' | 'PUT' | 'POST' | 'DELETE'
+  path: string
+  body?: unknown
+}
 
 const SEGMENT = /^[\w.:-]{1,128}$/u
 const SECTION_ID = /^[\w-]{1,64}$/u
+const LOOP_ID = /^[a-f\d]{24}$/u
+
+function loopPath(base: string, loopId: unknown): string {
+  if (typeof loopId !== 'string' || !LOOP_ID.test(loopId)) throw new Error('Invalid loop')
+
+  return `${base}/loops/${loopId}`
+}
 
 function checkedSections(value: unknown): BotSection[] {
   if (!Array.isArray(value) || value.length > MAX_SECTIONS) throw new Error('Invalid sections')
@@ -74,6 +88,20 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
         body: { expectedRevision, sections: checkedSections(unchecked.sections) },
       }
     }
+    case 'loops':
+      return { method: 'GET', path: `${base}/loops` }
+    // The person's own reminders still to come, from the existing owner-only reminders route.
+    case 'reminders':
+      return {
+        method: 'GET',
+        path: `/teams/${encodeURIComponent(teamId)}/agent-reminders?status=pending`,
+      }
+    case 'pauseLoop':
+      return { method: 'POST', path: `${loopPath(base, unchecked.loopId)}/pause` }
+    case 'resumeLoop':
+      return { method: 'POST', path: `${loopPath(base, unchecked.loopId)}/resume` }
+    case 'removeLoop':
+      return { method: 'DELETE', path: loopPath(base, unchecked.loopId) }
     default:
       throw new Error('Invalid home request')
   }

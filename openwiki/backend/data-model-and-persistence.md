@@ -316,6 +316,9 @@ key. GCM authentication means a wrong key fails instead of returning garbage.
 
 ## The Mexerica Vault
 
+The server can open the Vault with its vault password. Only one vault device
+can change that password, and the check is enforced on the server.
+
 `lib/vault.ts` stores a user's personal secrets **encrypted on their own
 devices**. The backend keeps device public keys (X25519), item ciphertext and
 per-device wrapped item keys (HPKE) in `vault_devices` and `vault_items` — never

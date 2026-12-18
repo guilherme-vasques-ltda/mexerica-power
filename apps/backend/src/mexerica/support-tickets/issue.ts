@@ -20,6 +20,7 @@ export function issueBody(report: SupportReport): { title: string; description: 
     report.platform ? `- Platform: ${report.platform}` : null,
     report.runtime ? `- Engine: ${report.runtime}` : null,
     `- Source: ${report.origin === 'dev' ? '@dev' : 'Bot'}`,
+    report.images ? `- Screenshots: ${String(report.images)} (in Management)` : null,
     `- Report: ${report._id.toHexString()}`,
   ].filter(Boolean)
 

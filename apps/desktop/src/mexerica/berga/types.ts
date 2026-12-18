@@ -33,6 +33,19 @@ export type TowerItem = {
   model?: string
   reportDelivery?: ReportDelivery
   owned: boolean
+  /** Who asked for it; an older server sends none. */
+  requester?: { userId: string; name: string; avatarUrl?: string }
+  /** The owner's project it belongs to; only on the owner's own rows. */
+  project?: { id: string; name: string }
+  /** Pull requests it opened; only on the owner's own rows. */
+  prs?: TowerPullRequest[]
+}
+
+export type TowerPullRequest = {
+  number: number
+  state: 'open' | 'merged' | 'closed'
+  url: string
+  repo?: string
 }
 
 export type BergaStep = {

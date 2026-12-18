@@ -25,6 +25,7 @@ import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-route
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { renameGuideBots } from '@/mexerica/guide-bot-name'
+import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
@@ -232,10 +233,12 @@ export async function startMexericaJobs(): Promise<void> {
   startPublicBotsSweep()
   startGmailReviewSweep()
   startAutopilotScheduler()
+  startLoopSweeper()
 }
 
 export function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
+  stopLoopSweeper()
 
   return stopAutopilotScheduler()
 }

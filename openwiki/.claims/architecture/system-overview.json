@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6f21d1feb327b229a9ffb9124e122a10cb2e36f5102e15c2c9d6e12336b0eeba",
+  "pageVersion": "sha256:fefa15fcc817621fe7874750880336d45e52c5701ff9eed3addf37e449e6cc83",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
+          "version": "repo-file-v1:sha256:50b4b411878a9a5ae9e1628dd76d26f9d190592b025f40c1b896cf7569077e90"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
         }
       ]
     },
@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/private-rooms/routes.ts",
-          "version": "repo-file-v1:sha256:a61a1548e6981be5848ef9fd9a6644f9fd96ea682f9e1bb126d81d7af7544e38"
+          "version": "repo-file-v1:sha256:eeae2a4cad033373c6161dc1707136e3d959deb6f1dcc51ad62b520c0d70449f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:d56e76a72827ff3ec70a5aa4aea94a020350350fe749bc115a8cd473a00076ae"
+          "version": "repo-file-v1:sha256:83cab433745b94bd1dd919ed639e608c527c609a6e94b15f67d63de977d0a478"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
@@ -182,11 +182,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.ts",
-          "version": "repo-file-v1:sha256:3fb64a8fd1cabfdaa23144699e412b115a09ddcfe727ea1b037eca6dc313260b"
+          "version": "repo-file-v1:sha256:82b2662f1423983621c54c9e4732b239381df888eba43bc1a83b99c834d243f5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.mongo.test.ts",
-          "version": "repo-file-v1:sha256:dbb8024ab70be38c6fd3562cf5518ac974f89f76f518635e31acb1005214a1fb"
+          "version": "repo-file-v1:sha256:61008de32a007dff676ef9ea77d7b579152297578d8fca50e8fa59df0f4580ea"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/name.test.ts",
@@ -306,7 +306,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
+          "version": "repo-file-v1:sha256:78ada220121fcbcfef2c3241ddceb6133a35a6617442d989f4868f7de7b6d0a5"
         }
       ]
     },
@@ -338,7 +338,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:466fe55f68516c506427a9eea227a1ee378bb0b97118afbd334d9658c77c79b1"
+          "version": "repo-file-v1:sha256:78ada220121fcbcfef2c3241ddceb6133a35a6617442d989f4868f7de7b6d0a5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
@@ -406,11 +406,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:51e860b975c6b07d5f811c9910cc7047a86c5a17a9919d1cfa58020c511e6c35"
+          "version": "repo-file-v1:sha256:969755e02f53b7ab09cebea2ac6f86f9613d6b222427f70f04cca9c36f107b53"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b9ef5eb12da4c68f77bd96432c2d4382bff0aec9b972d36cdfe045bd1e979511"
+          "version": "repo-file-v1:sha256:0676e08b73a6d0f5c3aab7ce71504555cd87e18ddf88f28d46995e19fdfd866c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/RequestActions.tsx",
@@ -438,11 +438,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:51e860b975c6b07d5f811c9910cc7047a86c5a17a9919d1cfa58020c511e6c35"
+          "version": "repo-file-v1:sha256:969755e02f53b7ab09cebea2ac6f86f9613d6b222427f70f04cca9c36f107b53"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b9ef5eb12da4c68f77bd96432c2d4382bff0aec9b972d36cdfe045bd1e979511"
+          "version": "repo-file-v1:sha256:0676e08b73a6d0f5c3aab7ce71504555cd87e18ddf88f28d46995e19fdfd866c"
         },
         {
           "resource": "repo://deploy/mexerica/producao.md#L280-L299",
@@ -464,7 +464,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts",
-          "version": "repo-file-v1:sha256:c4f76bf74e756f7e8dfc5b04b90eab35f936446d8e95486f8ea495031f3994ad"
+          "version": "repo-file-v1:sha256:c1654fb9454afc2af6ce2da58f755cb0b027e8a07039cbf34d6a0f5fd06a3ccc"
         }
       ]
     },
@@ -508,7 +508,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:bf4242c17783b66e6b395172466e26349b1fa590fff9774a27b8f0065f0aa111"
+          "version": "repo-file-v1:sha256:ebc0cb32180621be5affc85d7fbb11b08c605ab9c899a40e69ddcb4f970cc25d"
         }
       ]
     },
@@ -732,7 +732,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:e14d224c732b8c48a9d82aab6b07d075306733878d8a923a4c95334af7163cf5"
+          "version": "repo-file-v1:sha256:50b4b411878a9a5ae9e1628dd76d26f9d190592b025f40c1b896cf7569077e90"
         }
       ]
     },
@@ -768,7 +768,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/private-rooms/routes.ts",
-          "version": "repo-file-v1:sha256:a61a1548e6981be5848ef9fd9a6644f9fd96ea682f9e1bb126d81d7af7544e38"
+          "version": "repo-file-v1:sha256:eeae2a4cad033373c6161dc1707136e3d959deb6f1dcc51ad62b520c0d70449f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
@@ -818,7 +818,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:d56e76a72827ff3ec70a5aa4aea94a020350350fe749bc115a8cd473a00076ae"
+          "version": "repo-file-v1:sha256:83cab433745b94bd1dd919ed639e608c527c609a6e94b15f67d63de977d0a478"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
@@ -854,15 +854,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/permission.ts",
-          "version": "repo-file-v1:sha256:786797661ca6d4cb3400709162b46cad102b87419fcc0226e845e51f5ebe0090"
+          "version": "repo-file-v1:sha256:7b47dd138ac48fb15987847440b43619f4a1086ebfd4d2a08691f5ed2585de2c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.ts",
-          "version": "repo-file-v1:sha256:14848108255bb214a4b21f9353e640f5f6d07438acbcaf42316ede45dc46e87d"
+          "version": "repo-file-v1:sha256:0931b56d802544c4b4ddc6b04f961ca77989709d3ebd0a6a0092203afa871ccf"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
-          "version": "repo-file-v1:sha256:afc87c901b51771f2af2aea6b17891548353dafc4956df943f80eddc7a0a1c8e"
+          "version": "repo-file-v1:sha256:a46f2b7ae130a7392511e42736fe7b314ae8e7f085f2fda901a8de6a7f86a7ab"
         }
       ]
     },
@@ -876,7 +876,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
-          "version": "repo-file-v1:sha256:bceda90034b1ba26ae468b268975c1b15eacaafdb21ef8402ebb6376863731f9"
+          "version": "repo-file-v1:sha256:c192a9e7f64ce1f9f72c9762f8f0fd3e7a296d1593ef250b2fa36ebc1a74a583"
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts",
@@ -890,7 +890,69 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:e1c35fd67188de7a15e48a27aa22ce2dd06a2acf5d67c2dca1d43172d22d097f"
+          "version": "repo-file-v1:sha256:c40cb9165f0325105e89620b9b40014bff2bf19a02be878c91ee5399e13f2bb9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e4a82e53686b093d0fa1aec4444ac085",
+      "statement": "A report screenshot is kept only until the report is sent, and a sender can add a follow-up to a report they sent.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
+          "version": "repo-file-v1:sha256:c192a9e7f64ce1f9f72c9762f8f0fd3e7a296d1593ef250b2fa36ebc1a74a583"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/issue.ts",
+          "version": "repo-file-v1:sha256:e299dae42c91371077245d2e2bccb836fbd3c1d377a1616a1cf20e64888afbe2"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed75121d60563f92ee15da7592aef0e7",
+      "statement": "On a new or lost runtime session, Berga selects the original conversation’s active and paused requests before applying its limit. The recovery prompt retains complete request references, distinguishes a failed lookup from no pending requests, and does not grant permission to resume paused work. In a private owner turn, `berga_overview` puts those requests ahead of the usual recent history and uses the state returned by the later read; the Tower’s general list is unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch-reads.ts",
+          "version": "repo-file-v1:sha256:af320a8bb5e25da28bba7e77cd9448e6471d1804f136460da7546fcbbe9f9122"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch.ts",
+          "version": "repo-file-v1:sha256:e3c0d85562e796ccfb52ffa4104e72be24445cdb5bf6d1d91be3bb509d73da1d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/history-budget.ts",
+          "version": "repo-file-v1:sha256:f2e0afebe10a3b15cb94282546fc52bdc1493a2fc791ba7f9acf404ba36aea3b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/history.mongo.test.ts",
+          "version": "repo-file-v1:sha256:47df5bcf135d63027593c863c8f4e5ee472dbb01cd9db939e0192868b456a4bf"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/history.ts",
+          "version": "repo-file-v1:sha256:344c59df438c221fafebfb6d095a2c9bbe23127348b2c8fad4d601dba7931cb9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
+          "version": "repo-file-v1:sha256:ebc0cb32180621be5affc85d7fbb11b08c605ab9c899a40e69ddcb4f970cc25d"
+        }
+      ]
+    },
+    {
+      "id": "claim_1b1181c6bc2d87390f0a1d9cf6eb9e6f",
+      "statement": "A server key controls Berga full access for Bots; Bot routes accept the owner Berga, and connections are set only by an explicit mark.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
+          "version": "repo-file-v1:sha256:ebc0cb32180621be5affc85d7fbb11b08c605ab9c899a40e69ddcb4f970cc25d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/permission.ts",
+          "version": "repo-file-v1:sha256:7b47dd138ac48fb15987847440b43619f4a1086ebfd4d2a08691f5ed2585de2c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.test.ts",
+          "version": "repo-file-v1:sha256:c7b9b2b093df1e28688cdd4c87a77dd5afa0b96f01cdfc5c6943b2a55c005c6a"
         }
       ]
     }
