@@ -27,14 +27,8 @@ import type { DecisionQuestion } from './decisionFormModel'
 import type { CardAnswerState, DecisionCardRef } from './replyTarget'
 
 /**
- * A user decision other than a Connect card: the question as its heading, under
- * who asked it when that is another conversation, with each option an answer,
- * "Other…" to type one in the card instead, then "Snooze" to set it aside until a time
- * (once snoozed, when it comes back and "Unsnooze", its options still answering it)
- * and "Dismiss" to withdraw it unanswered, all one row of the same pill
- * (`DecisionOptions`). A multi-select or several questions pick their options and
- * send them at once after Snooze and Dismiss. The card shows the outcome when
- * the options are unavailable.
+ * A user decision other than a Connect card: heading with optional source, options
+ * (or form for multi-select / several questions), "Other…", Snooze and Dismiss.
  */
 export function ChoiceCard({
   toolCallId,
@@ -67,7 +61,11 @@ export function ChoiceCard({
   selectOnly?: boolean
 }) {
   const ctx = useContext(ConnectCardContext)
-  const teamId = useContext(CardConversationContext)?.teamId
+  const conversation = useContext(CardConversationContext)
+  const teamId = conversation?.teamId
+  const conversationName = conversation?.name?.trim()
+  const headerSource =
+    ctx?.source ?? (conversationName ? t('Asked by {name}', { name: conversationName }) : undefined)
   const recorded = useContext(DecisionAnswersContext).get(toolCallId)?.option
   const card = { toolCallId, question, options }
   const { chosen, failed, submit } = useSubmit(ctx, card, recorded)
@@ -121,8 +119,10 @@ export function ChoiceCard({
       data-decision-options={JSON.stringify(options)}
       className="flex flex-col rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
     >
-      {ctx?.source && <div className="pb-1.5">{ctx.source}</div>}
-      <DecisionTitle className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main">
+      <DecisionTitle
+        source={headerSource}
+        className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main"
+      >
         {question}
       </DecisionTitle>
       <DecisionBody text={ownBody(body, questions)} full={ctx?.fullBody} />
@@ -180,10 +180,7 @@ export function ChoiceCard({
   )
 }
 
-/**
- * Snooze, offered to its owner; once their Inbox has it snoozed until a time still to
- * come, when it comes back and Unsnooze instead. Its options still answer it meanwhile.
- */
+/** Snooze menu, or when it comes back and Unsnooze if already snoozed. */
 function SnoozeAside({ ctx, card }: { ctx: ConnectCardContextValue; card: DecisionCardRef }) {
   const open = ctx.openQuestions && matchInputRequest(card, ctx.openQuestions)
   const until = open ? snoozedUntil(open) : undefined
@@ -248,10 +245,7 @@ export function WhyNotOpen({ state, className }: { state: CardAnswerState; class
   return why ? <div className={clsx('text-[12.5px] text-secondary', className)}>{why}</div> : null
 }
 
-/**
- * The question's markdown body: four whole lines at first, the last ending in an
- * ellipsis, and a full-width "Show more" under them when that cuts it.
- */
+/** Question markdown body: four lines clamped initially with a "Show more" toggle. */
 export function DecisionBody({ text, full = false }: { text: string | undefined; full?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [cut, setCut] = useState(false)

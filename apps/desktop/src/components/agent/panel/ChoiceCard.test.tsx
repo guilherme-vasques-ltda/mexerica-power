@@ -92,7 +92,15 @@ test('the card leads with its question, answers with its buttons, and is snoozed
       ),
     )
   const buttons = () => [...container.querySelectorAll('button')] as unknown as HTMLButtonElement[]
-  const button = (label: string) => buttons().find((item) => item.textContent === label)
+  const buttonLabel = (item: Element) => {
+    const badge = item.querySelector('span[aria-hidden]')
+
+    if (badge && /^\d+$/.test(badge.textContent ?? ''))
+      return item.querySelector('span:not([aria-hidden])')?.textContent ?? item.textContent
+
+    return item.textContent
+  }
+  const button = (label: string) => buttons().find((item) => buttonLabel(item) === label)
   // Async, so what an answer or a dismiss settles is drawn before the next assertion.
   const click = (label: string) => act(async () => button(label)?.click())
 
@@ -105,9 +113,9 @@ test('the card leads with its question, answers with its buttons, and is snoozed
     assert.doesNotMatch(container.querySelector('h3')?.className ?? '', /whitespace-pre-wrap/)
     assert.match(container.textContent ?? '', /^Release notes · 5:52 PMMerge the release branch\?/)
     assert.doesNotMatch(container.textContent ?? '', /Approval needed|Agent:/)
-    // One row of the same pill: the options, "Other…", Snooze and Dismiss, none filled.
+    // Options stack as numbered full-width rows; secondary actions ("Other…", Snooze, Dismiss) share a pill row below.
     assert.deepEqual(
-      buttons().map((item) => [item.textContent, item.className.includes('bg-action-primary')]),
+      buttons().map((item) => [buttonLabel(item), item.className.includes('bg-action-primary')]),
       [
         ['Merge', false],
         ['Wait', false],
@@ -116,22 +124,39 @@ test('the card leads with its question, answers with its buttons, and is snoozed
         ['Dismiss', false],
       ],
     )
-    // They are option buttons like Wait, not small text beside the row.
-    assert.equal(button('Snooze')?.className, button('Wait')?.className)
+    assert.deepEqual(
+      [button('Merge'), button('Wait')].map(
+        (item) => item?.querySelector('span[aria-hidden]')?.textContent ?? null,
+      ),
+      ['1', '2'],
+    )
+    // Secondary actions share one pill style in the row below the options.
+    assert.equal(button('Snooze')?.className, button('Other…')?.className)
+    assert.equal(button('Dismiss')?.className, button('Other…')?.className)
+    assert.equal(button('Snooze')?.parentElement, button('Dismiss')?.parentElement)
+    assert.equal(button('Other…')?.parentElement, button('Snooze')?.parentElement)
+    assert.notEqual(button('Wait')?.parentElement, button('Snooze')?.parentElement)
     // Snooze and Dismiss each lead with an icon, which tells them from the answers.
     assert.notEqual(button('Snooze')?.querySelector('svg'), null)
     assert.notEqual(button('Dismiss')?.querySelector('svg'), null)
     assert.equal(button('Wait')?.querySelector('svg'), null)
-    // So is "Other…": every way to deal with the question is a button of the same kind.
-    assert.equal(button('Other…')?.className, button('Wait')?.className)
-    assert.equal(button('Dismiss')?.className, button('Wait')?.className)
-    assert.equal(button('Snooze')?.parentElement, button('Wait')?.parentElement)
     // A viewer who is not its owner is offered no Snooze.
     await render({ ...ctx, snooze: undefined })
     assert.equal(button('Snooze'), undefined)
     assert.notEqual(button('Dismiss'), undefined)
     await render(ctx)
-    assert.equal(new Set(buttons().map((item) => item.className)).size, 1, 'the row is one style')
+    assert.equal(
+      new Set([button('Merge'), button('Wait')].map((item) => item?.className)).size,
+      1,
+      'option rows share one style',
+    )
+    assert.equal(
+      new Set(
+        [button('Other…'), button('Snooze'), button('Dismiss')].map((item) => item?.className),
+      ).size,
+      1,
+      'secondary actions share one pill style',
+    )
 
     await click('Wait')
     assert.deepEqual(answers, [{ choices: ['Wait'] }])
@@ -279,9 +304,17 @@ test('a single- and a multi-select question are one option row: multiSelect only
       ),
     )
   const buttons = () => [...container.querySelectorAll('button')] as unknown as HTMLButtonElement[]
-  const button = (label: string) => buttons().find((item) => item.textContent === label)
+  const buttonLabel = (item: Element) => {
+    const badge = item.querySelector('span[aria-hidden]')
+
+    if (badge && /^\d+$/.test(badge.textContent ?? ''))
+      return item.querySelector('span:not([aria-hidden])')?.textContent ?? item.textContent
+
+    return item.textContent
+  }
+  const button = (label: string) => buttons().find((item) => buttonLabel(item) === label)
   const click = (label: string) => act(async () => button(label)?.click())
-  const row = () => buttons().map((item) => item.textContent)
+  const row = () => buttons().map((item) => buttonLabel(item))
 
   try {
     await render(false)
@@ -469,7 +502,15 @@ test('a card snoozed out of the Inbox says until when, offers Unsnooze, and stil
         ),
       ),
     )
-  const labels = () => [...container.querySelectorAll('button')].map((item) => item.textContent)
+  const labels = () =>
+    [...container.querySelectorAll('button')].map((item) => {
+      const badge = item.querySelector('span[aria-hidden]')
+
+      if (badge && /^\d+$/.test(badge.textContent ?? ''))
+        return item.querySelector('span:not([aria-hidden])')?.textContent ?? item.textContent
+
+      return item.textContent
+    })
 
   try {
     await render(ctx(later))
@@ -487,7 +528,7 @@ test('a card snoozed out of the Inbox says until when, offers Unsnooze, and stil
     // Its options still answer it.
     await act(async () =>
       [...container.querySelectorAll('button')]
-        .find((item) => item.textContent === 'Wait')
+        .find((item) => item.textContent?.endsWith('Wait'))
         ?.click(),
     )
     assert.deepEqual(answers, [{ choices: ['Wait'] }])
@@ -607,4 +648,63 @@ test("a card shows the files the agent attached, read with the asking conversati
   await act(() => root.render(card()))
   assert.equal(container.querySelector('[data-files]'), null)
   await act(() => root.unmount())
+})
+
+test('a card shows ctx.source when provided, or falls back to Asked by {name} from CardConversationContext', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    ResizeObserver: dom.ResizeObserver,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const originals = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const render = (source: ReactNode | undefined, name: string | undefined) =>
+    act(() =>
+      root.render(
+        createElement(
+          CardConversationContext.Provider,
+          { value: { teamId: 'team', sessionId: 'task-1', name } },
+          createElement(
+            ConnectCardContext.Provider,
+            { value: { send: () => true, source } },
+            createElement(ChoiceCard, {
+              toolCallId: 'q-source',
+              category: 'approval',
+              question: 'Deploy now?',
+              options: ['Deploy', 'Wait'],
+              state: 'open',
+            }),
+          ),
+        ),
+      ),
+    )
+
+  try {
+    await render(undefined, 'Release Bot')
+    assert.match(container.textContent ?? '', /^Asked by Release BotDeploy now\?/)
+    await render(createElement('span', null, 'Custom source · 10:00'), 'Release Bot')
+    assert.match(container.textContent ?? '', /^Custom source · 10:00Deploy now\?/)
+    assert.doesNotMatch(container.textContent ?? '', /Asked by Release Bot/)
+    await render(undefined, '   ')
+    assert.match(container.textContent ?? '', /^Deploy now\?/)
+  } finally {
+    await act(() => root.unmount())
+    for (const [key, descriptor] of originals)
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+  }
 })

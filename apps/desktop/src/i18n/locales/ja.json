@@ -721,6 +721,7 @@
   "Ask {owner} to reconnect this Bot.": "{owner} にこの Bot の再接続を依頼してください。",
   "Ask {owner} to sign this Bot in again.": "{owner} にこの Bot の再サインインを依頼してください。",
   "Ask {owner} to switch this Bot to another runtime.": "{owner} にこの Bot を別のランタイムへ切り替えるよう依頼してください。",
+  "Asked by {name}": "{name} からの質問",
   "Asked by {requester}": "依頼元: {requester}",
   "Asked {asked} · Answered {answered} from the Inbox": "{asked} に質問 · {answered} に受信トレイから回答",
   "Asked {name}. You can send once they sign it in.": "{name} さんに依頼しました。サインインされると送信できます。",

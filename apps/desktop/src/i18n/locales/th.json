@@ -721,6 +721,7 @@
   "Ask {owner} to reconnect this Bot.": "ขอให้ {owner} เชื่อมต่อ Bot นี้ใหม่",
   "Ask {owner} to sign this Bot in again.": "ขอให้ {owner} ลงชื่อเข้าใช้ Bot นี้อีกครั้ง",
   "Ask {owner} to switch this Bot to another runtime.": "ขอให้ {owner} สลับ Bot นี้ไปใช้รันไทม์อื่น",
+  "Asked by {name}": "ถามโดย {name}",
   "Asked by {requester}": "ขอโดย: {requester}",
   "Asked {asked} · Answered {answered} from the Inbox": "ถามเมื่อ {asked} · ตอบเมื่อ {answered} จากกล่องข้อความ",
   "Asked {name}. You can send once they sign it in.": "ขอให้ {name} ลงชื่อเข้าใช้แล้ว ส่งได้เมื่อเขาลงชื่อเข้าใช้",

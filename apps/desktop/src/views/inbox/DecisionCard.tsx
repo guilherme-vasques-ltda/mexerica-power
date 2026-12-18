@@ -111,9 +111,15 @@ export function DecisionCard({
         />
         {page ? (
           <>
-            <DecisionTitle as="h1" className="mt-3 text-[20px] font-semibold leading-7 text-main">
-              {request.question}
-            </DecisionTitle>
+            <div className="mt-3">
+              <DecisionTitle
+                as="h1"
+                source={bot && conversation.title?.trim() ? conversation.title.trim() : undefined}
+                className="text-[20px] font-semibold leading-7 text-main"
+              >
+                {request.question}
+              </DecisionTitle>
+            </div>
             {page.body && (
               <MessageResponse
                 className="selectable mt-3 text-[13.5px] text-secondary"
@@ -134,6 +140,7 @@ export function DecisionCard({
                 questions={page.questions}
                 disabled={false}
                 typeable={typed}
+                keyTitle={(index) => (index < 9 ? String(index + 1) : undefined)}
                 onSubmit={onAnswer}
                 onTyping={(open) => {
                   setOther(open)

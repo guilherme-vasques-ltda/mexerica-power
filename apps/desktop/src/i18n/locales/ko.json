@@ -721,6 +721,7 @@
   "Ask {owner} to reconnect this Bot.": "{owner}님에게 이 Bot을 다시 연결해 달라고 요청하세요.",
   "Ask {owner} to sign this Bot in again.": "{owner}님에게 이 Bot을 다시 로그인해 달라고 요청하세요.",
   "Ask {owner} to switch this Bot to another runtime.": "{owner}님에게 이 Bot을 다른 런타임으로 전환해 달라고 요청하세요.",
+  "Asked by {name}": "{name}의 질문",
   "Asked by {requester}": "요청: {requester}",
   "Asked {asked} · Answered {answered} from the Inbox": "{asked} 질문 · {answered} 받은 편지함에서 답변",
   "Asked {name}. You can send once they sign it in.": "{name}님에게 요청했습니다. 로그인하면 보낼 수 있습니다.",

@@ -721,6 +721,7 @@
   "Ask {owner} to reconnect this Bot.": "请 {owner} 重新连接这个 Bot。",
   "Ask {owner} to sign this Bot in again.": "请 {owner} 让这个 Bot 重新登录。",
   "Ask {owner} to switch this Bot to another runtime.": "请 {owner} 把这个 Bot 切换到其他运行环境。",
+  "Asked by {name}": "由 {name} 提问",
   "Asked by {requester}": "发起：{requester}",
   "Asked {asked} · Answered {answered} from the Inbox": "{asked} 提问 · {answered} 在收件箱回答",
   "Asked {name}. You can send once they sign it in.": "已请 {name} 登录。对方登录后即可发送。",
