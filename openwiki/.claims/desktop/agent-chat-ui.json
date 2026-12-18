@@ -200,7 +200,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx",
-          "version": "repo-file-v1:sha256:e6429a21fa5815027acc7f8062d3d0debe7f53fd6e4188b02b9847fe02e0746a"
+          "version": "repo-file-v1:sha256:8cce52d2ca478561f29115713d01b3105479e3266d68563ba5731c86f6d872b0"
         }
       ]
     },
@@ -416,11 +416,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx",
-          "version": "repo-file-v1:sha256:099c5b26395372361778cb6be75b8ac42a103bdc1d0f89e003f564b412223495"
+          "version": "repo-file-v1:sha256:77cf62a97dbe50efd1705f3351cdbc63e58fce3d25015c82a840738f7465d1c3"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:57ceb6baed0b89bcf6a681f7568e1d67082a0996b18a0992a560bdbbd3dc002e"
+          "version": "repo-file-v1:sha256:99c67918d6822c0ef02be2531157d2b3608ff55349c64ea7be7f0c7629c881bb"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
@@ -772,7 +772,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:57ceb6baed0b89bcf6a681f7568e1d67082a0996b18a0992a560bdbbd3dc002e"
+          "version": "repo-file-v1:sha256:99c67918d6822c0ef02be2531157d2b3608ff55349c64ea7be7f0c7629c881bb"
         }
       ]
     },

@@ -624,7 +624,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/index.test.ts",
-          "version": "repo-file-v1:sha256:00473ef9dca0ce395b5356f1b54f81517d86bedb6e27912a66567e50153543a9"
+          "version": "repo-file-v1:sha256:040813e101f2f860df172f72b333a8acf4d463f5d7e1c24be646e44221d1269e"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
