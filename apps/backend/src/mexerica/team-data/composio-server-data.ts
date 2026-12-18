@@ -1,9 +1,17 @@
-// The catalog copy the server keeps for Connectors: public data, held by no team or person.
+// Mexerica Plugins records of this server itself: its key setups and the catalog copy for
+// Connectors, held by no team or person.
 import { PLUGINS_BRAND_NAME } from '../brand'
 
 import type { TeamDataEntry } from './registry'
 
-export const COMPOSIO_CATALOG_DATA: TeamDataEntry[] = [
+export const COMPOSIO_SERVER_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_composio_generic_key_configs',
+    holds: `Which ${PLUGINS_BRAND_NAME} key setup this server uses for each service`,
+    exported: false,
+    why: 'A setting of this server, not of a team',
+    keptBecause: "It holds only a service name and the server's own setup id",
+  },
   {
     collection: 'mexerica_composio_catalog',
     holds: `The ${PLUGINS_BRAND_NAME} catalog this server read, refreshed once a day`,
