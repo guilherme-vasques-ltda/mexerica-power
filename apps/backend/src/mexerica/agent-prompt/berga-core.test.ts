@@ -85,6 +85,8 @@ describe('the Berga core', () => {
       'berga_delegate',
       'berga_propose_bot',
       'berga_stop',
+      'berga_director_settings',
+      'berga_director_lessons',
       'list_agent_runtimes',
       'request_user_decision',
       'loop_schedule',
