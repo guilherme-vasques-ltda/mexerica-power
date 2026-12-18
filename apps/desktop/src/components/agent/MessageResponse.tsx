@@ -12,10 +12,12 @@ import { isSynthesizedAutolink } from '../../lib/markdownAutolink'
 import { markdownOnlyRehypePlugins, messageRehypePlugins } from '../../lib/messageRehypePlugins'
 import { isMac } from '../../lib/platform'
 import { Callout } from '../../mexerica/chat-ui/Callout'
+import { getMermaidTranslations } from '../../mexerica/chat-ui/mermaidTranslations'
 import { isCalloutType } from '../../mexerica/chat-ui/remarkCallouts'
 import { SortableTable } from '../../mexerica/chat-ui/SortableTable'
 import { getStreamdownTranslations } from '../../mexerica/chat-ui/streamdownTranslations'
 import { TaskCheckbox, TaskList, TaskListItem } from '../../mexerica/chat-ui/TaskList'
+import { useMermaidOptions } from '../../mexerica/chat-ui/useMermaidOptions'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
 
@@ -32,7 +34,7 @@ type StreamdownComponents = ComponentProps<typeof Streamdown>['components']
 const STREAMDOWN_CONTROLS = {
   code: { copy: true, download: false },
   table: { copy: true, download: true, fullscreen: true },
-  mermaid: false,
+  mermaid: { download: true, copy: true, fullscreen: true, panZoom: true },
 }
 const REPLY_IMAGE_URL = /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/ // either host
 
@@ -287,7 +289,11 @@ export const MessageResponse = memo(
       [teamId, onLinkClick, renderLink],
     )
     const plugins = useMessagePlugins(children, visualize)
-    const translations = useMemo(() => getStreamdownTranslations(), [])
+    const mermaid = useMermaidOptions()
+    const translations = useMemo(
+      () => ({ ...getStreamdownTranslations(), ...getMermaidTranslations() }),
+      [],
+    )
 
     return (
       <div
@@ -306,6 +312,7 @@ export const MessageResponse = memo(
           mode={streaming ? 'streaming' : 'static'}
           isAnimating={streaming}
           controls={STREAMDOWN_CONTROLS}
+          mermaid={mermaid}
           translations={translations}
           lineNumbers={false}
           // cjk: ends an autolink at CJK punctuation. Without it `https://…/ec2，然後`
