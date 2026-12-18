@@ -1,6 +1,7 @@
 // Incognito beside a Bot's chat, with made-up data, for screenshots:
 // vite --config vite.incognito-preview.config.mjs; ?theme=dark, ?lang=en,
-// ?confirm=1 (a Bot on another computer, first time), ?fail=1 (the Bot's computer is not in the Vault).
+// ?confirm=1 (a Bot on another computer, first time), ?fail=1 (the Bot's computer is not in the Vault),
+// ?again=1 (with ?confirm=1: a device with no name whose code changes after it was shown).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -16,6 +17,8 @@ const failure = (code: string) =>
   new Error(
     `Error invoking remote method 'mexerica:privateCreate': __ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code })}`,
   )
+const again = Boolean(params.get('again'))
+let swapped = false
 const known: Record<string, (...args: unknown[]) => unknown> = {
   apiUrlSync: () => 'https://exemplo.test',
   mexericaPrivateCapabilities: () => ({ privateRooms: true }),
@@ -39,11 +42,19 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
       ? Promise.reject(failure('private_no_host'))
       : {
           deviceId: 'mac-escritorio',
-          name: 'Mac do escritório',
-          fingerprint: 'K7QF-2M9X-H4TD-8WRA',
+          name: again ? '' : 'Mac do escritório',
+          fingerprint: swapped ? 'P3VN-6ZCE-1LYB-9GSU' : 'K7QF-2M9X-H4TD-8WRA',
           needsConfirmation: Boolean(params.get('confirm')),
         },
-  mexericaPrivateCreate: () => ({ room: 'sala-exemplo' }),
+  mexericaPrivateCreate: () => {
+    if (again && !swapped) {
+      swapped = true
+
+      return Promise.reject(failure('private_needs_confirmation'))
+    }
+
+    return { room: 'sala-exemplo' }
+  },
   mexericaPrivateSend: (_room: unknown, text: unknown) => {
     sealed.push({ role: 'user', text: String(text) })
     setTimeout(
