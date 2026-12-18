@@ -27,7 +27,7 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L110-L147",
+          "resource": "repo://apps/backend/src/index-app.ts#L112-L149",
           "version": "repo-lines-v1:sha256:5eefa836f4b6df764cf74fa30a123af44bb1cc7eb904adc3867398659618fb70:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZmIxYWFkODA1ODkzMDdmNTY1ZTdlZDZhYzAxZjFlMDA2YWM4ZjQ0OTAyMmMyMmE3ZTJiYTRkNTUyNGUwNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiODkyYjIwYzNmMzliNmIwZWEyZTBkZjg0YWMxNGYzZGQyN2U0YjU4MDMwMDg2OTNmYzdjMzc1MGY2ZGJkZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExZWQwODYzNmVjZmUyMTY0ZmJhZTk2Mjg1NTIwMGVmYTViMzIzYTdhMDgzZmYxMTlmYWE2YTAwOWUwODhjNjIifQ"
         }
       ]
@@ -42,7 +42,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:688870157c64111ef67d8976b20a1337daf918d13ea6793ff7ad4f8380e330c3"
+          "version": "repo-file-v1:sha256:d43c2c4c8c6c87fc2e4dbbfb0ebfcb48e1cdb002d68c9a329e09189c2b5fdef9"
         },
         {
           "resource": "repo://apps/backend/src/config/env.ts",
@@ -103,7 +103,7 @@
       "statement": "The external Bot bridge mounts before standard middleware.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L110-L113",
+          "resource": "repo://apps/backend/src/index-app.ts#L112-L115",
           "version": "repo-lines-v1:sha256:8fbb6335d74ac9d036b692bd1d85529406dd8728158d98561d2564a3632a467f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzU1ZmVhMjdmNmNjMWMzZWI2YTZhMmU0ZTczNWM5ZDJmNDM3ZGM2NGExZmRlYzhmMjRlMzE5OTlkZmFkZTMxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGI4OTJiMjBjM2YzOWI2YjBlYTJlMGRmODRhYzE0ZjNkZDI3ZTRiNTgwMzAwODY5M2ZjN2MzNzUwZjZkYmRlYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjlkYTFiNTJkMTMzMjE3MTU5NzMyZjYzMmM4MmMxNDliYTc0N2U5Yjc3MDI2MTMxOTQxNzliNGM5ZTI1MDZjZCJ9"
         }
       ]
@@ -113,7 +113,7 @@
       "statement": "Middleware order is trailing-slash trim, compression outermost, request id, OpenTelemetry, request log, CORS, analytics and JSON ETag innermost, so spans record uncompressed size and logs see the actual 304.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L110-L147",
+          "resource": "repo://apps/backend/src/index-app.ts#L112-L149",
           "version": "repo-lines-v1:sha256:5eefa836f4b6df764cf74fa30a123af44bb1cc7eb904adc3867398659618fb70:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZmIxYWFkODA1ODkzMDdmNTY1ZTdlZDZhYzAxZjFlMDA2YWM4ZjQ0OTAyMmMyMmE3ZTJiYTRkNTUyNGUwNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiODkyYjIwYzNmMzliNmIwZWEyZTBkZjg0YWMxNGYzZGQyN2U0YjU4MDMwMDg2OTNmYzdjMzc1MGY2ZGJkZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExZWQwODYzNmVjZmUyMTY0ZmJhZTk2Mjg1NTIwMGVmYTViMzIzYTdhMDgzZmYxMTlmYWE2YTAwOWUwODhjNjIifQ"
         }
       ]
@@ -128,7 +128,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:688870157c64111ef67d8976b20a1337daf918d13ea6793ff7ad4f8380e330c3"
+          "version": "repo-file-v1:sha256:d43c2c4c8c6c87fc2e4dbbfb0ebfcb48e1cdb002d68c9a329e09189c2b5fdef9"
         },
         {
           "resource": "repo://apps/backend/src/config/env.ts",

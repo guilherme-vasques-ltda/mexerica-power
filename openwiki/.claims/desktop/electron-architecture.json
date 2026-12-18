@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main.ts",
-          "version": "repo-file-v1:sha256:0d9912495531d271b45bd6403ba97db2b62d5bedec04c1d71b1241859859bc85"
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     },
@@ -470,11 +470,51 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:4cba5cd7bf1f69828903c1997fd2c675b01800ee3343b2ffa5e8b2dfe195568c"
+          "version": "repo-file-v1:sha256:7d597c15da5184d07bfe9c88a9792b039f0f743899bcdf46c27de9e144223738"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:5d58b497442df1bdd02975ce629e73f1c1fa4139b07e596f34b1904bf19ab0f5"
+          "version": "repo-file-v1:sha256:ad7cda4ed75b2a3b7951e4a8878d09d98b02a511a8ea8ffdbcaf5ea3add3b4aa"
+        }
+      ]
+    },
+    {
+      "id": "claim_e101d44ff0001a653dbddfc80c2488dc",
+      "statement": "main.ts spreads the per-area channel maps into one object and registers each channel with ipcMain.handle.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts",
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
+        }
+      ]
+    },
+    {
+      "id": "claim_035b69151568b912034a226e0933eaf7",
+      "statement": "Desktop takes a single-instance lock so deep-link relaunches reach the running window via second-instance, handles open-url on macOS, registers the nuphos:// protocol only in packaged builds unless opted in, and opens a CDP port only when ATLAS_DEV_CDP_PORT is set.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts",
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
+        }
+      ]
+    },
+    {
+      "id": "claim_4bd3301efc0266392b3d24b37c5482ca",
+      "statement": "On ready, the main process routes fetch through Chromium, initializes browser sessions, resolves the backend socket proxy before starting the local runtime, installs menu and locale, restores windows and starts update and changelog polling.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts",
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
+        }
+      ]
+    },
+    {
+      "id": "claim_aab777a3daa400862ebe0e51d6cd8354",
+      "statement": "Quit teardown cancels pending integration installs, stops port-forwards, closes terminals, runtime desktops and pod exec sessions, flushes analytics and stops the local runtime, waiting briefly for node-shell pod cleanup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts",
+          "version": "repo-file-v1:sha256:7124cdf6086da4b27c545604669761fe97bd3c541571b0859c09d422b22cde46"
         }
       ]
     }
