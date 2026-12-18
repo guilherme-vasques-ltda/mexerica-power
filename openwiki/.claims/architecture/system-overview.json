@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8cf5c7bdd235b63351a9acf42da05591d53fafea7bb2d152bd79881ee0a9b552",
+  "pageVersion": "sha256:cfeda18568a8341265dffca543dfae68ef0c05b319605b80703bf46406dc09dc",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -670,11 +670,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx",
-          "version": "repo-file-v1:sha256:3da23c99238537eb4ff4ec3f7a1f635a08fb5bdb6bfe3e9130c337e51a123510"
+          "version": "repo-file-v1:sha256:e045873b08cebc210c7b231baab2784ef3ea88cdc300cb3dfe3897aa605d0315"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx",
-          "version": "repo-file-v1:sha256:dc44775adefdcdab46b872b40638a986a530b607d88c2f76ef1d01d5ca92f191"
+          "version": "repo-file-v1:sha256:3e46283719acb152a07f369517c2d3a0ab08da5caef1f2618ea74b37384c3710"
         }
       ]
     },
@@ -692,19 +692,19 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
-          "version": "repo-file-v1:sha256:66376d893c90ccc1e4e9e2f6f1e2c8d1265b8faa0d314a558d7f2b944cbd8149"
+          "version": "repo-file-v1:sha256:ba93792c3239d98436f5b793115e31264fa1dc45927a2cef2721dedec5faefad"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
-          "version": "repo-file-v1:sha256:50c026b9c0b7cdd0ce42e43ffe5b8a0ce8dceebb161e4ee0e22ad8a595a0b788"
+          "version": "repo-file-v1:sha256:74325427ebc49f8d390ee8c7fe9abf2c604da84467b6cbf555f921382ccb85d8"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.safety.test.tsx",
-          "version": "repo-file-v1:sha256:b650fdecc4a38145b7820ddafcb754685d79a9c5858f6b34199444b0f8a1bd94"
+          "version": "repo-file-v1:sha256:d2e4b93e93d6ad7cd5ba339800de7ec99ae75e5245b2baea30a339c34c5c9e72"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx",
-          "version": "repo-file-v1:sha256:c0bcfbf93487cf2a9727f4cd8be9e0279cf21736b86aeb67c7d77898a49d54ba"
+          "version": "repo-file-v1:sha256:fee1fcc8cb2c0794af687620c3340f4f737cc07b8b2919a6e8a16ec532150d0c"
         }
       ]
     },
@@ -977,6 +977,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.test.ts",
           "version": "repo-file-v1:sha256:06811f709c504ce7caa5a64e9393c81be95e25d9f36d4c97bf9fc62fdefe77f0"
+        }
+      ]
+    },
+    {
+      "id": "claim_b45fe0af41fcca04bf662b0b48060eb4",
+      "statement": "Notes appear as a wall of cards, and People and Notes are added and edited in a modal with category filters and counts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
+          "version": "repo-file-v1:sha256:ba93792c3239d98436f5b793115e31264fa1dc45927a2cef2721dedec5faefad"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/NoteEditor.tsx",
+          "version": "repo-file-v1:sha256:b354895acbabe83f95444acdbc28e92ef81946da9f0d8ee973cf6cae0dd7ae57"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
+          "version": "repo-file-v1:sha256:74325427ebc49f8d390ee8c7fe9abf2c604da84467b6cbf555f921382ccb85d8"
         }
       ]
     }
