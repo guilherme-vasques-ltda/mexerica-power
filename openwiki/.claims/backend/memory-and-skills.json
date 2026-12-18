@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/system-prompt.test.ts",
-          "version": "repo-file-v1:sha256:05feb4b8940fc6e8afffe4d419c5f7d460ff0a1706138b02caa44a7002651104"
+          "version": "repo-file-v1:sha256:bea0a4a0f3eac216b50ae1f901fc2dadcba9a6e9eda08af2766483fc9402e922"
         }
       ]
     },

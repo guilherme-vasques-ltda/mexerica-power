@@ -138,11 +138,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts",
-          "version": "repo-file-v1:sha256:221cba3b86772341fb6d14fe6a9f8636944031129bcca91d86e79ac674c42de4"
+          "version": "repo-file-v1:sha256:a5669907ed42c8aafd0467584b72a68fabb67fc55b3efc5b71857d4cc19ff79c"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
-          "version": "repo-file-v1:sha256:6b9997b969461faf2b04945e1b9f82978b5ff76bcd270dd91ff65c0043c21799"
+          "version": "repo-file-v1:sha256:e31b7bcb6508812fd81e7fa24ed0f247eb0f8072cd44ef0aa9e2f5e436c17c16"
         }
       ]
     },
@@ -257,6 +257,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/machine-memory/machine-memory.test.ts",
           "version": "repo-file-v1:sha256:893dc0e0ba562040dc981a6839349d3e90964c8a6fb02c6ed402bc6a95b62327"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c2417e53268160a8b6b175328a6fac8",
+      "statement": "A Box can update an advertised agent CLI independently, while an update of the Mexerica runtime still uses the configured signed installer and does not install agent CLIs.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts",
+          "version": "repo-file-v1:sha256:a97bb95d96349d926b375dbe5f8e0f6ee8c2580bb5fbec6719aa679258a6ed60"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts",
+          "version": "repo-file-v1:sha256:a5669907ed42c8aafd0467584b72a68fabb67fc55b3efc5b71857d4cc19ff79c"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
+          "version": "repo-file-v1:sha256:e31b7bcb6508812fd81e7fa24ed0f247eb0f8072cd44ef0aa9e2f5e436c17c16"
         }
       ]
     }

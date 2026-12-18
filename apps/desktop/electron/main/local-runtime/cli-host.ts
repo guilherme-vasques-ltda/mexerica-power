@@ -23,7 +23,7 @@ import {
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { startVps } from '../mexerica/engine/vps.ts'
 
-import { LOCAL_AGENT_PROVIDERS, probeAgentCli } from './agent-cli.ts'
+import { probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
 import { prepareAgentHome } from './agent-home.ts'
 import { npmAgentUpdate } from './agent-update-request.ts'
@@ -34,7 +34,12 @@ import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
-import { cliSession, formatRuntimeSummary, hostOwner } from './cli-host-session.ts'
+import {
+  cliSession,
+  formatRuntimeSummary,
+  hostOwner,
+  watchRefreshTargets,
+} from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
 import { stopAllComputerAccess } from './computer-access.ts'
@@ -327,18 +332,16 @@ console.log(
   'Agents you move onto this computer can be continued by anyone in that team, and their messages run commands here.',
 )
 await controller.setUser(owner)
+let refreshing = false
+
 setInterval(() => {
-  const { agents, instances = [] } = controller.state()
-  const signedOut = LOCAL_AGENT_PROVIDERS.filter((p) => {
-    const { online, cli } = agents[p]
+  if (stopping || refreshing) return
+  const { providers, instanceIds } = watchRefreshTargets(controller.state())
 
-    return online && cli?.installed === true && !cli.loggedIn
+  if (!providers.length && !instanceIds.length) return
+  refreshing = true
+  void controller.refresh(false, providers, false, instanceIds).finally(() => {
+    refreshing = false
   })
-
-  // Added agents follow their own provider's refresh, which also probes every instance.
-  const instanceSignedOut = instances.some(({ cli }) => cli?.installed === true && !cli.loggedIn)
-
-  if (!stopping && (signedOut.length || instanceSignedOut))
-    void controller.refresh(false, signedOut)
 }, 30_000)
 await signInClaude(controller, dataDir, owner, prepareAgentHome)

@@ -90,6 +90,21 @@ test('an unusable runtime shows its existing probe guidance instead of signed-ou
   assert.equal(copy.action, null)
 })
 
+test('an outdated CLI’s refusal names the minimum version in the banner', () => {
+  const refusal =
+    'Claude Code 2.1.318 is too old to run here. Update Claude Code to 2.1.326 or newer, then try again.'
+  const instance = agent('u-alex', { probeError: refusal })
+  const copy = reachabilityCopy(
+    'signIn',
+    { value: instance, options: [instance] },
+    { kind: 'cli' },
+    { run() {}, canAsk: () => false },
+  )
+
+  assert.equal(copy.text, refusal)
+  assert.equal(copy.action, null)
+})
+
 test('your own other computer signs in with the runtime sign-in', () => {
   const instance = agent('u-alex', {})
   const copy = banner(instance)

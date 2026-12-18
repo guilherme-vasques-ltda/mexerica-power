@@ -30,10 +30,13 @@ const MARK: Record<string, string> = {
 }
 
 function cell(result: VariantResult, pick: (verdict: Verdict) => string) {
-  if (result.error && !result.judge) return 'sem resposta'
+  if (result.noAnswer) return 'sem resposta'
   const verdict = verdictOf(result)
 
-  return verdict ? pick(verdict) : 'juiz falhou'
+  if (verdict) return pick(verdict)
+  if (result.judge === 'juiz falhou') return 'juiz falhou'
+
+  return result.error ? 'parado' : 'sem nota'
 }
 
 const expectCell = (verdict: Verdict) =>
@@ -118,6 +121,21 @@ function totals(results: EvalResults) {
 }
 
 const usd = (value: number) => `US$ ${value.toFixed(4)}`
+const noteOf = (note?: string) => (note ? ` (${note})` : '')
+
+function costLines(cost: EvalResults['totals']) {
+  const reported = [
+    cost.providerUsd ? `- Custo informado pelo provedor: ${usd(cost.providerUsd)}.` : '',
+    cost.gatewayUsd ? `- Custo informado pelo gateway: ${usd(cost.gatewayUsd)}.` : '',
+  ].filter(Boolean)
+
+  return reported.length
+    ? [
+        ...reported,
+        '- O total acima usa, em cada chamada, o maior entre a conta por tokens e os custos informados.',
+      ]
+    : ['- Nem o provedor nem o gateway informaram custo; o total vem da contagem de tokens.']
+}
 
 type Change = { entry: ScenarioResult; change: ReturnType<typeof changes> }
 
@@ -147,7 +165,12 @@ export function reportMarkdown(results: EvalResults) {
   const better = changed.filter(({ change }) => change && change.delta > 0)
   const failed = results.scenarios.flatMap((entry) =>
     VARIANTS.filter((variant) => entry.variants[variant].judge === 'juiz falhou').map(
-      (variant) => `${entry.id} (${variant})`,
+      (variant) => `${entry.id} (${variant})${noteOf(entry.variants[variant].judgeNote)}`,
+    ),
+  )
+  const empty = results.scenarios.flatMap((entry) =>
+    VARIANTS.filter((variant) => entry.variants[variant].noAnswer).map(
+      (variant) => `- ${entry.id} (${variant}): ${entry.variants[variant].noAnswer}`,
     ),
   )
 
@@ -180,6 +203,12 @@ export function reportMarkdown(results: EvalResults) {
     '',
     list(better),
     '',
+    '## Sem resposta',
+    '',
+    empty.length
+      ? `O modelo não escreveu nada nestes casos, e o cenário ficou fora da comparação (nem melhora nem piora). Um modelo que raciocina antes de responder pode gastar todo o limite de saída só raciocinando.\n\n${empty.join('\n')}`
+      : '- Nenhum.',
+    '',
     '## Onde o juiz falhou',
     '',
     failed.length
@@ -190,9 +219,7 @@ export function reportMarkdown(results: EvalResults) {
     '',
     `- Total: ${usd(results.totals.usd)}, em ${results.totals.calls} chamadas (teto: ${usd(results.maxUsd)}).`,
     `- Tokens: ${results.totals.inputTokens} de entrada e ${results.totals.outputTokens} de saída.`,
-    results.totals.gatewayUsd
-      ? `- Custo informado pelo gateway: ${usd(results.totals.gatewayUsd)}. O total acima usa o maior dos dois em cada chamada.`
-      : '- O gateway não informou custo; o total vem da contagem de tokens.',
+    ...costLines(results.totals),
     '',
     '## O que esta régua não mede',
     '',

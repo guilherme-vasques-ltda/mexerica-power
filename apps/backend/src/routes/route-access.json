@@ -1506,5 +1506,16 @@
   "POST /teams/:teamId/official-mcp/:provider/start": "member",
   "POST /teams/:teamId/official-mcp/:provider/complete": "member",
   "PUT /teams/:teamId/official-mcp/:provider/bots": "member",
-  "DELETE /teams/:teamId/official-mcp/:provider": "member"
+  "DELETE /teams/:teamId/official-mcp/:provider": "member",
+  "GET /mexerica/google-calendar/oauth/callback": "public",
+  "GET /teams/:teamId/google-calendar": "member",
+  "POST /teams/:teamId/google-calendar/start": "member",
+  "POST /teams/:teamId/google-calendar/complete": "member",
+  "GET /teams/:teamId/google-calendar/accounts/:id/calendars": "member",
+  "PATCH /teams/:teamId/google-calendar/accounts/:id": "member",
+  "DELETE /teams/:teamId/google-calendar/accounts/:id": "member",
+  "GET /teams/:teamId/google-calendar/events": "member",
+  "POST /teams/:teamId/google-calendar/accounts/:id/calendars/:calendarId/events": "member",
+  "PATCH /teams/:teamId/google-calendar/accounts/:id/calendars/:calendarId/events/:eventId": "member",
+  "DELETE /teams/:teamId/google-calendar/accounts/:id/calendars/:calendarId/events/:eventId": "member"
 }
