@@ -2,8 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 
 import { agentSessionsQuery } from '../../components/sidebar/agentSessions'
 import { Button } from '../../components/ui/button'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { BERGA_NAME } from '../berga/name'
+import { useBergaSession } from '../berga/shell'
 
 import {
   appLabel,
@@ -113,10 +116,13 @@ export function DeviceAppToolPart({
     { ...agentSessionsQuery(teamId ?? ''), enabled: Boolean(teamId) },
     queryClient,
   ).data
+  const berga = useBergaSession(teamId ?? '', useCurrentUser()?.id ?? '')
   const card = parseDeviceAppCard(part.input)
 
   if (!card) return null
-  const bot = rows?.find((row) => row.sessionId === sessionId)?.title || t('This Bot')
+  const bot =
+    rows?.find((row) => row.sessionId === sessionId)?.title ||
+    (sessionId && sessionId === berga ? BERGA_NAME : t('This Bot'))
 
   return <Card card={card} part={part} bot={bot} now={now} canReply={canReply} />
 }
