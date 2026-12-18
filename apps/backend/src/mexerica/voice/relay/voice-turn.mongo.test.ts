@@ -1210,6 +1210,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       }
     }, 20_000)
 
+    test('Berga only takes typed requests, even on an engine allowed for voice', async () => {
+      runtime()
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $set: { 'metadata.source': 'agent.berga' } },
+      )
+
+      try {
+        expect(await call('openai').send('organize a tarefa')).toEqual({ id: '', closed: true })
+        expect(await agentMessages().countDocuments({ sessionId: BOT })).toBe(0)
+        expect(await listPendingUserMessages(OWNER, BOT)).toEqual([])
+        await expect(
+          settleVoiceTurn(
+            { sessionId: BOT, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+            [{ metadata: { voice: MARK } }],
+          ),
+        ).rejects.toMatchObject({ code: 'voice_engine_closed' })
+        expect(await held(BOT)).toBe(0)
+        await expect(
+          settleVoiceTurn(
+            { sessionId: BOT, userId: OWNER, typedByOwner: true, engine: 'claude-code' },
+            [],
+          ),
+        ).resolves.toBeUndefined()
+      } finally {
+        await agentConversations().updateOne(
+          { sessionId: BOT },
+          { $unset: { 'metadata.source': '' } },
+        )
+      }
+    })
+
     test('a request that waited from before, work handed to a conversation on another engine and a held conversation’s own turns do not run on an engine outside the list', async () => {
       runtime()
       // It was queued while the engine was on the list, and is not when its turn is prepared.
@@ -1743,8 +1775,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         )
 
         agentRuns.clear()
-        await expect(turn(await history(), false, codex as never)).rejects.toThrow()
-        failing.mockRestore()
+        try {
+          await expect(turn(await history(), false, codex as never)).rejects.toThrow(
+            'database unavailable',
+          )
+          expect(failing).toHaveBeenCalledTimes(1)
+        } finally {
+          failing.mockRestore()
+        }
         await unmark()
         expect((await history()).map((message) => message.id)).toEqual([id])
         expect(await getSessionBypass(BOT, OWNER)).toBe(true)
