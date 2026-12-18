@@ -242,6 +242,7 @@ const entries: Record<string, () => ReactNode> = {
 }
 
 const name = params.get('d')
+const render = new Map(Object.entries(entries)).get(name ?? '')
 const root = document.getElementById('root')
 
 if (!root) throw new Error('Missing preview mount point')
@@ -249,8 +250,8 @@ createRoot(root).render(
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
       <div className="flex h-screen items-start bg-appBg p-6 text-main">
-        {name && entries[name] ? (
-          entries[name]()
+        {render ? (
+          render()
         ) : (
           <ul className="text-[13px]">
             {Object.keys(entries).map((key) => (
