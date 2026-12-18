@@ -224,6 +224,8 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 
 `components/agent/panel/ModelSelector.tsx` no Desktop, `RuntimePickerSheet` no iOS. Mostra o nome que a pessoa reconhece, o estado (disponível, precisa conectar) e uma linha curta do que muda. Não mostra id cru, nome de fornecedor que a pessoa não contratou nem preço inventado.
 
+Na lista de modelos de uma conexão (`ConnectionModels`), as variantes `:batch` e `:free`/`:tee` ficam ocultas por padrão, cada grupo com um interruptor (“Ocultar :batch”, “Ocultar :free e :tee”) que só aparece quando a lista tem esse tipo. “Selecionar todos” e “Limpar seleção” valem só para o que está à vista. A regra fica em `connect-ai/modelFilters.ts`, para o seletor de motor usar a mesma.
+
 ### 5.4 Cartões de conector e Mexerica Plugins
 
 `mexerica/plugins/*` (`PluginTile`, `ServiceCard`, `ConnectForm`) e os cartões de MCP. Logo do serviço em tamanho único, nome, uma frase do que faz e um estado em palavras (Conectado, Precisa reconectar, Indisponível). O nome visível do catálogo de integrações é sempre **Mexerica Plugins**. A ação é uma só (Conectar, Gerenciar).
@@ -283,6 +285,7 @@ Layout:
 
 - Desktop: mesa (`surface.canvas`) com barra lateral e a folha recuada de 8 px; conteúdo alinhado à esquerda, com largura legível. Centralizar só estado vazio, boas-vindas e diálogos curtos.
 - Página de configurações: título, uma frase de contexto e grupos com título pequeno; uma linha por opção, com o controle à direita.
+- Subpágina de configurações (ex.: Conecte sua IA): o que antes abriria uma janela (adicionar, detalhe de um item) abre como página dentro da própria seção, com a trilha no topo (“← Conecte sua IA › Adicionar conexão › OpenRouter”, `ConnectAiCrumbs`). A primeira página é a lista (“Suas conexões”), com uma linha por item que abre o detalhe; “Adicionar conexão” mostra os grupos (Assinaturas, Planos de código, Chaves de acesso, Endereço próprio) com busca. Janela fica só para confirmar o que não tem volta (remover). Peça interna nunca aparece no texto: a pessoa vê o provedor e o modelo.
 - Estado de um recurso do computador (ex.: o cartão "Motor do Skyberga", `EngineCard`): uma linha que diz o que está em uso (nome e versão) ou o motivo concreto de não dar (falta, versão antiga, não iniciou, permissão que falta e onde ativar). Pronto usa `role="status"` e `text-secondary`; problema usa `role="alert"` e `text-status-danger`. Nunca caminho de pasta, nome de variável ou id interno.
 - Mobile: uma coluna, alvo de toque de 44 pt (iOS) ou 48 dp (Android), botão primário de 48 de altura.
 

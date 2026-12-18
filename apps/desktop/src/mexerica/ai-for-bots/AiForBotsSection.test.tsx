@@ -93,7 +93,7 @@ test('one screen: what works now, a pay-per-use account, and a plan already paid
     assert.match(text, /Use a pay-per-use AI account \(API\)/)
     assert.match(text, /It is not a monthly plan/)
     assert.match(text, /Use an AI plan you already have/)
-    assert.match(text, /Sign in with an account.*OpenCode.*Offline/s)
+    assert.match(text, /Use an AI plan you already have.*OpenCode.*Not connected/s)
     assert.doesNotMatch(text, /\bPi\b|Engine|motor/u)
     assert.equal(container.querySelector('#cards'), null, 'the cards wait until asked')
 

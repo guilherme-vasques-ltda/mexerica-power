@@ -1,27 +1,9 @@
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
-import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
 import { useBotsOn } from './bots'
 
 import type { LocalEngine } from '../engine/contract'
-
-export function LegacyConnectionAction({
-  disabled,
-  onAdopt,
-}: {
-  disabled: boolean
-  onAdopt: () => void
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line-control px-3 py-2 text-xs">
-      <span>{t('A saved key is ready to connect.')}</span>
-      <Button size="sm" type="button" disabled={disabled} onClick={onAdopt}>
-        {t('Use Mexerica Engine')}
-      </Button>
-    </div>
-  )
-}
 
 export function RemoveAiConnection({
   profile,
@@ -55,7 +37,7 @@ export function RemoveAiConnection({
           {profile?.imported ? (
             <p>
               {t(
-                'Only the Engine connection is removed. The original key stays with the previous runtime.',
+                'Only this connection is removed. The original key stays where it was saved before.',
               )}
             </p>
           ) : affected.length === 0 ? (

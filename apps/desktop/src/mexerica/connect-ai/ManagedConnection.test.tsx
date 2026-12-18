@@ -74,7 +74,7 @@ let root: ReturnType<typeof createRoot>
 const button = (name: string) =>
   [...body.querySelectorAll('button')].find((element) => element.textContent === name)
 const card = () =>
-  [...body.querySelectorAll('button[role="radio"]')].find((element) =>
+  [...body.querySelectorAll('button')].find((element) =>
     element.textContent.startsWith('Mexerica AI'),
   )
 const trigger = () => body.querySelector<HTMLInputElement>('input[aria-label="Search models"]')
@@ -106,6 +106,9 @@ async function show() {
       />,
     ),
   )
+  const add = button('Add connection')
+
+  if (add) await act(async () => add.click())
 }
 
 afterEach(async () => {

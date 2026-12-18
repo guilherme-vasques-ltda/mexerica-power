@@ -22,7 +22,7 @@ mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: (
 const { createRoot } = await import('react-dom/client')
 const { CardGrid } = await import('./CardGrid')
 
-test('search covers the grouped catalogue without making unsupported entries selectable', async () => {
+test('the Add connection page groups the catalogue, and search keeps unsupported entries unselectable', async () => {
   const node = dom.document.createElement('div')
   const root = createRoot(node as unknown as HTMLElement)
   const picks: string[] = []
@@ -32,21 +32,29 @@ test('search covers the grouped catalogue without making unsupported entries sel
     await act(async () =>
       root.render(
         <CardGrid
-          selected={null}
           saved={['maritaca', 'maritaca']}
-          connected={['maritaca']}
-          legacy={[]}
+          legacy={['fireworks']}
           offered
           onPick={(id) => picks.push(id)}
         />,
       ),
     )
-    assert.match(node.textContent ?? '', /Connect with an API key/)
-    assert.match(node.textContent ?? '', /Connect with Mexerica/)
-    assert.match(node.textContent ?? '', /Sign in with an account/)
+    const groups = [...node.querySelectorAll('section')].map((row) =>
+      row.getAttribute('aria-label'),
+    )
+
+    assert.deepEqual(groups, ['Subscriptions', 'Coding plans', 'Access keys', 'Your own address'])
+    const group = (name: string) => node.querySelector(`section[aria-label="${name}"]`)
+
+    assert.match(group('Coding plans')?.textContent ?? '', /Z\.AI Coding Plan/)
+    assert.doesNotMatch(group('Access keys')?.textContent ?? '', /Coding Plan/)
+    assert.match(group('Access keys')?.textContent ?? '', /Mexerica AI/)
     assert.match(node.textContent ?? '', /Maritaca AI2 connections/)
+    assert.match(node.textContent ?? '', /FireworksKey already saved/)
+    const cards = () =>
+      [...node.querySelectorAll('button:not([role])')].filter((row) => row.querySelector('span'))
     const logo = (name: string) =>
-      [...node.querySelectorAll('button[role=radio]')]
+      cards()
         .find((row) => row.textContent.includes(name))
         ?.querySelector('img')
 
@@ -64,7 +72,7 @@ test('search covers the grouped catalogue without making unsupported entries sel
       })
 
     await search('VerBoo')
-    const radios = node.querySelectorAll('button[role=radio]')
+    const radios = cards().filter((row) => !row.closest('[aria-label="Subscriptions"]'))
 
     assert.equal(radios.length, 1)
     assert.match(radios[0].textContent ?? '', /Verboo Code API/)
@@ -72,7 +80,7 @@ test('search covers the grouped catalogue without making unsupported entries sel
     assert.deepEqual(picks, ['verboo'])
     await search('radius')
     assert.match(node.textContent ?? '', /Radius/)
-    assert.equal(node.querySelectorAll('button[role=radio]').length, 0)
+    assert.equal(cards().length, 0)
     await search('unknown fixture')
     assert.match(node.textContent ?? '', /No matching AI providers/)
   } finally {
