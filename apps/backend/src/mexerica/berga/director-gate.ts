@@ -9,6 +9,7 @@ import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
 
 import { MAX_AGE_MS, MIN_IDLE_MS } from './autopilot-gate'
 import { clip } from './history-parts'
+import { towerRows } from './tower'
 
 import type { DirectorFocus } from './director-policy'
 import type { DirectorVerdict, SeenEntry } from './director-store'
@@ -16,6 +17,7 @@ import type { Scope } from './proposal-store'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 const SCAN_LIMIT = 80
+const SCAN_PAGES = 5
 const TITLE_CHARS = 120
 
 export type DirectorReason = 'decision' | 'failed' | 'blocked' | 'stalled' | 'finished'
@@ -49,12 +51,33 @@ const audience = (scope: Scope) => ({
   'metadata.source': { $ne: 'agent.berga' },
 })
 
-const liveFindVisible = (scope: Scope, since: Date, quietBefore: Date) =>
-  agentConversations()
-    .find({ ...audience(scope), lastActiveAt: { $gte: since, $lte: quietBefore } })
-    .sort({ lastActiveAt: -1 })
-    .limit(SCAN_LIMIT)
-    .toArray()
+const involved = (row: AgentConversation, userId: string) =>
+  row.userId === userId || Boolean(row.participantIds?.includes(userId))
+
+/** Reads the tower's own pages, newest first, and keeps the person's quiet tasks in the window. */
+async function liveFindVisible(scope: Scope, since: Date, quietBefore: Date) {
+  const found: AgentConversation[] = []
+  let cursor: string | undefined
+
+  for (let page = 0; page < SCAN_PAGES && found.length < SCAN_LIMIT; page++) {
+    const { rows, nextCursor } = await towerRows(scope, cursor)
+
+    found.push(
+      ...rows.filter(
+        (row) =>
+          involved(row, scope.userId) &&
+          row.lastActiveAt >= since &&
+          row.lastActiveAt <= quietBefore,
+      ),
+    )
+    const oldest = rows.at(-1)?.lastActiveAt
+
+    if (!nextCursor || !oldest || oldest < since) break
+    cursor = nextCursor
+  }
+
+  return found.slice(0, SCAN_LIMIT)
+}
 
 export const defaultDirectorGateDeps: DirectorGateDeps = {
   findVisible: liveFindVisible,

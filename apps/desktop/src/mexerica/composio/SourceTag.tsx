@@ -8,7 +8,7 @@ export function SourceTag({ source }: { source: 'native' | 'plugins' }) {
     <span
       data-source={source}
       className={clsx(
-        'flex-none rounded border px-1 py-px text-[10px] font-medium leading-tight',
+        'flex-none rounded border px-1 py-px text-[9.5px] font-medium leading-tight',
         source === 'native'
           ? 'border-action-primary/30 bg-action-primary/20 text-main'
           : 'border-status-success/30 bg-status-success/20 text-main',

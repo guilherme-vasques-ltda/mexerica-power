@@ -36,4 +36,28 @@ describe('personal notes model', () => {
       }).success,
     ).toBe(false)
   })
+
+  test('color, pin and archive are optional, so a note from an older app still validates', () => {
+    expect(fields.safeParse({ title: 'A', body: '', category: '' }).success).toBe(true)
+    expect(
+      fields.parse({
+        title: 'A',
+        body: '',
+        category: '',
+        color: 'yellow',
+        pinned: true,
+        archived: false,
+      }),
+    ).toMatchObject({ color: 'yellow', pinned: true, archived: false })
+    expect(fields.safeParse({ title: 'A', body: '', category: '', color: '' }).success).toBe(true)
+    expect(fields.safeParse({ title: 'A', body: '', category: '', color: '#ff0000' }).success).toBe(
+      false,
+    )
+    expect(fields.safeParse({ title: 'A', body: '', category: '', pinned: 'yes' }).success).toBe(
+      false,
+    )
+    expect(fields.safeParse({ title: 'A', body: '', category: '', shared: true }).success).toBe(
+      false,
+    )
+  })
 })

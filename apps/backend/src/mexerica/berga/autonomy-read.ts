@@ -8,6 +8,11 @@ import { PERSONAL_AREA_TOOLS } from '../personal-areas-tools'
 import { inputs as personalInputs } from '../personal-areas-tools/schema'
 
 import { readWaitId } from './autonomy-read-click'
+import {
+  cardFreeDirectorCall,
+  DIRECTOR_LESSONS_TOOL,
+  DIRECTOR_SETTINGS_TOOL,
+} from './director-tools-input'
 import { BERGA_MEMORY_TOOLS, personalLookup } from './memory'
 import { towerQuery } from './tower'
 
@@ -38,6 +43,8 @@ type Permission = {
 type OwnerTool =
   | BergaRead['tool']
   | 'berga_tower'
+  | typeof DIRECTOR_SETTINGS_TOOL
+  | typeof DIRECTOR_LESSONS_TOOL
   | keyof typeof PERSONAL_AREA_TOOLS
   | (typeof BERGA_MEMORY_TOOLS)[number]
 
@@ -47,6 +54,8 @@ const tools = new Map<string, OwnerTool>(
     'berga_overview',
     'berga_directory',
     'berga_tower',
+    DIRECTOR_SETTINGS_TOOL,
+    DIRECTOR_LESSONS_TOOL,
     'list_agent_runtimes',
     ...(Object.keys(PERSONAL_AREA_TOOLS) as (keyof typeof PERSONAL_AREA_TOOLS)[]),
     ...BERGA_MEMORY_TOOLS,
@@ -101,6 +110,9 @@ function readArguments(tool: OwnerTool, rawInput: unknown) {
       ? tool
       : undefined
   }
+  // The owner's own Director; removing a lesson still asks.
+  if (tool === DIRECTOR_SETTINGS_TOOL || tool === DIRECTOR_LESSONS_TOOL)
+    return cardFreeDirectorCall(tool, rawInput) ? tool : undefined
   // A personal memory is the person's own; a team memory still asks.
   if (tool === 'save_memory')
     return 'scope' in rawInput && rawInput.scope === 'personal' ? tool : undefined

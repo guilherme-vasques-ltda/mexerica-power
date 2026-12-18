@@ -87,6 +87,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-discovery/tool-search.ts
   - id: openwiki-source-cfad39702079482998861f31
     resource: repo://apps/backend/src/mexerica/mcp-query-response.ts
+  - id: openwiki-source-0b147ae4b497980c35a498ea
+    resource: repo://apps/backend/src/mexerica/official-mcp/departures.ts
+  - id: openwiki-source-5c1aaf4e6e8f1755d733ec43
+    resource: repo://apps/backend/src/mexerica/official-mcp/flow.mongo.test.ts
+  - id: openwiki-source-f79456f6861a78e2302e2fae
+    resource: repo://apps/backend/src/mexerica/official-mcp/flow.ts
   - id: openwiki-source-cc30747fa6fb0c03ec607769
     resource: repo://apps/backend/src/mexerica/outside-content.test.ts
   - id: openwiki-source-4c1e4657da87983d14ccbf66
@@ -211,6 +217,10 @@ A person sets the credentials a session can use. A task or Bot acting through
 an agent token cannot change that selection through MCP.
 
 ## Team MCP servers
+
+A remote team MCP server can use official OAuth sign-in through the backend. The
+sign-in ends when the person leaves the team, and the cleanup sweep runs without
+requiring a new sign-in.
 
 Before saving, Desktop checks the name and reserved namespaces, rejects
 URLs with embedded credentials, query strings or fragments, and accepts

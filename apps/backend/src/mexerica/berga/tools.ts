@@ -9,6 +9,8 @@ import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { overviewQueues } from './agent-queues'
+import { alwaysLoaded } from './always-loaded'
+import { directorTools } from './director-tools'
 import { berga } from './hooks'
 import { TOWER_TOOL } from './tower-tool'
 
@@ -234,6 +236,7 @@ export function leaderTools() {
         return stopBerga(scope, requestId)
       },
     ),
+    ...directorTools(tool),
   ]
 }
 
@@ -251,6 +254,14 @@ const decision = z
   .strict()
   .refine((d) => (d.category === 'credential') === (d.secretName !== undefined))
 
+const decisionCard = {
+  name: 'request_user_decision',
+  description:
+    'Ask the owner a question in the Inbox. A reply is not a permission grant. ' +
+    'For a key, token or password, category `credential` with `secretName` opens a secure card that saves it to their Vault.',
+  inputSchema: toolInputJsonSchema(decision),
+}
+
 /** The decision card's own id is the server's: BERGA needs no handle to a question it only asked. */
 export function withoutRequestId(result: ToolResult): ToolResult {
   if (result.isError || !result.structuredContent) return result
@@ -266,17 +277,7 @@ export function onlyTool(module: PreviewToolModule, name: string): PreviewToolMo
   )
 
   return {
-    definitions: asks
-      ? [
-          {
-            name,
-            description:
-              'Ask the owner a question in the Inbox. A reply is not a permission grant. ' +
-              'For a key, token or password, category `credential` with `secretName` opens a secure card that saves it to their Vault.',
-            inputSchema: toolInputJsonSchema(decision),
-          },
-        ]
-      : original,
+    definitions: asks ? [alwaysLoaded(decisionCard)] : original,
     handlers: (ctx) => {
       const handlers: Record<string, ToolHandler> = {}
       const allowed = module.handlers(ctx)[name]

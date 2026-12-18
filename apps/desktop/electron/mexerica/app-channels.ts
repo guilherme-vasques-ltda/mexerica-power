@@ -10,6 +10,7 @@ import { bergaChannels } from './berga'
 import { botBridgeChannels } from './bot-bridge'
 import { botStorageChannels } from './bot-storage'
 import { chatConnectChannels } from './chat-connect-channels'
+import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
@@ -84,6 +85,10 @@ export const mexericaAppChannels = {
     _e: unknown,
     query: { q?: string; cursor?: string; team?: string; all?: true },
   ) => catalog.listCatalogServices(query),
+  'atlas:catalogPage': (_e: unknown, query: Parameters<typeof listCatalogPage>[0]) =>
+    listCatalogPage(query),
+  'atlas:catalogCounts': (_e: unknown, query: Parameters<typeof readCatalogCounts>[0]) =>
+    readCatalogCounts(query),
   'atlas:catalogConnections': (_e: unknown, teamId: string) =>
     catalog.listCatalogConnections(teamId),
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>

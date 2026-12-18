@@ -83,9 +83,10 @@ function type(element: Element | null | undefined, value: string) {
   setter?.call(input, value)
   input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
 }
-const byLabel = (label: string) => container.querySelector(`[aria-label="${label}"]`)
 const nameField = () =>
-  container.querySelector('form[aria-label^="Details"] input') as unknown as HTMLInputElement | null
+  (globalThis.document as unknown as Document).body.querySelector(
+    '[role="dialog"] input',
+  ) as unknown as HTMLInputElement | null
 const button = (name: string) =>
   [
     ...container.querySelectorAll('button'),
@@ -93,13 +94,16 @@ const button = (name: string) =>
   ].find(
     (el) => el.textContent?.trim() === name || el.getAttribute('aria-label') === name,
   ) as unknown as HTMLButtonElement | undefined
-const submitAdd = () =>
+const saveByKeyboard = () =>
   act(() =>
-    byLabel('Name of the new person')
-      ?.closest('form')
-      ?.dispatchEvent(
-        new dom.Event('submit', { bubbles: true, cancelable: true }) as unknown as Event,
-      ),
+    nameField()?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        key: 's',
+        ctrlKey: true,
+      }) as unknown as Event,
+    ),
   )
 const seed = (name: string) => {
   store.revision += 1
@@ -115,6 +119,8 @@ const seed = (name: string) => {
 }
 const openFirst = async () => {
   await act(() => (container.querySelector('ul li button') as unknown as HTMLButtonElement).click())
+  await settle()
+  await act(() => button('Edit')?.click())
   await settle()
 }
 const refresh = async () => {
@@ -158,36 +164,52 @@ test('a refusal is told apart from a failure', async () => {
   assert.match(container.textContent ?? '', /People is not available/u)
 })
 
-test('adding another person while one has changes asks first and keeps the changes', async () => {
+test('closing the editor with changes asks first and keeps the changes', async () => {
   seed('Pessoa A')
   await mount()
   await openFirst()
   type(nameField(), 'Pessoa A alterada')
-  type(byLabel('Name of the new person'), 'Pessoa B')
-  await submitAdd()
   await settle()
-  assert.match(
-    (globalThis.document as unknown as Document).body.textContent ?? '',
-    /Discard changes\?/u,
+  await act(() =>
+    nameField()?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        key: 'Escape',
+      }) as unknown as Event,
+    ),
   )
-  await act(() => button('Cancel')?.click())
+  await settle()
+  const body = (globalThis.document as unknown as Document).body
+
+  assert.match(body.textContent ?? '', /Discard changes\?/u)
+  const keep = [...body.querySelectorAll('[role="alertdialog"] button')].find(
+    (el) => el.textContent?.trim() === 'Cancel',
+  ) as unknown as HTMLButtonElement
+
+  await act(() => keep.click())
   await settle()
   assert.equal(nameField()?.value, 'Pessoa A alterada')
+  assert.equal(store.people[0]?.name, 'Pessoa A')
 })
 
-test('pressing Enter twice before the answer adds one person', async () => {
+test('saving a new person twice before the answer adds one person', async () => {
   await mount()
   const release = Promise.withResolvers<void>()
 
   gate = release.promise
-  type(byLabel('Name of the new person'), 'Pessoa C')
-  await submitAdd()
-  await submitAdd()
+  await act(() => button('New person')?.click())
+  await settle()
+  type(nameField(), 'Pessoa C')
+  await settle()
+  await act(() => button('Save')?.click())
+  await saveByKeyboard()
   release.resolve()
   gate = undefined
   await settle()
   assert.equal(store.people.length, 1)
   assert.equal(new Set(creates).size, 1)
+  assert.equal(nameField(), null, 'the dialog closes once saved')
 })
 
 test('leaving the page with unsaved changes brings them back on return in the same account', async () => {

@@ -41,6 +41,8 @@
     <string name="chat_trigger_edit">Editar</string>
     <string name="chat_trigger_edit_draft">"Edita tu disparador “%1$s”: "</string>
     <string name="chat_trigger_ask_to_change">Pide aquí que se cambie este disparador.</string>
+    <string name="chat_trigger_event_only_hint">Esta automatización usa solo el texto que llega. Para que el Bot actúe, escribe lo que debe hacer, por ejemplo: Haz lo que pide el texto de abajo.</string>
+    <string name="chat_trigger_event_only_short">Solo el texto que llega</string>
     <string name="chat_image_preparing">Preparando imagen…</string>
     <string name="chat_image_share">Compartir imagen</string>
     <string name="chat_image_saved">Guardado en Pictures/Nuphos</string>

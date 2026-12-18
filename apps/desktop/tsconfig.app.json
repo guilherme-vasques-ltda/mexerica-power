@@ -32,6 +32,7 @@
     "test-fixtures/plugins/*.ts",
     "test-fixtures/projects/*.tsx",
     "test-fixtures/projects/*.ts",
+    "test-fixtures/skills/*.tsx",
     "test-fixtures/stream-pacing/*.tsx"
   ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and

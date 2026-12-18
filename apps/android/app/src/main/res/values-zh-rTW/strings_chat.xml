@@ -41,6 +41,8 @@
     <string name="chat_trigger_edit">編輯</string>
     <string name="chat_trigger_edit_draft">"修改觸發條件「%1$s」："</string>
     <string name="chat_trigger_ask_to_change">請在這裡要求修改此觸發條件。</string>
+    <string name="chat_trigger_event_only_hint">此自動化只使用收到的文字。若要讓 Bot 採取行動，請寫下它該做什麼，例如：照下方文字的要求去做。</string>
+    <string name="chat_trigger_event_only_short">僅使用收到的文字</string>
     <string name="chat_image_preparing">正在準備圖片…</string>
     <string name="chat_image_share">分享圖片</string>
     <string name="chat_image_saved">已儲存至 Pictures/Nuphos</string>

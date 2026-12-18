@@ -29,6 +29,7 @@ const B: NotesScope = { ...A, userId: '2'.repeat(24) }
 const stores = new Map<string, Note[]>()
 let gate: ((scope: NotesScope, request: NotesRequest) => Promise<void>) | undefined
 let offline = false
+let extras = false
 const ok = (value: unknown): NotesReply => ({ ok: true, value })
 const summary = ({ body, ...note }: Note) => ({ ...note, preview: body.slice(0, 240) })
 
@@ -40,7 +41,12 @@ async function server(scope: NotesScope, request: NotesRequest): Promise<NotesRe
 
   stores.set(key, notes)
   if (request.kind === 'capability')
-    return ok({ personalNotes: true, version: 1, teamName: 'Equipe A' })
+    return ok({
+      personalNotes: true,
+      version: 1,
+      teamName: 'Equipe A',
+      ...(extras ? { noteExtras: 1 } : {}),
+    })
   if (request.kind === 'list') return ok({ notes: notes.map(summary) })
   if (request.kind === 'search') {
     const query = request.query.toLowerCase()
@@ -59,6 +65,13 @@ async function server(scope: NotesScope, request: NotesRequest): Promise<NotesRe
       : { ok: false, status: 409, code: 'personal_notes_gone' }
   }
   const op = request.operation
+
+  if (
+    !extras &&
+    'fields' in op &&
+    Object.keys(op.fields).some((key) => !['title', 'body', 'category'].includes(key))
+  )
+    return { ok: false, status: 400, code: 'invalid_request' }
   const index = notes.findIndex(({ id }) => id === op.id)
   const now = new Date().toISOString()
 
@@ -120,10 +133,11 @@ const key = (element: Element | null, init: Record<string, unknown>) =>
       }) as unknown as Event,
     ),
   )
-const field = (label: string) => container.querySelector(`[aria-label="${label}"]`)
+const field = (label: string) => dom.document.body.querySelector(`[aria-label="${label}"]`)
 const titles = () =>
   [...container.querySelectorAll('li button span:first-child')].map((el) => el.textContent)
-const status = () => container.querySelector('[role="status"][aria-live]')?.textContent ?? ''
+const status = () =>
+  dom.document.body.querySelector('[role="status"][aria-live]')?.textContent ?? ''
 const press = (text: string) => {
   const found = [...dom.document.body.querySelectorAll('button')].find(
     (el) => el.textContent?.trim() === text || el.getAttribute('aria-label') === text,
@@ -140,16 +154,24 @@ afterEach(async () => {
   stores.clear()
   gate = undefined
   offline = false
+  extras = false
 })
 
-test('quick note, edit with save state, find after reopening, markup as text, confirmed delete', async () => {
+test('new note in a dialog, edit with save state, find after reopening, markup as text, confirmed delete', async () => {
   await mount()
   assert.match(container.textContent ?? '', /No notes yet/u)
-  type(field('Quick note'), 'Mercado\nleite <img src=x onerror="alert(1)">')
-  await key(field('Quick note'), { key: 'Enter' })
+  await press('New note')
   await settle()
+  type(field('Title'), 'Mercado')
+  type(field('Note text'), 'leite <img src=x onerror="alert(1)">')
+  await settle()
+  await press('Save')
+  await settle()
+  assert.equal(field('Note text'), null, 'the dialog closes after saving')
   assert.deepEqual(titles(), ['Mercado'])
-  assert.equal(container.querySelectorAll('img').length, 0, 'markup is never rendered')
+  assert.equal(dom.document.body.querySelectorAll('img').length, 0, 'markup is never rendered')
+  await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
+  await settle()
   assert.equal(
     (field('Note text') as unknown as HTMLTextAreaElement).value,
     'leite <img src=x onerror="alert(1)">',
@@ -209,7 +231,8 @@ test('a failed save keeps the text, and a conflict offers both versions', async 
   await press('Try again')
   await settle()
   assert.match(status(), /Changed elsewhere/u)
-  const compare = container.querySelector('[aria-label="Compare versions"]')?.textContent ?? ''
+  const compare =
+    dom.document.body.querySelector('[aria-label="Compare versions"]')?.textContent ?? ''
 
   assert.match(compare, /meu texto/u)
   assert.match(compare, /texto de outro aparelho/u)
@@ -246,4 +269,81 @@ test('a late list for the previous owner is never shown to the next one', async 
   await settle()
   assert.doesNotMatch(container.textContent ?? '', /Segredo de A/u)
   assert.match(container.textContent ?? '', /No notes yet/u)
+})
+
+test('an older server: no color, pin or archive is shown or sent, and notes still save', async () => {
+  await mount()
+  await press('New note')
+  assert.equal(field('Note color'), null)
+  type(field('Note text'), 'nota no servidor antigo')
+  await settle()
+  await press('Save')
+  await settle()
+  const [saved] = stores.get(JSON.stringify(A)) ?? []
+
+  assert.ok(saved)
+  assert.deepEqual(
+    Object.keys(saved).filter((key) => ['color', 'pinned', 'archived'].includes(key)),
+    [],
+  )
+  await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
+  await settle()
+  assert.equal(field('Note color'), null)
+  type(field('Note text'), 'editada')
+  await key(field('Note text'), { key: 's', ctrlKey: true })
+  await settle()
+  assert.match(status(), /Saved/u)
+  assert.equal(stores.get(JSON.stringify(A))?.[0]?.body, 'editada')
+  assert.equal(field('Archived notes'), null, 'no archive view without the server')
+})
+
+test('a server with extras: color and pin on a new note, pinned first, archive hides it', async () => {
+  extras = true
+  const now = new Date().toISOString()
+
+  stores.set(JSON.stringify(A), [
+    {
+      id: crypto.randomUUID(),
+      rev: 1,
+      title: 'Outra nota',
+      body: '',
+      category: '',
+      color: '',
+      pinned: false,
+      archived: false,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ])
+  await mount()
+  await press('New note')
+  assert.ok(field('Note color'))
+  type(field('Title'), 'Ideias')
+  await settle()
+  await press('Yellow')
+  await press('Pin note')
+  await press('Save')
+  await settle()
+  const saved = stores.get(JSON.stringify(A))?.find((note) => note.title === 'Ideias')
+
+  assert.equal(saved?.color, 'yellow')
+  assert.equal(saved?.pinned, true)
+  assert.deepEqual(titles(), ['Ideias', 'Outra nota'], 'the pinned note comes first')
+  assert.match(container.textContent ?? '', /Pinned/u)
+  assert.equal(container.querySelector('li button')?.getAttribute('data-color'), 'yellow')
+
+  await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
+  await settle()
+  await press('Archive note')
+  await wait(1_200)
+  await settle()
+  assert.equal(
+    stores.get(JSON.stringify(A))?.find((note) => note.title === 'Ideias')?.archived,
+    true,
+  )
+  await press('Close')
+  await settle()
+  assert.deepEqual(titles(), ['Outra nota'], 'an archived note leaves the board')
+  await press('Archived notes')
+  assert.deepEqual(titles(), ['Ideias'])
 })

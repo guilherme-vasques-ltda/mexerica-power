@@ -145,6 +145,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/composio/browse-card.test.ts
   - id: openwiki-source-3236d12051fc86393786afab
     resource: repo://apps/desktop/src/mexerica/composio/browse-card.ts
+  - id: openwiki-source-b9be7bc80ec8bffee6cc08ef
+    resource: repo://apps/desktop/src/mexerica/composio/catalog-categories.ts
   - id: openwiki-source-74fa8801be73ba2d77addd62
     resource: repo://apps/desktop/src/mexerica/composio/catalog-index-store.test.ts
   - id: openwiki-source-1ad01053325537ce844452a1
@@ -385,6 +387,8 @@ Open **Connectors** from the Desktop sidebar, not Settings. Source tags
 distinguish **Mexerica Native** from **Mexerica Plugins**. Desktop loads
 logos on demand. The grid has tabs for all, connected and shared connectors,
 and a category side list. Cards sort by name, or show connected ones first.
+Connectors load one page at a time with server totals, and selecting a category
+shows its whole list. Catalog descriptions are in English.
 
 When the server advertises the [catalog index](../operations/self-hosting-deployment.md#connector-catalog-index),
 Desktop searches and filters the full list locally. It can show the last
@@ -423,6 +427,8 @@ The Plugins page shows a grid with logos and tabs. A downloadable component,
 such as WhatsApp, can be installed from the page when the server offers it.
 WhatsApp appears in a Bot's panel only after its plugin is installed.
 The Plugins grid also lists the app areas, in place of a temporary section under Settings.
+Six official MCP connectors appear as cards in the catalog. Bot editing is hidden
+for them, and the sign-in host is checked before sign-in starts.
 
 ### Downloadable plugin components
 

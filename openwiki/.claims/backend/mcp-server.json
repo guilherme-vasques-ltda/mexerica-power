@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:268b460987aa61af43deb37ff783b4b1fb55580885f8ceccbaf24ca6ddf7498b",
+  "pageVersion": "sha256:56a2ea27a9ec6e3ea3bfa45655c36ba0e6d697d486080b8d3cd4128229fdb503",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -549,6 +549,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx",
           "version": "repo-file-v1:sha256:39128c62385087aaecb879c4b704bc50d6fc7663dfb6190d8901c9ae444974c6"
+        }
+      ]
+    },
+    {
+      "id": "claim_0bc7cf9e73c42a675060bda891bfc53a",
+      "statement": "A remote team MCP server can use official OAuth sign-in through the backend, which ends when the person leaves the team and is cleaned up without a new sign-in.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.ts",
+          "version": "repo-file-v1:sha256:90eddad780b66463b0d25970a5de6a9fe290e1d2bfb794ad30ce5ab83712c865"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.mongo.test.ts",
+          "version": "repo-file-v1:sha256:9681dcf6ee1829287971bd1f98e2aa73740e9dc10fb355eb92a8cabc0b9e0277"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts",
+          "version": "repo-file-v1:sha256:a0f258d4192c5ac24ed296c9d2430bbbd1ad704506d60c3046002b58a81b642b"
         }
       ]
     }

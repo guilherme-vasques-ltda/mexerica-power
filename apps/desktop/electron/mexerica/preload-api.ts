@@ -11,6 +11,8 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
+import { skillLinksPreloadApi } from './skill-links-preload'
+import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
@@ -110,6 +112,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:unshareConnection', teamId, connectionId),
     onCatalogConnectionDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:catalog-connection', cb),
+    onOfficialMcpDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:official-mcp', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
       ipcRenderer.invoke('atlas:connectionNames', target),
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
@@ -207,6 +211,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...pluginsPreloadApi,
     ...botConnectorsPreloadApi,
     ...homePreloadApi,
+    ...skillLinksPreloadApi,
+    ...skillsDiscoverPreloadApi,
     ...projectsPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,

@@ -152,7 +152,11 @@ describe.skipIf(!hasMongo)('personal people with real sessions, membership, and 
     const outside = await signIn(outsider)
 
     expect((await mine('capability')).status).toBe(200)
-    expect(await json(await mine('capability'))).toMatchObject({ personalPeople: true, version: 1 })
+    expect(await json(await mine('capability'))).toMatchObject({
+      personalPeople: true,
+      version: 1,
+      personExtras: 1,
+    })
     expect((await outside('capability')).status).toBe(403)
     expect((await admin('snapshot', undefined, team, owner)).status).toBe(404)
     expect((await mine('snapshot?all=1')).status).toBe(400)
@@ -250,5 +254,34 @@ describe.skipIf(!hasMongo)('personal people with real sessions, membership, and 
     await eraseAccountPersonalPeople(leaving.toHexString())
     expect((await service.snapshot(scope(otherTeam))).people).toEqual([])
     await expect(write(otherTeam)).rejects.toThrow('Not found')
+  })
+
+  test('a contact is saved, and an edit from an app that does not know it keeps it', async () => {
+    const mine = await signIn(owner)
+    const id = crypto.randomUUID()
+    const find = async () =>
+      (await json(await mine('snapshot'))).people.find((row: { id: string }) => row.id === id)
+
+    await mine('apply', {
+      kind: 'person.create',
+      id,
+      opId: op(),
+      fields: { ...person('Pessoa D'), contact: '+55 11 90000-0000' },
+    })
+    const created = await find()
+
+    expect(created.contact).toBe('+55 11 90000-0000')
+    expect(
+      (
+        await mine('apply', {
+          kind: 'person.edit',
+          id,
+          opId: op(),
+          baseRev: created.rev,
+          fields: person('Pessoa D editada'),
+        })
+      ).status,
+    ).toBe(200)
+    expect(await find()).toMatchObject({ name: 'Pessoa D editada', contact: '+55 11 90000-0000' })
   })
 })

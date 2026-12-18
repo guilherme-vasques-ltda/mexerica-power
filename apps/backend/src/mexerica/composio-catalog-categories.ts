@@ -137,7 +137,8 @@ const PROVIDER_CATEGORY: Record<string, CatalogCategory> = {
 
 /**
  * Services the provider's categories file wrongly or not at all, kept by slug. The first group is
- * the filing Desktop, iOS and Android already had for these before the server sent it.
+ * the filing Desktop, iOS and Android already had for these before the server sent it; the last
+ * one keeps the big social networks under "Social media", whatever else the provider tags them.
  */
 const SLUG_CATEGORY: Record<string, CatalogCategory> = {
   outlook: 'messaging',
@@ -184,8 +185,17 @@ const SLUG_CATEGORY: Record<string, CatalogCategory> = {
   datadog: 'observability',
   google_maps: 'maps',
   googletasks: 'project-management',
-  youtube: 'media',
   perplexityai: 'ai',
+  facebook: 'social',
+  instagram: 'social',
+  linkedin: 'social',
+  pinterest: 'social',
+  reddit: 'social',
+  snapchat: 'social',
+  threads: 'social',
+  tiktok: 'social',
+  twitter: 'social',
+  youtube: 'social',
 }
 
 export function categoryKey(value: string) {

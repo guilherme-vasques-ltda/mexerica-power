@@ -11,24 +11,24 @@ import {
   deleteTeamComposioConnections,
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
+import { eraseGoogleRevocations } from '../google-direct-revocations'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
+import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { MEMORY_DATA } from './memory-data'
+import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
-  escape,
   noRevocationLeft,
-  prefix,
-  pullNames,
   sameTeam,
   signInErasers,
   sweepErasedAccounts,
@@ -79,23 +79,8 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...APPROVAL_DATA,
-  {
-    collection: 'mexerica_connection_names',
-    holds: 'The names people give their connections',
-    exported: false,
-    why: 'Each name belongs to a connection, and connections are not migrated',
-    eraseTeam: async (teamId) => {
-      await collection('mexerica_connection_names').deleteMany({
-        _id: { $in: [teamPrefix(`team:${teamId}:`), new RegExp(`^mcp:${escape(teamId)}$`, 'i')] },
-      })
-      // A person's own names list holds the names of their connections in every team.
-      await pullNames(teamPrefix(`team:${teamId}:`))
-    },
-    eraseAccount: (userId) =>
-      collection('mexerica_connection_names').deleteMany({
-        _id: prefix(`personal:${userId}:`),
-      }),
-  },
+  ...OFFICIAL_MCP_TEAM_DATA,
+  ...CONNECTION_NAMES_TEAM_DATA,
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
@@ -132,6 +117,15 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     // A revocation the provider has not confirmed holds the receipt, failed ones included.
     eraseTeam: (teamId) => noRevocationLeft({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => noRevocationLeft({ userId: sameTeam(userId) }),
+  },
+  {
+    collection: 'mexerica_google_revocations',
+    holds:
+      'Sealed Google tokens still to revoke after a team replaced or removed its own Google OAuth client',
+    exported: false,
+    why: 'Work in progress against another service',
+    eraseTeam: (teamId) => eraseGoogleRevocations({ teamId }),
+    eraseAccount: (userId) => eraseGoogleRevocations({ userId }),
   },
   {
     collection: 'mexerica_composio_departures',
