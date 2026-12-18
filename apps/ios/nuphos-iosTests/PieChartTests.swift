@@ -17,9 +17,10 @@ enum PieChartTests {
         return ChatPart.ToolPart(
             toolCallId: "call-1",
             toolName: "render_chart",
+            isDynamic: false,
             state: .outputAvailable,
-            input: payload,
-            output: payload
+            input: .object(payload),
+            output: .object(payload)
         )
     }
 
