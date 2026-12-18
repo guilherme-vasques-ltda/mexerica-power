@@ -28,6 +28,7 @@ import { eventInput } from './input'
 
 import type { ConnectionDeps } from './connections'
 import type { Owner } from './events-model'
+import type { FeedFetchDeps } from './feeds/fetch'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 
 const DESKTOP_RETURN = appLink('google-calendar-callback')
@@ -76,7 +77,10 @@ export const personSessionOnly = createMiddleware<Vars>(async (c, next) => {
 })
 
 /** A person's own Google Calendar in a team: connect, choose calendars, and act on events. */
-export function createGoogleCalendarRoutes(deps: ConnectionDeps = {}) {
+export function createGoogleCalendarRoutes(
+  deps: ConnectionDeps = {},
+  feedDeps: FeedFetchDeps = {},
+) {
   const team = new Hono<Vars>()
 
   team.use('*', async (c, next) => {
@@ -144,7 +148,7 @@ export function createGoogleCalendarRoutes(deps: ConnectionDeps = {}) {
   })
 
   team.post('/feeds', zv('json', feedBody), async (c) =>
-    c.json(await addFeed(await owner(c), c.req.valid('json'))),
+    c.json(await addFeed(await owner(c), c.req.valid('json'), feedDeps)),
   )
 
   team.patch('/feeds/:id', zv('json', feedName), async (c) =>

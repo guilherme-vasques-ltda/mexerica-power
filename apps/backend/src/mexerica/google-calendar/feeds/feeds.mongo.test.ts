@@ -1,11 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
 
 import { eraseWhere } from '../connections'
 import { eventsFor } from '../events'
+import { createGoogleCalendarRoutes } from '../routes'
 
 import { addFeed, deleteFeed, feedEvents, listFeeds, renameFeed } from './feeds'
 import { calendarFeeds } from './store'
@@ -137,5 +141,74 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('calendars by link on MongoDB', (
     await addFeed(owner, { name: 'Academia', url: LINK }, web())
     await eraseWhere({ userId })
     expect(await calendarFeeds().countDocuments({})).toBe(0)
+  })
+
+  test('only the person signed in to the app lists, adds, renames and removes links, refused before any download', async () => {
+    const mount = (caller: Record<string, unknown>) => {
+      const root = new Hono()
+
+      root.onError(errorHandler)
+      root.use('*', async (c, next) => {
+        for (const [key, value] of Object.entries({ userId, teamId, ...caller }))
+          c.set(key as never, value)
+        await next()
+      })
+      root.route('/g', createGoogleCalendarRoutes({}, web()).team)
+
+      return (method: string, path: string, body?: unknown) =>
+        root.request(`/g${path}`, {
+          method,
+          headers: { 'content-type': 'application/json' },
+          ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        })
+    }
+
+    await teams().deleteOne({ _id: new ObjectId(teamId) })
+    await teams().insertOne({
+      _id: new ObjectId(teamId),
+      name: 'Equipe Teste',
+      avatarUrl: '',
+      ownerID: new ObjectId(),
+      contactEmails: [],
+      members: [{ userId: new ObjectId(userId), role: 'MEMBER', joinedAt: new Date(0) }],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as never)
+    const stored = await addFeed(owner, { name: 'Academia', url: LINK }, web())
+
+    reads = 0
+    for (const caller of [
+      {},
+      { sessionId: 's', agentRun: true },
+      { cliToken: { kind: 'personal' } },
+      { cliToken: { kind: 'agent', botSessionId: 'bot-1' } },
+      { sessionId: 's', previewConversationOwnerUserId: userId },
+    ]) {
+      const call = mount(caller)
+
+      for (const res of [
+        await call('GET', ''),
+        await call('POST', '/feeds', { name: 'Outra', url: LINK }),
+        await call('PATCH', `/feeds/${stored.id}`, { name: 'Novo' }),
+        await call('DELETE', `/feeds/${stored.id}`),
+        await call('GET', `/events?from=${window.from}&to=${window.to}`),
+      ]) {
+        expect(res.status).toBe(403)
+      }
+    }
+    expect(reads).toBe(0)
+    expect((await listFeeds(owner)).map((feed) => feed.name)).toEqual(['Academia'])
+
+    const person = mount({ sessionId: 'app-session' })
+    const listed = (await (await person('GET', '')).json()) as { feedList: { id: string }[] }
+
+    expect(listed.feedList.map((feed) => feed.id)).toEqual([stored.id])
+    expect((await person('POST', '/feeds', { name: 'Outra', url: `${LINK}?outra` })).status).toBe(
+      200,
+    )
+    expect(reads).toBe(1)
+    expect((await person('PATCH', `/feeds/${stored.id}`, { name: 'Novo' })).status).toBe(200)
+    expect((await person('DELETE', `/feeds/${stored.id}`)).status).toBe(200)
+    expect((await listFeeds(owner)).map((feed) => feed.name)).toEqual(['Outra'])
   })
 })
