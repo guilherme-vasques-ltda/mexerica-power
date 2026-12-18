@@ -224,6 +224,8 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 
 `components/agent/panel/ModelSelector.tsx` no Desktop, `RuntimePickerSheet` no iOS. Mostra o nome que a pessoa reconhece, o estado (disponível, precisa conectar) e uma linha curta do que muda. Não mostra id cru, nome de fornecedor que a pessoa não contratou nem preço inventado.
 
+No Desktop o seletor tem três colunas (`mexerica/chat/ChatPickerColumns.tsx`): motores, modelos e esforço. A ordem é sempre motor → modelo → esforço. Ao escolher outro motor, os modelos e o esforço dele aparecem na hora (lidos do computador onde ele roda); escolher o modelo é o que leva a conversa para o motor, com a confirmação de sempre quando algo muda. "Onde ele roda" é um detalhe no pé da lista, já escolhido (o computador mais perto primeiro), nunca um passo. A coluna de motores fica visível mesmo enquanto o motor atual ainda não listou os modelos. O painel de detalhes do Bot abre este mesmo seletor nas linhas "Onde ele roda" e "IA usada". Agente local aparece como "Agente · Computador", nunca com a palavra "in" que o servidor grava.
+
 ### 5.4 Cartões de conector e Mexerica Plugins
 
 `mexerica/plugins/*` (`PluginTile`, `ServiceCard`, `ConnectForm`) e os cartões de MCP. Logo do serviço em tamanho único, nome, uma frase do que faz e um estado em palavras (Conectado, Precisa reconectar, Indisponível). O nome visível do catálogo de integrações é sempre **Mexerica Plugins**. A ação é uma só (Conectar, Gerenciar).

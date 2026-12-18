@@ -3,6 +3,7 @@
 import { t } from '../../i18n'
 import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { useThisComputer } from '../../hooks/useThisComputer'
+import { withEngine } from '../../mexerica/chat/chatEngine'
 import { useConnectAiCard, useLegacyAiLinks } from '../../mexerica/connect-ai/state'
 import { EngineChoice } from '../../mexerica/engine/EngineChoice'
 import { botConnectionOptions } from '../../mexerica/engine/legacyChoices'
@@ -70,13 +71,24 @@ export function BotRuntimeSection({
       ).rows
     : []
 
+  // Mexerica: the runtime row and the model row open the composer's own picker (engine, model, effort).
+  const ownRuntime =
+    owned && runtime && provider !== 'mexerica-engine' ? { ...runtime, options } : undefined
+  const picker = withEngine(model, ownRuntime, () => {})
+
   if (!enabled && provider === 'mexerica-engine') return null
   if (owned && !runtime && provider !== 'mexerica-engine') return null
 
   return (
     <SummarySection title={t('Where it runs')}>
-      {owned && runtime && provider !== 'mexerica-engine' ? (
-        <RuntimeSelector {...runtime} options={options} asRow rowFooter={usage(runtime)} />
+      {ownRuntime ? (
+        <RuntimeSelector
+          {...ownRuntime}
+          asRow
+          rowFooter={usage(runtime)}
+          menuOpen={picker.engine ? false : undefined}
+          onMenuOpenChange={picker.engine ? (next) => next && model.setOpen(true) : undefined}
+        />
       ) : (
         <SummaryRow
           icon={
@@ -106,7 +118,7 @@ export function BotRuntimeSection({
           />
         )}
       <ModelSelector
-        control={model}
+        control={picker}
         disabled={!owned}
         disabledHint={owned ? undefined : t('Only the owner can change model settings.')}
         asRow
