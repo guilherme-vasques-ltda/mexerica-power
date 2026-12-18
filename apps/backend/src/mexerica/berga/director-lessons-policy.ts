@@ -28,7 +28,8 @@ const draftSchema = z
   })
   .strict()
 
-const editSchema = draftSchema.partial().strict()
+export const lessonFields = draftSchema.partial().strict()
+const editSchema = lessonFields
 
 export type LessonDraft = z.infer<typeof draftSchema>
 export type LessonEdit = z.infer<typeof editSchema>

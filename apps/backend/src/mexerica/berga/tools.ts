@@ -9,6 +9,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { overviewQueues } from './agent-queues'
+import { directorTools } from './director-tools'
 import { berga } from './hooks'
 import { TOWER_TOOL } from './tower-tool'
 
@@ -234,6 +235,7 @@ export function leaderTools() {
         return stopBerga(scope, requestId)
       },
     ),
+    ...directorTools(tool),
   ]
 }
 

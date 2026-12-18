@@ -91,9 +91,9 @@ const focusSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('projects'), projectIds: z.array(id).max(20) }).strict(),
 ])
 
-const patchSchema = z
+/** What a change may touch, without the revision it applies to. */
+export const directorChanges = z
   .object({
-    revision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
     mode: z.enum(DIRECTOR_MODES).optional(),
     intervalMinutes: z
       .number()
@@ -115,6 +115,10 @@ const patchSchema = z
       .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
       .optional(),
   })
+  .strict()
+
+const patchSchema = directorChanges
+  .extend({ revision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER) })
   .strict()
   .refine(
     (value) =>
