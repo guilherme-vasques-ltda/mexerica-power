@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0ee1b2215c546ea02eb532b00e283d82428f638482e6574b92e1d47cdc1277f5",
+  "pageVersion": "sha256:49c74d7244d1315280d98baead49dc65cd86b235dce9048187ae13a3accfaf4e",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -541,6 +541,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/berga/memory.ts",
           "version": "repo-file-v1:sha256:2d7707f0f0533d8398080a103a2b812e7cb59dc92314d35e89f80361ae649e95"
+        }
+      ]
+    },
+    {
+      "id": "claim_9975529cb4e6afa8dadc3e84015ecc62",
+      "statement": "A linked GitHub skill only reports a newer version; automatic updates check the whole package and authorization before writing under a shared lock.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-links/watch.ts",
+          "version": "repo-file-v1:sha256:4455c0d9408f9e69a2bf9a6f5252558035d71bcd59fe8f64abbf8fe282172743"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-links/latest.ts",
+          "version": "repo-file-v1:sha256:158211630ca44fb5d7e3865b538b2cd12c56ab7da42ccd54f13a8a913059b5cc"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-links/watch.test.ts",
+          "version": "repo-file-v1:sha256:ddbef24a24ee4bdcc99de004403d234a863917bd852b96575fe37e86d26f820b"
         }
       ]
     }
