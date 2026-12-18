@@ -355,6 +355,8 @@
   "GET /cloudflare-app/result/:state": "public",
   "GET /cloudflare-app/setup": "public",
   "GET /composio-catalog/capabilities": "user",
+  "GET /composio-catalog/counts": "user",
+  "GET /composio-catalog/pages": "user",
   "GET /composio-catalog/services": "user",
   "GET /composio-catalog/services/:slug/actions": "user",
   "GET /connection-policies/:teamId/bots/:botId/connections": "user",

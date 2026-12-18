@@ -1,6 +1,8 @@
 import {
+  catalogPageSearch,
   catalogUnavailable,
   parseCatalogCapabilities,
+  parseCatalogCounts,
   parseCatalogConnections,
   parseCatalogPage,
 } from '../../src/mexerica/composio/contract.ts'
@@ -50,6 +52,24 @@ export function listCatalogServices(query: {
   return unlessUnavailable(
     async () => parseCatalogPage(await call('GET', `/composio-catalog/services${search}`)),
     { items: [], nextCursor: null },
+  )
+}
+
+type PageQuery = Parameters<typeof catalogPageSearch>[0]
+
+export function listCatalogPage(query: PageQuery) {
+  return unlessUnavailable(
+    async () =>
+      parseCatalogPage(await call('GET', `/composio-catalog/pages${catalogPageSearch(query)}`)),
+    { items: [], nextCursor: null },
+  )
+}
+
+export function readCatalogCounts(query: Omit<PageQuery, 'cursor' | 'category'>) {
+  return unlessUnavailable(
+    async () =>
+      parseCatalogCounts(await call('GET', `/composio-catalog/counts${catalogPageSearch(query)}`)),
+    null,
   )
 }
 

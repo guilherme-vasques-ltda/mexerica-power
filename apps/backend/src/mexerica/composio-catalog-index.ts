@@ -46,11 +46,7 @@ export function createCatalogIndex(
         await request('GET', `/toolkits?${params.toString()}`),
       )
 
-      items.push(
-        ...page.items.flatMap((row) =>
-          service(row, genericKeys(), migrated()).map((item) => ({ ...item, description: '' })),
-        ),
-      )
+      items.push(...page.items.flatMap((row) => service(row, genericKeys(), migrated())))
       cursor = page.next_cursor
       if (!cursor) return { items, nextCursor: null }
     }

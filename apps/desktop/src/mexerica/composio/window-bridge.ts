@@ -6,7 +6,11 @@ import type {
   CatalogProject,
   CatalogWaitingChoice,
 } from './contract'
+import type { CatalogCounts, CatalogPageQuery } from './pages-contract'
+
 import type { OfficialMcpWindowApi } from '../official-mcp/window-api'
+
+export type { CatalogPageQuery } from './pages-contract'
 
 export type ConnectorProbe = {
   teamId: string
@@ -24,6 +28,8 @@ export type CatalogWindowApi = {
     team?: string
     all?: true
   }): Promise<CatalogPage>
+  atlasCatalogPage(query: CatalogPageQuery): Promise<CatalogPage>
+  atlasCatalogCounts(query: CatalogPageQuery): Promise<CatalogCounts | null>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
   atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasConnectCatalogInWindow(

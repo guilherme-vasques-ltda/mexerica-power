@@ -12,6 +12,7 @@ import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 
 import { catalogCardState } from './catalog-card'
+import { catalogFeed, remoteQuery } from './catalog-feed'
 import { categoryFilter } from './catalog-pick'
 import { categoryOf, categoryOrder } from './catalog-categories'
 import { googleSlugOf, nativeKeyOf } from './catalog-dedupe'
@@ -27,7 +28,9 @@ import {
   useStartCatalogConnection,
 } from './use-catalog'
 import { useCardView } from './use-card-view'
+import { useTeamConnections } from './use-team-connections'
 
+import type { CardView } from './browse-card'
 import type { PluginCategoryId } from './catalog-categories'
 import type { CategoryPick } from './catalog-pick'
 import type { QueryCardId } from './catalog-text'
@@ -40,14 +43,12 @@ import type {
 } from '../../views/addIntegrationCatalog'
 import type { ExtraSuggestion } from '../../views/cloud/connector-search'
 import type { IntegrationPlatformRow } from '../../views/cloud/team-home-bind'
-import type { PersonalConnector } from '../../views/settings/personalCredentials'
 
 type Service = Pick<CatalogService, 'slug' | 'name' | 'authState'> & {
   logoUrl?: string | null
   text: string
   category: PluginCategoryId | null
 }
-type Visible = CatalogCategory & { personalItems: PersonalConnector[] }
 type Detail = { slug: string; name: string; key: boolean; native?: () => void }
 
 export type { CategoryPick } from './catalog-pick'
@@ -87,19 +88,25 @@ export function useCatalogGrid({
   const query = filter.trim()
   const debouncedQuery = useDebouncedValue(query, 120)
   const waitingToSearch = query !== '' && query !== debouncedQuery
-  const { indexed, pages, searching, all, google } = useCatalogSource({
+  const connections = useCatalogConnections(teamId, enabled) ?? []
+  const team = (useTeamConnections(teamId, caps?.teamConnections === true) ?? []).filter(
+    ({ stopped }) => !stopped,
+  )
+  const [view, setView] = useState<CardView>('all')
+  const [picked, setPicked] = useState<CategoryPick | null>(null)
+  const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
+  const order = categoryOrder(catalog)
+  const source = useCatalogSource({
     teamId,
     caps,
     search: query && debouncedQuery,
     waitingToSearch,
+    remote: remoteQuery({ order, notReady, picked, view, connections, team }),
   })
-  const connections = useCatalogConnections(teamId, enabled) ?? []
+  const { indexed, complete, searching, all, google } = source
   const start = useStartCatalogConnection(teamId)
   const { credentials } = usePersonalCredentials(teamId)
   const [detail, setDetail] = useState<Detail | null>(null)
-  const [picked, setPicked] = useState<CategoryPick | null>(null)
-
-  const notReady = hiddenNatives(useNativeNotReady(), new Set(rows.map((row) => row.provider)))
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
@@ -118,6 +125,7 @@ export function useCatalogGrid({
   const listed = new Set(loaded.map(({ slug }) => slug))
   const connectedOnly = [...new Map(connections.map((row) => [row.toolkit, row])).values()].filter(
     ({ toolkit, serviceName }) =>
+      !source.paging &&
       !listed.has(toolkit) &&
       !isQueryCatalogCard(toolkit) &&
       !nativeKeyOf(toolkit, notReady) &&
@@ -158,17 +166,11 @@ export function useCatalogGrid({
   const adminCards = admin
     ? cards.filter((card) => !startable.includes(card)).map(({ id }) => id)
     : []
-  const order = categoryOrder(catalog)
   const placed = new Set<PluginCategoryId | null>(order.map(({ id }) => id))
-  const tabs = useCardView({
-    teamId,
-    teamConnections: caps?.teamConnections === true,
-    connections,
-    services,
-    placed,
-  })
+  const tabs = useCardView({ view, setView, connections, team, services, placed })
   const { inCategory, rest } = tabs
-  const filterState = categoryFilter({ indexed: indexed !== undefined, picked, rest, inCategory })
+  const filterState = categoryFilter({ picked, rest, inCategory })
+  const feed = catalogFeed({ source, services, ...tabs, order, picked })
 
   const accountsOf = (slug: string) => connections.filter(({ toolkit }) => toolkit === slug)
   const connect = (slug: string, authState: CatalogAuthState) =>
@@ -257,8 +259,7 @@ export function useCatalogGrid({
     caps,
     enabled,
     services,
-    /** Whether the whole catalog is at hand, so the category filter can count it. */
-    indexed: indexed !== undefined,
+    complete,
     picked,
     pick: setPicked,
     ...tabs,
@@ -267,7 +268,6 @@ export function useCatalogGrid({
     adminCards,
     /** The official connectors the person signs in to with their own account (MEP-1032). */
     official,
-    pages,
     searching,
     waitingToSearch,
     detail,
@@ -282,17 +282,22 @@ export function useCatalogGrid({
     googleRoute,
     hasRows: services.length > 0 || pending.length > 0 || adminCards.length > 0,
     pickPersonal,
-    /** The grid's categories, with ours and the native ones only Mexerica Plugins fills. */
-    categories: (visible: readonly Visible[]) =>
-      order.flatMap(({ id, title }): (Omit<Visible, 'id'> & { id: PluginCategoryId })[] => {
-        const shown = visible.find((category) => category.id === id)
+    ...feed,
+    /** The grid's categories, also the ones only official connectors fill. */
+    categories: (visible: Parameters<typeof feed.categories>[0]) => {
+      const listed = feed.categories(visible)
 
-        if (shown) return [{ ...shown, id }]
+      return order.flatMap(({ id, title }) => {
+        const found = listed.find((category) => category.id === id)
 
-        return tabs.allIn(id).length > 0 || official.inCategory(id).length > 0
+        if (found) return [found]
+
+        return official.inCategory(id).length > 0
           ? [{ id, title, items: [], personalItems: [] }]
           : []
-      }),
+      })
+    },
+    stream: source.stream,
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({
       extra: suggestions,

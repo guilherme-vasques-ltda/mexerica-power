@@ -52,12 +52,12 @@ export function CatalogConnector({
     <div
       onClick={open}
       className={clsx(
-        'group relative flex min-w-0 flex-col gap-2.5 rounded-xl border border-line-control/55 p-3',
+        'group relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-line-control/55 p-2.5',
         CONNECTOR_HOVER,
       )}
     >
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-line-control/55 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="flex min-w-0 items-start gap-2">
+        <span className="flex h-7 w-7 flex-none items-center justify-center rounded-md border border-line-control/55 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           {logo ?? <CatalogLogo provider={item.key} />}
         </span>
         <button
@@ -67,8 +67,8 @@ export function CatalogConnector({
           }
           className="min-w-0 flex-1 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
         >
-          <span className="block truncate text-[13.5px] font-medium text-main">{item.name}</span>
-          {tag && <span className="mt-1 flex">{tag}</span>}
+          <span className="block truncate text-[13px] font-medium text-main">{item.name}</span>
+          {tag && <span className="mt-0.5 flex">{tag}</span>}
         </button>
         <span
           aria-hidden
@@ -78,7 +78,7 @@ export function CatalogConnector({
         </span>
       </div>
       {connectedSummary ? (
-        <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-secondary">
+        <span className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-secondary">
           <Tooltip content={connectedSummary.attention ? t('Needs attention') : t('Connected')}>
             <span
               className={clsx(
@@ -93,7 +93,7 @@ export function CatalogConnector({
           <OverflowMarquee text={sharingSummary ?? connectedSummary.text} className="min-w-0" />
         </span>
       ) : (
-        <OverflowMarquee text={item.description} className="text-[12px] text-secondary" />
+        <OverflowMarquee text={item.description} className="text-[11.5px] text-secondary" />
       )}
     </div>
   )

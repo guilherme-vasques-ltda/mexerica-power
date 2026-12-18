@@ -60,6 +60,16 @@ const CATEGORY_OF: Record<string, PluginCategoryId> = {
   bitbucket: 'source-control',
   github: 'source-control',
   datadog: 'observability',
+  facebook: 'social',
+  instagram: 'social',
+  linkedin: 'social',
+  pinterest: 'social',
+  reddit: 'social',
+  snapchat: 'social',
+  threads: 'social',
+  tiktok: 'social',
+  twitter: 'social',
+  youtube: 'social',
 }
 
 const SERVER_CATEGORIES: ReadonlySet<string> = new Set<PluginCategoryId>([
