@@ -6,40 +6,57 @@ As imagens são locais, sem requisições a servidores de marca durante o uso da
 
 Arquivos em `lobe/` vêm, sem alterações, do pacote [`@lobehub/icons-static-svg` 1.107.0](https://www.npmjs.com/package/@lobehub/icons-static-svg/v/1.107.0), [commit `979a584`](https://github.com/lobehub/lobe-icons/tree/979a584b5e04a0354532c3ec296092ce57d9a9c9). MIT, Copyright (c) 2023 LobeHub. O crédito está no `NOTICE` e a [licença completa](../../../../public/third-party/lobe-icons-MIT.txt) fica nos recursos distribuídos do Desktop.
 
-| Cartões                        | Arquivo original      |
-| ------------------------------ | --------------------- |
-| Ant Ling                       | `ling-color.svg`      |
-| Baseten                        | `baseten.svg`         |
-| Cerebras                       | `cerebras-color.svg`  |
-| DeepSeek                       | `deepseek-color.svg`  |
-| Fireworks                      | `fireworks-color.svg` |
-| Mistral                        | `mistral-color.svg`   |
-| Moonshot China                 | `moonshot.svg`        |
-| OpenCode Zen API e Go API      | `opencode.svg`        |
-| Qwen Token Plan Global e China | `qwen-color.svg`      |
-| Together AI                    | `together-color.svg`  |
-| Typesafe                       | `typesafeai.svg`      |
-| xAI                            | `xai.svg`             |
+| Cartões                                        | Arquivo original       |
+| ---------------------------------------------- | ---------------------- |
+| Amazon Bedrock                                 | `bedrock-color.svg`    |
+| Ant Ling                                       | `ling-color.svg`       |
+| Anthropic                                      | `anthropic.svg`        |
+| Baseten                                        | `baseten.svg`          |
+| Cerebras                                       | `cerebras-color.svg`   |
+| Cloudflare AI Gateway                          | `cloudflare-color.svg` |
+| Cloudflare Workers AI                          | `workersai-color.svg`  |
+| DeepSeek                                       | `deepseek-color.svg`   |
+| Fireworks                                      | `fireworks-color.svg`  |
+| GitHub Copilot                                 | `githubcopilot.svg`    |
+| GLM, Z.AI Coding Plan e Z.AI Coding Plan China | `zai.svg`              |
+| Google Gemini                                  | `gemini-color.svg`     |
+| Google Vertex AI                               | `vertexai-color.svg`   |
+| Groq                                           | `groq.svg`             |
+| Meta Muse                                      | `meta-color.svg`       |
+| Microsoft Azure                                | `azure-color.svg`      |
+| MiniMax Global e MiniMax China                 | `minimax-color.svg`    |
+| Mistral                                        | `mistral-color.svg`    |
+| Moonshot China                                 | `moonshot.svg`         |
+| NVIDIA                                         | `nvidia-color.svg`     |
+| OpenAI                                         | `openai.svg`           |
+| OpenAI Codex                                   | `codex-color.svg`      |
+| OpenCode Zen API e Go API                      | `opencode.svg`         |
+| Qwen Token Plan Global e China                 | `qwen-color.svg`       |
+| Together AI                                    | `together-color.svg`   |
+| Typesafe                                       | `typesafeai.svg`       |
+| xAI                                            | `xai.svg`              |
+
+Os arquivos monocromáticos (`fill="currentColor"`) aparecem em preto, sempre num ladrilho branco com borda, então valem no modo claro e no escuro.
 
 ## Outros arquivos
 
-| Cartões                | Origem e regra                                                                                                                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Kimi e Kimi For Coding | Marca `K only` para fundo claro do [guia da Moonshot](https://moonshotai.github.io/Branding-Guide/).                                                                                                                                             |
-| OpenRouter             | Glifo Grape da [página de marca](https://openrouter.ai/brand), sem alteração.                                                                                                                                                                    |
-| Hugging Face           | `hf-logo.svg` do [kit oficial de marca](https://huggingface.co/datasets/huggingface/brand-assets/tree/f0f32c486dede7d548c2f02cb7efb62f655de595); [a página de marca](https://huggingface.co/brand) disponibiliza o símbolo para uso em projetos. |
-| Vercel AI Gateway      | `icons/vercel.svg` de [Simple Icons 16.41.0](https://www.npmjs.com/package/simple-icons/v/16.41.0), CC0-1.0; o [guia de marca](https://vercel.com/geist/brands) prevê esse símbolo em conjuntos de várias marcas.                                |
-| Verboo Code API        | Ícone do [site oficial](https://code.verboo.ai/icon-192x192.png), sem alteração.                                                                                                                                                                 |
-| Experiential Labs      | Ícone da [plataforma oficial](https://platform.experientiallabs.ai/icon.svg), sem alteração.                                                                                                                                                     |
-| IA do Mexerica         | Símbolo de `brand/`, servido em `/mexerica/logo/`; `brand/LICENCA-DA-ARTE.md`.                                                                                                                                                                   |
-| Outra IA compatível    | Ícone genérico `Plug` do Lucide, ISC.                                                                                                                                                                                                            |
+| Cartões                                              | Origem e regra                                                                                                                                                                                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kimi e Kimi For Coding                               | Marca `K only` para fundo claro do [guia da Moonshot](https://moonshotai.github.io/Branding-Guide/).                                                                                                                                             |
+| OpenRouter                                           | Glifo Grape da [página de marca](https://openrouter.ai/brand), sem alteração.                                                                                                                                                                    |
+| Hugging Face                                         | `hf-logo.svg` do [kit oficial de marca](https://huggingface.co/datasets/huggingface/brand-assets/tree/f0f32c486dede7d548c2f02cb7efb62f655de595); [a página de marca](https://huggingface.co/brand) disponibiliza o símbolo para uso em projetos. |
+| Xiaomi Global e Token Plan Europe, China e Singapore | `icons/xiaomi.svg` de [Simple Icons 16.41.0](https://www.npmjs.com/package/simple-icons/v/16.41.0), CC0-1.0, com a cor oficial `#FF6900` que o próprio Simple Icons registra para a marca (`xiaomi.svg`).                                        |
+| Maritaca AI                                          | `favicon.svg` do [site oficial](https://www.maritaca.ai/favicon.svg), sem alteração (`maritaca.svg`).                                                                                                                                            |
+| Vercel AI Gateway                                    | `icons/vercel.svg` de [Simple Icons 16.41.0](https://www.npmjs.com/package/simple-icons/v/16.41.0), CC0-1.0; o [guia de marca](https://vercel.com/geist/brands) prevê esse símbolo em conjuntos de várias marcas.                                |
+| Verboo Code API                                      | Ícone do [site oficial](https://code.verboo.ai/icon-192x192.png), sem alteração.                                                                                                                                                                 |
+| Experiential Labs                                    | Ícone da [plataforma oficial](https://platform.experientiallabs.ai/icon.svg), sem alteração.                                                                                                                                                     |
+| IA do Mexerica                                       | Símbolo de `brand/`, servido em `/mexerica/logo/`; `brand/LICENCA-DA-ARTE.md`.                                                                                                                                                                   |
+| Outra IA compatível                                  | Ícone genérico `Plug` do Lucide, ISC.                                                                                                                                                                                                            |
+
+## iOS e Android
+
+Os cartões do celular usam os mesmos arquivos: `maritaca.svg` (acima), `fireworks-color.svg` e `zai.svg` do Lobe Icons. Ficam em `apps/ios/nuphos-ios/Assets.xcassets/connect-ai-*.imageset/` e `apps/android/app/src/main/assets/connect-ai-logos/`, com duas mudanças técnicas para os leitores de SVG do celular: largura e altura `1em` viram `24`, e `currentColor` vira preto (`#000000`). A licença MIT do Lobe Icons vai junto no Android (`connect-ai-logos/lobe-icons-MIT.txt`). A marca do Bot Maritaca (`logo-maritaca` no iOS e `agent-logos/maritaca.svg` no Android) é o mesmo `favicon.svg` oficial.
 
 ## Quando a letra fica
 
-As letras são do Mexerica. Permanecem quando não há arquivo de marca identificável ou quando o fornecedor exige autorização além da licença do desenho:
-
-- [Maritaca](https://www.maritaca.ai/termos/), [Z.AI/GLM](https://docs.z.ai/legal-agreement/terms-of-use), [Anthropic](https://www.anthropic.com/legal/trademark-guidelines) e [Microsoft Azure](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) reservam o uso de suas marcas e logos.
-- [AWS](https://aws.amazon.com/trademark-guidelines/) limita o uso de marcas a materiais e escopos autorizados. Os ícones de arquitetura não são uma autorização geral para este seletor.
-- [Cloudflare](https://www.cloudflare.com/trademark/) e [Groq](https://groq.com/trademark-policy) permitem identificação nominal, mas não autorizam o logo na interface sem permissão.
-- [OpenAI](https://openai.com/brand/), [Google](https://about.google/brand-resource-center/guidance/partnerships/), [NVIDIA](https://www.nvidia.com/en-us/about-nvidia/legal-info/logo-brand-usage/), [MiniMax](https://www.minimax.io/brand-vi) e [Xiaomi MiMo](https://mimo.mi.com/platform/docs/terms/user-agreement) têm regras de permissão próprias; não há autorização específica registrada para este uso.
-- GitHub Copilot e Meta Muse são referências do catálogo, não integrações de login ativas; não usamos uma marca corporativa para sugerir o contrário. Para Radius, não encontrei uma imagem de marca utilizável.
+A letra aparece só quando o provedor não tem logo pública. Hoje é o caso de **Radius**, do catálogo: não há site nem kit de marca identificável.

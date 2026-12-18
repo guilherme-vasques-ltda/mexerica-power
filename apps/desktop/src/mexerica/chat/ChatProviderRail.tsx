@@ -12,6 +12,8 @@ import { GoogleIcon } from '../../components/BrandIcons'
 import { Button } from '../../components/ui/button'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
+import { providerMarkFor } from '../connect-ai/logos/marks'
+import { ProviderMark as CardMark } from '../connect-ai/logos/ProviderLogo'
 
 const marks = new Map([
   ['anthropic', <ClaudeIcon className="size-4" />],
@@ -26,13 +28,16 @@ const marks = new Map([
 function ProviderMark({ provider }: { provider: string | null }) {
   if (provider === null) return <Boxes aria-hidden className="size-4" />
   if (!provider) return <Shapes aria-hidden className="size-4" />
+  const mark = marks.get(provider.toLowerCase())
+  const card = providerMarkFor(provider)
+
+  if (mark) return mark
+  if (card) return <CardMark id={card} className="size-4" />
 
   return (
-    marks.get(provider.toLowerCase()) ?? (
-      <span aria-hidden className="text-[11px] font-semibold uppercase">
-        {Array.from(provider).slice(0, 2).join('')}
-      </span>
-    )
+    <span aria-hidden className="text-[11px] font-semibold uppercase">
+      {Array.from(provider).slice(0, 2).join('')}
+    </span>
   )
 }
 

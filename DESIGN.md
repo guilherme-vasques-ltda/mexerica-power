@@ -176,7 +176,7 @@ Tudo que flutua usa a escala de `apps/desktop/src/lib/layers.ts` (`z-screen`, `z
 
 ## 4. Ícones
 
-- **Desktop:** `lucide-react`, traço 1,5 a 2, tamanho 14 px (`h-3.5 w-3.5`) em botão e linha, 16 px em barra de ferramentas, 36 px em estado vazio. O botão só de ícone é o `IconButton` (tem rótulo, vira tooltip e nome acessível). Logos de serviço vêm dos componentes `*Mark` e `ProviderMark`.
+- **Desktop:** `lucide-react`, traço 1,5 a 2, tamanho 14 px (`h-3.5 w-3.5`) em botão e linha, 16 px em barra de ferramentas, 36 px em estado vazio. O botão só de ícone é o `IconButton` (tem rótulo, vira tooltip e nome acessível). Logos de serviço vêm dos componentes `*Mark` e `ProviderMark`. Logo de provedor de IA (Conecte sua IA, seletor de modelos) vem de `mexerica/connect-ai/logos/marks.ts`, num ladrilho branco com borda para valer no claro e no escuro; a letra fica só para provedor sem logo pública, e a fonte e a licença de cada arquivo ficam no `ORIGEM.md` ao lado.
 - **iOS:** `LucideIcon(_:)` (Lucide embutido, 16 pt padrão) e os ícones `mx-*`. SF Symbols só onde o sistema espera (menu nativo, compartilhar).
 - **Android:** ícones Material e vetores próprios, tamanho 20 a 24 dp.
 - **CLI:** símbolos de texto fixos: `✓` sucesso, `✗` erro, `⊘` negado, `?` aprovação, `●` rodando, `›` selecionado, `❯` prompt, spinner braille a 120 ms.
