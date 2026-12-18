@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:61c17b3afa2c7e0dd78c948ef47307ce9c6f58238f524abad777220eb2d1c6e9",
+  "pageVersion": "sha256:ab4196ae8752edab3f675b06ca6fef7234ca25769891500104bd0c844d3c8ed7",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
+          "version": "repo-file-v1:sha256:b1716959db3c4eca4f6eaffeb0f561fc9759f2766e5bf0a06f24185e4264e699"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
+          "version": "repo-file-v1:sha256:b1716959db3c4eca4f6eaffeb0f561fc9759f2766e5bf0a06f24185e4264e699"
         }
       ]
     },
@@ -466,7 +466,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
+          "version": "repo-file-v1:sha256:b1716959db3c4eca4f6eaffeb0f561fc9759f2766e5bf0a06f24185e4264e699"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
@@ -490,7 +490,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
+          "version": "repo-file-v1:sha256:b1716959db3c4eca4f6eaffeb0f561fc9759f2766e5bf0a06f24185e4264e699"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts",
@@ -504,7 +504,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
+          "version": "repo-file-v1:sha256:b1716959db3c4eca4f6eaffeb0f561fc9759f2766e5bf0a06f24185e4264e699"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/skyberga-overlay.swift",
@@ -518,11 +518,25 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:01ad84ace3d572e86d4d90a017d8e0b7d23e9424bb32bc7cd46a3cc9ae14c905"
+          "version": "repo-file-v1:sha256:b1716959db3c4eca4f6eaffeb0f561fc9759f2766e5bf0a06f24185e4264e699"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/instant.ts",
           "version": "repo-file-v1:sha256:4c735cdd17fb7b6b3a01db68170770b05960001d9bbc620c61f06db4b148c02f"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a785c614b2c6a5a269108339e7d200a",
+      "statement": "A Quick setting blocks Skyberga Live mode, and local voice pieces are tested logic not yet connected to the production HUD or microphone.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:b1716959db3c4eca4f6eaffeb0f561fc9759f2766e5bf0a06f24185e4264e699"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",
+          "version": "repo-file-v1:sha256:68d12bda2fbbfa25125896381064f09fe3612449b609a6e8b48d90fd9867d735"
         }
       ]
     }
