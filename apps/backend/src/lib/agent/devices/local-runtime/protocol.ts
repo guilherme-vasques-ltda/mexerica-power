@@ -205,6 +205,15 @@ export const localRuntimeStatusSchema = z.object({
     })
     .optional()
     .catch(undefined),
+  /** Mexerica (MEP-1077): each kind's cut mark, which a person's stop changes; calls carry it. */
+  stopMarks: z
+    .object({
+      screen: z.string().min(1).max(64).optional(),
+      apps: z.string().min(1).max(64).optional(),
+      terminal: z.string().min(1).max(64).optional(),
+    })
+    .optional()
+    .catch(undefined),
   /** Desktops this computer runs for conversations (a Box: its one X display; a Mac: its screen, :0), once per session using it. */
   desktops: z
     .array(

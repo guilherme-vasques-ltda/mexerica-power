@@ -90,6 +90,7 @@ function deps(overrides: Partial<LocalCuaDeps>): LocalCuaDeps {
     owner: async () => 'host-owner',
     standing: async () => true,
     grantConversation: async () => {},
+    stopMark: async () => undefined,
     connect: fakeDevice(() => {}).connect,
     approve: async () => true,
     publish: async () => {},
@@ -400,6 +401,69 @@ describe('local_cua', () => {
       computerAccess: 'apps',
       approvedInChat: true,
     })
+  })
+
+  test('a call carries the cut mark read before the card, and a remembered yes is checked against it (MEP-1077)', async () => {
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call') socket.emit('message', { t: 'result', result: { content: [] } })
+    })
+    const seen: unknown[] = []
+
+    await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        stopMark: async (owner, deviceId, kind) => {
+          seen.push(['read', owner, deviceId, kind])
+
+          return 'mark-1'
+        },
+        standing: async (_ctx, _device, _kind, stopMark) => {
+          seen.push(['standing', stopMark])
+
+          return false
+        },
+        card: async () => {
+          seen.push(['card'])
+
+          return true
+        },
+        grantConversation: async (_ctx, _device, _kind, stopMark) => {
+          seen.push(['grant', stopMark])
+        },
+      }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(seen).toEqual([
+      ['read', 'host-owner', 'mac', 'apps'],
+      ['standing', 'mark-1'],
+      ['card'],
+      ['grant', 'mark-1'],
+    ])
+    expect(device.sockets[0]?.sent[0]).toMatchObject({
+      computerAccess: 'apps',
+      approvedInChat: true,
+      stopMark: 'mark-1',
+    })
+  })
+
+  test('a computer that announces no cut mark gets the call as before (MEP-1077)', async () => {
+    const device = fakeDevice((message, socket) => {
+      if (message.t === 'call') socket.emit('message', { t: 'result', result: { content: [] } })
+    })
+
+    await createLocalCuaHandler(
+      ctx,
+      deps({
+        connect: device.connect,
+        stopMark: async () => {
+          throw new Error('presence unavailable')
+        },
+      }),
+    )({ tool: 'click', arguments: { pid: 1, x: 1, y: 1 } })
+
+    expect(device.sockets[0]?.sent[0]).toMatchObject({ computerAccess: 'apps' })
+    expect(device.sockets[0]?.sent[0]).not.toHaveProperty('stopMark')
   })
 
   test('the stream routes to the transport owner and carries the actor separately', async () => {

@@ -5,7 +5,9 @@
 import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 
 import {
+  announceStopMarks,
   computerAccessAllows,
+  computerStopMarks,
   onComputerAccessRevoked,
   readComputerAccess,
   withComputerAccessRequest,
@@ -30,7 +32,11 @@ export function withComputerAccessTunnel(
   changed: () => void,
 ): ComputerAccessTunnel {
   return {
-    status: () => ({ ...tunnel.status(), computerAccess: readComputerAccess(dataDir) }),
+    status: () => ({
+      ...tunnel.status(),
+      computerAccess: readComputerAccess(dataDir),
+      stopMarks: computerStopMarks(dataDir),
+    }),
     instances: withComputerAccessRequest(tunnel.instances, dataDir, changed),
   }
 }
@@ -54,6 +60,7 @@ export function gatedToolStreams(
     (chat) => gate('terminal', chat),
     undefined,
     (listener) => onComputerAccessRevoked(dataDir, listener),
+    (kind) => computerStopMarks(dataDir)[kind],
   )
 
   return {
@@ -76,6 +83,8 @@ export function computerAccessTunnelDeps(args: {
   platform: Parameters<typeof localToolStreams>[2]
   humanHolds: () => boolean
 }): ComputerAccessTunnel & ReturnType<typeof gatedToolStreams> {
+  announceStopMarks(args.dataDir, args.changed)
+
   return {
     ...withComputerAccessTunnel(args.tunnel, args.dataDir, args.changed),
     ...gatedToolStreams(args.bundleRoot, args.ask, args.platform, args.dataDir, args.humanHolds),
