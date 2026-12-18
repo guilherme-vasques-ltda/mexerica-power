@@ -11,6 +11,7 @@ import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
 import { registerPanelHost } from './host-ipc.ts'
+import { createQuickHostHooks } from './quick-host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { liveKeyStatus } from '../../skyberga/live/live-key-prompt.ts'
@@ -100,7 +101,6 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
     if (!frame || sender === state.hud?.win.webContents) return frame
 
-    // Account settings are available before a conversation is selected.
     return {
       ...frame,
       owner: () => {
@@ -166,7 +166,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     cloudTest: async () => ({ ok: false, reason: 'offline' }),
   })
 
-  const removeHost = registerPanelHost(state, core, trusted)
+  const removeHost = registerPanelHost(state, core, trusted, createQuickHostHooks(core))
 
   function bindShortcut() {
     if (accelerator) globalShortcut.unregister(accelerator)

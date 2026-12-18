@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
+import { isQuickErrorCode } from '../../../../packages/skyberga/src/quick.ts'
 import {
   SKYBERGA_IPC,
   SKYBERGA_POINT_IPC,
@@ -212,6 +213,14 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
       },
       request(value: PanelRequest) {
         if (isPanelRequest(value)) void ipc.invoke(HOST_IPC, value).catch(() => {})
+      },
+      async sendText(text: string) {
+        const value = { type: 'send', text }
+
+        if (!isPanelRequest(value)) return null
+        const result = await ipc.invoke(HOST_IPC, value).catch(() => null)
+
+        return isQuickErrorCode(result) || result === 'computer_screen_locked' ? result : null
       },
       onRequest: (listener: (event: HostEvent) => void) => listen(isHostEvent, listener),
       voice(sessionId: string, value: VoiceUpdate) {

@@ -66,3 +66,11 @@ recovery once a second. Recovery never sends a command or starts another generat
 - Bot drawings use `skyberga_ink` on a user-started Show me session. A `frame: true` request grants only short-lived window coordinates, not a screenshot or accessibility content. The drawing must send the exact returned frame, window and dimensions in the same turn.
 - The Bot path is available by default. It uses coordinates only: named targets and persistent `keep` annotations are not offered here. Main rechecks window ownership and bounds, and the native overlay clips to the same foreground window. Clearing, changing the window or stopping revokes the coordinates. Live does not advertise `draw` yet.
 - `skyberga-overlay.swift` renders ink ops on a dedicated `inkLayer` keeping `ignoresMouseEvents = true`, `sharingType = .none`, `reduce motion` support, and TTL/`keep` limits.
+
+## Instant local commands (Phase 2)
+
+- `instant.ts` and `instant-tables.ts` implement the closed whole-sentence pt-BR/en grammar (scroll, tabs, zoom, find, back/forward/reload/undo, open app, validated http/https URL, click label, clear, pause/stop/cancel) while rejecting questions, conditionals, negations, HTML, and multi-verb phrases.
+- `label-match.ts` validates helper payloads (<= 200 labels, NFKC normalization, bounded rects) and performs collision-aware exact matching with a single-observation cache invalidated on every interaction.
+- The Desktop host enables clear drawings through the Phase 1 controller, pause, stop, cancel and opening validated web addresses in Act mode. The web address path rechecks the original grant, window and preferences immediately before opening.
+- Other recognized commands return a local notice without requesting OCR, pixels or model input. The OCR helper and exact-label matching have isolated tests but are not connected to the production HUD.
+- When `quick.enabled` or `quick.instant` is off, HUD text passes through untouched. Quick telemetry never logs user text, queries or addresses.

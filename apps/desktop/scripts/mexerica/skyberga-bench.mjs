@@ -7,6 +7,9 @@ import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
+import { parseInstantCommand } from '../../electron/main/mexerica/skyberga/instant.ts'
+import { matchExactLabel } from '../../electron/main/mexerica/skyberga/label-match.ts'
+
 export const DEFAULT_WARMUP = 3
 export const DEFAULT_RUNS = 20
 export const DEFAULT_FAKE_MODEL_DELAY_MS = 15
@@ -277,29 +280,43 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
 
   switch (scenarioId) {
     case 'instant-scroll': {
+      const intent = parseInstantCommand('rola para baixo')
+
       marks.intentAt = mark()
       marks.dispatchAt = mark()
-      const res = harness.scroll(3)
+      const res =
+        intent?.kind === 'scroll'
+          ? harness.scroll(intent.amount)
+          : { ok: false, error: 'quick_unknown' }
 
       marks.effectAt = mark()
       ok = res.ok === true
       break
     }
     case 'instant-tab-zoom-find': {
+      const i1 = parseInstantCommand('próxima aba')
+      const i2 = parseInstantCommand('aumenta o zoom')
+      const i3 = parseInstantCommand('busca na página')
+
       marks.intentAt = mark()
       marks.dispatchAt = mark()
-      const a = harness.nextTab()
-      const b = harness.zoomIn()
-      const c = harness.openFind()
+      const a = i1?.kind === 'tab' ? harness.nextTab() : { ok: false }
+      const b = i2?.kind === 'zoom' ? harness.zoomIn() : { ok: false }
+      const c = i3?.kind === 'find' ? harness.openFind() : { ok: false }
 
       marks.effectAt = mark()
       ok = a.ok && b.ok && c.ok
       break
     }
     case 'instant-open-url': {
+      const intent = parseInstantCommand('abre https://example.invalid/')
+
       marks.intentAt = mark()
       marks.dispatchAt = mark()
-      const res = harness.openUrl('https://example.invalid/')
+      const res =
+        intent?.kind === 'open_url'
+          ? harness.openUrl(intent.url)
+          : { ok: false, error: 'quick_url_invalid' }
 
       marks.effectAt = mark()
       ok = res.ok === true
@@ -307,16 +324,27 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
       break
     }
     case 'label-click-save': {
-      const matches = harness.readLabels().filter((item) => item.text === 'Save')
+      const intent = parseInstantCommand('click Save')
+      const raw = harness.readLabels()
+      const labels = raw.map((item, idx) => ({
+        text: item.text,
+        role: item.role,
+        rect: { x: 20 + idx * 100, y: 20, width: 80, height: 28 },
+        windowId: 1,
+      }))
+      const match =
+        intent?.kind === 'click_label'
+          ? matchExactLabel(labels, intent.query, { quoted: intent.quoted })
+          : { ok: false, error: 'quick_unknown' }
 
       marks.intentAt = mark()
-      if (matches.length !== 1) {
-        error = matches.length === 0 ? 'quick_target_missing' : 'quick_ambiguous'
+      if (!match.ok) {
+        error = match.error
         break
       }
       marks.approvedAt = mark()
       marks.dispatchAt = mark()
-      const res = await harness.clickSave(matches[0].epoch)
+      const res = await harness.clickSave(raw[0].epoch)
 
       marks.effectAt = mark()
       ok = res.ok === true
@@ -325,24 +353,42 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
     }
     case 'label-click-ambiguous': {
       await harness.setDuplicateSave(true)
-      const matches = harness.readLabels().filter((item) => item.text === 'Save')
+      const raw = harness.readLabels()
+      const labels = raw.map((item, idx) => ({
+        text: item.text,
+        role: item.role,
+        rect: { x: 20 + idx * 100, y: 20, width: 80, height: 28 },
+        windowId: 1,
+      }))
+      const match = matchExactLabel(labels, 'Save')
 
       marks.intentAt = mark()
-      if (matches.length > 1) {
+      if (!match.ok) {
         ok = false
-        error = 'quick_ambiguous'
+        error = match.error
       }
       marks.effectAt = mark()
       break
     }
     case 'label-stale': {
-      const matches = harness.readLabels().filter((item) => item.text === 'Save')
+      const raw = harness.readLabels()
+      const labels = raw.map((item, idx) => ({
+        text: item.text,
+        role: item.role,
+        rect: { x: 20 + idx * 100, y: 20, width: 80, height: 28 },
+        windowId: 1,
+      }))
+      const match = matchExactLabel(labels, 'Save')
 
       marks.intentAt = mark()
+      if (!match.ok) {
+        error = match.error
+        break
+      }
       marks.approvedAt = mark()
       harness.mutateTarget()
       marks.dispatchAt = mark()
-      const res = await harness.clickSave(matches[0].epoch)
+      const res = await harness.clickSave(raw[0].epoch)
 
       marks.effectAt = mark()
       ok = res.ok === true

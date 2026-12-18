@@ -5,17 +5,25 @@ import { raiseWindow } from '../../../window-raise.ts'
 
 import { HOST_IPC, INK_STATE_IPC, isPanelRequest, isVoiceUpdate } from './host-wire.ts'
 import { frameOf } from './ipc.ts'
+import { sameGrant } from './safety-gate.ts'
 import { matches } from './session-link.ts'
 import { SETTINGS_IPC, fields } from './settings-wire.ts'
 
 import type { PanelState, createDesktopSession } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
+import type { QuickRunResult } from './quick-runner.ts'
 import type { WebContents } from 'electron'
+
+export type PanelHostHooks = {
+  /** Intercepts HUD composer text in main when Quick instant commands are active. */
+  onQuickText?: (text: string) => Promise<QuickRunResult> | QuickRunResult
+}
 
 export function registerPanelHost(
   state: PanelState,
   { active, controller, stop, crops, ink }: NonNullable<ReturnType<typeof createDesktopSession>>,
   trusted: (sender: WebContents) => TrustedFrame | undefined,
+  hooks?: PanelHostHooks,
 ) {
   const offInk = ink.subscribe((visible) => {
     const hud = state.hud?.win
@@ -26,7 +34,7 @@ export function registerPanelHost(
 
   // Only the two current main frames can exchange these messages. The isolated HUD
   // has no account API, microphone permission, or way to target another conversation.
-  ipcMain.handle(HOST_IPC, (event, request: unknown, sessionId?: unknown) => {
+  ipcMain.handle(HOST_IPC, async (event, request: unknown, sessionId?: unknown) => {
     const { sender, senderFrame } = event
 
     if (!state.hud || !state.source || !frameOf(sender, senderFrame, trusted(sender))) return null
@@ -57,6 +65,22 @@ export function registerPanelHost(
       void ink.clear('user')
 
       return null
+    }
+    if (request.type === 'send' && hooks?.onQuickText) {
+      const source = state.source
+      const result = await hooks.onQuickText(request.text)
+      const current = controller.grant()
+
+      if (
+        state.source !== source ||
+        state.hud?.win.webContents !== sender ||
+        !current ||
+        !sameGrant(grant, current) ||
+        !matches(current, active()) ||
+        !frameOf(sender, senderFrame, trusted(sender))
+      )
+        return null
+      if (result.handled) return result.ok ? null : result.error
     }
     if (request.type === 'releaseFocus') return state.hud.setFocus('passive')
     if (request.type === 'settings') raiseWindow(state.source)

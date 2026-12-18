@@ -435,6 +435,7 @@ export async function prepare({
         'skyberga-live-audio',
         'skyberga-overlay',
         'skyberga-capture',
+        'skyberga-ocr',
         'skyberga-executor',
         'skyberga-fixture',
       ]) {
@@ -442,7 +443,9 @@ export async function prepare({
           'xcrun',
           [
             'swiftc',
-            ...(helper === 'skyberga-capture' ? ['-parse-as-library'] : []),
+            ...(helper === 'skyberga-capture' || helper === 'skyberga-ocr'
+              ? ['-parse-as-library']
+              : []),
             '-O',
             '-target',
             `${arch}-apple-macosx14.0`,

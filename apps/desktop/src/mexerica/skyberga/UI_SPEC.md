@@ -1516,3 +1516,18 @@ nenhuma frase leva a outro provedor ou a outra credencial.
   na captura enviada ao modelo). Com `reduce motion`, tinta e traços aparecem sem animação.
 - **Segurança:** pedidos de senha/código são recusados com `ink_secret_request`; HTML e links
   clicáveis viram texto puro; apps protegidos, HUD próprio e tela bloqueada são recusados.
+
+---
+
+## 25. Comandos rápidos (Fase 2)
+
+- **Configurações › Skyberga Rápido › Comandos rápidos** (`quick.instant`): permite limpar
+  desenhos, pausar, parar ou cancelar sem chamar o modelo. Abrir um endereço web exige modo Agir
+  e que a janela, a sessão e as preferências continuem autorizadas no momento da abertura.
+- **Interceptação no processo principal:** quando `quick.enabled` e `quick.instant` estão ligados,
+  mensagens curtas do compositor do HUD que casam por frase inteira na gramática fechada (pt-BR/en)
+  são resolvidas localmente em `host-ipc.ts` → `quick-host.ts` → `quick-runner.ts`.
+  Perguntas, condicionais e frases compostas seguem para o fluxo normal.
+- Cliques por rótulo, rolagem, abas, zoom, busca e abertura de apps ainda não estão ligados. Quando um
+  desses comandos é reconhecido, o painel avisa sem enviar o texto ao modelo nem ler a tela. A opção
+  de navegação no Mostre-me não aparece neste corte.

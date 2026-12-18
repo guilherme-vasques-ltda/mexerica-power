@@ -10,7 +10,11 @@ import type { SkyKey } from './copy.ts'
 
 type QuickToggle = 'ink' | 'instant' | 'voiceLocalOnly' | 'verify'
 
-const CHILD_TOGGLES: readonly { key: QuickToggle; label: SkyKey; description: SkyKey }[] = [
+const CHILD_TOGGLES: readonly {
+  key: QuickToggle
+  label: SkyKey
+  description: SkyKey
+}[] = [
   {
     key: 'ink',
     label: 'Draw on screen',
@@ -21,7 +25,7 @@ const CHILD_TOGGLES: readonly { key: QuickToggle; label: SkyKey; description: Sk
     key: 'instant',
     label: 'Instant commands',
     description:
-      'Runs short local commands (scroll, tabs, zoom, find, open app or address, and exact label clicks on Mac) without calling a model. Navigation runs in Act mode and label clicks still ask approval.',
+      'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.',
   },
   {
     key: 'voiceLocalOnly',

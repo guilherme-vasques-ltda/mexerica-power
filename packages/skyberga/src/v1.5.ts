@@ -6,10 +6,12 @@ import { isLiveCredentialSource, isLiveProvider, isLiveSnapshot } from './live.t
 import { LIVE_TOOLS, type LiveTool } from './live-tools.ts'
 import { bool, id, literal, record, scope, type Infer } from './schema.ts'
 import { INK_ERRORS, isInkErrorCode, type InkErrorCode } from './ink.ts'
+import { QUICK_ERRORS, isQuickErrorCode, type QuickErrorCode } from './quick.ts'
 import { isErrorCode, type SkybergaErrorCode } from './v1.4.ts'
 
 export * from './v1.4.ts'
 export * from './ink.ts'
+export * from './quick.ts'
 
 export const SKYBERGA_CONTRACT_VERSION = '1.5'
 
@@ -43,10 +45,11 @@ export type LiveToolRouteV15 = { via: 'session-controller' } & (
   | { policy: 'approval_required'; request: LiveToolRequestV15 & { tool: ExecutionMode } }
 )
 
-export type SkybergaErrorCodeV15 = SkybergaErrorCode | InkErrorCode
+export type SkybergaErrorCodeV15 = SkybergaErrorCode | InkErrorCode | QuickErrorCode
 export const isErrorCodeV15 = (value: unknown): value is SkybergaErrorCodeV15 =>
-  isErrorCode(value) || isInkErrorCode(value)
+  isErrorCode(value) || isInkErrorCode(value) || isQuickErrorCode(value)
 export const SKYBERGA_INK_ERRORS = INK_ERRORS
+export const SKYBERGA_QUICK_ERRORS = QUICK_ERRORS
 
 /** Compares major.minor contract versions; returns true only when advertised >= required. */
 export function supportsContractVersion(advertised: unknown, required = '1.5'): boolean {
