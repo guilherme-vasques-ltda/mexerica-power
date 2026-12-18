@@ -7647,6 +7647,7 @@
   "The connection could not be finished. Try again.": "ไม่สามารถทำการเชื่อมต่อให้เสร็จได้ ลองอีกครั้ง",
   "The connection to the server dropped.": "การเชื่อมต่อกับเซิร์ฟเวอร์หลุด",
   "The connection was cancelled.": "การเชื่อมต่อถูกยกเลิก",
+  "The conversation content goes to {name} using your key.": "เนื้อหาการสนทนาจะถูกส่งไปยัง {name} โดยใช้คีย์ของคุณ",
   "The conversation is too long for the model": "บทสนทนายาวเกินไปสำหรับโมเดล",
   "The copy is not encrypted: anyone who can open its folder can read it.": "สำเนาไม่ได้เข้ารหัส ใครก็ตามที่เปิดโฟลเดอร์นั้นได้จะอ่านได้",
   "The credential is stored securely on the server and is never given to the Bot. Connecting does not start work.": "The credential is stored securely on the server and is never given to the Bot. Connecting does not start work.",

@@ -7647,6 +7647,7 @@
   "The connection could not be finished. Try again.": "La connexion n’a pas pu aboutir. Réessayez.",
   "The connection to the server dropped.": "La connexion au serveur a été perdue.",
   "The connection was cancelled.": "La connexion a été annulée.",
+  "The conversation content goes to {name} using your key.": "Le contenu de la conversation est envoyé à {name} avec votre clé.",
   "The conversation is too long for the model": "La conversation est trop longue pour le modèle",
   "The copy is not encrypted: anyone who can open its folder can read it.": "La copie n’est pas chiffrée : toute personne qui ouvre son dossier peut la lire.",
   "The credential is stored securely on the server and is never given to the Bot. Connecting does not start work.": "The credential is stored securely on the server and is never given to the Bot. Connecting does not start work.",
