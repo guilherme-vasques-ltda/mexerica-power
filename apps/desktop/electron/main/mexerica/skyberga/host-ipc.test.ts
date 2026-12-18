@@ -61,6 +61,12 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
     },
     stop: () => {},
     crops: { ack: () => {} },
+    ink: {
+      subscribe: () => () => {},
+      clear: async () => {
+        cleared += 1
+      },
+    },
   }
   const trusted = (sender: unknown) =>
     sender === hudContents
@@ -73,9 +79,6 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
       : undefined
 
   const dispose = registerPanelHost(state as never, core as never, trusted as never, {
-    onClearInk: () => {
-      cleared += 1
-    },
     onQuickText: (text) => quickEnabled && text === 'rola para baixo',
   })
 
@@ -96,7 +99,6 @@ test('registerPanelHost intercepts HUD text when onQuickText handles it and pass
     await handler(hudEvent, { type: 'send', text: 'rola para baixo' })
     assert.equal(forwarded.length, 2)
 
-    // clearInk calls onClearInk hook without forwarding to source.
     await handler(hudEvent, { type: 'clearInk' })
     assert.equal(cleared, 1)
     assert.equal(forwarded.length, 2)
