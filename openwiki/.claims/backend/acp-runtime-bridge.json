@@ -114,7 +114,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f483bc35969c3b82ea5b611f4e65c20db890a31d82f52f1495c4bb10158de9f"
+          "version": "repo-file-v1:sha256:a9c1f9130a5fc19024c6f66aea6c8acb969671ff6c30653f703737f93555dc3e"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
@@ -448,7 +448,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
-          "version": "repo-file-v1:sha256:1f483bc35969c3b82ea5b611f4e65c20db890a31d82f52f1495c4bb10158de9f"
+          "version": "repo-file-v1:sha256:a9c1f9130a5fc19024c6f66aea6c8acb969671ff6c30653f703737f93555dc3e"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",

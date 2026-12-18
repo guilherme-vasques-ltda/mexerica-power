@@ -6,6 +6,7 @@ import { CROP_TTL_MS, keyPromptSource } from '../../../../../../packages/skyberg
 
 import { settingsView, shortcutAllowed, systemApps } from './settings-native.ts'
 import { jevKeyAccount } from './decision-http.ts'
+import { geminiBase, testTypeSafeConnection } from './decision-providers.ts'
 import { settingsProbes } from './settings-probes.ts'
 import { frameOf } from './ipc.ts'
 import {
@@ -18,6 +19,7 @@ import {
   isProtectedApp,
   isSettingsPatch,
   reuseFields,
+  selectedOpenRouterModel,
   wantsReuse,
 } from './settings-wire.ts'
 
@@ -170,19 +172,32 @@ export function registerSkybergaSettingsIpc(
             await options.update(user, { source: 'byok', consent: false })
           },
           () => same(user, owner(event.sender, event.senderFrame)),
+          event.sender,
         )
 
         return { saved, settings: await state(user) }
       }
-      const key = await options.prompt(source)
-      const saved =
-        key !== null &&
-        key.length > 0 &&
-        key.length <= 2048 &&
-        !/\s/.test(key) &&
-        same(user, owner(event.sender, event.senderFrame))
+      const values = await options.load(user)
+      const current = () => same(user, owner(event.sender, event.senderFrame))
+      const saved = await options.openCredential(event.sender, {
+        slot: source,
+        current,
+        async test(key, signal) {
+          const result = await testTypeSafeConnection(key, fetch, source, {
+            geminiBase: geminiBase(),
+            openrouterModel: selectedOpenRouterModel(values),
+            signal,
+          })
 
-      if (saved) await probes.save(jevKeyAccount(source), key)
+          return result.ok
+        },
+        async save(key, valid) {
+          if (!valid()) return false
+          await probes.save(jevKeyAccount(source), key)
+
+          return true
+        },
+      })
 
       return { saved, settings: await state(user) }
     } finally {
@@ -282,4 +297,4 @@ export function registerSkybergaSettingsIpc(
   }
 }
 
-export { nativeTypeSafePrompt, pickMacProtectedApp } from './settings-native.ts'
+export { pickMacProtectedApp } from './settings-native.ts'

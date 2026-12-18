@@ -2,6 +2,7 @@
 import { join } from 'node:path'
 import { app, clipboard } from 'electron'
 import { keychainFor } from '../../../auth/token-store.ts'
+import { captureHeld } from '../../../mexerica/vault-totp/capture-guard.ts'
 import { authSession } from '../../../auth-session.ts'
 import { raiseWindow } from '../../../window-raise.ts'
 import { isDev } from '../../env.ts'
@@ -54,7 +55,6 @@ export function createDesktopSession(state: PanelState) {
   const dir = app.getPath('userData')
   const access = computerGate(join(dir, 'local-runtime'))
   const guardPath = join(root, 'skyberga-guard')
-  const overlayPath = join(root, 'skyberga-overlay')
   const prefs = preferences(dir)
   const account = () => {
     const { api, userId } = authSession.context()
@@ -73,7 +73,7 @@ export function createDesktopSession(state: PanelState) {
   let live: SkybergaGrant | null = null
   let exclusions: readonly number[] = []
   const overlay = createOverlayHost({
-    executable: overlayPath,
+    executable: join(root, 'skyberga-overlay'),
     deferLaunch: true,
     exclusions: (ids) => {
       exclusions = ids
@@ -120,6 +120,7 @@ export function createDesktopSession(state: PanelState) {
     return binding && next?.teamId === binding.teamId && matches(binding, next) ? binding : null
   }
   const current = (grant: SkybergaGrant) =>
+    !captureHeld() &&
     skybergaEnabled() &&
     live !== null &&
     sameGrant(grant, live) &&
@@ -191,7 +192,8 @@ export function createDesktopSession(state: PanelState) {
   })
   const { sink: liveInput, attach } = createLiveInput()
   const runtime: ReturnType<typeof createSkybergaRuntime> = createSkybergaRuntime({
-    enabled: () => skybergaEnabled() && !state.closed && (!state.binding || values().enabled),
+    enabled: () =>
+      !captureHeld() && skybergaEnabled() && !state.closed && (!state.binding || values().enabled),
     connected,
     grantAllowed: current,
     generationChanged: (grant) => {
@@ -282,7 +284,6 @@ export function createDesktopSession(state: PanelState) {
     connected,
     stop: () => void controller.shutdown(),
     dir,
-    overlayPath,
     root,
     capture,
     liveInput,
