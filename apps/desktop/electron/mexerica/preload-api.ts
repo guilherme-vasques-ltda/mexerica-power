@@ -144,6 +144,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       choice?: { model: string | null; voice: string },
     ) => ipcRenderer.invoke('mexerica:speak', requestId, provider, text, choice),
     mexericaSpeechVoices: () => ipcRenderer.invoke('mexerica:speechVoices'),
+    mexericaBotVoices: (teamId: string, botIds: string[]) =>
+      ipcRenderer.invoke('mexerica:botVoices', teamId, botIds),
+    mexericaBotVoice: (teamId: string, botId: string) =>
+      ipcRenderer.invoke('mexerica:botVoice', teamId, botId),
+    mexericaSaveBotVoice: (teamId: string, botId: string, voice: unknown) =>
+      ipcRenderer.invoke('mexerica:saveBotVoice', teamId, botId, voice),
     mexericaSaveSpeechVoice: (provider: string, choice: { model: string | null; voice: string }) =>
       ipcRenderer.invoke('mexerica:saveSpeechVoice', provider, choice),
     mexericaTranscribe: (

@@ -1,13 +1,16 @@
 // What voice keeps for each person, for the registry: keys, read-aloud choices and counters.
 import { db } from '@/lib/db'
 
+import { botVoiceCollection, eraseAccountBotVoices } from '../voice/bot-voice-store'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 import { voicePreferenceCollection } from '../voice/speech-voices'
+
+import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
 
 /**
- * Takes back a choice a save left after the account's final receipt, when the save stopped
+ * Takes back a choice (the account's or one of its Bots') a save left after the account's final receipt, when the save stopped
  * between writing it and checking for the deletion request.
  */
 export async function sweepErasedVoicePreferences() {
@@ -17,6 +20,7 @@ export async function sweepErasedVoicePreferences() {
   let erased: string[] = []
   const takeBack = async () => {
     await voicePreferenceCollection().deleteMany({ _id: { $in: erased } })
+    await botVoiceCollection().deleteMany({ userId: { $in: erased } })
     erased = []
   }
 
@@ -51,6 +55,14 @@ export const VOICE_TEAM_DATA: TeamDataEntry[] = [
     why: 'A preference of the account, not of the team',
     eraseAccount: (userId) => voicePreferenceCollection().deleteOne({ _id: userId }),
     sweep: sweepErasedVoicePreferences,
+  },
+  {
+    collection: 'mexerica_bot_voice',
+    holds: 'How each Bot speaks: whether it speaks, its read-aloud voice and its live conversation',
+    exported: false,
+    why: "A setting of the Bot's maker, kept apart from the Bot's own record",
+    eraseTeam: (teamId) => botVoiceCollection().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: eraseAccountBotVoices,
   },
   {
     collection: 'mexerica_voice_counters',

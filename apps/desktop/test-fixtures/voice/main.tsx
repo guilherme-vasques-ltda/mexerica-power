@@ -1,5 +1,5 @@
 // Settings > Voice with made-up data, for screenshots: vite --config vite.voice-preview.config.mjs
-// ?theme=dark, ?lang=en, ?relay=1 (a server that carries live calls), ?v1=1 (the earlier screen).
+// ?theme=dark, ?lang=en, ?relay=1 (a server that carries live calls with OpenAI, its default), ?v1=1 (the earlier screen).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -15,20 +15,20 @@ const voice = {
   call: [],
   keys: ['openai', 'google', 'xai'],
   realtime: [],
-  tts: [],
   stt: ['openai', 'google', 'xai'],
   speechVoices: [],
   limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
   ...(params.get('v1') ? {} : { settingsV2: true }),
+  tts: ['openai'],
+  botVoice: 1,
   ...(params.get('relay')
     ? {
         relay: {
           protocol: 1,
-          providers: ['openai', 'google'],
+          providers: ['openai'],
           audio: ['pcm16'],
           maxCallSeconds: 1800,
           silenceChoices: [30, 60, 120],
-          geminiTerms: 1,
         },
       }
     : {}),
@@ -46,6 +46,19 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     overage: false,
   }),
   mexericaTranscriptionKeys: () => [],
+  mexericaBotVoice: () => ({
+    voice: params.get('own')
+      ? {
+          mode: 'custom',
+          speaks: true,
+          readAloud: { provider: 'device' },
+          live: params.get('relay')
+            ? { enabled: true, provider: 'openai', voice: 'marin' }
+            : { enabled: false },
+        }
+      : { mode: 'default', speaks: params.get('mute') ? false : true },
+    badge: params.get('mute') ? 'none' : params.get('relay') ? 'live' : 'read-aloud',
+  }),
   mexericaTranscriptionUsage: () => ({
     month: '2026-12',
     usedMinutes: 252,
@@ -74,6 +87,9 @@ await import('../../src/mexerica/theme/classic.css')
 document.documentElement.setAttribute('data-mexerica-style', 'classic')
 const { queryClient } = await import('../../src/lib/query/client')
 const { VoiceSettingsSection } = await import('../../src/mexerica/voice/VoiceSettingsSection')
+const { BotVoiceSection } = await import('../../src/mexerica/voice/BotVoiceSection')
+const { BotVoiceBadge } = await import('../../src/mexerica/voice/BotVoiceBadge')
+const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 
 const root = document.getElementById('root')
@@ -85,7 +101,30 @@ createRoot(root).render(
       <div className="flex min-h-screen bg-appBg text-main">
         <main className="m-2 flex-1 rounded-2xl border border-main bg-main">
           <div className="mx-auto max-w-2xl px-8 py-10">
-            <VoiceSettingsSection userId="u1" />
+            {params.get('bot') ? (
+              <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
+                <ul className="mb-6 space-y-2 text-[13px]">
+                  {(
+                    [
+                      ['Bot de Suporte', 'live'],
+                      ['Bot de Notas', 'read-aloud'],
+                      ['Bot de Relatórios', 'none'],
+                    ] as const
+                  ).map(([name, badge]) => (
+                    <li
+                      key={name}
+                      className="flex items-center justify-between rounded-xl border border-main px-4 py-3"
+                    >
+                      <span>{name}</span>
+                      <BotVoiceBadge badge={badge} />
+                    </li>
+                  ))}
+                </ul>
+                <BotVoiceSection teamId="t1" bot="b1" owned />
+              </CurrentUserContext.Provider>
+            ) : (
+              <VoiceSettingsSection userId="u1" />
+            )}
           </div>
         </main>
       </div>
