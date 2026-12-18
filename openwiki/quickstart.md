@@ -45,6 +45,8 @@ sources:
     resource: repo://docs/mexerica/engine-vps.md
   - id: openwiki-source-f6bdc63133f5484c3eb22ed9
     resource: repo://packages/skyberga/README.md
+  - id: openwiki-source-c781c6131274697ff120e65d
+    resource: repo://scripts/dev.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
