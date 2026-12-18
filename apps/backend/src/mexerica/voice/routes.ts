@@ -49,6 +49,9 @@ export const requireVoicePerson = createMiddleware<{ Variables: AuthVariables }>
   },
 )
 
+/** The voice routes as they are mounted, each with the signed-in person. */
+export type VoiceApp = Hono<{ Variables: AuthVariables }>
+
 export type VoiceRouteDeps = {
   store: VoiceKeyStore
   /** Each person's read-aloud model and voice per provider. */
@@ -91,7 +94,7 @@ export function createMexericaVoiceRoutes(
   settings: MexericaVoiceSettings = config.mexericaVoice,
   deps: VoiceRouteDeps = defaultDeps(),
 ) {
-  const app = new Hono<{ Variables: AuthVariables }>()
+  const app: VoiceApp = new Hono<{ Variables: AuthVariables }>()
   const requireEnabled = createMiddleware(async (_c, next) => {
     if (!settings.enabled) throw new AppError(404, 'not_found', 'Voice is not available')
     await next()

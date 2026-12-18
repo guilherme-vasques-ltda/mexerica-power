@@ -7,10 +7,8 @@ import { speechChoiceFor } from './speech-voices'
 import type { AccountVoices } from './account-voices'
 import type { VoiceCapabilities, VoiceProvider } from './capabilities'
 import type { StoredVoiceKey } from './keys'
-import type { VoiceRouteDeps } from './routes'
+import type { VoiceApp, VoiceRouteDeps } from './routes'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
-import type { AuthVariables } from '@/middleware/auth'
-import type { Hono } from 'hono'
 
 /** Read-aloud requests one person may send per hour, each billed to their own key. */
 export const VOICE_SPEECH_PER_HOUR = 300
@@ -21,7 +19,7 @@ const HOUR_MS = 60 * 60 * 1000
  * provider read with the person's own voices and nothing picked yet reads with their first one.
  */
 export function mountSpeechRoute(
-  app: Hono<{ Variables: AuthVariables }>,
+  app: VoiceApp,
   settings: MexericaVoiceSettings,
   deps: VoiceRouteDeps,
   route: {
