@@ -15,6 +15,7 @@ export const engineCapabilities = () =>
         mexericaEnginePlatforms,
         mexericaEngineProfileSwitch: 1,
         mexericaEngineModelList: 1,
+        ...(!config.mexericaEngineImpossibl && { mexericaEngineCardsOff: ['impossibl'] }),
       }
     : {}
 export const enginePlatform = (platform: string | undefined) =>

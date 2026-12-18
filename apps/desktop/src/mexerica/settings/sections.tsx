@@ -181,12 +181,7 @@ export function MexericaSettingsSection({
   if (section === HELP_SECTION) return <HelpSection {...context} />
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
-    return (
-      <AiForBotsSection
-        teamId={teamId}
-        onOpenThisComputer={() => context.onSelect('device.localExec')}
-      />
-    )
+    return <AiForBotsSection teamId={teamId} />
   if (section === 'device.updates') return <UpdatesWithEngines {...context} />
   if (section === APPEARANCE_SECTION)
     return (

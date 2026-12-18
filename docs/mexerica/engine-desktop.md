@@ -58,6 +58,16 @@ discover callable models with the person's own key; no fixed model list is
 assumed. The grouping and search do not change credential storage, multiple
 connections, or each connection's model preferences.
 
+Impossibl connects through its OpenAI Chat Completions route with the person's own
+key. Its public model list is filtered to chat models; when the list cannot be read,
+the card offers a short fixed list instead. Because that list answers without a key,
+the key is proved on the account route. The card is on by default. Set
+`MEXERICA_ENGINE_IMPOSSIBL=false` in the backend environment to take it out: the
+server then advertises `mexericaEngineCardsOff`, Desktop hides the card for new
+connections, refuses to add one and marks saved Impossibl connections as not ready.
+A saved connection stays listed so its owner can remove it. Older Desktop versions
+ignore the capability; they also do not offer Impossibl.
+
 Run `bash scripts/mexerica/receita-flags.sh` at the repository root to check the
 recipe. The compatibility tests use local fixtures and do not require a deployment.
 

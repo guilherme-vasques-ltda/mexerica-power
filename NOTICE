@@ -1848,6 +1848,11 @@ The full license ships with the Desktop assets in third-party/lobe-icons-MIT.txt
 and is kept in apps/desktop/public/third-party/lobe-icons-MIT.txt. Provider
 trademarks remain the property of their respective owners.
 
+Mexerica iOS and Android also ship selected provider icons from
+@lobehub/icons-static-svg 1.107.0 (MIT License), Copyright (c) 2023 LobeHub.
+The full license ships with the iOS app as lobe-icons-MIT.txt and with the
+Android app as connect-ai-logos/lobe-icons-MIT.txt.
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
