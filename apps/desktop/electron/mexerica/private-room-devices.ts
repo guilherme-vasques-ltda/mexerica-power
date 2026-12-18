@@ -48,7 +48,8 @@ export function parseVaultDevices(raw: unknown): VaultDeviceInfo[] {
     )
       devices.push({
         deviceId,
-        name: typeof device.name === 'string' && device.name ? device.name : deviceId,
+        // No name is shown as a plain one by the app; an id never is.
+        name: typeof device.name === 'string' ? device.name.trim() : '',
         publicKey,
         state: typeof device.state === 'string' ? device.state : 'enrolled',
         ...(typeof computer.deviceId === 'string' ? { computerDeviceId: computer.deviceId } : {}),
@@ -136,21 +137,29 @@ export function migrateHostPins(raw: unknown): HostPins {
   return {}
 }
 
+/** The host the person was shown and confirmed: its device and key fingerprint. */
+export type ConfirmedHost = { deviceId: string; fingerprint: string }
+
 /**
  * What the pins say about this host. One host device for all rooms: with
  * any pin already recorded, a different deviceId blocks (no confirmation,
  * no re-pin — a second Bot computer is a later, explicit action), and the
  * pinned host with a changed fingerprint blocks too. With no pin at all,
- * the first use asks for confirmation.
+ * the first use asks for confirmation, and the confirmation is the device
+ * and fingerprint the person was shown: it counts only for that very
+ * device and key, so a key swapped in between asks again.
  */
 export function hostPinDecision(
   pins: HostPins,
   host: HostDevice,
-  confirmed: boolean,
+  confirmed?: ConfirmedHost,
 ): 'ok' | 'needs-confirmation' | 'blocked' {
   const pinnedIds = Object.keys(pins)
 
-  if (!pinnedIds.length) return confirmed ? 'ok' : 'needs-confirmation'
+  if (!pinnedIds.length)
+    return confirmed?.deviceId === host.deviceId && confirmed.fingerprint === host.fingerprint
+      ? 'ok'
+      : 'needs-confirmation'
 
   const pin = pins[host.deviceId]
 

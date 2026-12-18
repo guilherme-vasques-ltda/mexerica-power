@@ -1,22 +1,21 @@
 // Private conversations (MEP-396 pilot) IPC: the main process creates the
 // room, seals outgoing text and opens incoming packets; the renderer never
 // holds a device or room key and never persists opened text. The Bot
-// computer's vault device is resolved and pinned here (Safe round 2): when
-// it is another computer the renderer shows its fingerprint and asks once;
+// computer's vault device is resolved and pinned here (private-room-start.ts):
+// when it is another computer the renderer shows its fingerprint and asks
+// once, and that confirmation names the exact device and key it was shown;
 // when the Bot runs on this computer the room opens with this device's own
 // key and there is nothing to confirm. Failures reach the renderer as a
 // stable `private_*` code it shows in the person's language.
-import { hostIsThisDevice } from './private-room-devices.ts'
 import { asFailure, fail } from './private-room-failure.ts'
 import { readRoom } from './private-room-read.ts'
+import { decide, hostChanged, startRoom } from './private-room-start.ts'
 import { loadHostPins, saveHostPins } from './private-room-host-pin.ts'
 import {
   createPrivateRoom,
   fetchRoomKey,
-  hostPinDecision,
   parseBotComputer,
   parseVaultDevices,
-  pinRoom,
   privateAtlasRequest,
   privateCapabilities,
   resolveHostDevice,
@@ -25,7 +24,7 @@ import {
 } from './private-room.ts'
 
 import type { PrivateFailure } from './private-room-failure.ts'
-import type { HostDevice, HostPins } from './private-room.ts'
+import type { HostDevice } from './private-room.ts'
 
 const guarded =
   <A extends unknown[], R>(run: (...args: A) => Promise<R>, notFound?: PrivateFailure) =>
@@ -49,23 +48,11 @@ async function device() {
   return mine
 }
 
-const blocked = () =>
-  fail(
-    'private_host_changed',
-    'The Bot computer vault device is not the one you confirmed. Private conversations are blocked.',
-  )
-
-/** What the pins say, where this computer itself hosting the Bot needs no pin at all. */
-function decide(pins: HostPins, host: HostDevice, confirmed: boolean) {
-  return hostIsThisDevice(host) ? 'ok' : hostPinDecision(pins, host, confirmed)
-}
-
 /**
  * The Bot computer's vault device for this vault. The Bot's runtime id
  * (when the details pane knows it) names its computer (userId + deviceId),
  * and resolveHostDevice honors the vault link for that computer when the
- * server exposes it; without a determinable link it applies the CLI rule
- * (exactly one other enrolled). No candidate is a visible error.
+ * server exposes it. No linked candidate is a visible error.
  */
 async function resolvedHost(botRuntimeId?: string): Promise<HostDevice> {
   const mine = await device()
@@ -98,9 +85,9 @@ export const privateRoomChannels = {
   'mexerica:privateHost': guarded(async (_e: unknown, botRuntimeId?: string) => {
     const host = await resolvedHost(botRuntimeId)
     const pins = await loadHostPins().catch(() => ({}))
-    const decision = decide(pins, host, false)
+    const decision = decide(pins, host)
 
-    if (decision === 'blocked') throw blocked()
+    if (decision === 'blocked') throw hostChanged()
 
     return {
       deviceId: host.deviceId,
@@ -114,33 +101,24 @@ export const privateRoomChannels = {
       _e: unknown,
       botSessionId: string,
       botRuntimeId: string | undefined,
-      confirmed: boolean,
+      /** The host device and fingerprint the person was shown and confirmed. */
+      confirmed: unknown,
     ): Promise<{ room: string }> => {
       if (typeof botSessionId !== 'string' || !botSessionId)
         throw fail('private_failed', 'A private conversation needs a Bot.')
 
       await announced()
-      const host = await resolvedHost(botRuntimeId)
-      const pins = await loadHostPins().catch(() => ({}))
-      const decision = decide(pins, host, confirmed)
 
-      if (decision === 'blocked') throw blocked()
-      if (decision === 'needs-confirmation')
-        throw fail(
-          'private_needs_confirmation',
-          'Confirm the Bot computer fingerprint before starting.',
-        )
-
-      const { roomId } = await createPrivateRoom(
-        privateAtlasRequest,
-        await device(),
-        botSessionId,
-        host,
+      return startRoom(
+        {
+          resolveHost: () => resolvedHost(botRuntimeId),
+          loadPins: loadHostPins,
+          savePins: saveHostPins,
+          create: async (host) =>
+            createPrivateRoom(privateAtlasRequest, await device(), botSessionId, host),
+        },
+        confirmed,
       )
-
-      if (!hostIsThisDevice(host)) await saveHostPins(pinRoom(pins, host, roomId))
-
-      return { room: roomId }
     },
     'private_no_host',
   ),

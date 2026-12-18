@@ -280,22 +280,41 @@ test('pins record their rooms, but a different host deviceId blocks in any room'
   }
   const hostB = { ...hostA, deviceId: 'bot-b', name: 'Bot B', fingerprint: 'CCCC-DDDD' }
 
-  assert.equal(hostPinDecision({}, hostA, false), 'needs-confirmation')
-  assert.equal(hostPinDecision({}, hostA, true), 'ok')
+  assert.equal(hostPinDecision({}, hostA), 'needs-confirmation')
+  const shown = { deviceId: hostA.deviceId, fingerprint: hostA.fingerprint }
+
+  assert.equal(hostPinDecision({}, hostA, shown), 'ok')
+  // The person confirmed the key they were shown; a key or device swapped in
+  // before the room key is wrapped does not match, so it asks again, never ok.
+  assert.equal(
+    hostPinDecision({}, { ...hostA, fingerprint: 'EEEE-FFFF' }, shown),
+    'needs-confirmation',
+  )
+  assert.equal(hostPinDecision({}, { ...hostA, deviceId: 'bot-z' }, shown), 'needs-confirmation')
 
   // Host A pinned for room-1: records accumulate per room for that host...
   const pins = pinRoom(pinRoom({}, hostA, 'room-1'), hostA, 'room-3')
 
   assert.deepEqual(pins, { 'bot-a': { fingerprint: 'AAAA-BBBB', roomIds: ['room-1', 'room-3'] } })
-  assert.equal(hostPinDecision(pins, hostA, false), 'ok')
+  assert.equal(hostPinDecision(pins, hostA), 'ok')
 
   // ...but a second host (different deviceId) blocks, in any room, with no
   // confirmation path: adding another Bot computer is a later explicit action.
-  assert.equal(hostPinDecision(pins, hostB, false), 'blocked')
-  assert.equal(hostPinDecision(pins, hostB, true), 'blocked')
+  assert.equal(hostPinDecision(pins, hostB), 'blocked')
+  assert.equal(
+    hostPinDecision(pins, hostB, { deviceId: hostB.deviceId, fingerprint: hostB.fingerprint }),
+    'blocked',
+  )
 
   // Same host, fingerprint changed: blocked too, confirmation or not.
-  assert.equal(hostPinDecision(pins, { ...hostA, fingerprint: 'XXXX-YYYY' }, true), 'blocked')
+  assert.equal(
+    hostPinDecision(
+      pins,
+      { ...hostA, fingerprint: 'XXXX-YYYY' },
+      { deviceId: hostA.deviceId, fingerprint: 'XXXX-YYYY' },
+    ),
+    'blocked',
+  )
 })
 
 test('the legacy single pin migrates to that host record, rooms unknown', () => {
@@ -303,7 +322,7 @@ test('the legacy single pin migrates to that host record, rooms unknown', () => 
 
   assert.deepEqual(pins, { 'bot-a': { fingerprint: 'AAAA-BBBB', roomIds: [] } })
   assert.equal(
-    hostPinDecision(pins, { deviceId: 'bot-a', fingerprint: 'AAAA-BBBB' } as never, false),
+    hostPinDecision(pins, { deviceId: 'bot-a', fingerprint: 'AAAA-BBBB' } as never),
     'ok',
   )
   assert.deepEqual(migrateHostPins(null), {})

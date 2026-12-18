@@ -102,7 +102,7 @@ function PrivateRoomView({
     })
   }
 
-  const begin = async (confirmed: boolean) => {
+  const begin = async (confirmed?: { deviceId: string; fingerprint: string }) => {
     setBusy(true)
     setFailed(false)
     try {
@@ -130,7 +130,7 @@ function PrivateRoomView({
 
         return
       }
-      await begin(false)
+      await begin()
     } catch (err) {
       showStartError(err)
       setBusy(false)
@@ -167,13 +167,22 @@ function PrivateRoomView({
               <p className="text-sm text-secondary">
                 {t('This vault device receives the room key')}
               </p>
-              <p className="text-sm text-main">{hostPending.name}</p>
+              <p className="text-sm text-main">{hostPending.name || t('Bot computer')}</p>
               <p className="font-mono text-sm text-secondary">{hostPending.fingerprint}</p>
               <p className="text-sm text-secondary">
                 {t('Compare this fingerprint with the Bot computer screen, then confirm.')}
               </p>
               <div>
-                <Button variant="primary" disabled={busy} onClick={() => void begin(true)}>
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  onClick={() =>
+                    void begin({
+                      deviceId: hostPending.deviceId,
+                      fingerprint: hostPending.fingerprint,
+                    })
+                  }
+                >
                   {t('Use this device')}
                 </Button>
               </div>

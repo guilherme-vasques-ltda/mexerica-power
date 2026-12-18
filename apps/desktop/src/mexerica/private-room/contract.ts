@@ -21,7 +21,8 @@ export type PrivateRoomWindowApi = {
   mexericaPrivateCreate(
     botSessionId: string,
     botRuntimeId: string | undefined,
-    confirmed: boolean,
+    /** The host device and fingerprint shown to the person, when they confirmed a first host. */
+    confirmed?: { deviceId: string; fingerprint: string },
   ): Promise<PrivateCreated>
   mexericaPrivateSend(room: string, text: string): Promise<{ ok: true }>
   mexericaPrivateRead(room: string, after: number): Promise<PrivateRead>
