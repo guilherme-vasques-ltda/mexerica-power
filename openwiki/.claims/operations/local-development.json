@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:46b0397b4b0515adc5cb4066f1ef599cdbff5d327f1c39a487c690de9d3403ce"
+          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:46b0397b4b0515adc5cb4066f1ef599cdbff5d327f1c39a487c690de9d3403ce"
+          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
         },
         {
           "resource": "repo://scripts/check-layer-imports.mjs",
@@ -110,11 +110,25 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:46b0397b4b0515adc5cb4066f1ef599cdbff5d327f1c39a487c690de9d3403ce"
+          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
         },
         {
           "resource": "repo://scripts/check-path-case.mjs",
           "version": "repo-file-v1:sha256:911049c97e6078d796a6698398fa4691802b5f19705335abffc6e34be68c69ff"
+        }
+      ]
+    },
+    {
+      "id": "claim_a2e03a4397430628b4d9cd5250a37191",
+      "statement": "The dev-stack CLI provides stop, reset, logs, ps, login, runtime-password and instances commands.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:01da13bc946d0f894e416ace063cbdf9a1cbc3888abb9c99c08fe20ce885fa6c"
+        },
+        {
+          "resource": "repo://scripts/dev-stack-cli.ts",
+          "version": "repo-file-v1:sha256:ae74500633cea252d1188fd1e723d2902ec2d9b964a301b742c852093c04a085"
         }
       ]
     }

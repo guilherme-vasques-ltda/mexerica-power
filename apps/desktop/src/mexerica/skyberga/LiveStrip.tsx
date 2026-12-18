@@ -110,6 +110,20 @@ function OnAir({ live }: { live: HudLive }) {
       <p data-live-origin className="mt-1 text-[11.5px] leading-4 text-secondary">
         {view.origin}
       </p>
+      {view.meter && (
+        <p
+          data-live-meter
+          data-live-near-cap={view.meter.near}
+          title={sky('Estimate. The provider bills your account.')}
+          className={clsx(
+            'mt-1 text-[11.5px] leading-4 tabular-nums',
+            view.meter.near ? 'font-semibold text-status-warning' : 'text-secondary',
+          )}
+        >
+          {view.meter.line}
+          {view.meter.near && ' · ' + sky('Close to the cap')}
+        </p>
+      )}
       <ul aria-label={sky('Live now')} className="mt-2 flex flex-wrap gap-1.5">
         {view.media.map((medium) => (
           <Medium key={medium.kind} medium={medium} />

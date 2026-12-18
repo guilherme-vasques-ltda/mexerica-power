@@ -158,7 +158,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       else if ('source' in patch || 'consent' in patch || 'openrouterModel' in patch)
         controller.refreshDecisionSettings()
       if (patch.shortcuts) bindShortcut()
-      if (patch.liveConfig || patch.liveConsent !== undefined)
+      if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
     openCredential: openCredentialDialog,
