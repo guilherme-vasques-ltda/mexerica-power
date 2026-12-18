@@ -91,3 +91,35 @@ test('a failed render_ui call keeps the tool row', () => {
 
   assert.doesNotMatch(html, /<section/)
 })
+
+test('a valid data-table renders typed columns, filter input, and pagination for > 50 rows', () => {
+  const rows = Array.from({ length: 60 }, (_, i) => ({
+    item: `Pedido ${String(i + 1)}`,
+    total: (i + 1) * 10,
+    link: { label: 'Abrir', url: `https://erp.example.com/orders/${String(i + 1)}` },
+  }))
+  const table = {
+    v: 1,
+    type: 'data-table',
+    props: {
+      title: 'Pedidos recentes',
+      currency: 'BRL',
+      columns: [
+        { key: 'item', label: 'Pedido', type: 'text' },
+        { key: 'total', label: 'Total', type: 'currency' },
+        { key: 'link', label: 'Link', type: 'link' },
+      ],
+      rows,
+      caption: 'Dados fictícios',
+    },
+  }
+  const html = reply(fence(JSON.stringify(table)))
+
+  assert.match(html, /data-ui-block="data-table"/)
+  assert.match(html, /Pedidos recentes/)
+  assert.match(html, /tabular-nums/)
+  assert.match(html, /type="search"/)
+  assert.match(html, /Showing 1–50 of 60|Mostrando 1–50 de 60/)
+  assert.match(html, /https:\/\/erp\.example\.com\/orders\/1/)
+  assert.match(html, /Dados fictícios/)
+})

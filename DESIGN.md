@@ -237,7 +237,7 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem dos cartões 
 - O compositor é `surface.raised` com `--composer-shadow`; em foco ganha a sombra elevada e o contorno de foco.
 - Menção e recurso viram chips (`atlas-mention`, `chat-resource-chip`).
 - Texto longo de raciocínio fica recolhido.
-- Bloco visual do Bot (`render_ui` ou cerca `mexerica-ui`) só aparece na resposta do Bot, nunca na mensagem da pessoa, e só se o app o desenhar (`DESKTOP_UI_CATALOG`). O `info-card` é um cartão `surface.muted` com título, números grandes e variação com seta e cor de status (`status.success` quando melhora, `status.danger` quando piora, `text.tertiary` sem mudança). Bloco inválido ou que o app não desenha mostra o texto de reserva em Markdown, sem erro na tela; enquanto chega, "Preparando o bloco…".
+- Bloco visual do Bot (`render_ui` ou cerca `mexerica-ui`) só aparece na resposta do Bot, nunca na mensagem da pessoa, e só se o app o desenhar (`DESKTOP_UI_CATALOG`). O `info-card` é um cartão `surface.muted` com título, números grandes e variação com seta e cor de status (`status.success` quando melhora, `status.danger` quando piora, `text.tertiary` sem mudança). A `data-table` exibe colunas tipadas com números alinhados à direita (`tabular-nums`), ordenação por tipo, filtro simples, paginação a cada 50 linhas (sem rolagem vertical interna; rolagem horizontal só na tabela), exportação CSV com escape de fórmula e tela cheia no `Modal`. Bloco inválido ou que o app não desenha mostra o texto de reserva em Markdown, sem erro na tela; enquanto chega, "Preparando o bloco…".
 
 ### 5.6 Aprovação
 

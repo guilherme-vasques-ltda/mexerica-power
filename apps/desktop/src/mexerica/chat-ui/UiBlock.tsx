@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
 
+import { DataTable } from './DataTable'
 import { InfoCard } from './InfoCard'
 
 import type { ChatUiBlock } from '@mexerica/chat-ui'
@@ -10,6 +11,7 @@ import type { ReactNode } from 'react'
 /** The component for each block this app draws; DESKTOP_UI_CATALOG lists the same ones. */
 export function UiBlockView({ block }: { block: ChatUiBlock }): ReactNode {
   if (block.type === 'info-card') return <InfoCard block={block} />
+  if (block.type === 'data-table') return <DataTable block={block} />
 
   return null
 }
