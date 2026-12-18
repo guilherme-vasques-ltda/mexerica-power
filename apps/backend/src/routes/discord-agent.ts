@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { splitDiscordText } from '@/lib/discord/api'
 import { discordAgentThreads } from '@/lib/discord/store'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { toChannelText } from '@/mexerica/chat-ui/to-channel'
 
 import {
   discord,
@@ -175,7 +177,8 @@ discordAgentRoutes.post('/channels/:channelId/messages', async (c) => {
   const teamId = c.get('teamId')
   const { channel } = await resolveDiscordChannel(teamId, c.req.param('channelId'))
   const body = (await c.req.json().catch(() => ({}))) as { content?: unknown; replyTo?: unknown }
-  const chunks = typeof body.content === 'string' ? splitDiscordText(body.content) : []
+  const chunks =
+    typeof body.content === 'string' ? splitDiscordText(toChannelText(body.content, 'discord')) : []
   const replyTo = snowflake(typeof body.replyTo === 'string' ? body.replyTo : undefined, 'replyTo')
 
   if (!chunks.length) throw new AppError(400, 'invalid_request', 'content is required')

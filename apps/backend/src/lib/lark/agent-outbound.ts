@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { sendLarkMessage } from '@/lib/lark/api'
 import { getLarkGroup, listJoinedLarkGroups } from '@/lib/lark/destinations'
 import { getLarkBindingForTeam, larkAppContext } from '@/lib/lark/installations'
 import { logEvent } from '@/lib/observability'
+import { toChannelText } from '@/mexerica/chat-ui/to-channel'
 
 import type { LarkAppContext, LarkDomain } from '@/lib/lark/api'
 import type { LarkGroupDestination } from '@/lib/lark/destinations'
@@ -82,7 +84,7 @@ export async function createLarkOutboundContext(args: {
           receiveIdType: 'chat_id',
           receiveId: chatId,
           msgType: 'text',
-          content: JSON.stringify({ text }),
+          content: JSON.stringify({ text: toChannelText(text, 'lark') }),
         })
 
         logEvent('info', 'lark.agent.outbound_post', {

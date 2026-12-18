@@ -92,14 +92,80 @@ pub fn dim() -> Style {
     Style::default().fg(Color::DarkGray)
 }
 
-/// Line-by-line markdown. Fenced code needs state across lines.
+/// Line-by-line markdown. Fenced code, `mexerica-ui` blocks, and pipe tables need state across lines.
 #[derive(Default, Clone)]
 pub struct Markdown {
     /// The fence that opened the code block: its character and length.
     fence: Option<(char, usize)>,
+    /// An open `mexerica-ui` fence being buffered before rendering its text fallback.
+    ui_fence: Option<(char, usize, String)>,
+    /// Consecutive Markdown pipe-table rows buffered for column alignment.
+    table_buf: Vec<String>,
 }
 
 impl Markdown {
+    /// Feeds one line and returns zero, one, or many styled lines (for multi-line blocks and tables).
+    pub fn push_line(&mut self, raw: &str) -> Vec<Line<'static>> {
+        let mut out = Vec::new();
+        let trimmed = raw.trim_start();
+        let mark = trimmed.chars().next().filter(|c| matches!(c, '`' | '~'));
+        let run = mark.map_or(0, |c| trimmed.chars().take_while(|&x| x == c).count());
+
+        if let Some((open, n, ref mut buf)) = self.ui_fence {
+            if let Some(c) = mark.filter(|&c| c == open && run >= n && trimmed.trim_start_matches(c).trim().is_empty())
+            {
+                let _ = c;
+                let body = std::mem::take(buf);
+                self.ui_fence = None;
+                return crate::mexerica::ui_blocks::render_ui_fence_body(&body);
+            }
+            if !buf.is_empty() {
+                buf.push('\n');
+            }
+            buf.push_str(raw);
+            return out;
+        }
+
+        if self.fence.is_none() {
+            if let Some(c) = mark.filter(|&c| run >= 3 && crate::mexerica::ui_blocks::is_ui_fence_open(trimmed, c, run))
+            {
+                out.extend(self.flush_table());
+                self.ui_fence = Some((c, run, String::new()));
+                return out;
+            }
+            if crate::mexerica::ui_blocks::is_table_line(raw) {
+                self.table_buf.push(raw.to_string());
+                return out;
+            }
+            out.extend(self.flush_table());
+        }
+
+        if let Some(line) = self.line(raw) {
+            out.push(line);
+        }
+        out
+    }
+
+    /// Flushes any buffered pipe table or unclosed `mexerica-ui` block at the end of a part.
+    pub fn finish(&mut self) -> Vec<Line<'static>> {
+        let mut out = self.flush_table();
+        if let Some((_, _, body)) = self.ui_fence.take() {
+            out.extend(crate::mexerica::ui_blocks::render_ui_fence_body(&body));
+        }
+        out
+    }
+
+    fn flush_table(&mut self) -> Vec<Line<'static>> {
+        if self.table_buf.is_empty() {
+            return Vec::new();
+        }
+        let rows = std::mem::take(&mut self.table_buf);
+        if let Some(rendered) = crate::mexerica::ui_blocks::render_table_lines(&rows) {
+            return rendered;
+        }
+        rows.into_iter().filter_map(|r| self.line(&r)).collect()
+    }
+
     pub fn line(&mut self, raw: &str) -> Option<Line<'static>> {
         let trimmed = raw.trim_start();
         let mark = trimmed.chars().next().filter(|c| matches!(c, '`' | '~'));
@@ -242,6 +308,9 @@ pub fn approval(part: &Value) -> Vec<Line<'static>> {
 
 /// A tool call as Codex shows one: a bullet, the call, and a few output lines.
 pub fn tool(part: &Value) -> Vec<Line<'static>> {
+    if crate::mexerica::ui_blocks::is_render_ui(tool_name(part)) {
+        return crate::mexerica::ui_blocks::render_ui_tool_part(part);
+    }
     let state = tool_state(part);
     let (mark, color) = match state {
         "output-available" => ("✓", Color::Green),

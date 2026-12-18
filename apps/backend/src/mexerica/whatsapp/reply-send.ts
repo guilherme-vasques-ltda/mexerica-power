@@ -1,5 +1,6 @@
 // What decides whether a reply may leave the bot's WhatsApp now, and the send itself.
 import { logError } from '@/lib/observability'
+import { toChannelText } from '@/mexerica/chat-ui/to-channel'
 
 import { botViewOf } from './inbox-history'
 import { replyLimitsOf } from './reply-limits'
@@ -191,7 +192,7 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
         note: 'The owner changed this WhatsApp meanwhile; nothing was sent. Check again before replying.',
       }
 
-    return send(deps, now, last, input.text)
+    return send(deps, now, last, toChannelText(input.text, 'whatsapp'))
   }
 }
 

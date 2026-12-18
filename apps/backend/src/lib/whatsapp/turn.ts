@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { pausedTurnKind } from '@/lib/agent/round-continuation'
@@ -82,7 +83,7 @@ async function runTurn(args: {
   const { agent, message, metadata, turn, say, runner } = args
 
   try {
-    const sink = new SlackAgentRunSink(say)
+    const sink = new SlackAgentRunSink(say, undefined, undefined, 'whatsapp')
     const outcome = await runner.runAgentForTrigger({
       userId: agent.userId,
       nuphosToken: signNuphosToken(agent.userId, 60 * 60 * 8),

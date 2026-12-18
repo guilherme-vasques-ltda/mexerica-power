@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { buildAgentCard } from '@/lib/lark/card'
 import {
   CARDLESS_TOOLS,
@@ -9,6 +10,7 @@ import {
   textDelta,
 } from '@/lib/lark/stream-sink-frames'
 import { logEvent } from '@/lib/observability'
+import { isRenderUiToolName, toChannelText, uiBlockToText } from '@/mexerica/chat-ui/to-channel'
 import { parseSseDataPayload } from '@/routes/agent-stream-watchdog'
 
 import type { LarkCardState, LarkStep } from '@/lib/lark/card'
@@ -43,6 +45,7 @@ export class LarkAgentRunSink {
   private steps: LarkStep[] = []
   // toolCallId / reasoning key → index into `steps`.
   private stepIndex = new Map<string, number>()
+  private toolNames = new Map<string, string>()
   private terminalState: LarkRunTerminal | null = null
   private finalized = false
 
@@ -111,6 +114,7 @@ export class LarkAgentRunSink {
           const toolName = typeof payload.toolName === 'string' ? payload.toolName : ''
 
           if (!toolCallId || !toolName || CARDLESS_TOOLS.has(toolName)) return
+          this.toolNames.set(toolCallId, toolName)
           const label = labelOf(payload.input)
           const key = toolName.startsWith('plan_') ? PLAN_STEP_ID : toolCallId
 
@@ -144,6 +148,19 @@ export class LarkAgentRunSink {
           const detail = isError && errorText ? errorText : safeStepDetail(payload.output)
 
           if (detail) step.detail = detail
+          if (
+            type === 'tool-output-available' &&
+            isRenderUiToolName(this.toolNames.get(toolCallId)) &&
+            payload.output != null
+          ) {
+            const fallback = uiBlockToText(payload.output, 'lark')
+
+            if (fallback) {
+              this.body = this.body ? `${this.body}\n\n${fallback}` : fallback
+              this.lastBlock = this.lastBlock ? `${this.lastBlock}\n\n${fallback}` : fallback
+              this.sawBody = true
+            }
+          }
           this.rerender()
 
           return
@@ -239,12 +256,12 @@ export class LarkAgentRunSink {
   // last text segment (the final answer), falling back to the full body if there
   // was only ever one block.
   private finalBody(): string {
-    return this.lastBlock.trim() || this.body.trim()
+    return toChannelText(this.lastBlock.trim() || this.body.trim(), 'lark')
   }
 
   private state(phase: LarkCardState['phase']): LarkCardState {
     return {
-      body: phase === 'running' ? this.body : this.finalBody(),
+      body: phase === 'running' ? toChannelText(this.body, 'lark') : this.finalBody(),
       steps: this.steps,
       phase,
       ...(phase !== 'running' ? { sessionId: this.sessionId } : {}),

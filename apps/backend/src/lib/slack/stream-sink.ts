@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logEvent } from '@/lib/observability'
 import {
   CARDLESS_TOOLS,
@@ -8,9 +9,11 @@ import {
   splitSlackText,
   textDeltaFromPayload,
 } from '@/lib/slack/stream-sink/helpers'
+import { isRenderUiToolName, toChannelText, uiBlockToText } from '@/mexerica/chat-ui/to-channel'
 import { parseSseDataPayload } from '@/routes/agent-stream-watchdog'
 
 import type { SlackRunTerminal } from '@/lib/slack/stream-sink/helpers'
+import type { ChannelTarget } from '@/mexerica/chat-ui/to-channel'
 
 export { splitSlackText } from '@/lib/slack/stream-sink/helpers'
 export type { SlackRunTerminal } from '@/lib/slack/stream-sink/helpers'
@@ -52,6 +55,7 @@ export class SlackAgentRunSink {
   private postedAnything = false
   private terminalState: SlackRunTerminal | null = null
   private readonly toolLabels = new Map<string, string>()
+  private readonly toolNames = new Map<string, string>()
 
   constructor(
     private readonly post: SlackUtterancePoster,
@@ -62,6 +66,7 @@ export class SlackAgentRunSink {
     // card while the turn is still running; waiting until settle() means the
     // turn can never settle because the runtime is waiting for that decision.
     private readonly onToolApprovalRequest?: SlackToolApprovalPoster,
+    private readonly channelTarget: ChannelTarget = 'slack',
   ) {}
 
   // Receives one raw SSE frame from the run subscriber. Synchronous and
@@ -100,6 +105,10 @@ export class SlackAgentRunSink {
           return
         case 'tool-input-available':
           await this.handleToolStart(payload)
+
+          return
+        case 'tool-output-available':
+          await this.handleToolOutput(payload)
 
           return
         case 'tool-approval-request':
@@ -167,11 +176,26 @@ export class SlackAgentRunSink {
     const toolCallId = typeof payload.toolCallId === 'string' ? payload.toolCallId : ''
     const label = labelFromToolInput(payload.input) ?? toolName
 
+    if (toolCallId && toolName) this.toolNames.set(toolCallId, toolName)
     if (toolCallId && label) this.toolLabels.set(toolCallId, label)
 
     if (!toolName || CARDLESS_TOOLS.has(toolName)) return
     await this.postUtterance()
     this.pushStatus(label)
+  }
+
+  private async handleToolOutput(payload: Record<string, unknown>): Promise<void> {
+    const toolCallId = typeof payload.toolCallId === 'string' ? payload.toolCallId : ''
+    const toolName =
+      (typeof payload.toolName === 'string' ? payload.toolName : '') ||
+      (toolCallId ? (this.toolNames.get(toolCallId) ?? '') : '')
+
+    if (!isRenderUiToolName(toolName) || payload.output == null) return
+    const fallback = uiBlockToText(payload.output, this.channelTarget)
+
+    if (!fallback) return
+    this.replyText = `${this.replyText}\n${fallback}`.slice(-REPLY_TAIL_CHARS)
+    await this.deliver(fallback)
   }
 
   private async handleToolApprovalRequest(payload: Record<string, unknown>): Promise<void> {
@@ -191,7 +215,7 @@ export class SlackAgentRunSink {
   // Posts the buffered utterance as its own thread reply (split only when it
   // exceeds Slack's per-message ceiling) and resets for the next one.
   private async postUtterance(): Promise<void> {
-    const text = this.pendingText.trim()
+    const text = toChannelText(this.pendingText.trim(), this.channelTarget).trim()
 
     this.pendingText = ''
     this.sawBodyText = false

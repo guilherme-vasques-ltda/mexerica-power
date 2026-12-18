@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
+import { partsToChannelText } from '@/mexerica/chat-ui/to-channel'
 
 import { resolveConversationAccessList } from '../devices/conversation-computer'
 import { parseMessageMetadata } from '../message-metadata'
@@ -42,13 +44,7 @@ export async function ownsChannelAgent(agentSessionId: string, userId: string, t
 
 /** A stored chat post's words. */
 export function postText(parts: readonly unknown[] | undefined): string {
-  return (parts ?? [])
-    .flatMap((part) => {
-      const { type, text } = part as { type?: unknown; text?: unknown }
-
-      return type === 'text' && typeof text === 'string' ? [text] : []
-    })
-    .join('\n')
+  return partsToChannelText(parts, 'channel')
 }
 
 /** The upload groups a stored chat post carries. */

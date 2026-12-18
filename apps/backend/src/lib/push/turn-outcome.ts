@@ -2,6 +2,7 @@
 
 import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { isRenderUiToolName, toChannelText, uiBlockToText } from '@/mexerica/chat-ui/to-channel'
 import { pushCopy } from '@/mexerica/push-copy'
 
 export function conversationTitle(
@@ -61,6 +62,7 @@ function stringField(payload: Payload, key: string): string | undefined {
 
 type FrameScan = {
   finalText: string
+  uiFallback?: string
   approvalTool?: string
   sawApproval: boolean
   errorText?: string
@@ -92,6 +94,12 @@ function scanFrames(frames: readonly string[]): FrameScan {
       if (textClosed) scan.finalText = ''
       textClosed = false
       scan.finalText += stringField(payload, 'delta') ?? ''
+    } else if (type === 'tool-output-available') {
+      const name = toolName ?? (toolCallId ? toolNames.get(toolCallId) : undefined)
+
+      if (isRenderUiToolName(name) && payload.output != null) {
+        scan.uiFallback = uiBlockToText(payload.output, 'notification')
+      }
     } else if (type === 'tool-approval-request') {
       scan.sawApproval = true
       scan.approvalTool = toolCallId ? toolNames.get(toolCallId) : undefined
@@ -135,12 +143,14 @@ export function classifyTurn(facts: TurnFacts): TurnOutcome | null {
     return { kind: 'approval', ...(scan.approvalTool ? { toolName: scan.approvalTool } : {}) }
   }
 
-  return { kind: 'finished', text: isEmptyTurnText(scan.finalText) ? '' : scan.finalText }
+  const text = isEmptyTurnText(scan.finalText) ? (scan.uiFallback ?? '') : scan.finalText
+
+  return { kind: 'finished', text }
 }
 
 export function plainText(input: string): string {
   // A preview may end inside a code block or a link's URL; those go too.
-  return input
+  return toChannelText(input, 'notification')
     .replaceAll(/```[\s\S]*?(?:```|$)/g, '(code)')
     .replaceAll(/\]\([^()\s]*(?:\)|$)/g, '')
     .replaceAll(/[*~`[\]]+/g, '')

@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { agentMessages } from '@/lib/agent/db'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
+import { toChannelText } from '@/mexerica/chat-ui/to-channel'
 
 import { MAX_TEXT } from './api'
 import { clientForBot } from './installations'
@@ -41,16 +43,17 @@ export async function postToTelegram(
     ? Number(replyTo.id.slice(prefix.length))
     : undefined
   const threadId = chat.threadId || (await postTopic(record, replyTo?.id, readThrough))
+  const safeText = toChannelText(text, 'telegram')
   const client = clientForBot(bot)
   const args = {
     chatId: chat.chatId,
-    text,
+    text: safeText,
     ...(threadId ? { threadId } : {}),
     ...(replyToMessageId && Number.isSafeInteger(replyToMessageId) ? { replyToMessageId } : {}),
   }
   // Retry the same post, not a similar answer to a different message or from another Bot.
   const ids =
-    text.length <= MAX_TEXT
+    safeText.length <= MAX_TEXT
       ? await client.sendText(args)
       : await resumeDelivery(
           [
@@ -60,7 +63,7 @@ export async function postToTelegram(
             threadId,
             replyToMessageId,
             readThrough,
-            text,
+            safeText,
           ],
           (progress) => client.sendText(args, progress),
         )

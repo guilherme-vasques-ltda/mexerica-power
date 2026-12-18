@@ -5,7 +5,7 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 9]); 119] = [
+static TEXTS: [(&str, [&str; 9]); 121] = [
     ("Could not verify the installed agent package. Reinstall this version of the CLI runtime.", [
         "Não foi possível verificar o pacote do agente. Reinstale esta versão do ambiente da CLI.",
         "No se pudo verificar el paquete del agente. Vuelve a instalar esta versión del entorno de la CLI.",
@@ -1314,6 +1314,28 @@ static TEXTS: [(&str, [&str; 9]); 119] = [
         "ระวัง:",
         "小心：",
         "小心：",
+    ]),
+    ("Showing a visual block", [
+        "Mostrando bloco visual",
+        "Mostrando un bloque visual",
+        "Affichage d’un bloc visuel",
+        "Menampilkan blok visual",
+        "ビジュアルブロックを表示中",
+        "시각 블록 표시 중",
+        "กำลังแสดงบล็อกภาพ",
+        "正在显示可视化块",
+        "正在顯示視覺化區塊",
+    ]),
+    ("Visual block unavailable in the terminal.", [
+        "Bloco visual indisponível no terminal.",
+        "Bloque visual no disponible en la terminal.",
+        "Bloc visuel indisponible dans le terminal.",
+        "Blok visual tidak tersedia di terminal.",
+        "この端末ではビジュアルブロックを表示できません。",
+        "터미널에서는 시각 블록을 표시할 수 없습니다.",
+        "ไม่สามารถแสดงบล็อกภาพในเทอร์มินัลได้",
+        "此终端无法显示可视化块。",
+        "此終端無法顯示視覺化區塊。",
     ]),
 ];
 

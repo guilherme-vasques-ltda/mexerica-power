@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { speakingBot } from '@/lib/agent/db/bot-membership'
 import { AppError } from '@/lib/errors'
@@ -5,6 +6,7 @@ import { postSlackMessage } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 import { escapeSlackMrkdwn } from '@/lib/slack/mrkdwn'
 import { toSlackMrkdwn } from '@/lib/slack/mrkdwn/convert'
+import { toChannelText } from '@/mexerica/chat-ui/to-channel'
 
 import type { SlackApiResponse } from '@/lib/slack/api'
 
@@ -33,7 +35,7 @@ export async function postAgentSlackMessage(args: {
   from: { sessionId: string; slackWorkspaceId: string }
 }): Promise<SlackApiResponse> {
   const { from, ...message } = args
-  const text = toSlackMrkdwn(args.text)
+  const text = toSlackMrkdwn(toChannelText(args.text, 'slack'))
   const self = await getConversationBySessionId(from.sessionId)
   const bot = self && (await speakingBot(self).catch(() => null))
 
