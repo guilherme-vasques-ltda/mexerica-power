@@ -17,6 +17,10 @@ import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
 type Grant = {
+  _id?: ObjectId
+  createdAt?: Date
+  updatedAt?: Date
+  encryptedRefreshToken?: EncryptedSecret
   teamId: string
   provider: string
   userId: string
@@ -29,6 +33,25 @@ const TEAM = new ObjectId().toHexString()
 let doc: Record<string, unknown> | null = null
 let grants: Grant[] = []
 let failDelete = false
+
+type GrantFilter = {
+  teamId: string
+  provider: { $in: string[] }
+  createdAt?: { $lt: Date }
+  _id?: { $in: ObjectId[] }
+}
+let duringClear: (() => void) | undefined
+
+function matches(g: Grant, filter: GrantFilter) {
+  g._id ??= new ObjectId()
+
+  return (
+    g.teamId === filter.teamId &&
+    filter.provider.$in.includes(g.provider) &&
+    (!filter.createdAt || (g.createdAt ?? new Date(0)) < filter.createdAt.$lt) &&
+    (!filter._id || filter._id.$in.includes(g._id))
+  )
+}
 
 type ClientFilter = {
   'googleOAuthClient.clientId'?: string
@@ -72,21 +95,23 @@ useModels({
     }) as never,
   personalCredentials: () =>
     ({
-      find: (filter: { teamId: string; provider: { $in: string[] } }) => ({
-        toArray: () =>
-          Promise.resolve(
-            grants.filter(
-              (g) => g.teamId === filter.teamId && filter.provider.$in.includes(g.provider),
-            ),
-          ),
+      find: (filter: GrantFilter) => ({
+        toArray: () => {
+          duringClear?.()
+
+          return Promise.resolve(grants.filter((g) => matches(g, filter)))
+        },
       }),
-      deleteMany: (filter: { teamId: string; provider: { $in: string[] } }) => {
+      // Only the versions that were read: one rewritten since keeps its row.
+      deleteMany: (filter: { $or: { _id: ObjectId; updatedAt?: Date }[] }) => {
         if (failDelete) return Promise.reject(new Error('mongo is down'))
+        const before = grants.length
+
         grants = grants.filter(
-          (g) => g.teamId !== filter.teamId || !filter.provider.$in.includes(g.provider),
+          (g) => !filter.$or.some((v) => v._id === g._id && v.updatedAt === g.updatedAt),
         )
 
-        return Promise.resolve({})
+        return Promise.resolve({ deletedCount: before - grants.length })
       },
     }) as never,
 })
@@ -119,6 +144,8 @@ let failRevoke = false
 let revokeStatus = 200
 let revokeError = ''
 let beforeRevoke: (() => Promise<void>) | undefined
+// Per token: the status and error Google answers, when not the default.
+let tokenAnswers: Record<string, [number, string]> = {}
 
 // A Composio connection is deleted at Composio, never revoked at Google.
 const composioDeleted: string[] = []
@@ -152,11 +179,11 @@ revokeSpy.mockImplementation(((input: string | URL | Request, init?: RequestInit
   if (failRevoke) return Promise.reject(new Error('network down'))
   const token = new URLSearchParams((init?.body as string | undefined) ?? '').get('token') ?? ''
   const answer = () => {
-    if (revokeStatus === 200) revoked.push(token)
+    const [status, error] = tokenAnswers[token] ?? [revokeStatus, revokeError]
 
-    return new Response(revokeError ? JSON.stringify({ error: revokeError }) : null, {
-      status: revokeStatus,
-    })
+    if (status === 200) revoked.push(token)
+
+    return new Response(error ? JSON.stringify({ error }) : null, { status })
   }
 
   return beforeRevoke ? beforeRevoke().then(answer) : Promise.resolve(answer())
@@ -224,6 +251,8 @@ beforeEach(() => {
   beforeRevoke = undefined
   queued = []
   failQueue = false
+  duringClear = undefined
+  tokenAnswers = {}
   revoked.length = 0
   composioDeleted.length = 0
   composioPaused.length = 0
@@ -385,6 +414,118 @@ describe('team Google OAuth client', () => {
     expect(revoked).toEqual(['alice-refresh'])
   })
 
+  test('a refresh token anywhere in the account goes first, whatever the order', async () => {
+    const accessOnly = grant('alice', 'gmail', TEAM, 'alice-expired-access', 'alice-work')
+    const withRefresh = {
+      ...grant('alice', 'google-drive', TEAM, 'alice-drive-access', 'alice-work'),
+      encryptedRefreshToken: { sealed: 'alice-drive-refresh' } as unknown as EncryptedSecret,
+    }
+
+    tokenAnswers = { 'alice-expired-access': [400, 'invalid_token'] }
+    for (const order of [
+      [accessOnly, withRefresh],
+      [withRefresh, accessOnly],
+    ]) {
+      grants = order.map((g) => ({ ...g, _id: undefined }))
+      revoked.length = 0
+      doc = null
+      await put('ADMINISTRATOR', CLIENT)
+      expect((await remove()).status).toBe(204)
+
+      expect(revoked).toEqual(['alice-drive-refresh'])
+      expect(remaining()).toEqual([])
+    }
+  })
+
+  test('a token Google no longer knows does not stand for the rest of the account', async () => {
+    grants = [
+      grant('alice', 'gmail', TEAM, 'alice-expired', 'alice-work'),
+      grant('alice', 'google-drive', TEAM, 'alice-live', 'alice-work'),
+    ]
+    tokenAnswers = { 'alice-expired': [400, 'invalid_token'] }
+    await put('ADMINISTRATOR', CLIENT)
+    expect((await remove()).status).toBe(204)
+
+    expect(revoked).toEqual(['alice-live'])
+    expect(queued).toEqual([])
+    expect(remaining()).toEqual([])
+  })
+
+  test('a grant rewritten while the team’s grants are ended is read and ended again', async () => {
+    await put('ADMINISTRATOR', CLIENT)
+    let rounds = 0
+
+    duringClear = () => {
+      // The first deletion is about to run; bob reconnects in place just before it.
+      if (++rounds !== 1) return
+      const bob = grants.find((g) => g.userId === 'bob')!
+
+      beforeRevoke = () => {
+        beforeRevoke = undefined
+        bob.encryptedAccessToken = { sealed: 'bob-reconnected' } as unknown as EncryptedSecret
+        bob.updatedAt = new Date()
+
+        return Promise.resolve()
+      }
+    }
+    expect((await remove()).status).toBe(204)
+
+    // Nothing vanished unrevoked: the new version was revoked before it was deleted.
+    expect(revoked).toContain('bob-reconnected')
+    expect(remaining()).toEqual(['alice:github', 'carol:gmail'])
+  })
+
+  test('a grant added while the old client is ended is not deleted unrevoked', async () => {
+    await put('ADMINISTRATOR', CLIENT)
+    let added = false
+
+    beforeRevoke = () => {
+      if (!added) {
+        added = true
+        grants.push({ ...grant('dana', 'gmail'), createdAt: new Date(Date.now() - 1) })
+      }
+
+      return Promise.resolve()
+    }
+    expect(
+      (await put('ADMINISTRATOR', { ...CLIENT, clientId: 'other.apps.googleusercontent.com' }))
+        .status,
+    ).toBe(200)
+
+    // Finished with the old client before the write: revoked by the pass after it.
+    expect(revoked).toContain('dana-gmail')
+    expect(remaining()).toEqual(['alice:github', 'carol:gmail'])
+  })
+
+  test('the replacement that loses a race does not end the winner’s new grants', async () => {
+    await put('ADMINISTRATOR', CLIENT)
+    let arrived = 0
+    let release: () => void = () => undefined
+    const bothRead = new Promise<void>((resolve) => {
+      release = resolve
+    })
+
+    // After both requests read the client, a member connects through the winner's: a grant
+    // newer than either read, already there when the loser lists what to end.
+    duringClear = () => {
+      duringClear = undefined
+      grants.push({ ...grant('erin', 'gmail'), createdAt: new Date(Date.now() + 60_000) })
+    }
+    beforeRevoke = () => {
+      if (++arrived === 2) release()
+
+      return bothRead
+    }
+    const results = await Promise.all([
+      put('ADMINISTRATOR', { ...CLIENT, clientId: 'first.apps.googleusercontent.com' }),
+      put('ADMINISTRATOR', { ...CLIENT, clientId: 'second.apps.googleusercontent.com' }),
+    ])
+
+    expect(results.map((res) => res.status).sort((a, b) => a - b)).toEqual([200, 409])
+    expect(revoked).not.toContain('erin-gmail')
+    expect(remaining()).toEqual(['alice:github', 'carol:gmail', 'erin:gmail'])
+  })
+
   test('removing the client revokes its grants too', async () => {
     await put('ADMINISTRATOR', CLIENT)
     expect((await remove()).status).toBe(204)
@@ -433,7 +574,9 @@ describe('team Google OAuth client', () => {
     expect(res.status).toBe(200)
     // Not confirmed at Google, so queued for retry, and no stored token outlives the client.
     expect(remaining()).toEqual(['alice:github', 'carol:gmail'])
+    // Neither of alice's tokens was confirmed, so both wait for the sweep.
     expect(queued.map((row) => row.userId).sort((a, b) => a.localeCompare(b))).toEqual([
+      'alice',
       'alice',
       'bob',
     ])
@@ -447,6 +590,7 @@ describe('team Google OAuth client', () => {
     expect(remaining()).toEqual(['alice:github', 'carol:gmail'])
     expect(queued.map((row) => row.encryptedToken)).toEqual([
       { sealed: 'alice-gmail' },
+      { sealed: 'alice-google-drive' },
       { sealed: 'bob-gmail' },
     ] as unknown as EncryptedSecret[])
   })

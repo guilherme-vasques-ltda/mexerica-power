@@ -26,8 +26,13 @@ const sealed = (token: string) => ({ sealed: token }) as unknown as EncryptedSec
 
 useByosSecrets({
   encryptLinearSecret: (plaintext: string) => sealed(plaintext),
-  decryptLinearSecret: (envelope: EncryptedSecret) =>
-    (envelope as unknown as { sealed: string }).sealed,
+  decryptLinearSecret: (envelope: EncryptedSecret) => {
+    const { sealed: plaintext } = envelope as unknown as { sealed?: string }
+
+    if (!plaintext) throw new Error('unreadable envelope')
+
+    return plaintext
+  },
 })
 
 const revoked: string[] = []
@@ -75,7 +80,7 @@ const put = (clientId: string) =>
   })
 
 function grant(userId: string, providerUserId: string, provider = 'gmail'): PersonalCredential {
-  const now = new Date()
+  const now = new Date(Date.now() - 1000)
 
   return {
     _id: new ObjectId(),
@@ -142,7 +147,10 @@ describe.skipIf(!mongoEnabled)('revoking a team’s direct Google grants', () =>
 
   test('a removal Google refuses deletes the grant here and retries it until Google confirms', async () => {
     expect((await put('one.apps.googleusercontent.com')).status).toBe(200)
-    await personalCredentials().insertOne(grant('alice', 'alice-work'))
+    // Refresh token only, so one row stands for the whole grant.
+    const { encryptedAccessToken: _access, ...refreshOnly } = grant('alice', 'alice-work')
+
+    await personalCredentials().insertOne(refreshOnly)
     googleStatus = 503
 
     expect((await app.request('/', { method: 'DELETE' })).status).toBe(204)
@@ -203,6 +211,30 @@ describe.skipIf(!mongoEnabled)('revoking a team’s direct Google grants', () =>
       nextAttemptAt: new Date(Date.now() + 60_000),
       createdAt: new Date(),
     })
+    await eraseGoogleRevocations({ teamId: team })
+
+    expect(revoked).toEqual(['alice-refresh'])
+    expect(await googleRevocations().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('an unreadable token does not stop erasure from trying the others and dropping all', async () => {
+    const row = {
+      teamId: team,
+      userId: 'alice',
+      provider: 'gmail' as const,
+      attempts: 3,
+      nextAttemptAt: new Date(Date.now() + 60_000),
+      createdAt: new Date(),
+    }
+
+    await googleRevocations().insertMany([
+      {
+        ...row,
+        _id: new ObjectId(),
+        encryptedToken: { ciphertext: 'x' } as unknown as EncryptedSecret,
+      },
+      { ...row, _id: new ObjectId(), encryptedToken: sealed('alice-refresh') },
+    ])
     await eraseGoogleRevocations({ teamId: team })
 
     expect(revoked).toEqual(['alice-refresh'])

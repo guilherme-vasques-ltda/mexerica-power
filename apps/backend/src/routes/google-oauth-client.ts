@@ -7,13 +7,11 @@ import { config } from '@/config'
 import { encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
-import { GOOGLE_PROVIDERS } from '@/lib/personal-credentials/google'
-import { revokeQuietly } from '@/lib/personal-credentials/revoke'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
-import { revokeOrQueueGoogleGrant } from '@/mexerica/google-direct-revocations'
-import { personalCredentials, teamByosBindings } from '@/models'
+import { endTeamGoogleGrants } from '@/mexerica/google-direct-revocations'
+import { teamByosBindings } from '@/models'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 
@@ -23,31 +21,9 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 // Refresh tokens belong to the client that issued them, so members' grants
 // end with the client: revoked at Google first, then forgotten here, so no
 // stored token outlives the client it could never be refreshed through.
-async function clearTeamGrants(teamId: string): Promise<void> {
-  const docs = await personalCredentials()
-    .find({ teamId, provider: { $in: [...GOOGLE_PROVIDERS] } })
-    .toArray()
-  const revoked = new Set<string>()
-
-  // One Google revoke ends that Google account's whole grant to the client,
-  // covering every provider, so each of a member's Google accounts is revoked
-  // once. A member can connect several accounts, and each has its own grant. A
-  // Composio connection is one account per provider: each is deleted, pausing its Triggers.
-  for (const doc of docs) {
-    if (doc.composioAccountId) {
-      await revokeQuietly(doc)
-      continue
-    }
-    const account = `${doc.userId}:${doc.providerUserId}`
-
-    if (revoked.has(account)) continue
-    revoked.add(account)
-    await revokeOrQueueGoogleGrant(doc)
-  }
-  // A grant Google did not confirm is queued for retry above, so no token that
-  // can no longer be refreshed stays here, and none is forgotten unrevoked.
-  await personalCredentials().deleteMany({ teamId, provider: { $in: [...GOOGLE_PROVIDERS] } })
-}
+// Grants issued before `since`: those of the client being replaced, and after
+// the write, any a member finished with it meanwhile; none the next client issues.
+const clearTeamGrants = (teamId: string, since: Date) => endTeamGoogleGrants(teamId, since)
 
 // Each change applies only over the client it read, so two admins changing it
 // at once cannot leave a client whose grants the other one never ended.
@@ -100,18 +76,20 @@ googleOAuthClientRoutes.put(
     const { clientId, clientSecret } = c.req.valid('json')
     const teamId = c.get('teamId')
     const _id = parseObjectId(teamId, 'teamId')
+    const readAt = new Date()
     const before = await teamByosBindings().findOne(
       { _id },
       { projection: { 'googleOAuthClient.clientId': 1 } },
     )
     const now = new Date()
+    const replaced = Boolean(
+      before?.googleOAuthClient && before.googleOAuthClient.clientId !== clientId,
+    )
 
     // A new secret for the same client keeps the grants; a different client
     // cannot refresh them. Ended before the write, so a failure leaves the team
     // exactly as it was and saving again retries the whole change.
-    if (before?.googleOAuthClient && before.googleOAuthClient.clientId !== clientId) {
-      await clearTeamGrants(teamId)
-    }
+    if (replaced) await clearTeamGrants(teamId, readAt)
 
     const written = teamByosBindings().findOneAndUpdate(
       { _id, ...unchanged(before?.googleOAuthClient?.clientId) },
@@ -141,6 +119,7 @@ googleOAuthClientRoutes.put(
     await written.catch((error: unknown) => {
       throw error instanceof MongoServerError && error.code === 11000 ? clientChanged() : error
     })
+    if (replaced) await clearTeamGrants(teamId, new Date())
 
     return c.json({ clientId })
   },
@@ -150,19 +129,21 @@ googleOAuthClientRoutes.delete('/', requireTeamRole('ADMINISTRATOR'), async (c) 
   requireDirectGoogleOAuth()
   const teamId = c.get('teamId')
   const _id = parseObjectId(teamId, 'teamId')
+  const readAt = new Date()
   const before = await teamByosBindings().findOne(
     { _id },
     { projection: { 'googleOAuthClient.clientId': 1 } },
   )
 
   // Before the removal, for the same reason as a replacement.
-  await clearTeamGrants(teamId)
+  await clearTeamGrants(teamId, readAt)
   const res = await teamByosBindings().updateOne(
     { _id, ...unchanged(before?.googleOAuthClient?.clientId) },
     { $unset: { googleOAuthClient: '' } },
   )
 
   if (before && !res.matchedCount) throw clientChanged()
+  await clearTeamGrants(teamId, new Date())
 
   return c.body(null, 204)
 })
