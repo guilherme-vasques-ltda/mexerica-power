@@ -211,6 +211,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-d34a90247970166f6f310dc7
     resource: repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts
+  - id: openwiki-source-abae848891ee986e47bc0cea
+    resource: repo://apps/desktop/src/mexerica/personal-notes/NoteEditor.tsx
   - id: openwiki-source-b9045c09cde6c9748f312fea
     resource: repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx
   - id: openwiki-source-7a1b5b9b412cee2487bcb7c7
@@ -453,8 +455,8 @@ These are online views, not a local offline queue.
 - **Notes** supports quick capture and search. A failed save keeps the
   draft, and a conflict presents both versions.
 
-People and Notes show category filters with counts. Open an entry to edit
-it in a sheet. Built-in categories use stable keys; custom categories use
+Notes appear as a wall of cards, and People and Notes are added and edited in a
+modal. They show category filters with counts. Built-in categories use stable keys; custom categories use
 the names you enter. Before saving, a window without a recent availability
 check asks the server again. If access is denied, it does not send the edit.
 
