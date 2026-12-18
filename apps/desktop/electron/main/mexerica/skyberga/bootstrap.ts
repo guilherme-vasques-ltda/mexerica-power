@@ -17,7 +17,7 @@ import { liveKeyStatus } from '../../skyberga/live/live-key-prompt.ts'
 import { SETTINGS_IPC } from './settings-wire.ts'
 import { registerDesktopLive } from '../../skyberga/live/desktop-live.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
-import { keyDialog } from './byok-dialog.ts'
+import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
 import { credentialDialogs } from './credential-window.ts'
 import { matches } from './session-link.ts'
 import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
@@ -158,17 +158,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
     openCredential: openCredentialDialog,
-    manageByok: async (revoke, current, sender) => {
-      if (!desktopFeatures.jev) return false
-      const account = core.account()
-      const { signal } = authSession.context()
-
-      return manageKey(
-        sender,
-        revoke,
-        () => !signal?.aborted && current() && core.account() === account,
-      )
-    },
+    manageByok: scopedKeyDialog(manageKey, core.account, desktopFeatures.jev),
     pickApp: () => pickMacProtectedApp(dialog),
     ...personalConnectionTests,
     cloudTest: async () => ({ ok: false, reason: 'offline' }),

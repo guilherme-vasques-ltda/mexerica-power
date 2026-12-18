@@ -28,6 +28,7 @@ export function credentialDialogs(stop: () => Promise<void>) {
     let pending: ReturnType<typeof flow.run> | undefined
     let blockDownloads: (() => void) | undefined
     let detachParent: (() => void) | undefined
+
     try {
       await stop()
       if (parent.isDestroyed() || !flow.current()) return false

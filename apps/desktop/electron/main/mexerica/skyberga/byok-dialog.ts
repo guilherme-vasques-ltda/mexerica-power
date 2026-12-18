@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { JEV_MODELS } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { authSession } from '../../../auth-session.ts'
 import { TYPESAFE_KEY_ACCOUNT, testTypeSafeConnection } from './decision-providers.ts'
 import type { TokenStore } from '../../../auth/token-store.ts'
 import type { WebContents } from 'electron'
@@ -40,4 +41,14 @@ export const keyDialog =
         ? { remove: (valid) => commit(() => keychain.delete(TYPESAFE_KEY_ACCOUNT), valid) }
         : {}),
     })
+  }
+
+export const scopedKeyDialog =
+  (manageKey: ReturnType<typeof keyDialog>, accountOf: () => string, enabled: boolean) =>
+  async (revoke: () => Promise<void>, current: () => boolean, sender: WebContents) => {
+    if (!enabled) return false
+    const account = accountOf()
+    const { signal } = authSession.context()
+
+    return manageKey(sender, revoke, () => !signal?.aborted && current() && accountOf() === account)
   }

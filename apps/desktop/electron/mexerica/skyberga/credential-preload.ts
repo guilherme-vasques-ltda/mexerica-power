@@ -59,6 +59,7 @@ page.addEventListener('DOMContentLoaded', () => {
     key.readOnly = busy
     if (remove) remove.disabled = busy
   }
+
   async function send(action: 'test' | 'save' | 'remove') {
     if (!key || !status || busy) return
     busy = true

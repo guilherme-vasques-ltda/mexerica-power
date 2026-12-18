@@ -8,10 +8,10 @@ import type { BrowserWindowConstructorOptions, WebContents } from 'electron'
 type Call = (event: unknown, ...args: unknown[]) => Promise<unknown>
 const parent = { isDestroyed: () => false, isVisible: () => true }
 const sender = new EventEmitter() as WebContents
-let last: FakeWindow | undefined
+const windows: FakeWindow[] = []
 
 class FakeWindow extends EventEmitter {
-  static fromWebContents = (contents: unknown) => (contents === sender ? parent : null)
+  static readonly fromWebContents = (contents: unknown) => (contents === sender ? parent : null)
   destroyed = false
   protected = false
   focused = false
@@ -41,7 +41,7 @@ class FakeWindow extends EventEmitter {
   constructor(options: BrowserWindowConstructorOptions) {
     super()
     this.options = options
-    last = this
+    windows.push(this)
   }
   setContentProtection(on: boolean) {
     this.protected = on
@@ -80,13 +80,14 @@ test('the credential window owns its IPC, blocks capture and closes before the n
     test: async (key: string) => key === 'fixture-only',
     save: async () => {
       saves++
+
       return true
     },
   }
   const first = open(sender, actions)
 
   await Promise.resolve()
-  const win = last!
+  const win = windows.at(-1)!
   const { webContents } = win
   const event = { sender: webContents, senderFrame: webContents.mainFrame }
 
@@ -119,7 +120,7 @@ test('the credential window owns its IPC, blocks capture and closes before the n
   const second = open(sender, actions)
 
   await Promise.resolve()
-  const next = last!
+  const next = windows.at(-1)!
 
   assert.notEqual(win, next)
   sender.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
