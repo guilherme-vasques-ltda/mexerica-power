@@ -32,6 +32,10 @@ test('an internal tool is shown by a plain label, never its server and tool name
   )
 })
 
+test('render_ui is shown by its label, never by its name', () => {
+  assert.equal(toolDisplayName('mcp__nuphos-tools__render_ui'), 'Show a visual block')
+})
+
 test('the calendar tools are shown by translated labels', () => {
   const labels = {
     calendar_sources: 'See your calendars',

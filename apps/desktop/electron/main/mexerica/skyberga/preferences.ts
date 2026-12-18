@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   asksAnyQuickEnable,
@@ -20,7 +20,7 @@ import type { JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.
 import type { MutableSettings, SkybergaSettingsPatch } from './settings-wire.ts'
 
 const defaults = (): MutableSettings => ({
-  enabled: true,
+  enabled: false,
   openrouterModel: JEV_MODELS.openrouter,
   liveConfig: null,
   liveConsent: false,
@@ -32,6 +32,9 @@ const defaults = (): MutableSettings => ({
   cloudSpend: null,
   quick: { ...DEFAULT_QUICK_SETTINGS },
 })
+
+/** Present once the person has set the switch, so a saved `enabled` is their choice. */
+const chosen = (file: string) => file + '.chosen'
 
 export function preferences(dir: string) {
   let path = ''
@@ -81,6 +84,8 @@ export function preferences(dir: string) {
             ...value,
             quick: { ...DEFAULT_QUICK_SETTINGS, ...value.quick },
           }
+          // Older builds saved `enabled: true` as a default the person never chose.
+          if (current.enabled && !existsSync(chosen(path))) current.enabled = false
           if (current.decision.source === 'openrouter') {
             current.openrouterModel = selectedOpenRouterModel(current)
             current.decision.model = current.openrouterModel
@@ -161,6 +166,7 @@ export function preferences(dir: string) {
         consentRevision++
       writeFileSync(path + '.new', JSON.stringify(next), { mode: 0o600 })
       renameSync(path + '.new', path)
+      if (patch.enabled !== undefined) writeFileSync(chosen(path), '', { mode: 0o600 })
       current = next
 
       return current
