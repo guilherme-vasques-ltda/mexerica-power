@@ -532,8 +532,12 @@ fn is_safe_request_path(path: &str) -> bool {
     }
     path.split('/').all(|segment| {
         let lower = segment.to_ascii_lowercase();
-        lower != "." && lower != ".." && !lower.contains("%2e") && !lower.contains("%2f")
-            && !lower.contains("%5c") && !segment.contains(['\\', '?', '#'])
+        lower != "."
+            && lower != ".."
+            && !lower.contains("%2e")
+            && !lower.contains("%2f")
+            && !lower.contains("%5c")
+            && !segment.contains(['\\', '?', '#'])
     })
 }
 
@@ -560,8 +564,18 @@ mod voice_tests {
             assert!(is_safe_request_path(good), "{good}");
         }
         for bad in [
-            "", "agent/plans", "//other/x", "/a/../b", "/a/./b", "/a/%2e%2e/x", "/a/%2E%2E",
-            "/a/b%2Fc", "/a/b%5cc", "/a\\b", "/a/b?x=1", "/a/b#x",
+            "",
+            "agent/plans",
+            "//other/x",
+            "/a/../b",
+            "/a/./b",
+            "/a/%2e%2e/x",
+            "/a/%2E%2E",
+            "/a/b%2Fc",
+            "/a/b%5cc",
+            "/a\\b",
+            "/a/b?x=1",
+            "/a/b#x",
         ] {
             assert!(!is_safe_request_path(bad), "{bad}");
         }
