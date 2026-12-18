@@ -81,3 +81,49 @@ test('search covers the grouped catalogue without making unsupported entries sel
     node.remove()
   }
 })
+
+test('a card the server took out stays hidden unless it already has a saved connection', async () => {
+  const node = dom.document.createElement('div')
+  const root = createRoot(node as unknown as HTMLElement)
+  const names = () =>
+    [...node.querySelectorAll('button[role=radio]')].map((row) => row.textContent ?? '')
+  const render = (saved: ('impossibl' | 'maritaca')[], off?: 'impossibl'[]) =>
+    act(async () =>
+      root.render(
+        <CardGrid
+          selected={null}
+          saved={saved}
+          connected={[]}
+          legacy={[]}
+          offered={false}
+          off={off}
+          onPick={() => undefined}
+        />,
+      ),
+    )
+
+  dom.document.body.append(node)
+  try {
+    await render([])
+    const impossibl = names().find((name) => name.startsWith('Impossibl'))
+
+    assert.match(impossibl ?? '', /Needs a key/)
+    assert.match(
+      [...node.querySelectorAll('button[role=radio]')]
+        .find((row) => row.textContent.startsWith('Impossibl'))
+        ?.querySelector('img')
+        ?.getAttribute('src') ?? '',
+      /impossibl\.png/,
+    )
+    await render(['maritaca'], ['impossibl'])
+    assert.equal(
+      names().some((name) => name.startsWith('Impossibl')),
+      false,
+    )
+    await render(['impossibl'], ['impossibl'])
+    assert.match(names().find((name) => name.startsWith('Impossibl')) ?? '', /1 connection/)
+  } finally {
+    await act(async () => root.unmount())
+    node.remove()
+  }
+})

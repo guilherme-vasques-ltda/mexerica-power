@@ -9,6 +9,7 @@ pub mod lang;
 pub mod private;
 pub mod projects;
 pub mod transcription;
+pub mod ui_blocks;
 pub mod vault_approval;
 pub mod vault_password;
 pub mod vault_password_flow;

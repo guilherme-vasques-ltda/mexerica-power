@@ -23,6 +23,10 @@ export const LIVE_RATES: Record<LiveProvider, { voice: number; screen: number; b
   gemini_live: { voice: 23_000, screen: 15_000, both: 38_000 },
   // Billed per minute of session: voice, plus video while the screen goes.
   openai_realtime: { voice: 50_000, screen: 70_000, both: 70_000 },
+  // Billed per second of open session, silence included, plus background reasoning tokens.
+  gemini_duplex: { voice: 90_000, screen: 105_000, both: 105_000 },
+  // GPT-Live 1.2, per minute of session; voice only here.
+  openai_live: { voice: 50_000, screen: 50_000, both: 50_000 },
 }
 
 export function liveRate(config: Pick<LiveConfig, 'provider' | 'voiceEnabled' | 'videoEnabled'>) {

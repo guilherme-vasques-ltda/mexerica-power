@@ -114,7 +114,7 @@ describe('GET /mexerica-chat-ui/capabilities', () => {
     const response = await createChatUiRoutes().request('/mexerica-chat-ui/capabilities')
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ uiCatalog: 1, catalog: [...CATALOG_IDS] })
+    expect(await response.json()).toEqual({ uiCatalog: 1, renderUi: 1, catalog: [...CATALOG_IDS] })
     expect(chatUiCapabilities().catalog).toEqual([...CATALOG_IDS])
   })
 })

@@ -19,12 +19,19 @@ test(
         binary,
         `#!/usr/bin/env node
 if (process.argv[2] !== '--pid-input') process.exit(64)
+// Like mac-screen-host: one request line, and a stdin closed before the reply is a cancel.
 let input = ''
-process.stdin.on('data', chunk => input += chunk)
-process.stdin.on('end', () => {
-  const call = JSON.parse(input)
-  const result = ${body}
-  console.log(JSON.stringify(result))
+let closed = false
+process.stdin.on('end', () => closed = true)
+process.stdin.on('data', chunk => {
+  input += chunk
+  if (!input.includes('\\n')) return
+  setTimeout(() => {
+    const call = JSON.parse(input)
+    const result = closed ? { version: 1, id: call.id, ok: false, code: 'CANCELLED' } : ${body}
+    console.log(JSON.stringify(result))
+    process.exit(0)
+  }, 100)
 })
 `,
         { mode: 0o700 },
@@ -33,6 +40,8 @@ process.stdin.on('end', () => {
     reply(`{ version: 1, id: call.id, ok: call.operation === 'requestScreenPermission' }`)
     assert.equal(await screenPermission(binary, false), false)
     assert.equal(await screenPermission(binary, true), true)
+    reply(`{ version: 1, id: call.id, ok: true }`)
+    assert.equal(await screenPermission(binary, false), true)
     reply(`{ version: 1, id: call.id, ok: false, code: 'INVALID_PID' }`)
     assert.equal(await screenPermission(binary, false), false)
     reply(`{ version: 1, id: 'other', ok: true }`)

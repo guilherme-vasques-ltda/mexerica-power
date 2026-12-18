@@ -1449,12 +1449,13 @@ pausados. Nada está sendo enviado.” e “O Live não volta sozinho.”
   chega ao teto. Continuar e Reativar microfone recusam com `live_cost_cap` enquanto o teto não
   subir; uma sessão nova do Skyberga começa do zero.
 
-### 22.5 Os 15 erros
+### 22.5 Os 21 erros
 
 Aviso vermelho com `role="alert"`, o código em `data-live-error` e **Entendi**. Nenhum botão e
 nenhuma frase leva a outro provedor ou a outra credencial.
 
-- `gemini_live_*` e `openai_realtime_*` (`missing_key`, `invalid_key`, `disconnected`): nomeiam
+- `gemini_live_*`, `openai_realtime_*`, `gemini_duplex_*` e `openai_live_*` (`missing_key`,
+  `invalid_key`, `disconnected`): nomeiam
   só aquele provedor e dizem “Não troquei de provedor nem de chave: essa escolha é só sua.”
   Chave ausente ou recusada leva às Configurações.
 - `live_mic_permission_denied`, `live_screen_unavailable`: apontam a permissão do macOS.
@@ -1471,8 +1472,23 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 - **Linha de estado:** “Skyberga desligado”, “Disponível · falta configurar” com “Falta: …”, “Escolhido, sem permissão: …”,
   “Falta a chave. O Live não começa sem ela, e nenhuma outra credencial é usada.” ou “Pronto:
   Gemini Live pelo Mexerica Cloud, com microfone e tela.”
-- **Provedor do Live:** Gemini Live ou OpenAI Realtime. **Credencial do Live:** Mexerica Cloud
-  ou Chave própria. Nada vem escolhido. Não existe opção de login de assinatura.
+- **Provedor do Live:** Gemini Live, OpenAI Realtime, Conversa natural (beta) ou GPT-Live 1.2.
+  **Credencial do Live:** Mexerica Cloud ou Chave própria. Nada vem escolhido. Não existe opção
+  de login de assinatura.
+  - **Conversa natural (beta)** (Gemini Live Duplex): ouve, vê e fala ao mesmo tempo. O texto diz
+    que é otimizada para inglês e custa mais. Só com a chave própria do Google: no lugar da
+    escolha de credencial aparece “Só com a sua chave.”, e a Voz fica ligada.
+  - **GPT-Live 1.2**: só voz (a tela só vai a ele por WebRTC, que o app não usa). Só com a chave
+    própria da OpenAI; a Tela fica desligada e travada.
+  - As duas usam a mesma chave já guardada do provedor (Gemini Live e OpenAI Realtime). O
+    Mexerica Cloud nunca cria sessão para elas.
+  - O servidor anuncia em `/skyberga/status` a lista `liveProviders`
+    (`MEXERICA_SKYBERGA_LIVE_PROVIDERS`, vazia = todos). Um provedor fora da lista não começa
+    (`live_policy_denied`); um servidor antigo, sem a lista, não muda nada.
+  - Conversa natural: as ferramentas são só as de leitura (mostrar, achar, conferir). O provedor
+    não cancela uma ferramenta: cada chamada recebe uma resposta em até 15 s
+    (`done`, `failed`, `timed_out` ou `cancelled` depois de Esc), e o modelo é instruído a não
+    dizer que algo deu certo antes de `ok: true`. Aprovação de clique continua só no app.
 - **Voz** e **Tela:** dois interruptores. O último ligado fica travado (“Pelo menos um dos dois
   fica ligado.”). A tela vai a `maxFps = LIVE_MAX_FPS` (1); desligada, `0`.
 - **Nada é salvo pela metade.** A página guarda um rascunho local até haver provedor,

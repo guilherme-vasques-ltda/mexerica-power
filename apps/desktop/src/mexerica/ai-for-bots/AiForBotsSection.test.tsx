@@ -83,7 +83,7 @@ test('one screen: what works now, a pay-per-use account, and a plan already paid
 
   try {
     await act(async () => {
-      root.render(createElement(AiForBotsSection, { teamId: 'team', onOpenThisComputer: () => {} }))
+      root.render(createElement(AiForBotsSection, { teamId: 'team' }))
       await settle()
     })
     const text = container.textContent
@@ -140,7 +140,7 @@ test('saved Pi connections keep the provider list visible even when a key needs 
   queryClient.clear()
   try {
     await act(async () => {
-      root.render(createElement(AiForBotsSection, { teamId: 'team', onOpenThisComputer: () => {} }))
+      root.render(createElement(AiForBotsSection, { teamId: 'team' }))
       await settle()
     })
     assert.ok(container.querySelector('#cards'))

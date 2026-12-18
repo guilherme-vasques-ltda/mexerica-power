@@ -7,6 +7,7 @@ import { PENDING_PI_PROVIDERS } from '../piCatalog'
 
 import experiential from './experiential.svg?url'
 import huggingface from './huggingface.svg?url'
+import impossibl from './impossibl.png?url'
 import anthropic from './lobe/anthropic.svg?url'
 import azure from './lobe/azure-color.svg?url'
 import baseten from './lobe/baseten.svg?url'
@@ -61,6 +62,7 @@ export const assets: Partial<Record<LogoId, string>> = {
   'google-vertex': vertex,
   groq,
   huggingface,
+  impossibl,
   maritaca,
   meta,
   minimax,
