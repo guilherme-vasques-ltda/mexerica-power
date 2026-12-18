@@ -14,12 +14,15 @@ const iconsKey = (teamId: string) => [...queryKeys.team(teamId), 'mcp-connection
  * server has no icons API: the cards then keep the plug and the editor hides the field.
  */
 export function useMcpIcons(teamId: string | undefined): McpIcons | null | undefined {
-  return useQuery({
-    queryKey: iconsKey(teamId ?? ''),
-    queryFn: () => window.api.mexericaMcpIcons(teamId!),
-    enabled: Boolean(teamId),
-    staleTime: 60_000,
-  }).data
+  return useQuery(
+    {
+      queryKey: iconsKey(teamId ?? ''),
+      queryFn: () => window.api.mexericaMcpIcons(teamId!),
+      enabled: Boolean(teamId),
+      staleTime: 60_000,
+    },
+    queryClient,
+  ).data
 }
 
 /** Saves what the editor changed, if anything, once the server is saved, and refreshes the cards. */
