@@ -134,6 +134,7 @@ export function useBotChatReconcile(
     if (!botId || !latestId || senderId !== botId) return
     let cancelled = false
     let waited: string | undefined
+    const attempts = new Map<string, number>()
 
     const probe = async () => {
       const detail = await api.agentGetConversation(botId, teamId, {
@@ -145,14 +146,17 @@ export function useBotChatReconcile(
       if (cancelled) return
       if (detail.runtimeState) publishRuntimeStates([[botId, detail.runtimeState]])
       const streamId = detail.activeRun?.streamId
+      const tries = streamId ? (attempts.get(streamId) ?? 0) : 0
 
-      if (streamId && detail.runtimeState?.state === 'active' && !waited) {
+      if (streamId && detail.runtimeState?.state === 'active' && tries < 3) {
+        attempts.set(streamId, tries + 1)
         waited = streamId
         try {
           await window.api.agentWaitForRunEnd({ sessionId: botId, teamId, streamId })
         } catch {
           return
         }
+        waited = undefined
         if (!cancelled) await probe()
       }
     }

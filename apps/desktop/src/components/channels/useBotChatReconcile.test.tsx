@@ -15,7 +15,8 @@ let probe: () => Promise<{
 let probes: unknown[][] = []
 let waits: unknown[] = []
 let stops: string[] = []
-let releaseEnd: () => void = () => {}
+let ends: (() => void)[] = []
+const releaseEnd = () => ends.shift()?.()
 
 mock.module('../../api.ts', () => ({
   api: {
@@ -51,6 +52,7 @@ beforeEach(() => {
   probes = []
   waits = []
   stops = []
+  ends = []
 })
 
 // Act lets pending probes and effects run; stops once the server answer landed.
@@ -77,7 +79,7 @@ async function mounted(run: (dom: Window, unmount: () => Promise<void>) => Promi
         waits.push(args)
 
         return new Promise<void>((resolve) => {
-          releaseEnd = resolve
+          ends.push(resolve)
         })
       },
       agentStopWaitingForRunEnd: async (streamId: string) => {
@@ -164,5 +166,40 @@ test('unmounting stops waiting for the turn the server named', async () => {
     assert.equal(waits.length, 1)
     await unmount()
     assert.deepEqual(stops, ['s2'])
+  })
+})
+
+test('a wait that ends while the server still names the turn waits again for it', async () => {
+  publishRuntimeStates([['bot', active()]])
+  let probeCount = 0
+
+  probe = async () => {
+    probeCount++
+
+    return probeCount < 3
+      ? { runtimeState: active(), activeRun: { streamId: 's3' } }
+      : { runtimeState: { state: 'idle' }, activeRun: null }
+  }
+
+  await mounted(async () => {
+    await until(() => waits.length === 1)
+    assert.deepEqual(waits[0], { sessionId: 'bot', teamId: 'team', streamId: 's3' })
+
+    await act(async () => {
+      releaseEnd()
+    })
+    await until(() => waits.length === 2)
+    assert.deepEqual(waits[1], { sessionId: 'bot', teamId: 'team', streamId: 's3' })
+    assert.equal(
+      runtimeTypingIn(runtimeStateOf('bot'), 'chat'),
+      true,
+      'still live while waiting again',
+    )
+
+    await act(async () => {
+      releaseEnd()
+    })
+    await until(() => probeCount === 3 && runtimeStateOf('bot')?.state === 'idle')
+    assert.equal(runtimeTypingIn(runtimeStateOf('bot'), 'chat'), false)
   })
 })
