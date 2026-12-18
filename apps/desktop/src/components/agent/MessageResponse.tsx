@@ -11,6 +11,7 @@ import { linkClickMode } from '../../lib/linkClickMode'
 import { isSynthesizedAutolink } from '../../lib/markdownAutolink'
 import { markdownOnlyRehypePlugins, messageRehypePlugins } from '../../lib/messageRehypePlugins'
 import { isMac } from '../../lib/platform'
+import { TaskCheckbox, TaskList, TaskListItem } from '../../mexerica/chat-ui/TaskList'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
 
@@ -154,15 +155,25 @@ function createComponents(
 
       return <p className="my-3 leading-[1.75] first:mt-0 last:mb-0">{card ?? children}</p>
     },
-    ul: ({ children }) => (
-      <ul className="my-3 list-outside list-disc space-y-1.5 pl-5">{children}</ul>
-    ),
+    ul: ({ children, className }) =>
+      className?.includes('contains-task-list') ? (
+        <TaskList>{children}</TaskList>
+      ) : (
+        <ul className="my-3 list-outside list-disc space-y-1.5 pl-5">{children}</ul>
+      ),
     ol: ({ children, start }) => (
       <ol start={start} className="my-3 list-outside list-decimal space-y-1.5 pl-5">
         {children}
       </ol>
     ),
-    li: ({ children }) => <li className="leading-[1.75]">{children}</li>,
+    li: ({ children, className }) =>
+      className?.includes('task-list-item') ? (
+        <TaskListItem>{children}</TaskListItem>
+      ) : (
+        <li className="leading-[1.75]">{children}</li>
+      ),
+    input: ({ type, checked }) =>
+      type === 'checkbox' ? <TaskCheckbox checked={Boolean(checked)} /> : null,
     h1: ({ children }) => (
       <h1 className="mt-4 mb-2 text-[19px] leading-snug tracking-[-0.015em] font-semibold text-main">
         {children}

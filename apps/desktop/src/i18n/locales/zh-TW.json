@@ -9417,6 +9417,7 @@
   "{days}d {hours}h": "{days} 天 {hours} 小時",
   "{device} is offline. The runtime leaves this team now, and {device} deletes it and its sign-in the next time it connects.": "{device} 目前離線。此執行環境會立即從這個團隊移除，{device} 下次連線時會刪除它及其登入資訊。",
   "{domain} is a public email provider, so it can't be used. Sign in with a company email to turn this on.": "{domain} 是公用電子郵件服務，無法使用。請改用公司電子郵件登入後再開啟。",
+  "{done} of {total}": "{done} / {total}",
   "{done} of {total} done today": "今天已完成 {done}/{total}",
   "{done} of {total} steps": "{done}/{total} 個步驟",
   "{email} will join as Editor": "{email} 將以編輯者身分加入",

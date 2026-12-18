@@ -9417,6 +9417,7 @@
   "{days}d {hours}h": "{days} j {hours} h",
   "{device} is offline. The runtime leaves this team now, and {device} deletes it and its sign-in the next time it connects.": "{device} est hors ligne. L’environnement d’exécution quitte cette équipe dès maintenant, et {device} le supprimera avec sa connexion lors de sa prochaine connexion.",
   "{domain} is a public email provider, so it can't be used. Sign in with a company email to turn this on.": "{domain} est un fournisseur de messagerie public et ne peut donc pas être utilisé. Connectez-vous avec une adresse e-mail professionnelle pour activer cette option.",
+  "{done} of {total}": "{done} sur {total}",
   "{done} of {total} done today": "{done} sur {total} faites aujourd’hui",
   "{done} of {total} steps": "{done} étapes sur {total}",
   "{email} will join as Editor": "{email} rejoindra en tant qu’éditeur",

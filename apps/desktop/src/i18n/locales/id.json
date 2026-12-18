@@ -9417,6 +9417,7 @@
   "{days}d {hours}h": "{days} hari {hours} jam",
   "{device} is offline. The runtime leaves this team now, and {device} deletes it and its sign-in the next time it connects.": "{device} sedang offline. Runtime langsung dihapus dari tim ini, dan {device} akan menghapusnya beserta info masuknya saat terhubung lagi.",
   "{domain} is a public email provider, so it can't be used. Sign in with a company email to turn this on.": "{domain} adalah penyedia email publik, jadi tidak dapat digunakan. Masuk dengan email perusahaan untuk mengaktifkannya.",
+  "{done} of {total}": "{done} dari {total}",
   "{done} of {total} done today": "{done} dari {total} selesai hari ini",
   "{done} of {total} steps": "{done} dari {total} langkah",
   "{email} will join as Editor": "{email} akan bergabung sebagai Editor",
