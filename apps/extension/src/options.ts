@@ -495,7 +495,74 @@ async function render(): Promise<void> {
     })()
   }
 
-  xSection.append(xTitle, xSwitchRow, xHandlesField, xBotField)
+  const xLinkField = document.createElement('div')
+
+  xLinkField.className = 'opts-field'
+  const xLinkLbl = document.createElement('label')
+
+  xLinkLbl.className = 'mx-field-label'
+  xLinkLbl.textContent = t('xLinkLabel')
+  const xLinkDesc = document.createElement('span')
+
+  xLinkDesc.className = 'opts-switch-desc'
+  xLinkDesc.textContent = t('xLinkDesc')
+  const xLinkRow = document.createElement('div')
+
+  xLinkRow.className = 'opts-server-row'
+  const xLinkStatus = document.createElement('span')
+
+  xLinkStatus.className = 'opts-switch-desc'
+  const xLinkBtn = document.createElement('button')
+
+  xLinkBtn.type = 'button'
+  xLinkBtn.className = 'mx-btn mx-btn-secondary mx-btn-sm'
+  xLinkBtn.hidden = true
+  xLinkRow.append(xLinkStatus, xLinkBtn)
+  xLinkField.append(xLinkLbl, xLinkDesc, xLinkRow)
+
+  if (auth) {
+    const api = new MexericaClient(auth.serverUrl, auth.token, currentLocale())
+    let linked = false
+    const showLink = async () => {
+      try {
+        if (!(await api.xBotAcksAvailable())) {
+          xLinkStatus.textContent = t('xLinkUnavailable')
+          xLinkBtn.hidden = true
+
+          return
+        }
+        const link = await api.xAccountLink()
+
+        linked = link.linked
+        xLinkStatus.textContent =
+          link.linked && link.username
+            ? t('xLinkLinked', { username: link.username })
+            : t('xLinkNone')
+        xLinkBtn.textContent = link.linked ? t('xLinkDisconnect') : t('xLinkConnect')
+        xLinkBtn.hidden = false
+      } catch {
+        xLinkStatus.textContent = t('xLinkUnavailable')
+        xLinkBtn.hidden = true
+      }
+    }
+
+    xLinkBtn.addEventListener('click', async () => {
+      try {
+        if (linked) {
+          await api.unlinkXAccount()
+          await showLink()
+        } else {
+          await chrome.tabs.create({ url: await api.startXAccountLink() })
+        }
+      } catch {
+        await showLink()
+      }
+    })
+    window.addEventListener('focus', () => void showLink())
+    void showLink()
+  }
+
+  xSection.append(xTitle, xSwitchRow, xHandlesField, xBotField, xLinkField)
   shell.appendChild(xSection)
 
   // Tucked-away Self-host Server disclosure (hidden unless expanded)

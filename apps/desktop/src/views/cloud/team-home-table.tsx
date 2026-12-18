@@ -6,6 +6,7 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
+import { McpIcon, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
 import { PERSONAL_CATEGORY, credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
@@ -115,6 +116,7 @@ export function IntegrationCatalog({
     queryFn: () => api.atlasListTeamConnectors(teamId),
   })
   const sharing = sharingQuery.data?.sharing
+  const mcpIcons = useMcpIcons(teamId) ?? null
   const setHeader = useContext(ConnectorHeaderContext)
 
   useEffect(() => {
@@ -239,9 +241,8 @@ export function IntegrationCatalog({
               id: category.id,
               title: category.title,
               cards: [
-                ...category.items.map((item) => {
-                  const installed = rows.filter((row) => row.provider === item.key)
-
+                ...withCustomMcpCards(category.items, rows, mcpIcons).map((item) => {
+                  const installed = item.card?.rows ?? rows.filter((r) => r.provider === item.key)
                   const personalProvider =
                     item.key === 'github' || item.key === 'linear' ? item.key : null
                   const own =
@@ -261,7 +262,7 @@ export function IntegrationCatalog({
                   )
 
                   return {
-                    key: item.key,
+                    key: item.card?.key ?? item.key,
                     name: item.name,
                     connected: connectedSummary !== null,
                     shared:
@@ -269,8 +270,9 @@ export function IntegrationCatalog({
                       plugins.flags(item.key).shared,
                     node: (
                       <CatalogConnector
-                        key={item.key}
+                        key={item.card?.key ?? item.key}
                         item={item}
+                        logo={item.card?.icon ? <McpIcon image={item.card.icon} /> : undefined}
                         installed={installed}
                         connectedSummary={connectedSummary}
                         sharingSummary={connectionOwnership(installed, sharing, own ? 1 : 0)}

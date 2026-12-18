@@ -5,6 +5,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { turnInterruptedPart } from '@/lib/claude-code-preview/preview-transcript'
 import { AppError } from '@/lib/errors'
+import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 
 import { provenVoiceEngines } from './engine-list'
 import { voiceMarked } from './origin'
@@ -17,10 +18,10 @@ export const voiceEngineOpen = (engine: string | undefined) =>
 export async function takesVoice(sessionId: string) {
   const conversation = await agentConversations().findOne(
     { sessionId },
-    { projection: { agentRuntime: 1 } },
+    { projection: { agentRuntime: 1, 'metadata.source': 1 } },
   )
 
-  return voiceEngineOpen(conversation?.agentRuntime)
+  return !isBerga(conversation) && voiceEngineOpen(conversation?.agentRuntime)
 }
 
 /**
@@ -39,12 +40,17 @@ export async function refuseClosedEngine(
   turn: { sessionId: string; userId: string; typedByOwner: boolean; engine?: string },
   said: boolean,
 ) {
-  if (voiceEngineOpen(turn.engine)) return
   if (!said && turn.typedByOwner) return
   // A conversation with no record yet (a first turn) holds nothing: only a mark that is there stops it.
   const source = (await credentialSourceOf(turn.sessionId))?.sessionId
 
   if (!said && !(await voiceMarked(turn.sessionId, source))) return
+  if (
+    voiceEngineOpen(turn.engine) &&
+    !(await isBergaSession(turn.sessionId)) &&
+    !(source && source !== turn.sessionId && (await isBergaSession(source)))
+  )
+    return
   await closeRefused(turn)
   throw new AppError(409, 'voice_engine_closed', NOT_RUN)
 }
