@@ -11,6 +11,7 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
+import { skillLinksPreloadApi } from './skill-links-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
 import { pluginComponentsPreloadApi } from './plugin-components-preload'
@@ -207,6 +208,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...pluginsPreloadApi,
     ...botConnectorsPreloadApi,
     ...homePreloadApi,
+    ...skillLinksPreloadApi,
     ...projectsPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,

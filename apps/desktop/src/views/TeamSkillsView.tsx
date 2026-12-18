@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the skill-links lines keep the page as Nuphos wrote it. */
 import clsx from 'clsx'
 import { AlertCircle, Sparkles } from 'lucide-react'
 import { useState } from 'react'
@@ -13,11 +14,11 @@ import { t } from '../i18n'
 
 import { GithubSkillActions } from './skills/GithubSkillActions'
 import { LocalSkillImport } from './skills/LocalSkillImport'
-import { buildSkillColumns } from './skills/skillColumns'
 import { SkillDetailPane } from './skills/SkillDetailPane'
 import { useSkillActions } from './skills/useSkillActions'
 import { useSkillMenu } from './skills/useSkillMenu'
 import { useTeamSkills } from './skills/useTeamSkills'
+import { useSkillLinkParts } from '../mexerica/skill-links/skillLinkParts'
 
 import type { SkillScope, TeamSkillSummary } from '../api'
 import type { ReactNode } from 'react'
@@ -143,6 +144,7 @@ export function TeamSkillsView({
   // Reloads the list, then the given skill's pane, so its details match the new contents.
   const showSkill = (name: string | null) =>
     void reloadWithSkeleton().then((manifest) => reloadDetailForName(name, manifest))
+  const linkParts = useSkillLinkParts(teamId, scope, { canEdit, canDelete }, showSkill)
 
   if (state.kind === 'error') {
     if (state.unconfigured) {
@@ -264,7 +266,7 @@ export function TeamSkillsView({
             }
             storageKey="team-skills"
             empty={t('No skills match your search.')}
-            columns={buildSkillColumns(scope === 'personal' ? teamNames : undefined)}
+            columns={linkParts.columns(scope === 'personal' ? teamNames : undefined)}
           />
         )}
       </div>
@@ -287,6 +289,7 @@ export function TeamSkillsView({
           onUploadFile={(file) => void uploadFile(file)}
           onDeleteFile={(key) => void deleteObject(key)}
           onDeleteSkill={() => void deleteSkill(selectedSkill)}
+          extra={linkParts.pane(selectedSkill.name)}
           onClose={() => {
             setSelectedName(null)
             setSkillMd(null)

@@ -41,6 +41,7 @@ import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
+import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
@@ -105,6 +106,7 @@ export const config = {
   mexericaGmailReview: mexericaGmailReviewConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
+  mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaMetering: mexericaMeteringConfig(),
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),
