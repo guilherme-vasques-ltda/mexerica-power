@@ -40,6 +40,56 @@ test('a service we have no words for gets its category line or nothing, never it
   assert.notEqual(pending, '')
 })
 
+test('a service with its own description shows it, and our own words still win', () => {
+  const description = 'Chirp is a social network.'
+
+  assert.equal(
+    catalogServiceText({
+      slug: 'chirp',
+      authState: 'composio_managed',
+      category: 'social',
+      description,
+    }),
+    description,
+  )
+  assert.equal(
+    catalogServiceText({
+      slug: 'chirp',
+      authState: 'composio_managed',
+      category: 'social',
+      description: ' ',
+    }),
+    'Social networks and posts.',
+  )
+  assert.equal(
+    catalogServiceText({
+      slug: 'hubspot',
+      authState: 'composio_managed',
+      description: 'HubSpot is a CRM.',
+    }),
+    'Contacts, deals and marketing.',
+  )
+})
+
+test('the big social networks file under social and get our own words, in every language', () => {
+  for (const slug of [
+    'instagram',
+    'facebook',
+    'linkedin',
+    'twitter',
+    'tiktok',
+    'youtube',
+    'pinterest',
+    'threads',
+    'reddit',
+  ]) {
+    assert.equal(categoryOf(slug), 'social', slug)
+    const text = catalogServiceText({ slug, authState: 'composio_managed' })
+
+    assert.ok(text && translated(text), `${slug}: "${text}" is missing a translation`)
+  }
+})
+
 test('every category line and category title is translated', () => {
   for (const slug of ['outlook', 'clickup', 'zoom', 'hubspot', 'brave_search', 'bitbucket']) {
     const text = categoryText(categoryOf(slug))

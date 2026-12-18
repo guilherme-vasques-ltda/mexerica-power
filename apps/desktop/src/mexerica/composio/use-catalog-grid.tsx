@@ -85,7 +85,7 @@ export function useCatalogGrid({
   const query = filter.trim()
   const debouncedQuery = useDebouncedValue(query, 120)
   const waitingToSearch = query !== '' && query !== debouncedQuery
-  const { indexed, pages, searching, all, google } = useCatalogSource({
+  const { indexed, complete, searching, all, google } = useCatalogSource({
     teamId,
     caps,
     search: query && debouncedQuery,
@@ -165,7 +165,7 @@ export function useCatalogGrid({
     placed,
   })
   const { inCategory, rest } = tabs
-  const filterState = categoryFilter({ indexed: indexed !== undefined, picked, rest, inCategory })
+  const filterState = categoryFilter({ picked, rest, inCategory })
 
   const accountsOf = (slug: string) => connections.filter(({ toolkit }) => toolkit === slug)
   const connect = (slug: string, authState: CatalogAuthState) =>
@@ -254,15 +254,13 @@ export function useCatalogGrid({
     caps,
     enabled,
     services,
-    /** Whether the whole catalog is at hand, so the category filter can count it. */
-    indexed: indexed !== undefined,
+    complete,
     picked,
     pick: setPicked,
     ...tabs,
     ...filterState,
     pending,
     adminCards,
-    pages,
     searching,
     waitingToSearch,
     detail,
@@ -277,14 +275,16 @@ export function useCatalogGrid({
     googleRoute,
     hasRows: services.length > 0 || pending.length > 0 || adminCards.length > 0,
     pickPersonal,
-    /** The grid's categories, with ours and the native ones only Mexerica Plugins fills. */
+    /** The grid's categories, ours and the native ones, and the picked one even when empty. */
     categories: (visible: readonly Visible[]) =>
       order.flatMap(({ id, title }): (Omit<Visible, 'id'> & { id: PluginCategoryId })[] => {
         const shown = visible.find((category) => category.id === id)
 
         if (shown) return [{ ...shown, id }]
 
-        return tabs.allIn(id).length > 0 ? [{ id, title, items: [], personalItems: [] }] : []
+        const kept = tabs.allIn(id).length > 0 || id === picked
+
+        return kept ? [{ id, title, items: [], personalItems: [] }] : []
       }),
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({

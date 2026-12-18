@@ -3,7 +3,6 @@ import { ChevronRight } from 'lucide-react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { sortCards } from './browse-card'
@@ -17,7 +16,7 @@ import { queryCatalogCards } from './contract'
 import { serviceCards } from './service-cards'
 import { useRequestCatalogSetup } from './use-catalog'
 
-import type { CatalogGridState, CategoryPick } from './use-catalog-grid'
+import type { CatalogGridState } from './use-catalog-grid'
 
 function PendingServices({ grid }: { grid: CatalogGridState }) {
   const requestSetup = useRequestCatalogSetup(grid.teamId)
@@ -105,26 +104,6 @@ function NativeChoice({
   )
 }
 
-export function ShowMore({
-  grid,
-  id,
-  more,
-}: {
-  grid: CatalogGridState
-  id: CategoryPick
-  more: number
-}) {
-  if (more === 0) return null
-
-  return (
-    <div className="col-span-full px-2 pt-1">
-      <Button type="button" variant="ghost" size="sm" onClick={() => grid.pick(id)}>
-        {t('Show {n} more', { n: more })}
-      </Button>
-    </div>
-  )
-}
-
 /**
  * What no category takes, under "More services"; the administrator-only list of services that
  * still need setup; and a service's accounts once it is opened.
@@ -137,7 +116,7 @@ export function CatalogGrid({
   /** False while the category filter shows another category. */
   showRest?: boolean
 }) {
-  const { caps, pages, detail } = grid
+  const { caps, detail } = grid
 
   if (!caps) return null
   const waiting = grid.pending.length + grid.adminCards.length
@@ -145,33 +124,15 @@ export function CatalogGrid({
 
   return (
     <>
-      {showRest && rest.services.length > 0 && (
+      {showRest && rest.length > 0 && (
         <section>
           <h2 className="mb-1.5 border-b border-line-control/55 pb-2.5 text-[13px] font-medium text-main">
             {t('More services')}
           </h2>
           <div className={CATALOG_GRID}>
-            {sortCards(serviceCards(grid, rest.services), grid.sort).map(({ node }) => node)}
-            <ShowMore grid={grid} id="more" more={rest.more} />
+            {sortCards(serviceCards(grid, rest), grid.sort).map(({ node }) => node)}
           </div>
         </section>
-      )}
-      {grid.enabled && !grid.waitingToSearch && pages.hasNextPage && (
-        <div className="flex justify-center">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={pages.isFetchingNextPage}
-            onClick={() =>
-              void pages.fetchNextPage().then(({ error }) => {
-                if (error) toast.apiError(t('Could not load more services'), error)
-              })
-            }
-          >
-            {t('Show more')}
-          </Button>
-        </div>
       )}
       {waiting > 0 && (
         <Collapsible.Root>

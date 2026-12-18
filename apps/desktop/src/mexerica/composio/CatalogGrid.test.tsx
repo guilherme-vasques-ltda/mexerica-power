@@ -236,7 +236,8 @@ test('a member sees the catalog in the grid, once per service, in their language
     'the server filing makes a category of its own',
   )
   assert.ok(section('social').includes('Chirp'), 'a service sits where the server files it')
-  assert.ok(!text.includes('Chirp is a social network.'), 'the catalog text is never shown')
+  assert.ok(section('social').includes('Chirp is a social network.'), 'its own description')
+  assert.ok(!section('social').includes('Social networks and posts.'), 'not the category line')
   assert.ok(text.includes('More services'), 'a service with no category falls to the rest')
   assert.ok(text.includes('Acme App'))
   assert.ok(!text.includes('Mexerica Plugins)'))
@@ -247,7 +248,7 @@ test('a member sees the catalog in the grid, once per service, in their language
   )
   assert.equal(view.container.querySelector('img')?.getAttribute('referrerpolicy'), 'no-referrer')
   assert.ok(!text.includes('Notion'), 'a service with a native card is not listed twice')
-  assert.ok(!text.includes('is a CRM'), 'the catalog English description is never shown')
+  assert.ok(!text.includes('is a CRM'), 'our own words win over the catalog description')
   assert.ok(!text.includes('Need setup by an administrator'))
   assert.ok(!text.includes('Some Service'))
   assert.ok(!text.includes('Setup guide'))
@@ -508,16 +509,32 @@ test('with the whole catalog kept by the server, it is read once and filtered by
   assert.ok(chips().includes('AI & tools1'))
   const social = () => view.container.querySelector('[data-category="social"]')?.textContent ?? ''
 
-  assert.ok(social().includes('Social 5') && !social().includes('Social 6'), 'six until picked')
-  assert.ok(social().includes('Show 2 more'))
+  assert.ok(social().includes('Social 0') && social().includes('Social 7'), 'every one, at once')
+  assert.ok(!(view.container.textContent ?? '').includes('Show'), 'no "Show more" anywhere')
   assert.ok(social().includes('Mexerica Plugins'), 'each card says where it comes from')
   assert.ok(
     view.container.querySelector('[data-category="ai"]')?.textContent?.includes('Perplexity AI'),
   )
 
-  await view.click('Show 2 more')
-  assert.ok(social().includes('Social 7'))
+  await view.click('Social media', '[role="group"] button')
+  assert.ok(social().includes('Social 0') && social().includes('Social 7'))
   assert.equal(view.container.querySelector('[data-category="ai"]'), null, 'only the picked one')
+  assert.ok(chips().includes('Social media8'), 'the count is the same once picked')
+
+  await view.changeFilter('social 3')
+  await settle()
+  assert.ok(social().includes('Social 3') && !social().includes('Social 4'), 'search within it')
+  await view.changeFilter('perplex')
+  await settle()
+  assert.equal(
+    view.container.querySelector('[data-category="ai"]'),
+    null,
+    'stays in the picked one',
+  )
+  assert.ok(view.container.querySelector('[role="status"]'), 'says nothing is left there')
+  assert.ok(chips().includes('Social media0'), 'the picked chip stays, with what is left')
+  await view.changeFilter('')
+  await settle()
 
   await view.click('All', '[role="group"] button')
   assert.ok(view.container.querySelector('[data-category="ai"]'))
@@ -535,6 +552,41 @@ test('with the whole catalog kept by the server, it is read once and filtered by
   assert.ok(view.container.textContent?.includes('Perplexity AI'))
   filter = ''
   await view.unmount()
+})
+
+test('a server without the whole list is read to its last page before the grid counts it', async () => {
+  caps = { catalog: true, connections: true }
+  filter = ''
+  const pages: Record<string, CatalogPage> = {
+    '': { items: indexPage.items.slice(0, 3), nextCursor: 'two' },
+    two: { items: indexPage.items.slice(3, 6), nextCursor: 'three' },
+    three: { items: indexPage.items.slice(6), nextCursor: null },
+  }
+
+  known.atlasCatalogServices = async (query: { q?: string; cursor?: string }) => {
+    calls.push({ name: 'services', args: [query] })
+
+    return query.q ? { items: [], nextCursor: null } : pages[query.cursor ?? '']
+  }
+  const view = await render()
+  const chips = () =>
+    [...view.container.querySelectorAll('[role="group"] button')].map((b) => b.textContent)
+  const social = () => view.container.querySelector('[data-category="social"]')?.textContent ?? ''
+
+  try {
+    assert.deepEqual(
+      calls
+        .filter(({ name, args }) => name === 'services' && !(args[0] as { q?: string }).q)
+        .map(({ args }) => (args[0] as { cursor?: string }).cursor),
+      [undefined, 'two', 'three'],
+    )
+    assert.ok(chips().includes('Social media8'), chips().join(','))
+    assert.ok(social().includes('Social 0') && social().includes('Social 7'))
+    assert.ok(!(view.container.textContent ?? '').includes('Show more'))
+  } finally {
+    known.atlasCatalogServices = record('services', page)
+    await view.unmount()
+  }
 })
 
 test('the last catalog list this computer saw shows before the server answers, and the new one is saved', async () => {

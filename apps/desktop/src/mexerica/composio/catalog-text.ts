@@ -52,6 +52,21 @@ function describe(slug: string): string | null {
       return t('Scheduling links and meetings.')
     case 'youtube':
       return t('Videos and channels.')
+    case 'instagram':
+      return t('Photos, videos and stories.')
+    case 'facebook':
+      return t('Pages, posts and comments.')
+    case 'linkedin':
+      return t('Professional profile and posts.')
+    case 'twitter':
+    case 'threads':
+      return t('Posts and replies.')
+    case 'tiktok':
+      return t('Short videos and creator stats.')
+    case 'pinterest':
+      return t('Pins and boards.')
+    case 'reddit':
+      return t('Communities, posts and comments.')
     case 'shopify':
       return t('Online store, orders and products.')
     case 'stripe':
@@ -69,15 +84,16 @@ function describe(slug: string): string | null {
 }
 
 /**
- * The line under a catalog service's name, always in the app's language: our description when we
- * have one, else a short line for its category, else nothing. The catalog's own English
- * description is never shown.
+ * The line under a catalog service's name: our own words when we have them, in the app's
+ * language; else the service's own description from the catalog; else a short line for its
+ * category; else nothing.
  */
 export function catalogServiceText(
-  service: Pick<CatalogService, 'slug' | 'authState' | 'category'>,
+  service: Pick<CatalogService, 'slug' | 'authState' | 'category'> & { description?: string },
 ): string {
   return (
     describe(service.slug) ??
+    (service.description?.trim() || null) ??
     categoryText(categoryOf(service.slug, service.category)) ??
     (service.authState === 'needs_setup' ? authLabel(service.authState) : '')
   )

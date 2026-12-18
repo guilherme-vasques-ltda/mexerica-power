@@ -6,7 +6,7 @@ import { t } from '../../i18n'
 import { CARD_VIEWS, inView, sortCards } from './browse-card'
 import { CATALOG_GRID } from './catalog-card'
 import { categoryIcon } from './category-icons'
-import { CatalogGrid, ShowMore } from './CatalogGrid'
+import { CatalogGrid } from './CatalogGrid'
 import { serviceCards } from './service-cards'
 
 import type { BrowseCard, CardSort, CardView } from './browse-card'
@@ -48,17 +48,16 @@ export function ConnectorBrowse({
   const total = (view: CardView) => categories.reduce((sum, { id }) => sum + count(id, view), 0)
   const listed = categories
     .map((category) => ({ ...category, count: count(category.id, grid.view) }))
-    .filter((category) => category.count > 0)
+    .filter((category) => category.count > 0 || category.id === grid.picked)
   const current = listed.some(({ id }) => id === grid.picked) ? grid.picked : null
   const picked = grid.pickFrom(sections)
   const shown = picked.sections.flatMap((section) => {
-    const plugins = grid.shownIn(section.id)
     const cards = sortCards(
-      [...own(section.id, grid.view), ...serviceCards(grid, plugins.services)],
+      [...own(section.id, grid.view), ...serviceCards(grid, grid.shownIn(section.id))],
       grid.sort,
     )
 
-    return cards.length > 0 ? [{ ...section, cards, more: plugins.more }] : []
+    return cards.length > 0 ? [{ ...section, cards }] : []
   })
   const nothing = shown.length === 0 && (!picked.rest || grid.rest.length === 0)
 
@@ -89,10 +88,7 @@ export function ConnectorBrowse({
           {shown.map((section) => (
             <section key={section.id} data-category={section.id}>
               <h2 className="mb-3 text-[13px] font-medium text-main">{section.title}</h2>
-              <div className={CATALOG_GRID}>
-                {section.cards.map(({ node }) => node)}
-                <ShowMore grid={grid} id={section.id} more={section.more} />
-              </div>
+              <div className={CATALOG_GRID}>{section.cards.map(({ node }) => node)}</div>
             </section>
           ))}
           <CatalogGrid grid={grid} showRest={picked.rest} />
@@ -151,7 +147,7 @@ export function ConnectorBrowse({
                     >
                       <Icon aria-hidden className="h-3.5 w-3.5 flex-none" strokeWidth={2} />
                       <span className="min-w-0 flex-1 truncate">{title}</span>
-                      {grid.indexed && (
+                      {grid.complete && (
                         <span className="text-[11px] tabular-nums text-tertiary">{n}</span>
                       )}
                     </button>

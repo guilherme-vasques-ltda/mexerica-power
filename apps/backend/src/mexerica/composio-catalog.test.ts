@@ -810,7 +810,10 @@ test('the whole catalog comes in one list, kept six hours and answered stale whi
     '/toolkits?type=native&limit=1000',
     '/toolkits?type=native&limit=1000&cursor=cGFnZToy',
   ])
-  expect((await listIndex()).items[0]).toMatchObject({ slug: 'first0', description: '' })
+  expect((await listIndex()).items[0]).toMatchObject({
+    slug: 'first0',
+    description: 'Example integration',
+  })
   expect(nativeReads()).toHaveLength(2)
 
   round = 1
@@ -858,7 +861,7 @@ test('the index is announced by default and served on ?all=1; turned off, the ro
     composioCatalogIndex: 1,
   })
   expect(await (await on.app.request(`${base}/services?all=1`, auth)).json()).toMatchObject({
-    items: [{ slug: 'notion', description: '' }],
+    items: [{ slug: 'notion', description: 'Example integration' }],
     nextCursor: null,
   })
 
