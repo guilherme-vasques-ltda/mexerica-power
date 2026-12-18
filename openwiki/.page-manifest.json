@@ -14,8 +14,8 @@
       "pageVersion": "sha256:65dd0178c3a73feda77c65721a59cfe472aef9b1c621efb597d585a05c5d5c40"
     },
     "/openwiki/backend/auth-and-identity.md": {
-      "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf",
-      "gitHead": "8c02eeed00c79a31705841ff67ef59195004f58b"
+      "gitHead": "8c02eeed00c79a31705841ff67ef59195004f58b",
+      "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf"
     },
     "/openwiki/backend/bots.md": {
       "gitHead": "c651515cd906159f61ce153da977d64854bc0186",
@@ -30,32 +30,32 @@
       "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "pageVersion": "sha256:9852b622faa37482dde25975e42b748d7f0986d5823866b97ba980ff8bcbbb36",
-      "gitHead": "b073ed989c61a5333452013072467f9153c4b32e"
+      "gitHead": "b073ed989c61a5333452013072467f9153c4b32e",
+      "pageVersion": "sha256:9852b622faa37482dde25975e42b748d7f0986d5823866b97ba980ff8bcbbb36"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "gitHead": "c651515cd906159f61ce153da977d64854bc0186",
       "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "gitHead": "9935375cffc52d2025e9cfec305f7531847093f0",
-      "pageVersion": "sha256:c255cf358067858da6d8c949e62934f428d11d39c7d7047096c3432c7b188287"
+      "pageVersion": "sha256:ffab538dd112923c463308a76392505ae2a9f68273090dd6905378c9f5224e61",
+      "gitHead": "63e3a15ced85f287c7d0e456ab9d0afb2ba4af64"
     },
     "/openwiki/backend/mcp-server.md": {
-      "pageVersion": "sha256:56a2ea27a9ec6e3ea3bfa45655c36ba0e6d697d486080b8d3cd4128229fdb503",
-      "gitHead": "b69b3fb5fe831ddbc6af74cfe963b4443ae50d91"
+      "gitHead": "b69b3fb5fe831ddbc6af74cfe963b4443ae50d91",
+      "pageVersion": "sha256:56a2ea27a9ec6e3ea3bfa45655c36ba0e6d697d486080b8d3cd4128229fdb503"
     },
     "/openwiki/backend/memory-and-skills.md": {
-      "pageVersion": "sha256:49c74d7244d1315280d98baead49dc65cd86b235dce9048187ae13a3accfaf4e",
-      "gitHead": "b2b49d1268b1ee0f64f60b031bf502914e7f263d"
+      "gitHead": "b2b49d1268b1ee0f64f60b031bf502914e7f263d",
+      "pageVersion": "sha256:49c74d7244d1315280d98baead49dc65cd86b235dce9048187ae13a3accfaf4e"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "gitHead": "b69b3fb5fe831ddbc6af74cfe963b4443ae50d91",
       "pageVersion": "sha256:3319331cc71953e6e0edf5def8e87d3f87d09a742e39cf5bdda34ca56e62050e"
     },
     "/openwiki/backend/triggers-and-reminders.md": {
-      "pageVersion": "sha256:e551d176eaeb3c5c6b9f187d348dbb59f66f10799274e5978c153859f36fadf0",
-      "gitHead": "c651515cd906159f61ce153da977d64854bc0186"
+      "gitHead": "c651515cd906159f61ce153da977d64854bc0186",
+      "pageVersion": "sha256:e551d176eaeb3c5c6b9f187d348dbb59f66f10799274e5978c153859f36fadf0"
     },
     "/openwiki/clients/android.md": {
       "gitHead": "65b1d7f8ec375754935426995934909d72b16548",
@@ -90,32 +90,32 @@
       "pageVersion": "sha256:63741135d5ae3e5a2a0d07fbccbb9227dd15650396316f4a6d58bfbbe7a0abec"
     },
     "/openwiki/operations/local-development.md": {
-      "pageVersion": "sha256:e2b9ed1489ed2a0e2e9ac2aeb3410748d9f68ffe6891a003d7ada6fc65e54901",
-      "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56"
+      "gitHead": "c923991516b7c3bbf60ac9aed668f3fbd6a71d56",
+      "pageVersion": "sha256:e2b9ed1489ed2a0e2e9ac2aeb3410748d9f68ffe6891a003d7ada6fc65e54901"
     },
     "/openwiki/operations/releases.md": {
       "gitHead": "44b1a8da9c65934c524f308f2eac58d5c0566538",
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:1e31b125d4b8b390a27ffd6b6177fdaf2d1c7201f36d3460bb3f59968a5a727d",
-      "gitHead": "9935375cffc52d2025e9cfec305f7531847093f0"
+      "gitHead": "9935375cffc52d2025e9cfec305f7531847093f0",
+      "pageVersion": "sha256:1e31b125d4b8b390a27ffd6b6177fdaf2d1c7201f36d3460bb3f59968a5a727d"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "13a51eb401d26c5fc02739f129e4e0c29edf3425",
       "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64"
     },
     "/openwiki/runtime/openab-gateway.md": {
-      "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",
-      "gitHead": "a6a68219c9ed389a54dcf3a68abdf7519d0b4b2d"
+      "gitHead": "a6a68219c9ed389a54dcf3a68abdf7519d0b4b2d",
+      "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456"
     },
     "/openwiki/runtime/runtime-image.md": {
-      "pageVersion": "sha256:4e7e93e65da76e521d6086741b338681d6381f72cbbbb24d51ea1cbe0f30d9e8",
-      "gitHead": "e171ef72af4010dcd4f1d4d0273efaaf573db3b3"
+      "gitHead": "e171ef72af4010dcd4f1d4d0273efaaf573db3b3",
+      "pageVersion": "sha256:4e7e93e65da76e521d6086741b338681d6381f72cbbbb24d51ea1cbe0f30d9e8"
     },
     "/openwiki/testing/testing-strategy.md": {
-      "pageVersion": "sha256:e0e4761c30e2f3e472064301354a789d54057e0264754c05b3bd656142527d77",
-      "gitHead": "13a51eb401d26c5fc02739f129e4e0c29edf3425"
+      "gitHead": "13a51eb401d26c5fc02739f129e4e0c29edf3425",
+      "pageVersion": "sha256:e0e4761c30e2f3e472064301354a789d54057e0264754c05b3bd656142527d77"
     }
   }
 }
