@@ -1,17 +1,13 @@
 import '@/routes/agent'
 
 import { afterAll, describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { systemSender } from '@/lib/agent/message-system-sender'
-import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 import { useDb } from '@/lib/test/doubles/db'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
-import { brandForModel, brandSystemPrompt } from '@/mexerica/model-brand'
 
+import { SCENARIO_SESSION, scenarioPrompt, scenarioRows } from './scenario-prompt'
 import { scenarios } from './scenarios'
-import { withUnattendedRun } from './unattended'
 
 import type { ScenarioKind } from './scenarios'
 
@@ -19,41 +15,7 @@ const memory = portabilityDb()
 
 useDb({ db: () => memory })
 
-const { buildPreviewSystemPrompt } = await import('@/lib/claude-code-preview/preview-prompt')
-
-const TEAM = new ObjectId().toHexString()
-const SESSION: Record<ScenarioKind, string> = {
-  conversa: 'chat',
-  bot: 'bot',
-  tarefa: 'task',
-  canal: 'channel-bot',
-  automacao: 'bot',
-}
-const FIRE = {
-  metadata: systemSender(`${TRIGGER_SENDER_PREFIX}${new ObjectId().toHexString()}`, 'Resumo'),
-}
-
-memory.rows('agent_conversations').push(
-  { sessionId: 'chat', userId: 'owner', teamId: TEAM, title: 'Conversa' },
-  { sessionId: 'bot', userId: 'owner', teamId: TEAM, title: 'Lia', avatar: 'a' },
-  {
-    sessionId: 'task',
-    userId: 'owner',
-    teamId: TEAM,
-    title: 'Relatório',
-    parentSessionId: 'bot',
-    metadata: { source: 'agent.thread' },
-  },
-  { sessionId: 'channel-bot', userId: 'owner', teamId: TEAM, title: 'Ana', avatar: 'b' },
-  {
-    sessionId: 'room',
-    userId: 'owner',
-    teamId: TEAM,
-    title: 'Sala',
-    kind: 'channel',
-    agentSessionIds: ['channel-bot'],
-  },
-)
+memory.rows('agent_conversations').push(...scenarioRows())
 
 const previous = config.mexericaAgentCorePrompt
 
@@ -61,33 +23,8 @@ afterAll(() => {
   config.mexericaAgentCorePrompt = previous
 })
 
-async function prompt(kind: ScenarioKind, corePrompt: boolean) {
-  config.mexericaAgentCorePrompt = corePrompt
-  const text = await buildPreviewSystemPrompt({
-    userId: 'owner',
-    teamId: TEAM,
-    sessionId: SESSION[kind],
-    locale: 'pt-BR',
-    provider: 'claude-code',
-  })
-
-  const lead = kind === 'automacao' ? withUnattendedRun(undefined, 'trigger', [FIRE]) : undefined
-
-  return [brandSystemPrompt(text), lead && brandForModel(lead)].filter(Boolean).join('\n\n')
-}
-
-async function enginePrompt(kind: ScenarioKind) {
-  config.mexericaAgentCorePrompt = true
-  const text = await buildPreviewSystemPrompt({
-    userId: 'owner',
-    teamId: TEAM,
-    sessionId: SESSION[kind],
-    locale: 'pt-BR',
-    provider: 'mexerica-engine',
-  })
-
-  return brandSystemPrompt(text)
-}
+const prompt = (kind: ScenarioKind, corePrompt: boolean) => scenarioPrompt(kind, corePrompt)
+const enginePrompt = (kind: ScenarioKind) => scenarioPrompt(kind, true, 'mexerica-engine')
 
 const has = (text: string, needle: string | RegExp) =>
   typeof needle === 'string' ? text.includes(needle) : needle.test(text)
@@ -208,7 +145,7 @@ const headingsIn = (text: string) => {
 }
 
 describe('the core prompt switch', () => {
-  for (const kind of Object.keys(SESSION) as ScenarioKind[]) {
+  for (const kind of Object.keys(SCENARIO_SESSION) as ScenarioKind[]) {
     test(`${kind} carries the core only when it is on`, async () => {
       expect(headingsIn(await prompt(kind, true))).toEqual(CORE_HEADINGS)
       expect(headingsIn(await prompt(kind, false))).toEqual([])
