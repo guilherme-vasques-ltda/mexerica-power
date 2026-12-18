@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import type { ComputerUseState } from './contract'
+import type { ComputerUseState } from '../../../shared/mexerica/computer-use'
 
 const IDLE: ComputerUseState = { paused: false, active: false }
 

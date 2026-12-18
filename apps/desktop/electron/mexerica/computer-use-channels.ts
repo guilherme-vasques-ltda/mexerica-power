@@ -20,7 +20,7 @@ import {
   onComputerUseChange,
 } from './computer-use-activity.ts'
 
-import type { ComputerUseState } from '../../src/mexerica/computer-use/contract.ts'
+import type { ComputerUseState } from '../../shared/mexerica/computer-use.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')

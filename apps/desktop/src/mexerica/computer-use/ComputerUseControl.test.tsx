@@ -4,7 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { ComputerUseState } from './contract'
+import type { ComputerUseState } from '../../../shared/mexerica/computer-use'
 
 const dom = new Window()
 const pushes = new Set<(state: ComputerUseState) => void>()

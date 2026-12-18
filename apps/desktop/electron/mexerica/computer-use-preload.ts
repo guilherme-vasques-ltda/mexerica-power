@@ -1,9 +1,6 @@
 import { ipcRenderer } from 'electron'
 
-import type {
-  ComputerUseState,
-  ComputerUseWindowApi,
-} from '../../src/mexerica/computer-use/contract'
+import type { ComputerUseState, ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 
 /** Stop and Resume for the bots on this computer (MEP-1077); the state is pushed on every change. */
 export const computerUsePreloadApi: ComputerUseWindowApi = {
