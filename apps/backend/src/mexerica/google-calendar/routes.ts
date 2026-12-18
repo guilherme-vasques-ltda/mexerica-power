@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
 import { config } from '@/config'
@@ -27,6 +28,7 @@ import { eventInput } from './input'
 
 import type { ConnectionDeps } from './connections'
 import type { Owner } from './events-model'
+import type { AuthVariables } from '@/lib/identity/request-variables'
 
 const DESKTOP_RETURN = appLink('google-calendar-callback')
 const initiator = z.string().min(32).max(128)
@@ -49,7 +51,29 @@ const feedBody = z
   .object({ name: z.string().trim().min(1).max(60), url: z.string().min(1).max(2048) })
   .strict()
 
-type Vars = { Variables: { teamId: string; userId: string } }
+type Vars = { Variables: AuthVariables & { teamId: string } }
+
+/**
+ * The person's own calendars are managed and read here only by the person, signed in to the app:
+ * a CLI token, an agent run or a conversation's runtime token is refused, since a Bot may hold
+ * any of them. Bots reach the calendar only through their tools, under the direct-chat rule.
+ */
+export const personSessionOnly = createMiddleware<Vars>(async (c, next) => {
+  if (
+    !c.get('sessionId') ||
+    c.get('cliToken') ||
+    c.get('agentRun') ||
+    c.get('previewConversationOwnerUserId') ||
+    c.get('previewCredentialLimit')
+  ) {
+    throw new AppError(
+      403,
+      'google_calendar_person_only',
+      'Only the person, in the app, can do this',
+    )
+  }
+  await next()
+})
 
 /** A person's own Google Calendar in a team: connect, choose calendars, and act on events. */
 export function createGoogleCalendarRoutes(deps: ConnectionDeps = {}) {
@@ -59,6 +83,7 @@ export function createGoogleCalendarRoutes(deps: ConnectionDeps = {}) {
     c.header('Cache-Control', 'no-store')
     await next()
   })
+  team.use('*', personSessionOnly)
 
   const owner = async (c: { get: (key: 'teamId' | 'userId') => string }): Promise<Owner> => {
     const teamId = c.get('teamId')

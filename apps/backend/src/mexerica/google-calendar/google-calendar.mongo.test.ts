@@ -4,6 +4,8 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { errorHandler } from '@/lib/errors'
+import { Hono } from 'hono'
 
 import { disconnectAccount, listAccounts, retryRevocations, updateAccount } from './connections'
 import { reconcileDepartures, revokeGoogleCalendarOnDeparture } from './departures'
@@ -12,6 +14,7 @@ import { calendarsFor, eventsFor } from './events'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { fakeGoogle } from './google.fixture'
 import { googleCalendarConnections, googleCalendarPending } from './store'
+import { createGoogleCalendarRoutes } from './routes'
 import { calendarToolModule } from './tools'
 
 import type { CalendarActor, Owner } from './events-model'
@@ -487,5 +490,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
 
     expect(forwarded.isError).toBe(true)
     expect(JSON.stringify(forwarded)).not.toContain('Dentista')
+  })
+
+  test('the person signed in to the app reads, connects, writes and disconnects through the routes', async () => {
+    const view = await connect()
+    const root = new Hono()
+
+    root.onError(errorHandler)
+    root.use('*', async (c, next) => {
+      c.set('userId' as never, userId as never)
+      c.set('sessionId' as never, 'app-session' as never)
+      c.set('teamId' as never, teamId as never)
+      await next()
+    })
+    root.route('/g', createGoogleCalendarRoutes(deps()).team)
+    const call = (method: string, path: string, body?: unknown) =>
+      root.request(`/g${path === '/' ? '' : path}`, {
+        method,
+        headers: { 'content-type': 'application/json' },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      })
+
+    const list = (await (await call('GET', '/')).json()) as { accounts: { id: string }[] }
+
+    expect(list.accounts.map((account) => account.id)).toEqual([view.id])
+    expect((await call('POST', '/start', { initiator })).status).toBe(200)
+    expect((await call('GET', `/accounts/${view.id}/calendars`)).status).toBe(200)
+    const created = await call('POST', `/accounts/${view.id}/calendars/sub-ana-main/events`, {
+      title: 'Almoço',
+      start: iso(22, 12),
+      end: iso(22, 13),
+      attendees: ['bruno@example.com'],
+    })
+
+    expect(created.status).toBe(200)
+    const read = await call(
+      'GET',
+      `/events?from=${encodeURIComponent(iso(18, 0))}&to=${encodeURIComponent(iso(25, 0))}`,
+    )
+
+    expect(((await read.json()) as { events: unknown[] }).events).toHaveLength(1)
+    expect((await call('DELETE', `/accounts/${view.id}`)).status).toBe(200)
   })
 })
