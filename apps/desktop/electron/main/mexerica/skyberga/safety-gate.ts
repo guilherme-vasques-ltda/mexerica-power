@@ -5,11 +5,7 @@ import {
   isCuaGateResult,
   isSkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import type {
-  BrowserBinding,
-  CuaGateResult,
-  SkybergaGrant,
-} from '../../../../../../packages/skyberga/src/v1.2.ts'
+import { isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
 
 import {
   bank,
@@ -20,8 +16,14 @@ import {
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-import { isOwnDesktop } from '../../../mexerica/own-desktop.ts'
+
+import type {
+  BrowserBinding,
+  CuaGateResult,
+  SkybergaGrant,
+} from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type { LivePointPaste } from './point-reply.ts'
+
 export { isTerminal, matchesProtectedApp } from './surface-policy.ts'
 
 const ALLOWED = Object.freeze({ kind: 'allowed' } as const)
@@ -155,11 +157,11 @@ export class SafetyGate {
   private restricted(surface: Surface) {
     return {
       systemForbidden:
-        isOwnDesktop(surface.appPid, surface.bundleId) ||
+        isOwnSurface(surface) ||
         surface.category !== 'ordinary' ||
         matchesProtectedApp(systemApps, surface) ||
         matchesProtectedApp(this.deps.mandatoryApps?.() ?? [], surface) ||
-        bank.test(normalize(surface.appName + ' ' + surface.windowTitle)),
+        bank.test(normalize(`${surface.appName  } ${  surface.windowTitle}`)),
       userForbidden: matchesProtectedApp(this.deps.userForbiddenApps?.() ?? [], surface),
     }
   }
@@ -247,7 +249,8 @@ export class SafetyGate {
         return DENIED
       if (
         value.browser &&
-        (bank.test(normalize(new URL(value.browser.url).hostname.replaceAll('.', ' '))) ||
+        (isOwnWebPage({ url: value.browser.url }) ||
+          bank.test(normalize(new URL(value.browser.url).hostname.replaceAll('.', ' '))) ||
           !this.deps.browserAllowed(value.browser, value.grant, surface.windowId))
       )
         return DENIED

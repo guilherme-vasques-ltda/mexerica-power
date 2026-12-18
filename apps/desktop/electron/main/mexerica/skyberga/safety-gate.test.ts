@@ -270,3 +270,51 @@ test('browser binding, mutation authority and destination are checked independen
   f.setSurface({ focused: false })
   assert.deepEqual(f.gate.action(action), denied)
 })
+
+test('a Mexerica helper or a window named Mexerica is denied for capture and every action', () => {
+  const f = fixture()
+
+  for (const changes of [
+    { appName: 'Mexerica' },
+    { bundleId: 'computer.mexerica.desktop.helper' },
+    { appName: 'Mexerica Helper (Renderer)' },
+  ]) {
+    f.setSurface({ ...ordinary, ...changes })
+    assert.deepEqual(f.gate.capture(grant), denied, JSON.stringify(changes))
+    for (const action of ['click', 'type_text', 'scroll'] as const)
+      assert.deepEqual(
+        f.gate.action({
+          ...intent,
+          action,
+          args:
+            action === 'type_text'
+              ? { text: 'ok' }
+              : action === 'scroll'
+                ? { direction: 'down', amount: 10 }
+                : { button: 'left' },
+        } as ActionIntent),
+        denied,
+        `${action} ${JSON.stringify(changes)}`,
+      )
+  }
+  f.setSurface(ordinary)
+  assert.deepEqual(f.gate.action(intent), { kind: 'allowed' })
+})
+
+test('a page of the app open in a browser is denied, a page of another site is not', () => {
+  const f = fixture()
+  const browser = { bundleId: 'com.google.Chrome', appName: 'Google Chrome' }
+
+  f.setSurface({ ...browser, windowTitle: 'Mexerica — Conversa' })
+  assert.deepEqual(f.gate.capture(grant), denied)
+  f.setSurface({ ...browser, windowTitle: 'Mexerica — Visual Studio Code' })
+  assert.deepEqual(f.gate.capture(grant), denied)
+  f.setSurface({ ...browser, windowTitle: 'Receitas de mexerica' })
+  assert.equal(f.gate.capture(grant).kind, 'allowed')
+  f.setSurface({
+    bundleId: 'com.microsoft.VSCode',
+    appName: 'Code',
+    windowTitle: 'Mexerica — Visual Studio Code',
+  })
+  assert.equal(f.gate.capture(grant).kind, 'allowed')
+})

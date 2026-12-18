@@ -92,6 +92,7 @@ import { registerWorkspaceTurnGuard } from './project-workspaces/service.ts'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
 import { mexericaAgentChannels } from './mexerica/agent-channels'
 import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
+import { registerOwnProcesses } from './mexerica/own-desktop.ts'
 import * as plaudInstall from './plaud-install'
 import * as podExec from './pod-exec'
 import * as posthogInstall from './posthog-install'
@@ -287,6 +288,7 @@ app
   .then(() => {
     routeFetchThroughChromium(net)
     registerAppProtocolHandler()
+    registerOwnProcesses(() => app.getAppMetrics().map((metric) => metric.pid))
     if (skybergaEnabled()) skyberga = startSkyberga()
     // Before any window exists: web-contents-created only fires for contents created
     // after registration, or the first window never gets the will-attach-webview hook.
