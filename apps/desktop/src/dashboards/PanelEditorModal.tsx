@@ -26,7 +26,7 @@ const PANEL_KINDS = [
 ]
 
 const STARTERS: Record<DashboardPanelKind, string> = {
-  chart: brandText(`// Globals: params, nuphos (calls Nuphos APIs as you), emit(payload).
+  chart: brandText(`// Globals: params, mexerica (calls Mexerica APIs as you), emit(payload).
 // Emit a ChartPayload-shaped object.
 const rows = [
   { date: '2026-07-01', usd: 120 },
@@ -56,7 +56,7 @@ emit({ kind: 'scalar', title: 'Total spend', value: 17442, unit: 'usd', deltaPct
 // Code names shown inside the script help text.
 const GLOBALS: Record<string, string> = {
   '{params}': 'params',
-  '{nuphos}': 'nuphos',
+  '{nuphos}': 'mexerica',
   '{emit}': 'emit(payload)',
 }
 
