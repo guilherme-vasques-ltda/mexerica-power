@@ -124,7 +124,7 @@ test('a failed background read keeps the rows quietly; the tab refresh says it f
   assert.deepEqual(toasts, [])
   refreshErrors.length = 0
   await act(() => tabRefresh())
-  assert.deepEqual(toasts, ['Could not refresh — showing cached data'])
+  assert.deepEqual(toasts, ['Could not refresh — showing the last saved data'])
   assert.deepEqual(refreshErrors, [refusal])
   assert.deepEqual(shown[0].at(-1)?.items, ['old'])
   await unmount()
