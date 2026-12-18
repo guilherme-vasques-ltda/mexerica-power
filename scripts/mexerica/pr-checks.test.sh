@@ -520,6 +520,9 @@ expect 0 "layers: repo stays within layer import ceilings" node "$root/scripts/c
 expect 0 "path-case: testes unitarios passam" node --test "$root/scripts/check-path-case.test.mjs"
 expect 0 "path-case: sem colisoes de caixa no repositorio" node "$root/scripts/check-path-case.mjs" "$root"
 
+# ---- GitHub release drafts ---------------------------------------------------
+expect 0 "github-release: testes unitarios passam" node --test "$root/scripts/mexerica/github-release.test.mjs"
+
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
   exit 1

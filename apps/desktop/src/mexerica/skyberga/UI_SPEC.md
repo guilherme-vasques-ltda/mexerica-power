@@ -1500,6 +1500,13 @@ nenhuma frase leva a outro provedor ou a outra credencial.
   - Ligar tem dois passos, e a pergunta diz o que vai ao vivo, para quem e por qual credencial.
   - Vale só para a configuração que estava na tela. Qualquer mudança manda
     `{ liveConfig, liveConsent: false }` no mesmo pedido.
+  - Chave própria do Google (Gemini Live ou Conversa natural): a pergunta traz um aviso em
+    `status.warning` (`data-live-free-key`): “Se a sua chave do Google é do nível gratuito, o
+    Google pode usar o que vai ao vivo (a sua voz e a sua tela) para melhorar os produtos dele, e
+    pessoas podem revisar esse conteúdo.” e “Use uma chave de um projeto do Google com
+    faturamento ativo…”. **Permitir** fica travado até a pessoa marcar “Entendi. A minha chave é
+    paga, ou eu aceito isso.” Nada diz de que nível a chave é, por isso o aviso vale sempre. A
+    marca vale só para aquela pergunta; nada é guardado.
   - A confirmação envia `{ liveConsent: true, liveConsentFor: liveConfig }`. O Main compara
     a configuração confirmada com a salva e recusa confirmações de outra configuração.
 - Aviso fixo: “Sem troca silenciosa. Se o provedor escolhido falhar, o Live para e avisa.”
