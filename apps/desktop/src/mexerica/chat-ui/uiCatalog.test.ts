@@ -15,15 +15,23 @@ test('the Desktop announces only catalog ids, each once', () => {
 })
 
 test('a server that announces the field and its blocks is read as such', () => {
-  assert.deepEqual(parseChatUiCapabilities({ uiCatalog: 1, catalog: ['callout@1', 7] }), {
-    uiCatalog: true,
-    catalog: ['callout@1'],
-  })
+  assert.deepEqual(
+    parseChatUiCapabilities({ uiCatalog: 1, renderUi: 1, catalog: ['callout@1', 7] }),
+    {
+      uiCatalog: true,
+      renderUi: true,
+      catalog: ['callout@1'],
+    },
+  )
 })
 
 test('an older server, or an unknown answer, announces no block', () => {
   for (const raw of [undefined, null, [], 'x', {}, { uiCatalog: true }, { uiCatalog: 2 }]) {
     assert.deepEqual(parseChatUiCapabilities(raw), NO_CHAT_UI_CAPABILITIES)
   }
-  assert.deepEqual(parseChatUiCapabilities({ uiCatalog: 1 }), { uiCatalog: true, catalog: [] })
+  assert.deepEqual(parseChatUiCapabilities({ uiCatalog: 1 }), {
+    uiCatalog: true,
+    renderUi: false,
+    catalog: [],
+  })
 })

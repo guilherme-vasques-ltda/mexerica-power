@@ -21,6 +21,10 @@ import Testing
         #expect(MexericaToolLabels.text("select:mcp__nuphos-tools__transcribe_media,mcp__nuphos-tools__translate_text") == "Transcribe audio or video, Translate text")
     }
 
+    @Test func renderUiIsShownByItsLabel() {
+        #expect(MexericaToolLabels.text("mcp__nuphos-tools__render_ui") == "Show a visual block")
+    }
+
     @Test func anUnknownToolIsShownWithoutTheProductWord() {
         #expect(MexericaToolLabels.plain("nuphos_do_thing") == "Do thing")
     }
