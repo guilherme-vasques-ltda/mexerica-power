@@ -101,6 +101,20 @@ describe('outOfUsageUntilReset', () => {
     }
   })
 
+  test('a credit refusal keeps its short credit prefix even with an OpenRouter management link', () => {
+    const refused = wrapped(
+      'This request requires more credits, or fewer max_tokens. Visit https://openrouter.ai/workspaces/example-workspace/keys/0123456789abcdef',
+    )
+    const shown = runtimeUsageExhaustedMessage(refused)
+
+    expect(turnFailureCause(refused)).toBe('usage_limit')
+    expect(outOfUsageUntilReset(refused)).toBe(false)
+    expect(shown).toBe('This request requires more credits')
+    expect(shown).not.toContain('wait for its allowance')
+    expect(shown).not.toContain('example-workspace')
+    expect(shown).not.toContain('0123456789abcdef')
+  })
+
   test('a spent OpenRouter key notice carrying a workspace URL falls back to the plain out-of-usage sentence', () => {
     const refused = wrapped(
       'Key limit exceeded (total limit). Visit https://openrouter.ai/workspaces/example-workspace/keys/0123456789abcdef to increase.',

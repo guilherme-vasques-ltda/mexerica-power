@@ -256,3 +256,14 @@ test('unrecognized upstream errors strip OpenRouter workspace/key management URL
   expect(JSON.stringify(frame.details)).not.toContain('example-workspace')
   expect(JSON.stringify(frame.details)).not.toContain('0123456789abcdef')
 })
+
+test('OpenRouter management links without an id are trimmed, preserving punctuation and legitimate links', () => {
+  const error = new OpenAbRpcError(
+    '**Internal Error** (code: -32603)\nInternal error: Key quota check failed. Visit https://openrouter.ai/settings/keys! Bad? https://openrouter.ai/workspaces/example-workspace/keys/0123456789abcdef! See https://openrouter.ai/settings/credits, https://openrouter.ai/docs/limits, https://openrouter.ai/api/v1/keys and https://openrouter.ai/keys.',
+    -32603,
+  )
+
+  expect(formatAgentStreamError(error)).toBe(
+    'Key quota check failed. Visit https://openrouter.ai! Bad? https://openrouter.ai! See https://openrouter.ai/settings/credits, https://openrouter.ai/docs/limits, https://openrouter.ai/api/v1/keys and https://openrouter.ai.',
+  )
+})

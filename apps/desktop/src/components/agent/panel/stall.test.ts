@@ -37,4 +37,14 @@ test('error text strips OpenRouter workspace and key management URLs while keepi
     normalizeAgentError('Limit reached at https://chatgpt.com/settings/usage'),
     'Limit reached at https://chatgpt.com/settings/usage',
   )
+  assert.equal(
+    normalizeAgentError(
+      'Visit https://openrouter.ai/settings/keys! Credits: https://openrouter.ai/settings/credits.',
+    ),
+    'Visit https://openrouter.ai! Credits: https://openrouter.ai/settings/credits.',
+  )
+  assert.equal(
+    normalizeAgentError('See https://openrouter.ai/workspaces/team-a/keys/abc123!'),
+    'See https://openrouter.ai!',
+  )
 })

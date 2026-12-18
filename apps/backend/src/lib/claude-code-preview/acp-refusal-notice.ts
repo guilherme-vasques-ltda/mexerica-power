@@ -90,8 +90,8 @@ const isProductStateNotice = (n: string) =>
  * so end users are not shown unactionable dashboard paths.
  */
 const PROVIDER_MANAGEMENT_URL =
-  /https?:\/\/(?:www\.)?openrouter\.ai\/(?:workspaces|keys|settings\/keys)\/[^\s"'<>()`*\]]+/giu
-const TRAILING_PUNCTUATION = new Set(['.', ',', ';', ':'])
+  /https?:\/\/(?:www\.)?openrouter\.ai\/(?:workspaces|keys|settings\/keys)(?:\/[^\s"'<>()`*\]]*)?(?![\w-])/giu
+const TRAILING_PUNCTUATION = new Set(['.', ',', ';', ':', '!', '?'])
 
 export function sanitizeUpstreamErrorText(text: string): string {
   return text.replace(PROVIDER_MANAGEMENT_URL, (url) => {
@@ -143,13 +143,15 @@ export function runtimeUsageExhaustedMessage(error: unknown): string | undefined
   const notice = claudeNotice(error)
 
   if (notice && BALANCE_EXHAUSTED.test(notice)) return 'Insufficient Balance'
-  if (notice && (CLAUDE_USAGE_LIMIT.test(notice) || CREDITS_EXHAUSTED.test(notice))) {
-    if (sanitizeUpstreamErrorText(notice) !== notice) return usageExhaustedNotice()
+  if (notice) {
     const credits = CREDITS_EXHAUSTED.exec(notice)
 
     if (credits) return credits[0]
+    if (CLAUDE_USAGE_LIMIT.test(notice)) {
+      if (sanitizeUpstreamErrorText(notice) !== notice) return usageExhaustedNotice()
 
-    return notice
+      return notice
+    }
   }
   // A caller may wrap the gateway's refusal, so its causes are read too.
   let match: RegExpExecArray | null = null
