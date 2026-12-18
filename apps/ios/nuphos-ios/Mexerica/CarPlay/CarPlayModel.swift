@@ -1,0 +1,130 @@
+import Foundation
+
+/// What the car may show of a Bot: its name and how it stands. Never a message, a title of a
+/// conversation or anything a Bot said: the car's screen shows names, counts and state only.
+nonisolated struct CarPlayBot: Equatable, Sendable {
+    enum State: Equatable, Sendable { case waiting, working, idle }
+
+    let teamId: String
+    /// The Bot's own conversation, the one a call talks to.
+    let botId: String
+    let name: String
+    let state: State
+}
+
+/// Who a row calls.
+nonisolated enum CarPlayTarget: Equatable, Sendable {
+    case berga(teamId: String)
+    case bot(teamId: String, botId: String)
+}
+
+nonisolated struct CarPlayRow: Equatable, Sendable {
+    let target: CarPlayTarget
+    let title: String
+    let detail: String?
+}
+
+/// The root list: Berga first, as the main one, then the Bots, within what the car lists.
+nonisolated struct CarPlayList: Equatable, Sendable {
+    /// Some cars list twelve rows and no more (CarPlay Developer Guide); the template may allow more.
+    static let floor = 12
+
+    var main: [CarPlayRow] = []
+    var bots: [CarPlayRow] = []
+
+    var isEmpty: Bool { main.isEmpty && bots.isEmpty }
+
+    /// Nothing to list: nobody is signed in.
+    init() {}
+
+    /// `berga` is how many things wait on the person there, nil where the server has no Berga.
+    /// Bots that wait on the person come first, then the ones at work, each group as it was listed.
+    init(teamId: String?, berga: Int?, bots: [CarPlayBot], limit: Int = CarPlayList.floor) {
+        guard let teamId, limit > 0 else { return }
+        if let berga {
+            main = [CarPlayRow(target: .berga(teamId: teamId), title: CarPlayWords.berga, detail: CarPlayWords.berga(waiting: berga))]
+        }
+        let mine = bots.filter { $0.teamId == teamId && !$0.name.isEmpty }
+        let ranked = [CarPlayBot.State.waiting, .working, .idle].flatMap { state in mine.filter { $0.state == state } }
+        self.bots = ranked.prefix(max(0, limit - main.count)).map {
+            CarPlayRow(target: .bot(teamId: $0.teamId, botId: $0.botId), title: $0.name, detail: CarPlayWords.state($0.state))
+        }
+    }
+}
+
+/// The five states of the car's voice screen. The phone's call has six: an approval that waits is
+/// shown as the Bot at work, and the call's own voice says that something waits.
+nonisolated enum CarPlayVoiceState: String, CaseIterable, Sendable {
+    case connecting, listening, speaking, working, ended
+
+    var title: String {
+        switch self {
+        case .connecting: String(localized: "Connecting…")
+        case .listening: String(localized: "Listening")
+        case .speaking: String(localized: "Speaking")
+        case .working: String(localized: "The Bot is working")
+        case .ended: String(localized: "Call ended")
+        }
+    }
+}
+
+/// Why a call could not start or went on, in the few words the car shows. None asks the driver to
+/// pick up the iPhone, and none names a setting, a provider or a key.
+nonisolated enum CarPlayFailure: Equatable, Sendable {
+    case signedOut, offline, notSetUp, microphone, callActive, busy, unavailable, consent, noComputer
+
+    /// From the code a call ended with: a refusal of the server, the reason it sent, or what failed
+    /// on this side. nil for an end that is not a failure (a hang up, a goodbye, silence, the limit).
+    init?(code: String?) {
+        switch code {
+        case nil, "hangup", "goodbye", "silence", "limit", "connection": return nil
+        case "voice_key_missing", "voice_key_invalid", "key", "voice_no_realtime_model",
+             "voice_model_unavailable", "voice_voice_unavailable": self = .notSetUp
+        case "microphone", "audio": self = .microphone
+        case "voice_call_active": self = .callActive
+        case "voice_relay_busy", "busy", "server", "voice_calls_limited", "voice_provider_limited": self = .busy
+        case "not_found", "voice_insecure_server", "voice_relay_upgrade", "upgrade_required",
+             "voice_engine_closed": self = .unavailable
+        case "ai_consent_required", "consent", "account_deletion_pending", "voice_gemini_terms_required",
+             "voice_gemini_terms_changed", "voice_gemini_terms_unknown": self = .consent
+        default: self = .offline
+        }
+    }
+
+    var words: String {
+        switch self {
+        case .signedOut: String(localized: "Sign in to Mexerica to talk.")
+        case .offline: String(localized: "No connection. Try again.")
+        case .notSetUp: String(localized: "Voice is not set up.")
+        case .microphone: String(localized: "Microphone unavailable.")
+        case .callActive: String(localized: "A call is already open.")
+        case .busy: String(localized: "Server busy. Try again.")
+        case .unavailable: String(localized: "Live voice is not available.")
+        case .consent: String(localized: "Your account is missing an agreement.")
+        case .noComputer: String(localized: "Berga is not available now.")
+        }
+    }
+}
+
+nonisolated enum CarPlayWords {
+    static let berga = "Berga"
+    static var mainSection: String { String(localized: "Main") }
+    static var botsSection: String { String(localized: "Bots") }
+    static var end: String { String(localized: "Hang up") }
+    static var back: String { String(localized: "Back") }
+    static var ok: String { String(localized: "OK") }
+
+    static func berga(waiting: Int) -> String? { waiting > 0 ? CarPlayWords.waiting(waiting) : nil }
+
+    static func waiting(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 waiting for you") : String(localized: "\(count) waiting for you")
+    }
+
+    static func state(_ state: CarPlayBot.State) -> String? {
+        switch state {
+        case .waiting: String(localized: "Waiting for you")
+        case .working: String(localized: "Working")
+        case .idle: nil
+        }
+    }
+}
