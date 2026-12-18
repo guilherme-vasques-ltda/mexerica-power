@@ -27,6 +27,10 @@ enum ConnectAiCardsTests {
         check(ConnectAiCards.answer(card, options: offered) == "mexerica-card:openrouter", "a card's runtime answers its card")
         check(ConnectAiCards.answer(card, options: ["free", "openrouter"]) == nil, "an older runtime offers no card to answer")
         check(ConnectAiCards.answer(nil, options: offered) == nil, "another runtime answers nothing")
+        for card in ConnectAiCards.cards where card.id != "other" {
+            check(card.initial == nil, "\(card.id) shows its logo, not an initial")
+        }
+        check(ConnectAiCards.cards.first { $0.id == "maritaca" }?.asset == "connect-ai-maritaca", "Maritaca has its logo")
         print("ConnectAiCardsTests passed")
     }
 }
