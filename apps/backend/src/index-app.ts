@@ -111,7 +111,7 @@ configureTurnRunner(agentRoutes)
 
 export const app = new Hono()
 
-app.route(GROK_BRIDGE_PATH, createBotBridge({ allowed: config.botBridgePilot }))
+app.route(GROK_BRIDGE_PATH, createBotBridge(config.botBridge))
 app.use(trimTrailingSlash())
 // Outermost on purpose: compress() drops Content-Length, and otelHono reads
 // that header in its finally block for http.response.body.size. Registered
