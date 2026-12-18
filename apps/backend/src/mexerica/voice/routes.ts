@@ -18,6 +18,7 @@ import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from '
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { openProviderSocket } from './provider-socket'
 import { mountRealtimeRoutes } from './realtime-routes'
+import { bergaDriveRoutes, mongoBergaDriveStore } from './relay/berga-drive'
 import { mountSpeechRoute } from './speech-route'
 import { mongoSpeechChoiceStore, speechVoiceRoutes } from './speech-voices'
 import { transcribe } from './transcription'
@@ -32,6 +33,7 @@ import {
 export { VOICE_SPEECH_PER_HOUR } from './speech-route'
 
 import type { BotVoiceDeps } from './bot-voice-routes'
+import type { BergaDriveStore } from './relay/berga-drive'
 import type { SttProvider, VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
@@ -67,6 +69,8 @@ export type VoiceRouteDeps = {
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
+  /** What each person lets the Berga do by voice in one call; kept in the database unless a test passes its own. */
+  drive?: BergaDriveStore
 } & Omit<BotVoiceDeps, 'store'>
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
@@ -163,6 +167,7 @@ export function createMexericaVoiceRoutes(
     '/transcription',
     '/bots',
     '/bots/*',
+    '/relay/berga-drive',
   ])
     app.use(path, refuseWhileDeleting)
 
@@ -181,6 +186,14 @@ export function createMexericaVoiceRoutes(
   const account = accountVoicesFor(deps)
 
   app.route('/bots', botVoiceRoutes(offer, { ...deps, account }))
+  app.route(
+    '/relay/berga-drive',
+    bergaDriveRoutes(() => offer()?.relay?.bergaActs === 1, {
+      drive: deps.drive ?? mongoBergaDriveStore(),
+      ownedBot: deps.ownedBot,
+      now: deps.now,
+    }),
+  )
   app.route(
     '/speech/voices',
     speechVoiceRoutes(() => offer()?.speechVoices ?? [], providerOf, deps.choices, account),

@@ -13,6 +13,8 @@ const keys = [
   'MEXERICA_VOICE_SILENCE_SECONDS',
   'MEXERICA_VOICE_SILENCE_MAX_SECONDS',
   'MEXERICA_VOICE_GEMINI_BOT',
+  'MEXERICA_VOICE_BERGA',
+  'MEXERICA_VOICE_BERGA_ACTS',
   'MEXERICA_VOICE_SETTINGS_V2',
   'MEXERICA_VOICE_BOT_VOICE',
 ]
@@ -45,6 +47,7 @@ describe('mexericaVoiceConfig', () => {
       settingsV2: true,
       botVoice: true,
       berga: false,
+      bergaActs: false,
     })
   })
 
@@ -58,6 +61,17 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig().berga).toBe(true)
     process.env.MEXERICA_VOICE = 'false'
     expect(mexericaVoiceConfig().berga).toBe(false)
+  })
+
+  test('what the Berga may do by voice has a switch of its own, off by default, which needs the call to reach it', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_BERGA
+    delete process.env.MEXERICA_VOICE_BERGA_ACTS
+    expect(mexericaVoiceConfig().bergaActs).toBe(false)
+    process.env.MEXERICA_VOICE_BERGA_ACTS = 'true'
+    expect(mexericaVoiceConfig().bergaActs).toBe(true)
+    process.env.MEXERICA_VOICE_BERGA = 'false'
+    expect(mexericaVoiceConfig().bergaActs).toBe(false)
   })
 
   test('the voice per Bot is on by default and has a switch to turn it off', () => {
