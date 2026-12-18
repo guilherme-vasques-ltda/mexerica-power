@@ -456,7 +456,8 @@ These are online views, not a local offline queue.
   draft, and a conflict presents both versions.
 
 Notes appear as a wall of cards, and People and Notes are added and edited in a
-modal. They show category filters with counts. Built-in categories use stable keys; custom categories use
+modal. They show category filters with counts. Notes can have a colour, be pinned or archived, and a person can
+carry contact details. The server can show a notice in these areas. Built-in categories use stable keys; custom categories use
 the names you enter. Before saving, a window without a recent availability
 check asks the server again. If access is denied, it does not send the edit.
 
