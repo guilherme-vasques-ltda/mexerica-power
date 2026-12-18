@@ -1,0 +1,361 @@
+{
+  "description": "info-card@1 contract cases shared by packages/chat-ui, Android and iOS: valid means the block is an info-card every app draws.",
+  "cases": [
+    {
+      "name": "full card",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "subtitle": "Loja Exemplo",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240,
+              "delta": {
+                "value": "12%",
+                "direction": "up",
+                "good": "up"
+              }
+            },
+            {
+              "label": "Ticket médio",
+              "value": "R$ 86,40",
+              "delta": {
+                "value": "R$ 2,10",
+                "direction": "down",
+                "good": "up"
+              }
+            },
+            {
+              "label": "Tempo de entrega",
+              "value": 3,
+              "unit": "dias",
+              "delta": {
+                "value": "1 dia",
+                "direction": "down",
+                "good": "down"
+              }
+            },
+            {
+              "label": "Cancelamentos",
+              "value": 14,
+              "delta": {
+                "value": "0",
+                "direction": "flat"
+              }
+            }
+          ],
+          "source": "Painel de exemplo",
+          "asOf": "2026-12-01"
+        },
+        "fallback": "**Pedidos da semana**"
+      },
+      "infoCard": true
+    },
+    {
+      "name": "minimal card",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ]
+        }
+      },
+      "infoCard": true
+    },
+    {
+      "name": "six stats",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "x",
+          "stats": [
+            {
+              "label": "Item 0",
+              "value": 0
+            },
+            {
+              "label": "Item 1",
+              "value": 1
+            },
+            {
+              "label": "Item 2",
+              "value": 2
+            },
+            {
+              "label": "Item 3",
+              "value": 3
+            },
+            {
+              "label": "Item 4",
+              "value": 4
+            },
+            {
+              "label": "Item 5",
+              "value": 5
+            }
+          ]
+        }
+      },
+      "infoCard": true
+    },
+    {
+      "name": "no stats",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "x",
+          "stats": []
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "seven stats",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "x",
+          "stats": [
+            {
+              "label": "Item 0",
+              "value": 0
+            },
+            {
+              "label": "Item 1",
+              "value": 1
+            },
+            {
+              "label": "Item 2",
+              "value": 2
+            },
+            {
+              "label": "Item 3",
+              "value": 3
+            },
+            {
+              "label": "Item 4",
+              "value": 4
+            },
+            {
+              "label": "Item 5",
+              "value": 5
+            },
+            {
+              "label": "Item 6",
+              "value": 6
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "title too long",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "unknown prop",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ],
+          "color": "red"
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "unknown envelope key",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ]
+        },
+        "extra": 1
+      },
+      "infoCard": false
+    },
+    {
+      "name": "wrong version",
+      "block": {
+        "v": 2,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "bad direction",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "x",
+          "stats": [
+            {
+              "label": "a",
+              "value": 1,
+              "delta": {
+                "value": "1",
+                "direction": "sideways"
+              }
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "flat is not a good direction",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "x",
+          "stats": [
+            {
+              "label": "a",
+              "value": 1,
+              "delta": {
+                "value": "1",
+                "direction": "up",
+                "good": "flat"
+              }
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "empty text value",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "x",
+          "stats": [
+            {
+              "label": "a",
+              "value": ""
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "unit too long",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "x",
+          "stats": [
+            {
+              "label": "a",
+              "value": 1,
+              "unit": "uuuuuuuuuuuuuuuuuuuuuuuuu"
+            }
+          ]
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "asOf too short",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ],
+          "asOf": "2026-12"
+        }
+      },
+      "infoCard": false
+    },
+    {
+      "name": "fallback too long",
+      "block": {
+        "v": 1,
+        "type": "info-card",
+        "props": {
+          "title": "Pedidos da semana",
+          "stats": [
+            {
+              "label": "Pedidos",
+              "value": 1240
+            }
+          ]
+        },
+        "fallback": "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "infoCard": false
+    },
+    {
+      "name": "other block type",
+      "block": {
+        "v": 1,
+        "type": "callout",
+        "props": {
+          "tone": "tip",
+          "body": "Dica"
+        }
+      },
+      "infoCard": false
+    }
+  ]
+}
