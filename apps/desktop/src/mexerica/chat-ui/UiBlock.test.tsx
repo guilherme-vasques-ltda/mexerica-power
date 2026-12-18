@@ -98,8 +98,8 @@ test('a catalog callout matches the Markdown Callout visual, supports success + 
   assert.match(fromTool, /data-callout="success"/)
   assert.match(fromFence, /https:\/\/status\.example\.com\/deploy/)
   assert.match(fromFence, /Ver relatório/)
-  assert.doesNotMatch(fromFence, /<script>/)
-  assert.doesNotMatch(fromTool, /<script>/)
+  assert.equal(fromFence.toLowerCase().includes('<script'), false)
+  assert.equal(fromTool.toLowerCase().includes('<script'), false)
 })
 
 test("a fence with nothing to show stays code, and a person's reply is not drawn", () => {
