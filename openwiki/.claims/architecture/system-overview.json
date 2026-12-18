@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:455a17d5747ff084c1303d26fa48453499c902462108a6bedf6689cd0a7bdd87"
+          "version": "repo-file-v1:sha256:c4100301a7bcfeea7aafb909ecea1847b72a1eccc86a107bc05faa1b7451ab6f"
         }
       ]
     },
@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:e1911156a16f1965e0eb312ac7242ff100671cbb6c5d5f317a5a2cd9f7a05251"
+          "version": "repo-file-v1:sha256:0c34f2150df3cff5aa5864d7015e3d4ac77f7e71b70a56009ae304e9ca6f1cb4"
         }
       ]
     },
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:fd61beb822adae46a6cf487a662414ddd3844ad22c421752a615510365313a32"
+          "version": "repo-file-v1:sha256:9724a008d03094beb48f17edb4b2fa06c6a915b0304c32d4b1634a610e99d5ad"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -518,11 +518,11 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/README.md",
-          "version": "repo-file-v1:sha256:730915aac11194286eb8e60f28ae52f5f74025977392b89e0256b5813d090cd0"
+          "version": "repo-file-v1:sha256:65678dfc596340e9befef042c8e1217a69e230fa64ddc33d852afbea76b7cb2b"
         },
         {
           "resource": "repo://apps/extension/src/panel.ts",
-          "version": "repo-file-v1:sha256:d630106cd1230e650a4e055b94ca9481bf9a2c403d22dbcd4adbc7045bc2074b"
+          "version": "repo-file-v1:sha256:857df6a009bb0f161d0f28369b96f84af52b5a441bea74f1cf4ed39153fef440"
         },
         {
           "resource": "repo://apps/extension/test/berga-and-regressions.test.ts",
@@ -732,7 +732,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:455a17d5747ff084c1303d26fa48453499c902462108a6bedf6689cd0a7bdd87"
+          "version": "repo-file-v1:sha256:c4100301a7bcfeea7aafb909ecea1847b72a1eccc86a107bc05faa1b7451ab6f"
         }
       ]
     },
@@ -780,7 +780,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:fd61beb822adae46a6cf487a662414ddd3844ad22c421752a615510365313a32"
+          "version": "repo-file-v1:sha256:9724a008d03094beb48f17edb4b2fa06c6a915b0304c32d4b1634a610e99d5ad"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -1022,7 +1022,39 @@
         },
         {
           "resource": "repo://apps/extension/src/shared/x-mentions.ts",
-          "version": "repo-file-v1:sha256:33877c5cca05508b99e39ee2f70bcc6bd83fa61a8f34d3e93c7ea1a3037800d9"
+          "version": "repo-file-v1:sha256:3692dd5aeb6d1dea3e7464a1b12a8124215f1ce84b61f08528f20175dd6ba0f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_113b8e9df86923943dbf99e3ed669406",
+      "statement": "POST /agent/chat resolves the team, conversation and credential access, re-attaches to an existing run for the same streamId, resolves the conversation's runtime (queuing when sign-in is pending or the computer is offline), admits the message, launches the turn in the background and returns a server-sent-event stream of the run.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-post-admission.ts",
+          "version": "repo-file-v1:sha256:a5e2306ad10183b3a4e98a278dbcea79f5a56301e9a53a4c3597f2ee698d1d79"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
+          "version": "repo-file-v1:sha256:0c34f2150df3cff5aa5864d7015e3d4ac77f7e71b70a56009ae304e9ca6f1cb4"
+        }
+      ]
+    },
+    {
+      "id": "claim_6e12b3c08e362b161eb8b9d92b2fd525",
+      "statement": "Desktop, Android, iOS and the CLI all send conversation messages to the backend's POST /agent/chat endpoint.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt#L39-L44",
+          "version": "repo-lines-v1:sha256:54c013417b3fb64b59bac869f15ac562bea902febbd33b24a7ae7ebc512470e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNmYjgwZDU5YzI5MGU4Yjk3NGRjNzBmNGNlN2FjYjM3YjUwNzJjMjkyOTJjMDYxYTJkZTA5ZDRhODQ4Mjk3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJmMjI3MzEzNGVjYjVhNzZhYjdhY2Q4ZDRjZWQ2YzNlNDhkY2E4ZmMwNzA1MDFiYmQzZjdjNGQyZWE3YWFiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWEyYjJkNWU3N2RkN2Q4MmU5OWQzODMzYjRmNmVhM2Q3NjdiY2M3YTIyYjZjMjg3MWQzYmU3ZTMxNDQ2MTJmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI0YjFkNjFkYmEyNjFiZGE3MTU1MTJmNDJjY2QwYWNmMDk4ODdjZWY4NGZmZWM1Zjg5NjE0MDc2OWVmNjk2YyJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/api.rs#L2-L4",
+          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L74-L84",
+          "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmVjMDk4ZTdlYzcxODg4MDdhNTQ3MzUzY2ViNDJmMDNkYjMwZGVmOGRlMGIyZmZlZThkMWRmZTU1ZTBiYjAifQ"
         }
       ]
     }

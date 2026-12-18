@@ -17,6 +17,7 @@ import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
+import { createXBotRoutes } from '@/mexerica/x-bot/routes'
 import { startComposioCatalogRefresh } from '@/mexerica/composio-catalog-refresh'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
@@ -43,11 +44,13 @@ import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 import { createWhatsappRoutes, createWhatsappTurnRoutes } from '@/mexerica/whatsapp'
 import { analyticsMiddleware } from '@/middleware/analytics'
+import { requireAuth } from '@/middleware/auth'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
 import { requestLog } from '@/middleware/request-log'
 import { otelHono } from '@/otel'
 import { adminRoutes } from '@/routes/admin'
+import { requireAdmin } from '@/routes/admin/auth'
 import * as agentRoutes from '@/routes/agent'
 import { botImportRoutes } from '@/routes/agent/routes-bot-imports'
 import { agentJournal } from '@/routes/agent-journal'
@@ -96,6 +99,9 @@ import { vercelAppRoutes } from '@/routes/vercel-app'
 import { webhooksRoutes } from '@/routes/webhooks'
 import { internalWellKnownRoutes, wellKnownRoutes } from '@/routes/well-known'
 import { whatsappRoutes } from '@/routes/whatsapp'
+
+import type { AdminVars } from '@/routes/admin/auth'
+import type { Context } from 'hono'
 
 export { websocket } from 'hono/bun'
 
@@ -160,6 +166,26 @@ app.route('/official-mcp', officialMcpRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())
+app.route(
+  '/mexerica/x-bot',
+  createXBotRoutes({
+    requireAuth: (c, next) => requireAuth(c, next),
+    adminOf: async (c) => {
+      const admin = c as unknown as Context<{ Variables: AdminVars }>
+      let adminUserId: string | null = null
+
+      try {
+        await requireAdmin(admin, async () => {
+          adminUserId = admin.get('adminUserId') ?? null
+        })
+      } catch {
+        return null
+      }
+
+      return adminUserId
+    },
+  }),
+)
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())

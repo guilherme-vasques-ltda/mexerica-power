@@ -21,10 +21,12 @@ export function VoiceToTextSetting({
   userId,
   voice,
   keys,
+  label = t('Voice to text'),
 }: {
   userId: string
   voice: VoiceCapabilities | null
   keys: VoiceKey[] | undefined
+  label?: string
 }) {
   const [chosen, setChosen] = useState<VoiceToText | null>(() =>
     savedVoiceToText(currentVoiceToTextAccount(userId)),
@@ -43,7 +45,7 @@ export function VoiceToTextSetting({
 
   return (
     <SettingsRow
-      label={t('Voice to text')}
+      label={label}
       description={t('The microphone in the message box.')}
       control={
         <AppSelect
@@ -55,7 +57,7 @@ export function VoiceToTextSetting({
             saveVoiceToText(currentVoiceToTextAccount(userId), value as VoiceToText)
             setChosen(value as VoiceToText)
           }}
-          ariaLabel={t('Voice to text')}
+          ariaLabel={label}
         />
       }
     >

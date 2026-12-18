@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/lib/atlasLinkMention.test.ts",
-          "version": "repo-file-v1:sha256:c06cee7999aae11e68309c6e30da9bfd422d2b330d71dbb76e3aa4ced7b7004d"
+          "version": "repo-file-v1:sha256:7e52e3f295c8e8b1eedb57a5f3eba6a1cbad7e6a9d0063a30b6aebb01ae78de6"
         }
       ]
     },
@@ -420,7 +420,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:efa17008e4246286da80ccee57bdacdbe0b68eb75dfbea62cf82104a493b14bc"
+          "version": "repo-file-v1:sha256:57ceb6baed0b89bcf6a681f7568e1d67082a0996b18a0992a560bdbbd3dc002e"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
@@ -554,7 +554,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:dac6ecef62ef7f1bc56c957cde5173e2c75181125e8a82cf1140e92bd0a6daa0"
+          "version": "repo-file-v1:sha256:c8b382d989be8a26a7ea1a0b764555dcf6f0b01bf32ec58aa04d88904b9cbe53"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -582,7 +582,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
-          "version": "repo-file-v1:sha256:ee5af0587ac7eae62f8224cceca887a8d14131d77428df8ab9178579e39ceebb"
+          "version": "repo-file-v1:sha256:4c4f7b4ebd9c365c48d815e62e3080e97ada53e446818207011b5570d7e875bb"
         }
       ]
     },
@@ -768,11 +768,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/channels/failedReplyReason.ts",
-          "version": "repo-file-v1:sha256:cc85801170a1505e5aef2a077f5081e5d0a62150ef2df95634d29526cdac0136"
+          "version": "repo-file-v1:sha256:a90b31653909776db453103b9c0804453a782e8ccb89692fbe14b590794ad4e7"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:efa17008e4246286da80ccee57bdacdbe0b68eb75dfbea62cf82104a493b14bc"
+          "version": "repo-file-v1:sha256:57ceb6baed0b89bcf6a681f7568e1d67082a0996b18a0992a560bdbbd3dc002e"
         }
       ]
     },
@@ -808,7 +808,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:dac6ecef62ef7f1bc56c957cde5173e2c75181125e8a82cf1140e92bd0a6daa0"
+          "version": "repo-file-v1:sha256:c8b382d989be8a26a7ea1a0b764555dcf6f0b01bf32ec58aa04d88904b9cbe53"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -836,7 +836,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
-          "version": "repo-file-v1:sha256:ee5af0587ac7eae62f8224cceca887a8d14131d77428df8ab9178579e39ceebb"
+          "version": "repo-file-v1:sha256:4c4f7b4ebd9c365c48d815e62e3080e97ada53e446818207011b5570d7e875bb"
         }
       ]
     }

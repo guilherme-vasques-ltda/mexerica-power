@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp.ts",
-          "version": "repo-file-v1:sha256:641c4814e422535e0a15f6950374bd6d86189720cbbe084f270a53508195a0c0"
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
         }
       ]
     },
@@ -32,7 +32,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp.ts",
-          "version": "repo-file-v1:sha256:641c4814e422535e0a15f6950374bd6d86189720cbbe084f270a53508195a0c0"
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
         }
       ]
     },
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp.ts",
-          "version": "repo-file-v1:sha256:641c4814e422535e0a15f6950374bd6d86189720cbbe084f270a53508195a0c0"
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
         }
       ]
     },
@@ -306,7 +306,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
-          "version": "repo-file-v1:sha256:d60438e9c9ad8280009e1541babb26319097bcaaa4f8201421980453681b1a6a"
+          "version": "repo-file-v1:sha256:ae4a198a100d5d1f817316684c5ac5b34ce418fa3f9f3b1e0d0c9f2c35a56893"
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
@@ -567,6 +567,62 @@
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts",
           "version": "repo-file-v1:sha256:a0f258d4192c5ac24ed296c9d2430bbbd1ad704506d60c3046002b58a81b642b"
+        }
+      ]
+    },
+    {
+      "id": "claim_817e04fcabe920554f1c7fdafe825e5d",
+      "statement": "/mcp accepts an MCP OAuth access token, a Mexerica session token or a CLI token, and answers unauthenticated requests with an RFC 9728 WWW-Authenticate challenge pointing at the protected resource metadata.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts",
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a02b95175397da8021394b13614c189",
+      "statement": "POST /mcp handles JSON-RPC in JSON-response mode, returning 202 with no body for notification-only payloads, and GET /mcp subscribes to a session's state over SSE rebuilt from persisted answers; a dropped request never cancels the agent's run.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts#L2-L16",
+          "version": "repo-lines-v1:sha256:e9f60c2e264635e5b6706c144f0730f159563e49e8758c401693d1cc6a9d823d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZDhlM2JlMzAzYTRlNzU1NzcxN2Q4OTVlMDlhYTcwZGY2MDQ2OThmMGM5ODIwODg4MWY0ZTk1YmFiZTY4NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NGU0MGY3NGM4YmVmZTZjZmMyMDFmYWEyOWMxYjEzYzU2MjQ5MjdiZDJjM2UyYTk4MTM4OWNiOGQ2MWY5MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MzdjOTAzZDc2OWI2ZGFmN2QzZTc2Njc4MTY2NWNlMzY5MTRkZDlhNjgxMThhNjA2NzM3MDAzNmFmYjFlMzAifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts",
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_c691b640986a532f6c8c7cd3c66cb5d4",
+      "statement": "Connector sign-in follows the account’s two-factor settings, and authorization codes and tokens follow the account’s sign-out and deletion state.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/oauth/authorize.ts",
+          "version": "repo-file-v1:sha256:1268a782afe1101e11bafb1c1eabe3a490dce2ac0420327be8ef80d36ed0e0c1"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/oauth/token.ts",
+          "version": "repo-file-v1:sha256:2ed3449b3be6a0066edcbfa92dc1e5a8f4a09282c486bc95c31c70560f539aee"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts",
+          "version": "repo-file-v1:sha256:ea43858d4e5b51fa5365a9dd5965d9ea098c5e88b8deed000b910e611117c5c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae478b58a390ef9e7858b08a805e64d8",
+      "statement": "An agent principal cannot change a session’s credential selection through MCP.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
+          "version": "repo-file-v1:sha256:ae4a198a100d5d1f817316684c5ac5b34ce418fa3f9f3b1e0d0c9f2c35a56893"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
+          "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
         }
       ]
     }

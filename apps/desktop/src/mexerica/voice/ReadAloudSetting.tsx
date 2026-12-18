@@ -17,12 +17,14 @@ export function ReadAloudSetting({
   providers,
   choices,
   keys,
+  label = t('Read aloud'),
 }: {
   userId: string
   providers: VoiceProvider[]
   /** Providers whose model and voice the server lets the person pick. */
   choices: VoiceProvider[]
   keys: VoiceKey[] | undefined
+  label?: string
 }) {
   const [chosen, setChosen] = useState<ReadAloudVoice>(() => savedReadAloudVoice(userId))
   const usable = providers.filter((provider) =>
@@ -37,7 +39,7 @@ export function ReadAloudSetting({
 
   return (
     <SettingsRow
-      label={t('Read aloud')}
+      label={label}
       description={t('The listen button under each reply.')}
       control={
         <AppSelect
@@ -49,7 +51,7 @@ export function ReadAloudSetting({
             saveReadAloudVoice(userId, value as ReadAloudVoice)
             setChosen(value as ReadAloudVoice)
           }}
-          ariaLabel={t('Read aloud')}
+          ariaLabel={label}
         />
       }
     >

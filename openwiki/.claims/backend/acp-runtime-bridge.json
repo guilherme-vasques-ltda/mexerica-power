@@ -392,11 +392,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-errors.test.ts",
-          "version": "repo-file-v1:sha256:344d511b4e3176a90edad28a7d05fe0a02915d7efb46c022dce85301a54e6ebb"
+          "version": "repo-file-v1:sha256:c9052db99678057826816ec79cca5349f792cc67abb1accda982d6f6de7041dd"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts",
-          "version": "repo-file-v1:sha256:3c50e72393d8031d800edf7e8c9fbda9acec76cb0074a4d1f8688c5bc4714ae3"
+          "version": "repo-file-v1:sha256:0376093e734208a9ce6fa778503b457142d63e76614b73fd6f7e9126b310b3b6"
         }
       ]
     },
