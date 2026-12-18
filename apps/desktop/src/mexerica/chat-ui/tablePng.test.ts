@@ -27,7 +27,9 @@ test('computeTableCanvasScale clamps by max scale, max side and max area', () =>
 
   const areaScale = computeTableCanvasScale(8000, 8000, 2)
 
-  assert.ok(Math.floor(8000 * areaScale) * Math.floor(8000 * areaScale) <= TABLE_PNG_MAX_CANVAS_AREA)
+  assert.ok(
+    Math.floor(8000 * areaScale) * Math.floor(8000 * areaScale) <= TABLE_PNG_MAX_CANVAS_AREA,
+  )
   assert.ok(areaScale < 1)
 })
 

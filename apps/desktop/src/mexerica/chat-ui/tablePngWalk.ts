@@ -1,18 +1,10 @@
 // Single-pass DOM layout reader for table PNG export (adapted from pingdotgg/t3code, MIT).
-import {
-  canvasFont,
-  cornerRadius,
-  inlineSvgPaint,
-  isReadableImage,
-  isTransparent,
-  textDirection,
-  transformText,
-} from './tablePngPaint.ts'
+import { buildSvgImageOp, pushBoxOps } from './tablePngBox.ts'
+import { canvasFont, isReadableImage, textDirection, transformText } from './tablePngPaint.ts'
 
 import type { Box, DrawOp } from './tablePngPaint.ts'
 
 const UNBOUNDED = 1e6
-const XLINK_NAMESPACE = 'http://www.w3.org/1999/xlink'
 const PRESERVED_SPACES = /^(?:pre|pre-wrap|break-spaces)$/
 
 type Scope = {
@@ -28,69 +20,6 @@ export type CollectedTableOps = {
   objectUrls: string[]
 }
 
-function buildSvgImageOp(svg: SVGSVGElement, style: CSSStyleDeclaration, alpha: number, box: Box, scale: number, objectUrls: string[]): DrawOp {
-  const clone = svg.cloneNode(true) as SVGSVGElement
-
-  inlineSvgPaint(svg, clone, style)
-  const defs = document.createElementNS(svg.namespaceURI, 'defs')
-  const copied = new Set<string>()
-
-  for (const use of clone.querySelectorAll('use')) {
-    const href = use.getAttribute('href') ?? use.getAttributeNS(XLINK_NAMESPACE, 'href')
-    const id = href?.startsWith('#') ? href.slice(1) : null
-    const target = id && !copied.has(id) && !svg.querySelector(`#${CSS.escape(id)}`) ? document.getElementById(id) : null
-
-    if (target && id) {
-      copied.add(id)
-      defs.append(target.cloneNode(true))
-    }
-  }
-  if (copied.size) clone.prepend(defs)
-  if (!clone.hasAttribute('viewBox')) clone.setAttribute('viewBox', `0 0 ${String(box.width)} ${String(box.height)}`)
-  clone.setAttribute('width', String(box.width * scale))
-  clone.setAttribute('height', String(box.height * scale))
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }))
-
-  objectUrls.push(url)
-  const image = new Image()
-
-  image.src = url
-
-  return { kind: 'image', box, image: image.decode().then(() => image, () => null), alpha }
-}
-
-function pushBoxOps(box: Box, style: CSSStyleDeclaration, alpha: number, ops: DrawOp[]): void {
-  if (box.width <= 0 || box.height <= 0) return
-  const radius = cornerRadius(style.borderTopLeftRadius, box)
-
-  if (!isTransparent(style.backgroundColor)) {
-    ops.push({ kind: 'fill', box, color: style.backgroundColor, radius, alpha })
-  }
-    const sides = (['Top', 'Right', 'Bottom', 'Left'] as const).map((side) => ({
-    side,
-    width: style[`border${side}Style`] === 'none' || style[`border${side}Style`] === 'hidden' ? 0 : Number.parseFloat(style[`border${side}Width`]) || 0,
-    color: style[`border${side}Color`],
-  }))
-  const [first] = sides
-
-  if (radius > 0 && sides.every((s) => s.width === first.width && s.color === first.color)) {
-    if (first.width > 0 && !isTransparent(first.color)) {
-      ops.push({ kind: 'stroke', box, color: first.color, width: first.width, radius, alpha })
-    }
-
-    return
-  }
-  for (const { side, width: lw, color } of sides) {
-    if (lw <= 0 || isTransparent(color)) continue
-    let edge: Box = { ...box, height: lw }
-
-    if (side === 'Bottom') edge = { ...box, y: box.y + box.height - lw, height: lw }
-    else if (side === 'Left') edge = { ...box, width: lw }
-    else if (side === 'Right') edge = { ...box, x: box.x + box.width - lw, width: lw }
-    ops.push({ kind: 'fill', box: edge, color, radius: 0, alpha })
-  }
-}
-
 export function collectTableDrawOps(
   table: HTMLTableElement,
   context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
@@ -103,7 +32,12 @@ export function collectTableDrawOps(
   const objectUrls: string[] = []
   const range = document.createRange()
   const fontMetrics = new Map<string, { ascent: number; descent: number }>()
-  const toBox = (r: DOMRect): Box => ({ x: r.left - originX, y: r.top - originY, width: r.width, height: r.height })
+  const toBox = (r: DOMRect): Box => ({
+    x: r.left - originX,
+    y: r.top - originY,
+    width: r.width,
+    height: r.height,
+  })
   const metricsFor = (font: string) => {
     let metrics = fontMetrics.get(font)
 
@@ -158,7 +92,12 @@ export function collectTableDrawOps(
           if (y !== null) {
             contentOps.push({
               kind: 'fill',
-              box: { x: rect.left - originX, y: y - thickness / 2, width: rect.width, height: thickness },
+              box: {
+                x: rect.left - originX,
+                y: y - thickness / 2,
+                width: rect.width,
+                height: thickness,
+              },
               color: dec.textDecorationColor,
               radius: 0,
               alpha: scope.alpha,
@@ -181,7 +120,9 @@ export function collectTableDrawOps(
 
     if (!rects.length) return
     const slice = node.data.slice(start, end)
-    const text = PRESERVED_SPACES.test(scope.style.whiteSpace) ? slice : slice.replace(/[ \t\n\r\f]+/g, ' ')
+    const text = PRESERVED_SPACES.test(scope.style.whiteSpace)
+      ? slice
+      : slice.replace(/[ \t\n\r\f]+/g, ' ')
 
     if (rects.length === 1 && !/[\t\n\r\f]/.test(text)) {
       pushText(text, rects[0], scope, textDirection(text))
@@ -200,7 +141,12 @@ export function collectTableDrawOps(
     const style = getComputedStyle(element)
     const clipRect = style.getPropertyValue('clip')
 
-    if (style.display === 'none' || style.clipPath !== 'none' || (clipRect !== '' && clipRect !== 'auto')) return
+    if (
+      style.display === 'none' ||
+      style.clipPath !== 'none' ||
+      (clipRect !== '' && clipRect !== 'auto')
+    )
+      return
     const alpha = (parent?.alpha ?? 1) * (Number.parseFloat(style.opacity) || 0)
 
     if (alpha <= 0) return
@@ -228,7 +174,11 @@ export function collectTableDrawOps(
 
       return
     }
-    if (element instanceof HTMLInputElement && element.type === 'checkbox' && style.appearance !== 'none') {
+    if (
+      element instanceof HTMLInputElement &&
+      element.type === 'checkbox' &&
+      style.appearance !== 'none'
+    ) {
       const box = toBox(element.getBoundingClientRect())
 
       if (!visible || Math.min(box.width, box.height) <= 0) return
@@ -237,7 +187,10 @@ export function collectTableDrawOps(
       if (element.checked || element.indeterminate) {
         const color = style.accentColor !== 'auto' ? style.accentColor : style.color
 
-        contentOps.push({ kind: 'fill', box, color, radius, alpha }, { kind: 'mark', box, dash: element.indeterminate, alpha })
+        contentOps.push(
+          { kind: 'fill', box, color, radius, alpha },
+          { kind: 'mark', box, dash: element.indeterminate, alpha },
+        )
       } else {
         contentOps.push({ kind: 'stroke', box, color: style.color, width: 1, radius, alpha })
       }
@@ -247,14 +200,16 @@ export function collectTableDrawOps(
     const inline = (parent?.inline ?? false) || style.display.startsWith('inline')
 
     if (visible) {
-      for (const rect of element.getClientRects()) pushBoxOps(toBox(rect), style, alpha, inline ? contentOps : blockOps)
+      for (const rect of element.getClientRects())
+        pushBoxOps(toBox(rect), style, alpha, inline ? contentOps : blockOps)
     }
     const clipsX = style.overflowX !== 'visible'
     const clipsY = style.overflowY !== 'visible'
 
     if (clipsX || clipsY) {
       const box = toBox(element.getBoundingClientRect())
-      const bw = (side: 'Left' | 'Top' | 'Right' | 'Bottom') => Number.parseFloat(style[`border${side}Width`]) || 0
+      const bw = (side: 'Left' | 'Top' | 'Right' | 'Bottom') =>
+        Number.parseFloat(style[`border${side}Width`]) || 0
       const clip: Box = {
         x: clipsX ? box.x + bw('Left') : -UNBOUNDED,
         y: clipsY ? box.y + bw('Top') : -UNBOUNDED,
@@ -269,7 +224,10 @@ export function collectTableDrawOps(
       style,
       alpha,
       inline,
-      decorations: style.textDecorationLine === 'none' ? (parent?.decorations ?? []) : [...(parent?.decorations ?? []), style],
+      decorations:
+        style.textDecorationLine === 'none'
+          ? (parent?.decorations ?? [])
+          : [...(parent?.decorations ?? []), style],
     }
 
     for (const child of element.childNodes) {

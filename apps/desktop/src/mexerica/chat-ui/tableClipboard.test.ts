@@ -94,9 +94,7 @@ function buildSortableTableFixture(): Element {
       el('td', [el('pre', ['line 1\nline 2\n'])]),
     ]),
   ])
-  const tfoot = el('tfoot', [
-    el('tr', [el('td', ['Total'], { colspan: '2' }), el('td', ['"10"'])]),
-  ])
+  const tfoot = el('tfoot', [el('tr', [el('td', ['Total'], { colspan: '2' }), el('td', ['"10"'])])])
 
   return el('table', [thead, tbody, tfoot]) as unknown as Element
 }
@@ -128,7 +126,9 @@ test('serializeTableElementToHtml respects RTL direction and rowspan', () => {
   const table = el(
     'table',
     [
-      el('thead', [el('tr', [el('th', ['Header']), el('th', ['Value'], {}, { textAlign: 'end' })])]),
+      el('thead', [
+        el('tr', [el('th', ['Header']), el('th', ['Value'], {}, { textAlign: 'end' })]),
+      ]),
       el('tbody', [
         el('tr', [el('td', ['Row'], { rowspan: '2' }), el('td', ['1'])]),
         el('tr', [el('td', ['2'])]),

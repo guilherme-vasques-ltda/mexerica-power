@@ -17,11 +17,11 @@ export type TableClipboardPayload = { text: string; html: string }
 const NODE_TYPE_ELEMENT = 1
 const NODE_TYPE_TEXT = 3
 const SKIPPED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG'])
-const BLOCK_TAGS = new Set([
-  'ARTICLE', 'BLOCKQUOTE', 'DD', 'DETAILS', 'DIV', 'DL', 'DT', 'FIELDSET', 'FIGCAPTION',
-  'FIGURE', 'FOOTER', 'FORM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HEADER', 'HR', 'LI',
-  'MAIN', 'NAV', 'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'TR', 'UL',
-])
+const BLOCK_TAGS = new Set(
+  'ARTICLE BLOCKQUOTE DD DETAILS DIV DL DT FIELDSET FIGCAPTION FIGURE FOOTER FORM H1 H2 H3 H4 H5 H6 HEADER HR LI MAIN NAV OL P PRE SECTION TABLE TR UL'.split(
+    ' ',
+  ),
+)
 const BLOCK_EDGE = '\u0001'
 const LINE_BREAK = '\u0002'
 const NBSP_MARK = '\u0003'
@@ -60,7 +60,9 @@ function isSkippedElement(element: Element): boolean {
 
   if (SKIPPED_TAGS.has(tag) || element.getAttribute('aria-hidden') === 'true') return true
 
-  return tag === 'BUTTON' && !element.closest('th') && (element.textContent ?? '').trim().length === 0
+  return (
+    tag === 'BUTTON' && !element.closest('th') && (element.textContent ?? '').trim().length === 0
+  )
 }
 
 function collectCellParts(node: Node, parts: string[], preformatted: boolean): void {
@@ -201,15 +203,21 @@ function htmlTableSection(tag: string, rows: readonly Element[], rtl: boolean): 
   return hasCells ? [`  <${tag}>`, ...lines, `  </${tag}>`] : []
 }
 
+function isTableRtl(table: Element): boolean {
+  const dir = table.getAttribute('dir')
+
+  return (
+    dir === 'rtl' ||
+    (dir !== 'ltr' && table.ownerDocument.defaultView?.getComputedStyle(table).direction === 'rtl')
+  )
+}
+
 /**
  * Serializes a rendered `<table>` into inline-styled HTML using light-theme design tokens
  * so pasted tables remain readable on light backgrounds (email, docs, wikis).
  */
 export function serializeTableElementToHtml(table: Element): string {
-  const dir = table.getAttribute('dir')
-  const rtl =
-    dir === 'rtl' ||
-    (dir !== 'ltr' && table.ownerDocument.defaultView?.getComputedStyle(table).direction === 'rtl')
+  const rtl = isTableRtl(table)
   const lines = tableSections(table).flatMap((s) => htmlTableSection(s.tag, s.rows, rtl))
   const open = `<table dir="${rtl ? 'rtl' : 'ltr'}" style="${TABLE_STYLE}">`
 
@@ -224,6 +232,7 @@ export function serializeTableElementForChat(table: Element): TableClipboardPayl
   const rows = buildTableGrid(table, plainCellText)
 
   if (rows.length === 0) return { text: '', html: '' }
+  const rtl = isTableRtl(table)
   const cols = rows.reduce((max, row) => Math.max(max, row.length), 0)
   const texts = rows.map((row) =>
     Array.from({ length: cols }, (_, c) => (c in row ? row[c].text : '')),
@@ -233,8 +242,9 @@ export function serializeTableElementForChat(table: Element): TableClipboardPayl
   )
   const aligns = widths.map((_, c) => {
     const header = c in rows[0] ? (rows[0][c].cell as HTMLElement) : undefined
+    const rawAlign = header?.style.textAlign || (header?.getAttribute('align') ?? '')
 
-    return (header?.style.textAlign || header?.getAttribute('align') || '').toLowerCase()
+    return resolveAlignment(rawAlign, rtl)
   })
   const formatRow = (cells: string[]) =>
     widths
@@ -260,7 +270,7 @@ export function canWriteClipboardItems(): boolean {
   return (
     typeof ClipboardItem !== 'undefined' &&
     typeof navigator !== 'undefined' &&
-    typeof navigator.clipboard.write === 'function'
+    typeof navigator.clipboard?.write === 'function'
   )
 }
 

@@ -230,6 +230,8 @@ test('copy as HTML and copy for chat write text/plain and text/html payloads', a
 
     assert.ok(htmlPlain.startsWith('<table dir="ltr" style="border-collapse:collapse">'))
     assert.ok(htmlRich.startsWith('<meta charset="utf-8"><table dir="ltr"'))
+    assert.ok(htmlRich.includes('>Item</th>'))
+    assert.ok(!htmlRich.includes('<svg'))
     assert.ok(htmlRich.includes('Delta'))
 
     await openCopyMenu(view.container)
@@ -252,6 +254,33 @@ test('copy as HTML and copy for chat write text/plain and text/html payloads', a
     assert.ok(chatPlain.includes('Delta'))
     assert.ok(chatRich.startsWith('<meta charset="utf-8"><pre>'))
     assert.ok(chatRich.endsWith('</pre>'))
+  } finally {
+    view.unmount()
+  }
+})
+
+test('copy as PNG invokes clipboard.write with an image/png ClipboardItem', async () => {
+  Object.defineProperty(globalThis, 'ClipboardItem', {
+    configurable: true,
+    writable: true,
+    value: FakeClipboardItem,
+  })
+  const view = await mountMarkdown(SAMPLE_MARKDOWN)
+
+  try {
+    await openCopyMenu(view.container)
+    const pngItem = [...dom.document.querySelectorAll('[role="menuitem"]')].find(
+      (item) => item.textContent?.trim() === 'Copy as PNG',
+    ) as HTMLElement | undefined
+
+    assert.ok(pngItem)
+    await act(async () => {
+      pngItem.click()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+
+    assert.equal(writtenItems.length, 1)
+    assert.ok('image/png' in writtenItems[0])
   } finally {
     view.unmount()
   }
