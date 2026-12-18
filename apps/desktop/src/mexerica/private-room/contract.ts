@@ -2,7 +2,8 @@
 // The main process holds the device key and every room key; the renderer
 // only asks main to create, send and read, and receives opened text.
 export type PrivateRole = 'user' | 'assistant'
-export type PrivateMessage = { role: PrivateRole; text: string }
+/** `unavailable`: the Bot's computer had no agent to ask; the app says so in the person's language. */
+export type PrivateMessage = { role: PrivateRole; text: string; unavailable?: true }
 export type PrivateCapabilities = { privateRooms: boolean }
 export type PrivateRead = { messages: PrivateMessage[]; nextAfter: number; bad: number }
 export type PrivateHost = {

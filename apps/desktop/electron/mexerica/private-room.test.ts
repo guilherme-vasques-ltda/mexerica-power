@@ -4,7 +4,10 @@ import { test } from 'node:test'
 import { fingerprint, generateDeviceKey, publicKeyFromPrivate } from '../vault/crypto.ts'
 
 import { PrivateRoomDeviceStream, withPrivateRoom } from './private-room-device.ts'
+import { hostIsThisDevice } from './private-room-devices.ts'
+import { readRoom } from './private-room-read.ts'
 import {
+  HOST_NOT_WIRED,
   MAX_FRAME,
   createPrivateRoom,
   openMessage,
@@ -16,7 +19,6 @@ import {
   parseVaultDevices,
   pinRoom,
   resolveHostDevice,
-  readRoom,
   sealMessage,
   sendPacket,
   wrapRoomKey,
@@ -136,7 +138,7 @@ test('capabilities only announce when the server says so', () => {
   assert.deepEqual(parsePrivateCapabilities({ privateRooms: false }), { privateRooms: false })
 })
 
-test('the host is the computer-linked device, or exactly one other enrolled — never a silent first pick', () => {
+test('the host is the one vault device linked to the Bot computer, this one included — never a silent pick', () => {
   const raw = (devices: unknown[]) => parseVaultDevices({ devices })
   const twoOthers = raw([
     { id: 'me', name: 'This desktop', publicKey: CLI_PUBLIC, state: 'enrolled' },
@@ -148,20 +150,42 @@ test('the host is the computer-linked device, or exactly one other enrolled — 
   assert.equal(resolveHostDevice(twoOthers, 'me'), null)
   assert.equal(resolveHostDevice([], 'me'), null)
 
+  // The cause of "Room not found": with the Bot on this computer, the one other
+  // enrolled device (a phone, unlinked) was picked, and the server refused it.
+  // An unlinked device never hosts now, with or without the Bot computer.
   const onlyOther = raw([
     { id: 'me', name: 'This desktop', publicKey: CLI_PUBLIC, state: 'enrolled' },
-    { id: 'bot', name: 'Bot box', publicKey: CLI_PUBLIC, state: 'enrolled' },
+    { id: 'phone', name: 'iPhone', publicKey: CLI_PUBLIC, state: 'enrolled' },
     { id: 'waiting', name: 'Pending', publicKey: CLI_PUBLIC, state: 'pending' },
   ])
-  const host = resolveHostDevice(onlyOther, 'me')
 
-  assert.deepEqual(host, {
-    deviceId: 'bot',
-    name: 'Bot box',
-    fingerprint: fingerprint(Buffer.from(CLI_PUBLIC, 'base64')),
-    publicKey: CLI_PUBLIC,
-    via: 'only-enrolled',
-  })
+  assert.equal(resolveHostDevice(onlyOther, 'me'), null)
+  assert.equal(resolveHostDevice(onlyOther, 'me', { deviceId: 'mac-1', userId: 'owner-1' }), null)
+
+  // This desktop linked to the Bot's computer: it hosts, as itself.
+  const thisComputer = raw([
+    {
+      id: 'me',
+      name: 'This desktop',
+      publicKey: CLI_PUBLIC,
+      state: 'enrolled',
+      computerLink: { userId: 'owner-1', deviceId: 'mac-1' },
+    },
+    { id: 'phone', name: 'iPhone', publicKey: CLI_PUBLIC, state: 'enrolled' },
+  ])
+
+  assert.deepEqual(
+    resolveHostDevice(thisComputer, 'me', { deviceId: 'mac-1', userId: 'owner-1' }),
+    {
+      deviceId: 'me',
+      name: 'This desktop',
+      fingerprint: fingerprint(Buffer.from(CLI_PUBLIC, 'base64')),
+      publicKey: CLI_PUBLIC,
+      via: 'this-device',
+    },
+  )
+  // Without the Bot computer named, nothing is picked.
+  assert.equal(resolveHostDevice(thisComputer, 'me'), null)
 
   // The true link wins over another enrolled device when determinable.
   const linked = raw([
@@ -223,7 +247,7 @@ test('the Bot computer comes from its runtime id, and the link is used when pres
   // With the Bot computer named, the linked device wins over the other enrolled.
   assert.equal(resolveHostDevice(linked, 'me', botComputer)?.deviceId, 'bot')
   assert.equal(resolveHostDevice(linked, 'me', botComputer)?.via, 'computer-link')
-  // Without it, two others stay blocked (CLI rule).
+  // Without it, nothing is picked.
   assert.equal(resolveHostDevice(linked, 'me'), null)
 
   // A newer server sends `computer` as a flag and the link as `computerLink`.
@@ -252,7 +276,7 @@ test('pins record their rooms, but a different host deviceId blocks in any room'
     name: 'Bot A',
     fingerprint: 'AAAA-BBBB',
     publicKey: CLI_PUBLIC,
-    via: 'only-enrolled' as const,
+    via: 'computer-link' as const,
   }
   const hostB = { ...hostA, deviceId: 'bot-b', name: 'Bot B', fingerprint: 'CCCC-DDDD' }
 
@@ -360,10 +384,12 @@ test('create, send and read over a fake server that speaks contract v2', async (
           name: 'Bot box',
           publicKey: bot.publicKey.toString('base64'),
           state: 'enrolled',
+          computerLink: { userId: 'owner-1', deviceId: 'runtime-1' },
         },
       ],
     }),
     'me',
+    { userId: 'owner-1', deviceId: 'runtime-1' },
   )!
 
   const { roomId, key } = await createPrivateRoom(fake, me, 'bot-session-1', host)
@@ -402,6 +428,71 @@ test('create, send and read over a fake server that speaks contract v2', async (
   assert.equal(followUp.nextAfter, 2)
   // Nothing the server was sent for packets contains the text in clear.
   assert.ok(!seenBodies.join(' ').includes('não conte'))
+})
+
+test('with the Bot on this computer the room holds only this device key, and the kind says who spoke', async () => {
+  const me = device('me', 0x45)
+  let createBody: { keys: { deviceId: string; wrapped: string }[]; hostVaultDeviceId: string } = {
+    keys: [],
+    hostVaultDeviceId: '',
+  }
+  const packets: { seq: number; senderDeviceId: string; packet: string; kind: string }[] = []
+  const fake: PrivateRequest = async (method, path, body) => {
+    if (method === 'POST' && path === '/mexerica-private/rooms') {
+      createBody = body as typeof createBody
+
+      return { roomId: (body as { roomId: string }).roomId }
+    }
+    if (method === 'POST') {
+      const packet = body as { senderDeviceId: string; packet: string; kind: string }
+
+      packets.push({ seq: packets.length + 1, ...packet })
+
+      return {}
+    }
+    if (method === 'GET' && path.includes('/packets')) return { packets }
+    throw new Error(`unexpected ${method} ${path}`)
+  }
+  const host = resolveHostDevice(
+    parseVaultDevices({
+      devices: [
+        {
+          id: 'me',
+          name: 'This Mac',
+          publicKey: me.publicKey.toString('base64'),
+          state: 'enrolled',
+          computerLink: { userId: 'owner-1', deviceId: 'mac-1' },
+        },
+        { id: 'phone', name: 'iPhone', publicKey: CLI_PUBLIC, state: 'enrolled' },
+      ],
+    }),
+    'me',
+    parseBotComputer('local_owner-1_mac-1'),
+  )!
+
+  assert.equal(host.via, 'this-device')
+  // A pinned host from before does not block this computer hosting itself.
+  assert.equal(hostIsThisDevice(host), true)
+
+  const { roomId, key } = await createPrivateRoom(fake, me, 'bot-session-1', host)
+
+  assert.equal(createBody.hostVaultDeviceId, 'me')
+  assert.deepEqual(
+    createBody.keys.map((entry) => entry.deviceId),
+    ['me'],
+  )
+  assert.deepEqual(openRoomKey(createBody.keys[0]!.wrapped, roomId, me), key)
+
+  await sendPacket(fake, roomId, key, 'me', 'user', 'oi')
+  await sendPacket(fake, roomId, key, 'me', 'host', 'olá!')
+  await sendPacket(fake, roomId, key, 'me', 'host', HOST_NOT_WIRED)
+  const read = await readRoom(fake, roomId, key, 0, 'me')
+
+  assert.deepEqual(read.messages, [
+    { role: 'user', text: 'oi' },
+    { role: 'assistant', text: 'olá!' },
+    { role: 'assistant', text: '', unavailable: true },
+  ])
 })
 
 test('the host opens the packet, asks the agent and seals the reply back', async () => {

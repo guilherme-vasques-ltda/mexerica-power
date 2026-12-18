@@ -12,6 +12,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { hostUnavailableText, privateFailureText } from './failure'
 import { usePrivateCapabilities } from './use-private-room'
 
 import type { PrivateHost, PrivateMessage } from './contract'
@@ -71,7 +72,6 @@ function PrivateRoomView({
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [hostPending, setHostPending] = useState<PrivateHost | null>(null)
-  const [errorText, setErrorText] = useState('')
   const afterRef = useRef(0)
 
   const readNow = useCallback(async () => {
@@ -97,14 +97,14 @@ function PrivateRoomView({
 
   const showStartError = (err: unknown) => {
     setFailed(true)
-    setErrorText(err instanceof Error ? err.message : t('Something went wrong'))
-    toast.apiError(t('Could not start the private conversation'), err)
+    toast.apiError(t('Could not start the private conversation'), err, {
+      safeDescription: privateFailureText,
+    })
   }
 
   const begin = async (confirmed: boolean) => {
     setBusy(true)
     setFailed(false)
-    setErrorText('')
     try {
       const created = await window.api.mexericaPrivateCreate(botSessionId, botRuntimeId, confirmed)
 
@@ -121,7 +121,6 @@ function PrivateRoomView({
   const start = async () => {
     setBusy(true)
     setFailed(false)
-    setErrorText('')
     try {
       const host = await window.api.mexericaPrivateHost(botRuntimeId)
 
@@ -150,7 +149,7 @@ function PrivateRoomView({
       void readNow()
     } catch (err) {
       setFailed(true)
-      toast.apiError(t('Could not send the message'), err)
+      toast.apiError(t('Could not send the message'), err, { safeDescription: privateFailureText })
     } finally {
       setBusy(false)
     }
@@ -168,9 +167,7 @@ function PrivateRoomView({
               <p className="text-sm text-secondary">
                 {t('This vault device receives the room key')}
               </p>
-              <p className="text-sm text-main">
-                {hostPending.name} · {hostPending.deviceId}
-              </p>
+              <p className="text-sm text-main">{hostPending.name}</p>
               <p className="font-mono text-sm text-secondary">{hostPending.fingerprint}</p>
               <p className="text-sm text-secondary">
                 {t('Compare this fingerprint with the Bot computer screen, then confirm.')}
@@ -188,7 +185,6 @@ function PrivateRoomView({
               </Button>
             </div>
           )}
-          {errorText && <p className="text-sm text-error">{errorText}</p>}
         </div>
       ) : (
         <>
@@ -205,7 +201,7 @@ function PrivateRoomView({
                   {message.role === 'user' ? t('You') : t('Bot')}
                 </p>
                 <p className="whitespace-pre-wrap rounded-lg bg-state-hover px-3 py-2 text-sm">
-                  {message.text}
+                  {message.unavailable ? hostUnavailableText() : message.text}
                 </p>
               </div>
             ))}
