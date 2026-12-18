@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
-import { getTeamMembership, signNuphosToken } from '@/lib/identity'
+import { getTeamMembership } from '@/lib/identity'
 import { toolError } from '@/lib/mcp/protocol'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -24,15 +24,6 @@ const BOT_TOOLS = new Set([
   'nuphos_list_teams',
   'nuphos_capabilities',
 ])
-
-// Token TTL for the minted per-call Nuphos identity. Mirrors executeTrigger's
-// 8h window — long enough to outlive a slow run, short enough to stay bounded.
-const NUPHOS_TOKEN_TTL_SECONDS = 60 * 60 * 8
-
-/** What a run started over MCP calls Nuphos with. A Bot-bound token reaches channels only, so its Task gets a run token, as a Bot's Tasks do in the app. */
-export const runToken = (ctx: McpCallContext) =>
-  (ctx.cliToken?.principal.botSessionId ? undefined : ctx.cliToken?.token) ??
-  signNuphosToken(ctx.userId, NUPHOS_TOKEN_TTL_SECONDS)
 
 // What a Task runs on and how it is triggered comes from its Bot.
 const BOT_FIXED = ['full_access', 'webhook_id', 'runtime_id', 'model', 'effort']
