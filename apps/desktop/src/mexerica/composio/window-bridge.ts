@@ -8,6 +8,8 @@ import type {
 } from './contract'
 import type { CatalogCounts, CatalogPageQuery } from './pages-contract'
 
+export type { CatalogPageQuery } from './pages-contract'
+
 export type ConnectorProbe = {
   teamId: string
   sessionId: string

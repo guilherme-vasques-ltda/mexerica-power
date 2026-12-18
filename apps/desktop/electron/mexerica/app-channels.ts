@@ -49,7 +49,6 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
-import type { CatalogPageQuery } from '../../src/mexerica/composio/pages-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
@@ -86,8 +85,10 @@ export const mexericaAppChannels = {
     _e: unknown,
     query: { q?: string; cursor?: string; team?: string; all?: true },
   ) => catalog.listCatalogServices(query),
-  'atlas:catalogPage': (_e: unknown, query: CatalogPageQuery) => listCatalogPage(query),
-  'atlas:catalogCounts': (_e: unknown, query: CatalogPageQuery) => readCatalogCounts(query),
+  'atlas:catalogPage': (_e: unknown, query: Parameters<typeof listCatalogPage>[0]) =>
+    listCatalogPage(query),
+  'atlas:catalogCounts': (_e: unknown, query: Parameters<typeof readCatalogCounts>[0]) =>
+    readCatalogCounts(query),
   'atlas:catalogConnections': (_e: unknown, teamId: string) =>
     catalog.listCatalogConnections(teamId),
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>

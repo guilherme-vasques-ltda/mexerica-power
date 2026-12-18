@@ -2,6 +2,9 @@
 import { parseAtlasError } from '../../api/errors.ts'
 import { pluginsBrandText } from '../brand.ts'
 
+export { catalogPageSearch, parseCatalogCounts } from './pages-contract.ts'
+export type { CatalogPageQuery } from './pages-contract.ts'
+
 export type CatalogAuthState = 'composio_managed' | 'personal_key' | 'needs_setup'
 
 export type CatalogService = {

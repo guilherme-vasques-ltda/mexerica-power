@@ -1,16 +1,13 @@
 import {
+  catalogPageSearch,
   catalogUnavailable,
   parseCatalogCapabilities,
+  parseCatalogCounts,
   parseCatalogConnections,
   parseCatalogPage,
 } from '../../src/mexerica/composio/contract.ts'
-import {
-  catalogPageSearch,
-  parseCatalogCounts,
-} from '../../src/mexerica/composio/pages-contract.ts'
 import { call } from '../atlas/client.ts'
 
-import type { CatalogPageQuery } from '../../src/mexerica/composio/pages-contract.ts'
 import type { SignedIn } from '../account-request.ts'
 
 export const teamPath = (teamId: string) =>
@@ -58,7 +55,9 @@ export function listCatalogServices(query: {
   )
 }
 
-export function listCatalogPage(query: CatalogPageQuery) {
+type PageQuery = Parameters<typeof catalogPageSearch>[0]
+
+export function listCatalogPage(query: PageQuery) {
   return unlessUnavailable(
     async () =>
       parseCatalogPage(await call('GET', `/composio-catalog/pages${catalogPageSearch(query)}`)),
@@ -66,7 +65,7 @@ export function listCatalogPage(query: CatalogPageQuery) {
   )
 }
 
-export function readCatalogCounts(query: Omit<CatalogPageQuery, 'cursor' | 'category'>) {
+export function readCatalogCounts(query: Omit<PageQuery, 'cursor' | 'category'>) {
   return unlessUnavailable(
     async () =>
       parseCatalogCounts(await call('GET', `/composio-catalog/counts${catalogPageSearch(query)}`)),

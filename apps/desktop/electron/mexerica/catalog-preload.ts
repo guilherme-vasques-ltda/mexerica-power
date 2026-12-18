@@ -1,7 +1,6 @@
 import { ipcRenderer } from 'electron'
 
-import type { CatalogPageQuery } from '../../src/mexerica/composio/pages-contract'
-import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
+import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
   mexericaProbeConnector: (args: ConnectorProbe) =>
