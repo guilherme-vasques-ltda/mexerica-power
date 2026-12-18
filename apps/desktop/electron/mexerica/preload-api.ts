@@ -4,6 +4,7 @@ import { ipcRenderer } from 'electron'
 
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { catalogPreloadApi } from './catalog-preload'
+import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
@@ -224,6 +225,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...mcpIconsPreloadApi,
     ...skillLinksPreloadApi,
     ...skillsDiscoverPreloadApi,
+    ...chatPreviewsPreloadApi,
     ...projectsPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
