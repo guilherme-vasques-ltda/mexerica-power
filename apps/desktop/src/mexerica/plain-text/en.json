@@ -368,8 +368,6 @@
   "{name} asked you to sign this runtime in. Their message runs once you do.": "{name} asked you to sign this AI in. Their message runs once you do.",
   "{name} is connected. Your local runtime is ready.": "{name} is connected. Your local AI is ready.",
   "{name} is signed out. Ask a team administrator to reconnect this runtime.": "{name} is signed out. Ask a team administrator to reconnect this AI.",
-  "{name} left the Vault and its session was ended. If it was signed in another way, end those sessions in Signed-in devices.": "{name} left the Vault and was signed out. If it was signed in another way, sign it out in Signed-in devices.",
-  "{name} left the Vault, but its session was not ended. If it was lost or stolen, end its session in Signed-in devices.": "{name} left the Vault but is still signed in. If it was lost or stolen, sign it out in Signed-in devices.",
   "{name} runtime added": "{name} AI added",
   "{name}’s Vault token": "{name}’s Vault access code",
   "{remaining} of {limit} tokens left after the last reply": "Conversation space: {remaining} of {limit} left after the last reply",
