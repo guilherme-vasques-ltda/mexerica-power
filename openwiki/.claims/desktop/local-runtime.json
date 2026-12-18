@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:b7d1719c1290b935f2980c6fe75aab58fa021c3d32542c5bc7d6705c92a6ef47"
+          "version": "repo-file-v1:sha256:cedf34fb305fb7aea45776f0b99c6ebc750346bfc3d063d4714e6dafcaf825f3"
         }
       ]
     },
@@ -480,7 +480,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:b7d1719c1290b935f2980c6fe75aab58fa021c3d32542c5bc7d6705c92a6ef47"
+          "version": "repo-file-v1:sha256:cedf34fb305fb7aea45776f0b99c6ebc750346bfc3d063d4714e6dafcaf825f3"
         }
       ]
     }

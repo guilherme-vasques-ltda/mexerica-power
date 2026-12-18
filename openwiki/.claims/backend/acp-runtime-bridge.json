@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:47f1e5489d97991d4051e14cce4b12a1ffc29745f0990ec0edf4e3fc4d174ab7",
+  "pageVersion": "sha256:65dd0178c3a73feda77c65721a59cfe472aef9b1c621efb597d585a05c5d5c40",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:ec2c16af2a9f1f5c5b75c3201386b02c8a4b4956d0f96fc9c6969674ac5762dc"
+          "version": "repo-file-v1:sha256:5b9ba2913238608b82c9f7cecdff575c03686239f50482a33043b797607181be"
         }
       ]
     },
@@ -513,6 +513,30 @@
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
           "version": "repo-file-v1:sha256:c4d303271050944ee4a4ad002953f567001110b3fc635c7ff61ea1596ca5f133"
+        }
+      ]
+    },
+    {
+      "id": "claim_ebdc7ce21a18a9e7ae60c31a4829291c",
+      "statement": "Only the conversation owner can move a conversation to another active runtime; only the history moves, replayed as a plain-text preamble into a fresh session, while files stay on the source runtime's shared workspace.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
+          "version": "repo-file-v1:sha256:5b9ba2913238608b82c9f7cecdff575c03686239f50482a33043b797607181be"
+        }
+      ]
+    },
+    {
+      "id": "claim_a55049b98b34e59a168e43b9fefb286d",
+      "statement": "The move preview is shown only after the destination is authorized, and the target computer memory limit applies to every move.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts",
+          "version": "repo-file-v1:sha256:e2245f9ec2152273ba98868db98294ae9f944f030650c5cf566741b78bcb1db0"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
+          "version": "repo-file-v1:sha256:7910314cfaca95f1c9d5cd05d3da649dd833751245a0548c25f03ad4f1293f86"
         }
       ]
     }

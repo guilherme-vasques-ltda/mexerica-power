@@ -10,8 +10,8 @@
       "pageVersion": "sha256:fefa15fcc817621fe7874750880336d45e52c5701ff9eed3addf37e449e6cc83"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "gitHead": "65b1d7f8ec375754935426995934909d72b16548",
-      "pageVersion": "sha256:47f1e5489d97991d4051e14cce4b12a1ffc29745f0990ec0edf4e3fc4d174ab7"
+      "gitHead": "523e8e69efc5947b1480b21317bb97768058b61b",
+      "pageVersion": "sha256:65dd0178c3a73feda77c65721a59cfe472aef9b1c621efb597d585a05c5d5c40"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf",
@@ -34,7 +34,7 @@
       "pageVersion": "sha256:37152187834c921eeee21e551cc006b8b1e19277b7a38d9461b58fdfcab25c17"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
-      "gitHead": "c868479d10ebd7d555fa7efdc07a09acfbdb3821",
+      "gitHead": "523e8e69efc5947b1480b21317bb97768058b61b",
       "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
@@ -86,8 +86,8 @@
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "gitHead": "c868479d10ebd7d555fa7efdc07a09acfbdb3821",
-      "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363"
+      "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363",
+      "gitHead": "523e8e69efc5947b1480b21317bb97768058b61b"
     },
     "/openwiki/operations/local-development.md": {
       "pageVersion": "sha256:e2b9ed1489ed2a0e2e9ac2aeb3410748d9f68ffe6891a003d7ada6fc65e54901",
