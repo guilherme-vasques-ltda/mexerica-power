@@ -38,8 +38,8 @@
       "pageVersion": "sha256:29f88eb1156b8993327d3f0cf3e309276daf9940d649a29a905d46532493d173"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "gitHead": "b69b3fb5fe831ddbc6af74cfe963b4443ae50d91",
-      "pageVersion": "sha256:dbb4c0b8bb005416038c5eec178bb6aeb043bbdb4d07d727212694be77f25d50"
+      "gitHead": "9935375cffc52d2025e9cfec305f7531847093f0",
+      "pageVersion": "sha256:c255cf358067858da6d8c949e62934f428d11d39c7d7047096c3432c7b188287"
     },
     "/openwiki/backend/mcp-server.md": {
       "pageVersion": "sha256:56a2ea27a9ec6e3ea3bfa45655c36ba0e6d697d486080b8d3cd4128229fdb503",
@@ -98,8 +98,8 @@
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "gitHead": "b69b3fb5fe831ddbc6af74cfe963b4443ae50d91",
-      "pageVersion": "sha256:1e31b125d4b8b390a27ffd6b6177fdaf2d1c7201f36d3460bb3f59968a5a727d"
+      "pageVersion": "sha256:1e31b125d4b8b390a27ffd6b6177fdaf2d1c7201f36d3460bb3f59968a5a727d",
+      "gitHead": "9935375cffc52d2025e9cfec305f7531847093f0"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "13a51eb401d26c5fc02739f129e4e0c29edf3425",

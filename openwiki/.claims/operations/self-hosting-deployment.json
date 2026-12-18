@@ -578,11 +578,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/composio-catalog.test.ts",
-          "version": "repo-file-v1:sha256:5a2acec2259eae77b9595bbbea1739d7c6be74d7b87326759082e6e62f88d32f"
+          "version": "repo-file-v1:sha256:0e8cb42833026853808aa4d57ce55e00d847a2206cd9820d68a9bdcca7b30d77"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/composio-catalog-index.ts",
-          "version": "repo-file-v1:sha256:4b9b08492592d69fb00631412b33d2d5317ec1f9282a49d8ed1836990272b3b9"
+          "version": "repo-file-v1:sha256:b539586635ef6f291e1d2d504723d4c9bb31cfd4f535f7835290c8d3df1e9d98"
         }
       ]
     },
