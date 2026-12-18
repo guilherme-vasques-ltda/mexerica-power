@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { toMarkdown } from '@mexerica/chat-ui'
+import { MAX_FALLBACK_LENGTH, toMarkdown } from '@mexerica/chat-ui'
 
 import { parseUiFence, resolveUiBlock } from './resolveUiBlock.ts'
 
@@ -40,6 +40,13 @@ test("an invalid block shows the Bot's fallback, or nothing to draw", () => {
   assert.deepEqual(resolveUiBlock(invalid), { kind: 'none' })
   assert.deepEqual(resolveUiBlock({ v: 1, type: 'map', props: {} }), { kind: 'none' })
   assert.deepEqual(resolveUiBlock(undefined), { kind: 'none' })
+})
+
+test('a fallback longer than the limit is cut, as the server cuts it', () => {
+  const long = 'a'.repeat(MAX_FALLBACK_LENGTH + 500)
+  const resolved = resolveUiBlock({ v: 1, type: 'map', props: {}, fallback: long })
+
+  assert.deepEqual(resolved, { kind: 'fallback', markdown: long.slice(0, MAX_FALLBACK_LENGTH) })
 })
 
 test('a fence body is read as JSON, and broken JSON as nothing', () => {
