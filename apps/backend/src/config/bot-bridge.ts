@@ -7,9 +7,18 @@ type PilotCore = Pick<ReturnType<typeof coreConfig>, 'nodeEnv' | 'localStack'> &
   server: Pick<ReturnType<typeof coreConfig>['server'], 'listenHost'>
 }
 
-export function grokBridgeScopes(core: PilotCore, enabled?: string, allowlist?: string) {
-  if (enabled !== 'true') return []
+const objectId = /^[a-f0-9]{24}$/u
+
+export function grokBridgeScopes(
+  core: PilotCore,
+  enabled?: string,
+  allowlist?: string,
+  disabled?: string,
+) {
   const production = core.nodeEnv === 'production' && !core.localStack
+  const off = { global: false, allowed: [], disabledTeams: [] }
+
+  if ((enabled ?? (production ? 'true' : 'false')) !== 'true') return off
   const development =
     core.nodeEnv === 'development' &&
     core.localStack &&
@@ -17,6 +26,11 @@ export function grokBridgeScopes(core: PilotCore, enabled?: string, allowlist?: 
 
   if (!production && !development) throw new Error('Grok bridge cannot run in this environment.')
 
+  const disabledTeams = disabled ? disabled.split(',').map((id) => id.trim()) : []
+
+  if (disabledTeams.some((id) => !objectId.test(id)))
+    throw new Error('Grok bridge has an invalid disabled team list.')
+  if (production && !allowlist) return { global: true, allowed: [], disabledTeams }
   const entries = allowlist?.split(',').map((entry) => entry.trim()) ?? []
 
   if (
@@ -27,7 +41,11 @@ export function grokBridgeScopes(core: PilotCore, enabled?: string, allowlist?: 
   )
     throw new Error('Grok bridge requires an explicit list of team and holder pairs.')
 
-  return entries.map((entry) => ({ teamId: entry.slice(0, 24), userId: entry.slice(25) }))
+  return {
+    global: false,
+    allowed: entries.map((entry) => ({ teamId: entry.slice(0, 24), userId: entry.slice(25) })),
+    disabledTeams,
+  }
 }
 
 export function botBridgeConfig(core: PilotCore) {
@@ -35,5 +53,6 @@ export function botBridgeConfig(core: PilotCore) {
     core,
     optional('MEXERICA_GROK_BRIDGE_ENABLED'),
     optional('MEXERICA_GROK_BRIDGE_ALLOWLIST'),
+    optional('MEXERICA_GROK_BRIDGE_DISABLED_TEAMS'),
   )
 }
