@@ -69,6 +69,37 @@ enum MexericaUIBlockTests {
         #expect(MexericaUIBlocks.segments(of: "Sem bloco") == [.markdown("Sem bloco")])
     }
 
+    @Test static func textIsTrimmedAsTheCatalogDoes() throws {
+        #expect(UIBlock.infoCard(try block("padded title is trimmed"))?.title == "Pedidos da semana")
+        #expect(UIBlock.infoCard(try block("asOf timestamp with offset"))?.asOf == "2026-12-01T09:30:00-03:00")
+    }
+
+    @Test static func aFenceOverTheBlockLimitIsNotABlock() {
+        let card = #"{"v":1,"type":"info-card","props":{"title":"x","stats":[{"label":"a","value":1}]}}"#
+        let room = UIBlock.maxBlockBytes - card.utf8.count
+        #expect(UIBlock.fromFence(String(repeating: " ", count: room) + card) != nil)
+        #expect(UIBlock.fromFence(String(repeating: " ", count: room + 1) + card) == nil)
+    }
+
+    @Test static func pastTenCardsAMessageShowsFallbacks() throws {
+        func card(_ n: Int) -> String {
+            #"{"v":1,"type":"info-card","props":{"title":"Card \#(n)","stats":[{"label":"a","value":\#(n)}]},"fallback":"Card \#(n)"}"#
+        }
+        func tool(_ n: Int) throws -> ChatPart {
+            .tool(ChatPart.ToolPart(toolCallId: "c\(n)", toolName: "render_ui", isDynamic: false, state: .outputAvailable,
+                                    output: try #require(JSONValue.parse(card(n)))))
+        }
+        let fences = (1...9).map { "```mexerica-ui\n\(card($0))\n```" }.joined(separator: "\n\n")
+        let parts: [ChatPart] = [
+            .text(.init(text: fences)), try tool(10), .text(.init(text: "```mexerica-ui\n\(card(11))\n```")), try tool(12),
+        ]
+        let capped = UIBlock.capped(parts)
+        #expect(Array(capped.prefix(2)) == Array(parts.prefix(2)))
+        #expect(capped[2] == .text(.init(text: "Card 11")))
+        guard case .tool(let last) = capped[3] else { Issue.record("not a tool"); return }
+        #expect(UIBlock(tool: last) == .fallback("Card 12"))
+    }
+
     @Test static func numbersAndDatesFollowTheAppLanguage() {
         let brazil = Locale(identifier: "pt_BR")
         let us = Locale(identifier: "en_US")

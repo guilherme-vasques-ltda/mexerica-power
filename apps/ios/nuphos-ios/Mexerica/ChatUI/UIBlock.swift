@@ -37,6 +37,12 @@ enum UIBlock: Equatable, Sendable {
 
     static let fence = "mexerica-ui"
     private static let maxFallback = 8_000
+    static let maxBlockBytes = 64 * 1024
+    static let maxBlocksPerMessage = 10
+    private static let fenceBlock = try! NSRegularExpression(
+        pattern: "^(`{3,}|~{3,})\(fence)[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n\\1[ \\t]*$", options: [.anchorsMatchLines])
+    private static let isoDate = try! NSRegularExpression(
+        pattern: #"^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-](\d{2}):(\d{2})))?$"#)
     private static let envelope: Set<String> = ["v", "type", "props", "fallback"]
     private static let propKeys: Set<String> = ["title", "subtitle", "stats", "source", "asOf"]
     private static let statKeys: Set<String> = ["label", "value", "unit", "delta"]
@@ -51,7 +57,49 @@ enum UIBlock: Equatable, Sendable {
         return .fallback(String(fallback.prefix(maxFallback)))
     }
 
-    static func fromFence(_ code: String) -> UIBlock? { resolve(JSONValue.parse(code)) }
+    static func fromFence(_ code: String) -> UIBlock? {
+        code.utf8.count > maxBlockBytes ? nil : resolve(JSONValue.parse(code))
+    }
+
+    /// A Bot message's parts with the server's per-message cap applied again, for a message still
+    /// streaming or from an older server: past `maxBlocksPerMessage` cards, each block shows its
+    /// fallback instead.
+    static func capped(_ parts: [ChatPart]) -> [ChatPart] {
+        var drawn = 0
+        func admit(_ block: UIBlock?) -> Bool {
+            guard case .card = block else { return true }
+            drawn += 1
+            return drawn <= maxBlocksPerMessage
+        }
+        func fallback(_ value: JSONValue?) -> String {
+            let text = value?["fallback"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return String(text.prefix(maxFallback))
+        }
+        return parts.map { part in
+            switch part {
+            case .text(var text) where text.text.contains(fence):
+                let source = text.text as NSString
+                var result = ""
+                var last = 0
+                for match in fenceBlock.matches(in: text.text, range: NSRange(location: 0, length: source.length)) {
+                    let code = source.substring(with: match.range(at: 2))
+                    guard !admit(fromFence(code)) else { continue }
+                    result += source.substring(with: NSRange(location: last, length: match.range.location - last))
+                    result += fallback(JSONValue.parse(code))
+                    last = NSMaxRange(match.range)
+                }
+                guard last > 0 else { return part }
+                text.text = result + source.substring(from: last)
+                return .text(text)
+            case .tool(var tool) where !admit(UIBlock(tool: tool)):
+                let shown = fallback(tool.output)
+                tool.output = shown.isEmpty ? nil : .object(["fallback": .string(shown)])
+                return .tool(tool)
+            default:
+                return part
+            }
+        }
+    }
 
     /// A finished `render_ui` call's block; nil keeps the usual tool row.
     init?(tool part: ChatPart.ToolPart) {
@@ -78,7 +126,7 @@ enum UIBlock: Equatable, Sendable {
         }
         guard let subtitle = optional(props["subtitle"], max: 500),
               let source = optional(props["source"], max: 120),
-              let asOf = optional(props["asOf"], max: 40, min: 10) else { return nil }
+              let asOf = Self.asOf(props["asOf"]) else { return nil }
         return InfoCard(title: title, subtitle: subtitle, stats: parsed, source: source, asOf: asOf)
     }
 
@@ -108,17 +156,37 @@ enum UIBlock: Equatable, Sendable {
         return InfoCard.Delta(value: shown, direction: direction, good: good)
     }
 
-    /// Lengths count UTF-16 units, as the catalog's Zod schema does.
-    private static func text(_ value: JSONValue?, max: Int, min: Int = 1) -> String? {
-        guard let string = value?.stringValue, (min...max).contains(string.utf16.count) else { return nil }
+    /// Trimmed before it is measured, as the catalog does; blank is invalid. Lengths count UTF-16
+    /// units, as the catalog's Zod schema does.
+    private static func text(_ value: JSONValue?, max: Int) -> String? {
+        guard let string = value?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+              (1...max).contains(string.utf16.count) else { return nil }
         return string
     }
 
     /// `.some(nil)` when absent, `.some(text)` when valid, nil when present but invalid.
-    private static func optional(_ value: JSONValue?, max: Int, min: Int = 1) -> String?? {
+    private static func optional(_ value: JSONValue?, max: Int) -> String?? {
         guard let value else { return .some(nil) }
-        guard let string = text(value, max: max, min: min) else { return nil }
+        guard let string = text(value, max: max) else { return nil }
         return .some(string)
+    }
+
+    /// An ISO 8601 date (`YYYY-MM-DD`) or a timestamp with its zone, as the catalog accepts.
+    private static func asOf(_ value: JSONValue?) -> String?? {
+        guard let value else { return .some(nil) }
+        guard let raw = value.stringValue, (10...40).contains(raw.utf16.count),
+              let match = isoDate.firstMatch(in: raw, range: NSRange(location: 0, length: raw.utf16.count)) else { return nil }
+        let n = (0..<match.numberOfRanges).map { index -> Int? in
+            let range = match.range(at: index)
+            return range.location == NSNotFound ? nil : Int((raw as NSString).substring(with: range))
+        }
+        guard (1...12).contains(n[2] ?? 0), (1...31).contains(n[3] ?? 0) else { return nil }
+        guard let hour = n[4] else { return .some(raw) }
+        let minute = n[5] ?? -1, second = n[6] ?? 0, fraction = n[7] ?? 0
+        let midnight = hour == 24 && minute == 0 && second == 0 && fraction == 0
+        guard (0...23).contains(hour) || midnight, (0...59).contains(minute), (0...59).contains(second),
+              (0...23).contains(n[9] ?? 0), (0...59).contains(n[10] ?? 0) else { return nil }
+        return .some(raw)
     }
 }
 
