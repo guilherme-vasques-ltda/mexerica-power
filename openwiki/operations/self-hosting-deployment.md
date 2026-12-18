@@ -267,14 +267,6 @@ overlay. Turning it off suppresses the conversation note, not the end date.
 Compose overlay. Set it to `false` to omit the notes on external MCP
 results and meeting transcript reads without changing the underlying data.
 
-### Trigger event values
-
-`MEXERICA_TRIGGER_EVENT_VALUES` defaults to `true` in the backend and Compose
-overlay. A Trigger's message then reaches the agent with each `{{payload.*}}`
-value marked apart from the template text, which stays the instruction. The
-stored and displayed message does not change. Set it to `false` to send the
-resolved text as one block, as before.
-
 ### Bot base prompt
 
 `MEXERICA_AGENT_CORE_PROMPT` defaults to `true` in the backend and Compose
