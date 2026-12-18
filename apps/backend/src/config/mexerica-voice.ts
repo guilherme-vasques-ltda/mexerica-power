@@ -6,9 +6,7 @@ export const DEFAULT_REALTIME_PROVIDERS = ['openai'] as const
 export const DEFAULT_READ_ALOUD_PROVIDERS = ['google', 'xai', 'elevenlabs'] as const
 
 /** A comma-separated list of providers, or the default when the variable is not set. */
-function providerList(name: string, fallback: readonly string[]): readonly string[] {
-  const value = optional(name)
-
+function providerList(value: string | undefined, fallback: readonly string[]): readonly string[] {
   if (value === undefined) return fallback
 
   return [
@@ -69,11 +67,11 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     enabled,
     realtime: enabled && bool('MEXERICA_VOICE_REALTIME', false),
     realtimeProviders: providerList(
-      'MEXERICA_VOICE_REALTIME_PROVIDERS',
+      optional('MEXERICA_VOICE_REALTIME_PROVIDERS'),
       DEFAULT_REALTIME_PROVIDERS,
     ),
     readAloudProviders: providerList(
-      'MEXERICA_VOICE_READ_ALOUD_PROVIDERS',
+      optional('MEXERICA_VOICE_READ_ALOUD_PROVIDERS'),
       DEFAULT_READ_ALOUD_PROVIDERS,
     ),
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
