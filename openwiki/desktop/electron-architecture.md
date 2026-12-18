@@ -131,6 +131,10 @@ sources:
     resource: repo://apps/desktop/test-fixtures/projects/storage-snapshot.ts
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
+  - id: openwiki-source-01c938e4055ddc2579bbd73c
+    resource: repo://deploy/mexerica/docker-compose.override.yml
+  - id: openwiki-source-be356e181b38160067d73766
+    resource: repo://deploy/mexerica/env.exemplo
   - id: openwiki-source-f6bdc63133f5484c3eb22ed9
     resource: repo://packages/skyberga/README.md
   - id: openwiki-source-aab9686110f005bf052f20d4
@@ -324,6 +328,9 @@ a selection handle and file name, not the bytes or key. Editing preserves the
 file unless replaced. Saving a local copy requires the person's confirmation.
 
 ## Voice call consent
+
+Desktop groups voice settings into five blocks, and the deployment passes the
+new voice settings version through the recipe.
 
 Desktop treats the provider's terms separately from allowing a Gemini call
 to reach the Bot. It waits for a choice only when the server advertises a

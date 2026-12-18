@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">聽寫（麥克風）</string>
+    <string name="mexerica_voice_block_dictation_help">按麥克風按鈕說話，文字會出現在訊息框中。</string>
+    <string name="mexerica_voice_tag_included">已包含</string>
+    <string name="mexerica_voice_tag_paid">向供應商付費，使用你的金鑰</string>
+    <string name="mexerica_voice_tag_needs_connecting">需要連接</string>
+    <string name="mexerica_voice_block_read_title">Bot 的聲音（朗讀）</string>
+    <string name="mexerica_voice_block_read_help">每則回覆下方的收聽按鈕：Bot 會朗讀它寫的內容。</string>
+    <string name="mexerica_voice_phone_voice">此手機的語音</string>
+    <string name="mexerica_voice_tag_free">免費</string>
+    <string name="mexerica_voice_block_live_title">即時對話</string>
+    <string name="mexerica_voice_tag_costs_more">費用較高</string>
+    <string name="mexerica_voice_block_live_help">與 Bot 通話：你說話，它立即出聲回答。</string>
+    <string name="mexerica_voice_block_live_unavailable">此伺服器目前不提供即時對話。</string>
+    <string name="mexerica_voice_block_transcription_title">轉寫音訊和影片</string>
+    <string name="mexerica_voice_block_transcription_help">你的 Bot 可以將收到的音訊與影片訊息轉為文字。</string>
+    <string name="mexerica_voice_block_transcription_unavailable">此伺服器不提供音訊和影片轉寫。</string>
+    <string name="mexerica_voice_block_tools_title">Bot 音訊工具</string>
+    <string name="mexerica_voice_tag_soon">即將推出</string>
+    <string name="mexerica_voice_block_tools_help">很快，你的 Bot 將能透過你連接的服務建立音訊，例如旁白和聲音。</string>
+    <string name="mexerica_voice_block_tools_empty">暫時無需設定。這裡不會使用或計費。</string>
+    <string name="mexerica_voice_accounts_title">已連接的帳戶</string>
+    <string name="mexerica_voice_accounts_help">每個供應商一組金鑰，即可用於該供應商的所有功能。金鑰加密儲存，不會再次顯示。</string>
+    <string name="mexerica_voice_used_for">用於：%1$s</string>
+    <string name="mexerica_voice_used_nowhere">此伺服器暫未使用。</string>
+    <string name="mexerica_voice_use_dictation">聽寫</string>
+    <string name="mexerica_voice_use_bot_voice">Bot 的聲音</string>
+</resources>

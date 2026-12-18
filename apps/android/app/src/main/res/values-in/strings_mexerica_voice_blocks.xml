@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">Dikte (mikrofon)</string>
+    <string name="mexerica_voice_block_dictation_help">Anda berbicara lewat tombol mikrofon dan teksnya muncul di kotak pesan.</string>
+    <string name="mexerica_voice_tag_included">Termasuk</string>
+    <string name="mexerica_voice_tag_paid">Dibayar ke penyedia, dengan kunci Anda</string>
+    <string name="mexerica_voice_tag_needs_connecting">Perlu dihubungkan</string>
+    <string name="mexerica_voice_block_read_title">Suara Bot (bacakan)</string>
+    <string name="mexerica_voice_block_read_help">Tombol dengarkan di bawah setiap balasan: Bot membacakan apa yang ditulisnya.</string>
+    <string name="mexerica_voice_phone_voice">Suara ponsel ini</string>
+    <string name="mexerica_voice_tag_free">Gratis</string>
+    <string name="mexerica_voice_block_live_title">Percakapan langsung</string>
+    <string name="mexerica_voice_tag_costs_more">lebih mahal</string>
+    <string name="mexerica_voice_block_live_help">Panggilan dengan Bot: Anda bicara dan Bot langsung menjawab dengan suara.</string>
+    <string name="mexerica_voice_block_live_unavailable">Percakapan langsung belum tersedia di server ini saat ini.</string>
+    <string name="mexerica_voice_block_transcription_title">Transkripsi audio dan video</string>
+    <string name="mexerica_voice_block_transcription_help">Bot Anda dapat mengubah pesan audio dan video yang diterima menjadi teks.</string>
+    <string name="mexerica_voice_block_transcription_unavailable">Transkripsi audio dan video tidak tersedia di server ini.</string>
+    <string name="mexerica_voice_block_tools_title">Alat audio untuk Bot</string>
+    <string name="mexerica_voice_tag_soon">Segera hadir</string>
+    <string name="mexerica_voice_block_tools_help">Segera Bot Anda bisa membuat audio, seperti narasi dan suara, dengan layanan yang Anda hubungkan.</string>
+    <string name="mexerica_voice_block_tools_empty">Belum ada yang perlu diatur. Tidak ada yang dipakai atau ditagih di sini.</string>
+    <string name="mexerica_voice_accounts_title">Akun terhubung</string>
+    <string name="mexerica_voice_accounts_help">Satu kunci per penyedia dipakai untuk semua yang dilakukan penyedia itu. Kunci disimpan terenkripsi dan tidak pernah ditampilkan lagi.</string>
+    <string name="mexerica_voice_used_for">Dipakai untuk: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">Belum ada yang memakainya di server ini.</string>
+    <string name="mexerica_voice_use_dictation">Dikte</string>
+    <string name="mexerica_voice_use_bot_voice">Suara Bot</string>
+</resources>

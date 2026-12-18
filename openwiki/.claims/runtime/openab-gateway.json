@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/README.md#L1-L9",
-          "version": "repo-lines-v1:sha256:9d5c9197e5851d5499a4f11fd4460ea12109f3e483b4cf09638f78dc5128f87d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFiNGJmMDIyNWUxZjU0MjcxNGJmOGNjODI2MjMwMjQzNmViOWI1ZjM0ZDFjZGRlY2NiYjNkNGY5YWFiYzQyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWRhZTAyMjNlODNmMTUyMjJkNjU0ZmMzMjFiODA4MmJkMzdhY2NhYzA2OGU2OWZiOGNhOTc4OGE1N2E4NjBiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "version": "repo-lines-v1:sha256:9d5c9197e5851d5499a4f11fd4460ea12109f3e483b4cf09638f78dc5128f87d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFiNGJmMDIyNWUxZjU0MjcxNGJmOGNjODI2MjMwMjQzNmViOWI1ZjM0ZDFjZGRlY2NiYjNkNGY5YWFiYzQyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWRhZTAyMjNlODNmMTUyMjJkNjU0ZmMzMjFiODA4MmJkMzdhY2NhYzA2OGU2OWZiOGNhOTc4OGE1N2E4NjBiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWI2NjRkMTkwNDlhYTRmYzA5NGFlYmI1ZjdjYTlmOGIxY2NhMzUxNzE4MTM5M2ZkYTlmNjA0ZjZiYjdiZjVjNiJ9"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/Cargo.toml",
-          "version": "repo-file-v1:sha256:91e2d894d066b60cb572fa678b660746c481d69441bccce8617b036e62d1023e"
+          "version": "repo-file-v1:sha256:7544fbf34c38fe6c7ccae7e78c649de52f9962878de1f6bce1c25d2b1cf1c972"
         }
       ]
     },
@@ -112,7 +112,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/meta_tool.rs",
-          "version": "repo-file-v1:sha256:debbc55fc2aa8aedaa2a5ed6162de3d316403d092366d75cc585a5d7c2fe633b"
+          "version": "repo-file-v1:sha256:96c31a648ce3542be97535158f3b59494dda92434446f8edaf188f9c0c76611b"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/antigravity-dispatcher.test.ts",
@@ -134,7 +134,7 @@
         },
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/http_client.rs",
-          "version": "repo-file-v1:sha256:353204dc2185975b70f63fa2aa8c1bae5be8f99f1b920fee17ad28df89dab068"
+          "version": "repo-file-v1:sha256:dd57aa25563407e5999b1e9f2478b042dd099fd5e6819370341a1ebb3891bb02"
         }
       ]
     },
@@ -144,7 +144,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/facade.rs",
-          "version": "repo-file-v1:sha256:94af13a7c6a2842893872d3e2e7143b5899df7f51db4b9dc808245d941dcbfdd"
+          "version": "repo-file-v1:sha256:d537d5f76d863448d270e205a80c383284a0d7ee0be6e5717ebd6ca496790318"
         },
         {
           "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/mcp/output_cap.rs",
@@ -159,6 +159,26 @@
         {
           "resource": "repo://apps/cli/README.md",
           "version": "repo-file-v1:sha256:9af1934cba3b56d7f0e046434b0b78af310bc24bed8c158ab23a4b2c637299b7"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff8bffedfc23acfd379c924e0ff3d7f0",
+      "statement": "OpenAB is vendored from a fork of openabdev/openab at a pinned commit, keeps only the crates its binary is built from, and is built as one binary with `cargo build --release --locked --features unified`.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/README.md#L1-L9",
+          "version": "repo-lines-v1:sha256:9d5c9197e5851d5499a4f11fd4460ea12109f3e483b4cf09638f78dc5128f87d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFiNGJmMDIyNWUxZjU0MjcxNGJmOGNjODI2MjMwMjQzNmViOWI1ZjM0ZDFjZGRlY2NiYjNkNGY5YWFiYzQyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWRhZTAyMjNlODNmMTUyMjJkNjU0ZmMzMjFiODA4MmJkMzdhY2NhYzA2OGU2OWZiOGNhOTc4OGE1N2E4NjBiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWI2NjRkMTkwNDlhYTRmYzA5NGFlYmI1ZjdjYTlmOGIxY2NhMzUxNzE4MTM5M2ZkYTlmNjA0ZjZiYjdiZjVjNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e708cb8b1615f1a6c1843a7e9a04c3d",
+      "statement": "The OpenAB workspace consists of openab-core, openab-gateway and openab-mcp, and the `unified` feature compiles all gateway adapters including acp into the root binary.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/Cargo.toml",
+          "version": "repo-file-v1:sha256:7544fbf34c38fe6c7ccae7e78c649de52f9962878de1f6bce1c25d2b1cf1c972"
         }
       ]
     }

@@ -165,6 +165,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         ],
       })
       agentRuns.delete(run.key)
+
+      return prepared
     }
     const runtime = () =>
       installTurnRunner({
@@ -1185,11 +1187,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(broken).not.toHaveProperty('voice')
     }, 20_000)
 
-    test('as shipped the list is empty: a request said in a call starts no turn, whichever provider heard it, and the voice is told to have it typed', async () => {
-      expect(shipped.provenVoiceEngines()).toEqual([])
+    test('only Claude Code is listed: an unlisted engine refuses voice regardless of provider', async () => {
+      expect(shipped.provenVoiceEngines()).toEqual(['claude-code'])
       runtime()
       open = shipped.provenVoiceEngines()
       try {
+        await agentConversations().updateOne(
+          { sessionId: BOT },
+          { $set: { agentRuntime: 'codex' } },
+        )
         for (const provider of ['openai', 'google']) {
           const sent = await call(provider).send('apaga os arquivos')
 
@@ -1206,9 +1212,68 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         await turn([await typedMessage('typed-closed')], true)
         expect(during.at(-1)).toMatchObject({ here: true })
       } finally {
+        await agentConversations().updateOne(
+          { sessionId: BOT },
+          { $set: { agentRuntime: 'claude-code' } },
+        )
         open = ['claude-code']
       }
     }, 20_000)
+
+    test('a single spoken request gets a disposable prompt, not the normal prompt or attachments', async () => {
+      const prior: UIMessage = {
+        id: 'prior-voice-context',
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'Earlier result' }],
+      }
+      const spoken: UIMessage = {
+        id: 'single-voice',
+        role: 'user',
+        metadata: { voice: MARK },
+        parts: [{ type: 'text', text: 'Ask the Bot' }],
+      }
+      const prepared = await turn([prior, spoken])
+
+      expect(prepared.voice?.prompt.text).toContain('Ask the Bot')
+      expect(prepared.voice?.prompt.history).toContain('Earlier result')
+      expect(prepared.attachments).toEqual([])
+      expect(
+        (await turn([prior, spoken], false, { resume: { reason: 'runtime-restart' } } as never))
+          .voice,
+      ).toBeNull()
+    })
+
+    test('Berga only takes typed requests, even on an engine allowed for voice', async () => {
+      runtime()
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $set: { 'metadata.source': 'agent.berga' } },
+      )
+
+      try {
+        expect(await call('openai').send('organize a tarefa')).toEqual({ id: '', closed: true })
+        expect(await agentMessages().countDocuments({ sessionId: BOT })).toBe(0)
+        expect(await listPendingUserMessages(OWNER, BOT)).toEqual([])
+        await expect(
+          settleVoiceTurn(
+            { sessionId: BOT, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+            [{ metadata: { voice: MARK } }],
+          ),
+        ).rejects.toMatchObject({ code: 'voice_engine_closed' })
+        expect(await held(BOT)).toBe(0)
+        await expect(
+          settleVoiceTurn(
+            { sessionId: BOT, userId: OWNER, typedByOwner: true, engine: 'claude-code' },
+            [],
+          ),
+        ).resolves.toBe(false)
+      } finally {
+        await agentConversations().updateOne(
+          { sessionId: BOT },
+          { $unset: { 'metadata.source': '' } },
+        )
+      }
+    })
 
     test('a request that waited from before, work handed to a conversation on another engine and a held conversation’s own turns do not run on an engine outside the list', async () => {
       runtime()
@@ -1743,8 +1808,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         )
 
         agentRuns.clear()
-        await expect(turn(await history(), false, codex as never)).rejects.toThrow()
-        failing.mockRestore()
+        try {
+          await expect(turn(await history(), false, codex as never)).rejects.toThrow(
+            'database unavailable',
+          )
+          expect(failing).toHaveBeenCalledTimes(1)
+        } finally {
+          failing.mockRestore()
+        }
         await unmark()
         expect((await history()).map((message) => message.id)).toEqual([id])
         expect(await getSessionBypass(BOT, OWNER)).toBe(true)
