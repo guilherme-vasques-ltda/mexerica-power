@@ -21,23 +21,28 @@ import type { AgentDevice, LocalRuntimeState } from '../../api/device-types'
 import type { ThisComputer } from '../../lib/agentName'
 import type { RuntimeInstance } from '../../types/runtime'
 
+/** The subscription programs of this computer; `connected` lists only those already signed in. */
 export function PlanRuntimeCards({
   teamId,
   programs = PLAN_PROGRAMS,
+  connected = false,
 }: {
   teamId?: string
   programs?: readonly Program[]
+  connected?: boolean
 }) {
   const local = useLocalRuntimeState()
 
   if (!teamId || !local?.userId || !local.deviceId)
-    return <PlanList programs={programs} status={() => ({ connected: false, available: false })} />
+    return connected ? null : (
+      <PlanList programs={programs} status={() => ({ connected: false, available: false })} />
+    )
   const here = { userId: local.userId, deviceId: local.deviceId }
 
   return (
     <LocalPlanRuntimeCards
       key={JSON.stringify([teamId, here.userId, here.deviceId])}
-      {...{ teamId, here, local, programs }}
+      {...{ teamId, here, local, programs, connected }}
     />
   )
 }
@@ -47,11 +52,13 @@ function LocalPlanRuntimeCards({
   here,
   local,
   programs,
+  connected: onlyConnected,
 }: {
   teamId: string
   here: NonNullable<ThisComputer>
   local: LocalRuntimeState
   programs: readonly Program[]
+  connected: boolean
 }) {
   const { list, reload } = useAgentDevices(() => 5_000, teamId, { teamId })
   const { instances } = useRuntimeInstances(teamId)
@@ -117,7 +124,16 @@ function LocalPlanRuntimeCards({
 
   return (
     <>
-      <PlanList programs={programs} status={status} open={open} canConnect={canConnect} />
+      {onlyConnected ? (
+        <PlanList
+          programs={programs.filter((item) => status(item).connected)}
+          status={status}
+          open={open}
+          canConnect
+        />
+      ) : (
+        <PlanList programs={programs} status={status} open={open} canConnect={canConnect} />
+      )}
       {opening &&
         (opening.signIn ? (
           <RuntimeLoginDialog
@@ -150,15 +166,13 @@ function PlanList({
   open?: (provider: Program) => void
   canConnect?: boolean
 }) {
+  if (!programs.length) return null
+
   return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-medium text-main">
-        {t('Sign in with an account (subscription plans)')}
-      </h3>
-      <p className="text-xs text-secondary">{t('Each program opens its own connection flow.')}</p>
+    <div className="space-y-2">
       <ul
-        className="grid grid-cols-2 gap-2"
-        aria-label={t('Sign in with an account (subscription plans)')}
+        className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2"
+        aria-label={t('Subscriptions')}
       >
         {programs.map((item) => {
           const { connected, available } = status(item)
@@ -176,7 +190,7 @@ function PlanList({
                   <span
                     className={`block text-xs ${connected ? 'text-success' : 'text-secondary'}`}
                   >
-                    {connected ? t('Connected') : t('Offline')}
+                    {connected ? t('Connected') : t('Not connected')}
                   </span>
                 </span>
               </div>
@@ -188,13 +202,13 @@ function PlanList({
                 disabled={!available}
                 onClick={() => open?.(item)}
               >
-                {t('Sign in')}
+                {connected ? t('Manage') : t('Sign in')}
               </Button>
             </li>
           )
         })}
       </ul>
       {!canConnect && <p className="text-xs text-secondary">{t('Connect this computer')}</p>}
-    </section>
+    </div>
   )
 }
