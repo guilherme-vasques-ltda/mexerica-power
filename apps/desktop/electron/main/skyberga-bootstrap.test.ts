@@ -141,6 +141,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('../window-raise.ts', { raiseWindow: () => {} })
   stub('./skyberga/live/live-provider.ts', {
     liveAccounts: {},
+    validLiveKey: () => false,
     createLiveProvider: () => async (_: unknown, signal: AbortSignal) => {
       liveStarts++
       signal.addEventListener('abort', () => stopped.push('abort'))
