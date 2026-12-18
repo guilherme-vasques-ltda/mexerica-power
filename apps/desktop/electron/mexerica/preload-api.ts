@@ -4,6 +4,7 @@ import { ipcRenderer } from 'electron'
 
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { catalogPreloadApi } from './catalog-preload'
+import { computerUsePreloadApi } from './computer-use-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
@@ -115,6 +116,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       subscribeDeepLink('deep-link:catalog-connection', cb),
     onOfficialMcpDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:official-mcp', cb),
+    onGoogleCalendarDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:google-calendar', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
       ipcRenderer.invoke('atlas:connectionNames', target),
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
@@ -142,6 +145,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       choice?: { model: string | null; voice: string },
     ) => ipcRenderer.invoke('mexerica:speak', requestId, provider, text, choice),
     mexericaSpeechVoices: () => ipcRenderer.invoke('mexerica:speechVoices'),
+    mexericaBotVoices: (teamId: string, botIds: string[]) =>
+      ipcRenderer.invoke('mexerica:botVoices', teamId, botIds),
+    mexericaBotVoice: (teamId: string, botId: string) =>
+      ipcRenderer.invoke('mexerica:botVoice', teamId, botId),
+    mexericaSaveBotVoice: (teamId: string, botId: string, voice: unknown) =>
+      ipcRenderer.invoke('mexerica:saveBotVoice', teamId, botId, voice),
     mexericaSaveSpeechVoice: (provider: string, choice: { model: string | null; voice: string }) =>
       ipcRenderer.invoke('mexerica:saveSpeechVoice', provider, choice),
     mexericaTranscribe: (
@@ -224,6 +233,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
     ...sessionRecentsPreloadApi,
     ...computerWaitPreloadApi,
+    ...computerUsePreloadApi,
     ...machineMemoryPreloadApi,
     mexericaSkillPackCapabilities: (teamId: string) =>
       ipcRenderer.invoke('mexerica:skillPackCapabilities', teamId),

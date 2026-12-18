@@ -19,6 +19,7 @@ import { voiceTranscribe } from '../atlas/voice.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
+import { botVoiceChannels } from './bot-voice.ts'
 import { transcriptionChannels } from './transcription.ts'
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 import { readOffer, voiceRequest } from './voice-request.ts'
@@ -165,6 +166,7 @@ export const voiceChannels = {
   'mexerica:testVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.test(provider),
   'mexerica:removeVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.remove(provider),
   ...transcriptionChannels,
+  ...botVoiceChannels,
   'mexerica:speak': (
     _e: unknown,
     requestId: string,

@@ -242,11 +242,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:2a09b965121711d75b1d9aa23bfa830057373c397d5534c77b6877e0dcc427d2"
+          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:ea3715e40a652845cc8eb302284aae4561f024e84dc245c3646542ab357442ba"
+          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
         }
       ]
     },
@@ -332,11 +332,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:2a09b965121711d75b1d9aa23bfa830057373c397d5534c77b6877e0dcc427d2"
+          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:ea3715e40a652845cc8eb302284aae4561f024e84dc245c3646542ab357442ba"
+          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
         }
       ]
     },
@@ -346,15 +346,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/scripts/agent-eval/eval.ts",
-          "version": "repo-file-v1:sha256:d5eafe228fad42cedfbb787aa38ca6eef5bf6d0e46e03120bca695a6ee2ac68c"
+          "version": "repo-file-v1:sha256:1788ed31de8cdeedd9bf247732c6c860e9d2ceca4561ed714719f320e7d60811"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/judge.ts",
-          "version": "repo-file-v1:sha256:96e03dacc3cf42883ca157db3291331143b499a1442db748f69ddbbe209e674b"
+          "version": "repo-file-v1:sha256:d55f162c4b6938c22937090c9f035263c2897c63c3936b6c88a5bc2cb6c8438e"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:ea3715e40a652845cc8eb302284aae4561f024e84dc245c3646542ab357442ba"
+          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
         }
       ]
     }

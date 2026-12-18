@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from '../../api'
 import { queryClient } from '../../lib/query/client'
 
+import { warmingRetry } from './catalog-warming'
 import { catalogKey } from './use-catalog'
 
 import type { CatalogPageQuery } from './pages-contract'
@@ -30,6 +31,7 @@ export function useCatalogCounts(
       queryKey: [...catalogKey(teamId), 'counts', ...keyOf(query)],
       queryFn: () => api.atlasCatalogCounts(query),
       staleTime: KEPT_MS,
+      ...warmingRetry,
     },
     queryClient,
   )
@@ -49,6 +51,7 @@ export function useCatalogPages(
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last) => last.nextCursor ?? undefined,
       staleTime: KEPT_MS,
+      ...warmingRetry,
     },
     queryClient,
   )

@@ -10,10 +10,13 @@ import { chromeBridge, foregroundInputAllowed } from '../mexerica/chrome-agent/c
 
 import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import {
+  announceStopMarks,
   computerAccessAllows,
+  computerStopMarks,
+  computerUsePaused,
+  humanTookScreen,
   onComputerAccessRevoked,
   readComputerAccess,
-  revokeComputerAccess,
   withComputerAccessRequest,
 } from './computer-access.ts'
 import { localToolStreams } from './cua-stream.ts'
@@ -56,7 +59,7 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
   const pool = enableMacScreen(dataDir, changed)
   const handOver = (human: boolean) => {
     humanHoldsScreen.current = human
-    if (human) revokeComputerAccess(dataDir)
+    if (human) humanTookScreen(dataDir)
     announceControl(human)
   }
   const mac = new MacPidInput(() => macPidBinary(bundleRoot()), foregroundInputAllowed)
@@ -71,6 +74,7 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
     },
     changedAccess: () => void,
   ) => {
+    announceStopMarks(dataDir, changedAccess)
     void mac
       .refresh()
       .then((supported) => {
@@ -83,6 +87,8 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
       status: () => ({
         ...tunnel.status(),
         computerAccess: readComputerAccess(dataDir),
+        stopMarks: computerStopMarks(dataDir),
+        computerPaused: computerUsePaused(dataDir),
         ...(process.platform === 'linux' ? { localCua: Boolean(chromeBridge.session) } : {}),
         chromeProfileV1: Boolean(chromeBridge.session),
         macPidInputV1: mac.available(),
@@ -95,9 +101,15 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
         (chat: boolean) => computerGate(dataDir)('terminal', chat),
         { chrome: chromeBridge, mac },
         (listener) => onComputerAccessRevoked(dataDir, listener),
+        (kind) => computerStopMarks(dataDir)[kind],
+        () => computerUsePaused(dataDir),
       ),
       connectTerminal: () =>
-        createDockTerminalStream((chat: boolean) => computerGate(dataDir)('terminal', chat)),
+        createDockTerminalStream(
+          (chat: boolean) => computerGate(dataDir)('terminal', chat),
+          () => computerStopMarks(dataDir).terminal,
+          () => computerUsePaused(dataDir),
+        ),
     }
   }
 

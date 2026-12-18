@@ -13,7 +13,13 @@ import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 import { LoopsPanel } from '../loops/LoopsPanel'
 import { loopsSupportedQuery } from '../loops/queries'
 
-import { calendarQuery, eventName, eventSessionId, isTaskEvent } from './calendarData'
+import {
+  calendarQuery,
+  eventName,
+  eventSessionId,
+  isGoogleEvent,
+  isTaskEvent,
+} from './calendarData'
 import { CalendarEmpty } from './CalendarEmpty'
 import { calendarDays, shiftCalendarPeriod } from './calendarPeriod'
 import { CalendarPeriod } from './CalendarPeriodView'
@@ -25,6 +31,7 @@ import {
 } from './calendarSources'
 import { EventDetails } from './EventDetails'
 import { MiniMonth } from './MiniMonth'
+import { NewGoogleEvent } from './NewGoogleEvent'
 import { SourceFilters } from './SourceFilters'
 import { useCalendarEvents } from './useCalendarEvents'
 
@@ -68,7 +75,7 @@ export function AutomationCalendarView({
     [conversations, teamId],
   )
   const triggers = useMemo(() => query.data ?? [], [query.data])
-  const { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers } =
+  const { sources, events, hiddenCount, marked, layers, hiddenLayers, changeLayers, google } =
     useCalendarEvents({ teamId, userId, loopsOn, triggers, sessions, days, day, mode, now, hidden })
   const detail =
     query.isError || !detailKey
@@ -174,6 +181,7 @@ export function AutomationCalendarView({
             {t('Time zone')}: {zoneLabel(timeZone, day)}
           </span>
         </p>
+        {!showLoops && <NewGoogleEvent teamId={teamId} day={day} state={google} />}
         {loopsOn && (
           <div role="tablist" aria-label={t('Automations')} className="ml-auto flex gap-1">
             <Button
@@ -243,7 +251,11 @@ export function AutomationCalendarView({
             days={days}
             now={now}
             events={events}
-            botName={(row) => (isTaskEvent(row) ? t('My tasks') : target(row)?.title)}
+            botName={(row) => {
+              if (isGoogleEvent(row)) return row.google.calendarName
+
+              return isTaskEvent(row) ? t('My tasks') : target(row)?.title
+            }}
             notice={notice}
             empty={empty}
             openDay={(next) => {

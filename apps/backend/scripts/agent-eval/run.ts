@@ -13,6 +13,7 @@ const { values: args } = parseArgs({
     only: { type: 'string' },
     limit: { type: 'string' },
     out: { type: 'string' },
+    samples: { type: 'string' },
   },
 })
 const dryRun = args['dry-run'] ?? false
@@ -32,7 +33,10 @@ process.env.NUPHOS_JWT_SECRET ??= 'agent-eval-only'
 const { Budget, chatClient } = await import('./client')
 const { runEval, scenarioWorst } = await import('./eval')
 const { readConfig, redactor } = await import('./settings')
-const config = readConfig(process.env, dryRun)
+const config = readConfig(
+  args.samples === undefined ? process.env : { ...process.env, AGENT_EVAL_SAMPLES: args.samples },
+  dryRun,
+)
 const redact = redactor(config)
 
 const actualDb = await import('@/lib/db')
@@ -95,7 +99,8 @@ if (dryRun) {
     [
       `Simulação (--dry-run): ${scenarios.length} cenários, ${calls} chamadas, nenhuma feita.`,
       `Entrada: ~${input} tokens no pior caso (3 caracteres por token); ~${Math.round((input * 3) / 4)} com 4 por token.`,
-      `Saída: até ${output} tokens. Uma nova tentativa do juiz, se houver, fica fora desta conta e passa pelo teto.`,
+      `Amostras: ${config.samples} por variante em cada cenário, cada uma julgada sozinha; temperatura da resposta: ${config.answerTemperature}; do juiz: 0.`,
+      `Saída: até ${output} tokens (${config.answerMaxTokens} por resposta, ${config.judgeMaxTokens} por chamada do juiz). Uma nova tentativa do juiz, se houver, fica fora desta conta e passa pelo teto.`,
       `Custo no pior caso: US$ ${worst.toFixed(4)}; teto: US$ ${config.maxUsd.toFixed(2)} (${worst <= config.maxUsd ? 'cabe' : 'não cabe; a rodada para ao chegar no teto'}).`,
     ].join('\n'),
   )

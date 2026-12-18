@@ -1,20 +1,31 @@
 import { config } from '@/config'
+import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
 
-import { lookupSize, pageSchema, service, toolkitSchema } from './composio-catalog'
+import { service } from './composio-catalog'
+import { createCatalogRefresh } from './composio-catalog-refresh'
+import { mongoCatalogStore } from './composio-catalog-store'
 import { createCustomToolkits } from './composio-custom-toolkits'
 import { migratedCatalogToolkits } from './composio-google-toolkits'
 
-const freshMs = 6 * 60 * 60 * 1000
-const keptMs = 7 * 24 * 60 * 60 * 1000
-const maxPages = 10
+import type { CatalogSnapshot, CatalogStore } from './composio-catalog-store'
+
+/** How long this instance answers from what it last read of the stored catalog. */
+const RELOAD_MS = 5 * 60 * 1000
+
+/** Where the apps load a service's kept logo from, on this server's public https address. */
+export function keptLogoUrl(slug: string, version: string, base: string | undefined) {
+  return base?.startsWith('https://')
+    ? `${base.replace(/\/$/u, '')}/composio-catalog/logos/${encodeURIComponent(slug)}?v=${version}`
+    : null
+}
 
 /**
- * The whole catalog in one list, read page by page from the provider and kept here. A list read
- * in the last 6 hours is answered as is; an older one, up to 7 days, is answered at once while a
- * fresh one is read behind it; with none, the answer waits for the read. Only one read runs at a
- * time, and a failed one keeps the list there was.
+ * The whole catalog in one list, from the copy the server keeps in its database and refreshes
+ * once a day (composio-catalog-refresh.ts). Opening a screen never reads the provider: with no
+ * copy yet, the first refresh starts behind the answer, which says the catalog is warming.
  */
 export function createCatalogIndex(
   request = composioRequest<unknown>,
@@ -23,73 +34,70 @@ export function createCatalogIndex(
     migrated?: () => readonly string[]
     now?: () => number
     custom?: ReturnType<typeof createCustomToolkits>
+    store?: CatalogStore
+    refresh?: () => Promise<boolean>
+    logoBase?: () => string | undefined
   } = {},
 ) {
   const custom = options.custom ?? createCustomToolkits(request)
   const genericKeys = options.genericKeys ?? (() => config.byos.mexericaComposioGenericKeys)
   const migrated = options.migrated ?? (() => migratedCatalogToolkits())
   const now = options.now ?? Date.now
+  const store = options.store ?? mongoCatalogStore()
+  const refresh = options.refresh ?? createCatalogRefresh({ request, store })
+  const logoBase = options.logoBase ?? publicBackendUrl
 
   type Item = ReturnType<typeof service>[number]
-  let index: { page: { items: Item[]; nextCursor: null }; readAt: number } | null = null
-  let reading: Promise<{ items: Item[]; nextCursor: null }> | null = null
+  let kept: { snapshot: CatalogSnapshot; loadedAt: number } | null = null
+  let projected: { key: string; snapshot: CatalogSnapshot; items: Item[] } | null = null
 
-  async function readAll() {
-    const items: Item[] = []
-    let cursor: string | null = null
+  async function snapshot() {
+    if (kept && now() - kept.loadedAt < RELOAD_MS) return kept.snapshot
+    let read: CatalogSnapshot | null
 
-    for (let read = 0; read < maxPages; read++) {
-      const params = new URLSearchParams({ type: 'native', limit: String(lookupSize) })
-
-      if (cursor) params.set('cursor', cursor)
-      const page = pageSchema(toolkitSchema, lookupSize).parse(
-        await request('GET', `/toolkits?${params.toString()}`),
-      )
-
-      items.push(...page.items.flatMap((row) => service(row, genericKeys(), migrated())))
-      cursor = page.next_cursor
-      if (!cursor) return { items, nextCursor: null }
+    try {
+      read = await store.read()
+    } catch (error) {
+      if (kept) return kept.snapshot
+      logError('mexerica.composio_catalog.store_read_failed', error)
+      throw new AppError(503, 'composio_catalog_unavailable', 'Could not read the Composio catalog')
     }
-    throw new Error('The catalog has more pages than expected')
-  }
-
-  function refresh() {
-    reading ??= readAll()
-      .then((page) => {
-        index = { page, readAt: now() }
-
-        return page
+    if (!read) {
+      refresh().catch((error: unknown) => {
+        logError('mexerica.composio_catalog.refresh_failed', error)
       })
-      .finally(() => {
-        reading = null
-      })
+      throw new AppError(503, 'composio_catalog_warming', 'The catalog is being prepared')
+    }
+    kept = { snapshot: read, loadedAt: now() }
 
-    return reading
+    return read
   }
 
   async function nativeIndex() {
-    const age = index ? now() - index.readAt : Infinity
+    const current = await snapshot()
+    const base = logoBase()
+    const key = [genericKeys(), migrated().join(','), base ?? ''].join('|')
 
-    if (index && age < freshMs) return index.page
-    if (index && age < keptMs) {
-      refresh().catch(() => {})
+    if (projected?.snapshot !== current || projected.key !== key) {
+      const items = current.rows
+        .flatMap((row) => service(row, genericKeys(), migrated()))
+        .map((item) => {
+          const version = current.logos.get(item.slug)
+          const logoUrl = version ? keptLogoUrl(item.slug, version, base) : null
 
-      return index.page
+          return logoUrl ? { ...item, logoUrl } : item
+        })
+
+      projected = { key, snapshot: current, items }
     }
-    try {
-      return await refresh()
-    } catch (error) {
-      if (error instanceof AppError && error.code === 'composio_rate_limited') {
-        throw new AppError(429, 'composio_catalog_rate_limited', 'The Composio catalog is busy')
-      }
-      throw new AppError(503, 'composio_catalog_unavailable', 'Could not read the Composio catalog')
-    }
+
+    return projected.items
   }
 
   /** The project's own toolkits first, read apart (kept 5 minutes): a failure there hides only them. */
   return async function listIndex() {
-    const [own, page] = await Promise.all([custom.list().catch(() => []), nativeIndex()])
+    const [own, items] = await Promise.all([custom.list().catch(() => []), nativeIndex()])
 
-    return { items: [...own, ...page.items], nextCursor: null }
+    return { items: [...own, ...items], nextCursor: null }
   }
 }

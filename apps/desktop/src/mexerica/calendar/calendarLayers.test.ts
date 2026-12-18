@@ -23,9 +23,12 @@ test('the choice is kept per team and survives a reload', () => {
 })
 
 test('a saved kind this app does not know, or a broken value, is ignored', () => {
-  store.set('mexerica.automationCalendar.hiddenLayers.gamma', '["loops","weather",3,"tasks"]')
+  store.set(
+    'mexerica.automationCalendar.hiddenLayers.gamma',
+    '["loops","weather",3,"tasks","google"]',
+  )
   store.set('mexerica.automationCalendar.hiddenLayers.delta', '{oops')
 
-  assert.deepEqual([...readHiddenLayers('gamma')], ['loops', 'tasks'])
+  assert.deepEqual([...readHiddenLayers('gamma')], ['loops', 'tasks', 'google'])
   assert.deepEqual([...readHiddenLayers('delta')], [])
 })

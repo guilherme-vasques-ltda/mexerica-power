@@ -30,7 +30,8 @@ export type LocalRuntimePresence = {
 
 /**
  * Whether a status is published at once rather than on the next heartbeat: a failed model
- * catalog became usable, or an agent update started or ended, which its card reads back.
+ * catalog became usable, an agent update started or ended, which its card reads back, or a
+ * person stopped computer use, which calls must see at once (MEP-1077).
  */
 export function publishAtOnce(
   previousStatus: LocalRuntimeStatus | undefined,
@@ -51,7 +52,9 @@ export function publishAtOnce(
           (previous) => previous.instanceId === agent.instanceId && previous.models?.failed,
         ),
     ) ||
-    JSON.stringify(previousStatus?.agentUpdate) !== JSON.stringify(reported.agentUpdate)
+    JSON.stringify(previousStatus?.agentUpdate) !== JSON.stringify(reported.agentUpdate) ||
+    JSON.stringify(previousStatus?.stopMarks) !== JSON.stringify(reported.stopMarks) ||
+    previousStatus?.computerPaused !== reported.computerPaused
   )
 }
 

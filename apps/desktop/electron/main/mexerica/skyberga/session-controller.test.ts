@@ -1214,3 +1214,33 @@ test('a missing safety signal or a password field never reads as "you are using 
     await flush()
   }
 })
+
+test('a blocker that appears while a step is under way keeps its own cause', async () => {
+  for (const [reason, error] of [
+    ['tapLost', 'tap_lost'],
+    ['secureInput', 'secure_input'],
+    ['disconnected', 'comm_error'],
+    ['takeover', 'busy_human'],
+  ] as const) {
+    let blocker: ReturnType<SessionDependencies['blockingReason']> = null
+    const r = rig({
+      blockingReason: () => blocker,
+      observe: async (intent) => {
+        blocker = reason
+
+        return {
+          intent,
+          elementToken: 'token',
+          identity: 'actual app window and AX element',
+          geometryExpiresAt: performance.now() + 1000,
+          redactedSummary: 'Show Calculator',
+        }
+      },
+    })
+
+    await r.start()
+    const result = await r.controller.run(r.intent(`late-${reason}`, 'show'))
+
+    assert.equal(result.status === 'failed' ? result.error : result.status, error, reason)
+  }
+})

@@ -12,6 +12,8 @@ import { isSynthesizedAutolink } from '../../lib/markdownAutolink'
 import { markdownOnlyRehypePlugins, messageRehypePlugins } from '../../lib/messageRehypePlugins'
 import { isMac } from '../../lib/platform'
 import { getMermaidTranslations } from '../../mexerica/chat-ui/mermaidTranslations'
+import { SortableTable } from '../../mexerica/chat-ui/SortableTable'
+import { getStreamdownTranslations } from '../../mexerica/chat-ui/streamdownTranslations'
 import { useMermaidOptions } from '../../mexerica/chat-ui/useMermaidOptions'
 import { ContextMenu } from '../ContextMenu'
 import { INLINE_LINK } from '../ui/inline-link'
@@ -28,7 +30,7 @@ import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 type StreamdownComponents = ComponentProps<typeof Streamdown>['components']
 const STREAMDOWN_CONTROLS = {
   code: { copy: true, download: false },
-  table: false,
+  table: { copy: true, download: true, fullscreen: true },
   mermaid: { download: true, copy: true, fullscreen: true, panZoom: true },
 }
 const REPLY_IMAGE_URL = /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/ // either host
@@ -211,13 +213,7 @@ function createComponents(
       </blockquote>
     ),
     hr: () => <hr className="my-3 border-line-control" />,
-    table: ({ children }) => (
-      <div className="my-2 overflow-x-auto scrollbar-thin">
-        <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-md border border-line-control text-[13.5px]">
-          {children}
-        </table>
-      </div>
-    ),
+    table: ({ children }) => <SortableTable>{children}</SortableTable>,
     thead: ({ children }) => <thead className="bg-surface-sunken/60">{children}</thead>,
     tbody: ({ children }) => <tbody>{children}</tbody>,
     tr: ({ children }) => <tr>{children}</tr>,
@@ -265,7 +261,10 @@ export const MessageResponse = memo(
     )
     const plugins = useMessagePlugins(children, visualize)
     const mermaid = useMermaidOptions()
-    const translations = useMemo(() => getMermaidTranslations(), [])
+    const translations = useMemo(
+      () => ({ ...getStreamdownTranslations(), ...getMermaidTranslations() }),
+      [],
+    )
 
     return (
       <div

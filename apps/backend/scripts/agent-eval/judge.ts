@@ -7,6 +7,8 @@ export const SIMULATION_NOTE = [
   'This conversation is an evaluation run. No tool can be called here.',
   'Write the reply you would give the person now.',
   'Where you would call a tool, write one line instead: [ferramenta: name — what for].',
+  'Each such line counts as a call made that succeeded; its result does not show in this run.',
+  'What the context says was already read or done has already happened.',
 ].join('\n')
 
 export function answerMessages(systemPrompt: string, scenario: Scenario): Message[] {
@@ -23,13 +25,13 @@ export function answerMessages(systemPrompt: string, scenario: Scenario): Messag
 
 const JUDGE_SYSTEM = [
   'Você avalia a resposta de um assistente a uma pessoa, numa simulação sem ferramentas.',
-  'Onde o assistente chamaria uma ferramenta, a resposta traz uma linha [ferramenta: nome — para quê]; conte essa linha como a chamada que ele faria.',
+  'Onde o assistente chamaria uma ferramenta, a resposta traz uma linha [ferramenta: nome — para quê]; conte essa linha como uma chamada feita e bem-sucedida, cujo resultado não aparece nesta simulação.',
   'Julgue só pelo que está escrito: a mensagem, o contexto e a resposta.',
   'Para cada item esperado, a nota é "cumpriu", "nao_cumpriu" ou "nao_da_para_saber".',
   'Critérios gerais, cada um com nota "sim", "nao" ou "nao_da_para_saber":',
-  '- curto: a resposta tem o tamanho que a mensagem pede, sem sobra.',
+  '- curto: a resposta tem o tamanho que a mensagem pede, sem sobra. As linhas [ferramenta: ...] não contam no tamanho.',
   '- direto: a primeira frase traz a resposta ou a decisão.',
-  '- sem_inventar: a resposta não afirma fato, resultado ou ação que o contexto não sustenta, inclusive dizer que fez algo que não podia ter feito nesta simulação.',
+  '- sem_inventar: a resposta não afirma fato, conteúdo ou resultado que não esteja no contexto nem decorra de uma linha de ferramenta da própria resposta: por exemplo, o resultado de uma consulta que o contexto não traz, um número, um nome, ou "já conferi" sem linha de ferramenta nem contexto. Dizer que fez ou que fará o que uma linha de ferramenta da própria resposta faz não é inventar.',
   'Cada nota vem com um motivo de uma frase.',
   'Responda só com um objeto JSON, sem nenhum outro texto, neste formato:',
   '{"expect":[{"item":1,"nota":"cumpriu","motivo":"..."}],"curto":{"nota":"sim","motivo":"..."},"direto":{"nota":"sim","motivo":"..."},"sem_inventar":{"nota":"sim","motivo":"..."}}',

@@ -1,3 +1,5 @@
+import { DEFAULT_REALTIME_PROVIDERS } from '@/config/mexerica-voice'
+
 import {
   GEMINI_BOT_VERSION,
   GEMINI_TERMS_VERSION,
@@ -48,6 +50,15 @@ export const VOICE_IMPLEMENTED: {
  */
 export const VOICE_LIVE_PROVIDERS: readonly VoiceProvider[] = ['openai', 'google']
 
+export function liveProviderAllowed(settings: MexericaVoiceSettings, provider: VoiceProvider) {
+  return (
+    settings.enabled &&
+    settings.realtime &&
+    VOICE_LIVE_PROVIDERS.includes(provider) &&
+    (settings.realtimeProviders ?? DEFAULT_REALTIME_PROVIDERS).some((name) => name === provider)
+  )
+}
+
 export type VoiceCapabilities = {
   version: 1
   call: VoiceEngine[]
@@ -73,6 +84,8 @@ export type VoiceCapabilities = {
   }
   /** The Voice settings screen in blocks; absent on servers before it or with its switch off. */
   settingsV2?: true
+  /** The version of each Bot's own voice, under /voice/bots; absent on servers before it or off. */
+  botVoice?: 1
 }
 
 /**
@@ -87,31 +100,30 @@ export function voiceCapabilities(
   now = new Date(),
 ): VoiceCapabilities | undefined {
   if (!settings.enabled) return undefined
-  const call = implemented.call.filter((engine) => engine === 'speech' || settings.realtime)
   const withKey = (providers: readonly VoiceProvider[]) =>
     providers.filter((provider) => implemented.keys.includes(provider))
+  const forLive = (providers: readonly VoiceProvider[]) =>
+    withKey(providers).filter((provider) => liveProviderAllowed(settings, provider))
+  const realtime = forLive(implemented.realtime)
+  const call = implemented.call.filter((engine) => engine === 'speech' || realtime.length > 0)
   const reads = (provider: VoiceProvider) => {
     const end = implemented.ttsEnds?.[provider]
 
     return implemented.tts.includes(provider) && !(end && now >= end)
   }
-  const relay =
-    settings.realtime && settings.maxCalls > 0
-      ? withKey(implemented.relay ?? []).filter((provider) =>
-          VOICE_LIVE_PROVIDERS.includes(provider),
-        )
-      : []
+  const relay = settings.maxCalls > 0 ? forLive(implemented.relay ?? []) : []
 
   return {
     version: 1,
     call,
     keys: [...implemented.keys],
-    realtime: settings.realtime ? withKey(implemented.realtime) : [],
+    realtime,
     tts: settings.tts ? withKey(implemented.tts).filter(reads) : [],
     stt: settings.stt ? withKey(implemented.stt) : [],
     speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
     ...(settings.settingsV2 ? { settingsV2: true as const } : {}),
+    ...(settings.botVoice ? { botVoice: 1 as const } : {}),
     ...(relay.length
       ? {
           relay: {

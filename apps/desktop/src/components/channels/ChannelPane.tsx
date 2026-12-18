@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
-import { useAgentSessions } from '../sidebar/agentSessions'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
+import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
+import { runtimeTurnActive } from '../../lib/runtimeExecution'
 import { ExternalBotContext } from '../../mexerica/bot-bridge/ExternalBotContext'
 import {
   bridgeCall,
@@ -12,10 +13,7 @@ import {
   externalMention,
   useExternalBots,
 } from '../../mexerica/bot-bridge/useExternalBots'
-import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
-import { runtimeTurnActive } from '../../lib/runtimeExecution'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
-
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
@@ -28,6 +26,7 @@ import {
   VisualizePromptContext,
   useLocalPromptSeed,
 } from '../agent/visualize/visualizePromptContext'
+import { useAgentSessions } from '../sidebar/agentSessions'
 import { HeaderEdge } from '../ui/header-edge'
 import { toast } from '../ui/toast'
 
@@ -47,15 +46,16 @@ import { useBotChatQuestions } from './useBotChatQuestions'
 import { useBotComposerControls } from './useBotComposerControls'
 import { useBotDesktops } from './useBotDesktops'
 import { useBotTaskEntry } from './useBotTaskEntry'
+import { useBotChatFallback, useBotChatReconcile } from './useBotWork'
 import { useChannel } from './useChannel'
 import { useNamedBot } from './useNamedBot'
 import { useStickToBottom } from './useStickToBottom'
 
-import type { TimelineRow } from './ChannelMessages'
 import type { AgentMessageReply, AgentPersistedMessage, AgentTimelineEvent } from '../../api'
 import type { UserInfo } from '../../types'
 import type { ComposerSend } from '../agent/panel/composerMentionChips'
 import type { AgentPromptSeed } from '../agent/panel/model'
+import type { TimelineRow } from './ChannelMessages'
 import type { ReactNode } from 'react'
 
 const EMPTY_MESSAGES: AgentPersistedMessage[] = []
@@ -149,6 +149,8 @@ export function ChannelPane({
     () => (pending.length === 0 ? stored : [...stored, ...pending]),
     [stored, pending],
   )
+
+  useBotChatReconcile(teamId, bot, channelId, messages)
   const stickToBottom = useStickToBottom(scrollRef, composer)
   const questions = useBotChatQuestions(
     teamId,
@@ -161,6 +163,7 @@ export function ChannelPane({
   const listedBot = useAgentSessions(teamId).data?.find((session) => session.sessionId === bot)
   const approvals = toolApprovalRows(teamId, bot, botOwned, botState, listedBot?.approvalCards)
   const cards = useBotChatCards(teamId, channelId, bot, canOpenTask, onOpenNuphosLink)
+  const fallbackBot = useBotChatFallback(teamId, channelId, bot, detail && agents, messages)
   const events = detail?.timelineEvents ?? EMPTY_EVENTS
   const extraRows = useMemo(
     () =>
@@ -337,7 +340,7 @@ export function ChannelPane({
             the one width every row takes, the composer's own. */}
             <ChatColumn>
               {/* A Bot already writing its first message needs no introduction. */}
-              {detail && messages.length === 0 && !preparingFirstReply && (
+              {detail && messages.length === 0 && !preparingFirstReply && !fallbackBot && (
                 <ChannelEmptyState
                   faces={detail.faces}
                   title={title}
@@ -360,6 +363,7 @@ export function ChannelPane({
                     onOpenNuphosLink={onOpenNuphosLink}
                     channelId={channelId}
                     extraRows={timelineRows}
+                    fallbackBot={fallbackBot}
                     onReply={detail.readOnly ? undefined : handleReply}
                   />
                 </VisualizePromptContext.Provider>
