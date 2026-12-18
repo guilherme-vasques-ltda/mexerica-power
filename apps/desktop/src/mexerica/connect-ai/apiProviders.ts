@@ -266,6 +266,28 @@ export const ADDITIONAL_API_PROVIDERS = [
     ],
     models: [],
   },
+  {
+    id: 'concentrate',
+    name: 'Concentrate AI',
+    baseUrl: 'https://api.concentrate.ai/v1',
+    protocol: 'openai-chat',
+    keysUrl: 'https://concentrate.ai/',
+    listPath: '/v1/models?supports.endpoint.chat=true',
+    keyProof: '/v1/responses/resp_key_check',
+    rootProof: true,
+    keyProofMissing: true,
+    modelFormat: 'concentrate',
+    gateway: true,
+    fallbackModels: [
+      'claude-sonnet-5-5',
+      'gpt-6-sol',
+      'gemini-4-argon',
+      'glm-5.4',
+      'qwen3.8-max',
+      'gpt-oss-120b',
+    ],
+    models: [],
+  },
 ] as const
 
 export type AdditionalProviderId = (typeof ADDITIONAL_API_PROVIDERS)[number]['id']

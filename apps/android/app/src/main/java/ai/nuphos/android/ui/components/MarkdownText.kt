@@ -347,7 +347,9 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
     val capCenter = with(LocalDensity.current) { (body.fontSize.value * CAP_HEIGHT / 2).sp.toDp() }
     val components = markdownComponents(
         codeFence = gapped { model -> MarkdownCodeFence(model.content, model.node, model.typography.code) { code, language, style ->
-            NuphosCodeBlock(code, language, style, codeShade, textColor)
+            if (language == ai.nuphos.android.mexerica.chatui.UiBlock.FENCE) {
+                ai.nuphos.android.mexerica.chatui.UiFence(code) { NuphosCodeBlock(code, language, style, codeShade, textColor) }
+            } else NuphosCodeBlock(code, language, style, codeShade, textColor)
         } },
         codeBlock = gapped { model -> MarkdownCodeBlock(model.content, model.node, model.typography.code) { code, language, style ->
             NuphosCodeBlock(code, language, style, codeShade, textColor)

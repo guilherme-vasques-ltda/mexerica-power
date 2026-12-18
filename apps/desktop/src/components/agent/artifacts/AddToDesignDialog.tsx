@@ -5,13 +5,14 @@ import { requestFocus } from '../../../design/canvas/focusRequest'
 import { boundsOf, genId } from '../../../design/canvas/helpers'
 import { FRAME_PRESETS, usualFrameSize } from '../../../design/schema'
 import { t } from '../../../i18n'
+import { ModalBody, ModalFooter } from '../../../mexerica/dialog/ModalLayout'
 import { Modal } from '../../Modal'
 import { Button } from '../../ui/button'
 import { AppSelect } from '../../ui/select'
 import { toast } from '../../ui/toast'
 
-import type { ArtifactVersion } from './artifactPayload'
 import type { Design, DesignFrame, DesignSummary, FramePreset } from '../../../design/schema'
+import type { ArtifactVersion } from './artifactPayload'
 
 const NEW_DESIGN = '__new__'
 
@@ -160,17 +161,17 @@ export function AddToDesignDialog({
       width={420}
       description={`${version.title} · ${t('Saved items are visible to the team.')}`}
       footer={
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={onClose}>
+        <ModalFooter>
+          <Button variant="ghost" size="sm" onClick={onClose}>
             {t('Cancel')}
           </Button>
           <Button size="sm" disabled={busy || designs === null} onClick={() => void add()}>
             {busy ? t('Adding…') : t('Add')}
           </Button>
-        </div>
+        </ModalFooter>
       }
     >
-      <div className="flex flex-col gap-3">
+      <ModalBody className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-[12px] text-secondary">
           {t('Design')}
           <AppSelect
@@ -193,7 +194,7 @@ export function AddToDesignDialog({
           </label>
         )}
         <SizeSelect value={size} onChange={setPickedSize} />
-      </div>
+      </ModalBody>
     </Modal>
   )
 }

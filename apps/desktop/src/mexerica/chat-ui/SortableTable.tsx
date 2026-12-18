@@ -249,7 +249,7 @@ export function SortableTable({ children }: { children?: ReactNode }) {
             />
           }
         >
-          <div className="overflow-x-auto scrollbar-thin">
+          <div className="overflow-x-auto scrollbar-thin p-4">
             <table className="w-full border-separate border-spacing-0 rounded-md border border-line-control text-[13.5px]">
               {renderedChildren}
             </table>
