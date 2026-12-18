@@ -33,6 +33,7 @@ const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
 export function DesktopHud() {
   const [bridge] = useState(() => desktopBridge())
   const [conversationId, setConversation] = useState<string | null>(null)
+  const [inkVisible, setInkVisible] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -45,6 +46,8 @@ export function DesktopHud() {
       live = false
     }
   }, [bridge])
+  useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
+
   if (!bridge || !conversationId) return null
   const { api, host, resizeContent } = bridge
 
@@ -52,6 +55,8 @@ export function DesktopHud() {
     <ThemeProvider isolated>
       <SkybergaHudApp
         cornerStatus
+        inkCount={inkVisible ? 1 : 0}
+        onClearInk={() => host.request({ type: 'clearInk' })}
         api={api}
         conversationId={conversationId}
         theme="inherit"

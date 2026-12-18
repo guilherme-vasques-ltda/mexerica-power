@@ -16,7 +16,9 @@ import {
 import type { JevKeySource } from '../../../../packages/skyberga/src/v1.3.ts'
 import {
   HOST_IPC,
+  INK_STATE_IPC,
   isHostEvent,
+  isInkUpdate,
   isPanelRequest,
   isVoiceUpdate,
 } from '../main/mexerica/skyberga/host-wire.ts'
@@ -34,7 +36,12 @@ import {
 import type { SkybergaSettingsBridge } from '../main/mexerica/skyberga/settings-wire.ts'
 
 import type { SkybergaBridge, SkybergaPointBridge } from '../../../../packages/skyberga/src/v1.3.ts'
-import type { HostEvent, PanelRequest, VoiceUpdate } from '../main/mexerica/skyberga/host-wire.ts'
+import type {
+  HostEvent,
+  InkUpdate,
+  PanelRequest,
+  VoiceUpdate,
+} from '../main/mexerica/skyberga/host-wire.ts'
 import type { FocusTarget } from '../main/mexerica/skyberga/settings-wire.ts'
 
 type Listener = (event: unknown, value: unknown) => void
@@ -184,15 +191,15 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
     },
   }
 
-  function listen<T>(check: (v: unknown) => v is T, listener: (v: T) => void) {
+  function listen<T>(check: (v: unknown) => v is T, listener: (v: T) => void, channel = HOST_IPC) {
     const forward = (_: unknown, v: unknown) => {
       if (check(v)) listener(v)
     }
 
-    ipc.on(HOST_IPC, forward)
+    ipc.on(channel, forward)
 
     return () => {
-      ipc.removeListener(HOST_IPC, forward)
+      ipc.removeListener(channel, forward)
     }
   }
 
@@ -212,6 +219,7 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
           void ipc.invoke(HOST_IPC, value, sessionId).catch(() => {})
       },
       onVoice: (listener: (value: VoiceUpdate) => void) => listen(isVoiceUpdate, listener),
+      onInk: (listener: (value: InkUpdate) => void) => listen(isInkUpdate, listener, INK_STATE_IPC),
     },
     session,
     settings,

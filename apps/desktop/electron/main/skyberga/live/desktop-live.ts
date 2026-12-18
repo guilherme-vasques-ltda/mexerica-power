@@ -41,6 +41,7 @@ export function registerDesktopLive(
         runtime,
         binding: core.active,
         current: core.current,
+        ink: core.ink,
         cloudConsent: () => false,
         prepareBrowser: driver.prepareBrowser,
         browserAllowed: driver.refreshBrowser,
@@ -253,6 +254,7 @@ export function registerDesktopLive(
       runtime,
       binding: core.active,
       current: core.current,
+      ink: core.ink,
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
       prepareBrowser: driver.prepareBrowser,

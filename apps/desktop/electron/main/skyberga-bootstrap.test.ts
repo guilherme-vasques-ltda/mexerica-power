@@ -151,17 +151,26 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('./skyberga/live/live-audio.ts', {
     nativeLiveAudio: () => async () => ({ mute: () => {}, close: () => stopped.push('audio') }),
   })
+  const surface = {
+    windowId: 3,
+    appPid: 88,
+    identity: 'calc',
+    appName: 'Calculator',
+    bundleId: 'com.apple.calculator',
+    category: 'ordinary',
+    windowTitle: 'Calculator',
+    focused: true,
+  }
+  let drawn = 0
+  let cleared = 0
+
   stub('./mexerica/skyberga/driver.ts', {
     desktopDriver: () => ({
-      surface: () => ({
-        windowId: 3,
-        appPid: 88,
-        identity: 'calc',
-        appName: 'Calculator',
-        bundleId: 'com.apple.calculator',
-        category: 'ordinary',
-        windowTitle: 'Calculator',
-        focused: true,
+      surface: () => surface,
+      metadata: () => ({
+        ...surface,
+        windowFrame: { x: 0, y: 0, width: 400, height: 200 },
+        displayId: 'display',
       }),
       browser: { allows: () => false, interrupt: async () => true },
       close: async () => {
@@ -173,6 +182,18 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     createOverlayHost: () => ({
       render: () => {},
       restart: () => {},
+      watchInk: async () => true,
+      onInkLoss: () => () => undefined,
+      ink: async () => {
+        drawn++
+
+        return { ok: true, drawnIds: ['fixture'], erased: 0, cleared: 0 }
+      },
+      clearInk: async () => {
+        cleared++
+
+        return { cleared: 1 }
+      },
       dispose: () => {
         ended++
       },
@@ -324,6 +345,57 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       assert.equal(await consent(), false)
     }
     const host = handlers.get(HOST_IPC)! as (...args: unknown[]) => Promise<unknown>
+    const inkDevice = {
+      method: 'skyberga',
+      teamId: 'team',
+      owner: { userId: 'owner', deviceId: 'mac', conversationId: 'chat' },
+      grant: {
+        userId: 'owner',
+        deviceId: 'mac',
+        conversationId: 'chat',
+        sessionId,
+        generation,
+        mode: 'show',
+      },
+      turnId: 'turn',
+    }
+    const ticket = (await request({ ...inkDevice, op: 'ink-frame' })) as {
+      skyberga: Record<string, unknown>
+    }
+    const draw = { ...ticket.skyberga, ops: [{ op: 'box', x: 20, y: 20, w: 30, h: 30 }] }
+
+    assert.ok(ticket.skyberga.frameId)
+    assert.equal(
+      ((await request({ ...inkDevice, op: 'ink', request: draw })) as { skyberga: { ok: boolean } })
+        .skyberga.ok,
+      true,
+    )
+    await host(hudEvent, { type: 'clearInk' })
+    assert.equal(cleared, 1)
+    assert.equal(
+      ((await request({ ...inkDevice, op: 'ink', request: draw })) as { skyberga: { ok: boolean } })
+        .skyberga.ok,
+      false,
+    )
+    assert.equal(drawn, 1)
+    const beforeOptOut = (await request({ ...inkDevice, op: 'ink-frame' })) as {
+      skyberga: Record<string, unknown>
+    }
+
+    assert.ok(beforeOptOut.skyberga.frameId)
+    await update({ quick: { ink: false } })
+    await update({ quick: { ink: true } })
+    assert.equal(
+      (
+        (await request({
+          ...inkDevice,
+          op: 'ink',
+          request: { ...draw, ...beforeOptOut.skyberga },
+        })) as { skyberga: { ok: boolean } }
+      ).skyberga.ok,
+      false,
+    )
+    assert.equal(drawn, 1)
 
     assert.equal(await host(hudEvent, { type: 'context' }), 'chat')
     const message = { type: 'send', text: 'Question' }

@@ -179,7 +179,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           { sessionId: alone, agentSessionIds: [bot], group: true },
         ].map((chat) => ({ ...row, ...chat, kind: 'channel', generalAccess: 'none', title: '' })),
       ] as never)
-      const browserTools = ['chrome_extension', 'skyberga_show', 'skyberga_act', 'skyberga_browser']
+      const browserTools = [
+        'chrome_extension',
+        'skyberga_show',
+        'skyberga_act',
+        'skyberga_browser',
+        'skyberga_ink',
+      ]
       /** The server's tools as a turn gets them, with handlers that only record: nothing is sent. */
       const turnTools = (turnKey?: string) => {
         const ran: string[] = []

@@ -20,7 +20,8 @@ for (const [key, value] of Object.entries(browser))
 const { createRoot } = await import('react-dom/client')
 const { createSkybergaPreloadApi } = await import('../../../electron/preload-parts/skyberga.ts')
 const { SETTINGS_IPC } = await import('../../../electron/main/mexerica/skyberga/settings-wire.ts')
-const { HOST_IPC } = await import('../../../electron/main/mexerica/skyberga/host-wire.ts')
+const { HOST_IPC, INK_STATE_IPC } =
+  await import('../../../electron/main/mexerica/skyberga/host-wire.ts')
 const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3.ts')
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { DEFAULT_SETTINGS } = await import('./memory-settings.ts')
@@ -110,6 +111,20 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
       ([ch, value]) => ch !== HOST_IPC || (value as { type: string }).type === 'context',
     ),
   )
+  const clear = () =>
+    [...hud.querySelectorAll('button')].find((button) => button.textContent === 'Clear drawings')
+
+  assert.equal(clear(), undefined)
+  await act(() => {
+    listeners.get(INK_STATE_IPC)?.({}, { type: 'inkState', visible: true })
+  })
+  assert.ok(clear())
+  await act(() => {
+    clear()?.click()
+    listeners.get(INK_STATE_IPC)?.({}, { type: 'inkState', visible: false })
+  })
+  assert.deepEqual(invoked.at(-1), [HOST_IPC, { type: 'clearInk' }])
+  assert.equal(clear(), undefined)
   await act(() => {
     hud
       .querySelector('input')

@@ -8,7 +8,14 @@ import { allowUnscopedCall } from './session-policy'
 
 const owner = { userId: 'person', deviceId: 'mac', conversationId: 'chat' }
 const grant = { ...owner, sessionId: 'session', generation: 1, mode: 'show' }
-const ctx = { userId: 'person', teamId: 'team', sessionId: 'chat', turnKey: 'turn', locale: 'en' }
+const ctx = {
+  userId: 'person',
+  teamId: 'team',
+  sessionId: 'chat',
+  turnKey: 'turn',
+  locale: 'en',
+  turnOrigin: 'user',
+} as const
 const path = '/teams/team/skyberga/decide'
 
 function routes(on: boolean, login = true) {
@@ -106,7 +113,12 @@ test('enabled handlers bind only a live device grant and stop on revocation', as
   )[0]!()
   const handlers = module.handlers(ctx)
 
-  expect(Object.keys(handlers)).toEqual(['skyberga_show', 'skyberga_act', 'skyberga_browser'])
+  expect(Object.keys(handlers)).toEqual([
+    'skyberga_show',
+    'skyberga_act',
+    'skyberga_browser',
+    'skyberga_ink',
+  ])
   const input = { action: 'show', args: {}, target: skybergaFixtures.observing.overlay }
 
   expect((await handlers.skyberga_show!(input)).structuredContent).toMatchObject({
@@ -166,4 +178,61 @@ test('only an authenticated team can check the selected desktop before session s
   expect(await reply.json()).toMatchObject({ enabled: true })
   expect((await app.request(url + 'different')).status).toBe(403)
   expect((await routes(false).request('/teams/team' + url + 'mac')).status).toBe(404)
+})
+
+test('skyberga_ink negotiates v1.5 + flag, blocks secrets server-side and relays valid batches', async () => {
+  let contractVersion = '1.4'
+  let inkEnabled = false
+  let relayed = 0
+  const ticket = { frameId: 'a'.repeat(32), windowId: 3, frameSize: { width: 320, height: 240 } }
+  const mod = await skybergaModules(
+    () => true,
+    async () => ({
+      owner,
+      request: async (op) => {
+        if (op === 'status') return { grant, contractVersion, inkEnabled }
+        if (op === 'ink-frame') return ticket
+        if (op === 'ink') {
+          relayed++
+
+          return { ok: true, drawnIds: ['a1'], modelMessage: 'Ink updated (drawn=1 [a1]).' }
+        }
+        throw new Error(`Unexpected op ${op}`)
+      },
+    }),
+    undefined,
+    () => true,
+  )[0]!()
+  const handlers = mod.handlers(ctx)
+  const valid = { ...ticket, ops: [{ op: 'label', id: 'a1', x: 20, y: 20, text: 'Save' }] }
+
+  // Desktop on 1.4 refuses ink cleanly without relaying.
+  expect(await handlers.skyberga_ink!(valid)).toMatchObject({ isError: true })
+  expect(await handlers.skyberga_ink!({ frame: true })).toMatchObject({ isError: true })
+  expect(relayed).toBe(0)
+
+  // Desktop on 1.5 with ink flag still off refuses ink cleanly.
+  contractVersion = '1.5'
+  expect(await handlers.skyberga_ink!(valid)).toMatchObject({ isError: true })
+  expect(relayed).toBe(0)
+
+  // Secret request is blocked before touching desktop even with v1.5 + inkEnabled.
+  inkEnabled = true
+  expect(
+    await mod.handlers({ ...ctx, turnOrigin: undefined }).skyberga_ink!({ frame: true }),
+  ).toMatchObject({ isError: true })
+  expect(
+    await handlers.skyberga_ink!({
+      ops: [{ op: 'card', target: '#1', text: 'Digite sua senha para entrar' }],
+    }),
+  ).toMatchObject({ isError: true })
+  expect(relayed).toBe(0)
+
+  // Valid v1.5 request relays cleanly and returns drawnIds.
+  expect((await handlers.skyberga_ink!({ frame: true })).structuredContent).toEqual(ticket)
+  expect(await handlers.skyberga_ink!({ ops: [{ op: 'clear' }] })).toMatchObject({ isError: true })
+  const ok = await handlers.skyberga_ink!(valid)
+
+  expect(ok.isError).toBeFalsy()
+  expect(relayed).toBe(1)
 })

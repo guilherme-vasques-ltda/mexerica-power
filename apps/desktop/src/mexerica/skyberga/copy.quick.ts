@@ -22,6 +22,16 @@ export const QUICK_PT_BR = {
     'Confere a tela e a árvore de acessibilidade após um passo aprovado antes de dizer pronto. Apenas leitura: a verificação nunca envia cliques nem teclas extras.',
   'Turning off Skyberga above disables all of them right away.':
     'Desligar o Skyberga acima desativa todas na hora.',
+  'Clear drawings': 'Limpar desenhos',
+  'Skyberga could not draw that on screen.': 'O Skyberga não conseguiu desenhar isso na tela.',
+  'Screen annotations are paused in this session.':
+    'As anotações na tela estão pausadas nesta sessão.',
+  'Skyberga cannot ask for passwords or codes on screen.':
+    'O Skyberga não pode pedir senhas nem códigos na tela.',
+  'Too many annotations on screen: clear them and try again.':
+    'Muitas anotações na tela: limpe e tente de novo.',
+  'Skyberga cannot draw over a protected app or its own panel.':
+    'O Skyberga não pode desenhar sobre um app protegido nem sobre o próprio painel.',
 } as const
 
 export type QuickKey = keyof typeof QUICK_PT_BR
@@ -47,6 +57,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Comprueba la pantalla y el árbol de accesibilidad tras un paso aprobado antes de confirmar. Solo lectura: la verificación nunca envía clics ni teclas adicionales.',
     'Turning off Skyberga above disables all of them right away.':
       'Apagar Skyberga arriba las desactiva todas de inmediato.',
+    'Clear drawings': 'Borrar dibujos',
+    'Skyberga could not draw that on screen.': 'Skyberga no pudo dibujar eso en pantalla.',
+    'Screen annotations are paused in this session.':
+      'Las anotaciones en pantalla están en pausa en esta sesión.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga no puede pedir contraseñas ni códigos en pantalla.',
+    'Too many annotations on screen: clear them and try again.':
+      'Demasiadas anotaciones en pantalla: bórralas e inténtalo de nuevo.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga no puede dibujar sobre una app protegida ni sobre su propio panel.',
   },
   fr: {
     'Skyberga Quick': 'Skyberga Rapide',
@@ -67,6 +87,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Vérifie l’écran et l’arbre d’accessibilité après une étape approuvée avant de confirmer. Lecture seule : la vérification n’envoie jamais de clics ni de touches supplémentaires.',
     'Turning off Skyberga above disables all of them right away.':
       'Désactiver Skyberga ci-dessus les coupe toutes immédiatement.',
+    'Clear drawings': 'Effacer les dessins',
+    'Skyberga could not draw that on screen.': 'Skyberga n’a pas pu dessiner cela à l’écran.',
+    'Screen annotations are paused in this session.':
+      'Les annotations à l’écran sont en pause dans cette session.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga ne peut pas demander de mots de passe ni de codes à l’écran.',
+    'Too many annotations on screen: clear them and try again.':
+      'Trop d’annotations à l’écran : effacez-les et réessayez.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga ne peut pas dessiner sur une app protégée ni sur son propre panneau.',
   },
   id: {
     'Skyberga Quick': 'Skyberga Cepat',
@@ -87,6 +117,15 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Memeriksa layar dan pohon aksesibilitas setelah langkah yang disetujui sebelum menyatakan selesai. Hanya baca: verifikasi tidak pernah mengirim klik atau tombol tambahan.',
     'Turning off Skyberga above disables all of them right away.':
       'Mematikan Skyberga di atas langsung menonaktifkan semuanya.',
+    'Clear drawings': 'Hapus coretan',
+    'Skyberga could not draw that on screen.': 'Skyberga tidak dapat menggambar itu di layar.',
+    'Screen annotations are paused in this session.': 'Anotasi layar dijeda pada sesi ini.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga tidak boleh meminta kata sandi atau kode di layar.',
+    'Too many annotations on screen: clear them and try again.':
+      'Terlalu banyak anotasi di layar: hapus lalu coba lagi.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga tidak dapat menggambar di atas aplikasi terlindungi atau panelnya sendiri.',
   },
   ja: {
     'Skyberga Quick': 'Skyberga クイック',
@@ -107,6 +146,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '承認された操作の後に画面とアクセシビリティツリーを確認してから完了を報告します。読み取り専用で、追加のクリックやキー入力は行いません。',
     'Turning off Skyberga above disables all of them right away.':
       '上の Skyberga をオフにするとすべて即座に無効になります。',
+    'Clear drawings': '注釈を消す',
+    'Skyberga could not draw that on screen.': 'Skyberga は画面に注釈を描けませんでした。',
+    'Screen annotations are paused in this session.':
+      'このセッションでは画面の注釈が一時停止中です。',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga は画面上でパスワードや確認コードを求めることはできません。',
+    'Too many annotations on screen: clear them and try again.':
+      '画面の注釈が多すぎます。消去してからもう一度お試しください。',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga は保護対象アプリや自身のパネル上には描画できません。',
   },
   ko: {
     'Skyberga Quick': 'Skyberga 빠른 모드',
@@ -127,6 +176,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '승인된 단계 후 화면과 손쉬운 사용 트리를 확인한 뒤 완료를 알립니다. 읽기 전용이며 추가 클릭이나 키 입력을 보내지 않습니다.',
     'Turning off Skyberga above disables all of them right away.':
       '위에서 Skyberga를 끄면 모두 즉시 비활성화됩니다.',
+    'Clear drawings': '주석 지우기',
+    'Skyberga could not draw that on screen.': 'Skyberga가 화면에 주석을 그리지 못했습니다.',
+    'Screen annotations are paused in this session.':
+      '이 세션에서 화면 주석이 일시 중지되었습니다.',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga는 화면에서 비밀번호나 인증 코드를 요청할 수 없습니다.',
+    'Too many annotations on screen: clear them and try again.':
+      '화면에 주석이 너무 많습니다. 지운 뒤 다시 시도하세요.',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga는 보호된 앱이나 자체 패널 위에는 그릴 수 없습니다.',
   },
   th: {
     'Skyberga Quick': 'Skyberga แบบเร็ว',
@@ -147,6 +206,15 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'ตรวจสอบหน้าจอและโครงสร้างการช่วยการเข้าถึงหลังขั้นตอนที่อนุมัติก่อนแจ้งว่าเสร็จสิ้น อ่านอย่างเดียว ไม่ส่งการคลิกหรือการกดปุ่มเพิ่ม',
     'Turning off Skyberga above disables all of them right away.':
       'การปิด Skyberga ด้านบนจะปิดทั้งหมดทันที',
+    'Clear drawings': 'ล้างคำอธิบาย',
+    'Skyberga could not draw that on screen.': 'Skyberga ไม่สามารถวาดบนหน้าจอได้',
+    'Screen annotations are paused in this session.': 'คำอธิบายบนหน้าจอถูกหยุดชั่วคราวในเซสชันนี้',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga ไม่สามารถขอรหัสผ่านหรือรหัสยืนยันบนหน้าจอได้',
+    'Too many annotations on screen: clear them and try again.':
+      'คำอธิบายบนหน้าจอมากเกินไป โปรดล้างแล้วลองใหม่',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga ไม่สามารถวาดทับแอปที่ปกป้องหรือแผงของตัวเองได้',
   },
   'zh-CN': {
     'Skyberga Quick': 'Skyberga 快捷模式',
@@ -167,6 +235,15 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '在批准的步骤执行后检查屏幕和辅助功能树再报告完成。只读检查，绝不会发送额外点击或按键。',
     'Turning off Skyberga above disables all of them right away.':
       '关闭上方的 Skyberga 会立即停用全部选项。',
+    'Clear drawings': '清除标注',
+    'Skyberga could not draw that on screen.': 'Skyberga 无法在屏幕上绘制该标注。',
+    'Screen annotations are paused in this session.': '此会话中的屏幕标注已暂停。',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga 不能在屏幕上要求输入密码或验证码。',
+    'Too many annotations on screen: clear them and try again.':
+      '屏幕上的标注过多：请先清除再重试。',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga 不能在受保护的应用或其自身面板上绘制。',
   },
   'zh-TW': {
     'Skyberga Quick': 'Skyberga 快速模式',
@@ -187,5 +264,14 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       '在核准的步驟執行後檢查螢幕與輔助使用樹再回報完成。唯讀檢查，絕不會送出額外點擊或按鍵。',
     'Turning off Skyberga above disables all of them right away.':
       '關閉上方的 Skyberga 會立即停用全部選項。',
+    'Clear drawings': '清除標註',
+    'Skyberga could not draw that on screen.': 'Skyberga 無法在螢幕上繪製該標註。',
+    'Screen annotations are paused in this session.': '此工作階段的螢幕標註已暫停。',
+    'Skyberga cannot ask for passwords or codes on screen.':
+      'Skyberga 不能在螢幕上要求輸入密碼或驗證碼。',
+    'Too many annotations on screen: clear them and try again.':
+      '螢幕上的標註過多：請先清除再重試。',
+    'Skyberga cannot draw over a protected app or its own panel.':
+      'Skyberga 不能在受保護的應用程式或其自身面板上繪製。',
   },
 }
