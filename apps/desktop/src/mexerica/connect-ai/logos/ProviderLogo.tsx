@@ -6,6 +6,7 @@ import { Plug } from 'lucide-react'
 
 import { BRAND_SYMBOL } from '../../brandAssets'
 
+import concentrate from './concentrate.svg?url'
 import experiential from './experiential.svg?url'
 import huggingface from './huggingface.svg?url'
 import impossibl from './impossibl.png?url'
@@ -39,6 +40,7 @@ const assets: Partial<Record<LogoId, string>> = {
   'ant-ling': ling,
   baseten,
   cerebras,
+  concentrate,
   deepseek,
   'experiential-labs': experiential,
   fireworks,

@@ -23,8 +23,10 @@ export type ConnectAiProvider = {
   keyProof?: string
   listPath?: string
   rootProof?: true
+  /** The proof route names nothing, so an accepted key answers 404 and no key 401. */
+  keyProofMissing?: true
   keyProofOrigin?: string
-  modelFormat?: 'opencode' | 'google' | 'bedrock' | 'impossibl'
+  modelFormat?: 'opencode' | 'google' | 'bedrock' | 'impossibl' | 'concentrate'
   /** Offered when the provider's model list cannot be read. */
   fallbackModels?: readonly string[]
   endpoint?: 'azure' | 'bedrock' | 'workers'
