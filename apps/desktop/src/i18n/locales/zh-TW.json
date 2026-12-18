@@ -9291,6 +9291,7 @@
   "{name} is turned off": "{name}已關閉",
   "{name} is using {percent}% of its memory, above its {limit}% limit, so nothing new starts there. Wait for memory to free up, or pick another machine.": "{name} 已使用 {percent}% 的記憶體，超過 {limit}% 的上限，因此那裡不會啟動新內容。請等待記憶體釋出，或選擇另一台機器。",
   "{name} is waiting for a sign-in": "{name} 正在等待登入",
+  "{name} isn’t installed on this computer. Update Nuphos there so it can install {name}, then try again.": "這台電腦尚未安裝 {name}。請在那裡更新 Nuphos，讓它能安裝 {name}，然後再試一次。",
   "{name} left the Vault and its session was ended. If it was signed in another way, end those sessions in Signed-in devices.": "{name} 已退出保險庫，其工作階段已結束。如果它還以其他方式登入，請在已登入的裝置中結束那些工作階段。",
   "{name} left the Vault, but its session was not ended. If it was lost or stolen, end its session in Signed-in devices.": "{name} 已退出保險庫，但其工作階段未結束。如果它遺失或被竊，請在已登入的裝置中結束其工作階段。",
   "{name} mentioned you in {title}": "{name} 在 {title} 提到了你",

@@ -179,7 +179,7 @@ export function ModelSelector({
   const searchable = inComposer && model
   const chip = (
     <ModelPickerChip
-      {...{ chipRef, open, hero, saving, name, level }}
+      {...{ chipRef, open, hero, saving, name, level, unavailable: status === 'offline' }}
       label={chipLabel([name, level].filter(Boolean).join(' '), fast?.currentValue)}
       provider={provider}
       runtimeId={control.runtimeId}
