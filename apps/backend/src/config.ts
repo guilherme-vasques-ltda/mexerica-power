@@ -77,6 +77,7 @@ export const config = {
   mexericaAiGateway: mexericaAiGatewayConfig(),
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
+  mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaSkyberga: mexericaSkybergaConfig(),
