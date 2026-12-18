@@ -196,7 +196,7 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 | Liga e desliga         | `Switch` (36 x 20, ligado em `action.primary`)                                                      | checkbox para preferência imediata          |
 | Escolher um de vários  | `AppSelect` (`components/ui/select.tsx`), `Combobox` quando há busca                                | `<select>` nativo                           |
 | Menu de ações          | `Menu` (`components/ui/menu.tsx`), `ContextMenu`                                                    | popover feito à mão                         |
-| Diálogo                | `Modal`; confirmação com `AppAlertDialog` / `ConfirmDialog`                                         | div fixa com fundo escuro                   |
+| Diálogo                | `Modal` com `ModalBody` e `ModalFooter`; confirmação com `AppAlertDialog` / `ConfirmDialog` (5.10)  | div fixa com fundo escuro                   |
 | Dica                   | `Tooltip` (já vem no `IconButton`)                                                                  | `title=`                                    |
 | Aviso de resultado     | `toast` (`components/ui/toast.ts`)                                                                  | caixa de erro sob o botão                   |
 | Estado vazio de página | `EmptyState`                                                                                        | ilustração solta e texto centralizado à mão |
@@ -266,6 +266,18 @@ Base UI Toast, montado uma vez em `main.tsx`. Erro vindo do servidor passa por `
 - Parado: `role="status"` com o ícone `CirclePause` em `text-warning`, o texto "Bots parados neste computador" e o botão `secondary` `xs` "Retomar".
 - Retomar existe só no próprio computador. O celular e o Bot nunca retomam.
 - Falha ao parar ou retomar vira `toast.apiError`. A explicação longa fica no `Tooltip`, nunca em `title=`.
+
+### 5.10 Diálogos
+
+Todo diálogo do Desktop usa o `Modal` (`components/Modal.tsx`) com as partes de `mexerica/dialog/ModalLayout.tsx`; a confirmação curta usa o `AppAlertDialog`, que tem a mesma moldura. Ninguém monta diálogo com `Dialog.Popup` do Base UI nem com div fixa. O `Modal` desenha a moldura e o cabeçalho; o corpo e o rodapé não têm margem própria, por isso todo conteúdo vai dentro das partes:
+
+- **Moldura:** `surface.sheet`, borda `line.control`, raio 12 (20 no `appearance="prompt"`), sombra `--surface-shadow-raised`, fundo `--modal-scrim` sem desfoque. Largura de 420 a 560 px conforme o conteúdo, no máximo 80% da altura da janela.
+- **Cabeçalho:** título de 15 px/600, descrição opcional de 12,5 px em `text.secondary`, X de fechar no canto. Margem de 20 px dos lados e 16 px em cima e embaixo.
+- **Corpo (`ModalBody`):** 20 px dos lados e 8 px embaixo (24 px até os botões), texto de 13 px. Rola por dentro quando passa da altura.
+- **Rodapé (`ModalFooter`):** botões `sm` alinhados à direita, 8 px entre eles, 20 px dos lados e 16 px em cima e embaixo. Ordem: cancelar (`ghost`) antes da ação principal (`primary`, ou `destructive` quando apaga). Spinner, contagem ou motivo vão à esquerda em `status`. A linha acima do rodapé só aparece enquanto há conteúdo rolando por baixo dele; parado, superfície separa.
+- **Nada para fazer:** a lista vazia vira `ModalEmpty` (título e uma frase) ou uma frase de status no corpo; a ação principal fica desabilitada e o botão de sair diz "Fechar" em vez de "Cancelar".
+- Uma ação principal por diálogo. Esc e o X fecham, a não ser que algo esteja em andamento; o foco volta para quem abriu.
+- `modalLayout.test.ts` barra rodapé ou corpo de `Modal` sem margem e diálogo novo montado com o Base UI fora de `components/ui`.
 
 ## 6. Padrões de tela e estados
 
