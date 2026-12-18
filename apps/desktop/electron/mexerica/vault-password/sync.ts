@@ -53,7 +53,7 @@ export async function trustEndorsed(
     if (
       !endorsementMatches(vaultKey, mac, {
         userId: at.userId,
-        deviceId,
+        deviceId: device.id,
         devicePublicKey: device.publicKey,
       })
     )
