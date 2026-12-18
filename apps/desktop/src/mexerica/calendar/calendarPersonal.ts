@@ -92,7 +92,7 @@ export function reminderOccurrences(
 }
 
 /** The local midnight of a civil day such as 2026-12-18. */
-function localDay(date: string): Date {
+export function localDay(date: string): Date {
   const [year, month, day] = date.split('-').map(Number)
 
   return new Date(year, month - 1, day)
