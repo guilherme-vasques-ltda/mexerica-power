@@ -2,11 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import {
-  DEFAULT_MODEL_FILTERS,
-  hiddenByFilters,
-} from '../../../../src/mexerica/connect-ai/modelFilters.ts'
-
 export type ModelKind = 'image' | 'video' | 'audio'
 /** What a model makes when it is not text; a model missing here makes text. */
 export type ModelKinds = Record<string, ModelKind>
@@ -25,7 +20,8 @@ const ids = (items: unknown[]) => [...new Set(items.filter(modelId))].slice(0, l
 const pathOf = (folder: string) => join(folder, 'model-visibility.json')
 const invalid = () => new Error('The model list is unavailable.')
 // Batch, free and TEE copies, and models that do not answer in text, start hidden.
-const variant = (id: string) => hiddenByFilters(id, DEFAULT_MODEL_FILTERS)
+// The same variants src/mexerica/connect-ai/modelFilters.ts hides in the list.
+const variant = (id: string) => /:(?:batch|free|tee)$/iu.test(id)
 const KINDS = new Set<unknown>(['image', 'video', 'audio'])
 
 function kindsOf(available: string[], kinds: unknown): ModelKinds | undefined {
