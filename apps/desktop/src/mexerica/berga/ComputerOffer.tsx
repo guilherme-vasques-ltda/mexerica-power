@@ -36,7 +36,7 @@ export function ComputerOffer({
             aria-label={t('Berga needs a computer')}
             className={(state) =>
               clsx(
-                't-dropdown w-[272px] rounded-lg border border-line-control/60 bg-main p-3 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)] outline-none',
+                't-dropdown w-[272px] rounded-lg border border-line-control/60 bg-surface-raised p-3 shadow-[shadow:var(--surface-shadow)] outline-none',
                 state.open && 'is-open',
                 state.transitionStatus === 'ending' && 'is-closing',
               )

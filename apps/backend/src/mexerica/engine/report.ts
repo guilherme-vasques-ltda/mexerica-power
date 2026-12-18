@@ -8,6 +8,12 @@ import type { LocalAgentStatus } from '@/lib/agent/devices/local-runtime/protoco
 export const ENGINE = 'mexerica-engine'
 const mexericaEnginePlatforms = ['darwin', 'linux', 'win32']
 
+const cardsOff = () =>
+  [
+    ...(config.mexericaEngineImpossibl ? [] : ['impossibl']),
+    ...(config.mexericaEngineConcentrate ? [] : ['concentrate']),
+  ] as const
+
 export const engineCapabilities = () =>
   config.mexericaEngineEnabled
     ? {
@@ -15,6 +21,7 @@ export const engineCapabilities = () =>
         mexericaEnginePlatforms,
         mexericaEngineProfileSwitch: 1,
         mexericaEngineModelList: 1,
+        ...(cardsOff().length && { mexericaEngineCardsOff: cardsOff() }),
       }
     : {}
 export const enginePlatform = (platform: string | undefined) =>

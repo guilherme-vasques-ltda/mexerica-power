@@ -298,7 +298,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
-          "version": "repo-file-v1:sha256:16d5930e7ea16d0c094204568f11fc1572c04ec8fbc3974fe9ca7dbf7345cc9d"
+          "version": "repo-file-v1:sha256:91dfe154ceb90b3fcb3ef15627b1243452971c2f9ea3b180457870d5ed5a8d5d"
         }
       ]
     },

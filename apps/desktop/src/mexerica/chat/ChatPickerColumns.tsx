@@ -1,5 +1,5 @@
-// The composer picker's columns (MEP-1111): engines, the chosen engine's models or where it runs,
-// and the model's effort.
+// The composer picker's columns (MEP-1111): engines, the chosen engine's models, and the model's
+// effort. Another engine's models are read before the chat moves; picking one moves it.
 import { useMemo, useState } from 'react'
 
 import { splitProvider } from '../../components/agent/panel/modelSelectorParts'
@@ -11,8 +11,9 @@ import { useConnectAiLinks } from '../connect-ai/state'
 import { ChatEffortColumn } from './ChatEffortColumn'
 import { ChatEngineRail, FAVORITES_VIEW } from './ChatEngineRail'
 import { chatEngines } from './chatEngines'
-import { ChatEnginePlaces } from './ChatEnginePlaces'
+import { ChatEnginePreview } from './ChatEnginePreview'
 import { ChatModelChoices } from './ChatModelChoices'
+import { holdEnginePick } from './pendingEnginePick'
 
 import type { SessionConfigOption } from '../../api/session-config-types'
 import type { ChatEngine } from './ChatEngineRow'
@@ -27,7 +28,7 @@ function useCardNames(): ReadonlyMap<string, string> {
   return useMemo(() => new Map(links.map((link) => [link.runtimeId, cardName(link.card)])), [links])
 }
 
-/** Engines, then the chosen engine's models (or where it runs), then the model's effort. */
+/** Engines, then the chosen engine's models, then the model's effort. */
 export function ChatPickerColumns({
   engine,
   model,
@@ -77,10 +78,15 @@ export function ChatPickerColumns({
         }}
       />
       {shown ? (
-        <ChatEnginePlaces
+        <ChatEnginePreview
+          key={shown.key}
           engine={shown}
+          teamId={control.teamId ?? teamId}
           disabled={Boolean(control.selectDisabled) || !control.onSelect}
-          onPick={(id) => {
+          searchRef={searchRef}
+          onEngine={setView}
+          onMove={(id, picks) => {
+            holdEnginePick(control.sessionId, id, picks)
             close()
             control.onSelect?.(id)
           }}

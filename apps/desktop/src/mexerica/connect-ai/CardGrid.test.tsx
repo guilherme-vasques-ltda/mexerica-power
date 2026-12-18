@@ -52,7 +52,8 @@ test('search covers the grouped catalogue without making unsupported entries sel
 
     assert.match(logo('Fireworks')?.getAttribute('src') ?? '', /fireworks-color\.svg/)
     assert.match(logo('Ant Ling')?.getAttribute('src') ?? '', /ling-color\.svg/)
-    assert.equal(logo('Maritaca AI'), null)
+    assert.match(logo('Maritaca AI')?.getAttribute('src') ?? '', /maritaca\.svg/)
+    assert.match(logo('Groq')?.getAttribute('src') ?? '', /groq\.svg/)
     const input = node.querySelector('input')
     const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
 
@@ -75,6 +76,52 @@ test('search covers the grouped catalogue without making unsupported entries sel
     assert.equal(node.querySelectorAll('button[role=radio]').length, 0)
     await search('unknown fixture')
     assert.match(node.textContent ?? '', /No matching AI providers/)
+  } finally {
+    await act(async () => root.unmount())
+    node.remove()
+  }
+})
+
+test('a card the server took out stays hidden unless it already has a saved connection', async () => {
+  const node = dom.document.createElement('div')
+  const root = createRoot(node as unknown as HTMLElement)
+  const names = () =>
+    [...node.querySelectorAll('button[role=radio]')].map((row) => row.textContent ?? '')
+  const render = (saved: ('impossibl' | 'maritaca')[], off?: 'impossibl'[]) =>
+    act(async () =>
+      root.render(
+        <CardGrid
+          selected={null}
+          saved={saved}
+          connected={[]}
+          legacy={[]}
+          offered={false}
+          off={off}
+          onPick={() => undefined}
+        />,
+      ),
+    )
+
+  dom.document.body.append(node)
+  try {
+    await render([])
+    const impossibl = names().find((name) => name.startsWith('Impossibl'))
+
+    assert.match(impossibl ?? '', /Needs a key/)
+    assert.match(
+      [...node.querySelectorAll('button[role=radio]')]
+        .find((row) => row.textContent.startsWith('Impossibl'))
+        ?.querySelector('img')
+        ?.getAttribute('src') ?? '',
+      /impossibl\.png/,
+    )
+    await render(['maritaca'], ['impossibl'])
+    assert.equal(
+      names().some((name) => name.startsWith('Impossibl')),
+      false,
+    )
+    await render(['impossibl'], ['impossibl'])
+    assert.match(names().find((name) => name.startsWith('Impossibl')) ?? '', /1 connection/)
   } finally {
     await act(async () => root.unmount())
     node.remove()

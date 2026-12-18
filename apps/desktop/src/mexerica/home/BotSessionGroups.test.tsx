@@ -123,11 +123,11 @@ test('with no Session the Bots list as before, and a New Session button', async 
 
   assert.deepEqual(rows(view.container), ['agent-session:a', 'agent-session:b', 'agent-session:c'])
   assert.equal(view.container.textContent?.includes('New Session'), false)
-  assert.equal(view.container.textContent?.includes('No session'), false)
+  assert.equal(view.container.textContent?.includes('My Bots'), false)
   await view.unmount()
 })
 
-test('Bots appear under their Session in its order, the rest under No session', async () => {
+test('Bots appear under their Session in its order, the rest under My Bots', async () => {
   sections = [
     { id: 's1', name: 'Loja', collapsed: false, sessionIds: ['c', 'a'] },
     { id: 's2', name: 'Vazia', collapsed: false, sessionIds: [] },
@@ -141,7 +141,7 @@ test('Bots appear under their Session in its order, the rest under No session', 
   assert.equal(drops[1].textContent, 'Vazia0')
   assert.equal(named(drops[1], 'Vazia, 0 Bots')?.getAttribute('aria-expanded'), 'true')
   assert.deepEqual(rows(drops[2]), ['agent-session:b'])
-  assert.ok(drops[2].textContent?.includes('No session'))
+  assert.ok(drops[2].textContent?.includes('My Bots'))
   await view.unmount()
 })
 
@@ -156,7 +156,7 @@ test('a Session that is closed hides its Bots, and its title opens it', async ()
   await view.unmount()
 })
 
-test('a Bot dropped on a Session or on No session is moved; one this list does not have is not', async () => {
+test('a Bot dropped on a Session or on My Bots is moved; one this list does not have is not', async () => {
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: [] }]
   const view = await render()
   const [loja, none] = [...view.container.querySelectorAll('[data-session-drop]')]
@@ -205,7 +205,7 @@ test('a Session’s menu offers rename, open or close, and delete', async () => 
   await view.unmount()
 })
 
-test('a pinned Bot dropped on a Session is unpinned and moved there, on No session too', async () => {
+test('a pinned Bot dropped on a Session is unpinned and moved there, on My Bots too', async () => {
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: [] }]
   const unpinned: string[] = []
   const container = dom.document.createElement('div')
