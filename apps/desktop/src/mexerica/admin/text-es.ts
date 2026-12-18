@@ -160,4 +160,15 @@ export const ES: Record<AdminTextKey, string> = {
   methodOidc: 'Acceso de la empresa',
   noAccounts: 'Ningún registro coincide.',
   accountsShown: 'registros',
+  xBotTitle: '@mexericabot en X',
+  xBotHint:
+    'La cuenta que responde en X cuando alguien guarda un post con la extensión. Conectar abre el navegador: inicia sesión en X como el bot allí.',
+  xBotConnected: 'Conectado como',
+  xBotNotConnected: 'No conectado',
+  xBotNeedsReconnect: 'Hay que conectarlo de nuevo',
+  xBotNotConfigured: 'Las claves de X no están configuradas en este servidor.',
+  xBotConnect: 'Conectar @mexericabot',
+  xBotReconnect: 'Conectar de nuevo',
+  xBotOpened: 'Termina en el navegador y luego vuelve aquí.',
+  xBotFailed: 'No se pudo iniciar la conexión. Inténtalo de nuevo.',
 }

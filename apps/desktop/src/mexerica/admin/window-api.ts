@@ -12,4 +12,6 @@ export type AdminWindowApi = {
   ): Promise<SupportTicket>
   /** One screenshot of a sent report, as a JPEG data URL. */
   mexericaAdminTicketImage(id: string, index: number): Promise<string>
+  /** Opens the browser to sign the @mexericabot account in to X (MEP-1071). */
+  mexericaAdminXBotConnect(): Promise<void>
 }

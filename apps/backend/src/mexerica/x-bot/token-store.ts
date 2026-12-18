@@ -35,6 +35,8 @@ export type PendingConnection = {
   challenge: string
   /** SHA-256 of the one-time value in the starting browser's cookie; unset until a browser claims it. */
   bindingHash?: string
+  /** A bot start made from the app's admin panel: its browser holds a ticket, not an admin session. */
+  ticket?: true
   expiresAt: Date
 }
 
@@ -57,8 +59,16 @@ export type BotTokenStore = {
   markNeedsReconnect(version: number, reason: string, now: Date): Promise<void>
   connect(row: Omit<BotTokenRow, '_id' | 'version'>): Promise<void>
   addPending(pending: PendingConnection): Promise<void>
-  /** Ties an unclaimed start to one browser; false once any browser claimed it or it expired. */
-  claimPending(state: string, bindingHash: string, now: Date): Promise<PendingConnection | null>
+  /**
+   * Ties an unclaimed ticket start of this purpose to one browser; null once any browser claimed
+   * it, it expired, or it is not such a start (which leaves it untouched).
+   */
+  claimPending(
+    state: string,
+    purpose: PendingConnection['purpose'],
+    bindingHash: string,
+    now: Date,
+  ): Promise<PendingConnection | null>
   /** Returns and removes a start once; an expired one is gone. */
   takePending(state: string, now: Date): Promise<PendingConnection | null>
 }
@@ -145,12 +155,20 @@ export function mongoBotTokenStore(): BotTokenStore {
       await pendings().insertOne({ ...pending, _id: pendingId(pending._id) })
     },
 
-    async claimPending(state, bindingHash, now) {
-      return pendings().findOneAndUpdate(
-        { _id: pendingId(state), bindingHash: { $exists: false }, expiresAt: { $gt: now } },
+    async claimPending(state, purpose, bindingHash, now) {
+      const claimed = await pendings().findOneAndUpdate(
+        {
+          _id: pendingId(state),
+          purpose,
+          ...(purpose === 'bot' ? { ticket: true } : {}),
+          bindingHash: { $exists: false },
+          expiresAt: { $gt: now },
+        },
         { $set: { bindingHash } },
         { returnDocument: 'after' },
       )
+
+      return claimed ? { ...claimed, _id: state } : null
     },
 
     async takePending(state, now) {
