@@ -756,6 +756,7 @@
   "Attachments": "Lampiran",
   "Attributes ({count})": "Atribut ({count})",
   "Audience: {value}": "Audience: {value}",
+  "Audio": "Audio",
   "Audio and video transcription": "Transkripsi audio dan video",
   "Audio leaves your server for the transcription provider only from these chats, and is deleted there within 7 days.": "Audio keluar dari server Anda ke penyedia transkripsi hanya dari percakapan ini, dan dihapus di sana dalam 7 hari.",
   "Audio tools for Bots": "Alat audio untuk Bot",

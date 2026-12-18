@@ -756,6 +756,7 @@
   "Attachments": "첨부 파일",
   "Attributes ({count})": "속성({count})",
   "Audience: {value}": "Audience: {value}",
+  "Audio": "오디오",
   "Audio and video transcription": "오디오 및 동영상 전사",
   "Audio leaves your server for the transcription provider only from these chats, and is deleted there within 7 days.": "오디오는 이 대화에 한해서만 서버에서 받아쓰기 제공업체로 전송되며, 그곳에서 7일 이내에 삭제됩니다.",
   "Audio tools for Bots": "Bot용 오디오 도구",

@@ -756,6 +756,7 @@
   "Attachments": "ไฟล์แนบ",
   "Attributes ({count})": "แอตทริบิวต์ ({count})",
   "Audience: {value}": "Audience: {value}",
+  "Audio": "เสียง",
   "Audio and video transcription": "การถอดความเสียงและวิดีโอ",
   "Audio leaves your server for the transcription provider only from these chats, and is deleted there within 7 days.": "เสียงจะออกจากเซิร์ฟเวอร์ของคุณไปยังผู้ให้บริการถอดความเฉพาะจากแชตเหล่านี้ และจะถูกลบที่นั่นภายใน 7 วัน",
   "Audio tools for Bots": "เครื่องมือเสียงสำหรับ Bot",
