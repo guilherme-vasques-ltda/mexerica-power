@@ -126,3 +126,8 @@ export function chatEngines(
       a.label.localeCompare(b.label),
   )
 }
+
+/** The place a preview starts on: the first that can take the chat (they come nearest first). */
+export function firstPlace(engine: ChatEngineChoice): string | undefined {
+  return (engine.places.find((place) => place.blocked === null) ?? engine.places[0])?.instance.id
+}
