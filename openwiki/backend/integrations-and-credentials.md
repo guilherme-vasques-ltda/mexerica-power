@@ -427,6 +427,8 @@ The Plugins page shows a grid with logos and tabs. A downloadable component,
 such as WhatsApp, can be installed from the page when the server offers it.
 WhatsApp appears in a Bot's panel only after its plugin is installed.
 The Plugins grid also lists the app areas, in place of a temporary section under Settings.
+Six official MCP connectors appear as cards in the catalog. Bot editing is hidden
+for them, and the sign-in host is checked before sign-in starts.
 
 ### Downloadable plugin components
 
