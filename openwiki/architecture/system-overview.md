@@ -243,8 +243,12 @@ sources:
     resource: repo://apps/desktop/src/views/members/memberColumns.tsx
   - id: openwiki-source-d333aedc67e10982de271e9f
     resource: repo://apps/extension/README.md
+  - id: openwiki-source-f804fdeac2eaa1b7dd56afe6
+    resource: repo://apps/extension/src/content/x-mentions-content.ts
   - id: openwiki-source-43be30e9c8082e9c93aec3bd
     resource: repo://apps/extension/src/panel.ts
+  - id: openwiki-source-8b65be4214179fb6dc35151b
+    resource: repo://apps/extension/src/shared/x-mentions.ts
   - id: openwiki-source-6e32808a125d03889786e533
     resource: repo://apps/extension/test/berga-and-regressions.test.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
@@ -338,6 +342,8 @@ conversation. The panel prefers Berga when available. It streams replies,
 accepts file attachments and can record voice for transcription.
 **Use this page** attaches the title, URL, selection and readable text, not
 form values. Annotation mode can attach a screenshot with up to ten pins.
+
+Mentions on X in the extension use the Mexerica bot handle.
 
 The backend bridge in `apps/backend/src/mexerica/chrome-extension/` reports
 connected panels and their conversation match. A specified panel must
