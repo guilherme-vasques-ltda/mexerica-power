@@ -237,6 +237,7 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem dos cartões 
 - O compositor é `surface.raised` com `--composer-shadow`; em foco ganha a sombra elevada e o contorno de foco.
 - Menção e recurso viram chips (`atlas-mention`, `chat-resource-chip`).
 - Texto longo de raciocínio fica recolhido.
+- Bloco visual do Bot (`render_ui` ou cerca `mexerica-ui`) só aparece na resposta do Bot, nunca na mensagem da pessoa, e só se o app o desenhar (`DESKTOP_UI_CATALOG`). O `info-card` é um cartão `surface.muted` com título, números grandes e variação com seta e cor de status (`status.success` quando melhora, `status.danger` quando piora, `text.tertiary` sem mudança). Bloco inválido ou que o app não desenha mostra o texto de reserva em Markdown, sem erro na tela; enquanto chega, "Preparando o bloco…".
 
 ### 5.6 Aprovação
 
@@ -287,7 +288,7 @@ Layout:
 
 Registro de atividade (o que um Bot fez no computador, `mexerica/local-activity/ActivityRow.tsx`): cada linha é uma frase em linguagem da pessoa ("O Bot Mike abriu um site no navegador (capy.ai)"), com um ícone de 16 px pelo tipo (navegador, controle do computador, Cofre, arquivos, terminal), quem pediu ("Pedido por: Você") e o resultado em palavras com `StatusBadge` ("Feito", "Terminou com erro", "Não feito: motivo curto", "Sem detalhes"). O que não chegou a rodar é dito como pedido ("pediu para…"). O comando gravado fica recolhido em "Ver detalhes técnicos". Nome de computador que parece nome de rede é mostrado como palavras (`friendlyComputerName`, em `mexerica/computers/computer-name.ts`), sem mudar o nome gravado.
 
-Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Live do Skyberga), a tela mostra tempo e custo estimado em números tabulares, diz que é estimativa, fica em `status.warning` a partir de 80% do teto e para no teto. Escolha de valor fixo vira botões com `aria-pressed`, não campo de texto. Enquanto microfone ou tela vão a um provedor, o Mac mostra um item na barra de menus (“● AO VIVO mm:ss”) com o que está saindo e **Parar**, para a pessoa ver mesmo com o painel escondido.
+Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Live do Skyberga), a tela mostra tempo e custo estimado em números tabulares, diz que é estimativa, fica em `status.warning` a partir de 80% do teto e para no teto. Escolha de valor fixo vira botões com `aria-pressed`, não campo de texto. Enquanto microfone ou tela vão a um provedor, o Mac mostra um item na barra de menus (“● AO VIVO mm:ss”) com o que está saindo e **Parar**, para a pessoa ver mesmo com o painel escondido. Provedor em beta ou com limite (só chave própria, só voz) diz isso no próprio texto da opção, e o controle que não se aplica fica travado com o motivo visível, nunca escondido.
 
 ## 7. Texto, tom e idiomas
 

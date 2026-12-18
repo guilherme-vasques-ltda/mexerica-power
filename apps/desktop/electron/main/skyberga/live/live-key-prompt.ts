@@ -2,7 +2,6 @@
 import { credentialServices } from '../../../../../../brand/credential-services.ts'
 import { secureStorageEnabled } from '../../../auth/token-store.ts'
 import { macKeyPresence } from '../../mexerica/skyberga/decision-credentials.ts'
-import { isLiveProvider } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { liveAccounts, validLiveKey } from './live-provider.ts'
 import { geminiClientToken } from './gemini-live.ts'
 import { openaiClientSecret } from './openai-realtime.ts'
@@ -44,7 +43,8 @@ export function createLiveKeyPrompt(
   probe = testLiveKey,
 ) {
   return async (provider: unknown, trusted: () => boolean, sender: WebContents) => {
-    if (!isLiveProvider(provider) || !trusted()) return { saved: false }
+    if ((provider !== 'gemini_live' && provider !== 'openai_realtime') || !trusted())
+      return { saved: false }
     try {
       const saved = await prompt(sender, {
         slot: provider,

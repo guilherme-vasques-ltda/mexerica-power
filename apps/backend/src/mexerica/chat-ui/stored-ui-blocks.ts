@@ -1,0 +1,88 @@
+import { CATALOG_IDS, MAX_BLOCKS_PER_MESSAGE, MAX_FALLBACK_LENGTH } from '@mexerica/chat-ui'
+
+import { RENDER_UI_TOOL, renderUiBlock } from './render-ui-tool'
+
+const FENCE = /^(`{3,}|~{3,})mexerica-ui[ \t]*\r?\n([\s\S]*?)\r?\n\1[ \t]*$/gmu
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+
+function toolName(part: Record<string, unknown>): string | null {
+  if (typeof part.toolName === 'string') return part.toolName
+  if (typeof part.type === 'string' && part.type.startsWith('tool-')) return part.type.slice(5)
+
+  return null
+}
+
+const isRenderUi = (name: string | null) =>
+  name === RENDER_UI_TOOL || (name?.endsWith(`__${RENDER_UI_TOOL}`) ?? false)
+
+/** What the Bot wrote as its own fallback, when the block cannot be kept. */
+function ownFallback(value: unknown): string | null {
+  const fallback = record(value)?.fallback
+
+  return typeof fallback === 'string' && fallback.trim() !== ''
+    ? fallback.slice(0, MAX_FALLBACK_LENGTH)
+    : null
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The blocks of a Bot message as they are stored (MEP-1090): each `mexerica-ui` fence and
+ * `render_ui` result is validated against the catalog and keeps a filled fallback; an invalid one,
+ * or any past the per-message limit, is stored as its Markdown fallback instead (or as a plain
+ * code block when there is none), so no client ever reads a broken block.
+ */
+export function withStoredUiBlocks(parts: unknown[], role = 'assistant'): unknown[] {
+  if (role !== 'assistant') return parts
+  let kept = 0
+  const keep = (value: unknown) => {
+    if (kept >= MAX_BLOCKS_PER_MESSAGE) return null
+    const checked = renderUiBlock(value, CATALOG_IDS)
+
+    if (checked.ok) kept += 1
+
+    return checked
+  }
+
+  return parts.map((part) => {
+    const row = record(part)
+
+    if (!row) return part
+    if (row.type === 'text' && typeof row.text === 'string' && row.text.includes('mexerica-ui')) {
+      const text = row.text.replace(FENCE, (_whole, fence: string, body: string) => {
+        const value = parseJson(body)
+        const checked = keep(value)
+
+        if (checked?.ok) return `${fence}mexerica-ui\n${JSON.stringify(checked.block)}\n${fence}`
+        if (checked === null) {
+          const valid = renderUiBlock(value, CATALOG_IDS)
+
+          if (valid.ok) return valid.block.fallback
+        }
+
+        return ownFallback(value) ?? `${fence}json\n${body}\n${fence}`
+      })
+
+      return text === row.text ? part : { ...row, text }
+    }
+    if (!isRenderUi(toolName(row)) || row.output === undefined) return part
+    const { label: _label, ...output } = record(row.output) ?? {}
+    const checked = keep(output)
+
+    if (checked?.ok) return { ...row, output: checked.block }
+    const valid = renderUiBlock(output, CATALOG_IDS)
+    const text = valid.ok ? valid.block.fallback : ownFallback(output)
+
+    return text === null ? { ...row, output: null } : { type: 'text', text }
+  })
+}
