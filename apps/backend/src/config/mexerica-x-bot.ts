@@ -19,8 +19,8 @@ export function mexericaXBotConfig() {
       .toLowerCase(),
     /** Defaults to <MEXERICA_PUBLIC_URL>/mexerica/x-bot/oauth/callback. */
     redirectUri: optional('MEXERICA_X_BOT_REDIRECT_URI'),
-    /** The like next to the reply; X removed likes from its self-serve plans, so it can be turned off. */
-    like: bool('MEXERICA_X_BOT_LIKE', true),
+    /** The like next to the reply. Off: X removed likes from its self-serve plans; true turns it on. */
+    like: bool('MEXERICA_X_BOT_LIKE', false),
     perUserPerHour: boundedInt('MEXERICA_X_BOT_USER_PER_HOUR', 10, { min: 1, max: 1000 }),
     perUserPerDay: boundedInt('MEXERICA_X_BOT_USER_PER_DAY', 30, { min: 1, max: 10_000 }),
     globalPerHour: boundedInt('MEXERICA_X_BOT_GLOBAL_PER_HOUR', 100, { min: 1, max: 100_000 }),

@@ -43,6 +43,7 @@ import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 import { createWhatsappRoutes, createWhatsappTurnRoutes } from '@/mexerica/whatsapp'
 import { analyticsMiddleware } from '@/middleware/analytics'
+import { requireAuth } from '@/middleware/auth'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
 import { requestLog } from '@/middleware/request-log'
@@ -160,7 +161,10 @@ app.route('/official-mcp', officialMcpRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())
-app.route('/mexerica/x-bot', createXBotRoutes())
+app.route(
+  '/mexerica/x-bot',
+  createXBotRoutes((c, next) => requireAuth(c, next)),
+)
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())

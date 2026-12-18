@@ -8,7 +8,6 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { zv } from '@/lib/validate'
-import * as authMiddleware from '@/middleware/auth'
 
 import { liveGate, requestAck } from './acks'
 import { finishConnection, startConnection } from './connect'
@@ -18,8 +17,8 @@ import { mongoBotTokenStore } from './token-store'
 import type { AckDeps } from './acks'
 import type { ConnectDeps } from './connect'
 import type { BotTokenStore } from './token-store'
-import type { AuthVariables } from '@/middleware/auth'
-import type { AdminVars } from '@/routes/admin/auth'
+import type { AuthVariables } from '@/lib/identity/request-variables'
+import type { MiddlewareHandler } from 'hono'
 
 export type XBotRouteDeps = {
   configured: () => boolean
@@ -37,8 +36,8 @@ const liveDeps: XBotRouteDeps = {
   membership: getTeamMembership,
 }
 
-const requireAuth: typeof authMiddleware.requireAuth = (c, next) =>
-  authMiddleware.requireAuth(c, next)
+type SignedIn = MiddlewareHandler<{ Variables: AuthVariables }>
+type AdminCaller = { Variables: { adminUserId?: string } }
 
 const objectId = z.string().regex(/^[0-9a-f]{24}$/i)
 const statusUrl =
@@ -75,7 +74,8 @@ const OUTCOMES = {
   failed: ['Não deu certo', 'O X não confirmou a conexão. Tente de novo em alguns minutos.'],
 } as const
 
-export function createXBotRoutes(deps: XBotRouteDeps = liveDeps) {
+/** \`requireAuth\` comes from the app, which owns the sign-in middleware. */
+export function createXBotRoutes(requireAuth: SignedIn, deps: XBotRouteDeps = liveDeps) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.get('/capabilities', requireAuth, async (c) => c.json(await xBotCapabilities(deps)))
@@ -123,10 +123,9 @@ export function createXBotRoutes(deps: XBotRouteDeps = liveDeps) {
 }
 
 /** Instance admins: the bot's connection state, and the start of its one-time connection. */
-export function registerXBotAdminRoutes(
-  admin: Hono<{ Variables: AdminVars }>,
-  deps: XBotRouteDeps = liveDeps,
-) {
+export function xBotAdminRoutes(deps: XBotRouteDeps = liveDeps) {
+  const admin = new Hono<AdminCaller>()
+
   admin.get('/mexerica/x-bot', async (c) => {
     const row = deps.configured() ? await deps.tokens().read() : null
 
@@ -152,4 +151,6 @@ export function registerXBotAdminRoutes(
 
     return c.redirect(await startConnection(deps.connect(), c.get('adminUserId')!), 302)
   })
+
+  return admin
 }

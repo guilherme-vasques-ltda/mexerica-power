@@ -8,6 +8,7 @@ import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { requireAuth } from '@/middleware/auth'
 
 import { sessionSealKeys } from '../whatsapp/session-crypto'
 import { ackId, findMention, requestAck, runAck } from './acks'
@@ -701,7 +702,7 @@ describe('routes', () => {
     hono.onError(errorHandler)
     hono.route(
       '/mexerica/x-bot',
-      createXBotRoutes({
+      createXBotRoutes((c, next) => requireAuth(c, next), {
         configured: () => true,
         tokens: () => memoryTokens(connectedRow(new Date(T0.getTime() + 3_600_000))),
         acks: () => ({
