@@ -1,10 +1,19 @@
 import clsx from 'clsx'
-import { AlertTriangle, CircleAlert, Info, Lightbulb, ShieldAlert } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircleAlert,
+  Info,
+  Lightbulb,
+  ShieldAlert,
+} from 'lucide-react'
 
 import { t } from '../../i18n'
 
 import type { CalloutType } from './remarkCallouts'
 import type { ReactNode } from 'react'
+
+export type CalloutTone = CalloutType | 'success'
 
 type CalloutStyle = {
   container: string
@@ -12,7 +21,7 @@ type CalloutStyle = {
   Icon: typeof Info
 }
 
-const CALLOUT_STYLES: Record<CalloutType, CalloutStyle> = {
+const CALLOUT_STYLES: Record<CalloutTone, CalloutStyle> = {
   note: {
     container: 'border-data-1 bg-data-1/10',
     header: 'text-data-1',
@@ -38,9 +47,14 @@ const CALLOUT_STYLES: Record<CalloutType, CalloutStyle> = {
     header: 'text-status-danger',
     Icon: ShieldAlert,
   },
+  success: {
+    container: 'border-status-success bg-status-success/10',
+    header: 'text-status-success',
+    Icon: CheckCircle2,
+  },
 }
 
-function defaultCalloutLabel(type: CalloutType): string {
+function defaultCalloutLabel(type: CalloutTone): string {
   switch (type) {
     case 'note':
       return t('Note')
@@ -52,6 +66,8 @@ function defaultCalloutLabel(type: CalloutType): string {
       return t('Warning')
     case 'caution':
       return t('Caution')
+    case 'success':
+      return t('Success')
   }
 }
 
@@ -60,7 +76,7 @@ export function Callout({
   title,
   children,
 }: {
-  type: CalloutType
+  type: CalloutTone
   title?: string
   children?: ReactNode
 }) {

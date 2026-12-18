@@ -10,23 +10,33 @@ const CARD = {
   type: 'info-card',
   props: { title: 'Pedidos da semana', stats: [{ label: 'Pedidos', value: 1240 }] },
 }
-const CALLOUT = { v: 1, type: 'callout', props: { tone: 'tip', body: 'Exemplo de dica' } }
+const CALLOUT = { v: 1, type: 'callout', props: { tone: 'success', body: 'Deploy concluído.' } }
+const SOURCES = {
+  v: 1,
+  type: 'sources',
+  props: { items: [{ id: 1, title: 'Relatório Q4', url: 'https://docs.example.com/q4' }] },
+}
 
 test('a block this app draws is drawn', () => {
   const resolved = resolveUiBlock(CARD)
 
   assert.equal(resolved.kind, 'block')
   assert.equal(resolved.kind === 'block' && resolved.block.type, 'info-card')
+
+  const resolvedCallout = resolveUiBlock(CALLOUT)
+
+  assert.equal(resolvedCallout.kind, 'block')
+  assert.equal(resolvedCallout.kind === 'block' && resolvedCallout.block.type, 'callout')
 })
 
 test('a valid block this app does not draw shows its fallback', () => {
-  assert.deepEqual(resolveUiBlock(CALLOUT), {
+  assert.deepEqual(resolveUiBlock(SOURCES), {
     kind: 'fallback',
-    markdown: toMarkdown(CALLOUT as never),
+    markdown: toMarkdown(SOURCES as never),
   })
-  assert.deepEqual(resolveUiBlock({ ...CALLOUT, fallback: 'Dica: exemplo' }), {
+  assert.deepEqual(resolveUiBlock({ ...SOURCES, fallback: 'Fontes: Relatório Q4' }), {
     kind: 'fallback',
-    markdown: 'Dica: exemplo',
+    markdown: 'Fontes: Relatório Q4',
   })
 })
 
