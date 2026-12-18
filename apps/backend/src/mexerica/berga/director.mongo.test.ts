@@ -51,7 +51,8 @@ const json = (method: string, body: unknown) => ({
 
 const wakeDeps = (now: Date, calls: string[]): WakeDeps => ({
   now: () => now,
-  briefPrefs: () => Promise.resolve(DEFAULT_PREFERENCES),
+  // No quiet hours, so a wake never depends on the time the suite runs.
+  briefPrefs: () => Promise.resolve({ ...DEFAULT_PREFERENCES, quietStart: 0, quietEnd: 0 }),
   diagnose: (_s, item) => {
     calls.push(item.sessionId)
 
