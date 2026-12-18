@@ -95,7 +95,7 @@ if (dryRun) {
     [
       `Simulação (--dry-run): ${scenarios.length} cenários, ${calls} chamadas, nenhuma feita.`,
       `Entrada: ~${input} tokens no pior caso (3 caracteres por token); ~${Math.round((input * 3) / 4)} com 4 por token.`,
-      `Saída: até ${output} tokens. Uma nova tentativa do juiz, se houver, fica fora desta conta e passa pelo teto.`,
+      `Saída: até ${output} tokens (${config.answerMaxTokens} por resposta, ${config.judgeMaxTokens} por chamada do juiz). Uma nova tentativa do juiz, se houver, fica fora desta conta e passa pelo teto.`,
       `Custo no pior caso: US$ ${worst.toFixed(4)}; teto: US$ ${config.maxUsd.toFixed(2)} (${worst <= config.maxUsd ? 'cabe' : 'não cabe; a rodada para ao chegar no teto'}).`,
     ].join('\n'),
   )
