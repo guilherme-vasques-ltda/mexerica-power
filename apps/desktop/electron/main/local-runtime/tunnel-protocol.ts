@@ -116,6 +116,8 @@ export type LocalRuntimeTunnelStatus = {
   memoryProtection?: { enabled: boolean; stopDocker: boolean }
   /** Each access kind's cut mark; the server stamps a call with it, and an older mark never runs. */
   stopMarks?: Record<'screen' | 'apps' | 'terminal', string>
+  /** The person paused computer use here; only this computer resumes it (MEP-1077). */
+  computerPaused?: boolean
   desktops?: { sessionId: string; display: number }[]
   /** Opens a conversation's desktop on request (`method: 'desktop'`). */
   desktopOpen?: boolean

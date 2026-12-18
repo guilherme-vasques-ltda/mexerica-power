@@ -215,6 +215,8 @@ export const localRuntimeStatusSchema = z.object({
     .optional()
     // Malformed marks read as none confirmed, never as an app from before them.
     .catch({}),
+  /** Mexerica (MEP-1077): the person paused computer use there; only that computer resumes it. */
+  computerPaused: z.boolean().optional().catch(undefined),
   /** Desktops this computer runs for conversations (a Box: its one X display; a Mac: its screen, :0), once per session using it. */
   desktops: z
     .array(

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { STOP_MARK_UNCONFIRMED } from '@/mexerica/computer-access/standing'
+import { COMPUTER_PAUSED_TEXT, STOP_MARK_UNCONFIRMED } from '@/mexerica/computer-access/standing'
 import { terminalAccess, withTerminalDecision } from '@/mexerica/computer-access/terminal'
 
 import { withLabel } from './labeling'
@@ -62,6 +62,7 @@ export function createLocalTerminalTool(
         const decision = target ? await standing(turn, target) : ({ access: 'switch' } as const)
 
         if (decision.access === 'unconfirmed') return { error: STOP_MARK_UNCONFIRMED }
+        if (decision.access === 'paused') return { error: COMPUTER_PAUSED_TEXT }
         if (decision.access === 'refused')
           return {
             error: `Terminal access was not approved for ${target?.label ?? ''}, so nothing ran.`,
