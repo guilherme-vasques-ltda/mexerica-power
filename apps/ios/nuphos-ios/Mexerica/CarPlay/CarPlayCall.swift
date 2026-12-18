@@ -94,14 +94,19 @@ final class CarPlayCall {
     /// from what the iPhone keeps, every two seconds, only while the call is open.
     private func guardSignIn(_ call: LiveCall) {
         Task { [weak self] in
-            while let self, self.live === call, !self.over {
-                guard self.holds else {
-                    call.hangUp()
-                    return self.finish(.signedOut)
-                }
-                try? await Task.sleep(for: .seconds(2))
-            }
+            while self?.signedIn(call) == true { try? await Task.sleep(for: .seconds(2)) }
         }
+    }
+
+    /// false once this call is over, which it is from here when its sign-in is no longer the active one.
+    private func signedIn(_ call: LiveCall) -> Bool {
+        guard live === call, !over else { return false }
+        guard holds else {
+            call.hangUp()
+            finish(.signedOut)
+            return false
+        }
+        return true
     }
 
     private func watch(_ call: LiveCall) {
