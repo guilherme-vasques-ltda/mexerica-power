@@ -140,6 +140,8 @@ export const localRuntimeStatusSchema = z.object({
     .optional(),
   localAttachments: z.boolean().optional(),
   fileImport: z.boolean().optional(),
+  /** Mexerica (MEP-1018): this computer says whether a folder exists there, before a move. */
+  folderCheck: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
   botStorageDocuments: z.boolean().optional(),
   /** This computer opens sealed private-room packets for its owner's bot (MEP-396). */
