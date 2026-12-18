@@ -10,9 +10,16 @@ enum PlanLink {
         var id: String { teamId + "/" + planId }
     }
 
+    private static let pathId = #/[A-Za-z0-9_-]{1,128}/#
+
     static func target(in url: URL) -> Target? {
         // /teams/<teamId>/plans/<planId>
-        guard let parts = SessionLink.appPath(of: url), parts.count >= 4, parts[0] == "teams", parts[2] == "plans", !parts[1].isEmpty, !parts[3].isEmpty else { return nil }
+        guard let parts = SessionLink.appPath(of: url),
+              parts.count == 4,
+              parts[0] == "teams",
+              parts[2] == "plans",
+              parts[1].wholeMatch(of: pathId) != nil,
+              parts[3].wholeMatch(of: pathId) != nil else { return nil }
         return Target(teamId: parts[1], planId: parts[3])
     }
 }

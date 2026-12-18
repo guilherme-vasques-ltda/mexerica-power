@@ -163,6 +163,14 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
       'Usage limit reached',
     ],
     ['This request requires more credits, or fewer max_tokens.', 'Usage limit reached'],
+    [
+      "Internal error: Prompt tokens limit exceeded: 42000 > 12000. To increase, visit https://openrouter.ai/workspaces/example-workspace/keys/0123456789abcdef and adjust the key's total limit",
+      'Usage limit reached',
+    ],
+    [
+      'Internal error: The model provider refused the request: Prompt tokens limit exceeded: 42000 > 12000.',
+      'Usage limit reached',
+    ],
     ['Tool says: Free usage exceeded', 'Something went wrong'],
     [
       'Internal error: turn failed: Insufficient Balance (request_id: sample-request)',

@@ -26,6 +26,11 @@ export type MexericaVoiceSettings = {
    * real provider: while off the choice is neither offered nor taken, and a Gemini call only talks.
    */
   geminiBot?: boolean
+  /**
+   * Announces the Voice settings screen in blocks to the apps. On by default; off, the apps keep
+   * the earlier screen, as they do with a server that predates it.
+   */
+  settingsV2?: boolean
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
@@ -59,5 +64,6 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     maxCalls: boundedInt('MEXERICA_VOICE_MAX_CALLS', 20, { min: 0, max: 1000 }),
     maxCallsPerPerson: boundedInt('MEXERICA_VOICE_MAX_CALLS_PER_PERSON', 1, { min: 1, max: 10 }),
     geminiBot: enabled && bool('MEXERICA_VOICE_GEMINI_BOT', false),
+    settingsV2: bool('MEXERICA_VOICE_SETTINGS_V2', true),
   }
 }

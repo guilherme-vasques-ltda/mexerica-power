@@ -50,6 +50,27 @@ test('the read-aloud voice choice is offered only where the server says, never o
   )
 })
 
+test('the screen in blocks shows only where the server announces it, and an older server keeps the earlier one', () => {
+  assert.equal(parseVoiceCapabilities({ voice: offer })?.settingsV2, undefined)
+  assert.equal(parseVoiceCapabilities({ voice: { ...offer, settingsV2: true } })?.settingsV2, true)
+  for (const value of [false, 'true', 2, null, {}])
+    assert.equal(
+      parseVoiceCapabilities({ voice: { ...offer, settingsV2: value } })?.settingsV2,
+      undefined,
+    )
+})
+
+test('an app before the screen in blocks reads the new offer as it did: the field is only added', () => {
+  const announced = capabilitiesFromResponse(
+    200,
+    JSON.stringify({ voice: { ...offer, settingsV2: true } }),
+  )
+  const { settingsV2, ...rest } = announced ?? {}
+
+  assert.equal(settingsV2, true)
+  assert.deepEqual(rest, capabilitiesFromResponse(200, JSON.stringify({ voice: offer })))
+})
+
 test('a server with voice off or without voice leaves it hidden', () => {
   assert.equal(parseVoiceCapabilities({}), null)
   assert.equal(parseVoiceCapabilities(null), null)
