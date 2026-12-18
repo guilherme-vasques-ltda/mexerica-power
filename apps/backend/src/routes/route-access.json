@@ -1479,5 +1479,14 @@
   "POST /agent/mexerica-support/reports/:id/send": "user",
   "GET /admin/mexerica/support-tickets": "user",
   "GET /admin/mexerica/support-tickets/:id/images/:index": "user",
-  "POST /admin/mexerica/support-tickets/:id/status": "user"
+  "POST /admin/mexerica/support-tickets/:id/status": "user",
+  "DELETE /agent-sessions/:sessionId/teams/:teamId/official-mcp/:provider": "user",
+  "GET /agent-sessions/:sessionId/teams/:teamId/official-mcp/:provider": "user",
+  "POST /agent-sessions/:sessionId/teams/:teamId/official-mcp/:provider": "user",
+  "GET /official-mcp/callback/:provider": "public",
+  "GET /teams/:teamId/official-mcp": "member",
+  "POST /teams/:teamId/official-mcp/:provider/start": "member",
+  "POST /teams/:teamId/official-mcp/:provider/complete": "member",
+  "PUT /teams/:teamId/official-mcp/:provider/bots": "member",
+  "DELETE /teams/:teamId/official-mcp/:provider": "member"
 }

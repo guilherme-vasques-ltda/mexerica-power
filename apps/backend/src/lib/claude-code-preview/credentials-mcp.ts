@@ -242,6 +242,22 @@ export async function previewSessionAccess(
           },
           ...catalog,
         })
+  const official =
+    options?.includeCustomMcp === false
+      ? []
+      : await import('@/mexerica/official-mcp/session')
+          .then(({ officialConversationMcpServers }) =>
+            officialConversationMcpServers({
+              teamId,
+              userId,
+              conversationOwnerUserId,
+              conversationId,
+              agentRuntime: options?.agentRuntime,
+              mount,
+              authorization: `Bearer ${token}`,
+            }),
+          )
+          .catch(() => [])
 
   return {
     mcpServers: [
@@ -255,6 +271,7 @@ export async function previewSessionAccess(
         headers,
       },
       ...custom.servers,
+      ...official,
     ],
     notices: custom.notices,
     runtimeEnv: {
