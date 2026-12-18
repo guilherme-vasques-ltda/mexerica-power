@@ -1,7 +1,5 @@
 import { locale, t } from '../../i18n/index.ts'
 
-import { categoryOf, categoryText } from './catalog-categories.ts'
-
 import type { CatalogAuthState, CatalogService, queryCatalogCards } from './contract.ts'
 
 export function authLabel(state: CatalogAuthState) {
@@ -91,17 +89,16 @@ function describe(slug: string): string | null {
 
 /**
  * The line under a catalog service's name, always in the app's language: our own words when we
- * have them; else, in English only, the service's own description from the catalog; else a short
- * line for its category; else nothing.
+ * have them; else, in English only, the service's own description from the catalog; else nothing,
+ * since the category's title already says what it is for.
  */
 export function catalogServiceText(
-  service: Pick<CatalogService, 'slug' | 'authState' | 'category'> & { description?: string },
+  service: Pick<CatalogService, 'slug' | 'authState'> & { description?: string },
   language: string = locale,
 ): string {
   return (
     describe(service.slug) ??
     ((language === 'en' && service.description?.trim()) || null) ??
-    categoryText(categoryOf(service.slug, service.category)) ??
     (service.authState === 'needs_setup' ? authLabel(service.authState) : '')
   )
 }

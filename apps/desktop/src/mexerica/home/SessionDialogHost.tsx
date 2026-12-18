@@ -108,9 +108,9 @@ function NameDialog({ dialog }: { dialog: Extract<SessionDialog, { kind: 'create
 
 function deleteText(count: number) {
   if (count === 0) return t('No Bot is deleted')
-  if (count === 1) return t('The Bot goes back to No session. No Bot is deleted')
+  if (count === 1) return t('The Bot goes back to My Bots. No Bot is deleted')
 
-  return t('The {count} Bots go back to No session. No Bot is deleted', { count })
+  return t('The {count} Bots go back to My Bots. No Bot is deleted', { count })
 }
 
 /** The Session dialogs: New, Rename and Delete. Mounted once, with the Bots list. */

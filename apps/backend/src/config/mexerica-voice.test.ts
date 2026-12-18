@@ -44,7 +44,20 @@ describe('mexericaVoiceConfig', () => {
       geminiBot: false,
       settingsV2: true,
       botVoice: true,
+      berga: false,
     })
+  })
+
+  test('a call reaches the Berga by default, has a switch to turn it off, and never does with the area off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_BERGA
+    expect(mexericaVoiceConfig().berga).toBe(true)
+    process.env.MEXERICA_VOICE_BERGA = 'false'
+    expect(mexericaVoiceConfig().berga).toBe(false)
+    process.env.MEXERICA_VOICE_BERGA = 'true'
+    expect(mexericaVoiceConfig().berga).toBe(true)
+    process.env.MEXERICA_VOICE = 'false'
+    expect(mexericaVoiceConfig().berga).toBe(false)
   })
 
   test('the voice per Bot is on by default and has a switch to turn it off', () => {

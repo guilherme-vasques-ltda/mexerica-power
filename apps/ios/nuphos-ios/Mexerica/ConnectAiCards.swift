@@ -8,9 +8,9 @@ enum ConnectAiCards {
         let id: String
         /// Nil for "Other compatible AI", whose name is translated.
         let name: String?
-        /// The color behind the initial, for a card without a published mark.
+        /// The color behind the initial, for a card without a public mark.
         let initial: UInt32?
-        /// The asset of a published mark, used as its brand page gives it.
+        /// The asset of its mark (sources in the Desktop's connect-ai/logos/ORIGEM.md).
         let asset: String?
 
         var displayName: String { name ?? String(localized: "Other compatible AI") }
@@ -18,10 +18,10 @@ enum ConnectAiCards {
 
     static let prefix = "mexerica-card:"
     static let cards: [Card] = [
-        Card(id: "maritaca", name: "Maritaca AI", initial: 0x1F8A4C, asset: nil),
-        Card(id: "fireworks", name: "Fireworks", initial: 0x6720FF, asset: nil),
+        Card(id: "maritaca", name: "Maritaca AI", initial: nil, asset: "connect-ai-maritaca"),
+        Card(id: "fireworks", name: "Fireworks", initial: nil, asset: "connect-ai-fireworks"),
         Card(id: "kimi", name: "Kimi", initial: nil, asset: "connect-ai-kimi"),
-        Card(id: "glm", name: "GLM", initial: 0x2D5BFF, asset: nil),
+        Card(id: "glm", name: "GLM", initial: nil, asset: "connect-ai-glm"),
         Card(id: "openrouter", name: "OpenRouter", initial: nil, asset: "connect-ai-openrouter"),
         Card(id: "other", name: nil, initial: nil, asset: nil),
     ]
