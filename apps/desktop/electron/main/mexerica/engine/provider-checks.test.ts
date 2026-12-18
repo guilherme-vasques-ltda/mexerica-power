@@ -184,6 +184,61 @@ test('a provider error returned with HTTP success cannot validate a key', async 
   assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'api' })
 })
 
+test('Impossibl proves the key on its account route and lists only chat models', async (t) => {
+  const baseUrl = 'https://api.impossibl.com/v1'
+  const input = { baseUrl, protocol, apiKey } as const
+  const calls: string[] = []
+  let list: () => Response = () =>
+    Response.json({
+      data: [
+        { id: 'vendor/chat', endpoints: ['/v1/chat/completions'] },
+        { id: 'impossibl/chat-abliterated', endpoints: ['/v1/chat/completions'] },
+        { id: 'vendor/embedding', endpoints: ['/v1/embeddings'] },
+        { id: 'vendor/image', endpoints: ['/v1/images/generations'] },
+        { id: 'vendor/unknown' },
+      ],
+    })
+  let account = 401
+
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    calls.push(url)
+    assert.equal(init.redirect, 'manual')
+    assert.equal(new Headers(init.headers).get('authorization'), `Bearer ${apiKey}`)
+    if (url === 'https://api.impossibl.com/v1/models') return list()
+    assert.equal(url, 'https://api.impossibl.com/v1/account')
+
+    return new Response(null, { status: account })
+  })
+
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'key' })
+  account = 200
+  assert.deepEqual(await providerChecks('key', input, t.signal), { status: 'ok' })
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: ['vendor/chat', 'impossibl/chat-abliterated'],
+  })
+  const fallback = CONNECT_AI_PROVIDERS.find(({ id }) => id === 'impossibl')?.fallbackModels
+
+  assert.ok(fallback?.length)
+  list = () => new Response('not json')
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: [...fallback],
+  })
+  list = () => new Response(null, { status: 502 })
+  assert.deepEqual(await providerChecks('list', input, t.signal), {
+    status: 'ok',
+    models: [...fallback],
+  })
+  list = () => new Response(null, { status: 401 })
+  assert.deepEqual(await providerChecks('list', input, t.signal), { status: 'key' })
+  list = () => {
+    throw new Error('offline')
+  }
+  assert.deepEqual(await providerChecks('list', input, t.signal), { status: 'unreached' })
+  assert.equal(calls.filter((url) => url.endsWith('/v1/account')).length, 2)
+})
+
 class CheckWindow extends EventEmitter {
   mainFrame = { url: 'app://./index.html#/settings' }
   approved = false
@@ -337,7 +392,13 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
           })),
         })
 
-      return Response.json({ data: ids.map((id) => ({ id, api: { 'chat-completions': {} } })) })
+      return Response.json({
+        data: ids.map((id) => ({
+          id,
+          api: { 'chat-completions': {} },
+          endpoints: ['/v1/chat/completions'],
+        })),
+      })
     })
     assert.deepEqual(await run('list'), { status: 'ok', models: ['fixture-alternate', model] })
     const proofCalls = proof ? ['GET proof keyed'] : ['GET list keyed', 'GET list anonymous']

@@ -26,6 +26,7 @@ type Settings = {
   connections?: ImageConnections
   legacy?: EngineCards
   modelList?: () => boolean
+  cardOff?: (card: string) => boolean
   host: EngineHost
   file: string
   root: string
@@ -43,6 +44,7 @@ export function selectionCatalog({
   connections,
   legacy,
   modelList,
+  cardOff,
 }: Settings) {
   let live: { scope: string; data: LocalEngine; images: ImageConnection[] } | undefined
   let serial = Promise.resolve()
@@ -101,6 +103,7 @@ export function selectionCatalog({
       }
 
       try {
+        if (cardOff?.(profile.card)) throw unavailable()
         const { account: key, folder } = engineProfile(root, account.scope, profile.instanceId)
         const binding = await readBinding(keys, key)
         const protocol = profileProtocol(profile, binding, legacy, account.identity.owner)
