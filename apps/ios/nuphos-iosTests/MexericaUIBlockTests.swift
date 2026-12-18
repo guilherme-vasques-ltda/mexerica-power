@@ -1,0 +1,85 @@
+import Foundation
+import Testing
+@testable import nuphos_ios
+
+enum MexericaUIBlockTests {
+    private static let fixtureURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appending(path: "../../../packages/chat-ui/fixtures/info-card-contract.json")
+
+    private static func cases() throws -> [JSONValue] {
+        let fixture = try #require(JSONValue.parse(String(contentsOf: fixtureURL, encoding: .utf8)))
+        return try #require(fixture["cases"]?.arrayValue)
+    }
+
+    private static func block(_ name: String) throws -> JSONValue {
+        try #require(try cases().first { $0["name"]?.stringValue == name }?["block"])
+    }
+
+    @Test static func theSharedCasesDecodeAsTheCatalogDoes() throws {
+        for entry in try cases() {
+            let name = entry["name"]?.stringValue ?? "?"
+            let expected = entry["infoCard"] == .bool(true)
+            #expect((UIBlock.infoCard(entry["block"]) != nil) == expected, "\(name)")
+        }
+    }
+
+    @Test static func aFullCardKeepsEveryField() throws {
+        let card = try #require(UIBlock.infoCard(try block("full card")))
+        #expect(card.title == "Pedidos da semana")
+        #expect(card.subtitle == "Loja Exemplo")
+        #expect(card.stats.count == 4)
+        #expect(card.stats[2].unit == "dias")
+        #expect(card.asOf == "2026-12-01")
+        #expect(card.stats.map { $0.delta?.tone } == [.good, .bad, .good, .neutral])
+    }
+
+    @Test static func aBlockThisAppDoesNotDrawShowsItsFallback() throws {
+        let callout = JSONValue.parse(#"{"v":1,"type":"callout","props":{"tone":"tip","body":"Dica"},"fallback":"> [!TIP]\n> Dica"}"#)
+        #expect(UIBlock.resolve(callout) == .fallback("> [!TIP]\n> Dica"))
+        let invalid = JSONValue.parse(#"{"v":1,"type":"info-card","props":{"title":"x","stats":[]},"fallback":"Sem pedidos"}"#)
+        #expect(UIBlock.resolve(invalid) == .fallback("Sem pedidos"))
+        #expect(UIBlock.resolve(try block("no stats")) == nil)
+        #expect(UIBlock.fromFence("{not json") == nil)
+    }
+
+    @Test static func onlyAFinishedRenderUiCallIsABlock() throws {
+        guard case .object(var output) = try block("minimal card") else { Issue.record("not an object"); return }
+        output["label"] = .string("Mostrar")
+        func part(_ name: String, _ state: ChatPart.ToolPart.State) -> ChatPart.ToolPart {
+            ChatPart.ToolPart(toolCallId: "c1", toolName: name, isDynamic: false, state: state, output: .object(output))
+        }
+        #expect(UIBlock(tool: part("render_ui", .outputAvailable)) != nil)
+        #expect(UIBlock(tool: part("mcp__tools__render_ui", .outputAvailable)) != nil)
+        #expect(UIBlock(tool: part("render_ui", .outputError)) == nil)
+        #expect(UIBlock(tool: part("render_ui", .inputAvailable)) == nil)
+        #expect(UIBlock(tool: part("render_chart", .outputAvailable)) == nil)
+    }
+
+    @Test static func aReplySplitsAtItsBlocks() throws {
+        let card = #"{"v":1,"type":"info-card","props":{"title":"x","stats":[{"label":"a","value":1}]}}"#
+        let segments = MexericaUIBlocks.segments(of: "Resumo:\n\n```mexerica-ui\n\(card)\n```\n\nFim.")
+        #expect(segments.count == 3)
+        #expect(segments.first == .markdown("Resumo:\n"))
+        if case .block(.card(let parsed)) = segments[1] { #expect(parsed.title == "x") } else { Issue.record("no card") }
+        #expect(segments.last == .markdown("\nFim."))
+        let broken = "A\n```mexerica-ui\n{not json\n```"
+        #expect(MexericaUIBlocks.segments(of: broken) == [.markdown(broken)])
+        let code = "```json\n```mexerica-ui\n```"
+        #expect(MexericaUIBlocks.segments(of: code) == [.markdown(code)])
+        #expect(MexericaUIBlocks.segments(of: "Sem bloco") == [.markdown("Sem bloco")])
+    }
+
+    @Test static func numbersAndDatesFollowTheAppLanguage() {
+        let brazil = Locale(identifier: "pt_BR")
+        let us = Locale(identifier: "en_US")
+        #expect(InfoCardFormat.value(.number(1240), locale: brazil) == "1.240")
+        #expect(InfoCardFormat.value(.number(1240.5), locale: us) == "1,240.5")
+        #expect(InfoCardFormat.value(.string("R$ 3,2 mi"), locale: us) == "R$ 3,2 mi")
+        #expect(InfoCardFormat.asOf("2026-12-01", locale: us) == "Dec 1, 2026")
+        #expect(InfoCardFormat.asOf("not a date", locale: us) == "not a date")
+    }
+
+    @Test static func theAppAnnouncesTheInfoCard() {
+        #expect(MexericaUICatalog.announced == ["info-card@1"])
+    }
+}
