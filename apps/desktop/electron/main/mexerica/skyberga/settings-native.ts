@@ -50,6 +50,8 @@ export type SettingsOptions = {
   openCredential: OpenCredentialDialog
   pickApp: () => Promise<ProtectedApp | null>
   cloudTest: (owner: Owner) => Promise<unknown>
+  /** The engine in use or why it cannot act (MEP-1078); read only, nothing installs. */
+  engine?: () => Promise<unknown>
   byokTest: (key: string) => Promise<unknown>
   openrouterTest?: (
     key: string,

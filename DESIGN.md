@@ -282,6 +282,7 @@ Layout:
 
 - Desktop: mesa (`surface.canvas`) com barra lateral e a folha recuada de 8 px; conteúdo alinhado à esquerda, com largura legível. Centralizar só estado vazio, boas-vindas e diálogos curtos.
 - Página de configurações: título, uma frase de contexto e grupos com título pequeno; uma linha por opção, com o controle à direita.
+- Estado de um recurso do computador (ex.: o cartão "Motor do Skyberga", `EngineCard`): uma linha que diz o que está em uso (nome e versão) ou o motivo concreto de não dar (falta, versão antiga, não iniciou, permissão que falta e onde ativar). Pronto usa `role="status"` e `text-secondary`; problema usa `role="alert"` e `text-status-danger`. Nunca caminho de pasta, nome de variável ou id interno.
 - Mobile: uma coluna, alvo de toque de 44 pt (iOS) ou 48 dp (Android), botão primário de 48 de altura.
 
 ## 7. Texto, tom e idiomas
