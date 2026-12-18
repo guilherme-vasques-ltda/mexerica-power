@@ -2,7 +2,6 @@ import { useState } from 'react'
 
 import { inView } from './browse-card'
 import { accountsLines } from './catalog-card'
-import { useTeamConnections } from './use-team-connections'
 
 import type { CardSort, CardView } from './browse-card'
 import type { CatalogConnection } from './contract'
@@ -12,23 +11,23 @@ import type { CatalogConnection } from './contract'
  * has an account here and whether one is shared with the team.
  */
 export function useCardView<S extends { slug: string; name: string; category: string | null }>({
-  teamId,
-  teamConnections,
+  view,
+  setView,
   connections,
+  team,
   services,
   placed,
 }: {
-  teamId: string
-  teamConnections: boolean
+  view: CardView
+  setView: (view: CardView) => void
   connections: readonly CatalogConnection[]
+  /** The team's connections still in use. */
+  team: readonly CatalogConnection[]
   services: readonly S[]
   /** The categories the grid has a section for; the other services go to "More services". */
   placed: ReadonlySet<string | null>
 }) {
-  const [view, setView] = useState<CardView>('all')
   const [sort, setSort] = useState<CardSort>('default')
-  const rows = useTeamConnections(teamId, teamConnections) ?? []
-  const team = rows.filter(({ stopped }) => !stopped)
   const flags = (slug: string) => ({
     connected: [...connections, ...team].some(({ toolkit }) => toolkit === slug),
     shared: team.some(({ toolkit }) => toolkit === slug),

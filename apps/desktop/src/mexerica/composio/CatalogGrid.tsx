@@ -5,15 +5,12 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { sortCards } from './browse-card'
-import { CATALOG_GRID } from './catalog-card'
 import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogQueryCards } from './CatalogQueryCards'
 import { ConnectionLogo } from './ConnectionLogo'
 import { CatalogServiceAccounts } from './CatalogServiceRow'
 import { queryCatalogCards } from './contract'
-import { serviceCards } from './service-cards'
 import { useRequestCatalogSetup } from './use-catalog'
 
 import type { CatalogGridState } from './use-catalog-grid'
@@ -104,36 +101,15 @@ function NativeChoice({
   )
 }
 
-/**
- * What no category takes, under "More services"; the administrator-only list of services that
- * still need setup; and a service's accounts once it is opened.
- */
-export function CatalogGrid({
-  grid,
-  showRest = true,
-}: {
-  grid: CatalogGridState
-  /** False while the category filter shows another category. */
-  showRest?: boolean
-}) {
+/** The administrator-only list of services that still need setup, and a service's accounts once it is opened. */
+export function CatalogGrid({ grid }: { grid: CatalogGridState }) {
   const { caps, detail } = grid
 
   if (!caps) return null
   const waiting = grid.pending.length + grid.adminCards.length
-  const rest = grid.shownIn('more')
 
   return (
     <>
-      {showRest && rest.length > 0 && (
-        <section>
-          <h2 className="mb-1.5 border-b border-line-control/55 pb-2.5 text-[13px] font-medium text-main">
-            {t('More services')}
-          </h2>
-          <div className={CATALOG_GRID}>
-            {sortCards(serviceCards(grid, rest), grid.sort).map(({ node }) => node)}
-          </div>
-        </section>
-      )}
       {waiting > 0 && (
         <Collapsible.Root>
           <Collapsible.Trigger className="group flex w-full items-center gap-1.5 border-b border-line-control/55 pb-2.5 text-left text-[13px] font-medium text-main">

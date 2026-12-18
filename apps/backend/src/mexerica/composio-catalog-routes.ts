@@ -8,6 +8,7 @@ import { requireAuth } from '@/middleware/auth/core'
 import { chatConnectAvailable } from './chat-connect'
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
 import { createCatalogIndex } from './composio-catalog-index'
+import { catalogCounts, catalogPage, catalogPageQuery } from './composio-catalog-pages'
 import { composioConnectionCallbackUrl } from './composio-connections'
 import { genericKeysEnabled } from './composio-generic-keys'
 import { migratedCatalogToolkits } from './composio-google-toolkits'
@@ -84,7 +85,9 @@ export function createComposioCatalogRoutes(
       ...(available()
         ? {
             composioCatalog: true,
-            ...(flags.mexericaComposioCatalogIndex ? { composioCatalogIndex: 1 } : {}),
+            ...(flags.mexericaComposioCatalogIndex
+              ? { composioCatalogIndex: 1, composioCatalogPages: 1 }
+              : {}),
             ...(connections ? { composioConnections: true } : {}),
             ...(connections && flags.mexericaComposioCustomToolkits
               ? { composioCustomToolkits: 1 }
@@ -139,6 +142,26 @@ export function createComposioCatalogRoutes(
         asked.has(item.slug) ? { ...item, setupRequested: true } : item,
       ),
     })
+  })
+
+  const keptCatalog = async () => {
+    if (!available() || !flags.mexericaComposioCatalogIndex) {
+      throw new AppError(404, 'composio_catalog_disabled', 'The Composio catalog is not available')
+    }
+
+    return (await listIndex()).items
+  }
+
+  app.get('/counts', requireAuth, requireCatalogSession, async (c) => {
+    const query = catalogPageQuery.parse(c.req.query())
+
+    return c.json(catalogCounts(await keptCatalog(), query, genericKeysEnabled(flags)))
+  })
+
+  app.get('/pages', requireAuth, requireCatalogSession, async (c) => {
+    const query = catalogPageQuery.parse(c.req.query())
+
+    return c.json(catalogPage(await keptCatalog(), query, genericKeysEnabled(flags)))
   })
 
   app.get('/services/:slug/actions', requireAuth, requireCatalogSession, async (c) => {

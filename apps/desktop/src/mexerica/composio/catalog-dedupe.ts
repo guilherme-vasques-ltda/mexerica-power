@@ -47,6 +47,10 @@ export function nativeKeyOf(
   return Object.hasOwn(NATIVE, slug) && !notReady.has(NATIVE[slug]) ? NATIVE[slug] : null
 }
 
+/** Every catalog slug a native card stands for, but the hidden ones (`notReady`). */
+export const nativeSlugs = (notReady: ReadonlySet<string> = new Set()) =>
+  Object.keys(NATIVE).filter((slug) => nativeKeyOf(slug, notReady))
+
 export function googleSlugOf(provider: PersonalCredentialProvider): string | null {
   return Object.hasOwn(GOOGLE_SLUGS, provider) ? GOOGLE_SLUGS[provider as GoogleProvider] : null
 }
