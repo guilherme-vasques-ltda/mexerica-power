@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 // Shared toggle switch. Desktop previously hand-rolled this at every call site
@@ -25,15 +26,20 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={clsx(
-        'relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors',
+        'relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer items-center rounded-full outline-none transition-colors motion-reduce:transition-none',
+        'focus-visible:ring-1 focus-visible:ring-line-focus focus-visible:ring-offset-1 focus-visible:ring-offset-surface-sheet',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        checked ? 'bg-action-primary' : 'bg-line-control',
+        checked
+          ? 'bg-action-primary'
+          : 'bg-surface-sunken ring-1 ring-inset ring-[rgb(var(--color-text-tertiary))]',
       )}
     >
       <span
         className={clsx(
-          'inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
-          checked ? 'translate-x-[18px]' : 'translate-x-0.5',
+          'inline-block h-4 w-4 rounded-full shadow-sm transition-transform motion-reduce:transition-none',
+          checked
+            ? 'translate-x-[18px] bg-[rgb(var(--color-text-inverse))]'
+            : 'translate-x-0.5 bg-[rgb(var(--color-text-secondary))]',
         )}
       />
     </button>
