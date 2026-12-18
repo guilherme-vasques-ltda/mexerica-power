@@ -1,6 +1,8 @@
+import { parseAudioToolsOffer } from './audio-tools-offer.ts'
 import { parseRelayOffer } from './relay-contract.ts'
 import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
 
+import type { AudioToolsOffer } from './audio-tools-offer.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 
@@ -29,6 +31,8 @@ export type VoiceCapabilities = {
   settingsV2?: true
   /** Each Bot's own voice, under /voice/bots; without it no voice per Bot shows. */
   botVoice?: 1
+  /** Audio tools for Bots, under /audio-tools; without it the block stays "coming soon". */
+  audioTools?: AudioToolsOffer<VoiceProvider>
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
   insecureServer?: true
 }
@@ -203,6 +207,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
 
   if (!maxCallSeconds || !silenceSeconds) return null
   const relay = parseRelayOffer(voice.relay)
+  const audioTools = parseAudioToolsOffer(voice.audioTools, VOICE_PROVIDERS)
 
   return {
     version: 1,
@@ -216,6 +221,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     ...(relay ? { relay } : {}),
     ...(voice.settingsV2 === true ? { settingsV2: true as const } : {}),
     ...(voice.botVoice === 1 ? { botVoice: 1 as const } : {}),
+    ...(audioTools ? { audioTools } : {}),
   }
 }
 

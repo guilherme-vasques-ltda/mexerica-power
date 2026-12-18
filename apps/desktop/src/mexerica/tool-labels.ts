@@ -6,6 +6,7 @@ import { t } from '../i18n/index.ts'
 import { calendarToolLabel } from './agendas/tool-labels.ts'
 import { brandText } from './brand.ts'
 import { chatSettingsToolLabel } from './chat-settings/tool-labels.ts'
+import { audioToolLabel } from './voice/audio-tool-labels.ts'
 
 const SERVER = /^[\w-]+$/u
 
@@ -52,7 +53,7 @@ function known(tool: string): string | null {
     case 'translate_text':
       return t('Translate text')
     default:
-      return calendarToolLabel(tool)
+      return calendarToolLabel(tool) ?? audioToolLabel(tool)
   }
 }
 
