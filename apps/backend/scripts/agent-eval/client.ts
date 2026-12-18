@@ -18,6 +18,7 @@ export class BudgetStop extends Error {}
 export class Budget {
   spentUsd = 0
   gatewayUsd = 0
+  providerUsd = 0
   inputTokens = 0
   outputTokens = 0
   calls = 0
@@ -39,13 +40,16 @@ export class Budget {
       throw new BudgetStop('the next call could pass AGENT_EVAL_MAX_USD')
   }
 
-  /** Counts a call; the cap uses the larger of the usage price and the gateway's own cost. */
-  add(usd: number, gatewayUsd: number | null, input: number, output: number) {
+  /** Counts a call; the cap uses the largest of the estimate and the costs the call reported. */
+  add(
+    call: Pick<CallResult, 'usd' | 'gatewayUsd' | 'providerUsd' | 'inputTokens' | 'outputTokens'>,
+  ) {
     this.calls += 1
-    this.inputTokens += input
-    this.outputTokens += output
-    this.gatewayUsd += gatewayUsd ?? 0
-    this.spentUsd += Math.max(usd, gatewayUsd ?? 0)
+    this.inputTokens += call.inputTokens
+    this.outputTokens += call.outputTokens
+    this.gatewayUsd += call.gatewayUsd ?? 0
+    this.providerUsd += call.providerUsd ?? 0
+    this.spentUsd += Math.max(call.usd, call.gatewayUsd ?? 0, call.providerUsd ?? 0)
   }
 }
 
@@ -53,17 +57,31 @@ export type CallResult = {
   text: string
   inputTokens: number
   outputTokens: number
+  /** The price of the reported tokens at AGENT_EVAL_USD_PER_MTOK. */
   usd: number
+  /** The gateway's `cf-aig-cost` header, when sent. */
   gatewayUsd: number | null
+  /** The provider's `usage.cost`, when sent. */
+  providerUsd: number | null
   usageMissing: boolean
+  finishReason: string | null
+  reasoningTokens: number | null
 }
 
 export type Chat = (model: string, messages: Message[], maxTokens: number) => Promise<CallResult>
 
 type Completion = {
-  choices?: { message?: { content?: string | null } }[]
-  usage?: { prompt_tokens?: number; completion_tokens?: number }
+  choices?: { message?: { content?: string | null }; finish_reason?: string | null }[]
+  usage?: {
+    prompt_tokens?: number
+    completion_tokens?: number
+    cost?: number
+    completion_tokens_details?: { reasoning_tokens?: number }
+  }
 }
+
+const numberOrNull = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null
 
 function endpoint(url: string) {
   let base = url
@@ -93,6 +111,17 @@ function poster(config: EvalConfig, fetcher: typeof fetch) {
 }
 
 type Params = { temperature: boolean; maxField: 'max_tokens' | 'max_completion_tokens' }
+
+/** What the provider and the gateway say about a call, beyond the token counts. */
+function reported(data: Completion, response: Response) {
+  return {
+    text: data.choices?.[0]?.message?.content ?? '',
+    gatewayUsd: numberOrNull(Number.parseFloat(response.headers.get('cf-aig-cost') ?? '')),
+    providerUsd: numberOrNull(data.usage?.cost),
+    finishReason: data.choices?.[0]?.finish_reason ?? null,
+    reasoningTokens: numberOrNull(data.usage?.completion_tokens_details?.reasoning_tokens),
+  }
+}
 
 /** Some models refuse temperature or want max_completion_tokens: adapts once to each. */
 function adapted(params: Params, status: number, raw: string) {
@@ -149,10 +178,11 @@ export function chatClient(
       budget.reserve(worstInput, maxTokens)
       const response = await send(
         JSON.stringify({
+          ...(params.temperature ? { temperature: 0 } : {}),
+          ...config.extraBody,
           model,
           messages,
           [params.maxField]: maxTokens,
-          ...(params.temperature ? { temperature: 0 } : {}),
         }),
       )
       const raw = await response.text()
@@ -167,13 +197,15 @@ export function chatClient(
       }
       const data = JSON.parse(raw) as Completion
       const tokens = counted(data, worstInput, maxTokens)
-      const header = Number.parseFloat(response.headers.get('cf-aig-cost') ?? '')
-      const gatewayUsd = Number.isFinite(header) ? header : null
-      const usd = budget.usd(tokens.inputTokens, tokens.outputTokens)
+      const result: CallResult = {
+        ...reported(data, response),
+        ...tokens,
+        usd: budget.usd(tokens.inputTokens, tokens.outputTokens),
+      }
 
-      budget.add(usd, gatewayUsd, tokens.inputTokens, tokens.outputTokens)
+      budget.add(result)
 
-      return { text: data.choices?.[0]?.message?.content ?? '', ...tokens, usd, gatewayUsd }
+      return result
     }
   }
 }
