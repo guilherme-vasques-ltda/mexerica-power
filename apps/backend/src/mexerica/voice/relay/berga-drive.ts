@@ -1,10 +1,11 @@
 import { Hono } from 'hono'
 
 import { AppError } from '@/lib/errors'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { accountDeletionRequested } from '../key-store'
 import { voicePreferenceCollection } from '../speech-voices'
+
+import { requestTeam } from './relay-deps'
 
 import type { AuthedEnv, OwnedBot } from '@/mexerica/bot-storage/access'
 import type { Context } from 'hono'
@@ -170,7 +171,7 @@ export function bergaDriveRoutes(released: () => boolean, deps: BergaDriveDeps) 
         'invalid_request',
         'Say what the Berga may do, with whom and for how long',
       )
-    const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+    const teamId = await requestTeam(c)
 
     if (!teamId) throw new AppError(400, 'invalid_request', 'Say which team this is for')
     const owned = await Promise.all(bots.map((bot) => deps.ownedBot(c, bot)))
