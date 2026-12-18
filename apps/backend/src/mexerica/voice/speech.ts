@@ -145,7 +145,13 @@ export function providerRefusal(status: number, provider: VoiceProvider): AppErr
   if (status === 404 && provider === 'elevenlabs')
     return new AppError(422, 'voice_voice_unavailable', 'This voice is not in the account')
 
-  return unreachable()
+  return new AppError(
+    502,
+    'voice_provider_unreachable',
+    'Could not reach the voice provider',
+    undefined,
+    { cause: { providerStatus: status } },
+  )
 }
 
 /** A body that declares more than the limit is refused before any of it is read. */

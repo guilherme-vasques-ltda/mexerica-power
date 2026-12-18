@@ -25,6 +25,29 @@ export type AudioOutcome =
 
 const stamp = (at: Date) => at.toISOString().slice(0, 16).replace('T', '-').replace(':', 'h')
 
+/** Failures that leave no doubt the provider made nothing: refused before or by the provider. */
+const NOTHING_MADE = new Set([
+  'voice_key_missing',
+  'voice_key_invalid',
+  'voice_provider_no_credit',
+  'voice_provider_limited',
+  'voice_voice_unavailable',
+  'voice_audio_file_missing',
+  'voice_audio_type_unsupported',
+  'voice_audio_input_too_large',
+])
+
+/** Whether a failed call surely made no audio; a timeout or anything unclear counts as made. */
+export function madeNothing(error: unknown): boolean {
+  const { code, cause } = (error ?? {}) as { code?: unknown; cause?: unknown }
+  const status = (cause as { providerStatus?: unknown } | undefined)?.providerStatus
+
+  return (
+    (typeof code === 'string' && NOTHING_MADE.has(code)) ||
+    (typeof status === 'number' && status >= 400)
+  )
+}
+
 /** An error worth telling the Bot: one of our codes with its plain message, or a generic failure. */
 export function outcomeOf(error: unknown): AudioOutcome {
   const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown }
@@ -35,9 +58,37 @@ export function outcomeOf(error: unknown): AudioOutcome {
   return { ok: false, code: 'voice_audio_failed', message: 'The audio could not be made' }
 }
 
+const NOT_SAVED: AudioOutcome = {
+  ok: false,
+  code: 'voice_audio_not_saved',
+  message: "The audio was made but could not be saved; it counts toward today's limit",
+}
+
+/** The maker's key, opened, and the provider's audio; a refused key is marked as stopped working. */
+async function generate(
+  deps: AudioRunDeps,
+  bot: StorageBot,
+  work: (key: string) => Promise<Uint8Array>,
+): Promise<Uint8Array> {
+  const stored = await deps.keys.get(bot.userId, 'elevenlabs')
+
+  if (stored?.status !== 'ok')
+    throw new AppError(
+      409,
+      'voice_key_missing',
+      'The Bot maker has no working key for this service',
+    )
+
+  return work(deps.sealer.open(stored.secret)).catch(async (error: unknown) => {
+    if ((error as { code?: unknown }).code === 'voice_key_invalid')
+      await deps.keys.mark(bot.userId, 'elevenlabs', stored.revision, 'invalid', deps.now())
+    throw error
+  })
+}
+
 /**
- * Runs `work` with the maker's ElevenLabs key, within the Bot's daily limit. A call that fails gives
- * its slot back; a key the provider refuses is marked as stopped working.
+ * Runs `work` with the maker's ElevenLabs key, within the Bot's daily limit. The slot is given back
+ * only when the provider surely made nothing; audio that was made counts, even if it is not saved.
  */
 export async function runAudio(
   deps: AudioRunDeps,
@@ -56,30 +107,20 @@ export async function runAudio(
       code: 'voice_audio_daily_limit',
       message: 'This Bot reached its audio limit for today; try again tomorrow',
     }
-  let saved: SavedAudio
+  let bytes: Uint8Array
 
   try {
-    const stored = await deps.keys.get(bot.userId, 'elevenlabs')
-
-    if (stored?.status !== 'ok')
-      throw new AppError(
-        409,
-        'voice_key_missing',
-        'The Bot maker has no working key for this service',
-      )
-    const bytes = await work(deps.sealer.open(stored.secret)).catch(async (error: unknown) => {
-      if ((error as { code?: unknown }).code === 'voice_key_invalid')
-        await deps.keys.mark(bot.userId, 'elevenlabs', stored.revision, 'invalid', deps.now())
-      throw error
-    })
-
-    saved = await deps.save(bot, { name: `${prefix}-${stamp(at)}.mp3`, bytes })
+    bytes = await generate(deps, bot, work)
   } catch (error) {
-    await deps.usage.settle(bot.sessionId, day, tool, false)
+    await deps.usage.settle(bot.sessionId, day, tool, !madeNothing(error))
 
     return outcomeOf(error)
   }
   await deps.usage.settle(bot.sessionId, day, tool, true)
 
-  return { ok: true, saved }
+  try {
+    return { ok: true, saved: await deps.save(bot, { name: `${prefix}-${stamp(at)}.mp3`, bytes }) }
+  } catch {
+    return NOT_SAVED
+  }
 }
