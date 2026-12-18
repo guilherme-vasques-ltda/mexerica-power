@@ -6,6 +6,7 @@ import { SidebarInvitations } from '../../components/sidebar/parts'
 import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
 import { t } from '../../i18n'
 import { BERGA_TOWER_PAGE } from '../berga/page'
+import { SkybergaRailToggle } from '../skyberga/SkybergaRailToggle'
 
 import { RailButton } from './RailButton'
 import { SettingsMenu } from './SettingsMenu'
@@ -160,6 +161,7 @@ export function AppRail({
         />
       )}
       <div className="flex-1" />
+      <SkybergaRailToggle />
       {plugins && (
         <RailButton
           label={t('Plugins')}
