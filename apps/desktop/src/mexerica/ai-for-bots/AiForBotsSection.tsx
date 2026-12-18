@@ -12,8 +12,8 @@ import { useConnectAiLinks } from '../connect-ai/state'
 import { useEngineEnabled } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
 
+import { AutoUpdatesRow } from './AutoUpdatesRow'
 import { nowStatus } from './model'
-import { ProgramsPart } from './ProgramsPart'
 
 import type { ReactNode } from 'react'
 
@@ -140,13 +140,7 @@ function OwnAccount({ teamId }: { teamId: string | undefined }) {
 }
 
 /** One screen for where the Bots' AI comes from: what works now, an own account, the programs here. */
-export function AiForBotsSection({
-  teamId,
-  onOpenThisComputer,
-}: {
-  teamId: string | undefined
-  onOpenThisComputer: () => void
-}) {
+export function AiForBotsSection({ teamId }: { teamId: string | undefined }) {
   return (
     <div>
       <SectionHeader
@@ -169,10 +163,7 @@ export function AiForBotsSection({
             )}
           </p>
           <PlanRuntimeCards teamId={teamId} />
-          <details className="mt-3 text-[12px] text-secondary">
-            <summary className="cursor-pointer">{t('Updates')}</summary>
-            <ProgramsPart onOpenThisComputer={onOpenThisComputer} />
-          </details>
+          <AutoUpdatesRow />
         </Part>
       </div>
     </div>
