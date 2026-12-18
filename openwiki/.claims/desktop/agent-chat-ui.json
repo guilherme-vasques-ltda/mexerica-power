@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/CLAUDE.md#L1-L60",
-          "version": "repo-lines-v1:sha256:3b1c68b0374409600f57eb450cfd67c70bf138afee9e5574035b917dc073e364:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYzMxZWMwZGYyYzljZGQyYzczMTk3YTExNzkxMTk3YjIxMTllZjYwNDE4YTU3ZGYwZGE5OTQzM2EyMmQxZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNTljODI0ZjgzZTViNDNlNjFlY2QyNzQxZTIzNDkzNGVkMGUzZDFjMzYyZmNmZDM3NDAyM2IxN2FiMGI1NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0YzdiNjMwNTY0ZjNiY2U3ZjliOWY1NjA3YjhhZWI5N2Y3ZWVkNWZlMzY1YmY5MjhmODkwYjYwM2Q3Y2Y3OWUifQ"
+          "version": "repo-lines-v1:sha256:832ef18ee24662ef9b7a6b641b5223f0d613d487f65bcbac2e1d0f665fd72d2d:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYzk1MWY2N2U3OGFjZTYzMjUxZDc0NjY5YTQ1MDZhNTA0ZjIwNTNjMmUxNDg0ZDExNDliMzgwOTNjOTFlMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZmY3NjBkYTM1MTA4MGRhODk5NTRlNzE4M2IxMzdkNzA1OGZmYjU5NTdmNTJkZmU4ZWUyYmY4OGFjNjc1YTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3YzA3NTEyZjIzMzNiMTFiMzFhNDM2YmMyNmE3MTQ5MDc1NmJhZTQ4MTdkMzFjYWY3ODA1NjExOGEzZGE0ZDMifQ"
         }
       ]
     },
@@ -837,6 +837,16 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
           "version": "repo-file-v1:sha256:4c4f7b4ebd9c365c48d815e62e3080e97ada53e446818207011b5570d7e875bb"
+        }
+      ]
+    },
+    {
+      "id": "claim_06bee7d9b509489eda7884975587f567",
+      "statement": "Desktop rules require Base UI components, global toasts for errors with toast.apiError showing only backend business errors, TanStack Query for backend reads with scoped query keys, and keep streams outside the query cache; guard tests enforce primitives and toast usage.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/CLAUDE.md#L1-L60",
+          "version": "repo-lines-v1:sha256:832ef18ee24662ef9b7a6b641b5223f0d613d487f65bcbac2e1d0f665fd72d2d:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYzk1MWY2N2U3OGFjZTYzMjUxZDc0NjY5YTQ1MDZhNTA0ZjIwNTNjMmUxNDg0ZDExNDliMzgwOTNjOTFlMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZmY3NjBkYTM1MTA4MGRhODk5NTRlNzE4M2IxMzdkNzA1OGZmYjU5NTdmNTJkZmU4ZWUyYmY4OGFjNjc1YTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3YzA3NTEyZjIzMzNiMTFiMzFhNDM2YmMyNmE3MTQ5MDc1NmJhZTQ4MTdkMzFjYWY3ODA1NjExOGEzZGE0ZDMifQ"
         }
       ]
     }
