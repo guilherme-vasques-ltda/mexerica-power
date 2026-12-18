@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_callout_note">Remarque</string>
+    <string name="mexerica_callout_tip">Astuce</string>
+    <string name="mexerica_callout_important">Important</string>
+    <string name="mexerica_callout_warning">Avertissement</string>
+    <string name="mexerica_callout_caution">Attention</string>
+</resources>

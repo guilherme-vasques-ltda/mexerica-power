@@ -126,6 +126,9 @@ impl Markdown {
             return Some(Line::from(Span::styled(text.to_string(), Style::default().add_modifier(Modifier::BOLD))));
         }
         if let Some(rest) = trimmed.strip_prefix("> ") {
+            if let Some(callout_line) = crate::mexerica::callouts::render_quote_line(rest) {
+                return Some(callout_line);
+            }
             let mut spans = vec![Span::styled("│ ", dim())];
             spans.extend(inline(rest).into_iter().map(|s| s.patch_style(dim())));
             return Some(Line::from(spans));
