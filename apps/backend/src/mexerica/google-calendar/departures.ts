@@ -3,6 +3,7 @@ import { logEvent } from '@/lib/observability'
 import { membershipIn, teamMembers } from '../composio-departure-marks'
 
 import { eraseWhere, retryRevocations, sweepAbandoned } from './connections'
+import { calendarFeeds } from './feeds/store'
 import { googleCalendarConnections, googleCalendarPending, ready } from './store'
 
 import type { ConnectionDeps } from './connections'
@@ -31,7 +32,11 @@ export async function reconcileDepartures(deps: ConnectionDeps = {}): Promise<nu
   const group = [{ $group: { _id: { teamId: '$teamId', userId: '$userId' } } }]
   const pairs = new Map<string, { teamId: string; userId: string }>()
 
-  for (const collection of [googleCalendarConnections(), googleCalendarPending()]) {
+  for (const collection of [
+    googleCalendarConnections(),
+    googleCalendarPending(),
+    calendarFeeds(),
+  ]) {
     for (const { _id } of await collection
       .aggregate<{ _id: { teamId: string; userId: string } }>(group)
       .toArray())
@@ -52,7 +57,8 @@ export async function reconcileDepartures(deps: ConnectionDeps = {}): Promise<nu
 
     if (
       (await googleCalendarConnections().countDocuments(older, { limit: 1 })) +
-      (await googleCalendarPending().countDocuments(older, { limit: 1 }))
+      (await googleCalendarPending().countDocuments(older, { limit: 1 })) +
+      (await calendarFeeds().countDocuments(older, { limit: 1 }))
     ) {
       await eraseWhere(older, deps)
       erased++

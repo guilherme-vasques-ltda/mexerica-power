@@ -85,6 +85,7 @@ export function createSkybergaRuntime(options: Options) {
     mandatoryApps: options.mandatoryApps,
     userForbiddenApps: options.userForbiddenApps,
     browserAllowed: options.browserAllowed,
+    browserPage: options.browserPage,
     hadSurfaceRead: (grant, turnId) =>
       surfaceReads.has(turnKey(grant, turnId)) || options.hadSurfaceRead(grant, turnId),
     consumeExecApproval: options.consumeExecApproval,

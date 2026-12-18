@@ -432,3 +432,110 @@ test('an agent stream checks its calls itself, whatever host it is given', async
   assert.equal(result.isError, true)
   assert.deepEqual(ran, [])
 })
+
+test('Mexerica itself is refused for reading, capture, input and launch, in every mode', () => {
+  const own = [
+    { pid: process.pid },
+    { bundleId: 'computer.mexerica.desktop' },
+    { path: '/Applications/Mexerica.app/Contents/MacOS/Mexerica' },
+    { path: 'C:\\Program Files\\Mexerica\\Mexerica.exe' },
+  ]
+
+  for (const target of own)
+    for (const mode of ['observe', 'control'] as const)
+      for (const tool of [
+        'screenshot',
+        'get_window_state',
+        'list_windows',
+        'click',
+        'double_click',
+        'type_text',
+        'press_key',
+        'drag',
+        'scroll',
+        'move_cursor',
+        'perform_action',
+      ]) {
+        const verdict = evaluateCuaCall(call(tool, { pid: 9, window_id: 1 }), {
+          mode,
+          target,
+          allowedApps: ['Mexerica', 'computer.mexerica.desktop'],
+        })
+
+        assert.equal(verdict.allow, false, `${tool} ${mode} ${JSON.stringify(target)}`)
+        assert.match(verdict.allow ? '' : verdict.reason, /Mexerica itself/)
+      }
+  for (const args of [{ bundle_id: 'computer.mexerica.desktop' }, { app: 'Mexerica' }])
+    assert.equal(evaluateCuaCall(call('launch_app', args), { mode: 'control' }).allow, false)
+})
+
+test('a batch with one step on Mexerica is refused as a whole', () => {
+  const verdict = evaluateCuaCall(
+    call('run_steps', {
+      steps: [
+        { tool: 'click', pid: 3 },
+        { tool: 'click', pid: 9 },
+      ],
+    }),
+    { mode: 'control', targets: [{ name: 'Notes' }, { pid: process.pid }] },
+  )
+
+  assert.equal(verdict.allow, false)
+})
+
+test('a whole-screen capture or untargeted input is refused while Mexerica is in front', () => {
+  const frontmost = { bundleId: 'computer.mexerica.desktop' }
+
+  assert.equal(evaluateCuaCall(call('screenshot'), { mode: 'observe', frontmost }).allow, false)
+  assert.equal(evaluateCuaCall(call('press_key'), { mode: 'control', frontmost }).allow, false)
+  assert.equal(
+    evaluateCuaCall(call('screenshot'), { mode: 'observe', frontmost: { name: 'Notes' } }).allow,
+    true,
+  )
+})
+
+test('the live guard refuses a pid that belongs to Mexerica, whatever its name', async () => {
+  const policy = cuaCallPolicy({ resolvePid: async () => ({ name: 'Harmless' }) })
+  const own = await policy({
+    tool: 'get_window_state',
+    arguments: { pid: process.pid, window_id: 1 },
+  })
+  const other = await policy({ tool: 'get_window_state', arguments: { pid: 1234, window_id: 1 } })
+
+  assert.equal(own.allow, false)
+  assert.equal(other.allow, true)
+})
+
+test('a browser window is refused for the driver, since its page cannot be proven not the app', () => {
+  for (const target of [
+    { bundleId: 'com.google.Chrome' },
+    { name: 'Safari' },
+    { path: '/Applications/Firefox.app/Contents/MacOS/firefox' },
+  ]) {
+    const verdict = evaluateCuaCall(call('get_window_state', { pid: 4, window_id: 1 }), {
+      mode: 'observe',
+      target,
+    })
+
+    assert.equal(verdict.allow, false, JSON.stringify(target))
+    assert.match(verdict.allow ? '' : verdict.reason, /browser windows.*Chrome extension/s)
+  }
+  assert.equal(
+    evaluateCuaCall(call('screenshot'), { mode: 'observe', frontmost: { name: 'Google Chrome' } })
+      .allow,
+    false,
+  )
+})
+
+test('the live guard refuses a browser pid with a neutral name and a pid it cannot name', async () => {
+  const browser = cuaCallPolicy({
+    resolvePid: async () => ({
+      path: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    }),
+  })
+  const unknown = cuaCallPolicy({ resolvePid: async () => null })
+  const read = { tool: 'screenshot', arguments: { pid: 4321, window_id: 1 } }
+
+  assert.equal((await browser(read)).allow, false)
+  assert.equal((await unknown(read)).allow, false)
+})

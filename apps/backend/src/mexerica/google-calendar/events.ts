@@ -1,4 +1,8 @@
-// What the app and the Bots read from a person's Google calendars, through one service.
+// What the app and the Bots read from a person's calendars (Google and by link), through one
+// service.
+import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
+
+import { googleCalendarAvailable } from './availability'
 import {
   account,
   accountsOf,
@@ -9,7 +13,10 @@ import {
   MAX_CALENDARS,
   MAX_EVENTS,
 } from './events-model'
+import { feedEvents, feedsAvailable, listFeeds } from './feeds/feeds'
 import { listEvents } from './google'
+
+import type { FeedEventView, FeedSource } from './feeds/feeds'
 
 import type {
   CalendarActor,
@@ -44,12 +51,15 @@ export async function eventsFor(
   window: { from: string; to: string },
   actor: CalendarActor,
   deps: CalendarDeps = {},
-): Promise<{ events: CalendarEventView[]; sources: SourceStatus[] }> {
+): Promise<{
+  events: (CalendarEventView | FeedEventView)[]
+  sources: (SourceStatus | FeedSource)[]
+}> {
   const range = checkWindow(window.from, window.to)
-  const events: CalendarEventView[] = []
-  const sources: SourceStatus[] = []
+  const events: (CalendarEventView | FeedEventView)[] = []
+  const sources: (SourceStatus | FeedSource)[] = []
 
-  for (const connection of await accountsOf(owner)) {
+  for (const connection of googleCalendarAvailable() ? await accountsOf(owner) : []) {
     const name = connection.label ?? connection.email
 
     try {
@@ -59,10 +69,9 @@ export async function eventsFor(
     }
     try {
       const { token, calendars } = await calendarsOfAccount(connection, deps)
-      const visible = calendars
-        .filter((calendar) => actor.kind === 'person' || !calendar.hidden)
-        .slice(0, MAX_CALENDARS)
-      let partial = calendars.length > visible.length && actor.kind === 'person'
+      const allowed = calendars.filter((calendar) => actor.kind === 'person' || !calendar.hidden)
+      const visible = allowed.slice(0, MAX_CALENDARS)
+      let partial = allowed.length > visible.length
 
       for (const calendar of visible) {
         try {
@@ -98,6 +107,12 @@ export async function eventsFor(
       })
     }
   }
+  const linked = await feedEvents(owner, range, {}, (feed) =>
+    feedReadable(owner, actor, feed._id.toHexString()),
+  )
+
+  events.push(...linked.events)
+  sources.push(...linked.sources)
   events.sort((a, b) => a.start.localeCompare(b.start))
 
   return { events, sources }
@@ -112,7 +127,7 @@ export async function sourcesFor(owner: Owner, actor: CalendarActor, deps: Calen
     calendars: Omit<CalendarView, 'hidden' | 'color'>[]
   }[] = []
 
-  for (const connection of await accountsOf(owner)) {
+  for (const connection of googleCalendarAvailable() ? await accountsOf(owner) : []) {
     try {
       await allowBot(owner, actor, connection, ['read'])
     } catch {
@@ -147,4 +162,28 @@ export async function sourcesFor(owner: Owner, actor: CalendarActor, deps: Calen
   }
 
   return out
+}
+
+/** A linked calendar a Bot may read under its saved permissions; the person always may. */
+async function feedReadable(owner: Owner, actor: CalendarActor, id: string): Promise<boolean> {
+  if (actor.kind !== 'bot') return true
+
+  return enforceConfiguredConnectionPolicy(
+    { teamId: owner.teamId, botId: actor.botId, connection: `calendar-feed:${id}` },
+    { effects: ['read'], verified: true },
+  ).then(
+    () => true,
+    () => false,
+  )
+}
+
+/** The calendars followed by link that this actor may read: read only, by name. */
+export async function linkedSourcesFor(owner: Owner, actor: CalendarActor) {
+  if (!feedsAvailable()) return []
+  const feeds = await listFeeds(owner)
+  const readable = await Promise.all(feeds.map((feed) => feedReadable(owner, actor, feed.id)))
+
+  return feeds
+    .filter((_feed, at) => readable[at])
+    .map((feed) => ({ id: feed.id, name: feed.name, readOnly: true as const }))
 }
