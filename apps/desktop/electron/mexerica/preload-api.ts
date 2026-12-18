@@ -112,6 +112,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:unshareConnection', teamId, connectionId),
     onCatalogConnectionDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:catalog-connection', cb),
+    onOfficialMcpDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:official-mcp', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
       ipcRenderer.invoke('atlas:connectionNames', target),
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>

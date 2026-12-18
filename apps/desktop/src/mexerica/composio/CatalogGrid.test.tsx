@@ -97,6 +97,7 @@ const known: Record<string, unknown> = {
   atlasListPersonalCredentials: async () => [],
   atlasWaitingCatalogConnections: async () => [],
   onCatalogConnectionDeepLink: () => () => {},
+  onOfficialMcpDeepLink: () => () => {},
 }
 const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),

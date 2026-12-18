@@ -8,6 +8,8 @@ import { categoryIcon } from './category-icons'
 import { CatalogGrid } from './CatalogGrid'
 import { CatalogRows } from './CatalogRows'
 import { serviceCards } from './service-cards'
+import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
+import { officialMcpCards } from '../official-mcp/use-official-mcp-cards'
 
 import type { BrowseCard, CardSort, CardView } from './browse-card'
 import type { PluginCategoryId } from './catalog-categories'
@@ -35,7 +37,10 @@ export function ConnectorBrowse({
   query: string
 }) {
   const own = (id: CategoryPick, view: CardView) =>
-    sections.find((section) => section.id === id)?.cards.filter((card) => inView(card, view)) ?? []
+    [
+      ...(sections.find((section) => section.id === id)?.cards ?? []),
+      ...(id === 'more' ? [] : officialMcpCards(grid.official, id)),
+    ].filter((card) => inView(card, view))
   const count = (id: CategoryPick, view: CardView) => own(id, view).length + grid.countIn(id, view)
   const categories: { id: CategoryPick; title: string }[] = [
     ...sections.map(({ id, title }) => ({ id, title })),
@@ -89,6 +94,7 @@ export function ConnectorBrowse({
         <div className="min-w-0 flex-1 space-y-6">
           <CatalogRows blocks={blocks} more={grid.stream.hasNext} onNear={grid.stream.fetchNext} />
           <CatalogGrid grid={grid} />
+          <OfficialMcpDialogs state={grid.official} />
           {nothing && (
             <div
               role="status"

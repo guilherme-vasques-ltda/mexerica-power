@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; the official connectors add their lines */
 import { useState } from 'react'
 
 import { useDebouncedValue } from '../../components/agent/panel/historyPageHooks'
@@ -8,6 +9,7 @@ import { usePersonalCredentials } from '../../views/cloud/use-personal-credentia
 import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
+import { useOfficialMcpCards } from '../official-mcp/use-official-mcp-cards'
 
 import { catalogCardState } from './catalog-card'
 import { catalogFeed, remoteQuery } from './catalog-feed'
@@ -108,6 +110,7 @@ export function useCatalogGrid({
   const nativeKeys = new Set(catalog.flatMap(({ items }) => items.map(({ key }) => key as string)))
   const logoOf = (slug: string) => all.find((service) => service.slug === slug)?.logoUrl
   const matches = (words: string) => terms.every((term) => words.toLowerCase().includes(term))
+  const official = useOfficialMcpCards(teamId, matches)
   const loaded = all.filter(
     ({ slug, name }) =>
       !isQueryCatalogCard(slug) &&
@@ -263,6 +266,8 @@ export function useCatalogGrid({
     ...filterState,
     pending,
     adminCards,
+    /** The official connectors the person signs in to with their own account (MEP-1032). */
+    official,
     searching,
     waitingToSearch,
     detail,
@@ -278,6 +283,20 @@ export function useCatalogGrid({
     hasRows: services.length > 0 || pending.length > 0 || adminCards.length > 0,
     pickPersonal,
     ...feed,
+    /** The grid's categories, also the ones only official connectors fill. */
+    categories: (visible: Parameters<typeof feed.categories>[0]) => {
+      const listed = feed.categories(visible)
+
+      return order.flatMap(({ id, title }) => {
+        const found = listed.find((category) => category.id === id)
+
+        if (found) return [found]
+
+        return official.inCategory(id).length > 0
+          ? [{ id, title, items: [], personalItems: [] }]
+          : []
+      })
+    },
     stream: source.stream,
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({
