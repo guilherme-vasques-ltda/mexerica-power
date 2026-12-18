@@ -29,9 +29,9 @@ const CHILD_TOGGLES: readonly {
   },
   {
     key: 'voiceLocalOnly',
-    label: 'Local voice only',
+    label: 'Block Live mode',
     description:
-      'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.',
+      'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.',
   },
   {
     key: 'verify',

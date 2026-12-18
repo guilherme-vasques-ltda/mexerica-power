@@ -18,9 +18,9 @@ export const QUICK_PT_BR = {
   'Navigation in Show me': 'Navegação no Mostre-me',
   'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
     'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
-  'Local voice only': 'Voz local',
-  'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
-    'Mantém o reconhecimento de voz neste Mac quando a voz estiver ativa. Nenhum áudio sai deste Mac, e o Modo Live fica indisponível enquanto estiver ligado.',
+  'Block Live mode': 'Bloquear Modo Live',
+  'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+    'Encerra qualquer sessão Live do Skyberga e impede que outra comece. Transcrição local e palavra de ativação ainda não estão disponíveis.',
   'Verify results': 'Verificar resultado',
   'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
     'Confere a tela e a árvore de acessibilidade após um passo aprovado antes de dizer pronto. Apenas leitura: a verificação nunca envia cliques nem teclas extras.',
@@ -54,6 +54,17 @@ export const QUICK_PT_BR = {
     'O Skyberga está pausado. Retome antes de executar comandos.',
   'Only plain http or https addresses without login info can be opened.':
     'Só endereços http ou https simples, sem usuário ou senha, podem ser abertos.',
+  'Continuous wake word': 'Escuta contínua por palavra-chave',
+  'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+    'Escuta localmente a palavra-chave configurada (padrão "skyberga") antes de abrir um pedido. Frases antes da palavra-chave são descartadas, o mudo para a escuta e o áudio nunca é gravado em disco.',
+  'Paused: you spoke.': 'Pausado: você falou.',
+  'The previous action already happened; pending actions were cancelled.':
+    'A ação anterior já aconteceu; as ações pendentes foram canceladas.',
+  'Voice input is unavailable right now.': 'A entrada de voz não está disponível agora.',
+  'On-device speech recognition is unavailable on this device.':
+    'O reconhecimento de voz no dispositivo não está disponível aqui.',
+  'Say the wake word before giving a voice command.':
+    'Diga a palavra-chave antes de dar um comando por voz.',
 } as const
 
 export type QuickKey = keyof typeof QUICK_PT_BR
@@ -74,9 +85,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Muéstrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
-    'Local voice only': 'Solo voz local',
-    'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
-      'Mantiene el reconocimiento de voz en este Mac cuando la voz está activa. Ningún audio sale de este Mac y el modo Live queda no disponible mientras esté activado.',
+    'Block Live mode': 'Bloquear modo Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Finaliza cualquier sesión Live de Skyberga e impide iniciar otra. La transcripción local y la palabra de activación todavía no están disponibles.',
     'Verify results': 'Verificar resultados',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Comprueba la pantalla y el árbol de accesibilidad tras un paso aprobado antes de confirmar. Solo lectura: la verificación nunca envía clics ni teclas adicionales.',
@@ -110,6 +121,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Skyberga está en pausa. Reanuda antes de ejecutar comandos.',
     'Only plain http or https addresses without login info can be opened.':
       'Solo se pueden abrir direcciones http o https simples sin datos de acceso.',
+    'Continuous wake word': 'Escucha continua por palabra clave',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Escucha localmente la palabra clave configurada (por defecto "skyberga") antes de abrir una solicitud. Las frases previas se descartan, silenciar detiene la escucha y el audio nunca se guarda en disco.',
+    'Paused: you spoke.': 'En pausa: hablaste.',
+    'The previous action already happened; pending actions were cancelled.':
+      'La acción anterior ya ocurrió; se cancelaron las acciones pendientes.',
+    'Voice input is unavailable right now.': 'La entrada de voz no está disponible ahora.',
+    'On-device speech recognition is unavailable on this device.':
+      'El reconocimiento de voz en el dispositivo no está disponible aquí.',
+    'Say the wake word before giving a voice command.':
+      'Di la palabra clave antes de dar un comando de voz.',
   },
   fr: {
     'Skyberga Quick': 'Skyberga Rapide',
@@ -125,9 +147,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation en mode Montrer',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
-    'Local voice only': 'Voix locale uniquement',
-    'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
-      'Garde la reconnaissance vocale sur ce Mac lorsque la voix est active. Aucun audio ne quitte ce Mac et le mode Live reste indisponible tant que cette option est activée.',
+    'Block Live mode': 'Bloquer le mode Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Met fin à toute session Skyberga Live et empêche le démarrage d’une autre. La transcription locale et le mot d’activation ne sont pas encore disponibles.',
     'Verify results': 'Vérifier les résultats',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Vérifie l’écran et l’arbre d’accessibilité après une étape approuvée avant de confirmer. Lecture seule : la vérification n’envoie jamais de clics ni de touches supplémentaires.',
@@ -161,6 +183,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Skyberga est en pause. Reprenez avant d’exécuter des commandes.',
     'Only plain http or https addresses without login info can be opened.':
       'Seules les adresses http ou https simples sans identifiants peuvent être ouvertes.',
+    'Continuous wake word': 'Écoute continue par mot-clé',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Écoute localement le mot-clé configuré (« skyberga » par défaut) avant d’ouvrir une demande. Les phrases avant le mot-clé sont ignorées, le mode muet coupe l’écoute et l’audio n’est jamais enregistré sur disque.',
+    'Paused: you spoke.': 'En pause : vous avez parlé.',
+    'The previous action already happened; pending actions were cancelled.':
+      'L’action précédente a déjà eu lieu ; les actions en attente ont été annulées.',
+    'Voice input is unavailable right now.': 'L’entrée vocale n’est pas disponible pour le moment.',
+    'On-device speech recognition is unavailable on this device.':
+      'La reconnaissance vocale sur l’appareil n’est pas disponible ici.',
+    'Say the wake word before giving a voice command.':
+      'Prononcez le mot-clé avant de donner une commande vocale.',
   },
   id: {
     'Skyberga Quick': 'Skyberga Cepat',
@@ -176,9 +209,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigasi di mode Tunjukkan',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
-    'Local voice only': 'Suara lokal saja',
-    'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
-      'Menjaga pengenalan suara tetap di Mac ini saat suara aktif. Tidak ada audio yang keluar dari Mac ini, dan mode Live tidak tersedia selama opsi ini aktif.',
+    'Block Live mode': 'Blokir mode Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Akhiri sesi Skyberga Live yang aktif dan cegah sesi baru. Transkripsi lokal dan kata pemicu belum tersedia.',
     'Verify results': 'Verifikasi hasil',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'Memeriksa layar dan pohon aksesibilitas setelah langkah yang disetujui sebelum menyatakan selesai. Hanya baca: verifikasi tidak pernah mengirim klik atau tombol tambahan.',
@@ -211,6 +244,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Skyberga sedang dijeda. Lanjutkan sebelum menjalankan perintah.',
     'Only plain http or https addresses without login info can be opened.':
       'Hanya alamat http atau https biasa tanpa info masuk yang dapat dibuka.',
+    'Continuous wake word': 'Kata pemicu berkelanjutan',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'Mendengarkan kata pemicu lokal yang diatur (default "skyberga") sebelum membuka permintaan. Kalimat sebelumnya dibuang, bisu menghentikan pendengaran, dan audio tidak pernah disimpan ke disk.',
+    'Paused: you spoke.': 'Dijeda: Anda berbicara.',
+    'The previous action already happened; pending actions were cancelled.':
+      'Tindakan sebelumnya sudah terjadi; tindakan yang tertunda dibatalkan.',
+    'Voice input is unavailable right now.': 'Input suara tidak tersedia saat ini.',
+    'On-device speech recognition is unavailable on this device.':
+      'Pengenalan suara di perangkat tidak tersedia di perangkat ini.',
+    'Say the wake word before giving a voice command.':
+      'Ucapkan kata pemicu sebelum memberi perintah suara.',
   },
   ja: {
     'Skyberga Quick': 'Skyberga クイック',
@@ -226,9 +270,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'ガイド中のナビゲーション',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
-    'Local voice only': 'ローカル音声のみ',
-    'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
-      '音声利用時の認識処理をこの Mac 内に限定します。音声は外部に送信されず、オンの間は Live モードを利用できません。',
+    'Block Live mode': 'Live モードをブロック',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'Skyberga Live の実行中のセッションを終了し、新しいセッションを開始できないようにします。ローカル文字起こしと起動ワードはまだ利用できません。',
     'Verify results': '結果を検証する',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '承認された操作の後に画面とアクセシビリティツリーを確認してから完了を報告します。読み取り専用で、追加のクリックやキー入力は行いません。',
@@ -262,6 +306,17 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Skyberga は一時停止中です。再開してからコマンドを実行してください。',
     'Only plain http or https addresses without login info can be opened.':
       '認証情報を含まない通常の http または https アドレスのみ開けます。',
+    'Continuous wake word': 'ウェイクワード常時待機',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      '設定したウェイクワード（既定「skyberga」）をローカルで検出してから要求を開きます。それ以前の発話は破棄され、ミュートで待機を停止し、音声はディスクに保存されません。',
+    'Paused: you spoke.': '一時停止しました：発話を検出しました。',
+    'The previous action already happened; pending actions were cancelled.':
+      '前の操作はすでに実行されました。保留中の操作をキャンセルしました。',
+    'Voice input is unavailable right now.': '現在、音声入力を利用できません。',
+    'On-device speech recognition is unavailable on this device.':
+      'このデバイスではオンデバイス音声認識を利用できません。',
+    'Say the wake word before giving a voice command.':
+      '音声コマンドの前にウェイクワードを話してください。',
   },
   ko: {
     'Skyberga Quick': 'Skyberga 빠른 모드',
@@ -277,9 +332,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '안내 모드에서 탐색 허용',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
-    'Local voice only': '로컬 음성만 사용',
-    'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
-      '음성 사용 시 음성 인식을 이 Mac 안에서만 처리합니다. 오디오는 외부로 나가지 않으며 켜져 있는 동안 Live 모드는 사용할 수 없습니다.',
+    'Block Live mode': 'Live 모드 차단',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      '진행 중인 Skyberga Live 세션을 종료하고 새 세션을 차단합니다. 로컬 음성 기록과 호출 단어는 아직 사용할 수 없습니다.',
     'Verify results': '결과 확인',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '승인된 단계 후 화면과 손쉬운 사용 트리를 확인한 뒤 완료를 알립니다. 읽기 전용이며 추가 클릭이나 키 입력을 보내지 않습니다.',
@@ -313,6 +368,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Skyberga가 일시 중지되었습니다. 재개한 뒤 명령을 실행하세요.',
     'Only plain http or https addresses without login info can be opened.':
       '로그인 정보가 없는 일반 http 또는 https 주소만 열 수 있습니다.',
+    'Continuous wake word': '호출어 상시 대기',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      '요청을 열기 전에 설정된 호출어(기본값 "skyberga")를 로컬에서 대기합니다. 호출어 이전 발화는 폐기되며, 음소거 시 대기가 중지되고 오디오는 디스크에 저장되지 않습니다.',
+    'Paused: you spoke.': '일시 중지됨: 사용자가 말했습니다.',
+    'The previous action already happened; pending actions were cancelled.':
+      '이전 동작은 이미 실행되었습니다. 대기 중인 동작을 취소했습니다.',
+    'Voice input is unavailable right now.': '지금은 음성 입력을 사용할 수 없습니다.',
+    'On-device speech recognition is unavailable on this device.':
+      '이 기기에서는 온디바이스 음성 인식을 사용할 수 없습니다.',
+    'Say the wake word before giving a voice command.': '음성 명령 전에 호출어를 말해 주세요.',
   },
   th: {
     'Skyberga Quick': 'Skyberga แบบเร็ว',
@@ -328,9 +393,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'นำทางในโหมดแสดงให้ดู',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
-    'Local voice only': 'ใช้เสียงในเครื่องเท่านั้น',
-    'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
-      'ประมวลผลการรู้จำเสียงบน Mac เครื่องนี้เท่านั้น ไม่มีเสียงออกจากเครื่อง และโหมด Live จะใช้งานไม่ได้ขณะเปิดอยู่',
+    'Block Live mode': 'บล็อกโหมด Live',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      'จบเซสชัน Skyberga Live ที่กำลังทำงานและป้องกันการเริ่มเซสชันใหม่ ยังไม่รองรับการถอดเสียงในเครื่องและคำปลุก',
     'Verify results': 'ตรวจสอบผลลัพธ์',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       'ตรวจสอบหน้าจอและโครงสร้างการช่วยการเข้าถึงหลังขั้นตอนที่อนุมัติก่อนแจ้งว่าเสร็จสิ้น อ่านอย่างเดียว ไม่ส่งการคลิกหรือการกดปุ่มเพิ่ม',
@@ -362,6 +427,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Skyberga ถูกหยุดชั่วคราว โปรดทำต่อก่อนรันคำสั่ง',
     'Only plain http or https addresses without login info can be opened.':
       'เปิดได้เฉพาะที่อยู่ http หรือ https ธรรมดาที่ไม่มีข้อมูลล็อกอินเท่านั้น',
+    'Continuous wake word': 'ฟังคำปลุกต่อเนื่อง',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      'ฟังคำปลุกที่ตั้งค่าไว้ในเครื่อง (ค่าเริ่มต้น "skyberga") ก่อนเปิดคำขอ ข้อความก่อนคำปลุกจะถูกทิ้ง ปิดเสียงจะหยุดฟัง และไม่บันทึกเสียงลงดิสก์',
+    'Paused: you spoke.': 'หยุดชั่วคราว: คุณพูดแทรก',
+    'The previous action already happened; pending actions were cancelled.':
+      'การทำงานก่อนหน้าเกิดขึ้นแล้ว ยกเลิกรายการที่รอดำเนินการทั้งหมดแล้ว',
+    'Voice input is unavailable right now.': 'ไม่พร้อมรับเสียงในขณะนี้',
+    'On-device speech recognition is unavailable on this device.':
+      'การรู้จำเสียงบนอุปกรณ์ไม่พร้อมใช้งานบนเครื่องนี้',
+    'Say the wake word before giving a voice command.': 'พูดคำปลุกก่อนสั่งงานด้วยเสียง',
   },
   'zh-CN': {
     'Skyberga Quick': 'Skyberga 快捷模式',
@@ -377,9 +452,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '指引模式下允许导航',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
-    'Local voice only': '仅限本地语音',
-    'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
-      '启用语音时仅在此 Mac 本地识别。音频不会离开此 Mac，开启期间 Live 模式不可用。',
+    'Block Live mode': '阻止 Live 模式',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      '结束正在运行的 Skyberga Live 会话并阻止新会话。本地转写和唤醒词尚不可用。',
     'Verify results': '结果校验',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '在批准的步骤执行后检查屏幕和辅助功能树再报告完成。只读检查，绝不会发送额外点击或按键。',
@@ -409,6 +484,16 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga is paused. Resume before running commands.': 'Skyberga 已暂停，请先恢复再运行指令。',
     'Only plain http or https addresses without login info can be opened.':
       '仅支持打开不含账号密码的普通 http 或 https 网址。',
+    'Continuous wake word': '唤醒词持续监听',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      '在发起请求前于本地监听已配置的唤醒词（默认“skyberga”）。唤醒词之前的话语会被丢弃，静音即停止监听，且音频绝不写入磁盘。',
+    'Paused: you spoke.': '已暂停：检测到您正在说话。',
+    'The previous action already happened; pending actions were cancelled.':
+      '上一步操作已经执行；已取消尚未执行的待办操作。',
+    'Voice input is unavailable right now.': '当前无法使用语音输入。',
+    'On-device speech recognition is unavailable on this device.':
+      '此设备暂不支持本地端侧语音识别。',
+    'Say the wake word before giving a voice command.': '发出语音指令前请先说出唤醒词。',
   },
   'zh-TW': {
     'Skyberga Quick': 'Skyberga 快速模式',
@@ -424,9 +509,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '引導模式下允許導覽',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',
-    'Local voice only': '僅限本機語音',
-    'Keeps speech recognition on this Mac when voice is active. No audio leaves this Mac, and Live mode stays unavailable while this is on.':
-      '啟用語音時僅在此 Mac 本機辨識。音訊不會離開此 Mac，開啟期間 Live 模式無法使用。',
+    'Block Live mode': '封鎖 Live 模式',
+    'Ends any active Skyberga Live session and prevents another from starting. Local transcription and wake word are not available yet.':
+      '結束執行中的 Skyberga Live 工作階段並阻止新工作階段。本機轉錄和喚醒詞尚未提供。',
     'Verify results': '結果驗證',
     'Checks the screen and accessibility tree after an approved step before reporting done. Read-only: verification never sends extra clicks or keys.':
       '在核准的步驟執行後檢查螢幕與輔助使用樹再回報完成。唯讀檢查，絕不會送出額外點擊或按鍵。',
@@ -456,5 +541,15 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Skyberga is paused. Resume before running commands.': 'Skyberga 已暫停，請先繼續再執行指令。',
     'Only plain http or https addresses without login info can be opened.':
       '僅能開啟不含帳號密碼的一般 http 或 https 網址。',
+    'Continuous wake word': '喚醒詞持續監聽',
+    'Listens locally for the configured wake word (default "skyberga") before opening a request. Phrases before the wake word are discarded, mute stops listening, and audio is never saved to disk.':
+      '在開啟請求前於本機監聽設定的喚醒詞（預設「skyberga」）。喚醒詞前的語句會被丟棄，靜音即停止監聽，且音訊絕不寫入磁碟。',
+    'Paused: you spoke.': '已暫停：偵測到您正在說話。',
+    'The previous action already happened; pending actions were cancelled.':
+      '上一步動作已經執行；已取消尚未執行的待辦動作。',
+    'Voice input is unavailable right now.': '目前無法使用語音輸入。',
+    'On-device speech recognition is unavailable on this device.':
+      '此裝置目前不支援本機端語音辨識。',
+    'Say the wake word before giving a voice command.': '說出語音指令前請先說出喚醒詞。',
   },
 }

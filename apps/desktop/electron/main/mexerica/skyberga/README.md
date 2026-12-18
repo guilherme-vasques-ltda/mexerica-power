@@ -74,3 +74,8 @@ recovery once a second. Recovery never sends a command or starts another generat
 - The Desktop host enables clear drawings through the Phase 1 controller, pause, stop, cancel and opening validated web addresses in Act mode. The web address path rechecks the original grant, window and preferences immediately before opening.
 - Other recognized commands return a local notice without requesting OCR, pixels or model input. The OCR helper and exact-label matching have isolated tests but are not connected to the production HUD.
 - When `quick.enabled` or `quick.instant` is off, HUD text passes through untouched. Quick telemetry never logs user text, queries or addresses.
+
+## Live veto and local voice groundwork (Phase 3)
+
+- The Quick setting `voiceLocalOnly` is displayed as **Block Live mode**. Enabling it stops Skyberga Live and prevents new Live sessions; turning it off does not restart a session. It does not change other dictation features.
+- The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. They are not connected to the production HUD or microphone in this phase.

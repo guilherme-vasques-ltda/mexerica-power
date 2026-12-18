@@ -65,7 +65,7 @@ test('Skyberga Quick preferences obey the Skyberga master switch', async () => {
   const quickMaster = toggle('Enable Skyberga Quick')
   const draw = toggle('Draw on screen')
   const instant = toggle('Instant commands')
-  const localVoice = toggle('Local voice only')
+  const localVoice = toggle('Block Live mode')
   const verify = toggle('Verify results')
 
   assert.ok(quickMaster && draw && instant && localVoice && verify)
@@ -112,7 +112,7 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
     'Enable Skyberga Quick',
     'Draw on screen',
     'Instant commands',
-    'Local voice only',
+    'Block Live mode',
     'Verify results',
   ]) {
     const sw = toggle(label)

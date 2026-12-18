@@ -1531,3 +1531,10 @@ nenhuma frase leva a outro provedor ou a outra credencial.
 - Cliques por rótulo, rolagem, abas, zoom, busca e abertura de apps ainda não estão ligados. Quando um
   desses comandos é reconhecido, o painel avisa sem enviar o texto ao modelo nem ler a tela. A opção
   de navegação no Mostre-me não aparece neste corte.
+
+## 26. Bloqueio do Modo Live (Fase 3)
+
+- **Bloquear Modo Live** fica desligado por padrão. Ligar encerra a sessão Live do Skyberga e impede
+  que outra comece; desligar não reinicia a sessão.
+- A mudança não altera o ditado das conversas. Transcrição local, escuta contínua e palavra de
+  ativação ainda não aparecem na interface nem são iniciadas pelo app.
