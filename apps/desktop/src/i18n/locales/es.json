@@ -756,6 +756,7 @@
   "Attachments": "Adjuntos",
   "Attributes ({count})": "Atributos ({count})",
   "Audience: {value}": "Audience: {value}",
+  "Audio": "Audio",
   "Audio and video transcription": "Transcripción de audio y video",
   "Audio leaves your server for the transcription provider only from these chats, and is deleted there within 7 days.": "El audio sale de tu servidor hacia el proveedor de transcripción solo de estas conversaciones, y allí se borra en un máximo de 7 días.",
   "Audio tools for Bots": "Herramientas de audio para Bots",

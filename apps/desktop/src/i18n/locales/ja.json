@@ -756,6 +756,7 @@
   "Attachments": "添付ファイル",
   "Attributes ({count})": "属性（{count}）",
   "Audience: {value}": "Audience：{value}",
+  "Audio": "音声",
   "Audio and video transcription": "音声と動画の文字起こし",
   "Audio leaves your server for the transcription provider only from these chats, and is deleted there within 7 days.": "音声はこれらの会話の分だけサーバーから文字起こしプロバイダーに送られ、7日以内にそこで削除されます。",
   "Audio tools for Bots": "Bot向けオーディオツール",

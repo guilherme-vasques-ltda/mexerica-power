@@ -756,6 +756,7 @@
   "Attachments": "附件",
   "Attributes ({count})": "屬性（{count}）",
   "Audience: {value}": "Audience：{value}",
+  "Audio": "音訊",
   "Audio and video transcription": "音訊與影片轉錄",
   "Audio leaves your server for the transcription provider only from these chats, and is deleted there within 7 days.": "只有這些對話的音訊會從你的伺服器傳送給轉寫服務商，並在 7 天內於該處刪除。",
   "Audio tools for Bots": "Bot 音訊工具",
