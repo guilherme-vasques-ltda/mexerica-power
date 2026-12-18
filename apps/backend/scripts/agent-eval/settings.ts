@@ -13,12 +13,24 @@ export type EvalConfig = {
   judgeMaxTokens: number
   extraBody: Record<string, unknown>
   seed: number
+  /** Answers per variant in each scenario, each judged on its own. */
+  samples: number
+  /** The answers' temperature; the judge always runs at 0. */
+  answerTemperature: number
 }
 
 /** A sensible ceiling for one call's output, so a typo cannot reserve a fortune. */
 export const MAX_OUTPUT_TOKENS = 32_000
+export const MAX_SAMPLES = 10
 /** What the script sets on every call itself; the extra body cannot change these. */
-const RESERVED_KEYS = ['model', 'messages', 'max_tokens', 'max_completion_tokens', 'stream']
+const RESERVED_KEYS = [
+  'model',
+  'messages',
+  'max_tokens',
+  'max_completion_tokens',
+  'stream',
+  'temperature',
+]
 
 type Env = Record<string, string | undefined>
 
@@ -77,6 +89,12 @@ function problems(config: EvalConfig, priceOk: boolean, dryRun: boolean) {
     tokenLimit(config.judgeMaxTokens)
       ? ''
       : `AGENT_EVAL_JUDGE_MAX_TOKENS must be an integer from 1 to ${MAX_OUTPUT_TOKENS}`,
+    Number.isInteger(config.samples) && config.samples >= 1 && config.samples <= MAX_SAMPLES
+      ? ''
+      : `AGENT_EVAL_SAMPLES (or --samples) must be an integer from 1 to ${MAX_SAMPLES}`,
+    config.answerTemperature >= 0 && config.answerTemperature <= 2
+      ? ''
+      : 'AGENT_EVAL_ANSWER_TEMPERATURE must be a number from 0 to 2',
     ...required.map(([value, message]) => (value ? '' : message)),
   ].filter(Boolean)
 }
@@ -85,6 +103,14 @@ const outputLimits = (env: Env) => ({
   answerMaxTokens: Number(env.AGENT_EVAL_ANSWER_MAX_TOKENS ?? '700'),
   judgeMaxTokens: Number(env.AGENT_EVAL_JUDGE_MAX_TOKENS ?? '500'),
 })
+
+// Several samples at temperature 0 would come out nearly the same, so they default to some variation.
+function sampling(env: Env) {
+  const samples = Number(env.AGENT_EVAL_SAMPLES ?? '1')
+  const answerTemperature = Number(env.AGENT_EVAL_ANSWER_TEMPERATURE ?? (samples > 1 ? '0.7' : '0'))
+
+  return { samples, answerTemperature }
+}
 
 /** The run's settings, read from the environment by name. Nothing here is ever printed. */
 export function readConfig(env: Env, dryRun: boolean): EvalConfig {
@@ -101,6 +127,7 @@ export function readConfig(env: Env, dryRun: boolean): EvalConfig {
     ...outputLimits(env),
     extraBody: typeof extraBody === 'string' ? {} : extraBody,
     seed: Number(env.AGENT_EVAL_SEED ?? '950'),
+    ...sampling(env),
   }
   const found = [
     ...problems(config, price !== null, dryRun),
