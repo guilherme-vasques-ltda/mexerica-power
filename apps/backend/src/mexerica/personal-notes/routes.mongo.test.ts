@@ -137,7 +137,11 @@ describe.skipIf(!hasMongo)('personal notes with real sessions, membership, and M
     const admin = await signIn(colleague)
     const outside = await signIn(outsider)
 
-    expect(await json(await mine('capability'))).toMatchObject({ personalNotes: true, version: 1 })
+    expect(await json(await mine('capability'))).toMatchObject({
+      personalNotes: true,
+      version: 1,
+      noteExtras: 1,
+    })
     expect((await outside('notes')).status).toBe(403)
     expect((await admin('notes', undefined, team, owner)).status).toBe(404)
     expect((await mine('notes?q=a')).status).toBe(400)
@@ -278,5 +282,68 @@ describe.skipIf(!hasMongo)('personal notes with real sessions, membership, and M
     await eraseAccountPersonalNotes(leaving.toHexString())
     expect(await service.list(scope(otherTeam))).toEqual([])
     await expect(write(otherTeam)).rejects.toThrow('Not found')
+  })
+
+  test('an edit from an app that does not know color, pin or archive keeps them', async () => {
+    const mine = await signIn(owner)
+    const id = crypto.randomUUID()
+    const plain = crypto.randomUUID()
+    const read = async (noteId: string) => json(await mine(`notes/${noteId}`))
+
+    await mine('apply', {
+      kind: 'note.create',
+      id,
+      opId: op(),
+      fields: { ...note('Com cor', 'texto'), color: 'yellow', pinned: true, archived: true },
+    })
+    await mine('apply', { kind: 'note.create', id: plain, opId: op(), fields: note('Sem cor') })
+    expect(await read(plain)).toMatchObject({ color: '', pinned: false, archived: false })
+    const listed = (await json(await mine('notes'))).notes.find(
+      (row: { id: string }) => row.id === id,
+    )
+
+    expect(listed).toMatchObject({ color: 'yellow', pinned: true, archived: true })
+
+    const old = await mine('apply', {
+      kind: 'note.edit',
+      id,
+      opId: op(),
+      baseRev: 1,
+      fields: note('Com cor, editada', 'texto novo'),
+    })
+
+    expect(old.status).toBe(200)
+    expect(await read(id)).toMatchObject({
+      title: 'Com cor, editada',
+      body: 'texto novo',
+      color: 'yellow',
+      pinned: true,
+      archived: true,
+      rev: 2,
+    })
+    await mine('apply', {
+      kind: 'note.edit',
+      id,
+      opId: op(),
+      baseRev: 2,
+      fields: {
+        ...note('Com cor, editada', 'texto novo'),
+        color: '',
+        pinned: false,
+        archived: false,
+      },
+    })
+    expect(await read(id)).toMatchObject({ color: '', pinned: false, archived: false, rev: 3 })
+    expect(
+      (
+        await mine('apply', {
+          kind: 'note.edit',
+          id,
+          opId: op(),
+          baseRev: 3,
+          fields: { ...note('X'), color: 'neon' },
+        })
+      ).status,
+    ).toBe(400)
   })
 })

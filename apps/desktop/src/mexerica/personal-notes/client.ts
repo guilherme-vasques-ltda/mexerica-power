@@ -95,13 +95,22 @@ export const notesKeys = {
   note: (scope: NotesScope, id: string) => [...notesKeys.all(scope), 'note', id] as const,
 }
 
-export function capability(value: unknown): { teamName?: string } | null {
+/** `extras`: the server keeps color, pin and archive; an older one would refuse them. */
+export function capability(value: unknown): { teamName?: string; extras: boolean } | null {
   if (!value || typeof value !== 'object') return null
-  const flags = value as { personalNotes?: unknown; version?: unknown; teamName?: unknown }
+  const flags = value as {
+    personalNotes?: unknown
+    version?: unknown
+    teamName?: unknown
+    noteExtras?: unknown
+  }
 
   if (flags.personalNotes !== true || flags.version !== 1) return null
 
-  return { teamName: typeof flags.teamName === 'string' ? flags.teamName : undefined }
+  return {
+    teamName: typeof flags.teamName === 'string' ? flags.teamName : undefined,
+    extras: typeof flags.noteExtras === 'number' && flags.noteExtras >= 1,
+  }
 }
 
 const summaries = (value: unknown) => {

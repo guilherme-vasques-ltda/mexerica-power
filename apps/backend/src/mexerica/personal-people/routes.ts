@@ -54,7 +54,7 @@ export function createPersonalPeopleRoutes(
   })
 
   app.get('/capability', (c) =>
-    c.json({ personalPeople: true, version: 1, teamName: c.get('team').name }),
+    c.json({ personalPeople: true, version: 1, personExtras: 1, teamName: c.get('team').name }),
   )
   app.get('/snapshot', async (c) =>
     c.json(await deps.service.snapshot(c.get('personalPeopleOwner'))),

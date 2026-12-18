@@ -70,16 +70,19 @@ export const MONTHS = () =>
       timeZone: 'UTC',
     }),
   }))
+/** A contact travels only when the server gave one, so an older server never sees it. */
 export const fieldsOf = ({
   name,
   relation,
   notes,
+  contact,
   dates,
   routines,
 }: PersonFields): PersonFields => ({
   name,
   relation,
   notes,
+  ...(contact === undefined ? {} : { contact }),
   dates,
   routines,
 })

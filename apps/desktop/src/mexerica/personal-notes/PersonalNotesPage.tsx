@@ -59,6 +59,7 @@ function ScopedNotes({ scope }: Props) {
       scope={scope}
       notes={list.data}
       teamName={access.data?.teamName}
+      extras={access.data?.extras ?? false}
       offline={access.isError || list.isError}
     />
   )

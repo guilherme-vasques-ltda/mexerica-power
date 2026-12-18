@@ -19,6 +19,7 @@ export function NewPersonModal({
   today,
   busy,
   offline,
+  extras,
   send,
   onCreated,
   onClose,
@@ -28,6 +29,7 @@ export function NewPersonModal({
   today: string
   busy: boolean
   offline: boolean
+  extras: boolean
   send: (operation: PeopleOperation) => Promise<boolean>
   onCreated: (id: string) => void
   onClose: () => void
@@ -96,6 +98,7 @@ export function NewPersonModal({
           draft={draft}
           categories={categories}
           today={today}
+          contact={extras}
           onChange={(next) => setDraft((current) => ({ ...current, ...next }))}
         />
       </div>

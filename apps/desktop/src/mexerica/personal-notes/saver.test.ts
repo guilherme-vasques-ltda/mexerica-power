@@ -65,3 +65,16 @@ test('a failure keeps the text, and a conflict waits for a choice', async () => 
   assert.equal(saver.draft.body, 'servidor')
   assert.equal(saver.status, 'saved')
 })
+
+test('a change of color, pin or archive alone is a change to save', () => {
+  const { saver } = manual()
+
+  saver.edit({ ...fields(''), color: 'yellow' })
+  assert.equal(saver.status, 'dirty')
+  saver.edit(fields(''))
+  assert.equal(saver.status, 'saved')
+  saver.edit({ ...fields(''), pinned: true })
+  assert.equal(saver.status, 'dirty')
+  saver.edit({ ...fields(''), archived: true })
+  assert.equal(saver.status, 'dirty')
+})

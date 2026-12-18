@@ -11,11 +11,28 @@ export const MAX_RESULTS = 50
 const id = z.string().uuid()
 
 export const noteId = id
+export const NOTE_COLORS = [
+  '',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'teal',
+  'blue',
+  'purple',
+  'pink',
+  'brown',
+  'gray',
+] as const
+/** Color, pin and archive are optional, so an app that does not know them still writes notes. */
 export const fields = z
   .object({
     title: z.string().trim().max(200),
     body: z.string().max(MAX_BODY),
     category: z.string().trim().max(40),
+    color: z.enum(NOTE_COLORS).optional(),
+    pinned: z.boolean().optional(),
+    archived: z.boolean().optional(),
   })
   .strict()
   .refine(({ title, body }) => title.length > 0 || body.trim().length > 0, {
@@ -37,7 +54,12 @@ export const search = z.object({ query: z.string().trim().min(1).max(200) }).str
 
 export type Operation = z.infer<typeof operation>
 export type Fields = z.infer<typeof fields>
-export type Note = Fields & { id: string; rev: number; createdAt: string; updatedAt: string }
+export type Note = Required<Fields> & {
+  id: string
+  rev: number
+  createdAt: string
+  updatedAt: string
+}
 export type Summary = Omit<Note, 'body'> & { preview: string }
 export type Result = { id: string; rev: number | null }
 

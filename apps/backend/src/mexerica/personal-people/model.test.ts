@@ -113,4 +113,38 @@ describe('personal people model', () => {
       apply(full, { kind: 'person.create', id: crypto.randomUUID(), opId: op(), fields: person() }),
     ).toThrow('limit')
   })
+
+  test('a contact is optional, and an edit that does not send it keeps the saved one', () => {
+    const id = crypto.randomUUID()
+    const created = apply(emptySnapshot(), {
+      kind: 'person.create',
+      id,
+      opId: op(),
+      fields: { ...person(), contact: 'pessoa.a@example.test' },
+    })
+
+    expect(fields.safeParse(person()).success).toBe(true)
+    expect(fields.safeParse({ ...person(), contact: 'x'.repeat(201) }).success).toBe(false)
+    const older = apply(created, {
+      kind: 'person.edit',
+      id,
+      opId: op(),
+      baseRev: 1,
+      fields: person('Pessoa A editada'),
+    })
+
+    expect(older.people[0]).toMatchObject({
+      name: 'Pessoa A editada',
+      contact: 'pessoa.a@example.test',
+    })
+    const cleared = apply(older, {
+      kind: 'person.edit',
+      id,
+      opId: op(),
+      baseRev: 2,
+      fields: { ...person('Pessoa A editada'), contact: '' },
+    })
+
+    expect(cleared.people[0]?.contact).toBe('')
+  })
 })

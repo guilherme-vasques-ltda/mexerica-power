@@ -30,7 +30,8 @@ export function PeopleContent({
   people,
   teamName,
   offline,
-}: Props & { people: Person[]; teamName?: string; offline: boolean }) {
+  extras,
+}: Props & { people: Person[]; teamName?: string; offline: boolean; extras: boolean }) {
   const today = civilToday()
   const [filter, setFilter] = useState('')
   const [category, setCategory] = useState('')
@@ -69,7 +70,9 @@ export function PeopleContent({
     (row) =>
       inCategory('people', row.relation, category) &&
       (!query ||
-        normalized(`${row.name} ${categoryLabel('people', row.relation)}`).includes(query)),
+        normalized(
+          `${row.name} ${categoryLabel('people', row.relation)} ${row.contact ?? ''}`,
+        ).includes(query)),
   )
   const person = people.find(({ id }) => id === selected)
 
@@ -233,6 +236,7 @@ export function PeopleContent({
             scope={scope}
             busy={apply.isPending || Boolean(pending)}
             offline={offline}
+            extras={extras}
             onDirty={markDirty}
             onSave={(fields, baseRev) =>
               submit({ kind: 'person.edit', id: person.id, baseRev, fields })
@@ -260,6 +264,7 @@ export function PeopleContent({
           today={today}
           busy={apply.isPending}
           offline={offline}
+          extras={extras}
           send={send}
           onCreated={(id) => {
             setAdding(false)

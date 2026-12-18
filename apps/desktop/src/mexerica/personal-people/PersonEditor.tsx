@@ -22,6 +22,7 @@ export function PersonEditor({
   today,
   busy,
   offline,
+  extras,
   onDirty,
   onSave,
   onDelete,
@@ -34,6 +35,7 @@ export function PersonEditor({
   today: string
   busy: boolean
   offline: boolean
+  extras: boolean
   onDirty: (dirty: boolean) => void
   onSave: (fields: PersonFields, baseRev: number) => Promise<boolean>
   onDelete: () => Promise<void>
@@ -131,7 +133,13 @@ export function PersonEditor({
           </Button>
         </div>
       )}
-      <PersonForm draft={draft} categories={categories} today={today} onChange={patch} />
+      <PersonForm
+        draft={draft}
+        categories={categories}
+        today={today}
+        contact={extras}
+        onChange={patch}
+      />
 
       <div className="sticky bottom-0 flex items-center gap-2 border-t border-main bg-surface py-3">
         <span className="flex-1 text-[12px] text-tertiary" role="status">

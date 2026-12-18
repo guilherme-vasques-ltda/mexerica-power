@@ -58,6 +58,7 @@ export const fields = z
     name: z.string().trim().min(1).max(120),
     relation: z.string().trim().max(60),
     notes: z.string().max(4_000),
+    contact: z.string().trim().max(200).optional(),
     dates: z.array(namedDate).max(MAX_DATES).refine(unique),
     routines: z.array(routine).max(MAX_ROUTINES).refine(unique),
   })
@@ -116,7 +117,7 @@ export function apply(snapshot: Snapshot, command: Operation): Snapshot {
   if (!person) return notFound()
   if (person.rev !== command.baseRev) conflict()
   if (command.kind === 'person.edit')
-    people[index] = { ...command.fields, id: person.id, rev: revision }
+    people[index] = { ...person, ...command.fields, id: person.id, rev: revision }
   else people.splice(index, 1)
 
   return { revision, people }

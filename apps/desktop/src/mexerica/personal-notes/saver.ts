@@ -5,7 +5,12 @@ export type SaveResult =
   { kind: 'saved'; rev: number } | { kind: 'conflict' | 'failed' | 'gone' | 'refused' }
 
 export const sameFields = (a: NoteFields, b: NoteFields) =>
-  a.title === b.title && a.body === b.body && a.category === b.category
+  a.title === b.title &&
+  a.body === b.body &&
+  a.category === b.category &&
+  a.color === b.color &&
+  a.pinned === b.pinned &&
+  a.archived === b.archived
 
 /**
  * Saves one note's draft, one request at a time. A reply only moves the saved base forward; it

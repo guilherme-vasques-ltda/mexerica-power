@@ -15,11 +15,13 @@ export function PersonForm({
   draft,
   categories,
   today,
+  contact,
   onChange,
 }: {
   draft: PersonFields
   categories: readonly Category[]
   today: string
+  contact: boolean
   onChange: (next: Partial<PersonFields>) => void
 }) {
   const nameRef = useRef<HTMLInputElement>(null)
@@ -48,6 +50,18 @@ export function PersonForm({
         maxLength={60}
         onChange={(relation) => onChange({ relation })}
       />
+      {contact && (
+        <label className="flex flex-col gap-1 text-[12px] text-secondary">
+          {t('Contact')}
+          <input
+            className={`${fieldClass} h-9`}
+            value={draft.contact ?? ''}
+            maxLength={200}
+            placeholder={t('Phone, email or another way to reach them')}
+            onChange={(event) => onChange({ contact: event.target.value })}
+          />
+        </label>
+      )}
       <label className="flex flex-col gap-1 text-[12px] text-secondary">
         {t('Notes')}
         <textarea

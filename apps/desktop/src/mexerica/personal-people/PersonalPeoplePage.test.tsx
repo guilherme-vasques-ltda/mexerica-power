@@ -30,6 +30,7 @@ const stores = new Map<string, { revision: number; people: Person[] }>()
 const calls: { scope: PeopleScope; request: PeopleRequest }[] = []
 let gate: ((scope: PeopleScope, request: PeopleRequest) => Promise<void>) | undefined
 let refuse = new Set<string>()
+let extras = false
 const ok = (value: unknown): PeopleReply => ({ ok: true, value })
 
 async function server(scope: PeopleScope, request: PeopleRequest): Promise<PeopleReply> {
@@ -41,9 +42,17 @@ async function server(scope: PeopleScope, request: PeopleRequest): Promise<Peopl
 
   stores.set(key, store)
   if (request.kind === 'capability')
-    return ok({ personalPeople: true, version: 1, teamName: 'Equipe A' })
+    return ok({
+      personalPeople: true,
+      version: 1,
+      teamName: 'Equipe A',
+      ...(extras ? { personExtras: 1 } : {}),
+    })
   if (request.kind === 'snapshot') return ok(structuredClone(store))
   const op = request.operation
+
+  if (!extras && 'fields' in op && 'contact' in op.fields)
+    return { ok: false, status: 400, code: 'invalid_request' }
   const index = store.people.findIndex(({ id }) => id === op.id)
   const revision = store.revision + 1
 
@@ -51,7 +60,7 @@ async function server(scope: PeopleScope, request: PeopleRequest): Promise<Peopl
   else if (store.people[index]?.rev !== op.baseRev)
     return { ok: false, status: 409, code: 'personal_people_conflict' }
   else if (op.kind === 'person.edit')
-    store.people[index] = { ...op.fields, id: op.id, rev: revision }
+    store.people[index] = { ...store.people[index], ...op.fields, id: op.id, rev: revision }
   else store.people.splice(index, 1)
   store.revision = revision
 
@@ -131,6 +140,7 @@ afterEach(async () => {
   calls.length = 0
   gate = undefined
   refuse = new Set()
+  extras = false
 })
 
 test('adds in a dialog, edits dates and routines in a dialog, keeps them after reopening, filters and deletes', async () => {
@@ -371,4 +381,35 @@ test('categories filter the list and the picker saves a default as its key or a 
       custom.operation.fields.relation,
     'Academia',
   )
+})
+
+test('a contact field shows and saves only when the server keeps it', async () => {
+  await mount()
+  await act(() => button('New person').click())
+  await settle()
+  assert.equal(byLabel('Contact'), null)
+  assert.doesNotMatch(dom.document.body.textContent ?? '', /Contact/u)
+  type(nameField(), 'Pessoa sem contato')
+  await settle()
+  await act(() => button('Save').click())
+  await settle()
+  assert.equal([...stores.values()][0]?.people[0]?.contact, undefined)
+
+  extras = true
+  await mount()
+  await act(() => button('New person').click())
+  await settle()
+  type(nameField(), 'Pessoa com contato')
+  const contact = [...dom.document.body.querySelectorAll('[role="dialog"] label')].find((el) =>
+    el.textContent?.startsWith('Contact'),
+  )
+
+  type(contact?.querySelector('input'), 'pessoa@example.test')
+  await settle()
+  await act(() => button('Save').click())
+  await settle()
+  const saved = [...stores.values()][0]?.people.find((row) => row.name === 'Pessoa com contato')
+
+  assert.equal(saved?.contact, 'pessoa@example.test')
+  assert.match(container.textContent ?? '', /pessoa@example\.test/u, 'the detail shows it')
 })
