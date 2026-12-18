@@ -11,7 +11,7 @@ import { officialMcpDescription, officialMcpSummary } from './copy'
 import { OfficialMcpLogo } from './logos/OfficialMcpLogo'
 
 import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
-import type { OfficialMcpProvider } from './contract'
+import type { OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
 import type { OfficialMcpCardsState } from './use-official-mcp-cards'
 
 /** One official connector as a card of the grid, marked as built into Mexerica. */

@@ -9,10 +9,9 @@ import {
   officialMcpError,
   officialMcpMissing,
   parseOfficialMcpList,
-} from './contract.ts'
+} from '../../../shared/mexerica/official-mcp.ts'
 
-const atlasError = (code: string, message = 'x') =>
-  new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code, message })}`)
+const atlasError = (code: string, message = 'x') => ({ code, message })
 
 const connection = {
   provider: 'otto',
@@ -92,7 +91,7 @@ test('only a 404 from an older server hides the cards', () => {
   )
   assert.equal(officialMcpMissing(atlasError('not_found', 'Team not found')), false)
   assert.equal(officialMcpMissing(atlasError('internal_error')), false)
-  assert.equal(officialMcpMissing(new Error('fetch failed')), false)
+  assert.equal(officialMcpMissing({ message: 'fetch failed' }), false)
 })
 
 test('errors map to what the person is told', () => {

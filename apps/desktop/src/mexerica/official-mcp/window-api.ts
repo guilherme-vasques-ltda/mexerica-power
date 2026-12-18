@@ -1,4 +1,8 @@
-import type { OfficialMcpConnection, OfficialMcpProvider, OfficialMcpReturn } from './contract'
+import type {
+  OfficialMcpConnection,
+  OfficialMcpProvider,
+  OfficialMcpReturn,
+} from '../../../shared/mexerica/official-mcp'
 
 /** The official connectors' calls on the window API; the sign-in itself runs in main. */
 export type OfficialMcpWindowApi = {

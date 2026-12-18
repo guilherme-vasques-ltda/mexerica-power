@@ -1,5 +1,3 @@
-import { isRouteNotFound, parseAtlasError } from '../../api/errors.ts'
-
 /**
  * The official MCP servers a person signs in to with their own account (MEP-1032), as the server
  * lists them under `/teams/:teamId/official-mcp`. The provider's tokens never reach the app: it
@@ -139,9 +137,13 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
   return OFFICIAL_MCP_IDS.flatMap((id) => providers.find((provider) => provider.id === id) ?? [])
 }
 
+const ROUTE_NOT_FOUND = /^Route [A-Z]+ \S* not found$/
+
 /** A server from before these connectors answers 404: the cards stay hidden. */
-export function officialMcpMissing(error: unknown): boolean {
-  return isRouteNotFound(parseAtlasError(error))
+export function officialMcpMissing(error: { code?: string; message: string }): boolean {
+  if (error.code === 'route_not_found') return true
+
+  return error.code === 'not_found' && ROUTE_NOT_FOUND.test(error.message)
 }
 
 /** The proof of this app instance for one sign-in: 32 random bytes, base64url. */

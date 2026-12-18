@@ -1,5 +1,3 @@
-import { publicProtocol } from '../../../backend/src/mexerica/app-link.ts'
-import { parseAtlasError } from '../../src/api/errors.ts'
 import {
   isAuthorizeUrl,
   isOfficialMcpId,
@@ -7,9 +5,11 @@ import {
   officialMcpMissing,
   parseOfficialMcpConnection,
   parseOfficialMcpList,
-} from '../../src/mexerica/official-mcp/contract.ts'
+} from '../../shared/mexerica/official-mcp.ts'
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
+import { atlasErrorInfo } from '../atlas/error.ts'
+import { appCallbackUrl } from './app-callback.ts'
 
 import type { SignedIn } from '../account-request.ts'
 import type {
@@ -17,7 +17,7 @@ import type {
   OfficialMcpId,
   OfficialMcpProvider,
   OfficialMcpReturn,
-} from '../../src/mexerica/official-mcp/contract.ts'
+} from '../../shared/mexerica/official-mcp.ts'
 
 const HOST = 'official-mcp-callback'
 const PENDING_MS = 10 * 60 * 1000
@@ -57,7 +57,7 @@ export async function listOfficialMcp(teamId: string): Promise<OfficialMcpProvid
   try {
     return parseOfficialMcpList(await call('GET', path(teamId), undefined, { noRedirect: true }))
   } catch (err) {
-    if (officialMcpMissing(err)) return null
+    if (officialMcpMissing(atlasErrorInfo(err))) return null
     throw err
   }
 }
@@ -88,9 +88,7 @@ export async function startOfficialMcp(
 }
 
 function parse(rawUrl: string): URL | null {
-  const url = URL.parse(rawUrl)
-
-  return url?.protocol === publicProtocol && url.hostname === HOST ? url : null
+  return appCallbackUrl(rawUrl, HOST)
 }
 
 export function isOfficialMcpUrl(rawUrl: string): boolean {
@@ -138,7 +136,7 @@ export async function completeOfficialMcpUrl(rawUrl: string): Promise<OfficialMc
       ? { teamId, provider, connection }
       : { teamId, provider, error: 'complete_failed' }
   } catch (err) {
-    return { teamId, provider, error: parseAtlasError(err).code ?? 'complete_failed' }
+    return { teamId, provider, error: atlasErrorInfo(err).code ?? 'complete_failed' }
   } finally {
     pending.delete(provider)
   }

@@ -6,7 +6,7 @@ import otto from './otto.png?url'
 import titanos from './titanos.png?url'
 import visor from './visor.png?url'
 
-import type { OfficialMcpId } from '../contract'
+import type { OfficialMcpId } from '../../../../shared/mexerica/official-mcp'
 
 const LOGOS: Record<OfficialMcpId, string> = {
   titanos,

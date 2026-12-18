@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { officialMcpCategory } from './contract'
+import { officialMcpCategory } from '../../../shared/mexerica/official-mcp'
 import { officialMcpDescription } from './copy'
 import { OfficialMcpCard } from './OfficialMcpCards'
 import {
@@ -11,7 +11,7 @@ import {
 } from './use-official-mcp'
 
 import type { BrowseCard } from '../composio/browse-card'
-import type { OfficialMcpId, OfficialMcpProvider } from './contract'
+import type { OfficialMcpId, OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
 
 /**
  * The official connectors in the Connectors grid: each card in its category, the sign-in in the

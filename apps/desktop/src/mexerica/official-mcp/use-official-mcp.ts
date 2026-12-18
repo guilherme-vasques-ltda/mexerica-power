@@ -6,10 +6,14 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { officialMcpError, officialMcpName } from './contract'
+import { officialMcpError, officialMcpName } from '../../../shared/mexerica/official-mcp'
 import { officialMcpErrorText } from './copy'
 
-import type { OfficialMcpId, OfficialMcpProvider, OfficialMcpReturn } from './contract'
+import type {
+  OfficialMcpId,
+  OfficialMcpProvider,
+  OfficialMcpReturn,
+} from '../../../shared/mexerica/official-mcp'
 
 export const officialMcpKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'official-mcp'] as const

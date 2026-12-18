@@ -4,7 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { OfficialMcpProvider } from './contract'
+import type { OfficialMcpProvider } from '../../../shared/mexerica/official-mcp'
 
 const calls: { name: string; args: unknown[] }[] = []
 let providers: OfficialMcpProvider[] | null = []
