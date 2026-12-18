@@ -79,3 +79,8 @@ recovery once a second. Recovery never sends a command or starts another generat
 
 - The Quick setting `voiceLocalOnly` is displayed as **Block Live mode**. Enabling it stops Skyberga Live and prevents new Live sessions; turning it off does not restart a session. It does not change other dictation features.
 - The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. They are not connected to the production HUD or microphone in this phase.
+
+## Verification groundwork (Phase 4)
+
+- The verifier, bounded plan rules and HUD notice have isolated tests for confirmed, missing and conflicting evidence. A notice claims completion only when it receives a confirmed result.
+- This phase does not connect an evidence collector, verifier, journal, Jev adapter or retry executor to production. The settings do not offer verification or retry.

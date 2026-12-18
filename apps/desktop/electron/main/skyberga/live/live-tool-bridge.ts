@@ -10,6 +10,8 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
 import { fields } from '../../mexerica/skyberga/settings-wire.ts'
+import { checkStepExpectation, evaluateGoalLocal } from '../../mexerica/skyberga/verify.ts'
+import type { VerificationEvidence } from '../../mexerica/skyberga/verify.ts'
 import { readTool } from './live-tools-schema.ts'
 import type { ToolCall } from './live-transport.ts'
 
@@ -21,6 +23,12 @@ type Context = {
 type Options = {
   context: (grant: SkybergaGrant) => Context | null
   submit: (intent: ActionIntent, turnId: string) => Promise<boolean>
+  /** Optional read-only evidence reader so Live `check` reuses Phase 4 verification rules. */
+  verifyCheck?: (
+    selector: { role: string; redactedLabel: string },
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+  ) => Promise<VerificationEvidence | null>
 }
 
 // The provider proposes a semantic selector. Main supplies the window, geometry and grant.
@@ -106,6 +114,22 @@ export function createLiveToolBridge(options: Options) {
               routed.policy !== 'approval_required')
         )
           return
+        if (routed.request.tool === 'check' && options.verifyCheck) {
+          const evidence = await options
+            .verifyCheck(selector, local.grant, signal)
+            .catch(() => null)
+
+          if (!evidence || signal.aborted) return
+          const step = checkStepExpectation(evidence, {
+            kind: 'tree_text',
+            text: selector.redactedLabel,
+          })
+          const goal = evaluateGoalLocal(selector.redactedLabel, evidence, step.result)
+
+          accepted = goal.verdict === 'complete'
+
+          return
+        }
         const intent = {
           grant: local.grant,
           requestId: randomUUID(),

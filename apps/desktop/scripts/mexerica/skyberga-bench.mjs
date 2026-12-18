@@ -14,6 +14,11 @@ import {
   evaluateVoiceUtterance,
   reconcileVoiceCorrection,
 } from '../../electron/main/mexerica/skyberga/voice/veto.ts'
+import {
+  checkStepExpectation,
+  evaluateGoalLocal,
+} from '../../electron/main/mexerica/skyberga/verify.ts'
+import { runVerifiedPlan } from '../../electron/main/mexerica/skyberga/verify-plan.ts'
 
 export const DEFAULT_WARMUP = 3
 export const DEFAULT_RUNS = 20
@@ -447,12 +452,17 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
       marks.intentAt = mark()
       marks.approvedAt = mark()
       marks.dispatchAt = mark()
-      await harness.clickSave(matches[0].epoch)
-      const check = harness.verifySaved()
+      const clicked = await harness.clickSave(matches[0].epoch)
+      const evidence = {
+        captureOk: true,
+        treeTexts: ['Save', clicked.status ?? harness.snapshot().status],
+      }
+      const step = checkStepExpectation(evidence, { kind: 'tree_text', text: 'Saved' })
+      const goal = evaluateGoalLocal('Save document', evidence, step.result)
 
       marks.effectAt = mark()
-      ok = check.ok === true
-      if (!ok) error = check.error
+      ok = goal.verdict === 'complete'
+      if (!ok) error = goal.code ?? 'verify_unconfirmed'
       break
     }
     case 'verify-save-fake': {
@@ -462,12 +472,17 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
       marks.intentAt = mark()
       marks.approvedAt = mark()
       marks.dispatchAt = mark()
-      await harness.clickSave(matches[0].epoch)
-      const check = harness.verifySaved()
+      const clicked = await harness.clickSave(matches[0].epoch)
+      const evidence = {
+        captureOk: true,
+        treeTexts: ['Save', clicked.status ?? harness.snapshot().status],
+      }
+      const step = checkStepExpectation(evidence, { kind: 'tree_text', text: 'Saved' })
+      const goal = evaluateGoalLocal('Save document', evidence, step.result)
 
       marks.effectAt = mark()
-      ok = check.ok === true
-      if (!ok) error = check.error
+      ok = goal.verdict === 'complete'
+      if (!ok) error = goal.code ?? 'verify_unconfirmed'
       break
     }
     case 'plan-two-steps': {
@@ -476,13 +491,51 @@ async function runScenarioOnce(scenarioId, harness, { mode, modelDelayMs }) {
       marks.intentAt = mark()
       marks.approvedAt = mark()
       marks.dispatchAt = mark()
-      const step1 = await harness.toggleColor()
-      const step2 = await harness.clickSave(matches[0].epoch)
-      const check = harness.verifySaved()
+      const plan = await runVerifiedPlan(
+        [
+          {
+            id: 'toggle-color',
+            actionKind: 'click',
+            expect: { kind: 'tree_text', text: 'color-changed' },
+            execute: async () => {
+              const res = await harness.toggleColor()
+
+              return { ok: res.ok === true }
+            },
+          },
+          {
+            id: 'save-doc',
+            actionKind: 'click',
+            expect: { kind: 'tree_text', text: 'Saved' },
+            execute: async () => {
+              const res = await harness.clickSave(matches[0].epoch)
+
+              return { ok: res.ok === true }
+            },
+          },
+        ],
+        {
+          verifyEnabled: true,
+          canContinue: () => true,
+          timeoutMs: 500,
+          pollIntervalMs: 10,
+          observe: async (step) => {
+            const snap = harness.snapshot()
+
+            return {
+              captureOk: true,
+              treeTexts:
+                step.id === 'toggle-color'
+                  ? [snap.colorChanged ? 'color-changed' : 'color-default']
+                  : ['Save', snap.status],
+            }
+          },
+        },
+      )
 
       marks.effectAt = mark()
-      ok = step1.ok && step2.ok && check.ok
-      if (!ok) error = check.error ?? 'plan_step_failed'
+      ok = plan.ok && plan.completedSteps === 2
+      if (!ok) error = plan.code ?? 'plan_step_failed'
       break
     }
     default:

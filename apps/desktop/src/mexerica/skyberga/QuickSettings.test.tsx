@@ -66,11 +66,12 @@ test('Skyberga Quick preferences obey the Skyberga master switch', async () => {
   const draw = toggle('Draw on screen')
   const instant = toggle('Instant commands')
   const localVoice = toggle('Block Live mode')
-  const verify = toggle('Verify results')
 
-  assert.ok(quickMaster && draw && instant && localVoice && verify)
+  assert.ok(quickMaster && draw && instant && localVoice)
   assert.equal(toggle('Navigation in Show me'), null)
-  for (const sw of [quickMaster, draw, instant, localVoice, verify]) {
+  assert.equal(toggle('Verify results'), null)
+  assert.equal(toggle('Retry once when unconfirmed'), null)
+  for (const sw of [quickMaster, draw, instant, localVoice]) {
     assert.equal(sw.getAttribute('aria-checked'), 'false')
     assert.equal(sw.disabled, true)
   }
@@ -101,9 +102,8 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
   await click(toggle('Draw on screen'))
   assert.equal(bridge.current().quick?.ink, false)
   await click(toggle('Draw on screen'))
-  await click(toggle('Verify results'))
   assert.equal(bridge.current().quick?.ink, true)
-  assert.equal(bridge.current().quick?.verify, true)
+  assert.equal(bridge.current().quick?.verify, false)
 
   // Turning off the master Skyberga switch immediately shows every Quick toggle off and disabled.
   await click(toggle('Use Skyberga on this Mac'))
@@ -113,7 +113,6 @@ test('turning on Skyberga Quick unlocks child flags, and turning off the master 
     'Draw on screen',
     'Instant commands',
     'Block Live mode',
-    'Verify results',
   ]) {
     const sw = toggle(label)
 
@@ -174,4 +173,48 @@ test('SkybergaHudView shows Clear drawings only when annotations exist on an act
   // Stopped session hides Clear drawings.
   await renderHud(2, skybergaFixtures.stopped)
   assert.equal(findClear(), undefined)
+})
+
+test('SkybergaHudView renders Done only with confirmed evidence and unconfirmed notice otherwise', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  mounted.push(root)
+  const noop = () => {
+    /* intentionally empty */
+  }
+  const renderWithVerification = async (
+    verification: { confirmed: boolean; code?: 'verify_unconfirmed' | 'plan_aborted' } | null,
+  ) => {
+    await act(async () => {
+      root.render(
+        createElement(SkybergaHudView, {
+          snapshot: skybergaFixtures.idle,
+          verification,
+          onStop: noop,
+          onClose: noop,
+          onResume: noop,
+          onModeChange: noop,
+          onApproval: noop,
+          onSend: noop,
+        }),
+      )
+      await settle()
+    })
+  }
+
+  await renderWithVerification({ confirmed: true })
+  const confirmed = container.querySelector('[role="status"][data-verify-confirmed="true"]')
+
+  assert.ok(confirmed)
+  assert.match(confirmed.textContent, /Done/)
+
+  await renderWithVerification({ confirmed: false, code: 'plan_aborted' })
+  const unconfirmed = container.querySelector('[role="status"][data-verify-confirmed="false"]')
+
+  assert.ok(unconfirmed)
+  assert.match(unconfirmed.textContent, /Could not confirm it finished/)
+  assert.match(unconfirmed.textContent, /unexpected dialog or window change/)
 })
