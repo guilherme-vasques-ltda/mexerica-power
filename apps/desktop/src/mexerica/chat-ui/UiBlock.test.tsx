@@ -91,3 +91,38 @@ test('a failed render_ui call keeps the tool row', () => {
 
   assert.doesNotMatch(html, /<section/)
 })
+
+test('sources block renders URL + file sources without third-party images and wires [2] citation marker', () => {
+  const sources = {
+    v: 1,
+    type: 'sources',
+    props: {
+      title: 'Fontes',
+      items: [
+        {
+          id: 1,
+          title: 'Relatório Q4',
+          url: 'https://docs.example.com/q4',
+          snippet: 'Crescimento de 12% no trimestre.',
+        },
+        {
+          id: 2,
+          title: 'Contrato padrão',
+          fileRef: { name: 'contrato.pdf', page: 4 },
+          snippet: 'Cláusula 5.2 de renovação.',
+        },
+      ],
+    },
+  }
+  const markdown = `O contrato prevê renovação [2] e dados em [1], sem fonte [9].\n\n\`\`\`mexerica-ui\n${JSON.stringify(sources)}\n\`\`\`\n`
+  const html = reply(markdown)
+
+  assert.match(html, /data-ui-block="sources"/)
+  assert.match(html, /data-source-citation="2"/)
+  assert.match(html, /aria-label="(Source 2|Fonte 2)"/)
+  assert.match(html, /contrato\.pdf/)
+  assert.match(html, /p\. 4/)
+  assert.match(html, /docs\.example\.com/)
+  assert.doesNotMatch(html, /data-source-citation="9"/)
+  assert.equal(html.toLowerCase().includes('<img'), false)
+})
