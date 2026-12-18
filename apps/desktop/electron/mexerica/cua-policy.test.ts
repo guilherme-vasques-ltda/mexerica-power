@@ -518,7 +518,7 @@ test('a browser window is refused for the driver, since its page cannot be prove
     })
 
     assert.equal(verdict.allow, false, JSON.stringify(target))
-    assert.match(verdict.allow ? '' : verdict.reason, /browser window/)
+    assert.match(verdict.allow ? '' : verdict.reason, /browser windows.*Chrome extension/s)
   }
   assert.equal(
     evaluateCuaCall(call('screenshot'), { mode: 'observe', frontmost: { name: 'Google Chrome' } })

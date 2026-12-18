@@ -62,7 +62,7 @@ const refuse = (reason: string): CuaVerdict => ({ allow: false, reason })
 const OWN_APP =
   'This window belongs to Mexerica itself, where only the person approves cards and permissions, so nothing ran. Work in another window, or ask the person to do this step.'
 const BROWSER_PAGE =
-  'This is a browser window, and the page it shows cannot be proven here to be outside Mexerica, so nothing ran. Use the Chrome tools for web pages.'
+  'Computer Use does not read or control browser windows, because it cannot tell which page a browser shows and the page could be Mexerica itself, so nothing ran. Web pages go through the Mexerica Chrome extension: use the chrome_ tools if they are available. Tell the person, in their language, that web pages are handled by the Chrome extension, and ask them to connect it if the chrome_ tools are not available.'
 const SENSITIVE =
   'Computer Use never reads or controls password, keychain or system sign-in apps, so nothing ran.'
 const OBSERVE =
