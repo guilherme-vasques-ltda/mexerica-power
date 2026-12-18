@@ -100,7 +100,6 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
     if (!frame || sender === state.hud?.win.webContents) return frame
 
-    // Account settings are available before a conversation is selected.
     return {
       ...frame,
       owner: () => {
