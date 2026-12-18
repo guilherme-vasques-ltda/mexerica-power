@@ -25,6 +25,8 @@ const SESSION_ONLY: [RegExp, RegExp][] = [
   [/./, /^\/agent\/conversations\/[^/]+\/gmail-reviews(\/|$)/],
   // Probing a team MCP server during setup can decrypt stored headers; requires an interactive sign-in (MEP-885).
   [/^POST$/, /^\/teams\/[^/]+\/mcp-servers\/probe\/?$/],
+  // A person's own calendars, reads included: Bots reach them only through their 1:1 tools (MEP-1073).
+  [/./, /^\/teams\/[^/]+\/google-calendar(\/|$)/],
 ]
 
 /**

@@ -24,8 +24,8 @@ use std::sync::Arc;
 use anyhow::{Context as _, Result};
 use rmcp::handler::server::ServerHandler;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResult, ContentBlock, Implementation, ListToolsResult,
-    PaginatedRequestParams, ServerCapabilities, ServerInfo, Tool,
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation, ListToolsResult,
+    PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
 };
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::ErrorData as McpError;
@@ -440,13 +440,13 @@ async fn capped_text_result(
 }
 
 impl ServerHandler for McpFacade {
-    fn get_info(&self) -> ServerInfo {
-        // `ServerInfo`/`Implementation` are #[non_exhaustive] — construct
+    fn get_info(&self) -> ServerConfig {
+        // `ServerConfig`/`Implementation` are #[non_exhaustive] — construct
         // via Default and assign the public fields.
         let mut server_info = Implementation::default();
         server_info.name = "oab-mcp-facade".into();
         server_info.version = env!("CARGO_PKG_VERSION").into();
-        let mut info = ServerInfo::default();
+        let mut info = ServerConfig::default();
         info.capabilities = ServerCapabilities::builder().enable_tools().build();
         info.server_info = server_info;
         info.instructions = Some(INSTRUCTIONS.into());
@@ -469,7 +469,7 @@ impl ServerHandler for McpFacade {
         &self,
         request: CallToolRequestParams,
         _context: RequestContext<RoleServer>,
-    ) -> Result<CallToolResult, McpError> {
+    ) -> Result<CallToolResponse, McpError> {
         let empty = Map::new();
         let args = request.arguments.as_ref().unwrap_or(&empty);
         // Per-request identity: broker-minted session token from the
@@ -478,10 +478,11 @@ impl ServerHandler for McpFacade {
         let ctx = session_ctx_from_extensions(&_context.extensions, &self.tokens);
         match request.name.as_ref() {
             "search_capabilities" => match self.search_capabilities(args, ctx.as_ref()).await {
-                Ok(v) => Ok(text_result(&v, false)),
+                Ok(v) => Ok(text_result(&v, false).into()),
                 Err(e) => Ok(CallToolResult::error(vec![ContentBlock::text(
                     super::redact_secrets(&format!("{e:#}")),
-                )])),
+                )])
+                .into()),
             },
             "execute_capability" => match self.execute_capability(args, ctx.as_ref()).await {
                 Ok((v, is_error)) => {
@@ -494,11 +495,12 @@ impl ServerHandler for McpFacade {
                     let cap_override = self.output_cap_override.clone();
                     #[cfg(not(test))]
                     let cap_override = None;
-                    Ok(capped_text_result(v, is_error, cap_name, cap_override).await)
+                    Ok(capped_text_result(v, is_error, cap_name, cap_override).await.into())
                 }
                 Err(e) => Ok(CallToolResult::error(vec![ContentBlock::text(
                     super::redact_secrets(&format!("{e:#}")),
-                )])),
+                )])
+                .into()),
             },
             other => Err(McpError::invalid_params(
                 format!("unknown tool {other:?} — the facade exposes search_capabilities and execute_capability"),

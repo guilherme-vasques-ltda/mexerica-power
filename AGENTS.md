@@ -4,6 +4,14 @@
 
 Read the "Working Guidelines" section of `README.md` before changing code. It is the single source of repository rules.
 
+## Design system
+
+Every agent that touches UI on any surface (Desktop, iOS, Android, CLI, Chrome extension, server pages, emails) reads [`DESIGN.md`](DESIGN.md) first and follows it: tokens, components, states, copy and i18n, accessibility, light and dark, icons and the anti-slop list.
+
+- Any change to visuals, a token, a component, a screen pattern or UI copy rules updates `DESIGN.md` in the same PR. If a token changes, run `node design/gerar-tokens.mjs` and commit `design/tokens.json`.
+- Fill in the UI review checklist from `DESIGN.md` (section 13) in the PR description.
+- `design/inventario.md` lists the known inconsistencies; a PR that fixes one removes it from the list.
+
 <!-- OPENWIKI:START -->
 
 ## OpenWiki

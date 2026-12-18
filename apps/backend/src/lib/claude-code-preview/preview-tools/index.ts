@@ -22,6 +22,7 @@ import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
+import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
@@ -35,6 +36,7 @@ import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-modul
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
+import { channelsOf } from '../preview-prompt-channels'
 import { publishPreviewFrame } from '../run-frame-bridge'
 
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
@@ -190,7 +192,7 @@ type ModuleFactory = (ctx: PreviewToolContext) => Promise<PreviewToolModule>
 export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionResourceToolModule()),
   () => Promise.resolve(threadToolModule()),
-  () => Promise.resolve(channelToolModule()),
+  async (ctx) => channelToolModule((await channelsOf(ctx.sessionId)).length > 0),
   () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(channelInviteToolModule()),
   resolveMeetingToolModule,
@@ -200,6 +202,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(chatMcpStatusModule()),
   () => Promise.resolve(chatSettingsToolModule()),
   () => Promise.resolve(deviceAppsToolModule()),
+  () => Promise.resolve(calendarToolModule()),
   (ctx) => whatsappBotTools(ctx),
   () => Promise.resolve(kubeconfigToolModule()),
   slackPreviewToolModule,

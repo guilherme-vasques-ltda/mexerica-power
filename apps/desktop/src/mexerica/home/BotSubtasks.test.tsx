@@ -46,7 +46,7 @@ test('only visible Bot descendants open from Tasks, once, under their original B
   assert.equal(node.textContent, '')
   const sections = await render([
     bot,
-    { key: 'room', label: 'Group', enabled: true, channel: true, channelAgentIds: ['ada'] },
+    { key: 'room', label: 'Group', enabled: true, channel: true },
     task,
     { ...child, dot: 'waiting' },
     { ...task, key: 'leaf', label: 'Review', parentKey: child.key },
