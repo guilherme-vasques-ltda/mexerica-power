@@ -308,7 +308,7 @@ test('a Mexerica helper or a window named Mexerica is denied for capture and eve
 })
 
 test('a browser window is denied unless the supervised browser proves its page is not the app', () => {
-  registerOwnOrigins(() => ['https://api.example.test'])
+  registerOwnOrigins(() => ['https://api.example.test', 'https://portal.example.test'])
   try {
     const f = fixture()
     const browser = { bundleId: 'com.google.Chrome', appName: 'Google Chrome' }
@@ -318,6 +318,9 @@ test('a browser window is denied unless the supervised browser proves its page i
     f.setPage('https://api.example.test/device-approval')
     f.setSurface({ ...browser, windowTitle: 'Receitas' })
     assert.deepEqual(f.gate.capture(grant), denied, 'own page behind a neutral title')
+    f.setPage('https://portal.example.test/passkey')
+    f.setSurface({ ...browser, windowTitle: 'Receitas' })
+    assert.deepEqual(f.gate.capture(grant), denied, 'own portal behind a neutral title')
     f.setPage('https://news.example.org/')
     f.setSurface({ ...browser, windowTitle: 'Mexerica — Conversa' })
     assert.equal(f.gate.capture(grant).kind, 'allowed', 'another site, whatever the title')

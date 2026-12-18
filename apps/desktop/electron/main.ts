@@ -15,7 +15,7 @@ import {
   captureMainException,
   shutdownMainAnalytics,
 } from './analytics'
-import { apiUrl, DEFAULT_API_URL } from './api-endpoint'
+import { apiUrl } from './api-endpoint'
 import * as asanaInstall from './asana-install'
 import { routeBackendSocketsThroughSystemProxy } from './backend-socket'
 import * as cloudflareInstall from './cloudflare-install'
@@ -91,6 +91,7 @@ import { stopProjectCommands } from './project-workspaces/command-processes.ts'
 import { registerWorkspaceTurnGuard } from './project-workspaces/service.ts'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
 import { mexericaAgentChannels } from './mexerica/agent-channels'
+import { appWebOrigins } from './mexerica/app-web-origins.ts'
 import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
 import { registerOwnOrigins, registerOwnProcesses } from './mexerica/own-desktop.ts'
 import * as plaudInstall from './plaud-install'
@@ -289,7 +290,7 @@ app
     routeFetchThroughChromium(net)
     registerAppProtocolHandler()
     registerOwnProcesses(() => app.getAppMetrics().map((metric) => metric.pid))
-    registerOwnOrigins(() => [apiUrl(), DEFAULT_API_URL])
+    registerOwnOrigins(appWebOrigins)
     if (skybergaEnabled()) skyberga = startSkyberga()
     // Before any window exists: web-contents-created only fires for contents created
     // after registration, or the first window never gets the will-attach-webview hook.
