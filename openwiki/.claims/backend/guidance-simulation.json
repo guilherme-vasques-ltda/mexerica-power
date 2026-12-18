@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c399d8ffc49f7f362e70857084961ebf2b99ce72a0ccd0cbf8719976570a6d6b",
+  "claims": [
+    {
+      "id": "claim_36a1fea9034d41f1aa50ff9d32d47354",
+      "statement": "The local guidance pilot is off without an explicit policy matching the team, Bot, human chat, consent, and selected executor; it has no product caller.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/pilot.ts",
+          "version": "repo-file-v1:sha256:3f7fc130b19b3ec8981392b98db208fe8173403a00909870b7cf87f33910ff26"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/README.md",
+          "version": "repo-file-v1:sha256:084a7d76b8265384b8799105f0513f48f439ae35229165f6f1bce2cf7800c9a2"
+        }
+      ]
+    },
+    {
+      "id": "claim_15baad489c3c4a1aa5228eb0fba6a541",
+      "statement": "The pilot requests one bounded, isolated suggestion on matching consecutive errors or classified risk at a safe checkpoint; it rejects stale and invalid answers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/pilot.ts",
+          "version": "repo-file-v1:sha256:3f7fc130b19b3ec8981392b98db208fe8173403a00909870b7cf87f33910ff26"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/protocol.ts",
+          "version": "repo-file-v1:sha256:08ae52a3ce6d253b19bb5e20cf5696fcc74ec982277d8dc0e5b73d5d5fda96e3"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/pilot.test.ts",
+          "version": "repo-file-v1:sha256:69a4331b07864faac1efb1897ffdd4e0741510c09de2ef9d55651181568d9b71"
+        }
+      ]
+    },
+    {
+      "id": "claim_457ed4ee46b746eda01135d4fb346f27",
+      "statement": "The local ledger atomically reserves before calling, preserves executor funds, retains uncertain holds, and settles once without duplicating executor quota.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/budget.ts",
+          "version": "repo-file-v1:sha256:552afc8176ea4dd07d5d04836ea6b0d69c2e603454070960893837b98fbcef97"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/pilot.test.ts",
+          "version": "repo-file-v1:sha256:69a4331b07864faac1efb1897ffdd4e0741510c09de2ef9d55651181568d9b71"
+        }
+      ]
+    },
+    {
+      "id": "claim_b336562a5d3745e797cba2d25036b6df",
+      "statement": "The guidance exercise runs three strategies on the same local synthetic tasks with fixed accounting and a simulated clock; it validates the formula rather than measuring model performance.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/experiment.ts",
+          "version": "repo-file-v1:sha256:6ec56949aa2ac408976567cb562aacd83ae10c1440882bb341e62b2a9fe4d404"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/experiment.test.ts",
+          "version": "repo-file-v1:sha256:b1121124b385b2b6a346d3042a3b8ffd3a98c8ef3fcc021cc523dea17963874f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/advisor/README.md",
+          "version": "repo-file-v1:sha256:084a7d76b8265384b8799105f0513f48f439ae35229165f6f1bce2cf7800c9a2"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d1aa656c59a44b987ef772a6c56bfb1",
+      "statement": "The standalone Desktop guidance fixture discloses the simulated per-reply cap before opt-in, hides guidance usage while off, and distinguishes a skipped request from an uncertain cost held in reserve.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/advisor/AdvisorPreview.tsx",
+          "version": "repo-file-v1:sha256:a3ddbf6e853423ee34cef2f1178b48b0eec4975386969a308c6e48bac662fd2f"
+        },
+        {
+          "resource": "repo://apps/desktop/test-fixtures/advisor/main.tsx",
+          "version": "repo-file-v1:sha256:fa9b632ae57f9e13cc9fdeaad04835de44a13d3872d653fcaf32c5003188281a"
+        }
+      ]
+    },
+    {
+      "id": "claim_ade26b06b99c46d4b8bf75e058a2b290",
+      "statement": "Guidance preview copy is available in all Desktop languages and labels the simulation and its limits.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/advisor/preview-copy.ts",
+          "version": "repo-file-v1:sha256:6d28353d35d119ccee52f1b6951181041448d67418832b8fff3225ce6de83bcd"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/advisor/preview-copy.test.ts",
+          "version": "repo-file-v1:sha256:b44076036c3785fcf4cf2c2001dec8a91b4290ada726274ea1353791e0e1be80"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-15T19:24:20.968Z"
+  }
+}
