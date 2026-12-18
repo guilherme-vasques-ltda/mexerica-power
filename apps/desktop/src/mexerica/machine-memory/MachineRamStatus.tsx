@@ -165,7 +165,7 @@ export function MachineRamStatus({
           collisionPadding={12}
           className="z-floating"
         >
-          <Popover.Popup className="w-[340px] rounded-xl border border-line-control/60 bg-main shadow-[0_10px_28px_-6px_rgba(0,0,0,0.25)] outline-none">
+          <Popover.Popup className="w-[340px] rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none">
             <MachinePopup memory={memory} device={device} />
           </Popover.Popup>
         </Popover.Positioner>

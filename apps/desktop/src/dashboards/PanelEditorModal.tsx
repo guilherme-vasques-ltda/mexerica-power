@@ -16,8 +16,8 @@ import { brandText } from '../mexerica/brand.ts'
 
 import { usePanelCredentials } from './usePanelCredentials'
 
-import type { DashboardPanel, DashboardPanelKind } from './schema'
 import type { AgentCredentialSelection } from '../api'
+import type { DashboardPanel, DashboardPanelKind } from './schema'
 
 const PANEL_KINDS = [
   { value: 'chart', label: t('Chart') },
@@ -99,9 +99,9 @@ export function PanelEditorModal({ teamId, panel, saving, onCancel, onSave }: Pr
             and comes first in the portal, so this dialog paints above it.
             Anything on a lower layer would render under it, and every click
             would land on the backdrop (= outside press). */}
-        <Dialog.Backdrop className="fixed inset-0 z-modal bg-black/50" />
+        <Dialog.Backdrop className="fixed inset-0 z-modal bg-[var(--modal-scrim)]" />
         <Dialog.Viewport className="fixed inset-0 z-modal flex items-center justify-center p-6">
-          <Dialog.Popup className="relative flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line-control bg-surface-canvas shadow-2xl outline-none">
+          <Dialog.Popup className="relative flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line-control bg-surface-sheet shadow-[shadow:var(--surface-shadow-raised)] outline-none">
             <div className="flex items-center justify-between border-b border-line-control px-4 py-3">
               <Dialog.Title className="text-[14px] font-medium text-main">
                 {editing ? t('Edit panel') : t('New panel')}
