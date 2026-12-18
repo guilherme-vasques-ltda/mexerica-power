@@ -78,7 +78,7 @@
       "pageVersion": "sha256:1c621e17933cab3481e29db9979f0353a07528c23ceb0943b32e522031057e23"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "gitHead": "44b1a8da9c65934c524f308f2eac58d5c0566538",
+      "gitHead": "13a51eb401d26c5fc02739f129e4e0c29edf3425",
       "pageVersion": "sha256:69b69ac5e5a44109b9d2128b01432877da1c84abd7a15fe87795c0e982af3758"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
@@ -86,8 +86,8 @@
       "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "pageVersion": "sha256:e31bff07954a9f081545ec435ff5c5f9e7ad61b3474cd66b38b57e3274d0b363",
-      "gitHead": "523e8e69efc5947b1480b21317bb97768058b61b"
+      "gitHead": "13a51eb401d26c5fc02739f129e4e0c29edf3425",
+      "pageVersion": "sha256:63741135d5ae3e5a2a0d07fbccbb9227dd15650396316f4a6d58bfbbe7a0abec"
     },
     "/openwiki/operations/local-development.md": {
       "pageVersion": "sha256:e2b9ed1489ed2a0e2e9ac2aeb3410748d9f68ffe6891a003d7ada6fc65e54901",
@@ -98,12 +98,12 @@
       "pageVersion": "sha256:d3569299eb887853111e465afbafcb0da7c46f82130fb457559579c36ea034a6"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "gitHead": "44b1a8da9c65934c524f308f2eac58d5c0566538",
+      "gitHead": "13a51eb401d26c5fc02739f129e4e0c29edf3425",
       "pageVersion": "sha256:1e31b125d4b8b390a27ffd6b6177fdaf2d1c7201f36d3460bb3f59968a5a727d"
     },
     "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64",
-      "gitHead": "050497b26e265ad10c8557298059f00d27b99f91"
+      "gitHead": "13a51eb401d26c5fc02739f129e4e0c29edf3425",
+      "pageVersion": "sha256:ea6c4a1642f919276daf76b1755eb3143a0d9726cec4b33bddd9ba6da88e2c64"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",
@@ -115,7 +115,7 @@
     },
     "/openwiki/testing/testing-strategy.md": {
       "pageVersion": "sha256:e0e4761c30e2f3e472064301354a789d54057e0264754c05b3bd656142527d77",
-      "gitHead": "44b1a8da9c65934c524f308f2eac58d5c0566538"
+      "gitHead": "13a51eb401d26c5fc02739f129e4e0c29edf3425"
     }
   }
 }

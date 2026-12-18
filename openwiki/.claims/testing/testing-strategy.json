@@ -178,7 +178,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/scripts/mexerica/README.md",
-          "version": "repo-file-v1:sha256:1bd114e2c89d0cad21072ae1e321a890881968ea55cc4e2a9fc8942de92ace76"
+          "version": "repo-file-v1:sha256:cb95988798fc9fd6caec1b84df8ca00a4e104aec483e0a402f687560731c3895"
         },
         {
           "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs",
