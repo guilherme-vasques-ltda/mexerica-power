@@ -6,11 +6,12 @@ import type { VoiceProvider } from './capabilities'
 
 /**
  * The live models each provider has for calls, its current one first. The account's own list wins
- * when it names any, since neither provider says which of its models speak live.
+ * when it names any, since neither provider says which of its models speak live. Google's ids do
+ * not number their versions in order, so its models keep this order.
  */
 export const LIVE_MODELS: Partial<Record<VoiceProvider, readonly string[]>> = {
   openai: ['gpt-live-1.1', 'gpt-live-1'],
-  google: ['gemini-4-live', 'gemini-3.8-live'],
+  google: ['gemini-live-1', 'gemini-4-live', 'gemini-3.8-live'],
 }
 
 /** The day a live model stops answering; from then on it leaves every list. */
@@ -97,6 +98,15 @@ export function byVersion(a: string, b: string): number {
   }
 
   return a.length - b.length || b.localeCompare(a)
+}
+
+/** The order a provider's live models are listed in: Google's as its catalog, the others by version. */
+export const liveModelOrder = (provider: VoiceProvider) => {
+  const known = LIVE_MODELS[provider] ?? []
+
+  return provider === 'google'
+    ? (a: string, b: string) => known.indexOf(a) - known.indexOf(b)
+    : byVersion
 }
 
 /** A model the app picked: one of the provider's live models, or refused before the provider is asked. */

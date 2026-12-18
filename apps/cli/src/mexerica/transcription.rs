@@ -375,7 +375,7 @@ async fn status(api: &Api, json: bool, language: Option<&str>) -> Result<i32> {
         );
         return Ok(0);
     }
-    println!("{}", lang::tr_in(language, "Audio and video transcription", &[]));
+    println!("{}", lang::tr_in(language, "Transcribe audio and video", &[]));
     if let Some(usage) = &usage {
         usage_lines(usage, &offer, language).iter().for_each(|line| println!("{}", clean(line)));
     }
