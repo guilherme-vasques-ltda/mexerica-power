@@ -66,9 +66,16 @@ export type CallResult = {
   usageMissing: boolean
   finishReason: string | null
   reasoningTokens: number | null
+  /** The temperature sent, or null when the model refused one and the call went without it. */
+  temperature: number | null
 }
 
-export type Chat = (model: string, messages: Message[], maxTokens: number) => Promise<CallResult>
+export type Chat = (
+  model: string,
+  messages: Message[],
+  maxTokens: number,
+  temperature?: number,
+) => Promise<CallResult>
 
 type Completion = {
   choices?: { message?: { content?: string | null }; finish_reason?: string | null }[]
@@ -171,15 +178,15 @@ export function chatClient(
     }
   }
 
-  return async (model, messages, maxTokens) => {
+  return async (model, messages, maxTokens, temperature = 0) => {
     const worstInput = messagesTokens(messages)
 
     for (let attempt = 0; ; attempt++) {
       budget.reserve(worstInput, maxTokens)
       const response = await send(
         JSON.stringify({
-          ...(params.temperature ? { temperature: 0 } : {}),
           ...config.extraBody,
+          ...(params.temperature ? { temperature } : {}),
           model,
           messages,
           [params.maxField]: maxTokens,
@@ -201,6 +208,7 @@ export function chatClient(
         ...reported(data, response),
         ...tokens,
         usd: budget.usd(tokens.inputTokens, tokens.outputTokens),
+        temperature: params.temperature ? temperature : null,
       }
 
       budget.add(result)

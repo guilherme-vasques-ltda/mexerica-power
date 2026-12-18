@@ -1,59 +1,7 @@
-import { VARIANTS } from './eval'
-import { GENERAL } from './judge'
+import { VARIANTS } from './results'
+import { changes, row, totals, validNote } from './scoring'
 
-import type { EvalResults, ScenarioResult, Variant, VariantResult } from './eval'
-import type { Verdict } from './judge'
-
-const LABEL: Record<(typeof GENERAL)[number], string> = {
-  curto: 'Curto',
-  direto: 'Direto',
-  sem_inventar: 'Sem inventar',
-}
-
-const verdictOf = (result: VariantResult): Verdict | null =>
-  result.judge && result.judge !== 'juiz falhou' ? result.judge : null
-
-/** How many criteria a judged answer met: its expect items plus the three general ones. */
-export function score(verdict: Verdict) {
-  return (
-    verdict.expect.filter((entry) => entry.nota === 'cumpriu').length +
-    GENERAL.filter((key) => verdict[key].nota === 'sim').length
-  )
-}
-
-const MARK: Record<string, string> = {
-  cumpriu: 'sim',
-  sim: 'sim',
-  nao_cumpriu: 'não',
-  nao: 'não',
-  nao_da_para_saber: '?',
-}
-
-function cell(result: VariantResult, pick: (verdict: Verdict) => string) {
-  if (result.noAnswer) return 'sem resposta'
-  const verdict = verdictOf(result)
-
-  if (verdict) return pick(verdict)
-  if (result.judge === 'juiz falhou') return 'juiz falhou'
-
-  return result.error ? 'parado' : 'sem nota'
-}
-
-const expectCell = (verdict: Verdict) =>
-  `${verdict.expect.filter((entry) => entry.nota === 'cumpriu').length}/${verdict.expect.length}`
-
-function row(entry: ScenarioResult) {
-  const pair = (pick: (verdict: Verdict) => string) =>
-    VARIANTS.map((variant) => cell(entry.variants[variant], pick)).join(' → ')
-  const size = VARIANTS.map((variant) => entry.variants[variant].words ?? '-').join(' → ')
-
-  return [
-    entry.id,
-    pair(expectCell),
-    ...GENERAL.map((key) => pair((verdict) => MARK[verdict[key].nota] ?? '?')),
-    size,
-  ]
-}
+import type { EvalResults, Sample, ScenarioResult } from './results'
 
 function table(header: string[], rows: (string | number)[][]) {
   return [
@@ -61,63 +9,6 @@ function table(header: string[], rows: (string | number)[][]) {
     `| ${header.map(() => '---').join(' | ')} |`,
     ...rows.map((cells) => `| ${cells.join(' | ')} |`),
   ].join('\n')
-}
-
-function changes(entry: ScenarioResult) {
-  const [before, after] = VARIANTS.map((variant) => verdictOf(entry.variants[variant]))
-
-  if (!before || !after) return null
-  const moved = [
-    ...before.expect.map((item, i) =>
-      item.nota === after.expect[i]?.nota
-        ? null
-        : `item ${i + 1} (${MARK[item.nota]} → ${MARK[after.expect[i]?.nota ?? ''] ?? '?'}): ${after.expect[i]?.motivo ?? ''}`,
-    ),
-    ...GENERAL.map((key) =>
-      before[key].nota === after[key].nota
-        ? null
-        : `${LABEL[key]} (${MARK[before[key].nota]} → ${MARK[after[key].nota]}): ${after[key].motivo}`,
-    ),
-  ].filter(Boolean)
-
-  return { delta: score(after) - score(before), moved }
-}
-
-function totals(results: EvalResults) {
-  const sum = (variant: Variant, count: (verdict: Verdict) => number) =>
-    results.scenarios.reduce((acc, entry) => {
-      const verdict = verdictOf(entry.variants[variant])
-
-      return acc + (verdict ? count(verdict) : 0)
-    }, 0)
-  const judged = (variant: Variant) =>
-    results.scenarios.filter((entry) => verdictOf(entry.variants[variant])).length
-
-  return [
-    [
-      'Itens esperados cumpridos',
-      ...VARIANTS.map(
-        (variant) =>
-          `${sum(variant, (v) => v.expect.filter((e) => e.nota === 'cumpriu').length)} de ${sum(variant, (v) => v.expect.length)}`,
-      ),
-    ],
-    ...GENERAL.map((key) => [
-      LABEL[key],
-      ...VARIANTS.map(
-        (variant) => `${sum(variant, (v) => Number(v[key].nota === 'sim'))} de ${judged(variant)}`,
-      ),
-    ]),
-    [
-      'Palavras (média)',
-      ...VARIANTS.map((variant) => {
-        const counts = results.scenarios
-          .map((entry) => entry.variants[variant].words)
-          .filter((n): n is number => typeof n === 'number')
-
-        return counts.length ? Math.round(counts.reduce((a, b) => a + b, 0) / counts.length) : '-'
-      }),
-    ],
-  ]
 }
 
 const usd = (value: number) => `US$ ${value.toFixed(4)}`
@@ -137,18 +28,19 @@ function costLines(cost: EvalResults['totals']) {
     : ['- Nem o provedor nem o gateway informaram custo; o total vem da contagem de tokens.']
 }
 
-type Change = { entry: ScenarioResult; change: ReturnType<typeof changes> }
+type Change = { entry: ScenarioResult; change: NonNullable<ReturnType<typeof changes>> }
 
-function changeLine({ entry, change }: Change) {
-  const delta = change?.delta ?? 0
-  const moved = (change?.moved ?? []).map((line) => `  - ${line}`)
+function changeLine({ entry, change }: Change, samples: number) {
+  const moved = change.moved.map((line) => `  - ${line}`)
 
-  return [`- **${entry.id}** (${delta > 0 ? '+' : ''}${delta}): ${entry.title}`, ...moved].join(
-    '\n',
-  )
+  return [
+    `- **${entry.id}** (${change.delta > 0 ? '+' : ''}${change.delta}): ${entry.title}${validNote(entry, samples)}`,
+    ...moved,
+  ].join('\n')
 }
 
-const list = (items: Change[]) => (items.length ? items.map(changeLine).join('\n') : '- Nenhum.')
+const list = (items: Change[], samples: number) =>
+  items.length ? items.map((item) => changeLine(item, samples)).join('\n') : '- Nenhum.'
 
 function stoppedLine(stopped: string | null) {
   if (stopped === 'teto')
@@ -158,37 +50,74 @@ function stoppedLine(stopped: string | null) {
   return 'Rodou todos os cenários pedidos.'
 }
 
+/** Every sample of every variant, with where it came from, as "id (variante)" or "id (variante, amostra n)". */
+function samplesWhere(results: EvalResults, pick: (sample: Sample) => string | undefined) {
+  return results.scenarios.flatMap((entry) =>
+    VARIANTS.flatMap((variant) =>
+      entry.variants[variant].samples.flatMap((sample, i) => {
+        const found = pick(sample)
+        const where = results.samples > 1 ? `${variant}, amostra ${i + 1}` : variant
+
+        return found === undefined ? [] : [{ where: `${entry.id} (${where})`, found }]
+      }),
+    ),
+  )
+}
+
+const SMALL = '## Diferença pequena (pode ser acaso)'
+
+function samplingLines(results: EvalResults) {
+  if (results.samples <= 1) return []
+
+  return [
+    `Cada cenário rodou ${results.samples} amostras por variante, com temperatura ${results.answerTemperature} na resposta; cada amostra foi julgada sozinha. Amostra sem resposta ou sem nota válida sai da conta da sua variante. Pioraram e Melhoraram comparam a soma dos pontos das amostras, e o saldo vem entre parênteses.`,
+    results.temperatureApplied
+      ? ''
+      : 'Atenção: o modelo recusou a temperatura, e as respostas foram sem ela. As amostras podem ter saído quase iguais, e a variação entre elas não vale como medida.',
+  ]
+}
+
 /** The report in plain Portuguese. It never names the model, the address or the token. */
 export function reportMarkdown(results: EvalResults) {
-  const changed = results.scenarios.map((entry) => ({ entry, change: changes(entry) }))
-  const worse = changed.filter(({ change }) => change && change.delta < 0)
-  const better = changed.filter(({ change }) => change && change.delta > 0)
-  const failed = results.scenarios.flatMap((entry) =>
-    VARIANTS.filter((variant) => entry.variants[variant].judge === 'juiz falhou').map(
-      (variant) => `${entry.id} (${variant})${noteOf(entry.variants[variant].judgeNote)}`,
-    ),
+  const samples = results.samples
+  const many = samples > 1
+  const changed = results.scenarios.flatMap((entry) => {
+    const change = changes(entry, samples)
+
+    return change ? [{ entry, change }] : []
+  })
+  const small = (change: Change['change']) => many && Math.abs(change.delta) <= 1
+  const worse = changed.filter(({ change }) => change.delta < 0 && !small(change))
+  const better = changed.filter(({ change }) => change.delta > 0 && !small(change))
+  const near = changed.filter(({ change }) => change.delta !== 0 && small(change))
+  const failed = samplesWhere(results, (sample) =>
+    sample.judge === 'juiz falhou' ? noteOf(sample.judgeNote) : undefined,
+  ).map(({ where, found }) => `${where}${found}`)
+  const empty = samplesWhere(results, (sample) => sample.noAnswer).map(
+    ({ where, found }) => `- ${where}: ${found}`,
   )
-  const empty = results.scenarios.flatMap((entry) =>
-    VARIANTS.filter((variant) => entry.variants[variant].noAnswer).map(
-      (variant) => `- ${entry.id} (${variant}): ${entry.variants[variant].noAnswer}`,
-    ),
-  )
+  const emptyIntro = many
+    ? 'O modelo não escreveu nada nestas amostras, e elas ficaram fora da conta. Um cenário só sai da comparação quando uma variante fica sem nenhuma amostra válida.'
+    : 'O modelo não escreveu nada nestes casos, e o cenário ficou fora da comparação (nem melhora nem piora).'
 
   return [
     '# Régua de comportamento com modelo',
     '',
     `Rodada de ${results.startedAt.slice(0, 10)}. "Antes" é o texto-base com o núcleo do Mexerica desligado; "depois", ligado. Cada célula mostra antes → depois. O juiz não sabia qual era qual.`,
     '',
+    ...samplingLines(results),
     stoppedLine(results.stopped),
     results.skipped.length ? `Ficaram de fora: ${results.skipped.join(', ')}.` : '',
     '',
     '## Por cenário',
     '',
-    'Itens: quantos itens esperados do cenário a resposta cumpriu. Curto, Direto e Sem inventar: nota do juiz (sim, não, ? quando ele não pôde dizer). Palavras: contadas pelo script.',
+    many
+      ? 'Cada célula soma as amostras válidas. Itens: soma dos itens esperados cumpridos sobre a soma dos possíveis. Curto, Direto e Sem inventar: em quantas amostras o juiz disse sim. Palavras: média, contada pelo script.'
+      : 'Itens: quantos itens esperados do cenário a resposta cumpriu. Curto, Direto e Sem inventar: nota do juiz (sim, não, ? quando ele não pôde dizer). Palavras: contadas pelo script.',
     '',
     table(
       ['Cenário', 'Itens', 'Curto', 'Direto', 'Sem inventar', 'Palavras'],
-      results.scenarios.map(row),
+      results.scenarios.map((entry) => row(entry, samples)),
     ),
     '',
     '## Totais',
@@ -197,16 +126,26 @@ export function reportMarkdown(results: EvalResults) {
     '',
     '## Pioraram',
     '',
-    list(worse),
+    list(worse, samples),
     '',
     '## Melhoraram',
     '',
-    list(better),
+    list(better, samples),
     '',
+    ...(many
+      ? [
+          SMALL,
+          '',
+          `Saldo de no máximo 1 ponto em ${samples} amostras: pode ser acaso, e não conta como melhora nem piora.`,
+          '',
+          list(near, samples),
+          '',
+        ]
+      : []),
     '## Sem resposta',
     '',
     empty.length
-      ? `O modelo não escreveu nada nestes casos, e o cenário ficou fora da comparação (nem melhora nem piora). Um modelo que raciocina antes de responder pode gastar todo o limite de saída só raciocinando.\n\n${empty.join('\n')}`
+      ? `${emptyIntro} Um modelo que raciocina antes de responder pode gastar todo o limite de saída só raciocinando.\n\n${empty.join('\n')}`
       : '- Nenhum.',
     '',
     '## Onde o juiz falhou',
@@ -225,7 +164,9 @@ export function reportMarkdown(results: EvalResults) {
     '',
     '- Não há ferramentas de verdade: o agente só escreve qual chamaria. Cartões, Tarefas e automações não acontecem.',
     '- Não há histórico de conversa: o contexto do cenário entra como um texto curto.',
-    '- Um modelo só responde, e uma amostra por cenário: uma diferença pequena pode ser acaso.',
+    many
+      ? `- Um modelo só responde, com ${samples} amostras por cenário: uma diferença pequena ainda pode ser acaso.`
+      : '- Um modelo só responde, e uma amostra por cenário: uma diferença pequena pode ser acaso.',
     '- O juiz também é um modelo e erra; leia o motivo de cada nota em results.json antes de concluir.',
     '- Os cenários são roteiros iniciais, escritos por quem escreveu o texto-base.',
     '',
