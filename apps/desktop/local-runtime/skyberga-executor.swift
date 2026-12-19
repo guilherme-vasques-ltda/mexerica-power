@@ -263,11 +263,57 @@ private struct Shortcut {
     ]
 }
 
+/// Live keys: any letter, digit or named key with ⌘/⌥/⌃/⇧. Lock, logout and force-quit combos are refused.
+private enum LiveKeys {
+    static let characters: [String: CGKeyCode] = [
+        "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11,
+        "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21,
+        "6": 22, "5": 23, "=": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29, "]": 30, "o": 31,
+        "u": 32, "[": 33, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40, ",": 43, "/": 44, "n": 45,
+        "m": 46, ".": 47,
+    ]
+    static let named: [String: (code: CGKeyCode, flags: CGEventFlags)] = [
+        "return": (36, []), "enter": (76, []), "tab": (48, []), "space": (49, []),
+        "delete": (51, []), "backspace": (51, []), "forwarddelete": (117, .maskSecondaryFn),
+        "escape": (53, []), "home": (115, .maskSecondaryFn), "end": (119, .maskSecondaryFn),
+        "pageup": (116, .maskSecondaryFn), "pagedown": (121, .maskSecondaryFn),
+        "up": (126, [.maskNumericPad, .maskSecondaryFn]), "down": (125, [.maskNumericPad, .maskSecondaryFn]),
+        "left": (123, [.maskNumericPad, .maskSecondaryFn]), "right": (124, [.maskNumericPad, .maskSecondaryFn]),
+        "f1": (122, .maskSecondaryFn), "f2": (120, .maskSecondaryFn), "f3": (99, .maskSecondaryFn),
+        "f4": (118, .maskSecondaryFn), "f5": (96, .maskSecondaryFn), "f6": (97, .maskSecondaryFn),
+        "f7": (98, .maskSecondaryFn), "f8": (100, .maskSecondaryFn), "f9": (101, .maskSecondaryFn),
+        "f10": (109, .maskSecondaryFn), "f11": (103, .maskSecondaryFn), "f12": (111, .maskSecondaryFn),
+    ]
+    static let modifiers: [String: CGEventFlags] = [
+        "cmd": .maskCommand, "opt": .maskAlternate, "ctrl": .maskControl, "shift": .maskShift,
+    ]
+    // Lock screen, log out and force quit stay out even in Live.
+    static let blocked: [Set<String>] = [
+        ["ctrl", "cmd", "q"], ["shift", "cmd", "q"], ["opt", "shift", "cmd", "q"], ["opt", "cmd", "escape"],
+    ]
+
+    static func shortcut(_ keys: String) -> Shortcut? {
+        let parts = keys.split(separator: "+", omittingEmptySubsequences: false).map(String.init)
+        guard let last = parts.last, parts.count <= 5, Set(parts).count == parts.count,
+              !blocked.contains(Set(parts)) else { return nil }
+        var flags: CGEventFlags = []
+        for part in parts.dropLast() {
+            guard let flag = modifiers[part] else { return nil }
+            flags.insert(flag)
+        }
+        if let code = characters[last] { return Shortcut(character: last, code: code, flags: flags) }
+        guard let key = named[last] else { return nil }
+        return Shortcut(character: nil, code: key.code, flags: flags.union(key.flags))
+    }
+}
+
 private func frontWindowEvents(_ request: Request, _ window: CGRect) -> Bool {
     let source = CGEventSource(stateID: .privateState)
     switch request.action {
-    case "keys":
-        guard let keys = request.keys, let shortcut = Shortcut.allowed[keys] else { return false }
+    case "keys", "live_keys":
+        guard let keys = request.keys,
+              let shortcut = request.action == "keys" ? Shortcut.allowed[keys] : LiveKeys.shortcut(keys)
+        else { return false }
         let key = shortcut.character.flatMap { KeyboardLayout.key(for: $0) } ?? shortcut.code
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)
@@ -343,7 +389,7 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
 }
 
 private func perform(_ request: Request) -> Evidence {
-    if request.action == "keys" || request.action == "window_scroll" { return performFrontWindow(request) }
+    if ["keys", "live_keys", "window_scroll"].contains(request.action) { return performFrontWindow(request) }
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
     guard request.mode == "act" || request.mode == "background",
           request.action != "paste" || request.mode == "act",
@@ -475,7 +521,17 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         precondition(Shortcut.allowed[keys] == nil)
     }
     precondition(Shortcut.allowed.count == 19)
-    for action in ["keys", "window_scroll"] {
+    for keys in ["return", "enter", "cmd+a", "cmd+v", "cmd+c", "delete", "backspace", "tab", "cmd+w", "cmd+q",
+                 "shift+tab", "cmd+shift+z", "ctrl+opt+shift+cmd+k", "opt+left", "home", "end", "f1", "f12",
+                 "space", "cmd+return", "cmd+["] {
+        precondition(LiveKeys.shortcut(keys) != nil, keys)
+    }
+    for keys in ["ctrl+cmd+q", "cmd+ctrl+q", "cmd+shift+q", "shift+cmd+q", "cmd+opt+shift+q", "cmd+opt+escape",
+                 "opt+cmd+escape", "cmd+cmd+q", "cmd+", "+q", "", "hyper+q", "cmd+f13", "cmd+Q", "power",
+                 "ctrl+opt+cmd+eject", "a+b", "cmd+shift+opt+ctrl+cmd+q"] {
+        precondition(LiveKeys.shortcut(keys) == nil, keys)
+    }
+    for action in ["keys", "live_keys", "window_scroll"] {
         var front = state
         front["mode"] = "act"
         front["action"] = action
@@ -485,7 +541,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         let refused = try JSONDecoder().decode(Request.self, from: JSONSerialization.data(withJSONObject: front))
         precondition(perform(refused).via == nil)
     }
-    print("Skyberga executor keyboard, shortcut list, front window and background paste checks passed")
+    print("Skyberga executor keyboard, shortcut lists, front window and background paste checks passed")
 } else {
     FileHandle.standardOutput.write(Data("ready \(DispatchTime.now().uptimeNanoseconds)\n".utf8))
     guard let input = readLine(), input.utf8.count <= 48_000 else { exit(1) }
