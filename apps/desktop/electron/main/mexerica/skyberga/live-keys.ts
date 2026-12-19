@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Broad keyboard combos that Live may send to the admitted front window. Quick keeps its closed list.
+import { isQuickInput } from './quick-input.ts'
+
+import type { QuickInput } from './quick-input.ts'
 
 const MODIFIERS = new Set(['cmd', 'opt', 'ctrl', 'shift'])
 
@@ -75,6 +78,8 @@ export const LIVE_BLOCKED = Object.freeze([
   ['opt', 'cmd', 'escape'],
 ])
 
+export type LiveKeysInput = { action: 'live_keys'; keys: string }
+
 export function isLiveShortcut(value: unknown): value is string {
   if (typeof value !== 'string') return false
   const parts = value.split('+')
@@ -87,4 +92,9 @@ export function isLiveShortcut(value: unknown): value is string {
   return !LIVE_BLOCKED.some(
     (combo) => combo.length === parts.length && combo.every((part) => parts.includes(part)),
   )
+}
+
+/** What the executor may receive for the front window: Quick's closed inputs or Live keys. */
+export function isWindowInput(input: QuickInput | LiveKeysInput): boolean {
+  return input.action === 'live_keys' ? isLiveShortcut(input.keys) : isQuickInput(input)
 }

@@ -17,7 +17,7 @@ type Request = {
   startTime: string
   windowId: number
   mode: SessionMode
-  action: 'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'window_scroll'
+  action: 'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'live_keys' | 'window_scroll'
   role: string
   controlIdentity?: ControlIdentity
   bounds: Bounds

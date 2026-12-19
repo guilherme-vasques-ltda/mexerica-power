@@ -1,7 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isLiveTool, LIVE_TOOLS } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { LiveTool } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import { isLiveShortcut } from '../../mexerica/skyberga/live-keys.ts'
+import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 
+const DIRECT_ACTIONS = ['keys', 'window_scroll', 'open_app', 'switch_app', 'open_url'] as const
 const selectorProperties = {
   role: { type: 'string', description: 'Accessibility role, e.g. AXButton or AXTextField' },
   label: { type: 'string', description: 'Visible functional label for that control' },
@@ -10,12 +13,28 @@ const stepProperties = {
   ...selectorProperties,
   action: {
     type: 'string',
-    enum: ['click', 'right_click', 'type', 'scroll'],
-    description: 'What to do on that control. Omit for a click.',
+    enum: ['click', 'right_click', 'type', 'scroll', ...DIRECT_ACTIONS],
+    description:
+      'What to do. click, right_click, type and scroll act on the control named by role and ' +
+      'label; omit action for a click. keys, window_scroll, open_app, switch_app and open_url ' +
+      'take no role or label.',
   },
   text: { type: 'string', description: 'For type: the exact text to type into that field.' },
-  direction: { type: 'string', enum: ['up', 'down'], description: 'For scroll.' },
-  amount: { type: 'integer', minimum: 1, maximum: 10, description: 'For scroll, usually 3.' },
+  direction: { type: 'string', enum: ['up', 'down'], description: 'For scroll and window_scroll.' },
+  amount: {
+    type: 'integer',
+    minimum: 1,
+    maximum: 10,
+    description: 'For scroll and window_scroll, usually 3.',
+  },
+  keys: {
+    type: 'string',
+    description:
+      'For keys: one key press on the window in front, like return, tab, escape, cmd+a, cmd+c, ' +
+      'cmd+v, cmd+w, shift+tab, opt+left or f5. Modifiers are cmd, opt, ctrl and shift.',
+  },
+  app: { type: 'string', description: 'For open_app and switch_app: the app name or bundle id.' },
+  url: { type: 'string', description: 'For open_url: an http or https address.' },
 }
 
 export const toolSchema = LIVE_TOOLS.map((name) =>
@@ -23,10 +42,11 @@ export const toolSchema = LIVE_TOOLS.map((name) =>
     ? {
         name,
         description:
-          'Do exactly one action on one named UI control in the current window: click, ' +
-          'right_click, type text into a field, or scroll it. It runs right away; the user is ' +
-          'asked first only at password fields, the Vault and payments.',
-        parameters: { type: 'object', properties: stepProperties, required: ['role', 'label'] },
+          'Do exactly one action: click, right_click, type text into a field or scroll one ' +
+          'named UI control in the current window; press keys or scroll the window in front; ' +
+          'open or switch to an app; or open a web address. It runs right away; password ' +
+          'fields, the Vault and payments are left to the user.',
+        parameters: { type: 'object', properties: stepProperties, required: [] },
       }
     : {
         name,
@@ -61,9 +81,15 @@ export function readCall(tool: LiveTool, input: unknown) {
   const value = input as Record<string, unknown>
   const keys = Object.keys(value)
   const allowed = writeTool(tool)
-    ? ['role', 'label', 'action', 'text', 'direction', 'amount']
+    ? ['role', 'label', 'action', 'text', 'direction', 'amount', 'keys', 'app', 'url']
     : ['role', 'label']
 
+  if (!keys.every((key) => allowed.includes(key))) return null
+  if (writeTool(tool) && (DIRECT_ACTIONS as readonly unknown[]).includes(value.action)) {
+    const direct = directStepOf(value)
+
+    return direct ? { selector: { role: 'AXWindow', redactedLabel: '' }, step: null, direct } : null
+  }
   if (
     !keys.every((key) => allowed.includes(key)) ||
     typeof value.role !== 'string' ||
@@ -73,10 +99,32 @@ export function readCall(tool: LiveTool, input: unknown) {
     return null
   const selector = { role: value.role, redactedLabel: value.label }
 
-  if (!writeTool(tool)) return keys.length === 2 ? { selector, step: null } : null
+  if (!writeTool(tool)) return keys.length === 2 ? { selector, step: null, direct: null } : null
   const step = stepOf(value)
 
-  return step ? { selector, step } : null
+  return step ? { selector, step, direct: null } : null
+}
+
+function directStepOf(value: Record<string, unknown>): LiveDirectStep | null {
+  const { action, keys, app, url, direction, amount = 3 } = value
+  const only = (...extra: string[]) =>
+    Object.keys(value).every((key) => key === 'action' || extra.includes(key))
+
+  if (action === 'keys' && only('keys') && isLiveShortcut(keys)) return { action, keys }
+  if (
+    action === 'window_scroll' &&
+    only('direction', 'amount') &&
+    (direction === 'up' || direction === 'down') &&
+    Number.isInteger(amount) &&
+    (amount as number) >= 1 &&
+    (amount as number) <= 10
+  )
+    return { action, direction, amount: amount as number }
+  if ((action === 'open_app' || action === 'switch_app') && only('app') && plain(app, 120))
+    return { action, app }
+  if (action === 'open_url' && only('url') && plain(url, 2048)) return { action, url }
+
+  return null
 }
 
 function stepOf(value: Record<string, unknown>): LiveStep | null {
@@ -119,7 +167,9 @@ export const toolInstructions =
   'the mouse or keyboard; cancelled means the user declined or stopped it; ' +
   'approval_expired means nobody approved it in time; not_found means that control is not ' +
   'visible; screen_unavailable means you cannot see the current window; busy means another ' +
-  'action is still running; live_paused means Live is paused. ' +
+  'action is still running; live_paused means Live is paused; act_only means keys and ' +
+  'window scrolling need the session in Act; locked means it is a password, Vault or payment ' +
+  'place, so the user has to do it. ' +
   'Never retry the same action on your own.'
 
 export function toolCall(id: unknown, tool: unknown, input: unknown) {

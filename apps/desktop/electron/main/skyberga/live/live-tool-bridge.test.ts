@@ -389,12 +389,135 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
   )
 })
 
-test('the write tools tell the model the four steps, and the read tools only a selector', () => {
+test('the write tools tell the model every step, and the read tools only a selector', () => {
   for (const tool of toolSchema) {
     const keys = Object.keys(tool.parameters.properties).sort()
 
     if (tool.name === 'act' || tool.name === 'background')
-      assert.deepEqual(keys, ['action', 'amount', 'direction', 'label', 'role', 'text'])
+      assert.deepEqual(keys, [
+        'action',
+        'amount',
+        'app',
+        'direction',
+        'keys',
+        'label',
+        'role',
+        'text',
+        'url',
+      ])
     else assert.deepEqual(keys, ['label', 'role'])
   }
+})
+
+test('Live keys, window scroll, apps and web addresses go to main, never to a control', async () => {
+  const grant: SkybergaGrant = {
+    userId: 'owner',
+    conversationId: 'chat',
+    deviceId: 'mac',
+    sessionId: 'session',
+    generation: 1,
+    mode: 'act',
+  }
+  const bounds = { x: 1, y: 1, width: 10, height: 10 }
+  const snapshot = makeLiveSnapshot(
+    grant,
+    1,
+    {
+      provider: 'gemini_live',
+      credentialSource: 'cloud',
+      voiceEnabled: true,
+      videoEnabled: false,
+      maxFps: 0,
+    },
+    { speaking: false, muted: false, connecting: false, pause: null },
+    { framesSent: 0, lastBargeInMs: 0 },
+  )
+  let mode: SkybergaGrant['mode'] = 'act'
+  let submits = 0
+  const steps: unknown[] = []
+  const bridge = createLiveToolBridge({
+    context: () => ({
+      grant: { ...grant, mode },
+      allowAct: true,
+      target: {
+        appPid: 10,
+        windowId: 20,
+        appName: 'Test',
+        redactedWindowTitle: null,
+        snapshotId: 'main',
+        bounds,
+        scale: 1,
+        displayId: 'screen',
+        semantic: { role: 'AXWindow', redactedLabel: '', hierarchy: [], relativeBounds: bounds },
+      },
+    }),
+    submit: async () => {
+      submits++
+
+      return { ok: true }
+    },
+    direct: async (step, current) => {
+      assert.deepEqual(current, { ...grant, mode })
+      steps.push(step)
+
+      return { ok: true }
+    },
+  })
+  const signal = new AbortController().signal
+  let id = 0
+  const call = (input: object, tool: 'act' | 'background' = 'act') =>
+    bridge(snapshot, { ...grant, mode }, { id: 'd' + String(++id), tool, input }, signal)
+  const valid = [
+    { action: 'keys', keys: 'return' },
+    { action: 'keys', keys: 'cmd+q' },
+    { action: 'window_scroll', direction: 'down' },
+    { action: 'open_app', app: 'Safari' },
+    { action: 'switch_app', app: 'com.apple.Safari' },
+    { action: 'open_url', url: 'https://example.com' },
+  ]
+
+  for (const input of valid)
+    assert.deepEqual(await call(input), { ok: true }, JSON.stringify(input))
+  assert.deepEqual(steps, [
+    { action: 'keys', keys: 'return' },
+    { action: 'keys', keys: 'cmd+q' },
+    { action: 'window_scroll', direction: 'down', amount: 3 },
+    { action: 'open_app', app: 'Safari' },
+    { action: 'switch_app', app: 'com.apple.Safari' },
+    { action: 'open_url', url: 'https://example.com' },
+  ])
+  const malformed = [
+    { action: 'keys', keys: 'ctrl+cmd+q' },
+    { action: 'keys', keys: 'cmd+shift+q' },
+    { action: 'keys', keys: 'cmd+opt+escape' },
+    { action: 'keys', keys: 'return', role: 'AXButton', label: 'Send' },
+    { action: 'keys' },
+    { action: 'window_scroll', direction: 'left' },
+    { action: 'window_scroll', direction: 'up', amount: 11 },
+    { action: 'open_app', app: 'Safari\nrm' },
+    { action: 'open_url', url: 'https://example.com', text: 'x' },
+  ]
+
+  for (const input of malformed)
+    assert.deepEqual(
+      await call(input),
+      { ok: false, reason: 'invalid_request' },
+      JSON.stringify(input),
+    )
+  assert.deepEqual(
+    await bridge(
+      snapshot,
+      grant,
+      { id: 'f9', tool: 'find', input: { action: 'keys', keys: 'return' } },
+      signal,
+    ),
+    { ok: false, reason: 'invalid_request' },
+  )
+  mode = 'show'
+  assert.deepEqual(await call({ action: 'keys', keys: 'return' }), {
+    ok: false,
+    reason: 'show_mode',
+  })
+  assert.equal(steps.length, valid.length)
+  assert.equal(submits, 0)
 })

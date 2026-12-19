@@ -23,7 +23,8 @@ import { registerLiveIpc } from './live-ipc.ts'
 import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
-import { LiveFault } from './live-transport.ts'
+import { LiveFault, refused, toolDone } from './live-transport.ts'
+import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { permitsLive } from './live-preferences.ts'
 import { surfacePause } from './live-surface.ts'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
@@ -91,7 +92,13 @@ export function registerDesktopLive(
       )
     },
   })
+  const direct = liveDirectFor(core)
   const tool = createLiveToolBridge({
+    async direct(step, grant, signal) {
+      const result = await direct(step, grant, signal)
+
+      return result === 'done' ? toolDone : refused(result)
+    },
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
