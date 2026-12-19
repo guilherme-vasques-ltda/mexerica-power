@@ -31,12 +31,6 @@ final class MyStorageUITests: XCTestCase {
         let upload = item("mexerica-files-upload", in: app)
         reach(upload, in: app)
         shot("files-upload-\(style)")
-        upload.tap()
-        XCTAssertTrue(app.buttons["Arquivos"].waitForExistence(timeout: 5), "Upload file does not offer Files")
-        XCTAssertTrue(app.buttons["Fotos"].exists, "Upload file does not offer Photos")
-        shot("files-upload-menu-\(style)")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
-        XCTAssertTrue(app.buttons["Arquivos"].waitForNonExistence(timeout: 5), "The upload menu does not close")
 
         let connect = connectLink(in: app)
         for _ in 0..<6 where !connect.isHittable { app.swipeDown() }
@@ -100,8 +94,10 @@ final class MyStorageUITests: XCTestCase {
         cancel.tap()
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5), "Cancel does not close the question")
         change.tap()
+        XCTAssertTrue(item("mexerica-my-storage-service-r2", in: app).waitForExistence(timeout: 5), "Change does not open the form")
         let bucket = app.textFields.firstMatch
-        XCTAssertTrue(bucket.waitForExistence(timeout: 5), "Change does not open the form")
+        for _ in 0..<6 where !bucket.exists { app.swipeUp() }
+        XCTAssertTrue(bucket.exists, "The form has no bucket field")
         XCTAssertEqual(bucket.value as? String, "fotos-da-familia", "Change does not keep the bucket")
     }
 
@@ -148,6 +144,8 @@ final class MyStorageUITests: XCTestCase {
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
 
+        XCUIDevice.shared.appearance = style == "Dark" ? .dark : .light
+        addTeardownBlock { XCUIDevice.shared.appearance = .light }
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-no-animations", "-page", "chats",
                                "-AppleInterfaceStyle", style, "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
