@@ -70,7 +70,7 @@ internal fun RuntimeChoiceList(
                     }
                     if (expanded == group.key) group.runtimes.forEach { runtime ->
                         val engine = runtime.engineDescription
-                        val displayName = runtime.local?.agentLabel ?: engine ?: if (runtime.local != null) runtimeProviderName(runtime.provider) else runtime.label
+                        val displayName = ai.nuphos.android.model.RuntimeIdentity.shown(runtime.local?.agentLabel ?: engine ?: if (runtime.local != null) runtimeProviderName(runtime.provider) else runtime.label)
                         HorizontalDivider(Modifier.padding(start = 20.dp))
                         val choice = if (runtime.id == selectedId) stringResource(R.string.agent_selected_runtime_named, runtime.label)
                             else stringResource(R.string.agent_use_runtime_named, runtime.label)

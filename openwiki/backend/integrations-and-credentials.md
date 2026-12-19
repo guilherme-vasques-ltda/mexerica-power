@@ -181,6 +181,16 @@ sources:
     resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
   - id: openwiki-source-2a0b742bb337c75d7d16ccd0
     resource: repo://apps/desktop/src/views/cloud/connector-search.test.tsx
+  - id: openwiki-source-270a57ffcb21adfd3f3771f7
+    resource: repo://apps/backend/src/mexerica/linear/connect.ts
+  - id: openwiki-source-7493c64084d5a1f3efaaf6fb
+    resource: repo://apps/backend/src/mexerica/linear/seal.ts
+  - id: openwiki-source-4d908e3d6cdd38320ebf4355
+    resource: repo://apps/backend/src/mexerica/linear/status.ts
+  - id: openwiki-source-6147ca8e62b5e33d7afdc80d
+    resource: repo://apps/backend/src/config/mexerica-linear.ts
+  - id: openwiki-source-82b9a04187363b4ea162cf64
+    resource: repo://apps/backend/src/mexerica/linear/api.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -563,3 +573,7 @@ Voice calls have their own consent and live-call checks. Keep the conversation's
 team when starting a call and distinguish an existing call from other limits.
 For account cleanup, check the team-data registry rather than assuming a
 disconnected integration has erased all associated records.
+
+## Native Linear accounts (Mexerica)
+
+`apps/backend/src/mexerica/linear/` adds Linear accounts connected with a personal API key, next to the personal OAuth grant and the team workspace binding that already exist. The switch is `MEXERICA_LINEAR` (on by default, `config/mexerica-linear.ts`). `GET /teams/:teamId/linear` returns a versioned status (`version: 1`) with separate capabilities (`accounts`, `keys`, `oauth`, `workspace`, `grants`, `tools`, `projectLinks`, `links`) and the person's accounts from the three sources. A pasted key must start with `lin_api_`, is confirmed with Linear's `viewer` query, sealed with AES-256-GCM bound to its record (`LINEAR_TOKEN_ENCRYPTION_KEY`) in `mexerica_linear_keys`, and only its last four characters are returned. Keys are sent raw in the `Authorization` header; OAuth tokens as `Bearer`. Leaving a team removes that team's key accounts, and the collection is listed in the team-data registry.
