@@ -44,4 +44,5 @@ Loops let a Bot schedule a future check on itself when waiting for something ext
   - **Might be forgotten** badge appears after **3 checks** without resolution.
   - Ended loops are kept for **30 days**.
 - **Controls & cost:** pause, resume, or remove any loop from the Loops panel, and view **This week** token usage and top spenders.
-- **Safety:** waking a loop never approves new actions; normal permission cards still apply.
+- **Change summaries (optional):** a Loop progress report or final note can end with a `## Verdict` (or `## Veredito`) section listing `- ITEM: STATE - short reason` lines; the app stores the previous snapshot (one level deep) and highlights what was added, removed, or changed. Malformed sections are flagged as a contract violation instead of guessing.
+- **Safety:** waking a loop never approves new actions; normal permission cards still apply. Proposals to pause, resume, or cancel a Loop require explicit confirmation and are refused if the Loop changed after the proposal card was created.

@@ -17,6 +17,7 @@ import {
   planLoop,
 } from './policy'
 import { loops } from './store'
+import { parseVerdictRecord } from './verdict'
 
 import type { LoopRequest, LoopStatus } from './policy'
 import type { Loop } from './store'
@@ -147,6 +148,44 @@ export async function listLoops(scope: LoopScope, now = new Date()): Promise<Loo
     .toArray()
 }
 
+/** Records an intermediate structured `## Verdict` / `## Veredito` snapshot on an open loop. */
+export async function recordLoopVerdict(
+  scope: LoopScope,
+  id: string,
+  report: string,
+  now = new Date(),
+): Promise<Loop> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const existing = await getLoop(scope, id)
+
+    if (!OPEN_STATUSES.includes(existing.status)) {
+      throw new AppError(409, 'loop_ended', `The loop already ended: ${existing.status}`)
+    }
+    const verdict = parseVerdictRecord(report, existing.verdict, now)
+
+    if (!verdict) {
+      throw new AppError(
+        400,
+        'invalid_request',
+        'Include a ## Verdict or ## Veredito section with "- ITEM: STATE - short reason" lines.',
+      )
+    }
+    const updated = await loops().findOneAndUpdate(
+      {
+        _id: existing._id,
+        status: { $in: [...OPEN_STATUSES] },
+        updatedAt: existing.updatedAt,
+      },
+      { $set: { verdict, updatedAt: now } },
+      { returnDocument: 'after' },
+    )
+
+    if (updated) return updated
+  }
+
+  throw new AppError(409, 'loop_conflict', 'The loop changed while recording the verdict. Retry.')
+}
+
 /** Ends a loop for good. Settling one that already ended with the same outcome changes nothing. */
 export async function settleLoop(
   scope: LoopScope,
@@ -162,8 +201,10 @@ export async function settleLoop(
     if (existing.status === status) return existing
     throw new AppError(409, 'loop_ended', `The loop already ended: ${existing.status}`)
   }
+  const verdict = note ? (parseVerdictRecord(note, existing.verdict, now) ?? undefined) : undefined
+
   await withdrawCheck(existing, now)
-  const ended = await endLoop(existing, status, note?.trim() || outcome, now)
+  const ended = await endLoop(existing, status, note?.trim() || outcome, now, undefined, verdict)
 
   if (!ended) return getLoop(scope, id)
   logEvent('info', 'mexerica.loop.ended', { loop_id: id, status })

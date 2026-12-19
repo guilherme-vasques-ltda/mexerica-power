@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { neutralizeControlTokens } from '@/lib/agent/untrusted-content'
+
 export const EXTENSION_DRIVER_MODES = ['ask', 'auto', 'read-only'] as const
 export type ExtensionDriverMode = (typeof EXTENSION_DRIVER_MODES)[number]
 
@@ -147,10 +149,9 @@ function stripControlChars(input: string): string {
 
 /** Neutralizes control/bidi chars and forged envelope markers from web pages. */
 export function neutralizeUntrustedText(input: string, maxLen = 40_000): string {
-  const cleaned = stripControlChars(input)
-    .replace(BIDI_RE, '')
-    .replace(ENVELOPE_TAG_RE, '[redacted-tag]')
-    .trim()
+  const cleaned = neutralizeControlTokens(
+    stripControlChars(input).replace(BIDI_RE, '').replace(ENVELOPE_TAG_RE, '[redacted-tag]'),
+  ).trim()
 
   return cleaned.length > maxLen ? `${cleaned.slice(0, maxLen)}…` : cleaned
 }

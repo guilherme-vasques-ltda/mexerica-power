@@ -38,7 +38,12 @@ import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
 import { openBerga } from './identity'
-import { proposeBerga, answerBergaProposal, listBergaProposals } from './proposals'
+import {
+  proposeBerga,
+  proposeBergaLoopControl,
+  answerBergaProposal,
+  listBergaProposals,
+} from './proposals'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { towerCursor, towerPage } from './tower'
 
@@ -96,6 +101,7 @@ export function registerBerga() {
     recoverBergaDispatch,
     deliverBergaReport,
     proposeBerga,
+    proposeBergaLoopControl,
   })
   registerBergaOpenWork(listBergaOpenWork)
 }

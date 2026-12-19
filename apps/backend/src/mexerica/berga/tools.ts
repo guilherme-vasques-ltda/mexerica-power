@@ -14,6 +14,7 @@ import { directorTools } from './director-tools'
 import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
 import { ownerAsked } from './owner-asked'
+import { loopActionTools } from './proposal-loop-control'
 import { TOWER_TOOL } from './tower-tool'
 
 import type {
@@ -214,7 +215,7 @@ export function leaderTools() {
       MEXERICA_DOCS_TOOL.name,
       MEXERICA_DOCS_TOOL.description,
       MEXERICA_DOCS_TOOL.input,
-      (ctx, args) => MEXERICA_DOCS_TOOL.read(ctx, args),
+      (c, a) => MEXERICA_DOCS_TOOL.read(c, a),
     ),
     tool(
       'berga_delegate',
@@ -236,6 +237,7 @@ export function leaderTools() {
       ({ scope }, { requestId }) => berga().stopBerga(scope, requestId),
     ),
     ...directorTools(tool),
+    ...loopActionTools(tool),
   ]
 }
 

@@ -8,7 +8,7 @@ import type {
   deliverBergaReport,
   recoverBergaDispatch,
 } from './dispatch'
-import type { proposeBerga } from './proposals'
+import type { proposeBerga, proposeBergaLoopControl } from './proposals'
 import type { catalogBerga } from './routing'
 import type { towerPage } from './tower'
 
@@ -19,6 +19,7 @@ type Integration = {
   recoverBergaDispatch: typeof recoverBergaDispatch
   stopBerga: typeof stopBerga
   proposeBerga: typeof proposeBerga
+  proposeBergaLoopControl: typeof proposeBergaLoopControl
   catalogBerga: typeof catalogBerga
   towerPage: typeof towerPage
   bergaBrief: typeof bergaBrief

@@ -7,7 +7,9 @@ import { AppError } from '@/lib/errors'
 import { authorizeHandoff, freshHandoff, noteHandoff } from './autonomy-handoff'
 import { berga } from './hooks'
 import { emptyBergaCredentials } from './permissions'
+import { buildLoopControlAction, fulfillLoopControl } from './proposal-loop-control'
 import {
+  actionDetails,
   MAX_BOT_PROPOSALS_PER_TURN,
   proposalIdFor,
   proposals,
@@ -15,7 +17,7 @@ import {
   withTurnLock,
 } from './proposal-store'
 
-import type { Action, Proposal, Receipt, Scope } from './proposal-store'
+import type { Action, LoopControlOperation, Proposal, Receipt, Scope } from './proposal-store'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
 
 export { MAX_BOT_PROPOSALS_PER_TURN } from './proposal-store'
@@ -28,15 +30,21 @@ function card(proposal: Proposal) {
     kind: action.kind,
     name: proposal.name,
     originSessionId: proposal.originSessionId,
-    ...(action.kind === 'handoff'
-      ? { botId: action.botId, role: [action.title, action.prompt].join('\n\n') }
-      : {
-          role: action.role,
-          ...(action.avatar ? { avatar: action.avatar } : {}),
-          ...(action.summary ? { summary: action.summary } : {}),
-        }),
+    ...actionDetails(action),
     createdAt: proposal.createdAt.toISOString(),
   }
+}
+
+export async function proposeBergaLoopControl(
+  actor: ThreadActor & { originChannelId?: string; ownerRequestId?: string },
+  turnKey: string,
+  input: { operation: LoopControlOperation; loopId: string },
+) {
+  return proposeBerga(
+    actor,
+    turnKey,
+    await buildLoopControlAction({ userId: actor.userId, teamId: actor.teamId }, input),
+  )
 }
 
 async function target(scope: Scope, sessionId: string) {
@@ -88,7 +96,11 @@ export async function proposeBerga(
     throw new AppError(409, 'berga_self', 'Choose another bot.')
   }
   const action = sanitizeAction(rawAction)
-  const name = action.kind === 'bot' ? action.name : await target(actor, action.botId)
+  let name: string
+
+  if (action.kind === 'bot') name = action.name
+  else if (action.kind === 'loop_control') name = action.summary.reason
+  else name = await target(actor, action.botId)
   const ownerEvent =
     action.kind === 'handoff' ? await freshHandoff(actor, turnKey).catch(() => null) : null
   const key: string | [string, string] =
@@ -181,6 +193,11 @@ async function fulfill({
 }: Proposal): Promise<Receipt> {
   const actor = { userId, teamId, sessionId: originSessionId, locale, originChannelId }
 
+  if (action.kind === 'loop_control') {
+    await fulfillLoopControl({ userId, teamId }, action)
+
+    return {}
+  }
   if (action.kind === 'handoff') {
     if ((await target(actor, action.botId)) !== name) {
       throw new AppError(409, 'berga_bot_changed', 'The bot changed. Ask for a new proposal.')

@@ -7,6 +7,7 @@ import { endedExpiry, loops } from './store'
 
 import type { LoopStatus } from './policy'
 import type { Loop } from './store'
+import type { LoopVerdictRecord } from './verdict'
 
 /** One key per planned check: a retried schedule finds the reminder it already made. */
 const dedupeKey = (loop: Pick<Loop, '_id' | 'checks' | 'gateSkips'>, at: Date) =>
@@ -46,6 +47,7 @@ export async function endLoop(
   outcome: string,
   now: Date,
   from: LoopStatus[] = [...OPEN_STATUSES],
+  verdict?: LoopVerdictRecord,
 ): Promise<Loop | null> {
   return loops().findOneAndUpdate(
     { _id: loop._id, status: { $in: from } },
@@ -53,6 +55,7 @@ export async function endLoop(
       $set: {
         status,
         outcome: outcome.slice(0, MAX_OUTCOME),
+        ...(verdict ? { verdict } : {}),
         endedAt: now,
         expireAt: endedExpiry(now),
         updatedAt: now,
