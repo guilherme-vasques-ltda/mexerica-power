@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-16T19:42:30.984Z
 sources:
+  - id: openwiki-source-6147ca8e62b5e33d7afdc80d
+    resource: repo://apps/backend/src/config/mexerica-linear.ts
   - id: openwiki-source-e65bcdee0280ee3711819498
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/google-workspace/SKILL.md
   - id: openwiki-source-669f16b71d552ab626134f28
@@ -17,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/lib/byos/aws-sts.ts
   - id: openwiki-source-d6dc553c161c9b91849ba9c4
     resource: repo://apps/backend/src/lib/byos/gcp-wif.ts
+  - id: openwiki-source-389c62274c5340fbfab7338e
+    resource: repo://apps/backend/src/lib/byos/linear-oauth.ts
   - id: openwiki-source-da1a70c74cec6681c2a304da
     resource: repo://apps/backend/src/lib/byos/redact-url.ts
   - id: openwiki-source-6aa932d8006423be2f77ecbc
@@ -41,6 +45,18 @@ sources:
     resource: repo://apps/backend/src/mexerica/gmail-review-sealing.mongo.test.ts
   - id: openwiki-source-3908bab7c6e56dedf15af85a
     resource: repo://apps/backend/src/mexerica/gmail-review-service.test.ts
+  - id: openwiki-source-8f57ebccfef274a8f1ee0dd6
+    resource: repo://apps/backend/src/mexerica/linear/access.ts
+  - id: openwiki-source-82b9a04187363b4ea162cf64
+    resource: repo://apps/backend/src/mexerica/linear/api.ts
+  - id: openwiki-source-270a57ffcb21adfd3f3771f7
+    resource: repo://apps/backend/src/mexerica/linear/connect.ts
+  - id: openwiki-source-836a2ca8e2b0a5716ec9ced9
+    resource: repo://apps/backend/src/mexerica/linear/grants.ts
+  - id: openwiki-source-7493c64084d5a1f3efaaf6fb
+    resource: repo://apps/backend/src/mexerica/linear/seal.ts
+  - id: openwiki-source-4d908e3d6cdd38320ebf4355
+    resource: repo://apps/backend/src/mexerica/linear/status.ts
   - id: openwiki-source-2e541e56921d9ff43f3d6ca3
     resource: repo://apps/backend/src/mexerica/mail-result.test.ts
   - id: openwiki-source-9d19dc22b9a3b7261b093e16
@@ -181,22 +197,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
   - id: openwiki-source-2a0b742bb337c75d7d16ccd0
     resource: repo://apps/desktop/src/views/cloud/connector-search.test.tsx
-  - id: openwiki-source-270a57ffcb21adfd3f3771f7
-    resource: repo://apps/backend/src/mexerica/linear/connect.ts
-  - id: openwiki-source-7493c64084d5a1f3efaaf6fb
-    resource: repo://apps/backend/src/mexerica/linear/seal.ts
-  - id: openwiki-source-4d908e3d6cdd38320ebf4355
-    resource: repo://apps/backend/src/mexerica/linear/status.ts
-  - id: openwiki-source-6147ca8e62b5e33d7afdc80d
-    resource: repo://apps/backend/src/config/mexerica-linear.ts
-  - id: openwiki-source-82b9a04187363b4ea162cf64
-    resource: repo://apps/backend/src/mexerica/linear/api.ts
-  - id: openwiki-source-836a2ca8e2b0a5716ec9ced9
-    resource: repo://apps/backend/src/mexerica/linear/grants.ts
-  - id: openwiki-source-8f57ebccfef274a8f1ee0dd6
-    resource: repo://apps/backend/src/mexerica/linear/access.ts
-  - id: openwiki-source-389c62274c5340fbfab7338e
-    resource: repo://apps/backend/src/lib/byos/linear-oauth.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
