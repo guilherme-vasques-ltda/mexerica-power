@@ -4,6 +4,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { accountMocks } from './accounts'
+import { calendlyMocks } from './calendly'
 import { bots, officialMocks } from './official'
 import { catalogServices } from './services'
 
@@ -139,6 +140,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
     }),
   ...officialMocks(params),
   ...accountMocks,
+  ...calendlyMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }
@@ -168,6 +170,7 @@ export function Demo() {
     title: string
     back?: () => void
     manage?: () => void
+    parent?: { title: string; back: () => void }
   } | null>(null)
   const [filter, setFilter] = React.useState(params.get('q') ?? '')
 
@@ -191,6 +194,7 @@ export function Demo() {
       <div className="workspace-content-surface flex min-h-0 min-w-0 flex-1 flex-col">
         <ConnectorsPageLayout
           subpage={header?.back ? header.title : null}
+          parent={header?.parent}
           onHome={() => header?.back?.()}
           onManage={header?.manage}
         >
