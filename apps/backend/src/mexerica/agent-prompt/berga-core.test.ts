@@ -82,6 +82,7 @@ describe('the Berga core', () => {
     expect(BERGA_TOOLS).toEqual([
       'berga_overview',
       'berga_tower',
+      'mexerica_docs',
       'berga_delegate',
       'berga_propose_bot',
       'berga_stop',
@@ -93,7 +94,24 @@ describe('the Berga core', () => {
       'loop_list',
       'loop_resolve',
     ])
-    expect(named.filter((name) => !BERGA_TOOLS.includes(name!))).toEqual([])
+    const docNames = new Set([
+      'mexerica',
+      'client-surfaces',
+      'berga-tower-director',
+      'bots-sessions-tasks',
+      'automations-calendar-loops',
+      'personal-areas',
+      'projects-drive-files',
+      'memories-and-skills',
+      'engines-ai-computers',
+      'connectors-plugins-webhooks',
+      'voice-and-transcription',
+      'skyberga',
+      'whatsapp-meetings-channels',
+      'team-security-vault',
+    ])
+
+    expect(named.filter((name) => !BERGA_TOOLS.includes(name!) && !docNames.has(name!))).toEqual([])
     for (const absent of ['create_thread', 'list_credentials', 'memory_get', 'report_task'])
       expect(bergaCorePrompt()).not.toContain(absent)
   })
@@ -102,7 +120,7 @@ describe('the Berga core', () => {
     const core = bergaCorePrompt()
 
     expect(core).not.toMatch(/nuphos|mcp__|zeabur/iu)
-    expect(core.length).toBeLessThanOrEqual(3000)
+    expect(core.length).toBeLessThanOrEqual(3600)
     expect(core).toBe(fileText('core-berga.md').trim())
   })
 
