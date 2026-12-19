@@ -12,6 +12,8 @@ export type ViewerCitationTarget =
       sourceText?: string
       side?: 'old' | 'new' | 'unified'
       language?: string
+      /** Use 'document' for rendered markdown views where DOM offsets do not map to source lines. */
+      mode?: 'source' | 'document'
     }
   | {
       kind: 'plan'
@@ -224,6 +226,21 @@ export function resolveViewerSelection(
       source: section
         ? { kind: 'plan', planTitle: target.planTitle, section }
         : { kind: 'plan', planTitle: target.planTitle },
+      excerpt,
+      rect,
+    }
+  }
+
+  if (target.kind === 'file' && target.mode === 'document') {
+    const section = resolvePlanSection(root, range)
+
+    return {
+      source: {
+        kind: 'file',
+        filePath: target.filePath,
+        ...(section ? { section } : {}),
+        ...(target.language ? { language: target.language } : {}),
+      },
       excerpt,
       rect,
     }

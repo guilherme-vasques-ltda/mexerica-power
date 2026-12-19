@@ -12,11 +12,7 @@ import { useMemoryHold } from '../../../mexerica/machine-memory/useMemoryHold'
 import { useMachineMemory } from '../../../mexerica/machine-memory/useMachineMemory'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
 import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
-import {
-  clearCitations,
-  restoreCitations,
-  useDraftCitations,
-} from '../../../mexerica/citations/citationStore'
+import { clearCitations, useDraftCitations } from '../../../mexerica/citations/citationStore'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
 
@@ -184,35 +180,16 @@ export function Composer({
   )
   const activeDraftKey = readOnly ? undefined : draftKey
   const citations = useDraftCitations(activeDraftKey)
-  const send: ComposerSend = (text, paths, people, options) => {
-    const composed = composeMessageWithCitations(citations, text)
-    const cleared = clearCitations(activeDraftKey)
-    let out = onSend(composed, paths, people, { ...options, imageThumbs: state.imageThumbs })
-
-    if (typeof out === 'boolean') {
-      if (!out) restoreCitations(activeDraftKey, cleared)
-    } else {
-      out = out.then(
-        (sent) => {
-          if (!sent) restoreCitations(activeDraftKey, cleared)
-
-          return sent
-        },
-        (err) => {
-          restoreCitations(activeDraftKey, cleared)
-          throw err
-        },
-      )
-    }
-
-    return out
-  }
+  const send: ComposerSend = (text, paths, people, options) =>
+    onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
     draftKey: activeDraftKey,
     sendBlocked,
     readOnly,
     streaming,
-    hasExtraContent: citations.length > 0,
+    composeOutgoing:
+      citations.length > 0 ? (text) => composeMessageWithCitations(citations, text) : undefined,
+    onClearExtra: citations.length > 0 ? (key) => clearCitations(key ?? activeDraftKey) : undefined,
     clearStoredDraft,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
     onSendWhenOnline: outbox?.queue,
@@ -239,7 +216,8 @@ export function Composer({
         {memoryHold.notice}
         {!readOnly && (
           <OfflineComposeActions
-            {...{ outbox, actions, isEmpty, filePaths, control: runtimeControl }}
+            {...{ outbox, actions, filePaths, control: runtimeControl }}
+            isEmpty={isEmpty && citations.length === 0}
             waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
           />
         )}

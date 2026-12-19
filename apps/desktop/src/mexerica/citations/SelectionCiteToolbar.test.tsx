@@ -116,6 +116,24 @@ test('SelectionCiteToolbar cites selection, closes on Escape/outside click, and 
     await act(async () => {
       selectText(code as unknown as HTMLElement)
     })
+    // Scroll inside the toolbar's own comment input must NOT dismiss the toolbar
+    const commentBtn = dom.document.querySelector<HTMLButtonElement>(
+      'button[aria-label="Add comment"]',
+    )
+
+    assert.ok(commentBtn)
+    await act(async () => {
+      commentBtn.click()
+    })
+    const commentInput = dom.document.querySelector<HTMLInputElement>('input[type="text"]')
+
+    assert.ok(commentInput)
+    await act(async () => {
+      commentInput.dispatchEvent(new dom.Event('scroll', { bubbles: false }))
+    })
+    assert.ok(dom.document.querySelector('[role="toolbar"]'))
+
+    // Click Cite in composer
     const citeButton = [...dom.document.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Cite in composer'),
     )

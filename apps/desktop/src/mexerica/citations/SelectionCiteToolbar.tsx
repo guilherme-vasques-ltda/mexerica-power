@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom'
 
 import { Button } from '../../components/ui/button.tsx'
+import { InputGroup, InputGroupInput } from '../../components/ui/input-group.tsx'
 import { t } from '../../i18n/index.ts'
 
 import { addCitation } from './citationStore.ts'
@@ -40,6 +41,7 @@ export function SelectionCiteToolbar({
   const targetSourceText = target.kind === 'plan' ? undefined : target.sourceText
   const targetSide = target.kind === 'plan' ? undefined : target.side
   const targetLanguage = target.kind === 'plan' ? undefined : target.language
+  const targetMode = target.kind === 'plan' ? undefined : target.mode
   const targetPlanTitle = target.kind === 'plan' ? target.planTitle : ''
 
   const dismiss = useCallback(() => {
@@ -65,6 +67,7 @@ export function SelectionCiteToolbar({
             sourceText: targetSourceText,
             side: targetSide,
             language: targetLanguage,
+            mode: targetMode,
           }
     const next = resolveViewerSelection(rootRef.current, sel, nextTarget)
 
@@ -85,6 +88,7 @@ export function SelectionCiteToolbar({
     targetFilePath,
     targetKind,
     targetLanguage,
+    targetMode,
     targetPlanTitle,
     targetSide,
     targetSourceText,
@@ -104,10 +108,18 @@ export function SelectionCiteToolbar({
       if (toolbarRef.current && targetNode && toolbarRef.current.contains(targetNode)) return
       dismiss()
     }
-    const onScroll = () => dismiss()
+    const onScroll = (e: Event) => {
+      const targetNode = e.target as Node | null
+
+      if (toolbarRef.current && targetNode && toolbarRef.current.contains(targetNode)) return
+      dismiss()
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing) return
-      if (e.key === 'Escape' && resolved) dismiss()
+      if (e.key === 'Escape' && resolved) {
+        e.stopPropagation()
+        dismiss()
+      }
     }
 
     document.addEventListener('selectionchange', onSelectionChange)
@@ -208,25 +220,28 @@ export function SelectionCiteToolbar({
       </div>
       {commentOpen && (
         <div className="flex items-center gap-1 border-t border-line-control/70 pt-1">
-          <input
-            ref={commentInputRef}
-            type="text"
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                commit()
-              } else if (e.key === 'Escape') {
-                e.preventDefault()
-                dismiss()
-              }
-            }}
-            placeholder={t('Optional comment…')}
-            aria-label={t('Optional comment…')}
-            className="h-7 w-52 rounded-md border border-line-control bg-surface-sunken px-2 text-[12px] text-main placeholder:text-tertiary outline-none focus:border-line-focus focus-visible:ring-1 focus-visible:ring-line-focus"
-          />
+          <InputGroup className="flex h-7 w-52 items-center rounded-md border border-line-control bg-surface-sunken px-2">
+            <InputGroupInput
+              ref={commentInputRef}
+              type="text"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  commit()
+                } else if (e.key === 'Escape') {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  dismiss()
+                }
+              }}
+              placeholder={t('Optional comment…')}
+              aria-label={t('Optional comment…')}
+              className="text-[12px] text-main placeholder:text-tertiary"
+            />
+          </InputGroup>
           <Button
             type="button"
             variant="ghost"

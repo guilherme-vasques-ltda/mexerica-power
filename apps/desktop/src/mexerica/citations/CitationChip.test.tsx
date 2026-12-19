@@ -4,10 +4,6 @@ import { test } from 'node:test'
 
 import { Window } from 'happy-dom'
 import { act } from 'react'
-import { createRoot } from 'react-dom/client'
-
-import { CitationChipsList } from './CitationChip.tsx'
-import { addCitation, clearCitations, getCitations, useDraftCitations } from './citationStore.ts'
 
 const dom = new Window({ url: 'https://chip.test/' })
 const globals: Record<string, unknown> = {
@@ -17,7 +13,9 @@ const globals: Record<string, unknown> = {
   Node: dom.Node,
   Element: dom.Element,
   HTMLElement: dom.HTMLElement,
+  HTMLInputElement: dom.HTMLInputElement,
   Event: dom.Event,
+  InputEvent: dom.InputEvent,
   KeyboardEvent: dom.KeyboardEvent,
   MouseEvent: dom.MouseEvent,
   IS_REACT_ACT_ENVIRONMENT: true,
@@ -26,6 +24,11 @@ const globals: Record<string, unknown> = {
 for (const [key, value] of Object.entries(globals)) {
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 }
+
+const { createRoot } = await import('react-dom/client')
+const { CitationChipsList } = await import('./CitationChip.tsx')
+const { addCitation, clearCitations, getCitations, useDraftCitations } =
+  await import('./citationStore.ts')
 
 function Harness({ draftKey }: { draftKey: string }) {
   const citations = useDraftCitations(draftKey)

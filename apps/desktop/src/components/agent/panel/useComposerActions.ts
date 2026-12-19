@@ -34,7 +34,8 @@ export function useComposerActions(
     draftKey,
     readOnly,
     sendBlocked = false,
-    hasExtraContent = false,
+    composeOutgoing,
+    onClearExtra,
     clearStoredDraft,
     streaming,
     onSend,
@@ -47,7 +48,8 @@ export function useComposerActions(
     draftKey?: string
     readOnly: boolean
     sendBlocked?: boolean
-    hasExtraContent?: boolean
+    composeOutgoing?: (text: string) => string
+    onClearExtra?: (key?: string) => void
     clearStoredDraft: () => void
     streaming: boolean
     onSend: ComposerSend
@@ -65,6 +67,7 @@ export function useComposerActions(
     secretGuard.hold,
     clearDraft,
     readOnly ? undefined : onSendWhenOnline,
+    composeOutgoing,
   )
 
   function clearDraft() {
@@ -72,6 +75,7 @@ export function useComposerActions(
     state.setFilePaths([])
     state.setFolderPaths(new Set())
     clearStoredDraft()
+    onClearExtra?.()
   }
 
   function insertMention(url: string, opts?: { appendToEnd?: boolean }) {
@@ -119,7 +123,8 @@ export function useComposerActions(
     draftKey,
     readOnly,
     sendBlocked,
-    hasExtraContent,
+    composeOutgoing,
+    onClearExtra,
     onSend,
     hold: secretGuard.hold,
     clearDraft,

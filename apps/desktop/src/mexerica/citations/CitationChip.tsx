@@ -3,6 +3,7 @@ import { FileCode2, GitCompareArrows, ListChecks, MessageSquarePlus, X } from 'l
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button.tsx'
+import { InputGroup, InputGroupInput } from '../../components/ui/input-group.tsx'
 import { t } from '../../i18n/index.ts'
 
 import { formatCitationLabel } from './citationModel.ts'
@@ -57,7 +58,7 @@ export function CitationChip({ draftKey, item }: { draftKey?: string; item: Cita
             variant="ghost"
             size="icon-sm"
             aria-label={t('Edit citation comment')}
-            title={t('Add comment')}
+            title={t('Edit citation comment')}
             onClick={() => {
               setDraftComment(item.comment ?? '')
               setEditing((prev) => !prev)
@@ -83,27 +84,30 @@ export function CitationChip({ draftKey, item }: { draftKey?: string; item: Cita
         {item.excerpt}
       </p>
       {editing ? (
-        <input
-          type="text"
-          value={draftComment}
-          onChange={(e) => setDraftComment(e.target.value)}
-          onBlur={commitComment}
-          onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              commitComment()
-            } else if (e.key === 'Escape') {
-              e.preventDefault()
-              setDraftComment(item.comment ?? '')
-              setEditing(false)
-            }
-          }}
-          placeholder={t('Optional comment…')}
-          aria-label={t('Optional comment…')}
-          autoFocus
-          className="h-6 w-full rounded-md border border-line-control bg-surface-sunken px-2 text-[12px] text-main placeholder:text-tertiary outline-none focus:border-line-focus focus-visible:ring-1 focus-visible:ring-line-focus"
-        />
+        <InputGroup className="flex h-6 w-full items-center rounded-md border border-line-control bg-surface-sunken px-2">
+          <InputGroupInput
+            type="text"
+            value={draftComment}
+            onChange={(e) => setDraftComment(e.target.value)}
+            onBlur={commitComment}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                commitComment()
+              } else if (e.key === 'Escape') {
+                e.preventDefault()
+                e.stopPropagation()
+                setDraftComment(item.comment ?? '')
+                setEditing(false)
+              }
+            }}
+            placeholder={t('Optional comment…')}
+            aria-label={t('Optional comment…')}
+            autoFocus
+            className="text-[12px] text-main placeholder:text-tertiary"
+          />
+        </InputGroup>
       ) : (
         item.comment && (
           <p className="truncate text-[12px] text-tertiary">

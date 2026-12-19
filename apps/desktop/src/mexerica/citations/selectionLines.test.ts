@@ -225,3 +225,35 @@ test('computeToolbarPosition places above by default, flips below near top, and 
   assert.equal(below.top, 38)
   assert.equal(below.left, 8)
 })
+
+test('resolveViewerSelection omits fake line numbers in rendered markdown document mode', () => {
+  const root = dom.document.createElement('article')
+
+  root.innerHTML =
+    '<h2>Overview</h2><p>Inline <code>snippet()</code></p><p id="target">Deploy carefully</p>'
+  dom.document.body.appendChild(root)
+
+  const range = dom.document.createRange()
+
+  range.selectNodeContents(root.querySelector('#target')!)
+  mockRangeRect(range)
+  const sel = dom.getSelection()!
+
+  sel.removeAllRanges()
+  sel.addRange(range)
+
+  const res = resolveViewerSelection(root as unknown as HTMLElement, sel as unknown as Selection, {
+    kind: 'file',
+    filePath: 'docs/deploy.md',
+    mode: 'document',
+  })
+
+  assert.ok(res)
+  assert.deepEqual(res.source, {
+    kind: 'file',
+    filePath: 'docs/deploy.md',
+    section: 'Overview',
+  })
+  assert.equal(res.excerpt, 'Deploy carefully')
+  root.remove()
+})

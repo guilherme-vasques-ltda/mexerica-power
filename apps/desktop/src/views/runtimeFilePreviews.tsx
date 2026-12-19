@@ -77,7 +77,7 @@ export function RuntimeContentPreview({
         <SelectionCiteToolbar
           rootRef={citeRef}
           draftKey={draftKey}
-          target={{ kind: 'file', filePath: filePath ?? fileName, sourceText: preview.text }}
+          target={{ kind: 'file', filePath: filePath ?? fileName, mode: 'document' }}
         />
       </div>
     )

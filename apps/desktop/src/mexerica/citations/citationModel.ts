@@ -5,8 +5,9 @@ export type CitationSource =
   | {
       kind: 'file'
       filePath: string
-      startLine: number
-      endLine: number
+      startLine?: number
+      endLine?: number
+      section?: string
       language?: string
     }
   | {
@@ -136,10 +137,11 @@ function normalizeSource(source: CitationSource): CitationSource {
 
     return section ? { kind: 'plan', planTitle, section } : { kind: 'plan', planTitle }
   }
-  const { startLine, endLine } = normalizeLineRange(source.startLine, source.endLine)
   const filePath = sanitizeCitationText(source.filePath).trim()
 
   if (source.kind === 'diff') {
+    const { startLine, endLine } = normalizeLineRange(source.startLine, source.endLine)
+
     return {
       kind: 'diff',
       filePath,
@@ -150,11 +152,25 @@ function normalizeSource(source: CitationSource): CitationSource {
     }
   }
 
+  const section = source.section ? sanitizeCitationText(source.section).trim() : undefined
+
+  if (source.startLine !== undefined && source.endLine !== undefined) {
+    const { startLine, endLine } = normalizeLineRange(source.startLine, source.endLine)
+
+    return {
+      kind: 'file',
+      filePath,
+      startLine,
+      endLine,
+      ...(section ? { section } : {}),
+      ...(source.language ? { language: source.language } : {}),
+    }
+  }
+
   return {
     kind: 'file',
     filePath,
-    startLine,
-    endLine,
+    ...(section ? { section } : {}),
     ...(source.language ? { language: source.language } : {}),
   }
 }
@@ -184,20 +200,32 @@ export function citationIdentityKey(source: CitationSource, excerpt: string): st
   if (source.kind === 'plan') {
     return `plan|${source.planTitle}|${source.section ?? ''}|${excerpt}`
   }
+  const rangePart =
+    source.startLine !== undefined && source.endLine !== undefined
+      ? `${source.startLine}-${source.endLine}`
+      : source.kind === 'file'
+        ? (source.section ?? '')
+        : ''
 
-  return `${source.kind}|${source.filePath}|${source.startLine}-${source.endLine}|${source.kind === 'diff' ? (source.side ?? '') : ''}|${excerpt}`
+  return `${source.kind}|${source.filePath}|${rangePart}|${source.kind === 'diff' ? (source.side ?? '') : ''}|${excerpt}`
 }
 
 export function formatCitationLabel(source: CitationSource): string {
   if (source.kind === 'plan') {
     return source.section ? `${source.planTitle} — ${source.section}` : source.planTitle
   }
-  const range =
-    source.startLine === source.endLine
-      ? `L${source.startLine}`
-      : `L${source.startLine}-L${source.endLine}`
+  if (source.startLine !== undefined && source.endLine !== undefined) {
+    const range =
+      source.startLine === source.endLine
+        ? `L${source.startLine}`
+        : `L${source.startLine}-L${source.endLine}`
 
-  return `${source.filePath}:${range}`
+    return `${source.filePath}:${range}`
+  }
+
+  return source.kind === 'file' && source.section
+    ? `${source.filePath} — ${source.section}`
+    : source.filePath
 }
 
 /** Deterministic plain-text fallback serialization (MEP-1096 pattern). */
@@ -227,5 +255,6 @@ export function composeMessageWithCitations(
   const formatted = citations.map(formatCitationPlainText).join('\n\n')
   const trimmed = userText.trim()
 
-  return trimmed ? `${formatted}\n\n${trimmed}` : formatted
+  // Append citations after user text so @mention offsets and leading /slash commands stay intact.
+  return trimmed ? `${trimmed}\n\n${formatted}` : formatted
 }

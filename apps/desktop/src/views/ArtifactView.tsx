@@ -272,7 +272,7 @@ function ArtifactBody({
       <SelectionCiteToolbar
         rootRef={citeRef}
         draftKey={draftKey}
-        target={{ kind: 'file', filePath: version.title, sourceText: version.content }}
+        target={{ kind: 'file', filePath: version.title, mode: 'document' }}
       />
     </div>
   )

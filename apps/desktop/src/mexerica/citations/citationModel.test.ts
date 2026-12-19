@@ -130,11 +130,21 @@ test('formatCitationPlainText and composeMessageWithCitations produce determinis
   assert.equal(
     composeMessageWithCitations([fileItem, diffItem], '  Please review  '),
     [
+      'Please review',
       '> `src/foo.ts:L10-L11`\n> const a = 1\n> const b = 2\nComment: Rename these',
       '> [Diff] `src/bar.ts:L3`\n> +return true',
-      'Please review',
     ].join('\n\n'),
   )
+  // Slash commands and @mention offsets stay at index 0 when citations are appended.
+  assert.equal(
+    composeMessageWithCitations([diffItem], '/review check this'),
+    '/review check this\n\n> [Diff] `src/bar.ts:L3`\n> +return true',
+  )
+  assert.equal(
+    formatCitationLabel({ kind: 'file', filePath: 'docs/guide.md', section: 'Setup' }),
+    'docs/guide.md — Setup',
+  )
+  assert.equal(formatCitationLabel({ kind: 'file', filePath: 'docs/guide.md' }), 'docs/guide.md')
   assert.equal(
     composeMessageWithCitations([diffItem], ''),
     '> [Diff] `src/bar.ts:L3`\n> +return true',

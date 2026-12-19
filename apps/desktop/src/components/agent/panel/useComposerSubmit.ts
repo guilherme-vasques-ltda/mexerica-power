@@ -77,7 +77,8 @@ export function useComposerSubmit({
   draftKey,
   readOnly,
   sendBlocked,
-  hasExtraContent = false,
+  composeOutgoing,
+  onClearExtra,
   onSend,
   hold,
   clearDraft,
@@ -86,7 +87,8 @@ export function useComposerSubmit({
   draftKey?: string
   readOnly: boolean
   sendBlocked: boolean
-  hasExtraContent?: boolean
+  composeOutgoing?: (text: string) => string
+  onClearExtra?: (key?: string) => void
   onSend: ComposerSend
   hold: (text: string, send: () => void) => boolean
   clearDraft: () => void
@@ -111,6 +113,7 @@ export function useComposerSubmit({
         state.setFolderPaths(
           (paths) => new Set([...paths].filter((file) => !attached.includes(file))),
         )
+        onClearExtra?.()
       }
     },
   )
@@ -139,6 +142,7 @@ export function useComposerSubmit({
       return
     }
     clearStoredHeldDraft(held)
+    onClearExtra?.(held.draftKey)
   })
 
   /** Mexerica (MEP-796): held for an offline computer, cleared only once the server keeps it. */
@@ -185,9 +189,10 @@ export function useComposerSubmit({
     // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
     if (readOnly || (sendBlocked && mode !== 'computerWait')) return
     if (state.composingRef.current) return
-    const v = state.readText().trim()
+    const raw = state.readText().trim()
+    const v = composeOutgoing ? composeOutgoing(raw) : raw
 
-    if (!v && state.filePaths.length === 0 && !hasExtraContent) return
+    if (!v && state.filePaths.length === 0) return
     // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
     if (!anyway && hold(v, () => submit(mode, true))) return
     if (mode === 'computerWait') {
@@ -210,7 +215,7 @@ export function useComposerSubmit({
     pendingSubmit.current = true
     void accepted
       .then((sent) => {
-        if (sent) clearAsyncDraft(sentFromKey, v, sentMentions, attached)
+        if (sent) clearAsyncDraft(sentFromKey, raw, sentMentions, attached)
       })
       .finally(() => {
         pendingSubmit.current = false
