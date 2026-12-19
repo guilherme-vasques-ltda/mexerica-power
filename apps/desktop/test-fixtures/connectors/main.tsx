@@ -3,6 +3,9 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { accountMocks } from './accounts'
+import { bots, officialMocks } from './official'
+import { ottoMocks } from './otto'
 import { catalogServices } from './services'
 
 const params = new URLSearchParams(location.search)
@@ -108,18 +111,6 @@ function counts(query: Query) {
   return { total: shown.length, categories }
 }
 
-const connections = [
-  {
-    id: 'c1',
-    toolkit: 'gmail',
-    serviceName: 'Gmail',
-    status: 'active',
-    displayName: 'ana@exemplo.com.br',
-    name: null,
-    number: 1,
-  },
-]
-
 const known: Record<string, (...args: never[]) => unknown> = {
   atlasCatalogCapabilities: () =>
     Promise.resolve({
@@ -137,91 +128,19 @@ const known: Record<string, (...args: never[]) => unknown> = {
         ? { items: services, nextCursor: null }
         : { items: services.filter(({ slug }) => slug === query.q), nextCursor: null },
     ),
-  atlasCatalogConnections: () => Promise.resolve(connections),
   atlasListTeams: () => Promise.resolve([{ id: 'demo', name: 'Pomar', role: 'owner' }]),
   atlasListTeamConnectors: () => Promise.resolve({ sharing: {} }),
   atlasListPersonalCredentials: () => Promise.resolve([]),
   appOpenExternal: () => Promise.resolve(),
-  mexericaGoogleCalendarList: () =>
+  agentListConversations: (_team: string, options: { scope?: string; kind?: string }) =>
     Promise.resolve({
-      google: { available: true },
-      feeds: { available: true },
-      accounts: [],
-      feedList: [],
-    }),
-  mexericaOfficialMcpList: () =>
-    Promise.resolve(
-      params.get('official') === 'off'
-        ? ['titanos', 'helium10', 'junglescout'].map((id) => ({
-            id,
-            name: { titanos: 'Titanos', helium10: 'Helium 10', junglescout: 'Jungle Scout' }[id],
-            available: false,
-            broadOnly: id !== 'titanos',
-          }))
-        : null,
-    ),
-  agentListConversations: () =>
-    Promise.resolve({
-      conversations:
-        params.get('otto') === 'accounts'
-          ? [
-              {
-                sessionId: 'bot-redatora',
-                title: 'Redatora',
-                isOwner: true,
-                avatar: '05-rembrandt',
-                teamId: 'demo',
-                userId: 'u1',
-              },
-              {
-                sessionId: 'bot-social',
-                title: 'Social Media',
-                isOwner: true,
-                avatar: '12-monet',
-                teamId: 'demo',
-                userId: 'u1',
-              },
-            ]
-          : [],
+      conversations: options.scope === 'mine' && !options.kind ? bots : [],
       nextCursor: null,
+      hasMore: false,
     }),
-  mexericaOttoList: () =>
-    Promise.resolve(
-      params.get('otto') === 'accounts'
-        ? {
-            available: true,
-            maxAccounts: 10,
-            accounts: [
-              {
-                id: 'otto-1',
-                name: 'Otto',
-                status: 'active',
-                accountName: 'Ana Exemplo',
-                accountEmail: 'ana@exemplo.com.br',
-                networks: [
-                  { network: 'x', status: 'active', name: 'Ana Exemplo', handle: 'ana_exemplo' },
-                  {
-                    network: 'linkedin',
-                    status: 'expired',
-                    name: 'Ana Exemplo',
-                    handle: 'anaexemplo',
-                  },
-                  {
-                    network: 'threads',
-                    status: 'active',
-                    name: 'Ana Exemplo',
-                    handle: 'ana.exemplo',
-                  },
-                ],
-                pages: [{ id: '1001', name: 'Pomar Doces' }],
-                canPublish: true,
-                botIds: ['bot-redatora'],
-                createdAt: '2026-12-19T12:00:00.000Z',
-              },
-            ],
-          }
-        : { available: true, maxAccounts: 10, accounts: [] },
-    ),
+  ...officialMocks(params),
+  ...accountMocks,
+  ...ottoMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }

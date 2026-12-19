@@ -1,5 +1,6 @@
 import { AgendasPanel } from '../agendas/AgendasPanel'
-import { OfficialMcpDetail } from '../official-mcp/OfficialMcpCards'
+import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
+import { OfficialMcpDetail } from '../official-mcp/OfficialMcpDetail'
 import { OttoPage } from '../otto/OttoPage'
 
 import { CatalogReturn } from './CatalogConnections'
@@ -14,15 +15,16 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
   return (
     <>
       {official ? (
-        <OfficialMcpDetail state={grid.official} provider={official} />
+        <>
+          <OfficialMcpDetail state={grid.official} provider={official} />
+          <OfficialMcpDialogs state={grid.official} />
+        </>
       ) : grid.detail ? (
         <CatalogServiceDetail grid={grid} />
       ) : grid.otto.open && grid.otto.state ? (
         <OttoPage teamId={grid.otto.teamId} state={grid.otto.state} />
       ) : grid.agendas.open && grid.agendas.state ? (
-        <div className="px-6 pb-8 pt-2 selectable">
-          <AgendasPanel teamId={grid.agendas.teamId} state={grid.agendas.state} />
-        </div>
+        <AgendasPanel teamId={grid.agendas.teamId} state={grid.agendas.state} />
       ) : null}
       {grid.enabled && <CatalogReturn teamId={grid.teamId} />}
     </>

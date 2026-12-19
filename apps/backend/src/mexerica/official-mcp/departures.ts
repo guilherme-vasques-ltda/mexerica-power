@@ -82,7 +82,7 @@ export async function sweepOfficialMcp(deps: FlowDeps = {}) {
 }
 
 export function startOfficialMcpSweep(sweep = () => sweepOfficialMcp(), firstAfterMs = 30_000) {
-  const tick = () => void sweep().catch(() => undefined)
+  const tick = () => void sweep().catch(() => {})
   const first = setTimeout(tick, firstAfterMs)
   const timer = setInterval(tick, SWEEP_EVERY_MS)
 

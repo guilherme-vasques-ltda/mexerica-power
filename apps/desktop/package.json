@@ -200,7 +200,9 @@
         "filter": [
           "**/*",
           "!mexerica-engine{,/**}",
-          "!engine-inventory.json"
+          "!engine-inventory.json",
+          "!adapters/*/node_modules/**/*.{map,ts,mts,cts}",
+          "!adapters/*/node_modules/**/{README,readme,Readme,CHANGELOG,changelog,HISTORY,History}{,.md,.markdown,.txt}"
         ]
       },
       {

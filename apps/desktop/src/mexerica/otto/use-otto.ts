@@ -1,10 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { parseAtlasError } from '../../api/errors'
-import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { isBotRow } from '../../lib/agentAvatarChoices'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
@@ -94,13 +92,4 @@ export function useDisconnectOtto(teamId: string) {
     },
     queryClient,
   )
-}
-
-export type Bot = { sessionId: string; title: string; avatar?: string; avatarBackground?: string }
-
-/** The person's own Bots in the team, the ones an account can be allowed to. */
-export function useOwnBots(teamId: string): Bot[] {
-  const rows = useAgentSessions(teamId).data ?? []
-
-  return rows.filter((row) => row.isOwner && isBotRow(row))
 }

@@ -153,6 +153,7 @@ test('an account shows its networks, its page and a switch per Bot', async () =>
     'Reconnect in Otto',
     'Loja Exemplo',
     'Redatora',
+    'Cannot use',
   ])
     assert.ok(view.text().includes(piece), piece)
   const toggle = view.dom.document.querySelector('[aria-label="Allow Redatora to use Otto"]')

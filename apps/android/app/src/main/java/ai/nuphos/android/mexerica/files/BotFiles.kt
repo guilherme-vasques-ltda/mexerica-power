@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -98,11 +99,11 @@ fun BotFilesEntry(token: String, teamId: String, bot: String) {
 @Composable
 private fun BotFilesSheet(api: BotStorageApi, token: String, capabilities: StorageCapabilities, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)
+        var storagePage by rememberSaveable { mutableStateOf(false) }
+        if (storagePage) MyStoragePage(api, Modifier.fillMaxHeight().padding(horizontal = 20.dp)) { storagePage = false }
+        else Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)
             .testTag("mexerica-files")) {
-            var storagePage by rememberSaveable { mutableStateOf(false) }
-            if (storagePage) MyStoragePage(api) { storagePage = false }
-            else BotFilesView(api, token, capabilities) { storagePage = true }
+            BotFilesView(api, token, capabilities) { storagePage = true }
         }
     }
 }

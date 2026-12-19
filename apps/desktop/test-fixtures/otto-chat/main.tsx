@@ -19,7 +19,8 @@ const { ToolPartView } = await import('../../src/components/agent/panel/ToolPart
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
-const started = Date.now() - 9000
+const now = Date.now()
+const started = now - 9000
 const tool = (id: string, name: string, seconds: number): ToolPart => ({
   type: 'tool',
   toolCallId: id,
@@ -42,8 +43,6 @@ export function Bot({ children }: { children: React.ReactNode }) {
 }
 
 export function Chat() {
-  const now = Date.now()
-
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-8">
       <h1 className="font-semibold">Redatora · conversa direta</h1>
