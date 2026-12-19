@@ -16,7 +16,7 @@ class ShareSheetStringsTest {
         Regex("<string name=\"$key\">([^<]*)</string>").find(File(dir, "strings_chat.xml").readText())?.groupValues?.get(1)
 
     @Test fun everyLocaleHasTheSheetCopy() {
-        assertEquals(9, locales.size)
+        assertEquals(11, locales.size)
         for (dir in locales) {
             // "In this task", as iOS's section header; the old "In this agent" is gone.
             assertTrue("chat_share_in_this_task in ${dir.name}", !string(dir, "chat_share_in_this_task").isNullOrBlank())
