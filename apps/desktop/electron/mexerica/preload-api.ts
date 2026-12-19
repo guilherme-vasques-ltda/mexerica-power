@@ -7,6 +7,7 @@ import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
 import { audioToolsPreloadApi } from './audio-tools-preload'
+import { transcriptionPreloadApi } from './transcription-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
@@ -136,14 +137,6 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:testVoiceKey', provider),
     mexericaRemoveVoiceKey: (provider: string) =>
       ipcRenderer.invoke('mexerica:removeVoiceKey', provider),
-    mexericaTranscriptionCapabilities: () =>
-      ipcRenderer.invoke('mexerica:transcriptionCapabilities'),
-    mexericaTranscriptionKeys: () => ipcRenderer.invoke('mexerica:transcriptionKeys'),
-    mexericaSaveTranscriptionKey: (key: string) =>
-      ipcRenderer.invoke('mexerica:saveTranscriptionKey', key),
-    mexericaTestTranscriptionKey: () => ipcRenderer.invoke('mexerica:testTranscriptionKey'),
-    mexericaRemoveTranscriptionKey: () => ipcRenderer.invoke('mexerica:removeTranscriptionKey'),
-    mexericaTranscriptionUsage: () => ipcRenderer.invoke('mexerica:transcriptionUsage'),
     mexericaSpeak: (
       requestId: string,
       provider: string,
@@ -241,6 +234,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...sessionRecentsPreloadApi,
     ...computerWaitPreloadApi,
     ...audioToolsPreloadApi,
+    ...transcriptionPreloadApi,
     ...computerUsePreloadApi,
     ...machineMemoryPreloadApi,
     mexericaSkillPackCapabilities: (teamId: string) =>

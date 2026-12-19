@@ -1,0 +1,54 @@
+// The transcription queue's loop: every few seconds it claims what is due, at most two at once.
+import { workJob } from './worker'
+
+import type { WorkerDeps } from './worker-deps'
+
+/** Above the bridge's own upload deadline, so a lease never ends during an upload. */
+const LEASE_MS = 8 * 60_000
+/** The bridge sends at most two media at once. */
+const PARALLEL = 2
+const TICK_MS = 2_000
+/** How often holds left by a stopped server are looked for, in ticks. */
+const SWEEP_TICKS = 150
+
+/** Polls the queue every few seconds, at most two records at once; returns its stop. */
+export function startTranscriptionWorker(deps: WorkerDeps): () => void {
+  const state = { running: 0, stopped: false, ticks: 0 }
+  const tick = async (onlyCancelled: boolean) => {
+    while (!state.stopped && state.running < PARALLEL) {
+      const job = await deps.queue
+        .claim((deps.now ?? (() => new Date()))(), LEASE_MS, { onlyCancelled })
+        .catch(() => {
+          deps.log?.('transcription.claim_failed')
+
+          return null
+        })
+
+      if (!job) return
+      state.running++
+      void workJob(deps, job)
+        .catch(() => undefined)
+        .finally(() => {
+          state.running--
+        })
+    }
+  }
+  const timer = setInterval(() => {
+    const settings = deps.settings()
+
+    // Without upload hosts nothing can be sent: records wait, and only cancelled ones end.
+    if (settings.enabled) void tick(settings.uploadHosts.length === 0)
+    if (settings.enabled && state.ticks++ % SWEEP_TICKS === 0) {
+      void deps.usage
+        .releaseStale((deps.now ?? (() => new Date()))())
+        .catch(() => deps.log?.('transcription.usage_sweep_failed'))
+    }
+  }, TICK_MS)
+
+  timer.unref?.()
+
+  return () => {
+    state.stopped = true
+    clearInterval(timer)
+  }
+}

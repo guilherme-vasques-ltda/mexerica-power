@@ -1,7 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { asObject, connectSocket, decodeAudio, openSocket, pcmRate } from './live-transport.ts'
+import {
+  asObject,
+  captionLines,
+  connectSocket,
+  decodeAudio,
+  openSocket,
+  pcmRate,
+} from './live-transport.ts'
 import type { Events, SocketFactory } from './live-transport.ts'
-import { liveInstructions, toolCall, toolSchema } from './live-tools-schema.ts'
+import { liveInstructions, toolCall, toolInstructions, toolSchema } from './live-tools-schema.ts'
 import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import {
   GEMINI_LIVE_SETUP,
@@ -63,6 +70,7 @@ export async function connectGemini(
   let ended = false
   let lastSent = Date.now()
   let tries = 0
+  const captions = captionLines(events)
   const keepalive = setInterval(() => {
     if (Date.now() - lastSent >= GEMINI_KEEPALIVE_MS)
       send({
@@ -130,7 +138,7 @@ export async function connectGemini(
           setup: {
             ...GEMINI_LIVE_SETUP,
             sessionResumption: previous ? { handle: previous } : {},
-            systemInstruction: { parts: [{ text: liveInstructions }] },
+            systemInstruction: { parts: [{ text: `${liveInstructions} ${toolInstructions}` }] },
             tools: [{ functionDeclarations: toolSchema }],
           },
         }),
@@ -162,6 +170,8 @@ export async function connectGemini(
           const content = asObject(message.serverContent)
 
           if (content.interrupted) wire.voice()
+          captions.add('user', asObject(content.inputTranscription).text)
+          captions.add('model', asObject(content.outputTranscription).text)
           const parts = asObject(content.modelTurn).parts
 
           if (Array.isArray(parts) && !interrupted && !content.interrupted) {
@@ -182,6 +192,7 @@ export async function connectGemini(
             }
           }
           if (content.turnComplete || content.interrupted) {
+            captions.end()
             interrupted = false
             responding = false
             wire.done()
@@ -197,10 +208,10 @@ export async function connectGemini(
               if (call)
                 void wire
                   .tool(call)
-                  .then((ok) =>
+                  .then((response) =>
                     send({
                       toolResponse: {
-                        functionResponses: [{ id: call.id, name: call.tool, response: { ok } }],
+                        functionResponses: [{ id: call.id, name: call.tool, response }],
                       },
                     }),
                   )

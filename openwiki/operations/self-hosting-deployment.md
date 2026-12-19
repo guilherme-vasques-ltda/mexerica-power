@@ -101,8 +101,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
-  - id: openwiki-source-2622b7240841858e0d80061d
-    resource: repo://apps/desktop/src/views/settings/GeneralSection.tsx
   - id: openwiki-source-427e168d21c81dd04e69d77b
     resource: repo://apps/ios/nuphos-ios/Mexerica/RuntimeEngine.swift
   - id: openwiki-source-6d4ab0fc8f2abf77837bd0d8

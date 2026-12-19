@@ -12,10 +12,10 @@ import {
   validQuickPatch,
 } from './quick-preferences.ts'
 
-test('Quick and Bot ink are available by default without enabling future capabilities', () => {
+test('Quick, Bot ink and local instant commands are on by default without enabling future capabilities', () => {
   assert.equal(DEFAULT_QUICK_SETTINGS.enabled, true)
   assert.equal(DEFAULT_QUICK_SETTINGS.ink, true)
-  assert.equal(DEFAULT_QUICK_SETTINGS.instant, false)
+  assert.equal(DEFAULT_QUICK_SETTINGS.instant, true)
   assert.equal(DEFAULT_QUICK_SETTINGS.instantInShow, false)
   assert.equal(DEFAULT_QUICK_SETTINGS.voiceLocalOnly, false)
   assert.equal(DEFAULT_QUICK_SETTINGS.voiceContinuous, false)
@@ -89,4 +89,14 @@ test('readQuickSettings and isQuickPatch reject unknown keys, wrong types and in
   assert.equal(validQuickPatch({ enabled: true }), true)
   assert.equal(validQuickPatch({ quick: { ink: true } }), true)
   assert.equal(validQuickPatch({ quick: { bogus: true } }), false)
+})
+
+test('the owner can turn instant commands off and the choice is kept', () => {
+  const off = readQuickSettings({ instant: false })
+
+  assert.ok(off)
+  assert.equal(off.instant, false)
+  assert.equal(off.enabled, true)
+  assert.equal(effectiveQuickSettings({ enabled: true, quick: off }).instant, false)
+  assert.equal(readQuickSettings({})?.instant, true)
 })
