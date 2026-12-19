@@ -8,6 +8,14 @@ export type OwnBot = {
   avatarBackground?: string
 }
 
+/** One action a Bot may be given on its own, shown as a checkbox beside its switch. */
+export type BotVerb = {
+  value: string
+  label: string
+  checked: boolean
+  onChange: (on: boolean) => void
+}
+
 /**
  * What one Bot may do with one account. `allowed` null means nothing was chosen yet. When the
  * account tells its actions apart, `level` offers how far an allowed Bot goes.
@@ -23,6 +31,8 @@ export type BotAccess = {
     summary?: string
     onChange: (value: string) => void
   }
+  /** The account shows every action as its own checkbox while the Bot is allowed. */
+  verbs?: BotVerb[]
 }
 
 /** One account of a service, as the page shows it. */

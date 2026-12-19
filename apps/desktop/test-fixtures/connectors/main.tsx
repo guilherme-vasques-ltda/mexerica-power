@@ -4,6 +4,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { accountMocks } from './accounts'
+import { linearMocks } from './linear'
 import { bots, officialMocks } from './official'
 import { catalogServices } from './services'
 
@@ -139,6 +140,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
     }),
   ...officialMocks(params),
   ...accountMocks,
+  ...linearMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }
@@ -153,6 +155,8 @@ const api = new Proxy(known, {
 Object.assign(window, { api })
 
 const { queryClient } = await import('../../src/lib/query/client')
+const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
+const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { ConnectorHeaderContext } = await import('../../src/views/cloud/connector-header')
 const { IntegrationCatalog } = await import('../../src/views/cloud/team-home-table')
 const { ConnectorsPageLayout } = await import('../../src/mexerica/connectors/ConnectorsPage')
@@ -226,6 +230,10 @@ new MutationObserver((_, observer) => {
 }).observe(document.body, { childList: true, subtree: true })
 createRoot(root).render(
   <QueryClientProvider client={queryClient}>
-    <Demo />
+    <ToastProvider>
+      <CurrentUserContext.Provider value={person as never}>
+        <Demo />
+      </CurrentUserContext.Provider>
+    </ToastProvider>
   </QueryClientProvider>,
 )

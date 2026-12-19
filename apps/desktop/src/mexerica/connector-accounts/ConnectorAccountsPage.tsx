@@ -7,6 +7,8 @@ import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 import { AccessChoice } from '../device-apps/AccessChoice'
 
+import { BotVerbs } from './BotVerbs'
+
 import type { AccountView, OwnBot } from './types'
 import type { ReactNode } from 'react'
 
@@ -69,6 +71,9 @@ function BotRow({ bot, account }: { bot: OwnBot; account: Pick<AccountView, 'nam
         label={t('Allow {bot} to use {name}', { bot: bot.title, name: account.name })}
         onChange={access.onToggle}
       />
+      {on && access.verbs && access.verbs.length > 0 && (
+        <BotVerbs verbs={access.verbs} disabled={access.disabled} bot={bot} name={account.name} />
+      )}
     </li>
   )
 }
