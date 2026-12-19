@@ -30,8 +30,8 @@ type LessonWrite =
 
 const CONFIDENCE_TONE: Record<DirectorLessonConfidence, string> = {
   high: 'bg-status-success/10 text-status-success',
-  medium: 'bg-surface-raised text-secondary',
-  low: 'bg-surface-raised text-tertiary',
+  medium: 'border border-line-control bg-surface-raised text-secondary',
+  low: 'border border-dashed border-line-subtle bg-transparent text-tertiary',
 }
 
 function LessonRow({

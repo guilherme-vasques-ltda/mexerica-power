@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
 import { Checkbox } from '../../../components/ui/checkbox'
@@ -58,6 +58,7 @@ function buildEditPatch(
 }
 
 function LessonGroundingFields({
+  id,
   evidence,
   confidence,
   confounded,
@@ -66,6 +67,7 @@ function LessonGroundingFields({
   onConfidenceChange,
   onConfoundedChange,
 }: {
+  id: string
   evidence: string
   confidence: DirectorLessonConfidence | ''
   confounded: boolean
@@ -80,7 +82,7 @@ function LessonGroundingFields({
   ]
 
   return (
-    <div className="flex flex-col gap-1.5 rounded bg-surface-sunken/70 p-2">
+    <div id={id} className="flex flex-col gap-1.5 rounded bg-surface-sunken/70 p-2">
       <textarea
         aria-label={t('Evidence|director')}
         placeholder={t('Concrete excerpt or reference showing why (optional)|director')}
@@ -183,11 +185,13 @@ export function LessonForm(props: Props) {
   const [confidence, setConfidence] = useState<DirectorLessonConfidence | ''>(start.confidence)
   const [confounded, setConfounded] = useState(start.confounded)
   const [showDetails, setShowDetails] = useState(start.showDetails)
+  const groundingId = useId()
   const targets =
     scope === 'task'
       ? tasks.map((task) => ({ value: task.sessionId, label: task.title || task.sessionId }))
       : projects.map((project) => ({ value: project.id, label: project.name }))
   const ready = lessonReady(scope, words, meaning, target)
+  const hasGrounding = evidence.trim() !== '' || confidence !== '' || confounded
 
   return (
     <form
@@ -221,6 +225,7 @@ export function LessonForm(props: Props) {
         <button
           type="button"
           aria-expanded={showDetails}
+          aria-controls={groundingId}
           className="inline-flex cursor-pointer items-center gap-1 rounded py-0.5 text-[11.5px] font-medium text-secondary outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-line-focus"
           onClick={() => setShowDetails((open) => !open)}
         >
@@ -232,10 +237,17 @@ export function LessonForm(props: Props) {
           {showDetails
             ? t('Hide evidence & confidence|director')
             : t('Add evidence & confidence|director')}
+          {!showDetails && hasGrounding && (
+            <span
+              className="ml-0.5 inline-block size-1.5 rounded-full bg-action-primary"
+              aria-hidden
+            />
+          )}
         </button>
       </div>
       {showDetails && (
         <LessonGroundingFields
+          id={groundingId}
           {...{ evidence, confidence, confounded, busy }}
           onEvidenceChange={setEvidence}
           onConfidenceChange={setConfidence}
