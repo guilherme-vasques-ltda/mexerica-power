@@ -31,7 +31,7 @@ afterEach(async () => {
 })
 
 /** A card on a clock the test moves by hand, beside a text field standing in for another app. */
-async function mount(target = overlay) {
+async function mount(lock?: 'password' | 'vault' | 'payment') {
   const container = dom.document.createElement('div')
   const elsewhere = dom.document.createElement('input')
   const decisions: string[] = []
@@ -45,8 +45,8 @@ async function mount(target = overlay) {
   await act(() =>
     root.render(
       createElement(ApprovalCard, {
-        approval,
-        target,
+        approval: lock ? { ...approval, lock } : approval,
+        target: overlay,
         now: () => clock.now,
         handle,
         onDecide: (decision) => decisions.push(decision),
@@ -323,27 +323,17 @@ test('the key cap on the filled button takes the label’s own colour, so it rea
   assert.doesNotMatch(button('Decline').querySelector('kbd')?.className ?? '', /!text-inherit/)
 })
 
-test('at the fixed lock the card says why it asks, and on an ordinary target it says nothing', async () => {
-  const plain = await mount({
-    ...overlay,
-    redactedWindowTitle: null,
-    appName: 'TextEdit',
-    semantic: { ...overlay.semantic, role: 'AXButton', redactedLabel: 'Salvar' },
-  })
+test('at the fixed lock the card says why main asked, and on an ordinary target it says nothing', async () => {
+  const plain = await mount()
 
   assert.doesNotMatch(plain.container.textContent, /Why|Payment/)
   dom.document.body.innerHTML = ''
-  for (const [semantic, reason] of [
-    [{ role: 'AXSecureTextField', redactedLabel: '' }, 'Password field'],
-    [{ role: 'AXTextField', redactedLabel: 'Card number' }, 'Payment'],
-    [{ role: 'AXButton', redactedLabel: 'Open the Vault' }, 'Vault'],
+  for (const [lock, reason] of [
+    ['password', 'Password field'],
+    ['payment', 'Payment'],
+    ['vault', 'Vault'],
   ] as const) {
-    const card = await mount({
-      ...overlay,
-      redactedWindowTitle: null,
-      appName: 'TextEdit',
-      semantic: { ...overlay.semantic, ...semantic },
-    })
+    const card = await mount(lock)
 
     assert.match(card.container.textContent, new RegExp(`Why${reason}`))
   }

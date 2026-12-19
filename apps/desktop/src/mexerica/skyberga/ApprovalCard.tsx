@@ -6,8 +6,6 @@ import { APPROVAL_TTL_MS } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { Button } from '../../components/ui/button'
 import { Kbd } from '../../components/ui/kbd'
 
-import { confirmReason } from '../../../electron/main/mexerica/skyberga/confirm-policy.ts'
-
 import { sky } from './copy.ts'
 import { actionPhrase, actionVerb, middleTruncate, roleLabel } from './describe.ts'
 import { KEY_ON_FILL } from './key-hint.ts'
@@ -73,12 +71,7 @@ function Facts({
   target,
   mode,
 }: Pick<ApprovalCardProps, 'approval' | 'target' | 'mode'>) {
-  const lock = confirmReason({
-    role: target.semantic.role,
-    label: target.semantic.redactedLabel,
-    appName: target.appName,
-    windowTitle: target.redactedWindowTitle,
-  })
+  const { lock } = approval
 
   return (
     <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">

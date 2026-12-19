@@ -12,8 +12,11 @@ app restarts once the person sets it; a profile saved before that choice was rec
 still requires an explicit user action. It starts in Act when the account allows the modes
 that act (on by default on a new profile) and in Show me otherwise. An action runs without
 asking, except at the fixed lock in `confirm-policy.ts`: a password field, the Vault and a
-payment (the closed list in `payment-surfaces.ts`). There, the action waits for a single-use
-approval. No setting turns the lock off, and the panel, Live and Quick all pass through it.
+payment (the closed list in `payment-surfaces.ts`). Main judges it on the raw local observation,
+before redaction, with the bundle id from the native surface sample (`ax-resolver.ts`, and the
+page URL from the supervised browser binding); only the class (`lock`) travels on, to the
+controller and the card. There, the action waits for a single-use approval. No setting turns the
+lock off, and the panel, Live and Quick all pass through it. A secure text field is never a target.
 Live has no default provider, media or consent.
 This release offers Jev through a dedicated per-account TypeSafe key, validated in a
 separate connection test before storage. Cloud decisions are not offered.

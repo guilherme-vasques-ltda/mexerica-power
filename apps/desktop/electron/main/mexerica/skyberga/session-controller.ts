@@ -55,7 +55,6 @@ import type {
 import { isSurfaceIdentity, matchesProtectedApp, sameGrant, sameSurface } from './safety-gate.ts'
 import type { CaptureAdmission, CaptureSurface, SurfaceIdentity } from './safety-gate.ts'
 
-import { intentConfirmReason } from './confirm-policy.ts'
 import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { redactAxLabel } from './decision-client.ts'
 import type { DecisionFailure } from './decision-client.ts'
@@ -100,6 +99,7 @@ export type Observation = {
   /** Native capability, private to main and obtained again after approval. */
   elementToken?: string
   redactedSummary?: string
+  lock?: ApprovalChallenge['lock'] | null
 }
 export type DriverResult =
   | 'verified'
@@ -1492,8 +1492,8 @@ export class SkybergaSessionController {
     }
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
-    if (!intentConfirmReason(initial.intent)) return this.dispatch(job, initial, signal)
-    const challenge = this.slot.issue(initial.intent, initial.redactedSummary)
+    if (initial.lock === null) return this.dispatch(job, observed, signal)
+    const challenge = this.slot.issue(initial.intent, initial.redactedSummary, initial.lock)
     const answer = new Promise<ReturnType<typeof this.slot.respond>>((wake) => {
       this.approval = { challenge, initial, wake }
     })

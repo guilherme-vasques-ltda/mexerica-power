@@ -5,7 +5,6 @@ import { createHash } from 'node:crypto'
 import { isActionResult, isSessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   ActionIntent,
-  CuaGateResult,
   OverlayTarget,
   SessionSnapshot,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -18,6 +17,7 @@ import { SafetyGate } from './safety-gate.ts'
 import { createActionRunner } from './action-runner.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
+import { decodeDriverAx } from './driver-window.ts'
 import { createBrowserSupervisor } from './browser-supervisor.ts'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 
@@ -30,7 +30,7 @@ const target: OverlayTarget = {
   scale: 2,
   snapshotId: 'initial',
   appName: 'Calculator',
-  redactedWindowTitle: 'PayPal Checkout',
+  redactedWindowTitle: null,
   semantic: {
     role: 'AXButton',
     redactedLabel: 'Add',
@@ -1263,69 +1263,269 @@ test('a session opens in the start mode main allows: Act when acting is allowed,
   }
 })
 
-test('an action runs without the card, except at a password field, the Vault and a payment (MEP-1220)', async () => {
+type LockCase = {
+  name: string
+  appName: string
+  bundleId: string
+  windowTitle: string
+  role: string
+  /** What the screen really says, before main redacts it. */
+  label: string
+  /** What the model asked for. */
+  query: string
+  url?: string
+  forbidden?: boolean
+}
+
+/** From the driver's raw AX payload through decode, the resolver's redaction and the runner to the card. */
+async function lockedRun(c: LockCase, decision: 'approve' | 'deny' = 'deny') {
   const written: string[] = []
-  const acting = async (gate: CuaGateResult = { kind: 'allowed' }) => {
-    const r = rig({
-      actionGate: () => gate,
-      dispatch: async (observed, _signal, beforeWrite) => {
-        if (!beforeWrite()) return 'not_dispatched'
-        written.push(observed.intent.requestId)
+  let seq = 0
+  const gate = new SafetyGate({
+    enabled: () => true,
+    currentGrant: () => ctl.controller.grant(),
+    health: () => ({ tapActive: true, secureInput: false, human: false }),
+    surface: () => ({
+      ...windowIdentity,
+      appName: c.appName,
+      bundleId: c.bundleId,
+      windowTitle: c.windowTitle,
+      focused: true,
+      category: 'ordinary',
+    }),
+    browserAllowed: () => false,
+    hadSurfaceRead: () => false,
+    consumeExecApproval: () => false,
+    userForbiddenApps: () => (c.forbidden ? [c.bundleId] : []),
+  })
+  // The isolated browser's own gate is not under test here; the page URL comes from its binding.
+  const admit = c.url ? () => ({ kind: 'allowed' as const }) : (i: ActionIntent) => gate.action(i)
+  const prepared = (requestId: string) => ({
+    child: {} as ChildProcessWithoutNullStreams,
+    write: async () => written.push(requestId),
+    verify: async () => 'verified' as const,
+    discard() {},
+  })
+  const runner = createActionRunner({
+    describeSensitiveAction,
+    browser: { beforeWrite: () => true } as unknown as ReturnType<typeof createBrowserSupervisor>,
+    current: () => true,
+    admit,
+    resolver: createAxResolver(async () => {
+      throw new Error('one local match is sufficient')
+    }),
+    snapshot: async (intent) => {
+      const { x, y, width: w, height: h } = intent.target.bounds
+      const id = 'lock-' + String(++seq)
 
-        return 'verified'
-      },
-    })
+      return decodeDriverAx(
+        {
+          pid: intent.target.appPid,
+          window_id: intent.target.windowId,
+          snapshot_id: id,
+          total_element_count: 1,
+          elements: [
+            {
+              element_index: 0,
+              depth: 0,
+              role: c.role,
+              label: c.label,
+              frame: { x, y, w, h },
+              automation_id: 'field',
+              element_token: id + ':0',
+            },
+          ],
+        },
+        intent.target,
+        {
+          frontmost: true,
+          surfaceIdentity: 'real-window',
+          displayId: intent.target.displayId,
+          scale: intent.target.scale,
+          windowFrame: intent.target.bounds,
+          windowTitle: c.windowTitle,
+          appName: c.appName,
+          bundleId: c.bundleId,
+        },
+        performance.now(),
+      )
+    },
+    highlight: async () => () => true,
+    prepare: async (intent) => prepared(intent.requestId),
+    prepareBrowserAction: (intent) => prepared(intent.requestId),
+  })
 
-    await r.start()
-    await r.command('setMode', { mode: 'act' })
-    await flush()
+  const ctl = rig({
+    actionGate: admit,
+    resolve: runner.resolve,
+    observe: runner.observe,
+    dispatch: async (observed, signal, beforeWrite) => {
+      const ready = await runner.prepareDispatch(observed, signal)
 
-    return r
-  }
-  const at = (
-    r: Awaited<ReturnType<typeof acting>>,
-    requestId: string,
-    change: Partial<OverlayTarget> = {},
-    semantic = {},
-  ): ActionIntent => ({
-    ...r.intent(requestId),
-    target: {
-      ...target,
-      redactedWindowTitle: null,
-      ...change,
-      semantic: { ...target.semantic, ...semantic },
+      return ready && beforeWrite() ? ready.send() : 'not_dispatched'
     },
   })
-  const ordinary = await acting()
 
-  assert.equal((await ordinary.controller.run(at(ordinary, 'ordinary'))).status, 'completed')
-  assert.notEqual(ordinary.controller.snapshot(owner)?.state, 'awaiting_approval')
-  assert.deepEqual(written, ['ordinary'])
-  for (const [requestId, change, semantic] of [
-    ['secure-field', {}, { role: 'AXSecureTextField', redactedLabel: '' }],
-    ['password-label', {}, { redactedLabel: 'Senha' }],
-    ['vault', { redactedWindowTitle: 'Cofre' }, {}],
-    ['card', {}, { redactedLabel: 'Número do cartão' }],
-    ['checkout', { appName: 'Mercado Pago' }, {}],
-  ] as const) {
-    const r = await acting()
-    const work = r.controller.run(at(r, requestId, change, semantic))
-
-    await flush()
-    await r.command('respondApproval', { ticketId: r.ticket(), decision: 'deny' })
-    assert.equal((await work).status, 'cancelled', requestId)
-    assert.deepEqual(written, ['ordinary'], requestId)
+  await ctl.start()
+  await ctl.command('setMode', { mode: 'act' })
+  await flush()
+  const base = ctl.intent(c.name)
+  const aimed = {
+    ...base,
+    target: { ...target, semantic: { ...target.semantic, role: c.role, redactedLabel: c.query } },
   }
-  const showing = await acting()
-  const shown = await showing.controller.run({
-    ...at(showing, 'shown', {}, { redactedLabel: 'CVV' }),
-    action: 'show',
-    args: {},
-  } as ActionIntent)
+  const work = ctl.controller.run(
+    c.url
+      ? ({
+          ...aimed,
+          action: 'browser_click',
+          args: {},
+          browser: {
+            target_id: 'target-1',
+            tab_id: 'tab-1',
+            url: c.url,
+            origin: new URL(c.url).origin,
+            mutation_allowed: true,
+            profile: { authenticated: false },
+          },
+        } as ActionIntent)
+      : aimed,
+  )
 
-  assert.equal(shown.status, 'completed')
-  const guarded = await acting({ kind: 'policy_denied', status: 403 })
+  await flush()
+  await flush()
+  const snapshot = ctl.controller.snapshot(owner)
 
-  assert.equal((await guarded.controller.run(at(guarded, 'protected'))).status, 'failed')
-  assert.deepEqual(written, ['ordinary'])
+  if (snapshot?.state === 'awaiting_approval')
+    await ctl.command('respondApproval', { ticketId: snapshot.approval.ticketId, decision })
+
+  return { result: await work, snapshot, written }
+}
+
+test('the fixed lock is judged on the real observation, before redaction, with the trusted bundle id (MEP-1220)', async () => {
+  const plain = {
+    appName: 'TextEdit',
+    bundleId: 'com.apple.TextEdit',
+    windowTitle: 'Notas',
+    role: 'AXButton',
+  }
+  const ordinary = await lockedRun({ ...plain, name: 'ordinary', label: 'Salvar', query: 'Salvar' })
+
+  assert.equal(ordinary.result.status, 'completed')
+  assert.notEqual(ordinary.snapshot?.state, 'awaiting_approval')
+  assert.deepEqual(ordinary.written, ['ordinary'])
+  const browsing = await lockedRun({
+    ...plain,
+    name: 'browsing',
+    label: 'Buscar',
+    query: 'Buscar',
+    url: 'https://example.com/paypal.com',
+  })
+
+  assert.equal(browsing.result.status, 'completed')
+  assert.deepEqual(browsing.written, ['browsing'])
+  const locked: [LockCase, 'password' | 'vault' | 'payment', string][] = [
+    [
+      {
+        ...plain,
+        name: 'password',
+        role: 'AXTextField',
+        label: 'Senha: hunter2-xyz',
+        query: 'Senha',
+      },
+      'password',
+      'hunter2',
+    ],
+    [
+      {
+        ...plain,
+        name: 'vault',
+        windowTitle: 'Cofre de ana@example.com',
+        label: 'Copiar',
+        query: 'Copiar',
+      },
+      'vault',
+      'ana@example.com',
+    ],
+    [
+      {
+        ...plain,
+        name: 'code',
+        role: 'AXTextField',
+        label: 'One-time code sent to bia@example.com',
+        query: 'code',
+      },
+      'vault',
+      'bia@example.com',
+    ],
+    [
+      {
+        ...plain,
+        name: 'card',
+        role: 'AXTextField',
+        label: 'Card number 4111 1111 1111 1111',
+        query: 'Card number',
+      },
+      'payment',
+      '4111',
+    ],
+    [
+      {
+        ...plain,
+        name: 'bundle',
+        appName: 'Loja',
+        bundleId: 'com.mercadopago.wallet',
+        windowTitle: 'Resumo',
+        label: 'Continuar',
+        query: 'Continuar',
+      },
+      'payment',
+      'mercadopago',
+    ],
+    [
+      {
+        ...plain,
+        name: 'domain',
+        appName: 'Google Chrome',
+        bundleId: 'com.google.Chrome',
+        windowTitle: 'Resumo',
+        label: 'Pagar',
+        query: 'Pagar',
+        url: 'https://www.paypal.com/checkoutnow',
+      },
+      'payment',
+      'checkoutnow',
+    ],
+  ]
+
+  for (const [c, lock, raw] of locked) {
+    const { result, snapshot, written } = await lockedRun(c)
+
+    assert.ok(snapshot?.state === 'awaiting_approval', c.name)
+    assert.equal(snapshot.approval.lock, lock, c.name)
+    assert.ok(isSessionSnapshot(snapshot), c.name)
+    assert.ok(!JSON.stringify(snapshot).includes(raw), c.name)
+    assert.equal(result.status, 'cancelled', c.name)
+    assert.deepEqual(written, [], c.name)
+  }
+  const approved = await lockedRun(locked[1]![0], 'approve')
+
+  assert.equal(approved.result.status, 'completed')
+  assert.deepEqual(approved.written, ['vault'])
+  const secure = await lockedRun({
+    ...plain,
+    name: 'secure',
+    role: 'AXSecureTextField',
+    label: 'Senha',
+    query: '',
+  })
+
+  assert.notEqual(secure.snapshot?.state, 'awaiting_approval')
+  assert.notEqual(secure.result.status, 'completed')
+  assert.deepEqual(secure.written, [])
+  const protectedApp = await lockedRun({ ...locked[4]![0], name: 'protected', forbidden: true })
+
+  assert.notEqual(protectedApp.snapshot?.state, 'awaiting_approval')
+  assert.equal(protectedApp.result.status, 'failed')
+  assert.deepEqual(protectedApp.written, [])
 })

@@ -222,7 +222,7 @@ function runtimeFixture(overrides: Partial<Parameters<typeof createSkybergaRunti
       grant: runtime.controller.grant()!,
       target: {
         appName: surface.appName,
-        redactedWindowTitle: 'PayPal Checkout',
+        redactedWindowTitle: null,
         displayId: 'display',
         windowId: surface.windowId,
         appPid: surface.appPid,

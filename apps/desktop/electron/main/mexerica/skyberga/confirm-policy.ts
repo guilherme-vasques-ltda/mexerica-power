@@ -1,6 +1,7 @@
 // The fixed lock (MEP-1220): Skyberga acts without asking, except at a password field, the
 // Vault and a payment, where the action waits on the approval card. No setting turns it off.
-// The panel, Live and Quick all ask here. Protected apps and secure input stay refused before.
+// Main asks here with the raw local facts, before any redaction, and the trusted bundle id;
+// only the class leaves. Protected apps and secure input stay refused before.
 import {
   PAYMENT_BUNDLES,
   PAYMENT_DOMAINS,
@@ -9,9 +10,9 @@ import {
 } from './payment-surfaces.ts'
 import { matchesProtectedApp, normalize } from './surface-policy.ts'
 
-import type { ActionIntent } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { ApprovalLock } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-export type ConfirmReason = 'password' | 'vault' | 'payment'
+export type ConfirmReason = ApprovalLock
 export type ConfirmFacts = {
   role?: string
   label?: string
@@ -58,6 +59,13 @@ function paymentHost(url: string | null | undefined): boolean {
   }
 }
 
+type AxFacts = { role: string; label?: string; title?: string; description?: string }
+type AxPlace = { appName: string; windowTitle: string; bundleId?: string }
+
+/** The lock for one raw AX node, read in main before any redaction. */
+export const axLock = ({ role, label, title, description }: AxFacts, place: AxPlace) =>
+  confirmReason({ ...place, role, label: [label, title, description].filter(Boolean).join(' ') })
+
 /** Why this target needs the person's yes, or null when Skyberga may just act. */
 export function confirmReason(facts: ConfirmFacts): ConfirmReason | null {
   const label = words(facts.label ?? '')
@@ -80,15 +88,4 @@ export function confirmReason(facts: ConfirmFacts): ConfirmReason | null {
     return 'payment'
 
   return null
-}
-
-/** The same lock for an action the session controller is about to run. */
-export function intentConfirmReason({ target, browser }: ActionIntent): ConfirmReason | null {
-  return confirmReason({
-    role: target.semantic.role,
-    label: target.semantic.redactedLabel,
-    appName: target.appName,
-    windowTitle: target.redactedWindowTitle,
-    url: browser?.url,
-  })
 }

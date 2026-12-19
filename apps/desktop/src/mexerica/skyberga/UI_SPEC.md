@@ -226,11 +226,12 @@ Aparece no miolo do HUD quando chega um `ApprovalChallenge`. É descartável: va
 com **aqueles** argumentos, naquele alvo, por 20 s.
 
 Fora da trava fixa, o Skyberga age sem cartão. A trava fixa (`confirm-policy.ts`) pede o cartão só
-em três casos, e nenhum ajuste a desliga: **campo de senha** (papel de entrada segura ou rótulo de
-senha), **Cofre** (alvo ou janela que nomeia o Cofre ou um código de verificação) e **pagamento**
-(rótulo de campo de cartão, ou app, janela ou site da lista fechada em `payment-surfaces.ts`). O
-painel, o Live e o Rápido passam pela mesma trava. Apps protegidos e entrada segura continuam
-barrados antes, como sempre.
+em três casos, e nenhum ajuste a desliga: **campo de senha** (rótulo de senha), **Cofre** (alvo ou
+janela que nomeia o Cofre ou um código de verificação) e **pagamento** (rótulo de campo de cartão,
+ou app, janela ou site da lista fechada em `payment-surfaces.ts`). O main decide sobre a observação
+local, antes de anonimizar, com o identificador do app vindo do sistema; o cartão recebe só o motivo
+(`lock`), nunca o texto. O painel, o Live e o Rápido passam pela mesma trava. Apps protegidos,
+entrada segura e o próprio campo de entrada segura continuam barrados antes, como sempre.
 
 ### 5.1 Conteúdo
 
