@@ -184,3 +184,9 @@ test('matching keeps every word and never invents projects', () => {
   )
   assert.deepEqual(matchingProjects([], 'x'), [])
 })
+
+test('a project says how many of its repositories are off for Bots', async () => {
+  listed = [{ ...loja, repos: [{ fullName: 'acme/loja', branch: 'main', useWithBots: false }] }]
+  await render()
+  assert.match(rows()[0] ?? '', /1 off for Bots · acme\/loja/)
+})

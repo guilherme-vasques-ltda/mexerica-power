@@ -4,4 +4,5 @@
     <string name="mexerica_external_opencode">OpenCode — instalado neste computador</string>
     <string name="mexerica_legacy_opencode">OpenCode — definição anterior</string>
     <string name="mexerica_external_pi">Pi — instalado neste computador</string>
+    <string name="mexerica_engine_builtin_name">IA incluída</string>
 </resources>

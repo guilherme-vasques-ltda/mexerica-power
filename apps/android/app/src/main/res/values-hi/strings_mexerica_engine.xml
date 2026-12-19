@@ -4,4 +4,5 @@
     <string name="mexerica_external_opencode">OpenCode - इस कंप्यूटर पर स्थापित है</string>
     <string name="mexerica_legacy_opencode">OpenCode - पिछला कॉन्फ़िगरेशन</string>
     <string name="mexerica_external_pi">पाई - इस कंप्यूटर पर स्थापित है</string>
+    <string name="mexerica_engine_builtin_name">इन-बिल्ट AI</string>
 </resources>

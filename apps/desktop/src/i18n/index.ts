@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readLocalStorage, writeLocalStorage } from '../app/localStorage.ts'
 import { brandText } from '../mexerica/brand.ts'
+import { translateEngineNameWith } from '../mexerica/engine/builtInName.ts'
 
 import { englishText, fillText, isRtlLocale, LOCALES, matchLocale } from './languages.ts'
 
@@ -108,6 +109,8 @@ export function t(text: string, vars?: Record<string, string | number>): string 
 
   return out
 }
+
+translateEngineNameWith(t)
 
 /** Text is read once at startup, so switching reloads every open window. */
 export function setLocale(next: Locale) {

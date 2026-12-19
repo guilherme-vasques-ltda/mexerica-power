@@ -1,11 +1,13 @@
 // Projects (MEP-500), mounted by the server at /teams/:teamId/mexerica-projects: GitHub
 // repositories, one branch each, with instructions and who sees them. The renderer names an
 // operation; only main turns it into a path (`projectRequest`), so no free path crosses IPC.
+import { repoEntries, repoEntry } from './repo-entry.ts'
+
 import type { RoutedElsewhere } from './area-contract.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 
-export type ProjectRepo = { fullName: string; branch: string }
+export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
 
 export type ServerProject = {
   id: string
@@ -121,7 +123,7 @@ function checkedDraft(value: unknown): ProjectDraft {
     )
       throw new Error('Invalid project')
 
-    return { fullName: repo.fullName, branch: repo.branch }
+    return repoEntry(repo as ProjectRepo)
   })
   const memberIds = draft.memberIds.map((id: unknown) => {
     if (typeof id !== 'string' || !MEMBER.test(id)) throw new Error('Invalid project')
@@ -252,10 +254,7 @@ export function parseProject(value: unknown): ServerProject | null {
     id: p.id,
     name: p.name,
     folder: p.folder,
-    repos: p.repos.filter(
-      (repo): repo is ProjectRepo =>
-        typeof repo?.fullName === 'string' && typeof repo.branch === 'string',
-    ),
+    repos: repoEntries(p.repos),
     instructions: typeof p.instructions === 'string' ? p.instructions : '',
     visibility: p.visibility === 'private' || p.visibility === 'members' ? p.visibility : 'team',
     memberIds: Array.isArray(p.memberIds)
