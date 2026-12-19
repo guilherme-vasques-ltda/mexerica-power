@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One proposed email waiting for the owner (MEP-805): who sends it, to whom, and its
 // subject and text, shown as plain text. Only the subject and the text can be changed;
 // the sender and the address are fixed. Approving sends it right away, once.
@@ -28,6 +29,19 @@ function Line({ label, value }: { label: string; value: string }) {
     <div className="flex min-w-0 gap-2">
       <dt className="shrink-0 text-secondary">{label}</dt>
       <dd className="min-w-0 break-all">{value}</dd>
+    </div>
+  )
+}
+
+function ProvenanceFooter({ stamp }: { stamp: string }) {
+  return (
+    <div
+      data-testid="gmail-review-provenance"
+      aria-label={t('Provenance footer (always appended)')}
+      className="space-y-1 rounded border border-subtle bg-subtle/40 p-2 text-xs text-secondary"
+    >
+      <p className="font-medium">{t('Provenance footer (always appended)')}</p>
+      <pre className="whitespace-pre-wrap break-words font-sans">{stamp}</pre>
     </div>
   )
 }
@@ -120,6 +134,7 @@ export function GmailReviewCard({
           {review.body}
         </pre>
       )}
+      {review.provenanceStamp && <ProvenanceFooter stamp={review.provenanceStamp} />}
       {refusal && (
         <p role="alert" className="text-error">
           {fieldText(refusal)}

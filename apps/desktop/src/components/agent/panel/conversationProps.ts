@@ -37,4 +37,6 @@ export type ConversationProps = {
   }
   /** Opens Settings directly on the workspace Agent setup section. */
   onOpenAgentSettings?: () => void
+  /** Sends a quick-ask prompt directly in the active conversation. */
+  onSendPrompt?: (text: string) => unknown
 }

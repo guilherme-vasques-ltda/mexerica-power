@@ -9,6 +9,7 @@ import { engineDefaultModel, requireEmbedded, requireEngineEnabled, unavailable 
 import { ENGINE } from './report'
 import { switchEngine } from './switch'
 
+import type { TeamDefaultModel } from '../default-model/store'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -58,6 +59,7 @@ export async function newBotPlacement(
   agentRuntime?: OpenAbProvider,
   runtimeId?: string,
   runtimeLabel?: string,
+  preset?: TeamDefaultModel | null,
 ) {
   const ref = parseLocalRuntimeId(runtimeId ?? '')
 
@@ -70,7 +72,10 @@ export async function newBotPlacement(
   const target = await requireRuntimeInstance(teamId, runtimeId, userId)
 
   const engine = requireEmbedded(target, userId)
-  const model = engineDefaultModel(engine)
+  const model =
+    preset?.runtimeId === target.id && engine.models?.includes(preset.model)
+      ? preset.model
+      : engineDefaultModel(engine)
 
   if (engine.models && !model) throw unavailable()
 

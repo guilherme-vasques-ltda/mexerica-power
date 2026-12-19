@@ -38,7 +38,7 @@ const TOGGLES: { key: Toggle; label: SkyKey; description: SkyKey }[] = [
     key: 'allowAct',
     label: 'Allow the modes that act',
     description:
-      'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.',
+      'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.',
   },
   {
     key: 'listenWhilePointing',
@@ -248,9 +248,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
           <div id="skyberga-jev" />
           <SettingsCard
             title={sky('Quick decisions (Jev)')}
-            footer={sky(
-              'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.',
-            )}
+            footer={sky('Helps Skyberga choose between similar buttons on the screen.')}
           >
             {installed ? (
               <OwnJevSettings

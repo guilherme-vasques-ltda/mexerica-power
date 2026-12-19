@@ -5,7 +5,7 @@ import { trySendFirstQueued } from '../../../mexerica/queue/sendFirstQueued'
 import type { ComposerState } from './useComposerState'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
-/** Handles composer Tab suggestion completion, Mod+Enter queue steer, and plain Enter send. */
+/** Handles composer Tab suggestion completion, quick-send shortcuts, Mod+Enter queue steer, and plain Enter send. */
 export function handleComposerKeyDown(
   e: ReactKeyboardEvent<HTMLDivElement>,
   state: ComposerState,
@@ -14,6 +14,7 @@ export function handleComposerKeyDown(
     recallsOnKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => boolean
     insertText: (text: string, opts?: { appendToEnd?: boolean }) => void
     submit: () => void
+    onQuickSendKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>) => boolean
     onSendFirstQueued?: () => void
   },
 ): void {
@@ -31,6 +32,7 @@ export function handleComposerKeyDown(
 
     return
   }
+  if (opts.onQuickSendKeyDown?.(e)) return
   const composing = state.composingRef.current || native.isComposing || native.keyCode === 229
 
   if (

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { NuphosTeamRole, NuphosUser, NuphosTeam } from '@/lib/identity'
 import type { CliTokenPrincipal } from '@/lib/identity/cli-tokens'
 
@@ -10,6 +12,9 @@ export type AuthVariables = {
   authToken: string
   /** Scoped Claude-runtime token metadata; absent for normal user sessions. */
   previewConversationOwnerUserId?: string
+  /** Immutable turn key and origin bound to the caller's preview MCP token. */
+  previewTurnKey?: string
+  previewTurnOrigin?: AgentSessionOrigin
   /** An exchanged conversation token's credential limit (`lim`). */
   previewCredentialLimit?: Readonly<Record<string, readonly string[]>>
   /** Set when the request came with a stored CLI token rather than a session. */

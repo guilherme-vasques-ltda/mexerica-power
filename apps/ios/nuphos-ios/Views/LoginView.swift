@@ -114,6 +114,9 @@ struct LoginView: View {
                         Text("Sign in or create an account.")
                             .font(.subheadline).foregroundStyle(Theme.body)
                             .multilineTextAlignment(.center)
+                        Text("Use the same account from Desktop to sync Berga, your Bots, and your computers.")
+                            .font(.footnote).foregroundStyle(Theme.muted)
+                            .multilineTextAlignment(.center)
                     }.padding(.top, 24)
                     if !session.savedAccounts.accounts.isEmpty || session.addingAccount || session.savedAccounts.error != nil {
                         SavedAccountsView(onContinueWithActiveAccount: onContinueWithActiveAccount)

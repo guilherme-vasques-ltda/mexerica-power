@@ -98,6 +98,7 @@ export function NewChatButton({
           }
           onTemplate={() => setPickerOpen(true)}
           onImport={() => setImportOpen(true)}
+          onExternal={externalBots.available ? () => setExternalOpen(true) : undefined}
         />
       ) : (
         <Menu>
@@ -122,11 +123,6 @@ export function NewChatButton({
             )}
           </MenuContent>
         </Menu>
-      )}
-      {empty && externalBots.available && (
-        <Button variant="secondary" onClick={() => setExternalOpen(true)}>
-          {t('Connect external Bot')}
-        </Button>
       )}
       {externalOpen && (
         <ExternalBotDialog

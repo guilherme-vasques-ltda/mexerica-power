@@ -47,7 +47,10 @@ export function bergaDriveOfCall(
 
       return taking
     },
-    /** The call is over: what it took ends, and a take that comes after this gets nothing. */
+    /**
+     * The call is over: what it took ends, with any request that waited for its yes, and a take
+     * that comes after this gets nothing.
+     */
     end: async () => {
       taking ??= Promise.resolve(null)
       const took = await taking

@@ -163,10 +163,10 @@ test('Gemini says in plain words that it has a free tier and answers fast', asyn
     SKY_PT_BR[
       'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.'
     ],
-    /Google AI Studio\. Tem nível gratuito e responde rápido\./,
+    /Google AI Studio\. Tem uso gratuito e responde rápido\./,
   )
-  assert.equal(SKY_PT_BR['Gemini Decisions'], 'Gemini Decisions')
-  assert.equal(SKY_PT_BR['OpenAI Decisions'], 'OpenAI Decisions')
+  assert.equal(SKY_PT_BR['Gemini Decisions'], 'Google Gemini')
+  assert.equal(SKY_PT_BR['OpenAI Decisions'], 'OpenAI')
 })
 
 test('each key is typed in main’s window, asked for by name; the page has no field and never holds it', async () => {
@@ -287,10 +287,7 @@ test('a key Mexerica already holds is offered, never used on its own', async () 
     assert.equal(one('[data-jev-option]')?.getAttribute('data-jev-option'), 'not-in-use')
     assert.equal(asked.length, 3, 'three clicks, three requests, no test and no window')
   }
-  assert.equal(
-    SKY_PT_BR['Use the key already saved in Mexerica'],
-    'Usar chave já salva no Mexerica',
-  )
+  assert.equal(SKY_PT_BR['Use the key already saved in Mexerica'], 'Usar a chave já salva')
 })
 
 test('Mexerica’s key is asked for only with the permission given', async () => {
@@ -379,7 +376,7 @@ test('a subscription sign-in has no API: said in one line, with the two honest w
     assert.equal(option(OTHER[source])?.querySelector('[data-jev-note]'), null)
     assert.match(
       SKY_PT_BR[line as keyof typeof SKY_PT_BR],
-      new RegExp(`^O login de assinatura do ${app[source]} não inclui a API Decisions\\.$`),
+      new RegExp(`^O login de assinatura do ${app[source]} não serve aqui\\.$`),
     )
     await click(option(source))
     assert.equal(one('[data-mexerica-key]')?.getAttribute('data-mexerica-key'), 'oauth_only')

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import dns from 'node:dns/promises'
 import http from 'node:http'
 import https from 'node:https'
@@ -173,17 +174,24 @@ export type PinnedRequestInput = {
  * other bodies are streamed. */
 export const ERROR_BODY_LIMIT = 64 * 1024
 
-/** One request over a connection pinned to `target`; redirects are returned, not followed. */
+/** One request over a fresh unpooled connection pinned to `target`; redirects are returned, not followed. */
 export async function pinnedRequest(input: PinnedRequestInput): Promise<Response> {
   return await new Promise<Response>((resolve, reject) => {
-    const client = input.url.protocol === 'https:' ? https : http
+    const isHttps = input.url.protocol === 'https:'
+    const client = isHttps ? https : http
     const request = client.request(
       input.url,
       {
+        // Never reuse a pooled keep-alive socket: global agents key by host:port, not
+        // by the checked IP, which would bypass per-call lookup pinning.
+        agent: false,
         method: input.method,
         headers: Object.fromEntries(input.headers.entries()),
         lookup: pinnedLookup(input.target),
         signal: input.signal,
+        ...(isHttps && !net.isIP(input.target.hostname)
+          ? { servername: input.target.hostname }
+          : {}),
       },
       (response) => {
         const status = response.statusCode ?? 502
