@@ -23,7 +23,7 @@ import { createLiveKeyPrompt } from './live-key-prompt.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
-import { createLiveToolBridge } from './live-tool-bridge.ts'
+import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
 import { LiveFault } from './live-transport.ts'
 import { permitsLive } from './live-preferences.ts'
@@ -110,7 +110,7 @@ export function registerDesktopLive(
     },
     async submit(intent, turnId) {
       try {
-        return (await runtime.submit(intent, turnId)).status === 'completed'
+        return actionOutcome(await runtime.submit(intent, turnId))
       } finally {
         runtime.finishTurn(intent.grant, turnId)
       }

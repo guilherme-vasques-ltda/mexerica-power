@@ -54,7 +54,7 @@ function harness(accept: (index: number) => boolean = () => true) {
     voice: () => seen.push('voice'),
     done: () => seen.push('done'),
     disconnected: () => seen.push('disconnected'),
-    tool: async () => false,
+    tool: async () => ({ ok: false, reason: 'failed' }) as const,
   }
   const factory = (url: string) => {
     assert.equal(new URL(url).searchParams.get('access_token'), 'auth_tokens/one')
@@ -181,4 +181,32 @@ test('the BYOK token is minted for two hours, enough to resume within a capped s
   assert.equal(setup.model, 'models/gemini-live-1')
   assert.deepEqual(setup.sessionResumption, {})
   assert.ok(Date.parse(String(body.expireTime)) - before >= 2 * 60 * 60_000 - 1000)
+})
+
+test('a tool result reaches the model with the reason it was refused, and the model is told to narrate', async () => {
+  const { sockets, events, factory } = harness()
+  const live = await connectGemini(
+    config,
+    'auth_tokens/one',
+    new AbortController().signal,
+    events,
+    factory,
+  )
+  const instruction = JSON.stringify(setupOf(sockets[0]!).systemInstruction)
+
+  assert.match(instruction, /what you are about to do/)
+  assert.match(instruction, /ok: true/)
+  assert.match(instruction, /actions_disabled/)
+  sockets[0]!.receive({
+    toolCall: {
+      functionCalls: [{ id: 'c1', name: 'act', args: { role: 'AXButton', label: 'Save' } }],
+    },
+  })
+  await tick()
+  assert.deepEqual(sockets[0]!.sent.at(-1), {
+    toolResponse: {
+      functionResponses: [{ id: 'c1', name: 'act', response: { ok: false, reason: 'failed' } }],
+    },
+  })
+  live.close()
 })

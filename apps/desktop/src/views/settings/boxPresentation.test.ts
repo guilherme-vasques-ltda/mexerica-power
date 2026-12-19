@@ -47,7 +47,7 @@ test('each Box state has a badge', () => {
       creating: 'Starting',
       connecting: 'Connecting',
       running: 'Running',
-      hostOffline: 'Host offline',
+      hostOffline: 'Computer offline',
       paused: 'Paused',
       stopped: 'Offline',
       error: "Didn't start",

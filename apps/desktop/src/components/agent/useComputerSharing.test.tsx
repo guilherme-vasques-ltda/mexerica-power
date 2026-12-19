@@ -145,7 +145,7 @@ test('the invite says how far sharing goes, then invites giving the computer', a
 
     await act(() => sharing().confirmGrant(1, inviteGiving, nothing)(refusal))
     assert.ok(container.querySelector('[data-dialog="Also share Bryan’s Mac?"]'))
-    assert.match(container.textContent ?? '', /run any chat on Bryan’s Mac, not just this one/)
+    assert.match(container.textContent ?? '', /use any chat on Bryan’s Mac, with its accounts/)
     await act(() =>
       [...container.querySelectorAll('button')]
         .find((button) => button.textContent === 'Add and share')
