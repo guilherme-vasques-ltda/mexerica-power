@@ -34,6 +34,7 @@ import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
+import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
@@ -221,6 +222,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => driveToolModule(ctx),
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
+  () => Promise.resolve(sessionCheckpointToolModule()),
   (ctx) => voiceAudioToolModule(ctx),
   (ctx) => personalAreasToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),

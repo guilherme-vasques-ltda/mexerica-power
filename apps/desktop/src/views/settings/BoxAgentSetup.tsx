@@ -31,6 +31,7 @@ import { useRuntimeLogin } from './useRuntimeLogin'
 import type { CustomProviderAgent } from '../../api'
 import type { AgentDevice, DeviceAgentInstance, LocalAgentProvider } from '../../api/device-types'
 import type { RuntimeInstance } from '../../types/runtime'
+import type { ComponentProps, ComponentType } from 'react'
 
 const FORM = 'box-agent-setup-form'
 
@@ -48,12 +49,15 @@ export function BoxAgentSetup({
   provider,
   agents,
   onDone,
+  frame: Frame = Modal,
 }: {
   teamId: string
   device: AgentDevice
   provider: LocalAgentProvider
   agents: RuntimeInstance[]
   onDone: (runtimeId: string | null) => void
+  /** Shows it in place of the dialog, as on a page of its own. */
+  frame?: ComponentType<ComponentProps<typeof Modal>>
 }) {
   const { label, account } = agentProvider(provider)
   const [name, setName] = useState(() => defaultAgentName(agents, provider))
@@ -163,7 +167,7 @@ export function BoxAgentSetup({
   }, [created])
 
   return (
-    <Modal
+    <Frame
       open
       onClose={() => void leave()}
       title={
@@ -276,6 +280,6 @@ export function BoxAgentSetup({
           )}
         </form>
       )}
-    </Modal>
+    </Frame>
   )
 }
