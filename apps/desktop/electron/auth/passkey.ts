@@ -8,7 +8,7 @@ import { PASSKEYS_ENABLED } from '../../src/mexerica/availability.ts'
 import { WEB_BASE_URL } from '../web-base-url.ts'
 
 import { listenOnLoopback, LOGIN_TIMEOUT_MS, onCallback } from './callback-server.ts'
-import { PASSKEY_DONE_HTML } from './pages.ts'
+import { passkeyDoneHtml } from './pages.ts'
 import {
   PASSKEY_ERROR,
   passkeyError,
@@ -37,7 +37,7 @@ export async function runPasskeyCeremony(
   try {
     const answer = new Promise<unknown>((resolve, reject) => {
       onCallback(server, state, (hit) => {
-        hit.respond(200, PASSKEY_DONE_HTML)
+        hit.respond(200, passkeyDoneHtml())
         try {
           resolve(readPasskeyAnswer(hit.params.get('credential')))
         } catch (err) {

@@ -172,7 +172,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/auth/passkey.ts#L27-L57",
-          "version": "repo-lines-v1:sha256:71f88261c89a32ffd4a7c4bdbdbfae29c84f6779672fc7423fb48d5acbf8a28f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
+          "version": "repo-lines-v1:sha256:d90094928a64a094c93068f3a21bee7c259de9656b53437d587e98e212ad6aaa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
         }
       ]
     },
@@ -182,7 +182,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.ts",
-          "version": "repo-file-v1:sha256:82b2662f1423983621c54c9e4732b239381df888eba43bc1a83b99c834d243f5"
+          "version": "repo-file-v1:sha256:7db3a5473b7bb324f6cb2fcb636ffc4f2473aa2eecec90ec11dfb6c5d4a9ad5c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.mongo.test.ts",

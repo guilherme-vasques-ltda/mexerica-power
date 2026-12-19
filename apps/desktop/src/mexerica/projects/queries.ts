@@ -12,6 +12,7 @@ import {
   projectCapabilities,
 } from './client'
 
+import type { ProjectCapabilities } from './client'
 import type { ServerProject } from './contract'
 
 /** What a person sees of a team's projects depends on who they are: keyed by both. */
@@ -31,6 +32,17 @@ export const projectCapabilitiesQuery = (teamId: string, userId: string) =>
     refetchInterval: 300_000,
     retry: false,
   })
+
+/** One thing this team's server announces; an older server, a signed-out window or a failure say no. */
+function useCapability(teamId: string | undefined, key: keyof ProjectCapabilities): boolean {
+  const userId = useCurrentUser()?.id ?? ''
+  const check = useQuery(
+    { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && check.data?.[key] === true
+}
 
 export const projectListQuery = (teamId: string, userId: string) =>
   queryOptions({
@@ -68,35 +80,17 @@ export function useServerProject(teamId: string, projectId: string) {
 }
 
 export function useProjectsEnabled(teamId: string | undefined): boolean {
-  const userId = useCurrentUser()?.id ?? ''
-  const check = useQuery(
-    { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && check.data?.projects === true
+  return useCapability(teamId, 'projects')
 }
 
 /** Whether this server keeps project notes (MEP-501); an older one or the flag off says no. */
 export function useProjectNotesEnabled(teamId: string | undefined): boolean {
-  const userId = useCurrentUser()?.id ?? ''
-  const check = useQuery(
-    { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && check.data?.notes === true
+  return useCapability(teamId, 'notes')
 }
 
 /** Whether this server keeps "só eu" notes sealed on the author's devices. */
 export function usePrivateNotesEnabled(teamId: string | undefined): boolean {
-  const userId = useCurrentUser()?.id ?? ''
-  const check = useQuery(
-    { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && check.data?.privateNotes === true
+  return useCapability(teamId, 'privateNotes')
 }
 
 export const privateNotesQuery = (teamId: string, userId: string, projectId: string) =>
@@ -128,11 +122,31 @@ export function refreshProjects(teamId: string, userId: string) {
 
 /** Whether this server has the Projects area (MEP-620); an older one or the flag off says no. */
 export function useProjectsAreaEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'area')
+}
+
+/** Whether this server has the page that manages projects (MEP-1293); an older one says no. */
+export function useProjectManagementEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'management')
+}
+
+/** The team's projects for the management page, with its own loading and failure. */
+export function useManagedProjects(teamId: string) {
   const userId = useCurrentUser()?.id ?? ''
-  const check = useQuery(
-    { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+  const list = useQuery(
+    { ...projectListQuery(teamId, userId), enabled: Boolean(teamId && userId) },
     queryClient,
   )
 
-  return Boolean(teamId && userId) && check.data?.area === true
+  return {
+    projects: list.data ?? [],
+    loading: list.isPending,
+    failed: list.isError,
+    retry: () => void list.refetch(),
+  }
+}
+
+/** Whether this server keeps a repository linked while Bots stop getting it. */
+export function useReposForBotsEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'reposForBots')
 }

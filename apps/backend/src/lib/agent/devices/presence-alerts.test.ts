@@ -114,7 +114,7 @@ describe('agent sign-out alerts', () => {
         userIds: ['owner'],
         state: 'signed_out:local_owner_mac-1',
         title: 'Claude Code is signed out on MacBook Pro',
-        body: "3 conversations on it can't run until you sign it in again from the Runtimes page.",
+        body: "3 conversations on it can't run until you sign it in again in Settings → Computers.",
       },
     ])
   })
@@ -123,7 +123,7 @@ describe('agent sign-out alerts', () => {
     await agentSignedOut('owner', 'mac-1', { ...claude, conversations: null }, deps)
 
     expect(sent[0]?.body).toBe(
-      "Conversations on it can't run until you sign it in again from the Runtimes page.",
+      "Conversations on it can't run until you sign it in again in Settings → Computers.",
     )
   })
 
