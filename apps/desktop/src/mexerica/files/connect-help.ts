@@ -125,3 +125,12 @@ export function problemText(field: ConnectField, service: ServiceId, label: stri
       return t('Copy the whole secret key, without spaces.')
   }
 }
+
+/** An example access key per service, for the empty field. */
+export const KEY_EXAMPLES: Record<ServiceId, string> = {
+  r2: 'a1b2c3…',
+  aws: 'AKIA…',
+  b2: '004a1b2c…',
+  bunny: 'team-files',
+  mamute: 'MAMU…',
+}

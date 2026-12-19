@@ -111,3 +111,15 @@ export function ServicePicker({
     </RadioGroup>
   )
 }
+
+/** Where the value is in the service's panel: closed until the person asks. */
+export function WhereToFind({ children }: { children: string }) {
+  return (
+    <details className="group text-[12px] text-tertiary">
+      <summary className="w-fit cursor-pointer list-none rounded text-secondary underline underline-offset-2 outline-none hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus [&::-webkit-details-marker]:hidden">
+        {t('Where do I find this?')}
+      </summary>
+      <p className="mt-1.5 leading-relaxed">{children}</p>
+    </details>
+  )
+}

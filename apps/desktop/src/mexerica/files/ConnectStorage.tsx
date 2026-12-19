@@ -10,17 +10,11 @@ import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
 
 import { connectDraft, connectProblems, serviceGuide } from './connect'
-import { problemText, serviceHelp } from './connect-help'
-import { ServiceLogo, ServicePicker, ServiceSteps } from './ServicePicker'
+import { KEY_EXAMPLES, problemText, serviceHelp } from './connect-help'
+import { ServiceLogo, ServicePicker, ServiceSteps, WhereToFind } from './ServicePicker'
 import { useConnectChange, useConnectPage } from './use-storage-place'
 
-import type {
-  ConnectedBucket,
-  ConnectField,
-  ConnectInput,
-  ServiceId,
-  StorageService,
-} from './connect'
+import type { ConnectedBucket, ConnectField, ConnectInput, StorageService } from './connect'
 
 /** The bucket in use: which one, the end of its key, and whether it must be connected again. */
 function ConnectedCard({
@@ -66,18 +60,6 @@ function ConnectedCard({
   )
 }
 
-/** Where the value is in the service's panel: closed until the person asks. */
-function WhereToFind({ children }: { children: string }) {
-  return (
-    <details className="group text-[12px] text-tertiary">
-      <summary className="w-fit cursor-pointer list-none rounded text-secondary underline underline-offset-2 outline-none hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus [&::-webkit-details-marker]:hidden">
-        {t('Where do I find this?')}
-      </summary>
-      <p className="mt-1.5 leading-relaxed">{children}</p>
-    </details>
-  )
-}
-
 const FIELDS: { key: ConnectField; label: () => string; secret?: true }[] = [
   { key: 'bucket', label: () => t('Bucket name') },
   { key: 'region', label: () => t('Region') },
@@ -85,14 +67,6 @@ const FIELDS: { key: ConnectField; label: () => string; secret?: true }[] = [
   { key: 'accessKeyId', label: () => t('Access key') },
   { key: 'secretAccessKey', label: () => t('Secret access key'), secret: true },
 ]
-
-const KEY_EXAMPLES: Record<ServiceId, string> = {
-  r2: 'a1b2c3…',
-  aws: 'AKIA…',
-  b2: '004a1b2c…',
-  bunny: 'team-files',
-  mamute: 'MAMU…',
-}
 
 /** The service picker, the fields that service needs with where to find each, and the test. */
 function ConnectForm({
