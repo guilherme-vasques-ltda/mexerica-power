@@ -9,7 +9,11 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { calendlyErrorText } from './copy'
 
-import type { CalendlyAccount, CalendlyEffect } from '../../../shared/mexerica/calendly'
+import type {
+  CalendlyAccount,
+  CalendlyEffect,
+  CalendlyNoticeSwitches,
+} from '../../../shared/mexerica/calendly'
 
 export const calendlyKey = (teamId: string) => [...queryKeys.team(teamId), 'calendly'] as const
 
@@ -69,6 +73,19 @@ export function useCalendlyBot(teamId: string) {
       mutationFn: (input: { id: string; botId: string; effects: CalendlyEffect[] }) =>
         window.api.mexericaCalendlySetBot(teamId, input.id, input.botId, input.effects),
       onError: (err) => failed(t('Could not change what this Bot may do'), err),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Which booking notices of one account the person wants. */
+export function useCalendlyNotices(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: (input: { id: string; switches: CalendlyNoticeSwitches }) =>
+        window.api.mexericaCalendlySetNotices(teamId, input.id, input.switches),
+      onError: (err) => failed(t('Could not change the notices'), err),
       onSettled: () => refresh(teamId),
     },
     queryClient,

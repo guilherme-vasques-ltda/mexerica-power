@@ -118,6 +118,7 @@ export async function connectAccount(
     status: 'active' as const,
     missingScopes: await missingReads(token, user.uri, deps.fetch),
     orgAdmin: await organizationAdmin(token, user, deps.fetch),
+    organization: user.current_organization ?? null,
     updatedAt: now,
   }
 

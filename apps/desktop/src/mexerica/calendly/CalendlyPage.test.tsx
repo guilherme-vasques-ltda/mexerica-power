@@ -53,6 +53,7 @@ const account = (extra: Partial<CalendlyAccount> = {}): CalendlyAccount => ({
   missingScopes: [],
   orgAdmin: null,
   bots: [],
+  notices: null,
   createdAt: '2026-12-19T00:00:00.000Z',
   ...extra,
 })
@@ -69,6 +70,11 @@ const windowApi = {
     return account()
   },
   mexericaCalendlyRename: async () => account(),
+  mexericaCalendlySetNotices: async (...args: unknown[]) => {
+    calls.push({ name: 'setNotices', args })
+
+    return account()
+  },
   mexericaCalendlyDisconnect: async (...args: unknown[]) => {
     calls.push({ name: 'disconnect', args })
   },
@@ -222,5 +228,56 @@ test('a server that has Calendly off says who turns it on and offers no key fiel
 
   assert.ok(view.text().includes('An administrator needs to turn on Calendly on this server.'))
   assert.equal(view.dom.document.querySelector('input[type="password"]'), null)
+  await view.unmount()
+})
+
+test('booking notices show one switch per kind; turning one off sends only that change', async () => {
+  const switches = { booked: true, canceled: true, rescheduled: true }
+  const view = await render({
+    available: true,
+    scopes: SCOPES,
+    accounts: [account({ notices: { state: 'on', switches } })],
+  })
+
+  assert.ok(view.text().includes('Booking notices'))
+  assert.ok(view.text().includes('Your phone and computer get a notice when this happens.'))
+  const canceled = view.dom.document.querySelector(
+    '[aria-label="Notices for Cancellations on Calendly"]',
+  )
+
+  assert.equal(canceled?.getAttribute('aria-checked'), 'true')
+  await view.click(canceled)
+  assert.deepEqual(calls.find(({ name }) => name === 'setNotices')?.args, [
+    'team',
+    'a1',
+    { booked: true, canceled: false, rescheduled: true },
+  ])
+  await view.unmount()
+})
+
+test('an older server sends no notices and the section stays hidden; one that cannot receive says so', async () => {
+  const old = await render({ available: true, scopes: SCOPES, accounts: [account()] })
+
+  assert.ok(!old.text().includes('Booking notices'))
+  await old.unmount()
+  const view = await render({
+    available: true,
+    scopes: SCOPES,
+    accounts: [
+      account({
+        notices: {
+          state: 'unavailable',
+          switches: { booked: true, canceled: true, rescheduled: true },
+        },
+      }),
+    ],
+  })
+
+  assert.ok(view.text().includes('This server cannot receive notices from Calendly.'))
+  assert.ok(
+    view.dom.document
+      .querySelector('[aria-label="Notices for New bookings on Calendly"]')
+      ?.hasAttribute('disabled'),
+  )
   await view.unmount()
 })

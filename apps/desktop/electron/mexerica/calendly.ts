@@ -10,6 +10,7 @@ import { atlasErrorInfo } from '../atlas/error.ts'
 import type {
   CalendlyAccount,
   CalendlyEffect,
+  CalendlyNoticeSwitches,
   CalendlyState,
 } from '../../shared/mexerica/calendly.ts'
 
@@ -80,6 +81,22 @@ export async function setCalendlyBot(
   )
 }
 
+/** Which booking notices of one account the person wants. */
+export async function setCalendlyNotices(
+  teamId: string,
+  accountId: string,
+  switches: CalendlyNoticeSwitches,
+): Promise<CalendlyAccount> {
+  const { booked, canceled, rescheduled } = switches
+  const body = { booked, canceled, rescheduled }
+
+  return parsed(
+    parseCalendlyAccount(
+      await call('PUT', calendlyPath(teamId, 'accounts', accountId, 'notices'), body, WRITE),
+    ),
+  )
+}
+
 export async function disconnectCalendly(teamId: string, accountId: string): Promise<void> {
   await call('DELETE', calendlyPath(teamId, 'accounts', accountId), undefined, WRITE)
 }
@@ -101,6 +118,12 @@ export const calendlyChannels = {
     botId: string,
     effects: CalendlyEffect[],
   ) => setCalendlyBot(teamId, accountId, botId, effects),
+  'mexerica:calendlySetNotices': (
+    _e: unknown,
+    teamId: string,
+    accountId: string,
+    switches: CalendlyNoticeSwitches,
+  ) => setCalendlyNotices(teamId, accountId, switches),
   'mexerica:calendlyDisconnect': (_e: unknown, teamId: string, accountId: string) =>
     disconnectCalendly(teamId, accountId),
 }

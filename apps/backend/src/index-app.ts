@@ -44,6 +44,7 @@ import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
+import { calendlyHookRoutes, calendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retry'
 import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
@@ -215,6 +216,8 @@ app.route('/mexerica-whatsapp-turn', createWhatsappTurnRoutes())
 app.route('/mexerica-guest-turn', createPublicBotsGuestTurnRoutes())
 app.route('/mexerica-transcription-ledger', createTranscriptionLedgerRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
+app.route('/mexerica-calendly-hooks', calendlyHookRoutes)
+app.route('/mexerica-calendly', calendlyNoticeRoutes)
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
 app.route('/teams', teamsRoutes)

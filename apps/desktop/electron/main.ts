@@ -92,7 +92,11 @@ import { registerWorkspaceTurnGuard } from './project-workspaces/service.ts'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
 import { mexericaAgentChannels } from './mexerica/agent-channels'
 import { appWebOrigins } from './mexerica/app-web-origins.ts'
-import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
+import {
+  mexericaChannels,
+  startCalendlyNotices,
+  startSkillPackNotices,
+} from './mexerica/main-channels'
 import { registerOwnOrigins, registerOwnProcesses } from './mexerica/own-desktop.ts'
 import * as plaudInstall from './plaud-install'
 import * as podExec from './pod-exec'
@@ -214,6 +218,7 @@ function startDeferredStartup() {
     console.error('[tray]', err)
   })
   startSkillPackNotices()
+  startCalendlyNotices()
   // Load saved locale first so the application menu is built once, then stay in sync.
   void initMainLocale()
     .catch(() => {})

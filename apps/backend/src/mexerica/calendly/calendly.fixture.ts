@@ -29,6 +29,15 @@ export function fakeCalendly() {
   const accounts: Account[] = []
   const calls: { method: string; path: string; auth: string | null; body?: unknown }[] = []
   const links: string[] = []
+  const subscriptions: {
+    uri: string
+    url: string
+    signingKey: string
+    user: string
+    organization: string
+    events: string[]
+    state: 'active' | 'disabled'
+  }[] = []
   let seq = 0
 
   const addAccount = (
@@ -221,9 +230,60 @@ export function fakeCalendly() {
         })
       })
     }
+    if (path === '/webhook_subscriptions' && method === 'POST') {
+      const asked = body as {
+        url: string
+        events: string[]
+        organization: string
+        user: string
+        scope: string
+        signing_key: string
+      }
+
+      return respond('webhooks:write', () => {
+        if (!account.scopes.has('scheduled_events:read')) {
+          return json(403, {
+            title: 'Insufficient scope',
+            required_scopes: ['scheduled_events:read'],
+          })
+        }
+        if (asked.scope !== 'user' || asked.user !== account.uri) return json(403, {})
+        if (subscriptions.some((each) => each.url === asked.url)) return json(409, {})
+        const uri = `${CALENDLY_API}/webhook_subscriptions/W-${String(++seq)}`
+
+        subscriptions.push({
+          uri,
+          url: asked.url,
+          signingKey: asked.signing_key,
+          user: asked.user,
+          organization: asked.organization,
+          events: asked.events,
+          state: 'active',
+        })
+
+        return json(201, { resource: { uri, state: 'active', callback_url: asked.url } })
+      })
+    }
+    if (/^\/webhook_subscriptions\/[^/]+$/u.test(path)) {
+      const uri = `${CALENDLY_API}${path}`
+      const at = subscriptions.findIndex((each) => each.uri === uri && each.user === account.uri)
+
+      if (method === 'DELETE') {
+        return respond('webhooks:write', () => {
+          if (at < 0) return json(404, {})
+          subscriptions.splice(at, 1)
+
+          return new Response(null, { status: 204 })
+        })
+      }
+
+      return respond('webhooks:read', () =>
+        at < 0 ? json(404, {}) : json(200, { resource: subscriptions[at] }),
+      )
+    }
 
     return Promise.resolve(json(404, { title: 'Resource Not Found' }))
   }
 
-  return { addAccount, fetch: fetchImpl, calls, links, accounts }
+  return { addAccount, fetch: fetchImpl, calls, links, accounts, subscriptions }
 }

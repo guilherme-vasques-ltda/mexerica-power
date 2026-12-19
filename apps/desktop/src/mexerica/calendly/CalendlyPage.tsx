@@ -10,6 +10,7 @@ import { ConnectionLogo } from '../composio/ConnectionLogo'
 
 import { CalendlyBots } from './CalendlyBots'
 import { CalendlyConnect } from './CalendlyConnect'
+import { CalendlyNotices } from './CalendlyNotices'
 import { calendlyScopeText } from './copy'
 import { useDisconnectCalendly, useOwnBots, useRenameCalendly } from './use-calendly'
 
@@ -107,6 +108,9 @@ function AccountCard({
             'This key can see the calendar of your whole Calendly organization. Mexerica uses only yours.',
           )}
         </p>
+      )}
+      {account.notices && (
+        <CalendlyNotices teamId={teamId} account={account} notices={account.notices} />
       )}
       <CalendlyBots teamId={teamId} account={account} bots={bots} />
     </li>

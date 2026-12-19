@@ -3,6 +3,7 @@ import { logEvent } from '@/lib/observability'
 import { membershipIn, teamMembers } from '../composio-departure-marks'
 
 import { eraseWhere } from './connections'
+import { syncDueHooks } from './hooks'
 import { calendlyConnections, ready } from './store'
 
 const SWEEP_EVERY_MS = 5 * 60_000
@@ -48,7 +49,13 @@ export async function reconcileDepartures(): Promise<number> {
   return erased
 }
 
-export function startCalendlySweep(sweep = () => reconcileDepartures(), firstAfterMs = 30_000) {
+/** Departures first, then the booking notice subscriptions due a check or a new start. */
+async function sweepAll() {
+  await reconcileDepartures()
+  await syncDueHooks()
+}
+
+export function startCalendlySweep(sweep = sweepAll, firstAfterMs = 30_000) {
   const tick = () => void sweep().catch(() => {})
   const first = setTimeout(tick, firstAfterMs)
   const timer = setInterval(tick, SWEEP_EVERY_MS)

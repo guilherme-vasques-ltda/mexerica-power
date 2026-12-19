@@ -1,6 +1,6 @@
 import { ipcRenderer } from 'electron'
 
-import type { CalendlyEffect } from '../../shared/mexerica/calendly'
+import type { CalendlyEffect, CalendlyNoticeSwitches } from '../../shared/mexerica/calendly'
 import type {
   GoogleCalendarAccountChange,
   GoogleCalendarEventInput,
@@ -100,6 +100,11 @@ export const catalogPreloadApi = {
     botId: string,
     effects: CalendlyEffect[],
   ) => ipcRenderer.invoke('mexerica:calendlySetBot', teamId, accountId, botId, effects),
+  mexericaCalendlySetNotices: (
+    teamId: string,
+    accountId: string,
+    switches: CalendlyNoticeSwitches,
+  ) => ipcRenderer.invoke('mexerica:calendlySetNotices', teamId, accountId, switches),
   mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
 }
