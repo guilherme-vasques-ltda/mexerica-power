@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import {
-  LINEAR_MAX_ACCOUNTS,
-  LINEAR_NAME_MAX,
-  LINEAR_VERBS,
-  linearKeyId,
-} from '../../../shared/mexerica/linear'
+import { LINEAR_MAX_ACCOUNTS, LINEAR_NAME_MAX, linearKeyId } from '../../../shared/mexerica/linear'
 import { api } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useTeamRole } from '../../hooks/useTeamRole'
@@ -16,11 +11,11 @@ import { useOwnBots } from '../connector-accounts/use-own-bots'
 import { useConnectionNames } from '../use-connection-names'
 
 import { accountAccess, accountDetail } from './account-view'
+import { LinearAccountExtra } from './LinearAccountExtra'
 import { linearDescription, linearErrorText } from './copy'
 import { LinearConnect } from './LinearConnect'
 import { LinearLogo } from './LinearLogo'
-import { LinearNewBots } from './LinearNewBots'
-import { LinearLoadError } from './LinearParts'
+import { LinearLoadError, LinearLoading } from './LinearParts'
 import {
   linearFailed,
   refreshLinear,
@@ -146,33 +141,23 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
           onSave: (label: string) => renameAccount(account, label, entry),
         }
       : undefined
-    const detail = accountDetail(account)
-    const notice =
-      justAddedId === account.id ? (
-        <p role="status" className="text-[12.5px] text-secondary">
-          {t(
-            'Your Bots can now read, create, edit and comment on this account. Turn off below what you do not want.',
-          )}
-        </p>
-      ) : null
-    const newBots = status.capabilities.grants ? (
-      <LinearNewBots
-        verbs={LINEAR_VERBS.filter((verb) => account.newBots.includes(verb))}
-        disabled={account.status !== 'active' || setNewBots.isPending}
-        onChange={(verbs) => setNewBots.mutate({ accountId: account.id, verbs })}
+    const displayName = entry?.displayName ?? account.name
+    const detail = accountDetail(account, displayName)
+    const hasExtra =
+      justAddedId === account.id || account.source !== 'workspace' || status.capabilities.grants
+    const extra = hasExtra ? (
+      <LinearAccountExtra
+        account={account}
+        justAdded={justAddedId === account.id}
+        grants={status.capabilities.grants}
+        pending={setNewBots.isPending}
+        onNewBots={(verbs) => setNewBots.mutate({ accountId: account.id, verbs })}
       />
-    ) : null
-    const extra =
-      notice || newBots ? (
-        <div className="space-y-3">
-          {notice}
-          {newBots}
-        </div>
-      ) : undefined
+    ) : undefined
 
     return {
       key: account.id,
-      name: entry?.displayName ?? account.name,
+      name: displayName,
       ...(detail ? { detail } : {}),
       status: reconnect ? { text: t('Reconnect'), attention: true } : { text: t('Connected') },
       ...(rename ? { rename } : {}),
@@ -183,11 +168,22 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
       ...(extra ? { extra } : {}),
     }
   })
-  const showConnect = status.enabled && (views.length === 0 || adding)
+  const hasDoor =
+    status.capabilities.oauth || status.capabilities.workspace || status.capabilities.keys
+  const showConnect = status.enabled && hasDoor && (views.length === 0 || adding)
   const maxed = views.length >= LINEAR_MAX_ACCOUNTS
-  const footnote = maxed
-    ? linearErrorText('too_many')
-    : t('Each account starts open to your Bots. Turn off the ones that should not use it.')
+  const footnote = (
+    <>
+      <span className="block">{t('No Bot deletes or archives issues.')}</span>
+      {maxed ? (
+        <span className="block">{linearErrorText('too_many')}</span>
+      ) : justAddedId === null ? (
+        <span className="block">
+          {t('Each account starts open to your Bots. Turn off the ones that should not use it.')}
+        </span>
+      ) : null}
+    </>
+  )
 
   return (
     <ConnectorAccountsPage
@@ -203,33 +199,36 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
           </div>
         )
       }
-      accounts={status.enabled || views.length > 0 ? views : null}
+      accounts={views.length > 0 ? views : null}
       bots={bots}
       {...(status.enabled &&
+        hasDoor &&
         views.length > 0 &&
         !adding && { add: { disabled: maxed, onClick: () => setAdding(true) } })}
-      empty={t('No Linear account connected.')}
       footnote={footnote}
     >
       {showConnect && (
-        <LinearConnect
-          teamId={teamId}
-          capabilities={status.capabilities}
-          isAdmin={isAdmin}
-          onConnected={(account) => {
-            setJustAddedId(account.id)
-            setAdding(false)
-          }}
-          onStarted={() => {
-            awaitingNew.current = true
-          }}
-        />
+        <section className="space-y-3">
+          {views.length === 0 && (
+            <div className="min-w-0 space-y-0.5">
+              <h3 className="text-[13px] font-medium text-main">{t('Choose how to connect')}</h3>
+              <p className="text-[12px] text-tertiary">{t('No Bot deletes or archives issues.')}</p>
+            </div>
+          )}
+          <LinearConnect
+            teamId={teamId}
+            capabilities={status.capabilities}
+            isAdmin={isAdmin}
+            onConnected={(account) => {
+              setJustAddedId(account.id)
+              setAdding(false)
+            }}
+            onStarted={() => {
+              awaitingNew.current = true
+            }}
+          />
+        </section>
       )}
-      <p className="text-[12px] text-tertiary">
-        {t(
-          'No Bot deletes or archives issues. Your personal account is used only when you talk directly to the Bot.',
-        )}
-      </p>
       <ConfirmDialog
         open={leaving !== null}
         title={t('Disconnect {name}?', { name: leaving?.name ?? 'Linear' })}
@@ -269,13 +268,7 @@ export function LinearScreen({ teamId, fallback }: { teamId: string; fallback: R
     return () => window.removeEventListener(PERSONAL_CREDENTIALS_CHANGED, listener)
   }, [teamId])
 
-  if (state.isPending) {
-    return (
-      <p role="status" className="px-6 text-sm text-secondary">
-        {t('Loading…')}
-      </p>
-    )
-  }
+  if (state.isPending) return <LinearLoading />
   if (state.isError) {
     return <LinearLoadError error={state.error} onRetry={() => void state.refetch()} />
   }

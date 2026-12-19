@@ -7,7 +7,7 @@ import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 import { AccessChoice } from '../device-apps/AccessChoice'
 
-import { BotVerbs } from './BotVerbs'
+import { BotVerbsTable } from './BotVerbs'
 
 import type { AccountView, OwnBot } from './types'
 import type { ReactNode } from 'react'
@@ -71,9 +71,6 @@ function BotRow({ bot, account }: { bot: OwnBot; account: Pick<AccountView, 'nam
         label={t('Allow {bot} to use {name}', { bot: bot.title, name: account.name })}
         onChange={access.onToggle}
       />
-      {on && access.verbs && access.verbs.length > 0 && (
-        <BotVerbs verbs={access.verbs} disabled={access.disabled} bot={bot} name={account.name} />
-      )}
     </li>
   )
 }
@@ -91,6 +88,7 @@ export function AccountBots({
 
     return access?.allowed === true && (access.level?.choices.length ?? 0) > 1
   })
+  const hasVerbs = bots.some((bot) => account.access?.(bot)?.verbs !== undefined)
 
   return (
     <div className="space-y-1.5">
@@ -104,6 +102,8 @@ export function AccountBots({
       )}
       {bots.length === 0 ? (
         <p className="text-[12.5px] text-tertiary">{t('You have no Bots in this team yet.')}</p>
+      ) : hasVerbs ? (
+        <BotVerbsTable account={account} bots={bots} />
       ) : (
         <ul className="divide-y divide-line-control/45">
           {bots.map((bot) => (
@@ -199,7 +199,7 @@ type SectionProps = {
   bots: OwnBot[]
   add?: { label?: string; disabled?: boolean; onClick: () => void }
   empty?: string
-  footnote?: string
+  footnote?: ReactNode
 }
 
 /** The person's accounts of one service, each a card, with connecting another on top. */

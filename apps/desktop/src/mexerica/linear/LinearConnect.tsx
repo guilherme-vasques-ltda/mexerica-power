@@ -2,8 +2,9 @@ import { useMutation } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
 import { useRef, useState } from 'react'
 
-import { LINEAR_KEYS_URL, linearKeyValid } from '../../../shared/mexerica/linear'
+import { LINEAR_KEYS_URL, linearError, linearKeyValid } from '../../../shared/mexerica/linear'
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { fieldClass, InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
@@ -11,13 +12,12 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { connectPersonalCredential } from '../../views/settings/personalCredentials'
 
-import { linearErrorText } from './copy'
 import { linearFailed, refreshLinear, useConnectLinearKey } from './use-linear'
 
 import type { LinearAccountView, LinearCapabilities } from '../../../shared/mexerica/linear'
 import type { ReactNode } from 'react'
 
-function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
+function Step({ n, title, children }: { n: number; title: string; children?: ReactNode }) {
   return (
     <li className="flex gap-3">
       <span
@@ -34,15 +34,7 @@ function Step({ n, title, children }: { n: number; title: string; children?: Rea
   )
 }
 
-function SignInDoor({
-  teamId,
-  enabled,
-  onStarted,
-}: {
-  teamId: string
-  enabled: boolean
-  onStarted: () => void
-}) {
+function SignInDoor({ teamId, onStarted }: { teamId: string; onStarted: () => void }) {
   const start = useMutation(
     {
       mutationFn: () => connectPersonalCredential('linear', teamId),
@@ -59,36 +51,29 @@ function SignInDoor({
         <div className="min-w-0 space-y-0.5">
           <h4 className="text-[13px] font-medium text-main">{t('Sign in with Linear')}</h4>
           <p className="text-[12.5px] text-secondary">
-            {t('Use your Linear account. Opens the browser.')}
+            {t('The simplest way. Opens the browser so you can sign in to your Linear account.')}
           </p>
         </div>
         <Button
           type="button"
           size="sm"
-          variant="secondary"
-          disabled={!enabled || start.isPending}
+          variant="primary"
+          disabled={start.isPending}
           onClick={() => start.mutate()}
         >
           {t('Sign in')}
         </Button>
       </div>
-      {!enabled && (
-        <p className="text-[12px] text-tertiary">
-          {t('Not available on this server yet. Use a personal key.')}
-        </p>
-      )}
     </section>
   )
 }
 
 function WorkspaceDoor({
   teamId,
-  enabled,
   isAdmin,
   onStarted,
 }: {
   teamId: string
-  enabled: boolean
   isAdmin: boolean
   onStarted: () => void
 }) {
@@ -101,7 +86,7 @@ function WorkspaceDoor({
         refreshLinear(teamId)
       },
       onError: (err) => {
-        if (!cancelled.current) linearFailed(t('Could not connect {name}', { name: 'Linear' }), err)
+        if (!cancelled.current) linearFailed(t('Could not connect Linear'), err)
       },
       onSettled: () => {
         cancelled.current = false
@@ -135,13 +120,7 @@ function WorkspaceDoor({
     )
   } else {
     action = (
-      <Button
-        type="button"
-        size="sm"
-        variant="secondary"
-        disabled={!enabled}
-        onClick={() => start.mutate()}
-      >
+      <Button type="button" size="sm" variant="secondary" onClick={() => start.mutate()}>
         {t('Connect workspace')}
       </Button>
     )
@@ -158,60 +137,78 @@ function WorkspaceDoor({
         </div>
         {action}
       </div>
-      {isAdmin && !enabled && (
-        <p className="text-[12px] text-tertiary">{t('Not available on this server yet')}</p>
-      )}
     </section>
   )
 }
 
 function PersonalKeyDoor({
   teamId,
-  enabled,
+  keyOnly,
   onConnected,
 }: {
   teamId: string
-  enabled: boolean
+  keyOnly: boolean
   onConnected: (account: LinearAccountView) => void
 }) {
   const [key, setKey] = useState('')
+  const [invalid, setInvalid] = useState(false)
   const connect = useConnectLinearKey(teamId)
   const trimmed = key.trim()
   const submit = () => {
     if (connect.isPending || !trimmed) return
     if (!linearKeyValid(trimmed)) {
-      toast.error(
-        t('Could not connect {name}', { name: 'Linear' }),
-        t('The Linear key starts with lin_api_.'),
-      )
+      setInvalid(true)
+      toast.error(t('Could not connect Linear'), t('The Linear key starts with lin_api_.'))
 
       return
     }
     connect.mutate(trimmed, {
       onSuccess: (account) => {
         setKey('')
+        setInvalid(false)
         onConnected(account)
+      },
+      onError: (err) => {
+        if (linearError(parseAtlasError(err).code) === 'key_invalid') setInvalid(true)
       },
     })
   }
 
   return (
     <section className="space-y-3">
-      <h4 className="text-[13px] font-medium text-main">{t('Personal key')}</h4>
+      <div className="min-w-0 space-y-0.5">
+        <h4 className="text-[13px] font-medium text-main">{t('Personal key')}</h4>
+        {keyOnly && (
+          <p className="text-[12px] text-tertiary">
+            {t('In this server, connecting is by personal key.')}
+          </p>
+        )}
+        <p className="text-[12.5px] text-secondary">
+          {t('The key is kept on the server. The Bot never sees it.')}
+        </p>
+      </div>
       <ol className="space-y-3">
-        <Step n={1} title={t('In Linear, open Settings › Security & access › Personal API keys.')}>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => void api.appOpenExternal(LINEAR_KEYS_URL)}
-          >
-            <ExternalLink aria-hidden size={14} />
-            {t('Open Linear')}
-          </Button>
+        <Step n={1} title={t('Open the Linear keys page.')}>
+          <div className="space-y-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void api.appOpenExternal(LINEAR_KEYS_URL)}
+            >
+              <ExternalLink aria-hidden size={14} />
+              {t('Open Linear')}
+            </Button>
+            <p className="text-[12px] text-tertiary">
+              {t('It is under Settings › Security & access.')}
+            </p>
+          </div>
         </Step>
-        <Step n={2} title={t('Create a key.')} />
-        <Step n={3} title={t('Paste it here.')}>
+        <Step
+          n={2}
+          title={t('Click New API key, give it a name (for example Mexerica) and copy the key.')}
+        />
+        <Step n={3} title={t('Paste the key here.')}>
           <form
             className="flex flex-wrap items-center gap-2"
             onSubmit={(event) => {
@@ -224,26 +221,28 @@ function PersonalKeyDoor({
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
-                disabled={!enabled}
-                className={`${fieldClass} h-8`}
+                aria-invalid={invalid ? true : undefined}
+                className={`${fieldClass} h-8${invalid ? ' !border-warning focus:!border-warning' : ''}`}
                 value={key}
                 aria-label={t('Personal Linear key')}
                 placeholder={t('lin_api_…')}
-                onChange={(event) => setKey(event.target.value)}
+                onChange={(event) => {
+                  setKey(event.target.value)
+                  setInvalid(false)
+                }}
               />
             </InputGroup>
-            <Button type="submit" size="sm" disabled={!enabled || connect.isPending || !trimmed}>
+            <Button type="submit" size="sm" disabled={connect.isPending || !trimmed}>
               {connect.isPending ? t('Connecting…') : t('Connect')}
             </Button>
           </form>
         </Step>
       </ol>
-      {!enabled && <p className="text-[12px] text-tertiary">{linearErrorText('unavailable')}</p>}
     </section>
   )
 }
 
-/** The three ways to connect another Linear account, opened in the page body. */
+/** The ways to connect another Linear account that this server offers. */
 export function LinearConnect({
   teamId,
   capabilities,
@@ -257,18 +256,24 @@ export function LinearConnect({
   onConnected: (account: LinearAccountView) => void
   onStarted: () => void
 }) {
+  const showSignIn = capabilities.oauth
+  const showWorkspace = capabilities.workspace
+  const showKey = capabilities.keys
+  const divider = <div aria-hidden className="border-t border-line-control/45" />
+
   return (
     <div className="space-y-4">
-      <SignInDoor teamId={teamId} enabled={capabilities.oauth} onStarted={onStarted} />
-      <div aria-hidden className="border-t border-line-control/45" />
-      <WorkspaceDoor
-        teamId={teamId}
-        enabled={capabilities.workspace}
-        isAdmin={isAdmin}
-        onStarted={onStarted}
-      />
-      <div aria-hidden className="border-t border-line-control/45" />
-      <PersonalKeyDoor teamId={teamId} enabled={capabilities.keys} onConnected={onConnected} />
+      {showSignIn && <SignInDoor teamId={teamId} onStarted={onStarted} />}
+      {showSignIn && (showWorkspace || showKey) && divider}
+      {showWorkspace && <WorkspaceDoor teamId={teamId} isAdmin={isAdmin} onStarted={onStarted} />}
+      {showWorkspace && showKey && divider}
+      {showKey && (
+        <PersonalKeyDoor
+          teamId={teamId}
+          keyOnly={!showSignIn && !showWorkspace}
+          onConnected={onConnected}
+        />
+      )}
     </div>
   )
 }

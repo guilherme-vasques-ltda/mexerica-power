@@ -7,10 +7,21 @@ import type { LinearAccountView } from '../../../shared/mexerica/linear'
 import type { BotAccess, OwnBot } from '../connector-accounts/types'
 import type { useSetLinearBot } from './use-linear'
 
-export function accountDetail(account: LinearAccountView): string | undefined {
+export function accountDetail(
+  account: LinearAccountView,
+  name: string = account.name,
+): string | undefined {
+  const kind = account.source === 'workspace' ? t('Team account') : t('Personal account')
   const organization = account.organization?.name ?? account.organization?.urlKey
-  const tail = account.tokenTail ? t('Key ending in ••••{tail}', { tail: account.tokenTail }) : null
-  const joined = [organization, account.linearUser, tail].filter(Boolean).join(' · ')
+  const sameName =
+    organization != null &&
+    organization.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase()
+  const orgText = sameName ? null : organization
+
+  if (account.source === 'workspace') return [kind, orgText].filter(Boolean).join(' · ')
+
+  const tail = account.tokenTail ? t('Key ending in {tail}', { tail: account.tokenTail }) : null
+  const joined = [kind, orgText, account.linearUser, tail].filter(Boolean).join(' · ')
 
   return joined.length > 0 ? joined : undefined
 }

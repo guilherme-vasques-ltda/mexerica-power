@@ -370,14 +370,10 @@ async function render(
     dom.document.querySelector(
       `[role="switch"][aria-label="${label}"]`,
     ) as unknown as HTMLElement | null
-  const group = (label: string) =>
+  const checkboxByLabel = (label: string) =>
     dom.document.querySelector(
-      `[role="group"][aria-label="${label}"]`,
+      `[role="checkbox"][aria-label="${label}"]`,
     ) as unknown as HTMLElement | null
-  const checkbox = (container: ParentNode, label: string) =>
-    [...container.querySelectorAll('[role="checkbox"]')].find((box) =>
-      box.closest('label')?.textContent?.includes(label),
-    ) as unknown as HTMLElement | undefined
   const release = async () => {
     await act(async () => {
       releaseList?.()
@@ -403,8 +399,7 @@ async function render(
     pressEnter,
     keyInput,
     switchByLabel,
-    group,
-    checkbox,
+    checkboxByLabel,
     release,
     refresh,
     unmount: async () => {
@@ -414,17 +409,34 @@ async function render(
   }
 }
 
-test('with no account, the page shows the three doors and each starts its own flow', async () => {
+test('with no account, the page says how to connect and each door starts its own flow', async () => {
   const view = await render(status([]))
 
+  assert.ok(view.text().includes('Choose how to connect'))
+  assert.ok(!view.text().includes('Connected accounts'))
+  assert.ok(!view.text().includes('No Linear account connected.'))
+  assert.ok(view.text().includes('No Bot deletes or archives issues.'))
   assert.ok(view.text().includes('Sign in with Linear'))
+  assert.ok(
+    view
+      .text()
+      .includes('The simplest way. Opens the browser so you can sign in to your Linear account.'),
+  )
   assert.ok(view.text().includes('Team workspace'))
   assert.ok(view.text().includes('Personal key'))
+  assert.ok(view.text().includes('Open the Linear keys page.'))
+  assert.ok(view.text().includes('It is under Settings › Security & access.'))
   assert.ok(
-    view.text().includes('In Linear, open Settings › Security & access › Personal API keys.'),
+    view
+      .text()
+      .includes('Click New API key, give it a name (for example Mexerica) and copy the key.'),
   )
-  assert.ok(view.text().includes('No Linear account connected.'))
-  assert.ok(view.text().includes('No Bot deletes or archives issues.'))
+  assert.ok(view.text().includes('Paste the key here.'))
+  assert.ok(view.text().includes('The key is kept on the server. The Bot never sees it.'))
+  assert.ok(
+    view.text().includes('Your Bots read, create, edit and comment on Linear issues for you.'),
+  )
+  assert.equal(view.buttons('Sign in')[0]?.className.includes('bg-action-primary'), true)
   await view.click(view.buttons('Open Linear')[0])
   assert.equal(
     calls.find(({ name }) => name === 'open')?.args[0],
@@ -441,7 +453,7 @@ test('with no account, the page shows the three doors and each starts its own fl
   await view.unmount()
 })
 
-test('a new sign-in account shows the notice right after it connects', async () => {
+test('a new sign-in account shows the success notice and hides the account legend', async () => {
   const view = await render(status([]))
 
   await view.click(view.buttons('Sign in')[0])
@@ -452,13 +464,21 @@ test('a new sign-in account shows the notice right after it connects', async () 
     view
       .text()
       .includes(
-        'Your Bots can now read, create, edit and comment on this account. Turn off below what you do not want.',
+        'Account connected. Your Bots can already use it; turn off below what you do not want.',
       ),
   )
+  assert.equal(
+    view.dom.document.querySelector('[role="status"] svg')?.classList.contains('text-success'),
+    true,
+  )
+  assert.ok(!view.text().includes('Each account starts open to your Bots.'))
+  assert.ok(view.text().includes('No Bot deletes or archives issues.'))
+  assert.ok(view.text().includes('Personal account · Acme · ana@example.com'))
+  assert.ok(view.text().includes('Only used when you talk directly to the Bot.'))
   await view.unmount()
 })
 
-test('pasting a personal key connects it and the new account says the Bots can use it', async () => {
+test('pasting a personal key connects it with the detail, note and notice', async () => {
   const view = await render(status([]))
   const input = view.keyInput()
 
@@ -474,9 +494,12 @@ test('pasting a personal key connects it and the new account says the Bots can u
     view
       .text()
       .includes(
-        'Your Bots can now read, create, edit and comment on this account. Turn off below what you do not want.',
+        'Account connected. Your Bots can already use it; turn off below what you do not want.',
       ),
   )
+  assert.ok(view.text().includes('Personal account · Acme · ana@example.com · Key ending in X9z1'))
+  assert.ok(!view.text().includes('••••'))
+  assert.ok(!view.text().includes('Each account starts open to your Bots.'))
   assert.equal(view.keyInput(), null)
   await view.unmount()
 })
@@ -491,13 +514,20 @@ test('a key with the wrong prefix never reaches the server, and refused keys exp
     'Could not connect Linear',
     'The Linear key starts with lin_api_.',
   ])
+  assert.equal(view.keyInput()?.getAttribute('aria-invalid'), 'true')
+  assert.ok(view.keyInput()?.className.includes('!border-warning'))
+  await view.type(view.keyInput()!, 'lin_api_')
+  assert.equal(view.keyInput()?.getAttribute('aria-invalid'), null)
   await view.type(view.keyInput()!, 'lin_api_invalida')
   await view.click(view.buttons('Connect')[0])
   assert.deepEqual(calls.filter(({ name }) => name === 'error').at(-1)?.args, [
     'Could not connect Linear',
     'Linear did not accept this key. Copy it again from Linear and paste it here.',
   ])
+  assert.equal(view.keyInput()?.getAttribute('aria-invalid'), 'true')
+  assert.ok(view.keyInput()?.className.includes('!border-warning'))
   await view.type(view.keyInput()!, 'lin_api_sem_cifra')
+  assert.equal(view.keyInput()?.getAttribute('aria-invalid'), null)
   await view.click(view.buttons('Connect')[0])
   assert.deepEqual(calls.filter(({ name }) => name === 'error').at(-1)?.args, [
     'Could not connect Linear',
@@ -506,20 +536,24 @@ test('a key with the wrong prefix never reaches the server, and refused keys exp
   await view.unmount()
 })
 
-test('a Bot starts allowed with all four actions; turning it off sends none and one action can be unchecked', async () => {
+test('one Bot per row reads as a table with aligned action columns; off sends none and one action can be unchecked', async () => {
   const view = await render(status([account()]))
+  const table = view.dom.document.querySelector('table')
+
+  assert.ok(table)
+  assert.deepEqual(
+    [...table.querySelectorAll('thead th')]
+      .map((header) => header.textContent?.trim())
+      .filter((label) => label),
+    ['Bot', 'Read', 'Create', 'Edit', 'Comment', 'Can use'],
+  )
   const agenda = view.switchByLabel('Allow Agenda to use Acme')
 
   assert.ok(agenda)
   assert.equal(agenda.getAttribute('aria-checked'), 'true')
-  assert.ok(view.text().includes('Can use'))
-  const agendaGroup = view.group('What Agenda may do in Acme')
-
-  assert.ok(agendaGroup)
-  assert.equal(agendaGroup.querySelectorAll('[role="checkbox"]').length, 4)
   assert.deepEqual(
-    [...agendaGroup.querySelectorAll('[role="checkbox"]')].map((box) =>
-      box.getAttribute('aria-checked'),
+    ['Read', 'Create', 'Edit', 'Comment'].map((action) =>
+      view.checkboxByLabel(`${action} for Agenda`)?.getAttribute('aria-checked'),
     ),
     ['true', 'true', 'true', 'true'],
   )
@@ -534,23 +568,17 @@ test('a Bot starts allowed with all four actions; turning it off sends none and 
     view.switchByLabel('Allow Agenda to use Acme')?.getAttribute('aria-checked'),
     'false',
   )
-  assert.equal(view.group('What Agenda may do in Acme'), null)
-  const vendasGroup = view.group('What Vendas may do in Acme')
-
-  assert.ok(vendasGroup)
-  await view.click(view.checkbox(vendasGroup, 'Comment'))
+  assert.equal(view.checkboxByLabel('Read for Agenda')?.getAttribute('aria-checked'), 'false')
+  assert.equal(view.checkboxByLabel('Read for Agenda')?.getAttribute('aria-disabled'), 'true')
+  assert.ok(view.text().includes('Cannot use'))
+  await view.click(view.checkboxByLabel('Comment for Vendas'))
   assert.deepEqual(calls.filter(({ name }) => name === 'setBot').at(-1)?.args, [
     'team',
     account().id,
     'b2',
     ['read', 'create', 'edit'],
   ])
-  assert.equal(
-    view
-      .checkbox(view.group('What Vendas may do in Acme')!, 'Comment')
-      ?.getAttribute('aria-checked'),
-    'false',
-  )
+  assert.equal(view.checkboxByLabel('Comment for Vendas')?.getAttribute('aria-checked'), 'false')
   await view.unmount()
 })
 
@@ -564,23 +592,24 @@ test('a Bot with its own row keeps its actions even when new Bots start closed',
     'false',
   )
   assert.equal(view.switchByLabel('Allow Vendas to use Acme')?.getAttribute('aria-checked'), 'true')
-  const group = view.group('What Vendas may do in Acme')
-
-  assert.ok(group)
   assert.deepEqual(
-    [...group.querySelectorAll('[role="checkbox"]')].map((box) => box.getAttribute('aria-checked')),
+    ['Read', 'Create', 'Edit', 'Comment'].map((action) =>
+      view.checkboxByLabel(`${action} for Vendas`)?.getAttribute('aria-checked'),
+    ),
     ['false', 'false', 'true', 'true'],
   )
   await view.unmount()
 })
 
-test('the new-Bots switch writes all four actions or none', async () => {
+test('the new-Bots switch writes all four actions or none and says which in words', async () => {
   const view = await render(status([account()]))
-  const switchNewBots = view.switchByLabel('New Bots can already use')
+  const switchNewBots = view.switchByLabel('Let new Bots use this account')
 
   assert.ok(switchNewBots)
   assert.equal(switchNewBots.getAttribute('aria-checked'), 'true')
-  assert.ok(view.text().includes('Read, Create, Edit, Comment'))
+  assert.ok(
+    view.text().includes('A Bot created later already starts with: Read, Create, Edit, Comment'),
+  )
   await view.click(switchNewBots)
   assert.deepEqual(calls.find(({ name }) => name === 'setNewBots')?.args, [
     'team',
@@ -588,16 +617,19 @@ test('the new-Bots switch writes all four actions or none', async () => {
     [],
   ])
   assert.equal(
-    view.switchByLabel('New Bots can already use')?.getAttribute('aria-checked'),
+    view.switchByLabel('Let new Bots use this account')?.getAttribute('aria-checked'),
     'false',
   )
-  await view.click(view.switchByLabel('New Bots can already use'))
+  assert.ok(view.text().includes('A Bot created later starts without access to this account.'))
+  await view.click(view.switchByLabel('Let new Bots use this account'))
   assert.deepEqual(calls.filter(({ name }) => name === 'setNewBots').at(-1)?.args, [
     'team',
     account().id,
     ALL,
   ])
-  assert.ok(view.text().includes('Read, Create, Edit, Comment'))
+  assert.ok(
+    view.text().includes('A Bot created later already starts with: Read, Create, Edit, Comment'),
+  )
   await view.unmount()
 })
 
@@ -609,10 +641,11 @@ test('a server without the Linear page keeps the page it always had', async () =
   await view.unmount()
 })
 
-test('the page says it is loading and a failed list shows a translated retry', async () => {
+test('the page loads with a skeleton and a failed list shows a translated retry', async () => {
   const view = await render(status([]), { hold: true })
 
   assert.ok(view.text().includes('Loading…'))
+  assert.ok(view.dom.document.querySelector('[role="status"] .animate-pulse'))
   await view.release()
   assert.ok(view.text().includes('Sign in with Linear'))
   await view.unmount()
@@ -631,20 +664,32 @@ test('a server without Linear turned on says who turns it on and shows no key fi
   const view = await render(status([], { enabled: false }))
 
   assert.ok(view.text().includes('An administrator needs to turn on Linear on this server.'))
-  assert.ok(view.text().includes('No Bot deletes or archives issues.'))
+  assert.ok(!view.text().includes('No Bot deletes or archives issues.'))
   assert.equal(view.keyInput(), null)
   assert.ok(!view.text().includes('Connected accounts'))
+  assert.ok(!view.text().includes('Choose how to connect'))
   await view.unmount()
 })
 
-test('without OAuth the sign-in door is off with the reason, and a member is asked to see the administrator', async () => {
+test('without browser sign-in the unavailable doors are hidden and the personal key moves to the top', async () => {
   const view = await render(status([], { capabilities: { oauth: false, workspace: false } }))
 
-  assert.equal(view.buttons('Sign in')[0]?.hasAttribute('disabled'), true)
-  assert.ok(view.text().includes('Not available on this server yet. Use a personal key.'))
-  assert.equal(view.buttons('Connect workspace')[0]?.hasAttribute('disabled'), true)
-  assert.ok(view.text().includes('Not available on this server yet'))
+  assert.equal(view.buttons('Sign in').length, 0)
+  assert.equal(view.buttons('Connect workspace').length, 0)
+  assert.ok(!view.text().includes('Not available on this server yet'))
+  assert.ok(view.text().includes('In this server, connecting is by personal key.'))
+  assert.ok(view.keyInput())
+  const text = view.text()
+
+  assert.ok(text.indexOf('Personal key') < text.indexOf('Open the Linear keys page.'))
   await view.unmount()
+
+  const noWorkspace = await render(status([], { capabilities: { workspace: false } }))
+
+  assert.equal(noWorkspace.buttons('Connect workspace').length, 0)
+  assert.ok(noWorkspace.buttons('Sign in').length === 1)
+  assert.ok(!noWorkspace.text().includes('In this server, connecting is by personal key.'))
+  await noWorkspace.unmount()
 
   const member = await render(status([], { capabilities: { workspace: true } }), {
     role: 'MEMBER',
@@ -660,15 +705,18 @@ test('a server that cannot tell Bots apart hides the Bot list and the new-Bots s
   const view = await render(status([account()], { capabilities: { grants: false } }))
 
   assert.ok(!view.text().includes('Bots that can use this account'))
-  assert.equal(view.switchByLabel('New Bots can already use'), null)
+  assert.equal(view.switchByLabel('Let new Bots use this account'), null)
+  assert.ok(view.text().includes('Only used when you talk directly to the Bot.'))
   assert.equal(view.button('Rename Acme') !== null, true)
   assert.equal(view.button('Disconnect Acme') !== null, true)
   await view.unmount()
 })
 
-test('renaming a key account calls its own route', async () => {
+test('the card detail starts with the account type and renames a key account', async () => {
   const view = await render(status([account()]))
 
+  assert.ok(view.text().includes('Personal account · ana@example.com · Key ending in X9z1'))
+  assert.ok(!view.text().includes('Personal account · Acme ·'))
   await view.click(view.button('Rename Acme'))
   const input = view.dom.document.querySelector(
     'input[aria-label="Connection name"]',
@@ -686,6 +734,17 @@ test('renaming a key account calls its own route', async () => {
   await view.unmount()
 })
 
+test('workspace detail shows the team type and has no personal-account line', async () => {
+  const view = await render(
+    status([workspaceAccount({ name: 'Equipe', organization: { name: 'Acme', urlKey: 'acme' } })]),
+  )
+
+  assert.ok(view.text().includes('Team account · Acme'))
+  assert.ok(!view.text().includes('Personal account'))
+  assert.ok(!view.text().includes('Only used when you talk directly to the Bot.'))
+  await view.unmount()
+})
+
 test('renaming and disconnecting sign-in and workspace accounts reuse the existing routes', async () => {
   const view = await render(status([oauthAccount(), workspaceAccount()]), {
     names: {
@@ -699,6 +758,8 @@ test('renaming and disconnecting sign-in and workspace accounts reuse the existi
   })
 
   assert.ok(view.text().includes('Linear pessoal'))
+  assert.ok(view.text().includes('Personal account · Acme · ana@example.com'))
+  assert.equal(view.text().split('Only used when you talk directly to the Bot.').length - 1, 1)
   await view.click(view.button('Rename Linear pessoal'))
   const personalInput = view.dom.document.querySelector(
     'input[aria-label="Connection name"]',
@@ -787,15 +848,17 @@ test('ten accounts reach the limit and stop another from being added', async () 
   )
   const view = await render(status(accounts))
 
+  assert.ok(view.text().includes('No Bot deletes or archives issues.'))
   assert.ok(view.text().includes('You reached the limit of 10 Linear accounts.'))
   assert.equal(view.buttons('Connect another account')[0]?.hasAttribute('disabled'), true)
   assert.equal(view.buttons('Connect another account').length, 1)
   await view.unmount()
 })
 
-test('connecting another account opens the three doors and adds the new account to the list', async () => {
+test('connecting another account opens the doors and adds the new account to the list', async () => {
   const view = await render(status([account({ id: 'key:aaaaaaaaaaaaaaaaaaaaaaaa', name: 'Acme' })]))
 
+  assert.ok(view.text().includes('Each account starts open to your Bots.'))
   await view.click(view.buttons('Connect another account')[0])
   assert.ok(view.text().includes('Sign in with Linear'))
   assert.ok(view.text().includes('Personal key'))

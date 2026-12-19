@@ -71,7 +71,7 @@ export function useConnectLinearKey(teamId: string) {
     {
       mutationFn: (key: string) => window.api.mexericaLinearConnectKey(teamId, key),
       onSuccess: (account) => replaceLinearAccount(teamId, account),
-      onError: (err) => linearFailed(t('Could not connect {name}', { name: 'Linear' }), err),
+      onError: (err) => linearFailed(t('Could not connect Linear'), err),
       onSettled: () => refreshLinear(teamId),
     },
     queryClient,

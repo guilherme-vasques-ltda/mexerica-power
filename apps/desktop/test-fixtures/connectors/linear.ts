@@ -49,14 +49,15 @@ const seeded = (): Row[] => [
     tokenTail: null,
     status: 'active',
     canManage: true,
-    bots: [],
-    newBots: ['read', 'edit'],
+    bots: [{ botId: bots[0]!.sessionId, verbs: ['read', 'edit'] }],
+    newBots: [],
     createdAt: '2026-12-19T00:00:00.000Z',
   },
 ]
 
 export function linearMocks(params: URLSearchParams) {
   const mode = params.get('linear')
+  const role = params.get('membro') === '1' ? 'EDITOR' : 'ADMINISTRATOR'
   let accounts = mode === 'accounts' ? seeded() : []
   let names: Record<
     string,
@@ -87,7 +88,7 @@ export function linearMocks(params: URLSearchParams) {
           name: 'Ana Exemplo',
           email: 'ana@exemplo.com.br',
           username: 'ana',
-          role: 'ADMINISTRATOR',
+          role,
           joinedAt: '2026-12-01T00:00:00.000Z',
         },
       ]),

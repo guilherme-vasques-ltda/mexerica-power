@@ -17,9 +17,7 @@ export function linearVerbLabel(verb: LinearVerb): string {
 }
 
 export function linearDescription(): string {
-  return t(
-    'Your Bots read, create, edit and comment on Linear issues for you. The key is kept on the server; the Bot never sees it.',
-  )
+  return t('Your Bots read, create, edit and comment on Linear issues for you.')
 }
 
 /** Why connecting or changing Linear did not work, in the app's language. Never the raw code. */
