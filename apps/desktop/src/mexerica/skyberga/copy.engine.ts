@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The engine card's text (MEP-1078) in all 10 app locales, like the Quick copy: English keys and
+// The engine card's text (MEP-1078) in every app locale, like the Quick copy: English keys and
 // one table per locale, kept out of the app's global catalog.
+/* eslint-disable max-lines */
 import type { Locale } from '../../i18n/languages.ts'
 
 export const ENGINE_PT_BR = {

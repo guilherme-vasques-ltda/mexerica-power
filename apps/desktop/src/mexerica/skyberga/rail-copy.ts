@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The Skyberga switch on the app rail, in all 10 app locales (English keys + 9 catalogs).
+// The Skyberga switch on the app rail, in every app locale (English keys + one catalog per locale).
+/* eslint-disable max-lines */
 import { locale } from '../../i18n/index.ts'
 import { englishText } from '../../i18n/languages.ts'
 

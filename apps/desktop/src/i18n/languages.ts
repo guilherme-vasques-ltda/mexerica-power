@@ -39,11 +39,7 @@ export function isRtlLocale(code: Locale): boolean {
 
 /** Maps a BCP 47 tag (e.g. from navigator.languages) to a supported locale. */
 export function matchLocale(tag: string): Locale | undefined {
-  const lower = tag
-    .trim()
-    .toLowerCase()
-    .replace(/[.@].*$/, '')
-    .replaceAll('_', '-')
+  const lower = tag.trim().toLowerCase().split(/[.@]/, 1).join('').replaceAll('_', '-')
   const parts = lower.split('-')
   const base = parts[0]
 

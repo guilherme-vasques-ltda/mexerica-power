@@ -1,3 +1,4 @@
+/* eslint-disable max-lines */
 import type { Locale } from '../../i18n/languages.ts'
 
 // The Live providers added after contract 1.4, in every app locale (English key).
