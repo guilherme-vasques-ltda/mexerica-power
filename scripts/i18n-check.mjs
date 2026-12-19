@@ -1,9 +1,5 @@
-// Finds the texts some language is missing, on Desktop, iOS and Android, and
-// writes back the translations filled for them. Every language the app ships
-// must have every text (README, Working Guidelines).
-//   node scripts/i18n-check.mjs                  list what is missing; exit 1 if anything is
-//   node scripts/i18n-check.mjs --export <file>  write the missing texts, with the English, to fill in
-//   node scripts/i18n-check.mjs --apply <file>   write the filled file back into the apps
+// Lists the texts a language lacks on Desktop, iOS and Android and writes filled ones back.
+// Usage: node scripts/i18n-check.mjs [--export <file> | --apply <file>] (README, Localization).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -52,7 +48,8 @@ export function missingCatalog(catalog, languages) {
 
     for (const language of languages) {
       if (entry.localizations?.[language]) continue
-      ;(out[language] ??= {})[key] = source
+      out[language] ??= {}
+      out[language][key] = source
     }
   }
 
@@ -74,7 +71,8 @@ export function missingAndroid(files, qualifiers) {
 
       for (const [, kind, entry, , body] of androidEntries(source)) {
         if (have.has(entry)) continue
-        ;(out[qualifier] ??= {})[`${name}#${entry}`] = kind === 'string' ? body : `<${kind}>${body}`
+        out[qualifier] ??= {}
+        out[qualifier][`${name}#${entry}`] = kind === 'string' ? body : `<${kind}>${body}`
       }
     }
   }
