@@ -11,7 +11,7 @@ import { capState, costSummary } from './estimate'
 import { monthUsage } from './usage'
 
 import type { CapState, CostSummary, UsageRow } from './estimate'
-import type { AuthVariables } from '@/middleware/auth'
+import type { AuthedEnv } from '@/mexerica/bot-storage/access'
 import type { Collection } from 'mongodb'
 
 /** The most a cap may be, in USD; a typo of a few more digits is refused. */
@@ -108,7 +108,7 @@ export async function refuseOverCap(deps: VoiceCostDeps, userId: string, now: Da
  * is on. A call already running goes on.
  */
 export const overCapGuard = (on: () => boolean, deps: VoiceCostDeps | undefined, now: () => Date) =>
-  createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+  createMiddleware<AuthedEnv>(async (c, next) => {
     if (c.req.method === 'POST' && on() && deps) await refuseOverCap(deps, c.get('userId'), now())
     await next()
   })
