@@ -262,7 +262,6 @@ struct MexericaMyStorageView: View {
         DisclosureGroup {
             Text(help).font(Theme.Text.secondary).foregroundStyle(Theme.body)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("mexerica-my-storage-help-\(id)")
         } label: {
             Text("Where do I find this?").font(Theme.Text.secondary).foregroundStyle(Theme.muted)
         }

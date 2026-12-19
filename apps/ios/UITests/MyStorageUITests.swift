@@ -51,7 +51,11 @@ final class MyStorageUITests: XCTestCase {
         mamute.tap()
         XCTAssertTrue(mamute.isSelected, "The chosen card is not marked as chosen")
         XCTAssertTrue(app.staticTexts["Como conectar o Mamute Cloud"].waitForExistence(timeout: 5), "The steps have no title")
-        for step in 1...3 { XCTAssertTrue(item("mexerica-my-storage-step-\(step)", in: app).exists, "Step \(step) is missing") }
+        for step in 1...3 {
+            let row = item("mexerica-my-storage-step-\(step)", in: app)
+            for _ in 0..<4 where !row.exists { app.swipeUp() }
+            XCTAssertTrue(row.exists, "Step \(step) is missing")
+        }
         XCTAssertFalse(item("mexerica-my-storage-step-4", in: app).exists, "There are more than three steps")
         let guide = item("mexerica-my-storage-guide", in: app)
         reach(guide, in: app)
@@ -60,13 +64,12 @@ final class MyStorageUITests: XCTestCase {
         let bucket = app.textFields.firstMatch
         reach(bucket, in: app)
         XCTAssertEqual(bucket.placeholderValue, "Exemplo: team-files", "The bucket has no example")
-        let help = item("mexerica-my-storage-help-bucket", in: app)
+        let help = app.staticTexts["No painel da Mamute Cloud, abra Object Storage e copie o nome do bucket."]
         XCTAssertFalse(help.exists, "Where to find the bucket is open before the person asks")
         let whereToFind = app.buttons["Onde acho isso?"].firstMatch
         reach(whereToFind, in: app)
         whereToFind.tap()
         XCTAssertTrue(help.waitForExistence(timeout: 5), "Where to find the bucket does not open")
-        XCTAssertTrue(help.label.contains("Mamute Cloud"), "The help is not the service's own: \(help.label)")
         shot("my-storage-where-\(style)")
         whereToFind.tap()
         bucket.tap()
