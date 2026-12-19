@@ -24,6 +24,7 @@
 - **Subtasks & background tasks:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork task** / **Fork Bot** (or **Fork into an isolated worktree** when applicable) branches a conversation without altering the original.
 - **Task plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the task sees its plan; approving a plan does not auto-trigger a Bot.
+- **Blind comparison:** opt-in flow in **Task actions** for critical deliverables (such as proposals, financial closes, contracts, or executive reports) that loads the latest responses from two independent tasks (for example, a task and a **Fork**) and compares them as shuffled **Option A** and **Option B** with origin and model hidden until you decide. It warns that running a second independent attempt uses roughly 2× AI credits and time, reminds you that length and decorative formatting do not earn points, and guides your review with a 6-step checklist before revealing which task won.
 - **Shared tasks (human-to-human 1:1):** separate **Shared tasks** area to assign tasks directly between two people in a team (**Assigned to me**, **Assigned by me**, **Closed**, with Start, Complete, Cancel, and History). Visible only to the assigner and assignee.
 
 ## Inbox ("Needs your reply")

@@ -249,4 +249,13 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   ...METERING_TEAM_DATA,
   ...PRIVATE_ROOMS_TEAM_DATA,
+  {
+    collection: 'mexerica_blind_picks',
+    holds: 'Opt-in blind A/B comparison records and the member choice between two outputs',
+    exported: false,
+    why: 'A personal comparison inside one conversation',
+    eraseTeam: (teamId) =>
+      collection('mexerica_blind_picks').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_blind_picks').deleteMany({ userId }),
+  },
 ]

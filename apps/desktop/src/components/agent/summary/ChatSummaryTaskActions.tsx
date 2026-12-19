@@ -6,6 +6,7 @@ import { t } from '../../../i18n'
 import { agentAvatarPick } from '../../../lib/agentAvatarChoices'
 import { archiveChat } from '../../../lib/archiveChat'
 import { announceChatArchived } from '../../../lib/chatArchiveEvents'
+import { BlindPickAction } from '../../../mexerica/blind-pick/BlindPickAction'
 import { EngineFeature } from '../../../mexerica/engine/EngineFeature'
 import { TaskPlanAction } from '../../../mexerica/task-plan/TaskPlanAction'
 import { Button } from '../../ui/button'
@@ -18,9 +19,11 @@ import type { AgentConversation } from '../../../api/agent-types'
 export function ChatSummaryTaskActions({
   conversation,
   teamId,
+  onOpenSession,
 }: {
   conversation: AgentConversation
   teamId: string
+  onOpenSession?: (sessionId: string) => void
 }) {
   const [archiving, setArchiving] = useState(false)
 
@@ -53,6 +56,12 @@ export function ChatSummaryTaskActions({
         <EngineFeature>
           <TaskPlanAction key={sessionId} teamId={teamId} sessionId={sessionId} />
         </EngineFeature>
+        <BlindPickAction
+          key={`blind-pick:${sessionId}`}
+          teamId={teamId}
+          sessionId={sessionId}
+          onOpenSession={onOpenSession}
+        />
         {canArchive && (
           <Button variant="secondary" size="sm" disabled={archiving} onClick={() => void archive()}>
             <Archive className="size-3.5" />
