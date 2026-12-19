@@ -1,0 +1,61 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
+
+/** Where the Grok connection of one conversation stands, in the words the person sees. */
+export type BridgeState =
+  | { kind: 'paused' }
+  | { kind: 'expired' }
+  | { kind: 'setup' }
+  | { kind: 'waiting' }
+  | { kind: 'seen'; at: string }
+  | { kind: 'unknown' }
+
+/** The address Grok calls, on the server this app is signed in to. */
+export function connectorUrl(apiUrl: string) {
+  let base = apiUrl
+
+  while (base.endsWith('/')) base = base.slice(0, -1)
+
+  return `${base}/mexerica-bot-bridge/mcp`
+}
+
+/** One plain name: "Grok", then "Grok 2", "Grok 3" when the person connects another. */
+export function nextBotName(taken: readonly string[]) {
+  const names = new Set(taken.map((name) => name.trim().toLowerCase()))
+
+  if (!names.has('grok')) return 'Grok'
+  let n = 2
+
+  while (names.has(`grok ${String(n)}`)) n++
+
+  return `Grok ${String(n)}`
+}
+
+export function bridgeState(link: BridgeLink, channel: string, now: number): BridgeState {
+  const grant = link.conversations.find((item) => item.channel === channel)
+
+  if (grant?.paused) return { kind: 'paused' }
+  if (link.expiresAt && Date.parse(link.expiresAt) <= now) return { kind: 'expired' }
+  // An older server says nothing about Grok's visits.
+  if (link.seenAt === undefined) return { kind: 'unknown' }
+  if (link.seenAt === null) return { kind: 'setup' }
+  if (grant?.waiting) return { kind: 'waiting' }
+
+  return { kind: 'seen', at: link.seenAt }
+}
+
+/** "2 min ago" in the app's language. */
+export function ago(at: string, now: number, language: string) {
+  const format = new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'short' })
+  const seconds = Math.round((Date.parse(at) - now) / 1000)
+
+  if (Math.abs(seconds) < 60) return format.format(0, 'minute')
+  const minutes = Math.round(seconds / 60)
+
+  if (Math.abs(minutes) < 60) return format.format(minutes, 'minute')
+  const hours = Math.round(minutes / 60)
+
+  if (Math.abs(hours) < 24) return format.format(hours, 'hour')
+
+  return format.format(Math.round(hours / 24), 'day')
+}
