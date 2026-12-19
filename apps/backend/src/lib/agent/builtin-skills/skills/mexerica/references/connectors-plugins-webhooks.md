@@ -1,10 +1,10 @@
 # Connectors, Mexerica Plugins, MCP, Coding Plugins & Webhooks
 
 ## Mexerica Native vs Mexerica Plugins vs MCP
-Open **Connectors** from the bottom of the sidebar (`Add connector` / `Custom MCP server`). Badges identify the source:
+Open **Connectors** from the bottom of the sidebar. In Desktop it opens as its own page in the main area (like **Plugins**), with **Manage connections** at the top. A connector's details and sub-pages (Manage connections, a service's personal account) open in place of the list with a "← Connectors › …" trail, and the app's Back button returns to the list. Old `/connectors` links open the page too; the **Add connector** picker and each connector's sign-in form still open as windows over the page. Badges identify the source:
 - **Mexerica Native** (orange badge): direct built-in integrations across 11 categories — Communication (Slack, Discord, Lark/Feishu, Resend), Projects & tasks (Linear, Jira, Asana, Trello), Docs (Notion, Plaud), Design (Figma, Canva), Code (GitHub, GitLab), Cloud (GCP/Firebase, Cloudflare, Linode, Hetzner, Tencent, Aliyun, Volcengine, Huawei, Azure, Zeabur, Instabox, on-prem Kubernetes outbound tunnel), Monitoring (Better Stack, Uptime Kuma, Grafana, Sentry, PostHog), Databases (MongoDB, Upstash, PostgreSQL), Networking (Tailscale via OAuth client secret), Compliance (Vanta, Secureframe, SonarQube), and **Custom MCP server**, plus personal Google accounts (Gmail, Google Drive, Google Calendar).
   - Currently paused/hidden in the native catalog: **Supabase** and **Vercel** (paused), **AWS** (OIDC federation off), and native **WhatsApp** (replaced by the dedicated WhatsApp bridge plugin).
-- **Mexerica Plugins** (green badge, powered by Composio when `MEXERICA_COMPOSIO_CATALOG` is on): managed OAuth and personal-key toolkits. Limits: up to **50 connections per member** and **50 per team**, max 5 pending authorizations (10 min TTL). Team connections use an explicit member allowlist. On migrated Gmail, **permanent deletion is blocked** (moving to Trash works). `brave_search` is restricted to web search GET (up to 10 results).
+- **Mexerica Plugins** (green badge, when the server administrator turns it on): managed OAuth and personal-key toolkits. Limits: up to **50 connections per member** and **50 per team**, max 5 pending authorizations (10 min TTL). Team connections use an explicit member allowlist. On migrated Gmail, **permanent deletion is blocked** (moving to Trash works). `brave_search` is restricted to web search GET (up to 10 results).
 - **Official Remote MCP** (when enabled on the server): strictly **read-only** OAuth proxy per person. Supported ready providers: **Titanos**, **Helium 10**, **Jungle Scout** (Otto, Visor, and Higgsfield remain blocked until read-tool classification is complete). Up to 100 Bots per assignment.
 - **Custom MCP servers:** connect your own remote MCP servers (admin-managed at team level).
 
@@ -27,4 +27,4 @@ The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 
 ### Inbound Webhooks
 - **Trigger webhooks** (`POST /webhooks/:triggerId`): secret in `X-Webhook-Secret` or `?secret=`, plus AWS SNS signature verification.
-- **Composio webhooks** (`POST /webhooks/composio`): HMAC-verified (`MEXERICA_COMPOSIO_WEBHOOK_SECRET`), max 1 MB body, 10 min replay window.
+- **Mexerica Plugins events:** events from connected accounts reach the server signed and verified (max 1 MB body, 10 min replay window); nothing to set up on your side.

@@ -14,7 +14,7 @@
 - **Roles:**
   - **Viewer:** view team, Boards, dashboards, and accounts; chat with Bots/Tasks; read-only database queries.
   - **Editor:** everything Viewer has + use cloud/K8s/Git credentials, edit Boards/Maps/Screens/dashboards, approve/run DB changes, manage monitors, edit team Skills/Instructions/Memories, create Triggers, rename team/icon.
-  - **Administrator:** everything Editor has + connect/remove integrations, invite/change/remove members, manage webhooks, custom MCP servers, runtimes, and allowed e-mail domains.
+  - **Administrator:** everything Editor has + connect/remove integrations, invite/change/remove members, manage webhooks, custom MCP servers, AI connections, the team's default model for new Bots, and allowed e-mail domains.
 
 ## Data Migration (`Settings → General`)
 - **Export ZIP (Admin):** exports settings, knowledge, conversation text, and work items plus a reconnect checklist. **Excludes** credentials, running sessions, and files.
@@ -42,7 +42,8 @@ Parallel side chat between you and one Bot (**New incognito conversation**, also
 - **Text-only, zero tools, outside history:** the server never opens it, nothing enters Memory, and the Bot runs no tools.
 
 ## Privacy, Audit Log, Billing & Server Administration
-- **Privacy (`Settings → Privacy`):** single toggle **"Send crash reports and usage data"**, **OFF by default (opt-in)** in local `diagnostics.json`. There is no global screen-blurring Broadcast Mode in Mexerica (only OS content protection on sensitive Skyberga HUD/credential and Windows Vault TOTP windows).
+- **Privacy (`Settings → Privacy`):** toggle **"Send crash reports and usage data"**, **OFF by default (opt-in)**, saved only on this computer.
+- **Broadcast mode** (*Modo apresentação*, Desktop): for sharing your screen or recording. Turn it on in **Settings → Privacy**, from the **View** menu, the command palette, or `Cmd+Shift+B` / `Ctrl+Shift+B`; it is off by default, chosen by each person, and remembered on this computer. While on, a small "Broadcast mode on" pill shows in the corner with **Turn off**. It visually masks e-mail addresses, IP addresses, keys/tokens/passwords, and money amounts in chats, the sidebar, notices and input fields. It is **visual only**: the real text, drafts, copied text (Ctrl+C) and sent messages are unchanged, and it does **not** cover the terminal, embedded web pages or browser views. It does not replace removing secrets on the server. Skyberga's HUD/credential windows and the Windows Vault code window also use OS content protection.
 - **Audit log (`Settings → Audit log`):** tamper-evident journal + resource mutations, tabs `Tasks` / `All events`, filter by `Team` / `Mine`, `Mutations only`, and time range (`24h`, `7d`, `30d`, `all`), plus verifiable compliance export.
 - **Billing (`Settings → Billing`):** tool credits, free credits, and monthly Box plans via Stripe (Admin manages plans/cards).
-- **Server administration:** visible only to operators when `MEXERICA_GESTAO_ENABLED=true` (8 tabs, requires passkey).
+- **Server administration:** visible only to server operators when the server administrator turns it on (8 tabs, requires passkey).

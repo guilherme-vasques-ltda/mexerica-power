@@ -14,7 +14,7 @@ import type { AtlasTeam } from '../../types'
 
 export function useOnboardingTeam(onCreateWorkspace: (name: string) => Promise<AtlasTeam>) {
   const [teamId, setTeamId] = useState<string | undefined>(undefined)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const createWorkspace = useStableCallback(onCreateWorkspace)
 
@@ -28,7 +28,8 @@ export function useOnboardingTeam(onCreateWorkspace: (name: string) => Promise<A
         if (active) setTeamId(id)
       },
       (err: unknown) => {
-        if (active) setError(err instanceof Error ? err.message : String(err))
+        console.warn('[onboarding] team creation failed', err)
+        if (active) setError(true)
       },
     )
 
@@ -38,7 +39,7 @@ export function useOnboardingTeam(onCreateWorkspace: (name: string) => Promise<A
   }, [attempt, createWorkspace])
 
   const retry = () => {
-    setError(null)
+    setError(false)
     setAttempt((n) => n + 1)
   }
 

@@ -176,7 +176,7 @@ test('disables save when duplicates exist in Vault or batch', async () => {
   }
 })
 
-test('hook intercepts batch paste without storing in storage/editor, supports Cmd/Ctrl+Shift+V bypass, partial failure, and clears on discard/unmount', async () => {
+test('hook intercepts batch paste without storing in storage/editor, reviews every paste, partial failure, and clears on discard/unmount', async () => {
   const origStatus = api.vaultStatus
   const origItems = api.vaultItems
   const origSet = api.vaultSet
@@ -267,16 +267,10 @@ test('hook intercepts batch paste without storing in storage/editor, supports Cm
     assert.equal(buttonByText(view.container, 'FAIL_KEY'), undefined)
 
     await act(async () => {
-      guardApi!.onKeyDown({
-        metaKey: true,
-        ctrlKey: false,
-        shiftKey: true,
-        code: 'KeyV',
-        key: 'м',
-      } as never)
       remaining = guardApi!.onPaste(openRouterKey)
     })
-    assert.equal(remaining, openRouterKey)
+    assert.equal(remaining, '')
+    assert.ok(buttonByText(view.container, 'Save to Vault'))
   } finally {
     api.vaultStatus = origStatus
     api.vaultItems = origItems

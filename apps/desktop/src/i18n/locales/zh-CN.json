@@ -9008,6 +9008,7 @@
   "Watching the runtime’s desktop.": "正在查看运行环境的桌面。",
   "Ways to start": "开始方式",
   "We couldn't run an authoritative check (e.g. AWS iam:SimulatePrincipalPolicy was denied) and fell back to inferring from the policy documents.": "我们无法执行权威检查（例如 AWS iam:SimulatePrincipalPolicy 被拒绝），因此改为根据策略文档推断。",
+  "We couldn’t create your team. Try again.": "无法创建你的团队，请重试。",
   "We found the {name} CLI on this computer. Nuphos can walk through setup with you, right in a new task.": "我们在这台电脑上找到了 {name} CLI。Nuphos 可以直接在新的任务中带你完成设置。",
   "We sent a code to your email.": "我们已向你的邮箱发送验证码。",
   "Weak": "弱",
