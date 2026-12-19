@@ -496,11 +496,11 @@ deixar, age por você neste Mac. O controle é sempre seu.”
 
 ### 8.1 Geral
 
-| Linha                      | Controle    | Padrão    | Texto de apoio                                                                                                    |
-| -------------------------- | ----------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
-| Usar o Skyberga neste Mac  | Interruptor | Desligado | Liga o painel flutuante e o atalho de apontar.                                                                    |
-| Permitir o modo Agir       | Interruptor | Desligado | Desligado, o Skyberga só mostra. Ligado, você ainda escolhe Agir em cada sessão: toda sessão começa em Mostre-me. |
-| Ouvir enquanto você aponta | Interruptor | Ligado    | Com o atalho pressionado, o que você fala vira o texto da pergunta. Nada é enviado antes de você conferir.        |
+| Linha                      | Controle    | Padrão    | Texto de apoio                                                                                                                                                  |
+| -------------------------- | ----------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Usar o Skyberga neste Mac  | Interruptor | Desligado | Liga o painel flutuante e o atalho de apontar.                                                                                                                  |
+| Permitir o modo Agir       | Interruptor | Desligado | Desligado, o Skyberga só mostra. Ligado, você pode escolher Segundo plano ou Agir numa sessão, e ligar o Live já passa para Agir. A sessão começa em Mostre-me. |
+| Ouvir enquanto você aponta | Interruptor | Ligado    | Com o atalho pressionado, o que você fala vira o texto da pergunta. Nada é enviado antes de você conferir.                                                      |
 
 - Ligar a primeira linha pede as permissões do macOS que faltarem, no padrão de
   `device-apps/AppRowView.tsx` (faixa com **Permitir no macOS** ou **Abrir os ajustes do macOS**).
@@ -1375,6 +1375,11 @@ e 1.3 fica como estava: sem a ponte Live no preload, o painel é o do 1.3, igual
   com a configuração e a permissão que as Configurações têm naquele instante.
   - A pergunta vale só onde foi feita: fecha se a sessão, a geração, a configuração ou a
     permissão mudarem, e enquanto as Configurações são relidas.
+  - Com “Permitir os modos que agem” ligado e um provedor que pede ações (Gemini Live ou
+    OpenAI Realtime), a pergunta acrescenta “Com Agir permitido nos Ajustes, o Live também pode
+    clicar e digitar por você aqui. Você aprova cada ação antes de ela rodar.” O **Ligar o
+    Live** então manda primeiro `setMode` para Agir e, se o main aceitar, `startLive` na geração
+    nova. Se o main recusar, o Live não liga.
   - Sem configuração escolhida: “O Modo Live ainda não está configurado”. Sem a permissão do
     Live: “O Modo Live precisa da sua permissão”. Os dois levam às Configurações.
   - Enquanto as Configurações são lidas, o botão fica desligado (“Lendo as configurações do

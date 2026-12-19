@@ -15,6 +15,10 @@ type Scope = { sessionId: string; generation: number }
 /** A command without the scope it is sent under: the panel fills that in. */
 type Ask<C = LiveCommand> = C extends unknown ? Omit<C, keyof Scope> : never
 
+/** Providers whose Live can request a click or typing; the others only talk or point. */
+export const actsIn = (config: LiveConfig) =>
+  config.provider === 'gemini_live' || config.provider === 'openai_realtime'
+
 /** Why Live cannot be turned on yet, said with a way to Settings. */
 export type LiveSetup = 'config' | 'consent'
 
@@ -140,6 +144,13 @@ export function useHudLive(options: {
   session: SessionSnapshot | null
   /** What Settings says of Live, from the read in course. Null while it is not known. */
   settings: HudLiveSettings | null
+  /** Settings allow the modes that act, from the read in course. */
+  actAllowed?: boolean
+  /**
+   * Moves the panel's session to Act and answers the scope it moved to, or null when main
+   * refused. Turning Live on with acting allowed is the person's choice of Act for this session.
+   */
+  enterAct?: () => Promise<Scope | null>
   onOpenSettings: () => void
 }): HudLive | undefined {
   const { feed, session, settings } = options
@@ -163,11 +174,21 @@ export function useHudLive(options: {
   const running = snapshot?.config ?? null
   const resume = resumeOf(running, settings)
   const config = configOf(kept)
+  const actFirst =
+    config !== null &&
+    actsIn(config) &&
+    options.actAllowed === true &&
+    session?.mode === 'show' &&
+    options.enterAct !== undefined
 
   return {
     view,
     entry: entryOf(off, scope, settings),
-    question: config && liveQuestion(config, sky),
+    question:
+      config &&
+      (actFirst || (actsIn(config) && session?.mode === 'act')
+        ? `${liveQuestion(config, sky)} ${sky('With acting allowed in Settings, Live can also click and type for you here. You approve each action before it runs.')}`
+        : liveQuestion(config, sky)),
     setup: setupOf(kept),
     error: errorOf(live.refused),
     busy: live.pending,
@@ -182,7 +203,12 @@ export function useHudLive(options: {
     onAnswer: (accepted) => {
       setAsked(null)
       // Checked again at the click: the yes counts only where the question still stands.
-      if (accepted && config) send({ type: 'startLive', config })
+      if (!accepted || !config) return
+      if (actFirst)
+        void options.enterAct!().then((next) => {
+          if (next) void live.send({ ...next, type: 'startLive', config })
+        })
+      else send({ type: 'startLive', config })
     },
     onMic: () => {
       if (view.micButton) send({ type: view.micButton === 'mute' ? 'muteMic' : 'unmuteMic' })
