@@ -36,7 +36,7 @@ export function calendlyScopeText(scope: string): string {
     case 'scheduling_links:write':
       return t('Create single-use links')
     case 'webhooks:write':
-      return t('Tell Mexerica when someone books or cancels')
+      return t('Tell you when someone books or cancels')
     default:
       return scope
   }

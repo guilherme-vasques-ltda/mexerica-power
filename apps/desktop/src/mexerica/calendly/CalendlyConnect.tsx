@@ -63,7 +63,7 @@ export function CalendlyConnect({
         </Button>
         <p className="text-[12px] text-tertiary">
           {t(
-            'In Calendly, open Integrations, then the page where Calendly keeps its keys (API and webhooks), and create a personal key. Calendly shows it only once, so copy it right away.',
+            'In Calendly, open Integrations › API and webhooks and create a personal key. It shows only once: copy it right away.',
           )}
         </p>
       </Step>
@@ -109,7 +109,7 @@ export function CalendlyConnect({
         </form>
         <p className="text-[12px] text-tertiary">
           {t(
-            'The key goes straight to the Mexerica server, is stored encrypted and never comes back to the app or to the Bots.',
+            'The key goes straight to the Mexerica server, is kept protected and never comes back to the app or to the Bots.',
           )}
         </p>
       </Step>

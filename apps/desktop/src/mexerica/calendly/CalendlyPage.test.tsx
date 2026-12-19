@@ -258,9 +258,7 @@ test('a key missing a permission says what Mexerica cannot do and opens Calendly
   assert.ok(
     view
       .text()
-      .includes(
-        'Without them, Mexerica cannot do this: tell Mexerica when someone books or cancels.',
-      ),
+      .includes('Without them, Mexerica cannot do this: tell you when someone books or cancels.'),
   )
   assert.ok(view.buttons('Paste a new key').length > 0)
   await view.click(view.buttons('Open Calendly')[0])

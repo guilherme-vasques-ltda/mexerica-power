@@ -30,7 +30,7 @@ const start = (params: URLSearchParams) =>
         },
         {
           id: 'c2',
-          name: 'Vendas',
+          name: 'Comercial',
           calendlyName: 'Ana Exemplo',
           email: 'vendas@pomar.example',
           tokenTail: 'Q7mR',
