@@ -13,6 +13,13 @@ export type ConnectionEffect = (typeof CONNECTION_EFFECTS)[number]
  */
 export type ConnectionPolicyMode = 'none' | 'selected' | 'all'
 
+/** A Bot's saved choice on one connection as the app reads it; `unset` before any choice. */
+export type PolicyView = {
+  mode: ConnectionPolicyMode | 'unset'
+  effects: ConnectionEffect[]
+  revision: number
+}
+
 export type ConnectionPolicy = {
   mode: ConnectionPolicyMode
   effects: ConnectionEffect[]

@@ -7,6 +7,8 @@ import { teams } from '@/lib/identity/shared'
 import { errorHandler } from '@/lib/errors'
 import { Hono } from 'hono'
 
+import { managedConnections } from '../connection-policy-routes'
+
 import { disconnectAccount, listAccounts, retryRevocations, updateAccount } from './connections'
 import { reconcileDepartures, revokeGoogleCalendarOnDeparture } from './departures'
 import { createEventFor, deleteEventFor, updateEventFor } from './event-changes'
@@ -428,6 +430,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
         deps(),
       ),
     ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+  })
+
+  test("each Google account is its own connection in the Bots' permissions", async () => {
+    const first = await connect('sub-ana')
+    const work = await connect('sub-ana-work')
+
+    await updateAccount({ teamId, userId, id: work.id }, { label: 'Trabalho' })
+    const calendars = (await managedConnections(userId, teamId, 'MEMBER')).filter(
+      ({ service }) => service === 'google-calendar',
+    )
+
+    expect(calendars).toEqual([
+      expect.objectContaining({
+        connection: `google-calendar:${first.id}`,
+        source: 'personal',
+        name: 'ana@example.com',
+        account: 'ana@example.com',
+        reach: 'dispatch',
+        classified: true,
+      }),
+      expect.objectContaining({
+        connection: `google-calendar:${work.id}`,
+        name: 'Trabalho',
+        account: 'ana@trabalho.example',
+      }),
+    ])
+    expect(
+      (await managedConnections(otherId, teamId, 'MEMBER')).some(
+        ({ service }) => service === 'google-calendar',
+      ),
+    ).toBe(false)
+    config.mexericaGoogleCalendar = { ...config.mexericaGoogleCalendar, enabled: false }
+    expect(
+      (await managedConnections(userId, teamId, 'MEMBER')).some(
+        ({ service }) => service === 'google-calendar',
+      ),
+    ).toBe(false)
   })
 
   test('the Bot tools run only in the direct chat; a group message never reaches the calendar', async () => {
