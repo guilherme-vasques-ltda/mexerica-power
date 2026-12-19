@@ -34,6 +34,7 @@ import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
 import { createChatPreviewRoutes } from '@/mexerica/chat-ui/previews-routes'
 import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
+import { createImproveDraftRoutes } from '@/mexerica/improve-draft/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
 import { registerSkybergaRoutes } from '@/mexerica/skyberga/wiring'
@@ -341,6 +342,7 @@ teamScoped.route('/personal-tasks/v1', createPersonalTasksRoutes())
 teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())
 teamScoped.route('/personal-notes/v1', createPersonalNotesRoutes())
 teamScoped.route('/mexerica-projects', createProjectRoutes())
+teamScoped.route('/mexerica-improve-drafts', createImproveDraftRoutes())
 teamScoped.route('/mexerica-task-plans', createTaskPlanRoutes())
 teamScoped.route('/mexerica-shared-tasks', createSharedTaskRoutes())
 teamScoped.route('/database-connections', databaseConnectionsRoutes)

@@ -61,6 +61,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { ImproveDraftRequest } from './improve-draft/contract'
 import type { PlanRequest } from './task-plan/contract'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
 import type { SupportWindowApi } from './support/window-api'
@@ -223,6 +224,7 @@ type MexericaBridge = AiBridge & {
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse>
   mexericaTaskPlan: PlanRequest
+  mexericaImproveDraft: ImproveDraftRequest
   mexericaSharedTaskEpoch: () => Promise<number | null>
   onMexericaSharedTaskScope: (listener: (epoch: number) => void) => () => void
   mexericaSharedTasks: (scope: TaskScope, op: TaskOperation) => Promise<TaskResult>

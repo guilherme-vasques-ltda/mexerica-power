@@ -41,6 +41,7 @@ import type {
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
+import type { ImproveDraftArgs } from '../../src/mexerica/improve-draft/contract'
 import type { PlanArgs } from '../../src/mexerica/task-plan/contract'
 
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
@@ -226,6 +227,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...chatPreviewsPreloadApi,
     ...projectsPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
+    mexericaImproveDraft: (...args: ImproveDraftArgs) =>
+      ipcRenderer.invoke('agent:mexericaImproveDraft', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),

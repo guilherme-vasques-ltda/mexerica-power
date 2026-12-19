@@ -4,6 +4,7 @@ import { connectAiChannels } from './connect-ai'
 import { engineChannels } from './engine-choice'
 import { deviceAppsChannels } from './device-apps'
 import { deviceAppsLocalChannels } from './device-apps-local'
+import { improveDraftChannels } from './improve-draft'
 import { machineMemoryChannels } from './machine-memory'
 import { messageQueueChannels } from './message-queue'
 import { reactionChannels } from './reactions'
@@ -19,6 +20,7 @@ export const mexericaAgentChannels = {
   ...messageQueueChannels,
   ...machineMemoryChannels,
   ...taskPlanChannels,
+  ...improveDraftChannels,
   ...sharedTaskChannels,
   ...adminChannels,
   ...reactionChannels,

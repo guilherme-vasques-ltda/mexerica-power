@@ -7,6 +7,7 @@ import { agentAvatarPick } from '../../../lib/agentAvatarChoices'
 import { archiveChat } from '../../../lib/archiveChat'
 import { announceChatArchived } from '../../../lib/chatArchiveEvents'
 import { EngineFeature } from '../../../mexerica/engine/EngineFeature'
+import { ImproveDraftAction } from '../../../mexerica/improve-draft/ImproveDraftAction'
 import { TaskPlanAction } from '../../../mexerica/task-plan/TaskPlanAction'
 import { Button } from '../../ui/button'
 import { toast } from '../../ui/toast'
@@ -52,6 +53,7 @@ export function ChatSummaryTaskActions({
       <div className="flex flex-wrap gap-2">
         <EngineFeature>
           <TaskPlanAction key={sessionId} teamId={teamId} sessionId={sessionId} />
+          <ImproveDraftAction key={`improve-${sessionId}`} teamId={teamId} sessionId={sessionId} />
         </EngineFeature>
         {canArchive && (
           <Button variant="secondary" size="sm" disabled={archiving} onClick={() => void archive()}>
