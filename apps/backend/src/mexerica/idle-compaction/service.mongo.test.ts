@@ -28,6 +28,7 @@ const newIntent = (turnId: string, overrides: Record<string, unknown> = {}) => (
   source: 'cron_trigger' as const,
   sourceId: 'trig-1',
   compactAt: T0,
+  deadlineAt: after(4 * 60_000 + 15_000),
   expiresAt: after(5 * 60_000),
   nextScheduledRunAt: after(60 * 60_000),
   contextTokens: 150_000,
@@ -71,8 +72,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('idle compaction store', () => {
   })
 
   test('cancels pending intents on new turn and expires stale ones', async () => {
-    await enqueueIdleCompaction(newIntent('turn-warm', { expiresAt: after(5 * 60_000) }))
-    await enqueueIdleCompaction(newIntent('turn-cold', { expiresAt: after(10_000) }))
+    await enqueueIdleCompaction(
+      newIntent('turn-warm', { deadlineAt: after(4 * 60_000), expiresAt: after(5 * 60_000) }),
+    )
+    await enqueueIdleCompaction(
+      newIntent('turn-cold', { deadlineAt: after(10_000), expiresAt: after(55_000) }),
+    )
 
     expect(await expireStaleCompactions(after(30_000))).toBe(1)
     expect(await cancelPendingCompactions(sessionId, 'new_turn_started', after(31_000))).toBe(1)
@@ -83,6 +88,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('idle compaction store', () => {
     expect(cold?.status).toBe('expired')
     expect(warm?.status).toBe('cancelled')
     expect(warm?.reason).toBe('new_turn_started')
+  })
+
+  test('marks running intent whose lease expired while still warm as failed worker_lost', async () => {
+    const { id } = await enqueueIdleCompaction(newIntent('turn-lost'))
+
+    await claimNextDueCompaction(after(1_000), 'dead-worker', 10_000)
+    expect(await expireStaleCompactions(after(20_000))).toBe(1)
+    const doc = await idleCompactions().findOne({ _id: id! })
+
+    expect(doc?.status).toBe('failed')
+    expect(doc?.reason).toBe('worker_lost')
   })
 
   test('finishCompaction records terminal failure only for owning worker', async () => {

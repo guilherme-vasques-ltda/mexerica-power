@@ -30,6 +30,8 @@ export type IdleCompactionDecision =
   | {
       action: 'schedule'
       compactAt: Date
+      /** Hard cutoff (`expiresAt - safetyMarginMs`): never start a compaction at or after this. */
+      deadlineAt: Date
       expiresAt: Date
       ttlMs: number
       reason: 'next_run_after_cache_expiry'
@@ -151,9 +153,11 @@ export function evaluateIdleWarmCompaction(
     return { action: 'skip', reason: 'next_run_within_cache_ttl' }
   }
 
+  // Since the next scheduled run is after cache expiry, compact promptly while still warm.
   return {
     action: 'schedule',
-    compactAt: new Date(Math.min(nowMs, hardDeadlineMs)),
+    compactAt: new Date(nowMs),
+    deadlineAt: new Date(hardDeadlineMs),
     expiresAt: new Date(expiresMs),
     ttlMs,
     reason: 'next_run_after_cache_expiry',

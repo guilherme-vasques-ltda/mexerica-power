@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
+/* eslint-disable max-lines -- the origin's file (299 lines) plus the Mexerica hook */
 import { randomUUID } from 'node:crypto'
 
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
@@ -11,10 +11,7 @@ import {
   throwDeferredRefusal,
   TurnRequeueDeferredError,
 } from '@/mexerica/bot-dispatch/deferred-requeue'
-import {
-  cancelIdleCompactionForSession,
-  maybeScheduleIdleWarmCompaction,
-} from '@/mexerica/idle-compaction/schedule'
+import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -159,7 +156,7 @@ export async function runTurn(
       .filter((message): message is UIMessage => message !== null)
 
     started = true
-    void cancelIdleCompactionForSession(data.targetSessionId, 'new_turn_started')
+    const turnStartedAt = new Date()
     const scheduledTriggerId = scheduledTriggerOf(fresh)
     const outcome = await turnRunner
       .runAgentForTrigger({
@@ -228,20 +225,15 @@ export async function runTurn(
         reportUndelivered,
       })
     else if (outcome.status === 'completed')
-      void maybeScheduleIdleWarmCompaction({
+      scheduleIdleWarmCompactionAfterTurn({
         sessionId: data.targetSessionId,
         userId: data.userId,
         teamId: data.teamId,
         turnId: head.id,
         lastTurnText: head.renderedText,
-        lastTurnCompletedAt: new Date(),
+        turnStartedAt,
         scheduledTriggerId,
         source,
-      }).catch((error: unknown) => {
-        logError('mexerica.idle_compaction.schedule_failed', error, {
-          session_id: data.targetSessionId,
-          turn_id: head.id,
-        })
       })
 
     return outcome.finishReason

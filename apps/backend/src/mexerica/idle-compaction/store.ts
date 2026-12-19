@@ -24,10 +24,14 @@ export type IdleCompactionIntent = {
   sourceId: string
   status: IdleCompactionStatus
   compactAt: Date
+  /** Hard cutoff (`expiresAt - safetyMarginMs`): claims/executions must not start at or after this. */
+  deadlineAt: Date
   expiresAt: Date
   nextScheduledRunAt: Date
   contextTokens: number
   ttlMs: number
+  /** Conversation `activitySeq` at scheduling time; if it advances, a newer turn ran. */
+  expectedActivitySeq?: number
   claimedAt?: Date
   claimLeaseUntil?: Date
   workerId?: string
@@ -62,7 +66,7 @@ export async function setupIdleCompactionIndexes(): Promise<void> {
     { unique: true, name: 'idle_compaction_session_turn_unique' },
   )
   await c.createIndex(
-    { status: 1, compactAt: 1, expiresAt: 1 },
+    { status: 1, compactAt: 1, deadlineAt: 1 },
     { name: 'idle_compaction_due_sweep' },
   )
   await c.createIndex({ sessionId: 1, status: 1 }, { name: 'idle_compaction_session_status' })
@@ -110,8 +114,9 @@ export async function cancelPendingCompactions(
 }
 
 export async function expireStaleCompactions(now = new Date()): Promise<number> {
+  const pastCutoff = { $or: [{ deadlineAt: { $lte: now } }, { expiresAt: { $lte: now } }] }
   const expiredPending = await idleCompactions().updateMany(
-    { status: 'pending', expiresAt: { $lte: now } },
+    { status: 'pending', ...pastCutoff },
     {
       $set: {
         status: 'expired',
@@ -121,23 +126,43 @@ export async function expireStaleCompactions(now = new Date()): Promise<number> 
       },
     },
   )
+  // Running rows with an active lease are left alone so in-flight compactions can finish cleanly.
   const expiredRunning = await idleCompactions().updateMany(
     {
       status: 'running',
-      expiresAt: { $lte: now },
       claimLeaseUntil: { $lte: now },
+      ...pastCutoff,
     },
     {
       $set: {
         status: 'expired',
         reason: 'cache_expired_before_run',
+        updatedAt: now,
+        expireAt: retentionExpiry(now),
+      },
+    },
+  )
+  // A worker whose lease expired while still warm is marked failed (never re-claimed) to avoid
+  // double-compacting a session whose first `/compact` may already have reached the provider.
+  const lostRunning = await idleCompactions().updateMany(
+    {
+      status: 'running',
+      claimLeaseUntil: { $lte: now },
+      deadlineAt: { $gt: now },
+      expiresAt: { $gt: now },
+    },
+    {
+      $set: {
+        status: 'failed',
+        reason: 'worker_lost',
+        error: 'worker_lease_expired',
         updatedAt: now,
         expireAt: retentionExpiry(now),
       },
     },
   )
 
-  return expiredPending.modifiedCount + expiredRunning.modifiedCount
+  return expiredPending.modifiedCount + expiredRunning.modifiedCount + lostRunning.modifiedCount
 }
 
 export async function claimNextDueCompaction(
@@ -149,6 +174,7 @@ export async function claimNextDueCompaction(
     {
       status: 'pending',
       compactAt: { $lte: now },
+      deadlineAt: { $gt: now },
       expiresAt: { $gt: now },
     },
     {

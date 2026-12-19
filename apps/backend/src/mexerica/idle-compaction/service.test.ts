@@ -21,6 +21,7 @@ function makeIntent(overrides: Partial<IdleCompactionIntent> = {}): IdleCompacti
     sourceId: 'trig-1',
     status: 'pending',
     compactAt: T0,
+    deadlineAt: after(4 * 60_000 + 15_000),
     expiresAt: after(5 * 60_000),
     nextScheduledRunAt: after(60 * 60_000),
     contextTokens: 150_000,
@@ -58,7 +59,10 @@ class InMemoryIntentStore {
     let count = 0
 
     for (const item of this.items) {
-      if (item.status === 'pending' && item.expiresAt.getTime() <= now.getTime()) {
+      if (
+        item.status === 'pending' &&
+        (item.deadlineAt.getTime() <= now.getTime() || item.expiresAt.getTime() <= now.getTime())
+      ) {
         item.status = 'expired'
         item.reason = 'cache_expired_before_run'
         count += 1
@@ -78,6 +82,7 @@ class InMemoryIntentStore {
         (item) =>
           item.status === 'pending' &&
           item.compactAt.getTime() <= now.getTime() &&
+          item.deadlineAt.getTime() > now.getTime() &&
           item.expiresAt.getTime() > now.getTime(),
       )
       .sort((a, b) => a.compactAt.getTime() - b.compactAt.getTime())[0]
@@ -110,8 +115,16 @@ class InMemoryIntentStore {
 
 describe('processDueIdleCompactions', () => {
   test('recovers warm pending intent and expires cold one without running cold', async () => {
-    const warm = makeIntent({ turnId: 'warm', expiresAt: after(3 * 60_000) })
-    const cold = makeIntent({ turnId: 'cold', expiresAt: after(30_000) })
+    const warm = makeIntent({
+      turnId: 'warm',
+      deadlineAt: after(2 * 60_000 + 15_000),
+      expiresAt: after(3 * 60_000),
+    })
+    const cold = makeIntent({
+      turnId: 'cold',
+      deadlineAt: after(15_000),
+      expiresAt: after(30_000),
+    })
     const store = new InMemoryIntentStore([warm, cold])
     const runs: TriggerRunParams[] = []
 

@@ -36,6 +36,8 @@ export type IdleCompactionDeps = {
   workerId?: string
   leaseMs?: number
   maxPerSweep?: number
+  /** Clock read on every claim and before every `/compact` dispatch so long runs never go cold. */
+  clock?: () => Date
   getConversation?: (sessionId: string) => Promise<AgentConversation | null>
   expireStale?: (now: Date) => Promise<number>
   claimNext?: (now: Date, workerId: string, leaseMs: number) => Promise<IdleCompactionIntent | null>
@@ -52,11 +54,12 @@ export type SweepResult = { expired: number; completed: number; skipped: number;
 
 type ResolvedDeps = Required<IdleCompactionDeps>
 
-function resolveDeps(deps: IdleCompactionDeps): ResolvedDeps {
+function resolveDeps(deps: IdleCompactionDeps, fallbackClock: () => Date): ResolvedDeps {
   return {
     workerId: deps.workerId ?? `worker-${randomUUID()}`,
     leaseMs: deps.leaseMs ?? IDLE_COMPACTION_LEASE_MS,
     maxPerSweep: deps.maxPerSweep ?? MAX_COMPACTIONS_PER_SWEEP,
+    clock: deps.clock ?? fallbackClock,
     getConversation: deps.getConversation ?? getConversationBySessionId,
     expireStale: deps.expireStale ?? expireStaleCompactions,
     claimNext: deps.claimNext ?? claimNextDueCompaction,
@@ -88,12 +91,20 @@ async function defaultLoadPriorMessages(intent: IdleCompactionIntent): Promise<U
     .filter((message): message is UIMessage => message !== null)
 }
 
+function effectiveDeadlineMs(intent: IdleCompactionIntent): number {
+  const deadline = intent.deadlineAt.getTime()
+  const expires = intent.expiresAt.getTime()
+
+  return Number.isFinite(deadline) ? Math.min(deadline, expires) : expires
+}
+
 async function executeOneIntent(
   intent: IdleCompactionIntent,
-  now: Date,
   deps: ResolvedDeps,
 ): Promise<'completed' | 'skipped' | 'failed'> {
-  if (now.getTime() >= intent.expiresAt.getTime()) {
+  const now = deps.clock()
+
+  if (now.getTime() >= effectiveDeadlineMs(intent)) {
     await deps.finish(
       intent._id,
       deps.workerId,
@@ -113,7 +124,22 @@ async function executeOneIntent(
   ) {
     const reason = !conversation ? 'conversation_missing' : 'conversation_ineligible'
 
-    await deps.finish(intent._id, deps.workerId, 'skipped', { reason }, now)
+    await deps.finish(intent._id, deps.workerId, 'skipped', { reason }, deps.clock())
+
+    return 'skipped'
+  }
+  if (
+    intent.expectedActivitySeq !== undefined &&
+    conversation.activitySeq !== undefined &&
+    conversation.activitySeq !== intent.expectedActivitySeq
+  ) {
+    await deps.finish(
+      intent._id,
+      deps.workerId,
+      'cancelled',
+      { reason: 'newer_turn_ran' },
+      deps.clock(),
+    )
 
     return 'skipped'
   }
@@ -121,14 +147,26 @@ async function executeOneIntent(
     (await deps.hasActiveRun(intent.userId, intent.sessionId)) ||
     (await deps.hasQueuedMessage(intent.userId, intent.sessionId))
   ) {
-    await deps.finish(intent._id, deps.workerId, 'cancelled', { reason: 'session_busy' }, now)
+    await deps.finish(
+      intent._id,
+      deps.workerId,
+      'cancelled',
+      { reason: 'session_busy' },
+      deps.clock(),
+    )
 
     return 'skipped'
   }
   const release = await deps.claimSession(intent.userId, intent.sessionId)
 
   if (!release) {
-    await deps.finish(intent._id, deps.workerId, 'cancelled', { reason: 'session_busy' }, now)
+    await deps.finish(
+      intent._id,
+      deps.workerId,
+      'cancelled',
+      { reason: 'session_busy' },
+      deps.clock(),
+    )
 
     return 'skipped'
   }
@@ -141,9 +179,22 @@ async function runClaimedCompact(
   conversation: AgentConversation,
   release: () => void,
   deps: ResolvedDeps,
-): Promise<'completed' | 'failed'> {
+): Promise<'completed' | 'skipped' | 'failed'> {
   try {
     const prior = await deps.loadPriorMessages(intent)
+    const dispatchNow = deps.clock()
+
+    if (dispatchNow.getTime() >= effectiveDeadlineMs(intent)) {
+      await deps.finish(
+        intent._id,
+        deps.workerId,
+        'expired',
+        { reason: 'cache_expired_before_run' },
+        dispatchNow,
+      )
+
+      return 'skipped'
+    }
     const outcome = await deps.runCompact({
       userId: intent.userId,
       teamId: intent.teamId,
@@ -160,10 +211,18 @@ async function runClaimedCompact(
       firstMessage: conversation.firstMessage,
       source: IDLE_COMPACTION_SOURCE,
       origin: 'user',
+      ...(conversation.credentialAccess ? { credentialAccess: conversation.credentialAccess } : {}),
+      locale: conversation.metadata?.locale ?? 'en-US',
     })
 
     if (outcome.status === 'completed') {
-      await deps.finish(intent._id, deps.workerId, 'completed', { reason: 'compacted' }, new Date())
+      await deps.finish(
+        intent._id,
+        deps.workerId,
+        'completed',
+        { reason: 'compacted' },
+        deps.clock(),
+      )
 
       return 'completed'
     }
@@ -174,7 +233,7 @@ async function runClaimedCompact(
       deps.workerId,
       'failed',
       { error: `status:${outcome.status}:${detail}` },
-      new Date(),
+      deps.clock(),
     )
 
     return 'failed'
@@ -188,7 +247,7 @@ async function runClaimedCompact(
       deps.workerId,
       'failed',
       { error: summarizeError(error) },
-      new Date(),
+      deps.clock(),
     )
 
     return 'failed'
@@ -198,20 +257,21 @@ async function runClaimedCompact(
 }
 
 export async function processDueIdleCompactions(
-  now = new Date(),
+  now?: Date,
   deps: IdleCompactionDeps = {},
 ): Promise<SweepResult> {
-  const resolved = resolveDeps(deps)
-  const expired = await resolved.expireStale(now)
+  const resolved = resolveDeps(deps, now ? () => now : () => new Date())
+  const expired = await resolved.expireStale(resolved.clock())
   let completed = 0
   let skipped = 0
   let failed = 0
 
   for (let i = 0; i < resolved.maxPerSweep; i += 1) {
-    const intent = await resolved.claimNext(now, resolved.workerId, resolved.leaseMs)
+    const claimNow = resolved.clock()
+    const intent = await resolved.claimNext(claimNow, resolved.workerId, resolved.leaseMs)
 
     if (!intent) break
-    const result = await executeOneIntent(intent, now, resolved)
+    const result = await executeOneIntent(intent, resolved)
 
     if (result === 'completed') completed += 1
     else if (result === 'failed') failed += 1

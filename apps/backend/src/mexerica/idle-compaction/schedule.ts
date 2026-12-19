@@ -4,8 +4,10 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { hasQueuedTranscriptMessage } from '@/lib/agent/pending-queue'
 import { agentTokenUsage } from '@/lib/agent/token-usage-db'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { turnRunner } from '@/lib/agent/turn-runner'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { CRON_TIME_ZONE, parseUtcCron } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
@@ -35,10 +37,34 @@ export type ScheduleIdleCompactionParams = {
   teamId?: string
   turnId: string
   lastTurnText?: string
+  turnStartedAt?: Date
   lastTurnCompletedAt?: Date
   scheduledTriggerId?: string
   source?: string
   now?: Date
+}
+
+function nextCronDate(
+  cronExpression: string,
+  timeZone: string | undefined,
+  sessionId: string,
+  triggerId: string,
+  now: Date,
+): Date | null {
+  try {
+    const next = parseUtcCron(cronExpression, now, timeZone ?? CRON_TIME_ZONE)
+      .next()
+      .toDate()
+
+    return next.getTime() > now.getTime() ? next : null
+  } catch (error) {
+    logError('mexerica.idle_compaction.cron_parse_failed', error, {
+      session_id: sessionId,
+      trigger_id: triggerId,
+    })
+
+    return null
+  }
 }
 
 export async function resolveRecurringNextRun(
@@ -55,30 +81,40 @@ export async function resolveRecurringNextRun(
     })
 
     if (
-      trigger &&
-      trigger.cronExpression &&
+      trigger?.cronExpression &&
       (!trigger.expiresAt || trigger.expiresAt.getTime() > now.getTime())
     ) {
-      try {
-        const nextScheduledRunAt = parseUtcCron(
-          trigger.cronExpression,
-          now,
-          trigger.timeZone ?? CRON_TIME_ZONE,
-        )
-          .next()
-          .toDate()
+      const next = nextCronDate(
+        trigger.cronExpression,
+        trigger.timeZone,
+        sessionId,
+        scheduledTriggerId,
+        now,
+      )
 
-        if (nextScheduledRunAt.getTime() > now.getTime()) {
-          return { source: 'cron_trigger', sourceId: scheduledTriggerId, nextScheduledRunAt }
-        }
-      } catch (error) {
-        logError('mexerica.idle_compaction.cron_parse_failed', error, {
-          session_id: sessionId,
-          trigger_id: scheduledTriggerId,
-        })
-      }
+      if (next)
+        return { source: 'cron_trigger', sourceId: scheduledTriggerId, nextScheduledRunAt: next }
     }
   }
+
+  // Fallback for cron-bound sessions when a turn carried multiple messages or a human spoke last.
+  const cronTriggers = await agentTriggers()
+    .find({ enabled: true, triggerType: 'cron', targetSessionId: sessionId })
+    .limit(20)
+    .toArray()
+  let earliestCron: RecurringNextRun | null = null
+
+  for (const trigger of cronTriggers) {
+    if (!trigger._id || !trigger.cronExpression) continue
+    if (trigger.expiresAt && trigger.expiresAt.getTime() <= now.getTime()) continue
+    const triggerId = trigger._id.toHexString()
+    const next = nextCronDate(trigger.cronExpression, trigger.timeZone, sessionId, triggerId, now)
+
+    if (next && (!earliestCron || next.getTime() < earliestCron.nextScheduledRunAt.getTime())) {
+      earliestCron = { source: 'cron_trigger', sourceId: triggerId, nextScheduledRunAt: next }
+    }
+  }
+  if (earliestCron) return earliestCron
 
   const activeLoop = await loops().findOne(
     { sessionId, status: 'active', nextCheckAt: { $gt: now } },
@@ -96,12 +132,23 @@ export async function resolveRecurringNextRun(
   return null
 }
 
+/**
+ * Reads the latest single-step prompt size (`kind: 'step_total'`). Never sums across steps
+ * (`turn_total`) or falls back to `totalTokens`, which would misrepresent context occupancy.
+ */
 export async function resolveLatestTurnContext(
   sessionId: string,
   userId: string,
+  turnStartedAt?: Date,
 ): Promise<LatestTurnContext> {
-  const latest = await agentTokenUsage().findOne({ sessionId, userId }, { sort: { createdAt: -1 } })
-  const contextTokens = latest?.tokens.inputTokens ?? latest?.tokens.totalTokens ?? 0
+  const filter = {
+    sessionId,
+    userId,
+    kind: 'step_total' as const,
+    ...(turnStartedAt ? { createdAt: { $gte: turnStartedAt } } : {}),
+  }
+  const latest = await agentTokenUsage().findOne(filter, { sort: { createdAt: -1 } })
+  const contextTokens = latest?.tokens.inputTokens ?? 0
 
   return { contextTokens, ...(latest?.rawUsage ? { rawUsage: latest.rawUsage } : {}) }
 }
@@ -132,7 +179,11 @@ export async function maybeScheduleIdleWarmCompaction(
 
   if (!recurring) return { scheduled: false, reason: 'not_recurring_same_session' }
 
-  const usage = await resolveLatestTurnContext(params.sessionId, params.userId)
+  const usage = await resolveLatestTurnContext(
+    params.sessionId,
+    params.userId,
+    params.turnStartedAt,
+  )
   const decision = evaluateIdleWarmCompaction({
     enabled: config.mexericaIdleWarmCompaction,
     provider,
@@ -148,6 +199,14 @@ export async function maybeScheduleIdleWarmCompaction(
 
   if (decision.action === 'skip') return { scheduled: false, reason: decision.reason }
 
+  // Guard against a new turn/message arriving while we were reading metadata above.
+  const [active, queued] = await Promise.all([
+    turnRunner.hasActiveAgentRunForSession(params.userId, params.sessionId).catch(() => false),
+    hasQueuedTranscriptMessage(params.userId, params.sessionId).catch(() => false),
+  ])
+
+  if (active || queued) return { scheduled: false, reason: 'session_busy' }
+
   const result = await enqueueIdleCompaction({
     sessionId: params.sessionId,
     userId: params.userId,
@@ -156,10 +215,14 @@ export async function maybeScheduleIdleWarmCompaction(
     source: recurring.source,
     sourceId: recurring.sourceId,
     compactAt: decision.compactAt,
+    deadlineAt: decision.deadlineAt,
     expiresAt: decision.expiresAt,
     nextScheduledRunAt: recurring.nextScheduledRunAt,
     contextTokens: usage.contextTokens,
     ttlMs: decision.ttlMs,
+    ...(conversation.activitySeq !== undefined
+      ? { expectedActivitySeq: conversation.activitySeq }
+      : {}),
     reason: decision.reason,
     createdAt: now,
     updatedAt: now,
@@ -171,12 +234,23 @@ export async function maybeScheduleIdleWarmCompaction(
     turn_id: params.turnId,
     source: recurring.source,
     compact_at: decision.compactAt.toISOString(),
+    deadline_at: decision.deadlineAt.toISOString(),
     expires_at: decision.expiresAt.toISOString(),
     context_tokens: usage.contextTokens,
     ttl_ms: decision.ttlMs,
   })
 
   return { scheduled: true, reason: decision.reason }
+}
+
+/** Fire-and-forget entry point for `runTurn`; never throws into the conversation turn path. */
+export function scheduleIdleWarmCompactionAfterTurn(params: ScheduleIdleCompactionParams): void {
+  void maybeScheduleIdleWarmCompaction(params).catch((error: unknown) => {
+    logError('mexerica.idle_compaction.schedule_failed', error, {
+      session_id: params.sessionId,
+      turn_id: params.turnId,
+    })
+  })
 }
 
 export async function cancelIdleCompactionForSession(
