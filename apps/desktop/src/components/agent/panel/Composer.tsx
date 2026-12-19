@@ -8,6 +8,7 @@ import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
+import { usePressureHandoff } from '../../../mexerica/machine-memory/PressureHandoffBanner'
 import { useMemoryHold } from '../../../mexerica/machine-memory/useMemoryHold'
 import { useMachineMemory } from '../../../mexerica/machine-memory/useMachineMemory'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
@@ -195,6 +196,14 @@ export function Composer({
     recall,
   })
   const { filePaths, isEmpty } = state
+  const pressureHandoff = usePressureHandoff({
+    active: !newChat && !readOnly && Boolean(runtimeControl?.sessionId),
+    sessionId: runtimeControl?.sessionId,
+    device: machine.device,
+    devices: machine.devices,
+    runtimeControl,
+    hasUnsyncedLocalFiles: filePaths.length > 0,
+  })
   const picker = modelSession ? modelControl : newConversationModelControl
   const sendDisabled = sendBlocked || (isEmpty && filePaths.length === 0) || readOnly
 
@@ -209,6 +218,7 @@ export function Composer({
       <div className="relative w-full">
         {queued}
         {memoryHold.notice}
+        {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
             {...{ outbox, actions, isEmpty, filePaths, control: runtimeControl }}
