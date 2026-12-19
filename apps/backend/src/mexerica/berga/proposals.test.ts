@@ -1,5 +1,6 @@
-import { beforeEach, expect, mock, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
 
+import { useAgentBots } from '@/lib/test/doubles/agent-bots'
 import { useDb } from '@/lib/test/doubles/db'
 
 import type { Proposal } from './proposal-store'
@@ -7,13 +8,13 @@ import type { Proposal } from './proposal-store'
 const store = new Map<string, Proposal>()
 const createdBots: unknown[] = []
 
-void mock.module('@/lib/agent/bots', () => ({
+useAgentBots({
   createBot: (...args: unknown[]) => {
     createdBots.push(args)
 
-    return Promise.resolve({ sessionId: args[4] })
+    return Promise.resolve({ sessionId: String(args[4]) }) as never
   },
-}))
+})
 
 useDb({
   db: () => ({
