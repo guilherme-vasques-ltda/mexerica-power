@@ -22,9 +22,17 @@ import { mongoImproveDraftStore } from './store'
 import type { ImproveSecurityOutcome } from './draft'
 import type { ImproveDraftStore } from './store'
 import type { AgentConversation } from '@/lib/agent/db/shared'
-import type { TeamAuthVariables } from '@/middleware/auth'
 
-type Env = { Variables: TeamAuthVariables }
+type Env = {
+  Variables: {
+    teamId: string
+    userId: string
+    sessionId?: string
+    agentRun?: boolean
+    cliToken?: unknown
+    previewConversationOwnerUserId?: string
+  }
+}
 
 type ReadableSource = Pick<AgentConversation, 'sessionId' | 'teamId' | 'external' | 'archivedAt'>
 

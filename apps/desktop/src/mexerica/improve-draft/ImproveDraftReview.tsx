@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { AlertTriangle, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Check, Copy, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -87,10 +88,65 @@ function diffPrefix(kind: ImproveDiffLine['kind']) {
   return ' '
 }
 
+function DraftDiffSection({ draft, delta }: { draft: ImproveDraftView; delta: string }) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[12px] font-medium text-secondary">
+        {t('Diff preview ({delta} chars, +{added} / -{removed} lines)|improveDraft', {
+          delta,
+          added: String(draft.stats.addedLines),
+          removed: String(draft.stats.removedLines),
+        })}
+      </p>
+      {draft.diff.lines.length === 0 ? (
+        <p className="rounded-lg border border-line-control bg-surface-muted px-3 py-2 text-[12px] text-secondary">
+          {t('No text changes.|improveDraft')}
+        </p>
+      ) : (
+        <div className="max-h-52 overflow-auto rounded-lg border border-line-control font-mono text-[11.5px]">
+          {draft.diff.lines.map((line, index) => (
+            <div
+              key={index}
+              className={`whitespace-pre-wrap px-2.5 py-0.5 ${diffLineClass(line.kind)}`}
+            >
+              {diffPrefix(line.kind)} {line.text}
+            </div>
+          ))}
+        </div>
+      )}
+      {draft.diff.truncated && (
+        <div className="space-y-1.5 pt-1">
+          <p className="text-[11px] font-medium text-tertiary">
+            {t('Full proposed text (diff preview was truncated)|improveDraft')}
+          </p>
+          <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-control bg-surface-muted p-2.5 font-mono text-[11.5px] text-main">
+            {draft.proposedText}
+          </pre>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function ImproveDraftReview({ draft, busy, onDecide, onBack }: Props) {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const draftKey = `${draft.id}:${String(draft.revision)}`
+  const copied = copiedKey === draftKey
   const security = securityMeta(draft.securityStatus)
   const SecurityIcon = security.pass ? ShieldCheck : ShieldAlert
   const delta = formatCharDelta(draft.stats.charDelta)
+
+  const copyProposed = async () => {
+    const clipboard = navigator.clipboard as Clipboard | undefined
+
+    if (!clipboard?.writeText) return
+    try {
+      await clipboard.writeText(draft.proposedText)
+      setCopiedKey(draftKey)
+    } catch {
+      setCopiedKey(null)
+    }
+  }
 
   return (
     <div className="space-y-3">
@@ -163,42 +219,41 @@ export function ImproveDraftReview({ draft, busy, onDecide, onBack }: Props) {
         <p className="whitespace-pre-wrap text-secondary">{draft.evidence}</p>
       </div>
 
-      <div className="space-y-1.5">
-        <p className="text-[12px] font-medium text-secondary">
-          {t('Diff preview ({delta} chars, +{added} / -{removed} lines)|improveDraft', {
-            delta,
-            added: String(draft.stats.addedLines),
-            removed: String(draft.stats.removedLines),
-          })}
-        </p>
-        {draft.diff.lines.length === 0 ? (
-          <p className="rounded-lg border border-line-control bg-surface-muted px-3 py-2 text-[12px] text-secondary">
-            {t('No text changes.|improveDraft')}
-          </p>
-        ) : (
-          <div className="max-h-52 overflow-auto rounded-lg border border-line-control font-mono text-[11.5px]">
-            {draft.diff.lines.map((line, index) => (
-              <div
-                key={index}
-                className={`whitespace-pre-wrap px-2.5 py-0.5 ${diffLineClass(line.kind)}`}
-              >
-                {diffPrefix(line.kind)} {line.text}
-              </div>
-            ))}
-          </div>
-        )}
-        {draft.diff.truncated && (
-          <p className="text-[11px] text-tertiary">{t('Diff preview truncated.|improveDraft')}</p>
-        )}
-      </div>
+      <DraftDiffSection draft={draft} delta={delta} />
 
       {draft.status === 'pending' && (
-        <div className="flex flex-wrap justify-end gap-2 border-t border-line-control pt-3">
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => onDecide('reject')}>
-            {t('Reject|improveDraft')}
-          </Button>
-          <Button size="sm" disabled={busy || !security.pass} onClick={() => onDecide('approve')}>
-            {t('Approve draft|improveDraft')}
+        <div className="space-y-2 border-t border-line-control pt-3">
+          <p className="text-[11.5px] text-secondary">
+            {t(
+              'Approving records this decision only. Copy and apply the text manually to your Skill or Bot instructions.|improveDraft',
+            )}
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => onDecide('reject')}
+            >
+              {t('Reject|improveDraft')}
+            </Button>
+            <Button size="sm" disabled={busy || !security.pass} onClick={() => onDecide('approve')}>
+              {t('Approve draft|improveDraft')}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {draft.status === 'approved' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-control pt-3">
+          <p className="text-[11.5px] text-secondary">
+            {t(
+              'Approving records this decision only. Copy and apply the text manually to your Skill or Bot instructions.|improveDraft',
+            )}
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => void copyProposed()}>
+            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+            {copied ? t('Copied|improveDraft') : t('Copy proposed text|improveDraft')}
           </Button>
         </div>
       )}

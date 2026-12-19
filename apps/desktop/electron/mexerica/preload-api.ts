@@ -41,8 +41,8 @@ import type {
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
-import type { ImproveDraftArgs } from '../../src/mexerica/improve-draft/contract'
 import type { PlanArgs } from '../../src/mexerica/task-plan/contract'
+import type { ImproveDraftArgs } from './improve-draft'
 
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */

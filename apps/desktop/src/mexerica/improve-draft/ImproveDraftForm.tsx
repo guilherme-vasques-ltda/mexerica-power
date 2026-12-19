@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -7,6 +8,9 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import {
+  BOT_INSTRUCTIONS_MAX_GROWTH,
+  BOT_INSTRUCTIONS_WARN_TOTAL,
+  formatCharDelta,
   IMPROVE_MAX_EVIDENCE,
   IMPROVE_MAX_RATIONALE,
   IMPROVE_MAX_TEXT,
@@ -20,6 +24,23 @@ type Props = {
   onSubmit: (input: ImproveDraftCreate) => void
 }
 
+function LiveBloatNotice({ delta, total }: { delta: number; total: number }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-lg border border-status-warning/30 bg-status-warning/10 p-2.5 text-[12px] text-status-warning"
+    >
+      <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <p>
+        {t(
+          'Always-on instructions are growing large ({delta} chars, {total} total). Consider an on-demand skill instead to save tokens on every turn.|improveDraft',
+          { delta: formatCharDelta(delta), total: String(total) },
+        )}
+      </p>
+    </div>
+  )
+}
+
 export function ImproveDraftForm({ busy, onSubmit }: Props) {
   const [track, setTrack] = useState<ImproveTrack>('workflow')
   const [target, setTarget] = useState<ImproveTarget>('skill')
@@ -30,6 +51,10 @@ export function ImproveDraftForm({ busy, onSubmit }: Props) {
   const [proposedText, setProposedText] = useState('')
 
   const keepingBase = target === 'keep_base'
+  const liveDelta = proposedText.length - currentText.length
+  const liveBloatWarning =
+    target === 'bot_instructions' &&
+    (liveDelta > BOT_INSTRUCTIONS_MAX_GROWTH || proposedText.length > BOT_INSTRUCTIONS_WARN_TOTAL)
   const canSubmit =
     Boolean(title.trim() && rationale.trim() && evidence.trim()) &&
     (keepingBase || Boolean(proposedText.trim()))
@@ -165,6 +190,8 @@ export function ImproveDraftForm({ busy, onSubmit }: Props) {
           />
         </label>
       )}
+
+      {liveBloatWarning && <LiveBloatNotice delta={liveDelta} total={proposedText.length} />}
 
       <div className="flex justify-end">
         <Button size="sm" disabled={!canSubmit || busy} onClick={submit}>

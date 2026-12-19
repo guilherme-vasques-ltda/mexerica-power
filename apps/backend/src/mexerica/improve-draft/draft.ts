@@ -80,11 +80,8 @@ export const createImproveDraftSchema = z
 
 export const decideImproveDraftSchema = z.strictObject({
   decision: z.enum(['approve', 'reject']),
-  revision: z.number().int().min(1).optional(),
-  contentDigest: z
-    .string()
-    .regex(/^[a-f0-9]{64}$/u)
-    .optional(),
+  revision: z.number().int().min(1),
+  contentDigest: z.string().regex(/^[a-f0-9]{64}$/u),
 })
 
 export type CreateImproveDraftInput = z.infer<typeof createImproveDraftSchema>
@@ -219,10 +216,10 @@ export function decideImproveDraft(
   if (doc.status !== 'pending') {
     throw new AppError(409, 'draft_already_decided', 'This improvement draft is already decided.')
   }
-  if (input.revision !== undefined && input.revision !== doc.revision) {
+  if (input.revision !== doc.revision) {
     throw new AppError(409, 'draft_changed', 'Review the latest draft before continuing.')
   }
-  if (input.contentDigest !== undefined && input.contentDigest !== doc.contentDigest) {
+  if (input.contentDigest !== doc.contentDigest) {
     throw new AppError(
       409,
       'draft_digest_mismatch',

@@ -65,7 +65,7 @@ function ImproveModal({
           onClose={busy ? undefined : () => setOpen(false)}
           title={t('Improve Bot or Skill|improveDraft')}
           description={t(
-            'Drafts require your manual approval and are never applied automatically.|improveDraft',
+            'Approving records your decision only; apply the approved text manually. Nothing is applied automatically.|improveDraft',
           )}
         >
           <fieldset disabled={busy} className="space-y-4 px-5 pb-5 pt-2 text-[13px] text-main">

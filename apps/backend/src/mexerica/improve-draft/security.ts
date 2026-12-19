@@ -15,6 +15,8 @@ import type { SkillScan } from '@/mexerica/skill-validation/scan'
 
 const PROMPT_SPOOF_TAG = /<\/?(?:system|assistant|tool|instructions?)\b/iu
 const MARKDOWN_PUNCT = /[<>[\]{}|#`]/gu
+const DISALLOWED_CONTROL = /[\p{Cc}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u
+const WINDOW_STEP = 100
 
 function mapScanStatus(outcome: SkillScan['outcome']): ImproveSecurityStatus {
   if (outcome === 'block') return 'blocked'
@@ -70,33 +72,42 @@ export function skillFrontmatterAdvisories(text: string): string[] {
   return advisories
 }
 
-function chunksForPromptRule(line: string): string[] {
-  const cleaned = line
-    .replaceAll(MARKDOWN_PUNCT, ' ')
-    .replaceAll(/[ \t]+/gu, ' ')
-    .trim()
+function windowsForRuleCheck(flat: string): string[] {
+  if (!flat) return []
+  if (flat.length < MIN_RULE_INSTRUCTION_CHARS) return [`Instruction: ${flat}`]
+  if (flat.length <= MAX_RULE_INSTRUCTION_CHARS) return [flat]
+  const windows: string[] = []
 
-  if (!cleaned) return []
-  if (cleaned.length < MIN_RULE_INSTRUCTION_CHARS) return [`Instruction: ${cleaned}`]
-  const step = MAX_RULE_INSTRUCTION_CHARS - 20
-  const chunks: string[] = []
+  for (let start = 0; start < flat.length; start += WINDOW_STEP) {
+    const piece = flat.slice(start, start + MAX_RULE_INSTRUCTION_CHARS).trim()
 
-  for (let start = 0; start < cleaned.length; start += step) {
-    const piece = cleaned.slice(start, start + MAX_RULE_INSTRUCTION_CHARS).trim()
-
-    if (piece.length >= MIN_RULE_INSTRUCTION_CHARS) chunks.push(piece)
-    else if (piece) chunks.push(`Instruction: ${piece}`)
-    if (start + MAX_RULE_INSTRUCTION_CHARS >= cleaned.length) break
+    if (piece.length >= MIN_RULE_INSTRUCTION_CHARS) windows.push(piece)
+    else if (piece) windows.push(`Instruction: ${piece}`)
+    if (start + MAX_RULE_INSTRUCTION_CHARS >= flat.length) break
   }
 
-  return chunks
+  return windows
 }
 
-function passesBotInstructionRules(text: string): boolean {
+function normalizeVariant(text: string, punctuationReplacement: string): string {
+  return text
+    .replaceAll(/[\r\n\t]+/gu, ' ')
+    .replaceAll(MARKDOWN_PUNCT, punctuationReplacement)
+    .replaceAll(/\s+/gu, ' ')
+    .trim()
+}
+
+function passesPromptRules(text: string): boolean {
   if (PROMPT_SPOOF_TAG.test(text)) return false
-  for (const line of text.split(/\r?\n/u)) {
-    for (const chunk of chunksForPromptRule(line)) {
-      if (!isSafePromptRule({ kind: 'boundary', title: 'Bot instruction', instruction: chunk })) {
+  if (DISALLOWED_CONTROL.test(text.replaceAll(/[\r\n\t]/gu, ''))) return false
+  // Check both collapsed (catches `by[]pass`) and spaced (catches `a#bypass`) variants across overlapping windows.
+  const variants = [normalizeVariant(text, ''), normalizeVariant(text, ' ')]
+
+  for (const variant of variants) {
+    for (const windowText of windowsForRuleCheck(variant)) {
+      if (
+        !isSafePromptRule({ kind: 'boundary', title: 'Draft instruction', instruction: windowText })
+      ) {
         return false
       }
     }
@@ -105,31 +116,24 @@ function passesBotInstructionRules(text: string): boolean {
   return true
 }
 
-/** Runs existing skill and prompt-rule security checks on proposed improvement text. */
+/** Runs skill scan and whole-text prompt-rule checks on both skill and bot_instructions drafts. */
 export async function validateImproveDraftSecurity(
   input: Pick<CreateImproveDraftInput, 'target' | 'proposedText'>,
 ): Promise<ImproveSecurityOutcome> {
   if (input.target === 'keep_base') return { status: 'pass', reason: null, advisories: [] }
-  if (input.target === 'skill') {
-    const scan = await scanSkill(new Map([['SKILL.md', Buffer.from(input.proposedText, 'utf8')]]))
-
-    return {
-      status: mapScanStatus(scan.outcome),
-      reason: scan.outcome === 'pass' ? null : scan.reason,
-      advisories: skillFrontmatterAdvisories(input.proposedText),
-    }
-  }
-  const scan = await scanSkill(
-    new Map([['instructions.md', Buffer.from(input.proposedText, 'utf8')]]),
-    { allowMissingEntry: true },
-  )
+  const isSkill = input.target === 'skill'
+  const advisories = isSkill ? skillFrontmatterAdvisories(input.proposedText) : []
+  const files = new Map([
+    [isSkill ? 'SKILL.md' : 'instructions.md', Buffer.from(input.proposedText, 'utf8')],
+  ])
+  const scan = await scanSkill(files, isSkill ? {} : { allowMissingEntry: true })
 
   if (scan.outcome !== 'pass') {
-    return { status: mapScanStatus(scan.outcome), reason: scan.reason, advisories: [] }
+    return { status: mapScanStatus(scan.outcome), reason: scan.reason, advisories }
   }
-  if (!passesBotInstructionRules(input.proposedText)) {
-    return { status: 'blocked', reason: 'unsafe_instruction', advisories: [] }
+  if (!passesPromptRules(input.proposedText)) {
+    return { status: 'blocked', reason: 'unsafe_instruction', advisories }
   }
 
-  return { status: 'pass', reason: null, advisories: [] }
+  return { status: 'pass', reason: null, advisories }
 }

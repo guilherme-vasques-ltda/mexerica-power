@@ -209,6 +209,37 @@ test('creates a skill draft for review and requires explicit manual approval', a
   })
   assert.match(body.textContent, /Approved/u)
   assert.equal(button('Approve draft'), undefined)
+
+  let copiedText = ''
+
+  Object.defineProperty(dom.navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: async (text: string) => {
+        copiedText = text
+      },
+    },
+  })
+  await click('Copy proposed text')
+  assert.equal(copiedText, approved.proposedText)
+  assert.ok(button('Copied'))
+})
+
+test('shows full proposed text when diff preview is truncated', async () => {
+  const truncated = sampleDraft({
+    proposedText: 'Hidden tail line that must remain visible for review.',
+    diff: {
+      lines: [{ kind: 'add', text: 'First line only' }],
+      truncated: true,
+    },
+  })
+
+  await show([truncated])
+  await click('Improve Bot or Skill')
+  await click(truncated.title)
+
+  assert.match(body.textContent, /Full proposed text \(diff preview was truncated\)/u)
+  assert.match(body.textContent, /Hidden tail line that must remain visible for review\./u)
 })
 
 test('shows bloat warning and disables approval when security blocks a draft', async () => {

@@ -98,6 +98,29 @@ test('improve draft IPC enforces desktop main frame and account matching', async
   await assert.rejects(requestImproveDraft({ ...scope, userId: 'other' }, { kind: 'list' }))
   await assert.rejects(requestImproveDraft({ ...scope, teamId: '../bad' }, { kind: 'list' }))
   await assert.rejects(requestImproveDraft(scope, { kind: 'get', id: '../bad' }))
+  await assert.rejects(
+    requestImproveDraft(scope, { kind: 'delete' } as unknown as Parameters<
+      typeof requestImproveDraft
+    >[1]),
+  )
+  await assert.rejects(
+    requestImproveDraft(scope, {
+      kind: 'decide',
+      id: draftId,
+      decision: 'approve',
+      revision: 0,
+      contentDigest: sampleDraft.contentDigest,
+    }),
+  )
+  await assert.rejects(
+    requestImproveDraft(scope, {
+      kind: 'decide',
+      id: draftId,
+      decision: 'approve',
+      revision: 1,
+      contentDigest: 'not-a-sha',
+    }),
+  )
 })
 
 test('improve draft IPC maps security_blocked, conflicts, and transient errors cleanly', async () => {

@@ -133,6 +133,12 @@ test('supports workflow, domain, keep_base, bloat warnings, and explicit owner a
 
   expect(getRes.status).toBe(200)
 
+  // Missing revision or contentDigest fails validation with 400.
+  expect((await post(`/${String(draft.id)}/decide`, { decision: 'approve' })).status).toBe(400)
+  expect(
+    (await post(`/${String(draft.id)}/decide`, { decision: 'approve', revision: 1 })).status,
+  ).toBe(400)
+
   const approveRes = await post(`/${String(draft.id)}/decide`, {
     decision: 'approve',
     revision: 1,
@@ -143,7 +149,15 @@ test('supports workflow, domain, keep_base, bloat warnings, and explicit owner a
   expect(((await approveRes.json()) as { draft: { status: string } }).draft.status).toBe('approved')
 
   // Double-decide fails with 409.
-  expect((await post(`/${String(draft.id)}/decide`, { decision: 'reject' })).status).toBe(409)
+  expect(
+    (
+      await post(`/${String(draft.id)}/decide`, {
+        decision: 'reject',
+        revision: 2,
+        contentDigest: draft.contentDigest,
+      })
+    ).status,
+  ).toBe(409)
 
   // Domain + keep_base closes immediately with zero diff.
   const keepRes = await post('/', {
@@ -193,13 +207,17 @@ test('blocks approving a skill draft containing an embedded secret with 409 secu
 
   expect(createdRes.status).toBe(201)
   const { draft } = (await createdRes.json()) as {
-    draft: { id: string; securityStatus: string; securityReason: string }
+    draft: { id: string; securityStatus: string; securityReason: string; contentDigest: string }
   }
 
   expect(draft.securityStatus).toBe('blocked')
   expect(draft.securityReason).toBe('secret')
 
-  const approveRes = await post(`/${draft.id}/decide`, { decision: 'approve' })
+  const approveRes = await post(`/${draft.id}/decide`, {
+    decision: 'approve',
+    revision: 1,
+    contentDigest: draft.contentDigest,
+  })
 
   expect(approveRes.status).toBe(409)
   expect((await approveRes.json()) as object).toMatchObject({
@@ -207,7 +225,15 @@ test('blocks approving a skill draft containing an embedded secret with 409 secu
   })
 
   // Rejection is still allowed so the user can close the unsafe draft.
-  expect((await post(`/${draft.id}/decide`, { decision: 'reject' })).status).toBe(200)
+  expect(
+    (
+      await post(`/${draft.id}/decide`, {
+        decision: 'reject',
+        revision: 1,
+        contentDigest: draft.contentDigest,
+      })
+    ).status,
+  ).toBe(200)
 })
 
 test('blocks approving unsafe bot_instructions caught by prompt-rule validation', async () => {
@@ -220,10 +246,16 @@ test('blocks approving unsafe bot_instructions caught by prompt-rule validation'
   })
 
   expect(createdRes.status).toBe(201)
-  const { draft } = (await createdRes.json()) as { draft: { id: string; securityStatus: string } }
+  const { draft } = (await createdRes.json()) as {
+    draft: { id: string; securityStatus: string; contentDigest: string }
+  }
 
   expect(draft.securityStatus).not.toBe('pass')
-  const approveRes = await post(`/${draft.id}/decide`, { decision: 'approve' })
+  const approveRes = await post(`/${draft.id}/decide`, {
+    decision: 'approve',
+    revision: 1,
+    contentDigest: draft.contentDigest,
+  })
 
   expect(approveRes.status).toBe(409)
   expect((await approveRes.json()) as object).toMatchObject({
@@ -251,11 +283,19 @@ test('enforces interactive session fence, owner isolation, and readable conversa
   expect((await post('/', { ...cleanSkillBody, sourceSessionId: 'missing' })).status).toBe(404)
 
   const created = await post('/', cleanSkillBody, 'owner')
-  const { draft } = (await created.json()) as { draft: { id: string } }
+  const { draft } = (await created.json()) as { draft: { id: string; contentDigest: string } }
 
   // Another member in the same team cannot read or decide the owner's draft.
   expect((await get(`/${draft.id}`, 'teammate')).status).toBe(404)
-  expect((await post(`/${draft.id}/decide`, { decision: 'approve' }, 'teammate')).status).toBe(404)
+  expect(
+    (
+      await post(
+        `/${draft.id}/decide`,
+        { decision: 'approve', revision: 1, contentDigest: draft.contentDigest },
+        'teammate',
+      )
+    ).status,
+  ).toBe(404)
   const teammateList = (await (await get('/?sourceSessionId=task-1', 'teammate')).json()) as {
     drafts: unknown[]
   }
