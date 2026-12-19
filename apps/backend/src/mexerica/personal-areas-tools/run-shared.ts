@@ -50,8 +50,39 @@ export const opId = () => `${String(Date.now()).padStart(13, '0')}-${randomUUID(
 export const matches = (words: string | undefined, ...fields: (string | undefined)[]) =>
   !words || fields.some((field) => field?.toLocaleLowerCase().includes(words.toLocaleLowerCase()))
 
-/** Where the write came from, so a contact's history can link back to the chat. */
-export type From = { sessionId?: string }
+/**
+ * Where the write came from, so a contact's history can link back to the chat, and whether the
+ * person lets Berga and the Bots save on their own. Without that, nothing is written: the chat
+ * gets a suggestion the person confirms in their app.
+ */
+export type From = { sessionId?: string; autosave?: boolean }
+
+/** A field whose saved value would be replaced, shown to the person before they confirm. */
+export type Change = { field: string; from: string; to: string }
+
+/**
+ * A write the person confirms in their app, through their own session: nothing is saved until
+ * then. `op` is the area operation without its request id, which the app adds.
+ */
+export function suggestion(
+  area: 'people' | 'notes',
+  title: string,
+  open: string,
+  op: Record<string, unknown>,
+  changes?: Change[],
+) {
+  return {
+    area,
+    title,
+    open,
+    reason: changes ? 'replaces' : 'autosave_off',
+    op,
+    ...(changes ? { changes } : {}),
+  }
+}
+
+export const SUGGESTED =
+  'Nothing was saved yet: the person confirms this in the chat with one click. Tell them in one line what is waiting for their OK.'
 export type Run = (
   owner: Owner,
   data: Record<string, unknown>,

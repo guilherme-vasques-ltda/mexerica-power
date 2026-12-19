@@ -1,13 +1,13 @@
-import { CircleCheck, Undo2 } from 'lucide-react'
+import { CircleCheck, CircleDashed, Undo2 } from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { ChatLinkMenuContext } from '../../components/agent/chatLinkMenuContext'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { locale, t } from '../../i18n'
 
-import { undoSave } from './undo-save'
+import { confirmSave, undoSave } from './undo-save'
 
-import type { CreatedItem } from './created-item'
+import type { CreatedItem, SaveChange } from './created-item'
 import type { UndoResult } from './undo-save'
 
 function when(due: NonNullable<CreatedItem['due']>): string {
@@ -36,8 +36,92 @@ const UNDO_NOTICE: Record<UndoResult, () => string> = {
   failed: () => t('Could not undo. Try again.'),
 }
 
-/** One line for an item a Bot or Berga saved in the person's own area, with a way to open or undo it. */
+const FIELD: Record<string, () => string> = {
+  name: () => t('Name'),
+  relation: () => t('Category'),
+  category: () => t('Category'),
+  contact: () => t('Contact'),
+  notes: () => t('Notes'),
+  title: () => t('Title'),
+  body: () => t('Text'),
+}
+
+const clip = (text: string) => (text.length > 60 ? `${text.slice(0, 59)}…` : text) || '—'
+
+function changeText({ field, from, to }: SaveChange): string {
+  return `${FIELD[field]?.() ?? field}: ${clip(from)} → ${clip(to)}`
+}
+
+function suggestionSentence({ area, title, updated, proposal }: CreatedItem): string {
+  const changes = proposal?.changes ?? []
+
+  if (changes.length)
+    return t('To change in {name}: {changes}', {
+      name: title,
+      changes: changes.map(changeText).join(' · '),
+    })
+  if (updated) return t('To update, with your OK: {name}', { name: title })
+  if (area === 'people') return t('To add to People, with your OK: {name}', { name: title })
+
+  return t('To save in Notes, with your OK: {title}', { title })
+}
+
+const CONFIRM_NOTICE: Record<UndoResult, () => string> = {
+  done: () => t('Saved'),
+  changed: () => t('Changed since; open it to edit'),
+  failed: () => t('Could not save. Try again.'),
+}
+
+const LINK =
+  'flex flex-shrink-0 items-center gap-1 text-[12px] font-medium underline-offset-2 hover:underline disabled:opacity-50'
+
+/** A save waiting for the person's OK: nothing is written until they press the button. */
+function SuggestionLine({ item }: { item: CreatedItem }) {
+  const userId = useCurrentUser()?.id ?? ''
+  const [state, setState] = useState<UndoResult | 'busy' | null>(null)
+  const replaces = Boolean(item.proposal?.changes?.length)
+
+  return (
+    <div
+      className="flex min-w-0 max-w-full items-center gap-1.5 text-[12.5px] text-secondary"
+      role="status"
+    >
+      <CircleDashed className="h-3.5 w-3.5 flex-shrink-0 text-tertiary" strokeWidth={2} />
+      <span className="min-w-0 [overflow-wrap:anywhere]">{suggestionSentence(item)}</span>
+      {userId && (state === null || state === 'busy' || state === 'failed') && (
+        <button
+          type="button"
+          disabled={state === 'busy'}
+          onClick={() => {
+            setState('busy')
+            void confirmSave(item, userId).then(setState)
+          }}
+          className={`${LINK} text-main hover:text-main`}
+        >
+          {replaces ? t('Replace') : t('Save')}
+        </button>
+      )}
+      {state && state !== 'busy' && (
+        <span className="flex-shrink-0 text-[12px] text-tertiary">{CONFIRM_NOTICE[state]()}</span>
+      )}
+    </div>
+  )
+}
+
+/** One line for an item a Bot or Berga saved in the person's own area, and one for what waits for their OK. */
 export function CreatedItemLine({ item }: { item: CreatedItem }) {
+  if (item.pending) return <SuggestionLine item={item} />
+
+  return (
+    <>
+      <SavedLine item={item} />
+      {item.proposal && <SuggestionLine item={item} />}
+    </>
+  )
+}
+
+/** One line for an item a Bot or Berga saved in the person's own area, with a way to open or undo it. */
+function SavedLine({ item }: { item: CreatedItem }) {
   const links = useContext(ChatLinkMenuContext)
   const userId = useCurrentUser()?.id ?? ''
   const [undo, setUndo] = useState<UndoResult | 'busy' | null>(null)

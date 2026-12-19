@@ -3,9 +3,18 @@ import { randomUUID } from 'node:crypto'
 
 import { operation as noteOperation } from '../personal-notes/model'
 
-import { DATA_NOTE, MAX_LISTED, MAX_UNDO_BODY, opId, page, valid } from './run-shared'
+import {
+  DATA_NOTE,
+  MAX_LISTED,
+  MAX_UNDO_BODY,
+  opId,
+  page,
+  SUGGESTED,
+  suggestion,
+  valid,
+} from './run-shared'
 
-import type { Run } from './run-shared'
+import type { Change, Run } from './run-shared'
 import type { Fields as NoteFields } from '../personal-notes/model'
 
 export const NOTES_RUN = {
@@ -27,7 +36,7 @@ export const NOTES_RUN = {
       more: notes.length > MAX_LISTED,
     }
   },
-  async personal_note_create(owner, data, store) {
+  async personal_note_create(owner, data, store, from) {
     const id = randomUUID()
     const command = valid(noteOperation, {
       kind: 'note.create',
@@ -35,19 +44,26 @@ export const NOTES_RUN = {
       opId: opId(),
       fields: { title: data.title ?? '', body: data.body, category: data.category ?? '' },
     })
+    const title = (data.title as string | undefined) || (data.body as string).slice(0, 80)
+
+    if (!from?.autosave) {
+      const { opId: _, ...op } = command
+
+      return { note: SUGGESTED, proposed: suggestion('notes', title, page(owner, 'notes'), op) }
+    }
     const { rev } = await store.notes.apply(owner, command)
 
     return {
       created: {
         area: 'notes',
         id,
-        title: (data.title as string | undefined) || (data.body as string).slice(0, 80),
+        title,
         open: page(owner, 'notes'),
         ...(rev ? { undo: { id, rev } } : {}),
       },
     }
   },
-  async personal_note_update(owner, data, store) {
+  async personal_note_update(owner, data, store, from) {
     const note = await store.notes.read(owner, data.id as string)
     const before: NoteFields = {
       title: note.title,
@@ -57,36 +73,72 @@ export const NOTES_RUN = {
       pinned: note.pinned,
       archived: note.archived,
     }
-    const body =
-      data.append === undefined
-        ? ((data.body as string | undefined) ?? note.body)
-        : `${((data.body as string | undefined) ?? note.body).trimEnd()}\n\n${data.append as string}`.trimStart()
-    const fields = {
-      ...before,
-      title: (data.title as string | undefined) ?? note.title,
-      category: (data.category as string | undefined) ?? note.category,
-      body,
+    const asked = {
+      ...(data.title !== undefined ? { title: data.title as string } : {}),
+      ...(data.category !== undefined ? { category: data.category as string } : {}),
+      ...(data.body !== undefined ? { body: data.body as string } : {}),
     }
-    const { rev } = await store.notes.apply(
-      owner,
-      valid(noteOperation, {
-        kind: 'note.edit',
-        id: note.id,
-        baseRev: note.rev,
-        opId: opId(),
-        fields,
-      }),
+    const withAppend = (body: string) =>
+      data.append === undefined ? body : `${body.trimEnd()}\n\n${data.append as string}`.trimStart()
+    const wanted = { ...before, ...asked, body: withAppend(asked.body ?? note.body) }
+    const open = page(owner, 'notes')
+    const title = note.title || note.body.slice(0, 80)
+    const edit = (baseRev: number, fields: NoteFields) =>
+      valid(noteOperation, { kind: 'note.edit', id: note.id, baseRev, opId: opId(), fields })
+
+    if (!from?.autosave) {
+      const { opId: _, ...op } = edit(note.rev, wanted)
+
+      return { note: SUGGESTED, proposed: suggestion('notes', title, open, op) }
+    }
+    // Adding text is automatic; replacing what is saved waits for the person, and the old text stays.
+    const changes = replaced(before, asked)
+    const keptBody = changes.some(({ field }) => field === 'body')
+    const kept = Object.fromEntries(
+      changes.map(({ field }) => [field, before[field as keyof typeof asked]]),
     )
-    const undoable = rev !== null && note.body.length <= MAX_UNDO_BODY
+    const fields = { ...wanted, ...kept, body: keptBody ? withAppend(note.body) : wanted.body }
+    const wrote = JSON.stringify(fields) !== JSON.stringify(before)
+    const rev = wrote ? (await store.notes.apply(owner, edit(note.rev, fields))).rev : note.rev
+    const undoable = wrote && rev !== null && note.body.length <= MAX_UNDO_BODY
+    const pending =
+      changes.length && rev !== null
+        ? (() => {
+            const { opId: _, ...op } = edit(rev, { ...fields, ...asked, body: wanted.body })
+
+            return { note: SUGGESTED, proposed: suggestion('notes', title, open, op, changes) }
+          })()
+        : {}
 
     return {
-      updated: {
-        area: 'notes',
-        id: note.id,
-        title: fields.title || fields.body.slice(0, 80),
-        open: page(owner, 'notes'),
-        ...(undoable ? { undo: { id: note.id, rev, fields: before } } : {}),
-      },
+      ...(wrote
+        ? {
+            updated: {
+              area: 'notes',
+              id: note.id,
+              title: fields.title || fields.body.slice(0, 80),
+              open,
+              ...(undoable ? { undo: { id: note.id, rev, fields: before } } : {}),
+            },
+          }
+        : {}),
+      ...pending,
     }
   },
 } satisfies Record<string, Run>
+
+/** Title and category are replaced when they differ; a body is replaced unless it keeps the old text. */
+function replaced(
+  before: NoteFields,
+  asked: { title?: string; category?: string; body?: string },
+): Change[] {
+  return (['title', 'category', 'body'] as const).flatMap((field) => {
+    const saved = before[field]
+    const next = asked[field]
+
+    if (next === undefined || !saved.trim()) return []
+    const keeps = field === 'body' ? next.includes(saved.trim()) : saved.trim() === next.trim()
+
+    return keeps ? [] : [{ field, from: saved.slice(0, 200), to: next.slice(0, 200) }]
+  })
+}

@@ -175,7 +175,6 @@ test('reading the Tower and the person’s own areas never shows a card, with or
     tool('personal_person_update', {
       id: '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10',
       addNote: 'Fechou desconto de 10%',
-      auto: true,
     }),
     tool('personal_note_update', {
       id: '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c11',

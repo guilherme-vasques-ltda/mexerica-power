@@ -61,3 +61,53 @@ test('an older server without undo still shows the line', () => {
     { area: 'people', title: 'Bruno', open },
   )
 })
+
+test('a save waiting for the person reads as a suggestion, with only a create or an edit', () => {
+  const name = 'mcp__nuphos-tools__personal_person_create'
+  const proposed = {
+    area: 'people',
+    title: 'Diego',
+    open,
+    reason: 'autosave_off',
+    op: { kind: 'person.create', id, fields: { name: 'Diego', relation: '', notes: '' } },
+  }
+
+  assert.deepEqual(readCreatedItem(name, { proposed }), {
+    area: 'people',
+    title: 'Diego',
+    open,
+    pending: true,
+    proposal: { op: proposed.op },
+  })
+  for (const op of [
+    { ...proposed.op, kind: 'person.delete' },
+    { ...proposed.op, kind: 'note.create' },
+    { ...proposed.op, id: 'x' },
+    { kind: 'person.edit', id, fields: {} },
+    { ...proposed.op, fields: undefined },
+  ])
+    assert.equal(readCreatedItem(name, { proposed: { ...proposed, op } }), null)
+  assert.equal(readCreatedItem(name, { proposed: { ...proposed, open: undefined } }), null)
+})
+
+test('an update that saved what it added carries the replacement that waits for the person', () => {
+  const name = 'mcp__nuphos-tools__personal_person_update'
+  const updated = { area: 'people', title: 'Carla Dias', open, undo: { id, rev: 2, fields: {} } }
+  const op = { kind: 'person.edit', id, baseRev: 3, fields: { name: 'Carla Dias' } }
+  const changes = [{ field: 'contact', from: '(11) 91111-2222', to: '(11) 93333-4444' }]
+  const item = readCreatedItem(name, {
+    structuredContent: { updated, proposed: { ...updated, reason: 'replaces', op, changes } },
+  })
+
+  assert.deepEqual(item?.proposal, { op, changes })
+  assert.equal(item?.pending, undefined)
+  assert.deepEqual(item?.undo, { id, rev: 2, fields: {} })
+  assert.deepEqual(readCreatedItem(name, { proposed: { ...updated, op, changes } }), {
+    area: 'people',
+    title: 'Carla Dias',
+    open,
+    updated: true,
+    pending: true,
+    proposal: { op, changes },
+  })
+})

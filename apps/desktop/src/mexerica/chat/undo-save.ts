@@ -1,6 +1,7 @@
-// Undoes what Berga or a Bot just saved in the person's Notes or People (MEPO-487), through the
-// same calls the areas' own pages make: a new entry is removed, an update goes back to what it was.
-// If the entry changed after the save, nothing is touched and the person opens it instead.
+// What the person does from the chat line of a Notes or People save (MEPO-487), through the same
+// calls the areas' own pages make, with their own session: confirm a save that waits for them, or
+// undo one (a new entry is removed, an update goes back to what it was). If the entry changed in
+// the meantime, nothing is touched and the person opens it instead.
 import { queryClient } from '../../lib/query/client'
 import {
   notesCall,
@@ -15,9 +16,9 @@ import {
   newOperation as personOperation,
 } from '../personal-people/client'
 
-import type { NoteFields } from '../personal-notes/contract'
-import type { PersonFields } from '../personal-people/contract'
-import type { CreatedItem, SaveUndo } from './created-item'
+import type { NotesCommand } from '../personal-notes/contract'
+import type { PeopleCommand } from '../personal-people/contract'
+import type { CreatedItem } from './created-item'
 
 export type UndoResult = 'done' | 'changed' | 'failed'
 
@@ -36,45 +37,51 @@ export function teamOf(open: string | undefined): string | null {
 const conflict = (error: unknown) =>
   (error as { status?: number }).status === 409 || (error as { status?: number }).status === 404
 
-async function notes(teamId: string, userId: string, undo: SaveUndo) {
-  const scope = notesScope(teamId, userId)
-  const operation = undo.fields
-    ? noteOperation({
-        kind: 'note.edit',
-        id: undo.id,
-        baseRev: undo.rev,
-        fields: undo.fields as NoteFields,
-      })
-    : noteOperation({ kind: 'note.delete', id: undo.id, baseRev: undo.rev })
-
-  await notesCall(scope, { kind: 'apply', operation })
-  await queryClient.invalidateQueries({ queryKey: notesKeys.all(scope) })
-}
-
-async function people(teamId: string, userId: string, undo: SaveUndo) {
-  const scope = peopleScope(teamId, userId)
-  const operation = undo.fields
-    ? personOperation({
-        kind: 'person.edit',
-        id: undo.id,
-        baseRev: undo.rev,
-        fields: undo.fields as PersonFields,
-      })
-    : personOperation({ kind: 'person.delete', id: undo.id, baseRev: undo.rev })
-
-  await peopleCall(scope, { kind: 'apply', operation })
-  await queryClient.invalidateQueries({ queryKey: peopleKeys.all(scope) })
-}
-
-export async function undoSave(item: CreatedItem, userId: string): Promise<UndoResult> {
+async function apply(item: CreatedItem, userId: string, command: object): Promise<UndoResult> {
   const teamId = teamOf(item.open)
 
-  if (!item.undo || !teamId || !userId || item.area === 'tasks') return 'failed'
+  if (!teamId || !userId || item.area === 'tasks') return 'failed'
   try {
-    await (item.area === 'notes' ? notes : people)(teamId, userId, item.undo)
+    if (item.area === 'notes') {
+      const scope = notesScope(teamId, userId)
+
+      await notesCall(scope, {
+        kind: 'apply',
+        operation: noteOperation(command as NotesCommand),
+      })
+      await queryClient.invalidateQueries({ queryKey: notesKeys.all(scope) })
+    } else {
+      const scope = peopleScope(teamId, userId)
+
+      await peopleCall(scope, {
+        kind: 'apply',
+        operation: personOperation(command as PeopleCommand),
+      })
+      await queryClient.invalidateQueries({ queryKey: peopleKeys.all(scope) })
+    }
 
     return 'done'
   } catch (error) {
     return conflict(error) ? 'changed' : 'failed'
   }
+}
+
+export function undoSave(item: CreatedItem, userId: string): Promise<UndoResult> {
+  const undo = item.undo
+
+  if (!undo) return Promise.resolve('failed')
+  const kind = item.area === 'notes' ? 'note' : 'person'
+
+  return apply(
+    item,
+    userId,
+    undo.fields
+      ? { kind: `${kind}.edit`, id: undo.id, baseRev: undo.rev, fields: undo.fields }
+      : { kind: `${kind}.delete`, id: undo.id, baseRev: undo.rev },
+  )
+}
+
+/** The person's own click is the confirmation: the server never saved this on its own. */
+export function confirmSave(item: CreatedItem, userId: string): Promise<UndoResult> {
+  return item.proposal ? apply(item, userId, item.proposal.op) : Promise.resolve('failed')
 }

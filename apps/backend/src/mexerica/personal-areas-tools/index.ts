@@ -160,10 +160,6 @@ export async function personalAreasToolModule(
             const data = parsed.data as Record<string, unknown>
 
             if (WRITES.has(name)) {
-              if (data.auto === true && !(await autosave(owner).catch(() => false)))
-                return toolError(
-                  'The person turned off automatic saving. Save only what they ask you to save, and do not try again on your own in this chat.',
-                )
               const secret = await secretIn(TEXT_FIELDS.map((field) => data[field] as string))
 
               if (secret) return toolError(secret)
@@ -176,6 +172,8 @@ export async function personalAreasToolModule(
               return toolResult(
                 await (deps.run?.[name] ?? RUN[name])(owner, data, open(), {
                   sessionId: current.sessionId,
+                  // A server rule, never the model's word: off, People and Notes only get suggestions.
+                  autosave: WRITES.has(name) && (await autosave(owner).catch(() => false)),
                 }),
               )
             } catch (error) {

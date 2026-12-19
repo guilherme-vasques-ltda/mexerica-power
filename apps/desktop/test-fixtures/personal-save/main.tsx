@@ -99,9 +99,34 @@ export function Chat() {
           portal eu não salvei em Notas nem em Pessoas: guarde no Cofre.
         </p>
       </Bot>
+      <Me>O e-mail da Ana agora é ana@padariatrigo.com.br.</Me>
+      <Bot>
+        {line(3)}
+        <p>
+          Anotei a mudança no histórico da Ana. Trocar o e-mail salvo espera o seu ok: é só tocar em
+          Substituir.
+        </p>
+      </Bot>
       <div className="rounded-2xl border border-border p-4 text-secondary">
         Enviar mensagem para Berga
       </div>
+    </main>
+  )
+}
+
+export function SavingOff() {
+  return (
+    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-8">
+      <h1 className="font-semibold">Berga · Salvar sozinho desligado</h1>
+      <Me>
+        Fechei com o Bruno Lima, do Moinho Boa Vista (bruno@moinhoboavista.com.br): 40 sacos de
+        farinha tipo 1 para 08/01.
+      </Me>
+      <Bot>
+        {line(4)}
+        {line(5)}
+        <p>Deixei prontos o contato do Bruno e a nota do pedido. Nada foi salvo: falta o seu ok.</p>
+      </Bot>
     </main>
   )
 }
@@ -115,7 +140,9 @@ export function Demo() {
         <strong className="text-xl">mexerica</strong>
         <span className="text-xs text-secondary">Demonstração · dados fictícios</span>
       </header>
-      {page === 'plugins' ? (
+      {page === 'off' ? (
+        <SavingOff />
+      ) : page === 'plugins' ? (
         <main className="mx-auto max-w-3xl p-8">
           <AreaTiles userId="demo" />
         </main>

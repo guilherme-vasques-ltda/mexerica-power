@@ -183,12 +183,16 @@ test('a task, a contact and a note reach the real area services as valid operati
   expect(
     ((await RUN.personal_tasks_list(owner, { query: 'ana' }, store)) as { tasks: unknown[] }).tasks,
   ).toHaveLength(1)
-  await RUN.personal_person_create(owner, { name: 'Ana', relation: 'irmã' }, store)
+  await RUN.personal_person_create(owner, { name: 'Ana', relation: 'irmã' }, store, {
+    autosave: true,
+  })
   expect(await RUN.personal_people_find(owner, { query: 'irmã' }, store)).toMatchObject({
     people: [{ name: 'Ana', relation: 'irmã' }],
   })
   expect(
-    await RUN.personal_note_create(owner, { body: 'Ideia para o fim de semana' }, store),
+    await RUN.personal_note_create(owner, { body: 'Ideia para o fim de semana' }, store, {
+      autosave: true,
+    }),
   ).toMatchObject({ created: { area: 'notes', title: 'Ideia para o fim de semana' } })
   expect(notes).toMatchObject([
     { kind: 'note.create', fields: { body: 'Ideia para o fim de semana' } },
