@@ -472,7 +472,7 @@ private fun DeviceRow(device: VaultDevice, publicKey: String, mine: Boolean, can
                 style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Text(fingerprintOf(publicKey), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (!device.enrolled) Text(stringResource(R.string.vault_waiting), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            if (!device.enrolled) Text(stringResource(R.string.vault_waiting), style = MaterialTheme.typography.bodySmall, color = ai.nuphos.android.ui.theme.LocalAttention.current)
         }
         if (!device.enrolled && canApprove && !mine) TextButton(onClick = onApprove, enabled = enabled) { Text(stringResource(R.string.vault_approve)) }
         TextButton(onClick = onRemove, enabled = enabled) { Text(stringResource(R.string.vault_remove), color = MaterialTheme.colorScheme.error) }
