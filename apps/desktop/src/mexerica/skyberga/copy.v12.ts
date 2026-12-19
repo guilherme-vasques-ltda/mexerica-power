@@ -66,8 +66,6 @@ export const V12_PT_BR = {
   'If the chosen source fails, Skyberga says so in the panel and carries on without Jev, stopping when in doubt. It never uses another source on its own.':
     'Se a origem escolhida falhar, o Skyberga avisa no painel e segue sem o Jev, parando quando ficar em dúvida. Ele nunca usa outra origem por conta própria.',
   'Allow the modes that act': 'Permitir os modos que agem',
-  'Off, Skyberga only shows. On, you can choose Background or Act in a session, and turning Live on switches it to Act. Sessions start in Show me.':
-    'Desligado, o Skyberga só mostra. Ligado, você pode escolher Segundo plano ou Agir numa sessão, e ligar o Live já passa para Agir. A sessão começa em Mostre-me.',
   'In these apps Skyberga does not read the screen, point or act, in any mode.':
     'Nesses apps o Skyberga não lê a tela, não aponta e não age, em nenhum modo.',
 } as const

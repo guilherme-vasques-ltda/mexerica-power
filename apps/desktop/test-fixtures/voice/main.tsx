@@ -84,8 +84,26 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     personalKey: true,
     managed: true,
     overage: false,
+    choice: { providers: ['mamute', 'deepgram'], sources: ['whatsapp', 'files', 'meetings'] },
   }),
-  mexericaTranscriptionKeys: () => [],
+  mexericaTranscriptionKeys: () =>
+    params.get('deepgram') === 'saved'
+      ? [{ provider: 'deepgram', last4: 'k9Q2', status: 'ok', checkedAt: '2026-12-18T12:00:00Z' }]
+      : [],
+  mexericaTranscriptionPreference: () => ({
+    preference: {
+      provider: params.get('deepgram') ? 'deepgram' : 'mamute',
+      sources: { whatsapp: true, files: true, meetings: params.get('meetings') !== 'off' },
+    },
+    providers: ['mamute', 'deepgram'],
+  }),
+  mexericaSaveTranscriptionPreference: (change: unknown) => ({
+    preference: {
+      provider: (change as { provider?: string }).provider ?? 'mamute',
+      sources: { whatsapp: true, files: true, meetings: true },
+    },
+    providers: ['mamute', 'deepgram'],
+  }),
   mexericaAudioTools: (_team: unknown, target: unknown) =>
     (target as { botId?: string }).botId
       ? { services: { elevenlabs: { enabled: audioChoice.enabled, allowed: audio !== 'some' } } }

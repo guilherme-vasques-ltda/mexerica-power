@@ -1,6 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { liveInstructions } from './live-tools-schema.ts'
-import { asObject, connectSocket, decodeAudio, playbackRate } from './live-transport.ts'
+import {
+  asObject,
+  captionLines,
+  connectSocket,
+  decodeAudio,
+  playbackRate,
+} from './live-transport.ts'
 import { pcm24 } from './openai-realtime.ts'
 
 import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
@@ -49,6 +55,7 @@ export async function connectOpenAILive(
 ) {
   let hushUntil = 0
   let muted = false
+  const captions = captionLines(events)
   const channel = await connectSocket(
     config,
     socket(url, { authorization: `Bearer ${key}` }),
@@ -75,6 +82,9 @@ export async function connectOpenAILive(
         }
         if (message.type === 'session.started') wire.ready()
         if (message.type === 'session.closed') wire.disconnected()
+        if (message.type === 'session.input_transcript.delta') captions.add('user', message.delta)
+        if (message.type === 'session.output_transcript.delta' && Date.now() >= hushUntil)
+          captions.add('model', message.delta)
         if (message.type === 'session.output_audio.delta' && Date.now() >= hushUntil) {
           const bytes = decodeAudio(message.delta)
 

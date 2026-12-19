@@ -3,6 +3,7 @@
 import { db } from '@/lib/db'
 
 import { dropGoneBotTools } from '../transcription/bot-tools'
+import { deletePreference } from '../transcription/preferences'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { DRIVE_TEAM_DATA } from './drive-data'
@@ -52,6 +53,13 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A key is a secret, and it belongs to the person, not the team',
     eraseAccount: deleteAllVoiceKeys,
+  },
+  {
+    collection: 'mexerica_transcription_preferences',
+    holds: "Each person's transcription provider and which sources may send audio and video",
+    exported: false,
+    why: 'A choice of the person, not of the team',
+    eraseAccount: deletePreference,
   },
   {
     collection: 'mexerica_transcription_usage',

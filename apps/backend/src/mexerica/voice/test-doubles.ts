@@ -1,6 +1,9 @@
 import { AUDIO_CHOICE_OFF } from './audio-tools/choice'
 import { VOICE_IMPLEMENTED, VOICE_PROVIDERS } from './capabilities'
 
+import { bergaDriveLive } from './relay/berga-drive'
+
+import type { BergaDrive, BergaDriveStore } from './relay/berga-drive'
 import type { AudioToolsChoice } from './audio-tools/choice'
 
 import type { OpenProviderSocket } from './provider-socket'
@@ -250,3 +253,32 @@ export const geminiLiveSays =
       { serverContent: { turnComplete: true } },
     ]
   }
+
+/** The Berga's permission kept in memory, answering as the real store: one write ties a free, live one of this team to a call. */
+export function memoryBergaDrive(kept = new Map<string, BergaDrive>()): BergaDriveStore & {
+  kept: Map<string, BergaDrive>
+} {
+  return {
+    kept,
+    read: (userId) => Promise.resolve(kept.get(userId) ?? null),
+    give: (userId, given) => {
+      kept.set(userId, given)
+
+      return Promise.resolve()
+    },
+    end: (userId, callId) => {
+      if (!callId || kept.get(userId)?.callId === callId) kept.delete(userId)
+
+      return Promise.resolve()
+    },
+    take: (userId, call, at) => {
+      const live = bergaDriveLive(kept.get(userId) ?? null, at)
+
+      if (!live || live.teamId !== call.teamId || (live.callId && live.callId !== call.id))
+        return Promise.resolve(null)
+      live.callId = call.id
+
+      return Promise.resolve(live)
+    },
+  }
+}

@@ -56,8 +56,6 @@ export const LIVE_PT_BR = {
     'O seu microfone vai ao vivo para o {provider}, {source}, até você parar.',
   'Your screen goes live to {provider}, {source}, until you stop.':
     'A sua tela vai ao vivo para o {provider}, {source}, até você parar.',
-  'With acting allowed in Settings, Live can also click and type for you here. You approve each action before it runs.':
-    'Com Agir permitido nos Ajustes, o Live também pode clicar e digitar por você aqui. Você aprova cada ação antes de ela rodar.',
   'Protected apps and password fields pause everything.':
     'Apps protegidos e campos de senha pausam tudo.',
   'Turn Live on': 'Ligar o Live',

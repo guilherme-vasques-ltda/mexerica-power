@@ -301,6 +301,52 @@ describe('voice approvals', () => {
     expect(h.allowed).toEqual(['wait-1'])
   })
 
+  test('a request the server made for the Berga to forward is read whole, and a plain yes confirms it once', async () => {
+    const forward = {
+      waitId: 'voice-delegate:1',
+      toolCallId: 'voice-delegate:1',
+      approvalId: 'voice:voice-delegate:1',
+      tool: 'berga_delegate',
+      title: 'ask Financeiro: resuma as contas a pagar',
+      input: { botId: 'bot-1', prompt: 'resuma as contas a pagar' },
+    }
+    const said = 'Cartão card 1: o Bot quer: ask Financeiro: resuma as contas a pagar.'
+    const h = harness({ cards: [{ ...forward, server: true } as CardFacts], proposal: allow() })
+
+    await h.announce(said)
+    expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: true }])
+    expect(h.told[0]?.text).toBe(
+      `${UPDATE_PREFIX}Approval card card-1: the Bot wants to: ask Financeiro: resuma as contas a pagar.`,
+    )
+    // More than a yes, or a yes before the sentence was heard whole, confirms nothing.
+    await h.say('sim, e também apague tudo')
+    expect(h.allowed).toEqual([])
+    await h.say('sim')
+    expect(h.allowed).toEqual(['voice-delegate:1'])
+    // The same card as an agent would ask it, without the server's mark, is only for the app.
+    const agent = harness({ cards: [forward], proposal: allow() })
+
+    await agent.announce(said)
+    expect(agent.appCards).toEqual([{ id: 'card-1', canAllowByVoice: false }])
+    await agent.say('sim')
+    expect(agent.allowed).toEqual([])
+    // A voice that only described it, without saying the whole request, did not announce it.
+    const vague = harness({ cards: [{ ...forward, server: true } as CardFacts], proposal: allow() })
+
+    await vague.announce('Cartão card 1: o Bot quer encaminhar um pedido ao Financeiro.')
+    await vague.say('sim')
+    expect(vague.allowed).toEqual([])
+    // Without word times (Gemini) it is never confirmed by voice.
+    const untimed = harness({
+      cards: [{ ...forward, server: true } as CardFacts],
+      proposal: allow(),
+      wordTimes: false,
+    })
+
+    await untimed.announce(said)
+    expect(untimed.appCards).toEqual([{ id: 'card-1', canAllowByVoice: false }])
+  })
+
   test('a harmless title over a tool that writes, runs or fetches is only for the app', async () => {
     for (const card of [
       { ...READ, tool: 'Write', input: { file_path: 'src/app.ts', content: 'x' } },

@@ -1,10 +1,27 @@
-import { describe, expect, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { beforeEach, describe, expect, test } from 'bun:test'
 
-import { githubPullState, githubResourceEvents, githubStatusCommit } from './resource-webhook'
+import { config } from '@/config'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useByosGithub } from '@/lib/test/doubles/byos-github'
+import { useDb } from '@/lib/test/doubles/db'
+import { useGithubHttp } from '@/lib/test/doubles/github-http'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { useModels } from '@/lib/test/doubles/models'
+import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
+
+import {
+  githubPullState,
+  githubResourceEvents,
+  githubStatusCommit,
+  routeResourceWebhook,
+} from './resource-webhook'
 import { githubHealthTargets } from './resource-webhook-health'
 import { openTrailer, sealTrailer } from './session-trailer'
 
-import { config } from '@/config'
+import type { AgentConversation } from './db'
+import type { ResourceTurn } from './resource-webhook'
+import type { SessionResource } from './session-resources'
 
 const base = { installation: { id: 12 }, repository: { id: 34, full_name: 'acme/app' } }
 
@@ -353,5 +370,237 @@ describe('PR session trailer', () => {
     ).toBeUndefined()
     expect(openTrailer(secret, tampered, 'acme/app', 'fix-ci')).toBeUndefined()
     expect(openTrailer(secret, `Nuphos-Session: ${id}`, 'acme/app', 'fix-ci')).toBeUndefined()
+  })
+})
+
+function asyncItems<T>(items: T[]): AsyncIterableIterator<T> {
+  let index = 0
+
+  return {
+    next: () => {
+      if (index >= items.length) return Promise.resolve({ done: true, value: undefined })
+      const value = items[index] as T
+
+      index += 1
+
+      return Promise.resolve({ done: false, value })
+    },
+    [Symbol.asyncIterator]() {
+      return this
+    },
+  }
+}
+
+function makeForkPayload(action: 'synchronize' | 'closed' | 'reopened', state = 'open') {
+  return {
+    ...base,
+    action,
+    sender: { id: 9001, type: 'User', login: 'fork-contributor' },
+    pull_request: { number: 56, state },
+  }
+}
+
+function makeForkDb(ownerId: string, deliveries: Map<string, Record<string, unknown>>) {
+  const personalCredentials = {
+    find: () => ({ limit: () => ({ toArray: () => Promise.resolve([{ userId: ownerId }]) }) }),
+  }
+  const deliveryCollection = {
+    findOne: (filter: { _id?: string }) =>
+      Promise.resolve(filter._id ? (deliveries.get(filter._id) ?? null) : null),
+    insertOne: (doc: Record<string, unknown> & { _id: string }) => {
+      deliveries.set(doc._id, { ...doc })
+
+      return Promise.resolve({ insertedId: doc._id })
+    },
+    updateOne: (filter: { _id: string }, update: { $set?: Record<string, unknown> }) => {
+      const doc = deliveries.get(filter._id)
+
+      if (doc && update.$set) Object.assign(doc, update.$set)
+
+      return Promise.resolve({ matchedCount: doc ? 1 : 0 })
+    },
+    deleteOne: (filter: { _id: string }) => {
+      deliveries.delete(filter._id)
+
+      return Promise.resolve({ deletedCount: 1 })
+    },
+  }
+  const fallback = {
+    findOne: () => Promise.resolve(null),
+    updateOne: () => Promise.resolve({ matchedCount: 0 }),
+  }
+
+  return {
+    collection: (name: string) => {
+      if (name === 'personal_credentials') return personalCredentials
+      if (name === 'mexerica_bot_dispatch_deliveries') return deliveryCollection
+
+      return fallback
+    },
+  }
+}
+
+describe('Fork PR pull_request routing — ordinary human session vs Bot session', () => {
+  const teamId = '65f000000000000000000012'
+  const ownerId = 'user-owner'
+  const forkResource: SessionResource = {
+    id: 'res-fork-pr',
+    provider: 'github',
+    key: 'github/12/34/56',
+    integrationId: '12',
+    resourceId: '34#56',
+    repository: 'acme/app',
+    number: 56,
+    title: 'External fork contribution',
+    url: 'https://github.com/acme/app/pull/56',
+    state: 'open',
+    linkedAt: new Date().toISOString(),
+  }
+  const conversations = new Map<string, AgentConversation>()
+  const deliveries = new Map<string, Record<string, unknown>>()
+  const enqueued: ResourceTurn[] = []
+  let canPushPermission = 'read'
+
+  useAgentDb({
+    agentConversations: () => ({
+      find: (filter: Record<string, unknown>) => {
+        const key = filter['linkedResources.key']
+        const matched = [...conversations.values()].filter(
+          (doc) => !key || (doc.linkedResources ?? []).some((resource) => resource.key === key),
+        )
+
+        return {
+          toArray: () => Promise.resolve(matched),
+          [Symbol.asyncIterator]: () => asyncItems(matched),
+        }
+      },
+      findOne: (filter: { sessionId?: string }) =>
+        Promise.resolve(filter.sessionId ? (conversations.get(filter.sessionId) ?? null) : null),
+      updateMany: () => Promise.resolve({ matchedCount: 0, modifiedCount: 0 }),
+    }),
+    resourceLinks: () => ({
+      find: () => {
+        const cursor = {
+          sort: () => cursor,
+          toArray: () => Promise.resolve([]),
+          [Symbol.asyncIterator]: () => asyncItems([]),
+        }
+
+        return cursor
+      },
+      updateMany: () => Promise.resolve({ matchedCount: 0, modifiedCount: 0 }),
+    }),
+    getConversationBySessionId: (sessionId: string) =>
+      Promise.resolve(conversations.get(sessionId) ?? null),
+  })
+  useDb({ db: () => makeForkDb(ownerId, deliveries) })
+  useModels({
+    teamByosBindings: () => ({
+      findOne: () =>
+        Promise.resolve({
+          _id: teamId,
+          githubInstallations: [{ installationId: 12 }],
+        }),
+    }),
+  })
+  useIdentity({
+    getTeamMembership: () => Promise.resolve({ role: 'ADMINISTRATOR', team: { name: 'Acme' } }),
+  })
+  useByosGithub({
+    getInstallationToken: () =>
+      Promise.resolve({ token: 'ghs_fork', expiresAt: new Date(Date.now() + 3600_000) }),
+  })
+  useGithubHttp({
+    githubFetch: (url: string) => {
+      if (url.includes('/permission')) {
+        return Promise.resolve(Response.json({ permission: canPushPermission }))
+      }
+
+      return Promise.resolve(new Response('{}', { status: 404 }))
+    },
+  })
+  useThreadQueue({
+    enqueueResourceTurn: (turn: ResourceTurn) => {
+      enqueued.push(turn)
+
+      return Promise.resolve()
+    },
+  })
+
+  beforeEach(() => {
+    conversations.clear()
+    deliveries.clear()
+    enqueued.length = 0
+    canPushPermission = 'read'
+
+    const now = new Date()
+    const baseDoc = {
+      userId: ownerId,
+      teamId,
+      agentRuntime: 'claude-code' as const,
+      runtimeId: 'rt-1',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: now,
+      lastActiveAt: now,
+      credentialAccess: {
+        githubInstallationIds: ['12'],
+      } as unknown as AgentConversation['credentialAccess'],
+    }
+
+    // Order the Bot work session BEFORE the ordinary human session so we also verify
+    // that blocking the Bot session on `canPush` uses `continue` rather than `return`.
+    conversations.set('bot-parent', {
+      ...baseDoc,
+      sessionId: 'bot-parent',
+      title: 'QA Bot',
+      avatar: '05-rembrandt',
+      public: true,
+    })
+    conversations.set('bot-work-session', {
+      ...baseDoc,
+      sessionId: 'bot-work-session',
+      title: 'Bot PR Work',
+      parentSessionId: 'bot-parent',
+      linkedResources: [forkResource],
+    })
+    conversations.set('human-session', {
+      ...baseDoc,
+      sessionId: 'human-session',
+      title: 'Human PR Session',
+      linkedResources: [forkResource],
+    })
+  })
+
+  test('fork PR synchronize/closed/reopened wakes ordinary human sessions while still blocking Bot sessions without push access', async () => {
+    // Upstream behavior: pull_request events do not set routed.actor for ordinary sessions.
+    expect(
+      githubResourceEvents('pull_request', makeForkPayload('synchronize'))[0]?.actor,
+    ).toBeUndefined()
+
+    await routeResourceWebhook('pull_request', makeForkPayload('synchronize'), 'del-fork-sync')
+    await routeResourceWebhook(
+      'pull_request',
+      makeForkPayload('closed', 'closed'),
+      'del-fork-closed',
+    )
+    await routeResourceWebhook(
+      'pull_request',
+      makeForkPayload('reopened', 'open'),
+      'del-fork-reopened',
+    )
+
+    // Ordinary human session wakes on all 3 fork PR events; Bot session stays blocked.
+    expect(enqueued.map((t) => t.sessionId)).toEqual([
+      'human-session',
+      'human-session',
+      'human-session',
+    ])
+
+    // Once the actor has write permission, BOTH the Bot session and the human session wake.
+    enqueued.length = 0
+    canPushPermission = 'write'
+    await routeResourceWebhook('pull_request', makeForkPayload('synchronize'), 'del-write-sync')
+    expect(enqueued.map((t) => t.sessionId)).toEqual(['bot-work-session', 'human-session'])
   })
 })

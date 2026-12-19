@@ -13,8 +13,8 @@ export const QUICK_PT_BR = {
   'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
     'Permite que o Skyberga desenhe setas, caixas, cartões e tinta sobre a janela alvo. Apenas visual: nunca clica, digita nem abre links, e apps protegidos ficam de fora.',
   'Instant commands': 'Comandos rápidos',
-  'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
-    'Limpe desenhos, pause, pare ou cancele sem chamar um modelo. Abra endereços da web só no modo Agir. Os demais comandos rápidos ainda não estão disponíveis.',
+  'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+    'Limpe desenhos, pause, pare ou cancele sem chamar um modelo. No modo Agir, abra um endereço da web ou um app. Os outros comandos vão para o modelo de IA que você escolheu, então não ficam só neste computador.',
   'Navigation in Show me': 'Navegação no Mostre-me',
   'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
     'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
@@ -92,8 +92,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Permite que Skyberga dibuje flechas, cuadros, tarjetas y trazos sobre la ventana objetivo. Solo visual: nunca hace clic, escribe ni abre enlaces, y las apps protegidas quedan fuera.',
     'Instant commands': 'Comandos rápidos',
-    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
-      'Borra dibujos, pausa, detén o cancela sin un modelo. Abre direcciones web solo en el modo Actuar. Los demás comandos rápidos aún no están disponibles.',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Borra dibujos, pausa, detén o cancela sin un modelo. En el modo Actuar, abre una dirección web o una app. Los demás comandos van al modelo de IA que elegiste, así que no se procesan solo en este equipo.',
     'Navigation in Show me': 'Navegación en Muéstrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
@@ -166,8 +166,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Permet à Skyberga de dessiner des flèches, cadres, cartes et traits sur la fenêtre cible. Uniquement visuel : aucun clic, saisie ni ouverture de lien, et les apps protégées restent exclues.',
     'Instant commands': 'Commandes instantanées',
-    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
-      'Effacez les dessins, mettez en pause, arrêtez ou annulez sans modèle. Ouvrez une adresse web uniquement en mode Agir. Les autres commandes rapides ne sont pas encore disponibles.',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Effacez les dessins, mettez en pause, arrêtez ou annulez sans modèle. En mode Agir, ouvrez une adresse web ou une app. Les autres commandes vont au modèle d’IA choisi : elles ne restent pas uniquement sur cet ordinateur.',
     'Navigation in Show me': 'Navigation en mode Montrer',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
@@ -240,8 +240,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'Mengizinkan Skyberga menggambar panah, kotak, kartu, dan coretan di atas jendela target. Hanya visual: tidak pernah mengeklik, mengetik, atau membuka tautan, dan aplikasi terlindungi tetap dikecualikan.',
     'Instant commands': 'Perintah instan',
-    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
-      'Hapus gambar, jeda, hentikan, atau batalkan tanpa model. Buka alamat web hanya dalam mode Bertindak. Perintah cepat lain belum tersedia.',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'Hapus gambar, jeda, hentikan, atau batalkan tanpa model. Dalam mode Bertindak, buka alamat web atau aplikasi. Perintah lain dikirim ke model AI pilihan Anda, jadi tidak hanya diproses di komputer ini.',
     'Navigation in Show me': 'Navigasi di mode Tunjukkan',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
@@ -313,8 +313,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '対象ウィンドウ上に矢印・枠・カード・手描き注釈を表示します。表示専用でクリック・入力・リンク開封は行わず、保護対象アプリは除外されます。',
     'Instant commands': 'ローカル即時コマンド',
-    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
-      'モデルを使わずに描画の消去、一時停止、停止、キャンセルができます。ウェブアドレスは操作モードでのみ開けます。他のクイックコマンドはまだ使えません。',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'モデルを使わずに描画の消去、一時停止、停止、キャンセルができます。操作モードではウェブアドレスやアプリを開けます。その他のコマンドは選んだAIモデルに送られるため、このコンピューター内だけでは処理されません。',
     'Navigation in Show me': 'ガイド中のナビゲーション',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
@@ -387,8 +387,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '대상 창 위에 화살표, 상자, 카드, 잉크를 그립니다. 시각 전용이며 클릭·입력·링크 열기를 하지 않고 보호된 앱은 제외됩니다.',
     'Instant commands': '즉시 로컬 명령',
-    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
-      '모델 없이 그림을 지우거나 일시 정지, 중지, 취소할 수 있습니다. 웹 주소 열기는 실행 모드에서만 가능합니다. 다른 빠른 명령은 아직 사용할 수 없습니다.',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      '모델 없이 그림을 지우거나 일시 정지, 중지, 취소할 수 있습니다. 실행 모드에서는 웹 주소나 앱을 열 수 있습니다. 그 밖의 명령은 선택한 AI 모델로 전송되므로 이 컴퓨터 안에서만 처리되지 않습니다.',
     'Navigation in Show me': '안내 모드에서 탐색 허용',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
@@ -460,8 +460,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       'ให้ Skyberga วาดลูกศร กล่อง การ์ด และเส้นหมึกบนหน้าต่างเป้าหมาย แสดงผลเท่านั้น ไม่คลิก ไม่พิมพ์ ไม่เปิดลิงก์ และไม่แตะแอปที่ปกป้อง',
     'Instant commands': 'คำสั่งทันทีในเครื่อง',
-    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
-      'ล้างภาพวาด พัก หยุด หรือยกเลิกได้โดยไม่ใช้โมเดล เปิดที่อยู่เว็บได้เฉพาะในโหมดลงมือทำ คำสั่งด่วนอื่นยังไม่พร้อมใช้งาน',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      'ล้างภาพวาด พัก หยุด หรือยกเลิกได้โดยไม่ใช้โมเดล ในโหมดลงมือทำ เปิดที่อยู่เว็บหรือแอปได้ คำสั่งอื่นจะส่งไปยังโมเดล AI ที่คุณเลือก จึงไม่ได้ประมวลผลเฉพาะในคอมพิวเตอร์เครื่องนี้',
     'Navigation in Show me': 'นำทางในโหมดแสดงให้ดู',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
@@ -531,8 +531,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '允许 Skyberga 在目标窗口上绘制箭头、方框、卡片和笔迹。仅用于视觉展示，绝不点击、输入或打开链接，受保护应用保持排除。',
     'Instant commands': '本地即时指令',
-    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
-      '无需模型即可清除绘图、暂停、停止或取消。仅可在操作模式下打开网页地址。其他快捷指令暂不可用。',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      '无需模型即可清除绘图、暂停、停止或取消。在操作模式下可打开网页地址或应用。其他指令会发送到你选择的 AI 模型，因此不只在这台电脑上处理。',
     'Navigation in Show me': '指引模式下允许导航',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
@@ -598,8 +598,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Lets Skyberga draw arrows, boxes, cards and ink over the target window. Visual only: it never clicks, types or opens links, and protected apps stay excluded.':
       '允許 Skyberga 在目標視窗上繪製箭頭、方框、卡片與筆跡。僅供視覺顯示，絕不點擊、輸入或開啟連結，受保護應用程式維持排除。',
     'Instant commands': '本機即時指令',
-    'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.':
-      '無需模型即可清除繪圖、暫停、停止或取消。僅可在操作模式下開啟網頁地址。其他快速指令尚未提供。',
+    'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.':
+      '無需模型即可清除繪圖、暫停、停止或取消。在操作模式下可開啟網頁地址或應用程式。其他指令會傳送到你選擇的 AI 模型，因此不只在這台電腦上處理。',
     'Navigation in Show me': '引導模式下允許導覽',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',
