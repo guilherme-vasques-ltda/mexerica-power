@@ -197,12 +197,11 @@ export function BergaInlineProposals({
   return (
     <section
       aria-label={t('Berga proposal')}
-      aria-live="polite"
       data-berga-inline-proposals=""
       className="my-3 rounded-xl border border-line-control bg-surface-raised px-4 py-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] font-semibold text-primary">
+        <p aria-live="polite" className="text-[13px] font-semibold text-primary">
           {pending.length === 1
             ? t('Berga suggests creating a new Bot')
             : t('Berga suggests creating {count} Bots', { count: pending.length })}
