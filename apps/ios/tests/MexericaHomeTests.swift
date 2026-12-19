@@ -171,7 +171,9 @@ struct MexericaHomeTests {
         let strings = catalog["strings"] as! [String: [String: Any]]
         let w = ruleKeys.map { key -> String in
             guard language != "en" else { return key }
-            let unit = ((strings[key]?["localizations"] as? [String: Any])?[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+            let entry = (strings[key]?["localizations"] as? [String: Any])?[language] as? [String: Any]
+            let plural = (entry?["variations"] as? [String: Any])?["plural"] as? [String: Any]
+            let unit = (entry?["stringUnit"] ?? (plural?["other"] as? [String: Any])?["stringUnit"]) as? [String: Any]
             return unit?["value"] as? String ?? "MISSING \(key)"
         }
         return .init(daily: w[0], weekdays: w[1], onDays: w[2], monthly: w[3], everyHour: w[4], everyHours: w[5], join: w[6], joinLast: w[7])
