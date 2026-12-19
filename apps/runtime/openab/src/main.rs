@@ -417,9 +417,11 @@ async fn main() -> anyhow::Result<()> {
     let raw_expanded = config::load_config_raw_from_source(&config_source).await?;
 
     let mut cfg = config::parse_config_str(&raw_expanded, &config_source)?;
+    let idle_hibernate_secs = cfg.pool.effective_idle_hibernate_secs();
     info!(
         agent_cmd = %cfg.agent.command,
         pool_max = cfg.pool.max_sessions,
+        idle_hibernate_secs = ?idle_hibernate_secs,
         discord = cfg.discord.is_some(),
         slack = cfg.slack.is_some(),
         reactions = cfg.reactions.enabled,
@@ -573,6 +575,7 @@ async fn main() -> anyhow::Result<()> {
             .saturating_add(cfg.pool.hung_grace_secs),
         cfg.pool.default_config_options,
     )
+    .with_idle_hibernate_secs(idle_hibernate_secs)
     .with_prewarm(cfg.pool.prewarm);
     // Facade session wiring: only when the facade is actually serving. With no `[mcp]` there is
     // no registrar and no facade url, and the pool simply starts sessions without browser
@@ -892,9 +895,10 @@ async fn main() -> anyhow::Result<()> {
     // Spawn cleanup task
     let cleanup_pool = pool.clone();
     let cleanup_dispatchers = dispatchers.clone();
+    let cleanup_interval = acp::pool::cleanup_sweep_interval(idle_hibernate_secs);
     let cleanup_handle = tokio::spawn(async move {
         loop {
-            tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+            tokio::time::sleep(cleanup_interval).await;
             cleanup_pool.cleanup_idle(ttl_secs).await;
             for d in cleanup_dispatchers.lock().unwrap().iter() {
                 d.sweep_stale();

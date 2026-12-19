@@ -228,6 +228,7 @@ mod tests {
                 "preDeliveryRefusal": true,
             })),
             error: None,
+            approval_token: None,
         })
         .expect("deliver mocked provider response");
 
