@@ -186,7 +186,7 @@ test('a Bot starts without access; turning it on lets it see, and each permissio
     ],
   })
 
-  assert.ok(view.text().includes('Connected · key ending in x9Z1'))
+  assert.ok(view.text().includes('key ending in x9Z1'))
   assert.ok(view.text().includes('Mexerica uses only yours'))
   assert.ok(view.text().includes('Create single-use links'))
   assert.ok(!view.text().includes('pat-'))
@@ -200,7 +200,7 @@ test('a Bot starts without access; turning it on lets it see, and each permissio
     'b1',
     ['read'],
   ])
-  assert.ok(view.text().includes('Allowed'))
+  assert.ok(view.text().includes('Can use'))
   await view.unmount()
 })
 
@@ -222,5 +222,49 @@ test('a server that has Calendly off says who turns it on and offers no key fiel
 
   assert.ok(view.text().includes('An administrator needs to turn on Calendly on this server.'))
   assert.equal(view.dom.document.querySelector('input[type="password"]'), null)
+  await view.unmount()
+})
+
+test('every action asks first and then saves all four for that Bot only', async () => {
+  const view = await render({
+    available: true,
+    scopes: SCOPES,
+    accounts: [account({ bots: [{ botId: 'b2', effects: ['read'] }] })],
+  })
+  const everything = [...view.dom.document.querySelectorAll('[role="radio"]')].find(
+    (radio) => radio.textContent?.trim() === 'Everything',
+  )
+
+  await view.click(everything)
+  assert.equal(calls.filter(({ name }) => name === 'setBot').length, 0)
+  assert.ok(view.text().includes('All actions of this account, including new ones'))
+  await view.click(view.buttons('Allow all actions')[0])
+  assert.deepEqual(calls.find(({ name }) => name === 'setBot')?.args, [
+    'team',
+    'a1',
+    'b2',
+    ['read', 'create', 'edit', 'delete'],
+  ])
+  await view.unmount()
+})
+
+test('a key missing a permission says what Mexerica cannot do and opens Calendly', async () => {
+  const view = await render({
+    available: true,
+    scopes: SCOPES,
+    accounts: [account({ missingScopes: ['webhooks:write'] })],
+  })
+
+  assert.ok(
+    view
+      .text()
+      .includes('Without them, Mexerica cannot: Tell Mexerica when someone books or cancels.'),
+  )
+  assert.ok(view.buttons('Paste a new key').length > 0)
+  await view.click(view.buttons('Open Calendly')[0])
+  assert.equal(
+    calls.find(({ name }) => name === 'open')?.args[0],
+    'https://calendly.com/integrations/api_webhooks',
+  )
   await view.unmount()
 })

@@ -1,4 +1,5 @@
 import { AgendasPanel } from '../agendas/AgendasPanel'
+import { CalendlyScreen } from '../calendly/CalendlyPage'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { OfficialMcpDetail } from '../official-mcp/OfficialMcpDetail'
 
@@ -20,10 +21,14 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
         </>
       ) : grid.detail ? (
         <CatalogServiceDetail grid={grid} />
+      ) : grid.agendas.calendly ? (
+        <CalendlyScreen teamId={grid.agendas.teamId} />
       ) : grid.agendas.open && grid.agendas.state ? (
-        <div className="px-6 pb-8 pt-2 selectable">
-          <AgendasPanel teamId={grid.agendas.teamId} state={grid.agendas.state} />
-        </div>
+        <AgendasPanel
+          teamId={grid.agendas.teamId}
+          state={grid.agendas.state}
+          onOpenCalendly={() => grid.agendas.setCalendly(true)}
+        />
       ) : null}
       {grid.enabled && <CatalogReturn teamId={grid.teamId} />}
     </>

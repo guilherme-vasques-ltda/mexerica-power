@@ -19,6 +19,7 @@ const description = () =>
 export function useAgendasCard(teamId: string, matches: (words: string) => boolean) {
   const state = useAgendas(teamId).data ?? null
   const [open, setOpen] = useState(false)
+  const [calendly, setCalendly] = useState(false)
 
   useGoogleCalendarReturn(teamId)
   const shown =
@@ -28,7 +29,13 @@ export function useAgendasCard(teamId: string, matches: (words: string) => boole
     teamId,
     state,
     open: open && state !== null,
-    setOpen,
+    setOpen: (next: boolean) => {
+      setOpen(next)
+      if (!next) setCalendly(false)
+    },
+    /** Calendly's own page, opened from the Calendars page. */
+    calendly: open && calendly && state !== null,
+    setCalendly,
     /** The card when it belongs to this category and the search matches it. */
     inCategory: (category: string) => (shown && category === CATEGORY ? [state] : []),
   }

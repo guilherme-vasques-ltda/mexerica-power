@@ -28,9 +28,6 @@ export function useCalendly(teamId: string, enabled = true) {
   )
 }
 
-export { useOwnBots } from '../official-mcp/use-official-mcp'
-export type { Bot } from '../official-mcp/use-official-mcp'
-
 function failed(title: string, err: unknown) {
   const reason = calendlyError(parseAtlasError(err).code)
 

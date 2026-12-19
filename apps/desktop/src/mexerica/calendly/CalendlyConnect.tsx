@@ -63,7 +63,7 @@ export function CalendlyConnect({
         </Button>
         <p className="text-[12px] text-tertiary">
           {t(
-            'In Calendly, go to Integrations, then API and webhooks, and create a personal access token. Calendly shows it only once.',
+            'In Calendly, open Integrations, then the page where Calendly keeps its keys (API and webhooks), and create a personal key. Calendly shows it only once, so copy it right away.',
           )}
         </p>
       </Step>
@@ -75,8 +75,10 @@ export function CalendlyConnect({
                 ✓
               </span>
               <span className="min-w-0">
-                <span className="text-main">{calendlyScopeText(scope)}</span>{' '}
-                <code className="text-[11.5px] text-tertiary">{scope}</code>
+                <span className="block text-main">{calendlyScopeText(scope)}</span>
+                <span className="block text-[11px] text-tertiary">
+                  {t('In Calendly: {name}', { name: scope })}
+                </span>
               </span>
             </li>
           ))}

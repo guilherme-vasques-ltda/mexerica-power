@@ -8,13 +8,13 @@ import { queryKeys } from '../lib/query/keys'
 
 import type { ConnectionPolicyChange } from './connection-policy-contract'
 
-const policyKey = (teamId: string, botId: string) =>
+export const connectionPolicyKey = (teamId: string, botId: string) =>
   [...queryKeys.team(teamId), 'connection-policies', botId] as const
 
 export function useConnectionPolicies(teamId: string, botId: string, enabled: boolean) {
   const result = useQuery(
     {
-      queryKey: policyKey(teamId, botId),
+      queryKey: connectionPolicyKey(teamId, botId),
       queryFn: () => api.atlasConnectionPolicies(teamId, botId),
       enabled,
     },
@@ -49,7 +49,8 @@ export function useConnectionPolicyChange(teamId: string, botId: string) {
         if (failures.length) throw failures[0]
       },
       onError: (err) => toast.apiError(t('Could not save connection permissions'), err),
-      onSettled: () => queryClient.invalidateQueries({ queryKey: policyKey(teamId, botId) }),
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: connectionPolicyKey(teamId, botId) }),
     },
     queryClient,
   )
