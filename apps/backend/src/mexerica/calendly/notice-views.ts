@@ -89,7 +89,7 @@ export type NoticeView = {
 export async function unseenNotices(userId: string): Promise<NoticeView[]> {
   await ready()
   const rows = await calendlyNotices()
-    .find({ userId, seen: false })
+    .find({ userId, seen: false, expiresAt: { $gt: new Date() } })
     .sort({ createdAt: 1 })
     .limit(50)
     .toArray()

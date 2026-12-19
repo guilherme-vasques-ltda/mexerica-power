@@ -80,7 +80,7 @@ const isoTime = (value: unknown) =>
     : null
 
 const firstName = (payload: NonNullable<Delivery['payload']>) =>
-  (text(payload.first_name, 60) || text(payload.name, 200).split(/\s+/u)[0] || '').slice(0, 60)
+  ((text(payload.first_name, 200) || text(payload.name, 200)).split(/\s+/u)[0] ?? '').slice(0, 60)
 
 const isDuplicate = (error: unknown) =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
