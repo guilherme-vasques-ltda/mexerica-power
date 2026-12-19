@@ -75,7 +75,7 @@ mock.module('../../components/ui/toast', () => ({
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { ProjectPage } = await import('./ProjectPage')
-const { projectPageFilter, projectPageOf } = await import('./project-page')
+const { isProjectListPage, projectPageFilter, projectPageOf } = await import('./project-page')
 const container = dom.document.createElement('div')
 const body = dom.document.body
 let root: ReturnType<typeof createRoot>
@@ -266,4 +266,24 @@ test("a project page has its own address under Projects, apart from a project's 
   assert.deepEqual(projectPageOf('settings/p1'), { projectId: 'p1' })
   for (const work of [undefined, '', 'p1', 'p1/group', 'settings'])
     assert.equal(projectPageOf(work), null)
+})
+
+test('with the management list on, a new project opens its own page and leaving goes to the list', async () => {
+  capabilities = { projects: 1, projectManagement: 1 }
+  await render()
+  assert.match(body.querySelector('nav')?.textContent ?? '', /Projects.*New project/)
+  await type('input', 'Loja nova')
+  await click('Create project')
+  assert.deepEqual(opened, [`/teams/team-a/projects/settings/${saved.id}`])
+  await act(async () => root.unmount())
+  opened.length = 0
+  await render(saved)
+  await click('Cancel')
+  assert.deepEqual(opened, ['/teams/team-a/projects/settings'])
+})
+
+test('the management list has its own address, apart from a project page', () => {
+  assert.equal(isProjectListPage('settings'), true)
+  for (const other of [undefined, '', 'settings/new', 'settings/p1', 'p1'])
+    assert.equal(isProjectListPage(other), false)
 })
