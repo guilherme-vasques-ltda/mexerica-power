@@ -136,6 +136,7 @@ describe('contract', () => {
       botProjects: 1,
       reposForBots: 1,
       projectManagement: 1,
+      projectFolders: 1,
     })
   })
 

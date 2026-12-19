@@ -21,7 +21,7 @@ export class ProjectError extends Error {
   }
 }
 
-async function request(teamId: string, op: ProjectOperation): Promise<unknown> {
+export async function request(teamId: string, op: ProjectOperation): Promise<unknown> {
   const response = await window.api.mexericaProjects(teamId, op)
 
   if (!response.ok) throw new ProjectError(response.message, response.status)
@@ -49,6 +49,8 @@ export type ProjectCapabilities = {
   area: boolean
   /** The page that lists and manages every project (MEP-1293). */
   management: boolean
+  /** Each computer's folders of a project, and their states (MEP-506). */
+  folders: boolean
   /** A repository can stay linked while Bots stop getting it. */
   reposForBots: boolean
 }
@@ -61,6 +63,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       sealedProjectNotes?: unknown
       projectsArea?: unknown
       projectManagement?: unknown
+      projectFolders?: unknown
       reposForBots?: unknown
     } | null
 
@@ -70,6 +73,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       privateNotes: value?.sealedProjectNotes === 1,
       area: value?.projectsArea === 1,
       management: value?.projectManagement === 1,
+      folders: value?.projectFolders === 1,
       reposForBots: value?.reposForBots === 1,
     }
   } catch (error) {
@@ -80,6 +84,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
         privateNotes: false,
         area: false,
         management: false,
+        folders: false,
         reposForBots: false,
       }
     throw error
@@ -209,9 +214,13 @@ export async function moveBotToProject(
   await request(teamId, { kind: 'moveBot', sessionId, projectId })
 }
 
-/** The project's folder on this computer, where a task here works. */
-export async function localProjectFolder(teamId: string, folder: string): Promise<string> {
-  const value = await request(teamId, { kind: 'localFolder', folder })
+/** The project's folder on this computer, where a task here works: the one chosen, or the default. */
+export async function localProjectFolder(
+  teamId: string,
+  folder: string,
+  projectId?: string,
+): Promise<string> {
+  const value = await request(teamId, { kind: 'localFolder', folder, projectId })
 
   if (typeof value !== 'string') throw new ProjectError('Unexpected folder', 0)
 

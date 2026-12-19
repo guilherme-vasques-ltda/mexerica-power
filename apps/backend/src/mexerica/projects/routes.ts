@@ -15,6 +15,8 @@ import { services } from '../plugins/runtime'
 
 import { keepAreaOfViewers, removeProjectArea } from './area'
 import { createAreaRoutes } from './area-routes'
+import { keepFoldersOfViewers, removeProjectFolders } from './folders'
+import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
 import {
   NOTE_LIMITS,
@@ -65,10 +67,14 @@ const liveDeps: ProjectDeps = {
   store: mongoProjectStore,
   memberIds: async (teamId) => (await getTeamMembers(teamId)).map((member) => member.id),
   now: () => new Date(),
-  keepAreaOfViewers,
+  keepAreaOfViewers: async (project) => {
+    await keepAreaOfViewers(project)
+    await keepFoldersOfViewers(project)
+  },
   removeNotes: async (teamId, projectId) => {
     await removeProjectNotes(teamId, projectId)
     await removeProjectArea(teamId, projectId)
+    await removeProjectFolders(teamId, projectId)
   },
 }
 
@@ -129,7 +135,7 @@ export const projectCapabilities = (notes: boolean, area = false, management = f
   ...MEXERICA_PROJECTS_CAPABILITIES,
   ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
   ...(area ? { projectsArea: 1 } : {}),
-  ...(management ? { projectManagement: 1 } : {}),
+  ...(management ? { projectManagement: 1, projectFolders: 1 } : {}),
 })
 
 export function createProjectRoutes(
@@ -272,6 +278,7 @@ export function createProjectRoutes(
     )
   })
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
+  app.route('/', createFolderRoutes(live, managementOn))
   app.get('/:projectId', project, async (c) => {
     const who = actor(c)
 

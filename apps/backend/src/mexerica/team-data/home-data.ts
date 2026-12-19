@@ -6,6 +6,7 @@ import { IDLE_COMPACTION_TEAM_DATA } from './idle-compaction-data'
 import { LOOPS_TEAM_DATA } from './loops-data'
 import {
   PROJECT_AREA_TEAM_DATA,
+  PROJECT_FOLDERS_TEAM_DATA,
   PROJECT_NOTE_KEYS_TEAM_DATA,
   PROJECTS_TEAM_DATA,
 } from './projects-data'
@@ -21,6 +22,7 @@ export const HOME_TEAM_DATA: TeamDataEntry[] = [
   PROJECTS_TEAM_DATA,
   PROJECT_NOTE_KEYS_TEAM_DATA,
   ...PROJECT_AREA_TEAM_DATA,
+  PROJECT_FOLDERS_TEAM_DATA,
   ...LOOPS_TEAM_DATA,
   ...IDLE_COMPACTION_TEAM_DATA,
   {
