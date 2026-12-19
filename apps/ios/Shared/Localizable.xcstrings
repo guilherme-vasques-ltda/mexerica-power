@@ -41081,6 +41081,64 @@
         }
       }
     },
+    "That code is not valid. Check it and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese código no es válido. Revísalo e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce code n’est pas valide. Vérifiez-le et réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kode itu tidak valid. Periksa lalu coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコードは無効です。確認して、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유효하지 않은 코드입니다. 확인하고 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse código não é válido. Confira e tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสนี้ใช้ไม่ได้ ตรวจสอบแล้วลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该验证码无效。请检查后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此驗證碼無效。請檢查後再試一次。"
+          }
+        }
+      }
+    },
     "That device is no longer waiting for approval." : {
       "localizations" : {
         "es" : {
@@ -46362,6 +46420,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請輸入完整網址，例如 https://mexerica.example.com"
+          }
+        }
+      }
+    },
+    "Enter one of the recovery codes you saved when you turned on two-factor authentication." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce uno de los códigos de recuperación que guardaste al activar la autenticación en dos pasos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez l’un des codes de récupération enregistrés lors de l’activation de l’authentification à deux facteurs."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan salah satu kode pemulihan yang Anda simpan saat mengaktifkan autentikasi dua faktor."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 要素認証をオンにしたときに保存したリカバリーコードを 1 つ入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2단계 인증을 켤 때 저장한 복구 코드 중 하나를 입력하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite um dos códigos de recuperação que você salvou ao ativar a autenticação em duas etapas."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อนรหัสกู้คืนรหัสใดรหัสหนึ่งที่คุณบันทึกไว้ตอนเปิดการยืนยันตัวตนแบบสองขั้นตอน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入你在开启两步验证时保存的任一恢复码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入你在開啟兩步驟驗證時儲存的任一組復原碼。"
           }
         }
       }
@@ -99816,6 +99932,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語音轉文字請求過多。請稍後再試。"
+          }
+        }
+      }
+    },
+    "Too many wrong codes. Wait a while, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiados códigos incorrectos. Espera un rato e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de codes incorrects. Patientez un moment, puis réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terlalu banyak kode salah. Tunggu sebentar, lalu coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誤ったコードが多すぎます。しばらく待ってから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잘못된 코드가 너무 많습니다. 잠시 후 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Códigos errados demais. Espere um pouco e tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อนรหัสผิดหลายครั้งเกินไป รอสักครู่แล้วลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错误验证码过多。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錯誤驗證碼過多。請稍後再試。"
           }
         }
       }

@@ -25,6 +25,7 @@
 - **Google:** new account creation via Google is allowed for `@gmail.com` / `@googlemail.com` addresses; other domains sign in with e-mail OTP first and can link Google in Security.
 - **Apple & OIDC:** supported when configured on the server. Linking/unlinking social providers requires a recent sign-in (10 min); e-mail sign-in cannot be removed.
 - **2FA (TOTP):** standard 6-digit 30 s authenticator app + **10 single-use recovery codes** shown once (rate limit 10 failures/15 min).
+  - At the code step, **Use a recovery code** switches the field to accept one of those saved codes (the screen says so); the option is hidden while 2FA is being turned on, because the codes only exist after setup finishes. A wrong code shows the reason in the app's language and stays on screen until you type again.
 - **Passkeys:** up to **10 passkeys** per account in official Desktop builds (registered via `https://web.mexerica.app/passkey` through a local Desktop loopback callback). **Requires 2FA (TOTP) enabled first** — passkeys act as an additional second factor, not standalone passwordless login.
 
 ## Signed-in Devices (`Settings → Signed-in devices`)
