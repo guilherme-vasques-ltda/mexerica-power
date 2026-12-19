@@ -191,7 +191,7 @@
   "A new Bot starts with it when nobody picks a model. It applies to the whole team.": "Um Bot novo começa com ele quando ninguém escolhe um modelo. Vale para toda a equipe.",
   "A new computer needs {n} vCPU; {free} free.": "Um computador novo precisa de {n} vCPU; {free} livres.",
   "A new instruction may resume work and consume credits. Review the new card before sending.": "Uma nova instrução pode retomar o trabalho e consumir créditos. Revise o novo cartão antes de enviar.",
-  "A newer reply arrived after the outcome. Open the conversation to review it.": "Chegou uma resposta mais nova depois do desfecho. Abra a conversa para revisar.",
+  "A newer reply arrived after the outcome. Open the conversation to review it.": "Chegou uma resposta mais nova depois que a etapa terminou. Abra a conversa para revisar.",
   "A one-time credit for OpenCode on {box}, using {model}. It doesn’t reset.": "Um crédito único para o OpenCode em {box}, usando {model}. Ele não é renovado.",
   "A personal Skill looks up the current method. It cannot authorize actions or publish data.": "Uma Skill pessoal consulta o método atual. Ela não pode autorizar ações nem publicar dados.",
   "A pinned panel was deleted": "Um painel fixado foi excluído",
