@@ -3,6 +3,7 @@
 // ?eleven=1 (reading aloud with Google, Grok and ElevenLabs, with the account's own voices),
 // ?audio=on|off|some|connect (audio tools for Bots: in use for all, off, for some Bots, key missing).
 // ?dictation=1 (dictation also with Deepgram, ElevenLabs and Muse; ?muse=accepted after the notice).
+// ?cap=10|5 (the month's cost with a cap near or reached; none by default), ?cost=off (a server before it).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -19,6 +20,42 @@ const audioChoice = {
   skill: true,
   bots: audio === 'some' ? { mode: 'some', ids: ['b1', 'b3'] } : { mode: 'all', except: [] },
 }
+const block = (fields: object = {}) => ({
+  seconds: 0,
+  chars: 0,
+  uses: 0,
+  estimateUsd: null,
+  ...fields,
+})
+const capUsd = params.get('cap') ? Number(params.get('cap')) : null
+const costMonth = {
+  month: '2026-12',
+  checkedAt: '2026-12-19',
+  blocks: {
+    dictation: block({ seconds: 2_520, uses: 64, estimateUsd: 0.189 }),
+    readAloud: block({ chars: 84_000, uses: 41, estimateUsd: 6.72 }),
+    live: block({ seconds: 1_080, uses: 3, estimateUsd: 0.9, upTo: true }),
+    transcription: block({ seconds: 15_120, uses: 12, estimateUsd: 0.084 }),
+    audioTools: block({ uses: 17 }),
+  },
+  estimateUsd: 7.893,
+}
+const costPrices = [
+  ['dictation', 'openai', ['gpt-transcribe'], 0.0045, 'minute'],
+  ['readAloud', 'elevenlabs', ['eleven_v4_turbo'], 0.04, 'kchars'],
+  ['readAloud', 'xai', undefined, 15, 'mchars'],
+  ['live', 'openai', undefined, 0.05, 'minute'],
+  ['transcription', 'mamute', undefined, 0.02, 'hour'],
+].map(([block, provider, models, usd, unit]) => ({
+  block,
+  provider,
+  ...(models ? { models } : {}),
+  usd,
+  unit,
+  ...(block === 'live' ? { upTo: true } : {}),
+  checkedAt: '2026-12-19',
+  source: 'https://example.test/pricing',
+}))
 const fixtureBots = [
   ['b1', 'Bot de Suporte'],
   ['b2', 'Bot de Notas'],
@@ -45,6 +82,7 @@ const voice = {
   ...(params.get('v1') ? {} : { settingsV2: true }),
   tts: eleven ? readers : ['openai'],
   botVoice: 1,
+  ...(params.get('cost') === 'off' ? {} : { cost: 1 }),
   ...(dictation
     ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 1 } }
     : {}),
@@ -119,6 +157,21 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     (target as { botId?: string }).botId
       ? { services: { elevenlabs: { enabled: audioChoice.enabled, allowed: audio !== 'some' } } }
       : { choice: audioChoice },
+  mexericaVoiceCost: (target: unknown) =>
+    (target as { botId?: string } | undefined)?.botId
+      ? {
+          ...costMonth,
+          blocks: { ...costMonth.blocks, dictation: block(), readAloud: block(), live: block() },
+          estimateUsd: 0.084,
+        }
+      : {
+          ...costMonth,
+          cap: {
+            usd: capUsd,
+            state: capUsd === null ? 'none' : capUsd <= costMonth.estimateUsd ? 'reached' : 'near',
+          },
+          prices: costPrices,
+        },
   mexericaBotVoice: () => ({
     voice: params.get('own')
       ? {
@@ -170,6 +223,7 @@ const { BotAudioToolsSection } = await import('../../src/mexerica/voice/BotAudio
 const { VoiceSettingsSection } = await import('../../src/mexerica/voice/VoiceSettingsSection')
 const { BotVoiceSection } = await import('../../src/mexerica/voice/BotVoiceSection')
 const { BotVoiceBadge } = await import('../../src/mexerica/voice/BotVoiceBadge')
+const { BotVoiceCostSection } = await import('../../src/mexerica/voice/BotVoiceCostSection')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 
@@ -203,6 +257,7 @@ createRoot(root).render(
                 </ul>
                 <BotVoiceSection teamId="t1" bot="b1" owned />
                 <BotAudioToolsSection teamId="t1" bot="b2" owned />
+                <BotVoiceCostSection bot="b2" owned />
               </CurrentUserContext.Provider>
             ) : (
               <VoiceSettingsSection userId="u1" teamId="t1" />
