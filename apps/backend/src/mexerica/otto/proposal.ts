@@ -30,7 +30,7 @@ export async function checkProposal(
     throw new AppError(
       409,
       'otto_open_in_otto',
-      'Articles and posts with images are published or scheduled in Otto itself. Give the person the ottoUrl.',
+      `Posts with images and articles are published or scheduled in Otto itself. Tell the person so in one simple sentence and give them this link to the draft: ${draft.ottoUrl}`,
     )
   }
   if (

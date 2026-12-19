@@ -97,6 +97,7 @@ export type OttoExactDraft = {
   items: string[]
   linkedinPage: string | null
   images: number
+  ottoUrl: string
 }
 
 function exactOf(post: Record<string, unknown>): OttoExactDraft {
@@ -109,6 +110,7 @@ function exactOf(post: Record<string, unknown>): OttoExactDraft {
     items: items.map((item) => (typeof item.text === 'string' ? item.text : '')),
     linkedinPage: typeof page === 'string' || typeof page === 'number' ? String(page) : null,
     images: media(post) + items.reduce((sum, item) => sum + media(item), 0),
+    ottoUrl: str(post.url ?? post.editUrl, 500) ?? 'https://otto.doti.gg',
   }
 }
 

@@ -282,6 +282,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Otto on MongoDB', () => {
     })
 
     expect(JSON.stringify(inOtto)).toContain('otto_open_in_otto')
+    expect(JSON.stringify(inOtto)).toContain('https://otto.doti.gg')
     expect(otto.tools()).not.toContain('publish_post')
     const done = await approving(asked, () => answer).otto_publish_now!({
       ...proposal,
@@ -331,6 +332,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Otto on MongoDB', () => {
     const calendar = data(await tools('turn-3').otto_calendar({}))
 
     expect(calendar.posts.map((p: { postId: string }) => p.postId)).toEqual([id])
+    const withImage = otto.addDraft('Agenda com foto')
+
+    ;(otto.posts.get(withImage) as unknown as { media: unknown[] }).media = [{ id: 'm2' }]
+    const inOtto = await approving(asked, () => 'approved').otto_schedule!({
+      ...proposal,
+      postId: withImage,
+      items: ['Agenda com foto'],
+    })
+
+    expect(JSON.stringify(inOtto)).toContain('otto_open_in_otto')
+    expect(otto.posts.get(withImage)!.status).toBe('draft')
+    expect(otto.calls.filter((c) => c.tool === 'schedule_posts')).toHaveLength(1)
     await tools('turn-4').otto_unschedule({ postIds: [id] })
     expect(otto.posts.get(id)!.status).toBe('draft')
   })
