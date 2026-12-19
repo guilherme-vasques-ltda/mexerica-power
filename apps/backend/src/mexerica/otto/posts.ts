@@ -1,0 +1,124 @@
+// What the Bot and the app ask Otto about posts, shaped to the few fields they need.
+import { callOtto, OttoError } from './client'
+import { accountView, keyOf, markReconnect } from './connections'
+
+import type { OttoDeps } from './client'
+import type { OttoConnection } from './store'
+
+const record = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+
+const str = (value: unknown, max = 4000): string | null =>
+  typeof value === 'string' && value ? value.slice(0, max) : null
+
+export type OttoPostView = {
+  postId: string
+  network: string | null
+  kind: string | null
+  status: string | null
+  title: string | null
+  items: string[]
+  scheduledAt: string | null
+  scheduledAtLocal: string | null
+  updatedAt: string | null
+  ottoUrl: string | null
+}
+
+export function postView(raw: unknown, url?: unknown): OttoPostView | null {
+  const post = record(raw)
+  const postId = str(post.id ?? post.postId, 64)
+
+  if (!postId) return null
+
+  return {
+    postId,
+    network: str(post.network, 16),
+    kind: str(post.kind, 16),
+    status: str(post.status, 24),
+    title: str(post.title, 200),
+    items: list(post.items)
+      .map((item) => str(record(item).text) ?? '')
+      .filter(Boolean),
+    scheduledAt: str(post.scheduledAt, 40),
+    scheduledAtLocal: str(post.scheduledAtLocal, 40),
+    updatedAt: str(post.updatedAt, 40),
+    ottoUrl: str(url ?? post.url, 500),
+  }
+}
+
+/** One call with the account's key; a refused key marks the account to reconnect. */
+export async function otto(
+  row: OttoConnection,
+  tool: string,
+  args: Record<string, unknown>,
+  deps: OttoDeps = {},
+): Promise<Record<string, unknown>> {
+  try {
+    return record(await callOtto(keyOf(row), tool, args, deps))
+  } catch (error) {
+    if (error instanceof OttoError && error.code === 'otto_key_invalid') await markReconnect(row)
+    throw error
+  }
+}
+
+export async function drafts(row: OttoConnection, limit: number, deps?: OttoDeps) {
+  const reply = await otto(row, 'list_drafts', { limit }, deps)
+
+  return list(reply.drafts)
+    .map((draft) => postView(draft))
+    .filter((post): post is OttoPostView => post !== null)
+}
+
+/** A draft by id among the most recent ones, or null when it is not a draft. */
+export async function findDraft(row: OttoConnection, postId: string, deps?: OttoDeps) {
+  return (await drafts(row, 50, deps)).find((post) => post.postId === postId) ?? null
+}
+
+export async function scheduled(row: OttoConnection, deps?: OttoDeps) {
+  const reply = await otto(row, 'list_scheduled_posts', { limit: 50 }, deps)
+
+  return {
+    timezone: str(reply.timezone, 64),
+    posts: list(reply.posts)
+      .map((post) => postView(post))
+      .filter((post): post is OttoPostView => post !== null),
+  }
+}
+
+/** What the Bot needs to pick an account: its id, name, networks and pages. */
+export const accountOut = (row: OttoConnection) => {
+  const view = accountView(row)
+
+  return {
+    accountId: view.id,
+    name: view.name,
+    networks: view.networks,
+    linkedinPages: view.pages,
+    canPublish: view.canPublish,
+  }
+}
+
+/** The person's own X posts, ranked, with the numbers that matter and the text kept short. */
+export function radarView(reply: Record<string, unknown>) {
+  const posts = list(reply.posts).map((item) => {
+    const metric = record(record(item).metric)
+
+    return {
+      publishedAt: str(metric.publishedAt, 40),
+      text: str(metric.text, 400),
+      topic: str(metric.topic, 120),
+      impressions: metric.impressions ?? null,
+      likes: metric.likes ?? null,
+      replies: metric.replies ?? null,
+      reposts: metric.reposts ?? null,
+      bookmarks: metric.bookmarks ?? null,
+      score: record(item).score ?? null,
+    }
+  })
+
+  return { network: 'x', posts, warning: str(reply.refreshWarning, 300) }
+}

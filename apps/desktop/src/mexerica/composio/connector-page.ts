@@ -19,6 +19,9 @@ export function connectorPage(grid: CatalogGridState): ConnectorPage | null {
   if (grid.detail) {
     return { key: `plugins-${grid.detail.slug}`, title: grid.detail.name, back: grid.closeDetail }
   }
+  if (grid.otto.open) {
+    return { key: 'otto', title: 'Otto', back: () => grid.otto.setOpen(false) }
+  }
   if (grid.agendas.open) {
     return { key: 'agendas', title: t('Calendars'), back: () => grid.agendas.setOpen(false) }
   }

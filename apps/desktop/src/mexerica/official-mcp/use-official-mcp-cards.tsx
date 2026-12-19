@@ -17,7 +17,11 @@ import type { OfficialMcpId, OfficialMcpProvider } from '../../../shared/mexeric
  * The official connectors in the Connectors grid: each card in its category, the sign-in in the
  * system browser, the acceptance a broad-only provider needs first, and a card's detail.
  */
-export function useOfficialMcpCards(teamId: string, matches: (words: string) => boolean) {
+export function useOfficialMcpCards(
+  teamId: string,
+  matches: (words: string) => boolean,
+  hidden: readonly OfficialMcpId[] = [],
+) {
   const providers = useOfficialMcp(teamId) ?? []
   const start = useStartOfficialMcp(teamId)
   const disconnect = useDisconnectOfficialMcp(teamId)
@@ -25,8 +29,9 @@ export function useOfficialMcpCards(teamId: string, matches: (words: string) => 
   const [consent, setConsent] = useState<OfficialMcpId | null>(null)
 
   useOfficialMcpReturn(teamId)
-  const shown = providers.filter(({ id, name }) =>
-    matches(`${name} ${id} ${officialMcpDescription(id)}`),
+  const shown = providers.filter(
+    ({ id, name }) =>
+      !hidden.includes(id) && matches(`${name} ${id} ${officialMcpDescription(id)}`),
   )
   const signIn = (provider: OfficialMcpProvider) => {
     if (provider.broadOnly) setConsent(provider.id)

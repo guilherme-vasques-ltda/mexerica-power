@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the registry lists every collection in one place */
 // Mexerica collections: team ZIP import/export and team or account deletion (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
 import { ObjectId } from 'mongodb'
@@ -29,6 +30,7 @@ import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MEMORY_DATA } from './memory-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
+import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
 import {
   eraseDepartureMarks,
@@ -88,6 +90,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...BOT_DISPATCH_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
   ...GOOGLE_CALENDAR_TEAM_DATA,
+  ...OTTO_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
