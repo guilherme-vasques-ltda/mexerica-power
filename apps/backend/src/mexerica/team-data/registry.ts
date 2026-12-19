@@ -22,7 +22,6 @@ import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
-import { DEFAULT_MODEL_TEAM_DATA } from './default-model-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_CALENDAR_TEAM_DATA } from './google-calendar-data'
@@ -90,7 +89,6 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...OFFICIAL_MCP_TEAM_DATA,
   ...GOOGLE_CALENDAR_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
-  ...DEFAULT_MODEL_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
   {
