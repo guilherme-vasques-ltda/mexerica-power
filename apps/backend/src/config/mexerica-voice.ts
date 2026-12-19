@@ -5,6 +5,9 @@ export const DEFAULT_REALTIME_PROVIDERS = ['openai'] as const
 /** The providers that may read replies aloud, all of them unless the switch list says otherwise. */
 export const DEFAULT_READ_ALOUD_PROVIDERS = ['google', 'xai', 'elevenlabs'] as const
 
+/** The providers a person may pick to transcribe audio and video: Mamute, the default, and Deepgram. */
+export const DEFAULT_TRANSCRIPTION_PROVIDERS = ['mamute', 'deepgram'] as const
+
 /** A comma-separated list of providers, or the default when the variable is not set. */
 function providerList(value: string | undefined, fallback: readonly string[]): readonly string[] {
   if (value === undefined) return fallback
@@ -32,6 +35,11 @@ export type MexericaVoiceSettings = {
    * by default. An empty list keeps only the computer's own voice.
    */
   readAloudProviders?: readonly string[]
+  /**
+   * The providers a person may pick to transcribe audio and video: both by default. A choice
+   * outside the list is refused with its own error, never sent to another provider.
+   */
+  transcriptionProviders?: readonly string[]
   tts: boolean
   stt: boolean
   maxCallSeconds: number
@@ -86,6 +94,10 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     readAloudProviders: providerList(
       optional('MEXERICA_VOICE_READ_ALOUD_PROVIDERS'),
       DEFAULT_READ_ALOUD_PROVIDERS,
+    ),
+    transcriptionProviders: providerList(
+      optional('MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS'),
+      DEFAULT_TRANSCRIPTION_PROVIDERS,
     ),
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
     stt: enabled && bool('MEXERICA_VOICE_STT', false),

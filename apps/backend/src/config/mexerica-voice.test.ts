@@ -7,6 +7,7 @@ const keys = [
   'MEXERICA_VOICE_REALTIME',
   'MEXERICA_VOICE_REALTIME_PROVIDERS',
   'MEXERICA_VOICE_READ_ALOUD_PROVIDERS',
+  'MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS',
   'MEXERICA_VOICE_TTS',
   'MEXERICA_VOICE_STT',
   'MEXERICA_VOICE_MAX_CALL_SECONDS',
@@ -36,6 +37,7 @@ describe('mexericaVoiceConfig', () => {
       realtime: false,
       realtimeProviders: ['openai'],
       readAloudProviders: ['google', 'xai', 'elevenlabs'],
+      transcriptionProviders: ['mamute', 'deepgram'],
       tts: false,
       stt: false,
       maxCallSeconds: 1800,
@@ -98,6 +100,15 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig().readAloudProviders).toEqual(['xai', 'google'])
     process.env.MEXERICA_VOICE_READ_ALOUD_PROVIDERS = 'none'
     expect(mexericaVoiceConfig().readAloudProviders).toEqual(['none'])
+  })
+
+  test('Mamute and Deepgram may both be picked for transcription by default, and one list narrows it', () => {
+    delete process.env.MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS
+    expect(mexericaVoiceConfig().transcriptionProviders).toEqual(['mamute', 'deepgram'])
+    process.env.MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS = 'mamute, mamute'
+    expect(mexericaVoiceConfig().transcriptionProviders).toEqual(['mamute'])
+    process.env.MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS = 'none'
+    expect(mexericaVoiceConfig().transcriptionProviders).toEqual(['none'])
   })
 
   test('the Voice screen in blocks is on by default and has a switch to turn it off', () => {

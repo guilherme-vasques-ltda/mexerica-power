@@ -73,6 +73,8 @@ export function transcriptionErrorText(code: string | undefined): string | undef
     ),
     transcription_provider_unreachable: t('Could not reach the transcription provider. Try again.'),
     transcription_quota_exceeded: t('The free transcription minutes for this month are used up.'),
+    transcription_no_balance: t('The provider account has no credit left.'),
+    transcription_provider_unavailable: t('This provider is not offered on this server.'),
   }
 
   return code === undefined ? undefined : text[code]

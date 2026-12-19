@@ -8,7 +8,7 @@ import type { EncryptedSecret } from '@/lib/byos/secrets'
 export type VoiceKeyStatus = 'ok' | 'invalid'
 
 /** Every provider whose personal key this vault keeps: the voice ones and transcription's. */
-export const KEY_PROVIDERS = [...VOICE_PROVIDERS, 'mamute'] as const
+export const KEY_PROVIDERS = [...VOICE_PROVIDERS, 'mamute', 'deepgram'] as const
 export type KeyProvider = (typeof KEY_PROVIDERS)[number]
 
 /** What the apps ever see of a key: never the key, only its last four characters. */
