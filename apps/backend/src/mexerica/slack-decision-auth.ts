@@ -8,13 +8,10 @@ import {
   isConfirmedSlackUserMapping,
 } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
-import { resolveSlackUserMapping } from '@/lib/slack/user-mapping'
 
 import {
   DECISION_CHOICE_ACTION_PREFIX,
-  OWNER_ONLY_DECISION_CATEGORIES,
   hasActiveSlackTeamAccess,
-  isSensitiveSecretRequest,
   parseDecisionChoiceValue,
 } from './slack-decision-cards'
 
@@ -71,50 +68,11 @@ async function resolveClickUserMapping(args: {
   slackWorkspaceId: string
   teamId: string
   slackUserId: string
-  botToken: string
-  conversation: AgentConversation
-  requestId: string
   repliers: InteractionRepliers
 }) {
-  const openRequest = args.conversation.inputRequests?.find((entry) => entry.id === args.requestId)
-  const isSensitive = Boolean(
-    openRequest &&
-    (OWNER_ONLY_DECISION_CATEGORIES.has(openRequest.category) ||
-      isSensitiveSecretRequest(openRequest)),
-  )
   const existing = await getSlackUserMapping(args.slackWorkspaceId, args.teamId, args.slackUserId)
-
-  if (existing) {
-    if ((existing.enabled as unknown) !== true) {
-      return failDecisionClick(
-        args.repliers,
-        'user_mapping_disabled',
-        'Your Slack account link is disabled. Re-enable it in Mexerica settings before answering decisions here.',
-      )
-    }
-    if (
-      isSensitive &&
-      !isConfirmedSlackUserMapping(existing, {
-        slackWorkspaceId: args.slackWorkspaceId,
-        teamId: args.teamId,
-        slackUserId: args.slackUserId,
-        nuphosUserId: existing.nuphosUserId,
-      })
-    ) {
-      return failDecisionClick(
-        args.repliers,
-        'unconfirmed_user_mapping',
-        'Confirm your Slack account link in Mexerica settings before answering sensitive decisions here.',
-      )
-    }
-
-    return existing
-  }
-  const anyExisting = await getAnySlackUserMapping(
-    args.slackWorkspaceId,
-    args.teamId,
-    args.slackUserId,
-  )
+  const anyExisting =
+    existing ?? (await getAnySlackUserMapping(args.slackWorkspaceId, args.teamId, args.slackUserId))
 
   if (anyExisting && (anyExisting.enabled as unknown) !== true) {
     return failDecisionClick(
@@ -123,29 +81,29 @@ async function resolveClickUserMapping(args: {
       'Your Slack account link is disabled. Re-enable it in Mexerica settings before answering decisions here.',
     )
   }
-  if (!openRequest || isSensitive) {
+  if (!existing) {
     return failDecisionClick(
       args.repliers,
       'user_not_linked',
       'Link your Slack account to Mexerica before answering decisions here.',
     )
   }
-  const { mapping } = await resolveSlackUserMapping(
-    args.slackWorkspaceId,
-    args.teamId,
-    args.slackUserId,
-    args.botToken,
-  )
-
-  if (!mapping || (mapping.enabled as unknown) !== true) {
+  if (
+    !isConfirmedSlackUserMapping(existing, {
+      slackWorkspaceId: args.slackWorkspaceId,
+      teamId: args.teamId,
+      slackUserId: args.slackUserId,
+      nuphosUserId: existing.nuphosUserId,
+    })
+  ) {
     return failDecisionClick(
       args.repliers,
-      'user_not_linked',
-      'Link your Slack account to Mexerica before answering decisions here.',
+      'unconfirmed_user_mapping',
+      'Confirm your Slack account link in Mexerica settings before answering decisions here.',
     )
   }
 
-  return mapping
+  return existing
 }
 
 async function resolveBoundContext(
@@ -232,9 +190,6 @@ export async function authorizeDecisionClick(
     slackWorkspaceId: args.slackWorkspaceId,
     teamId: thread.teamId,
     slackUserId: args.slackUserId,
-    botToken: botContext.botToken,
-    conversation,
-    requestId,
     repliers,
   })
 

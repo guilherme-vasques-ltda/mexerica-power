@@ -11,7 +11,8 @@ import { runExecGate } from './exec-runner'
 import { runHttpGate } from './http-runner'
 import { MAX_GATE_OUTPUT_BYTES } from './types'
 
-import type { ExecGate } from './types'
+import type { ExecGate, HttpGate } from './types'
+import type { HostLookup, pinnedRequest } from '@/lib/net/safe-outbound'
 
 const tempDir = mkdtempSync(join(tmpdir(), 'mexerica-gate-test-'))
 const cleanups: (() => void)[] = [() => rmSync(tempDir, { recursive: true, force: true })]
@@ -191,69 +192,124 @@ describe('runExecGate', () => {
 })
 
 describe('runHttpGate', () => {
-  const server = Bun.serve({
-    port: 0,
-    fetch(req) {
-      const url = new URL(req.url)
+  const PUBLIC_IP = '93.184.215.14'
 
-      if (url.pathname === '/ok') return new Response('status: changed', { status: 200 })
-      if (url.pathname === '/big') return new Response('x'.repeat(24_000), { status: 200 })
-      if (url.pathname === '/redirect')
-        return new Response(null, { status: 302, headers: { Location: 'http://127.0.0.1/ok' } })
-      if (url.pathname === '/slow') {
-        return new Promise((resolve) =>
-          setTimeout(() => resolve(new Response('late', { status: 200 })), 2_500),
-        )
-      }
+  type RequestInput = Parameters<typeof pinnedRequest>[0]
 
-      return new Response('nope', { status: 204 })
-    },
-  })
+  function lookupOf(...answers: string[][]) {
+    const calls: string[] = []
+    const lookup: HostLookup = (hostname) => {
+      calls.push(hostname)
+      const addresses = answers[Math.min(calls.length - 1, answers.length - 1)] ?? []
 
-  cleanups.push(() => {
-    void server.stop(true)
-  })
-  const baseUrl = `http://127.0.0.1:${String(server.port)}`
+      return Promise.resolve(
+        addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 })),
+      )
+    }
 
-  test('blocks private literal hosts and DNS names resolving to private IPs', async () => {
+    return { lookup, calls }
+  }
+
+  function requestReturning(make: (input: RequestInput) => Response | Promise<Response>) {
+    const calls: RequestInput[] = []
+    const request = (input: RequestInput) => {
+      calls.push(input)
+
+      return Promise.resolve(make(input))
+    }
+
+    return { request, calls }
+  }
+
+  test('blocks private literal hosts and names resolving to private addresses without a request', async () => {
+    const { request, calls } = requestReturning(() => new Response('ok'))
+
     const literal = await runHttpGate(
       { kind: 'http', url: 'https://127.0.0.1/ok' },
-      { maxConcurrent: 4 },
+      { maxConcurrent: 4, request },
     )
 
     expect(literal.decision).toBe('skip')
     expect(literal.reason).toBe('blocked_private_host')
     expect(literal.errored).toBe(true)
 
-    const dnsRebind = await runHttpGate(
-      { kind: 'http', url: 'https://127.0.0.1.nip.io/ok' },
-      { maxConcurrent: 4, dnsLookup: async () => ['127.0.0.1'] },
+    for (const answer of [['127.0.0.1'], [PUBLIC_IP, '10.0.0.1'], ['64:ff9b::10.0.0.1']]) {
+      const result = await runHttpGate(
+        { kind: 'http', url: 'https://gate.example.com/ok' },
+        { maxConcurrent: 4, lookup: lookupOf(answer).lookup, request },
+      )
+
+      expect(result.decision).toBe('skip')
+      expect(result.reason).toBe('blocked_private_host')
+    }
+    expect(calls).toHaveLength(0)
+  })
+
+  test('refuses plain http and embedded credentials without a lookup', async () => {
+    const { lookup, calls: lookups } = lookupOf([PUBLIC_IP])
+    const { request, calls } = requestReturning(() => new Response('ok'))
+
+    for (const url of ['http://gate.example.com/ok', 'https://u:p@gate.example.com/ok']) {
+      const result = await runHttpGate({ kind: 'http', url }, { maxConcurrent: 4, lookup, request })
+
+      expect(result.reason).toBe('invalid_url')
+    }
+    expect(lookups).toHaveLength(0)
+    expect(calls).toHaveLength(0)
+  })
+
+  test('resolves once and pins the connection to the checked address (DNS rebinding)', async () => {
+    const { lookup, calls: lookups } = lookupOf([PUBLIC_IP], ['127.0.0.1'])
+    const { request, calls } = requestReturning(() => new Response('status: changed'))
+
+    const result = await runHttpGate(
+      { kind: 'http', url: 'https://gate.example.com/ok', expectBodyContains: 'changed' },
+      { maxConcurrent: 4, lookup, request },
     )
 
-    expect(dnsRebind.decision).toBe('skip')
-    expect(dnsRebind.reason).toBe('blocked_private_host')
-    expect(dnsRebind.errored).toBe(true)
+    expect(result.decision).toBe('pass')
+    expect(lookups).toEqual(['gate.example.com'])
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.target.address).toBe(PUBLIC_IP)
+    expect(calls[0]?.target.hostname).toBe('gate.example.com')
+    expect(calls[0]?.url.hostname).toBe('gate.example.com')
+    expect(calls[0]?.headers.get('authorization')).toBeNull()
+  })
 
-    const v6Nat64 = await runHttpGate(
-      { kind: 'http', url: 'https://internal.example.com/ok' },
-      { maxConcurrent: 4, dnsLookup: async () => ['64:ff9b::10.0.0.1'] },
-    )
+  test('never sends headers a legacy stored gate still carries', async () => {
+    const { request, calls } = requestReturning(() => new Response('ok'))
+    const legacy = {
+      kind: 'http',
+      url: 'https://gate.example.com/ok',
+      headers: { Authorization: 'Bearer ficticio' },
+    } as HttpGate
 
-    expect(v6Nat64.decision).toBe('skip')
-    expect(v6Nat64.reason).toBe('blocked_private_host')
+    await runHttpGate(legacy, { maxConcurrent: 4, lookup: lookupOf([PUBLIC_IP]).lookup, request })
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.headers.get('authorization')).toBeNull()
+    expect(JSON.stringify([...(calls[0]?.headers.entries() ?? [])])).not.toContain('ficticio')
   })
 
   test('matches status and optional body substring', async () => {
+    const lookup = lookupOf([PUBLIC_IP]).lookup
+    const { request } = requestReturning((input) =>
+      input.url.pathname === '/ok'
+        ? new Response('status: changed', { status: 200 })
+        : new Response(null, { status: 204 }),
+    )
+    const opts = { maxConcurrent: 4, lookup, request }
+
     const pass = await runHttpGate(
-      { kind: 'http', url: `${baseUrl}/ok`, expectStatus: 200, expectBodyContains: 'changed' },
-      { maxConcurrent: 4, allowPrivateHttpHosts: true },
+      { kind: 'http', url: 'https://gate.example.com/ok', expectBodyContains: 'changed' },
+      opts,
     )
 
     expect(pass.decision).toBe('pass')
 
     const bodyMiss = await runHttpGate(
-      { kind: 'http', url: `${baseUrl}/ok`, expectStatus: 200, expectBodyContains: 'missing' },
-      { maxConcurrent: 4, allowPrivateHttpHosts: true },
+      { kind: 'http', url: 'https://gate.example.com/ok', expectBodyContains: 'missing' },
+      opts,
     )
 
     expect(bodyMiss.decision).toBe('skip')
@@ -261,8 +317,8 @@ describe('runHttpGate', () => {
     expect(bodyMiss.errored).toBeUndefined()
 
     const statusMiss = await runHttpGate(
-      { kind: 'http', url: `${baseUrl}/other`, expectStatus: 200 },
-      { maxConcurrent: 4, allowPrivateHttpHosts: true },
+      { kind: 'http', url: 'https://gate.example.com/other', expectStatus: 200 },
+      opts,
     )
 
     expect(statusMiss.decision).toBe('skip')
@@ -271,17 +327,27 @@ describe('runHttpGate', () => {
   })
 
   test('does not follow redirects and caps body at 16 KB', async () => {
+    const lookup = lookupOf([PUBLIC_IP]).lookup
+    const redirectRequest = requestReturning(
+      () => new Response(null, { status: 302, headers: { Location: 'https://127.0.0.1/ok' } }),
+    )
+
     const redirect = await runHttpGate(
-      { kind: 'http', url: `${baseUrl}/redirect`, expectStatus: 200 },
-      { maxConcurrent: 4, allowPrivateHttpHosts: true },
+      { kind: 'http', url: 'https://gate.example.com/redirect' },
+      { maxConcurrent: 4, lookup, request: redirectRequest.request },
     )
 
     expect(redirect.decision).toBe('skip')
     expect(redirect.statusCode).toBe(302)
+    expect(redirectRequest.calls).toHaveLength(1)
 
     const big = await runHttpGate(
-      { kind: 'http', url: `${baseUrl}/big`, expectStatus: 200, expectBodyContains: 'x' },
-      { maxConcurrent: 4, allowPrivateHttpHosts: true },
+      { kind: 'http', url: 'https://gate.example.com/big', expectBodyContains: 'x' },
+      {
+        maxConcurrent: 4,
+        lookup,
+        request: requestReturning(() => new Response('x'.repeat(24_000))).request,
+      },
     )
 
     expect(big.decision).toBe('pass')
@@ -290,9 +356,16 @@ describe('runHttpGate', () => {
   })
 
   test('skips on timeout with errored flag', async () => {
+    const slow = ((input: RequestInput) =>
+      new Promise<Response>((_resolve, reject) => {
+        input.signal?.addEventListener('abort', () => reject(new Error('aborted')), {
+          once: true,
+        })
+      })) as typeof pinnedRequest
+
     const result = await runHttpGate(
-      { kind: 'http', url: `${baseUrl}/slow`, timeoutMs: 1_000 },
-      { maxConcurrent: 4, allowPrivateHttpHosts: true },
+      { kind: 'http', url: 'https://gate.example.com/slow', timeoutMs: 1_000 },
+      { maxConcurrent: 4, lookup: lookupOf([PUBLIC_IP]).lookup, request: slow },
     )
 
     expect(result.decision).toBe('skip')

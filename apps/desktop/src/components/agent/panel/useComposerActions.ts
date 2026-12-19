@@ -204,7 +204,6 @@ export function useComposerActions(
   )
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
-    secretGuard.onKeyDown(e)
     handleComposerKeyDown(e, state, {
       readOnly,
       recallsOnKeyDown: recalls.onKeyDown,

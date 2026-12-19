@@ -45,6 +45,7 @@ const wokenTurns: { session: string; text: string; answers?: Record<string, unkn
 
 const testState = {
   autoLinkCalls: 0,
+  usersInfoCalls: 0,
   messageTs: '1700000001.000100',
   tsSeq: 100,
   activeThread: null as SlackAgentThread | null,
@@ -549,8 +550,11 @@ useSlackAgentBot({
   },
 })
 useSlackApi({
-  slackApiGet: () =>
-    Promise.resolve({ ok: true, user: { profile: { email: 'ana@mexerica.test' } } }),
+  slackApiGet: () => {
+    testState.usersInfoCalls += 1
+
+    return Promise.resolve({ ok: true, user: { profile: { email: 'ana@mexerica.test' } } })
+  },
   postSlackEphemeral: (args) => {
     ephemerals.push(args)
 
@@ -657,6 +661,7 @@ beforeEach(() => {
   responseUrls.length = 0
   wokenTurns.length = 0
   testState.autoLinkCalls = 0
+  testState.usersInfoCalls = 0
   testState.activeThread = makeThread()
   testState.activeBotTeamId = TEAM
   testState.activeChannelGrant = null
@@ -788,6 +793,39 @@ describe('handleDecisionChoiceInteraction security & lifecycle', () => {
     testState.anyMapping = testState.activeMapping
     await handleDecisionChoiceInteraction(clickPayload({ requestId: 'req-approval' }))
     expect(wokenTurns).toEqual([])
+    expect(ephemerals[0]?.text).toContain('Confirm your Slack account link')
+  })
+
+  test('a click without a confirmed link never creates a link or records an answer, even on a non-sensitive decision', async () => {
+    testState.activeMapping = null
+    testState.anyMapping = null
+
+    await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 1 }))
+    await flushMicrotasks()
+
+    expect(testState.usersInfoCalls).toBe(0)
+    expect(testState.autoLinkCalls).toBe(0)
+    expect(testState.storedSlackMappingRow).toBeNull()
+    expect(wokenTurns).toEqual([])
+    expect(updates).toEqual([])
+    expect(testState.activeConversation?.inputRequests?.[0]?.status).toBe('open')
+    expect(testState.activeConversation?.closedInputRequests ?? []).toEqual([])
+    expect(ephemerals[0]?.text).toContain('Link your Slack account')
+
+    ephemerals.length = 0
+    testState.activeMapping = makeMapping(OWNER_ID, true, {
+      createdBy: 'auto:slack-email',
+      confirmed: false,
+    })
+    testState.anyMapping = testState.activeMapping
+
+    await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 1 }))
+    await flushMicrotasks()
+
+    expect(testState.autoLinkCalls).toBe(0)
+    expect(wokenTurns).toEqual([])
+    expect(updates).toEqual([])
+    expect(testState.activeConversation?.inputRequests?.[0]?.status).toBe('open')
     expect(ephemerals[0]?.text).toContain('Confirm your Slack account link')
   })
 
@@ -1423,7 +1461,7 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
     }
   })
 
-  test('legacy mapping without confirmed/confirmedFor is refused fail-closed on sensitive approval but still works on preference', async () => {
+  test('legacy mapping without confirmed/confirmedFor is refused fail-closed on sensitive approval and on preference', async () => {
     const legacyRow: SlackUserMapping = {
       slackWorkspaceId: WORKSPACE,
       slackUserId: SLACK_USER,
@@ -1476,8 +1514,8 @@ describe('bidirectional reconciliation, transactions, atomic capture, and settin
     testState.messageTs = `1700000001.${String(testState.tsSeq).padStart(6, '0')}`
     setConversation(makeConversation())
     await handleDecisionChoiceInteraction(clickPayload({ optionIndex: 0 }))
-    expect(wokenTurns).toHaveLength(1)
-    expect(ephemerals).toEqual([])
+    expect(wokenTurns).toEqual([])
+    expect(ephemerals[0]?.text).toContain('Confirm your Slack account link')
   })
 
   test('self-mapping never reactivates disabled row or inherits another user confirmed flag, and mismatched confirmedFor is refused on approval', async () => {
