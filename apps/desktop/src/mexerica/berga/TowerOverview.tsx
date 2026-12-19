@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { Sparkles } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
@@ -138,7 +138,7 @@ export function ProposalCard({
             'The Bot is created with no connections. You choose what it may reach later, in its settings.',
           )}
           confirmLabel={t('Create Bot')}
-          icon={<Sparkles className="h-4 w-4" strokeWidth={2} />}
+          icon={<UserPlus className="h-4 w-4" strokeWidth={2} aria-hidden />}
           onConfirm={() => send(true)}
           onClose={() => setConfirm(false)}
         />
