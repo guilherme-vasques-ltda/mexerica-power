@@ -41,10 +41,13 @@ const INTERNAL_NAMES =
   /composio|mexerica engine|\bengine\b|runtime|harness|MEXERICA_(?!docs\b)|NUPHOS_|nuphos|mcp__/iu
 
 test('the product manual Berga reads never names internal pieces, vendors behind Mexerica Plugins or env vars', () => {
-  const texts = [
+  const texts: [string, string][] = [
     ['SKILL.md', readFileSync(new URL('SKILL.md', SKILL_DIR), 'utf8')],
     ['core-berga.md', readFileSync(CORE_BERGA, 'utf8')],
-    ...BUNDLED_DOCS.map((doc) => [doc, readFileSync(new URL(`${doc}.md`, REFS_DIR), 'utf8')]),
+    ...BUNDLED_DOCS.map((doc): [string, string] => [
+      doc,
+      readFileSync(new URL(`${doc}.md`, REFS_DIR), 'utf8'),
+    ]),
   ]
 
   for (const [name, text] of texts) {
