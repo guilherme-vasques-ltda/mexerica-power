@@ -9,9 +9,9 @@ import type { AtlasTeam } from '../../types'
 const settingsKey = (teamId: string) => ['team', teamId, 'mexerica-chat-previews'] as const
 
 /**
- * Settings → General: the team's switches for link previews (MEP-1100) and maps (MEP-1101) in
- * chat. On by default; only an administrator changes them. Hidden when the server has no
- * previews; the map switch only when the server has maps.
+ * Settings → General: the team's switches for link previews (MEP-1100), maps (MEP-1101) and the
+ * Bots' visuals in chat. On by default; only an administrator changes them. Hidden when the server
+ * has no previews; each other switch only when the server has it.
  */
 export function ChatPreviewsCard({ team }: { team: AtlasTeam }) {
   const queryClient = useQueryClient()
@@ -24,7 +24,10 @@ export function ChatPreviewsCard({ team }: { team: AtlasTeam }) {
   if (!data) return null
   const isAdmin = team.role === 'ADMINISTRATOR'
 
-  const change = (patch: { linkPreviews: boolean } | { maps: boolean }, error: string) =>
+  const change = (
+    patch: { linkPreviews: boolean } | { maps: boolean } | { visuals: boolean },
+    error: string,
+  ) =>
     void window.api.mexericaChatSavePreviewSettings(team.id, patch).then(
       (saved) => queryClient.setQueryData(settingsKey(team.id), saved),
       (err: unknown) => toast.apiError(error, err),
@@ -60,6 +63,24 @@ export function ChatPreviewsCard({ team }: { team: AtlasTeam }) {
               disabled={!isAdmin}
               label={t('Show maps')}
               onChange={(maps) => change({ maps }, t('Could not change maps'))}
+            />
+          </div>
+        </>
+      )}
+      {data.visuals !== undefined && (
+        <>
+          <h2 className="mt-8 text-[15px] font-semibold text-main">{t('Visuals in answers')}</h2>
+          <div className="mt-3 flex items-start justify-between gap-4">
+            <p className="text-[13px] text-tertiary">
+              {t(
+                'When a picture explains an idea better, Bots add a diagram, a simple mockup, a chart or a screenshot to their answer. Image files are saved in the assets folder of the work folder and shown in the chat.',
+              )}
+            </p>
+            <Switch
+              checked={data.visuals}
+              disabled={!isAdmin}
+              label={t('Show visuals in answers')}
+              onChange={(visuals) => change({ visuals }, t('Could not change visuals'))}
             />
           </div>
         </>
