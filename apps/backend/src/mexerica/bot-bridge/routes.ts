@@ -6,6 +6,14 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { authenticateSession } from '@/lib/identity/auth'
 
+import {
+  agentProviders,
+  agentRemotes,
+  agentStatus,
+  connectAgent,
+  disconnectAgent,
+  openAgent,
+} from './agents'
 import { setBell, switchBell, testBell } from './bell'
 import { attach, enroll, invite, list, pause, revoke } from './channel'
 import { connector } from './connector'
@@ -71,6 +79,25 @@ const operation = z.discriminatedUnion('kind', [
     .strict(),
   z.object({ kind: z.literal('bell-switch'), id, on: z.boolean() }).strict(),
   z.object({ kind: z.literal('bell-test'), id }).strict(),
+  z.object({ kind: z.literal('agent-status') }).strict(),
+  z
+    .object({
+      kind: z.literal('agent-connect'),
+      provider: z.enum(agentProviders),
+      key: z.string().min(1).max(600),
+      org: z.string().max(100).optional(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('agent-remotes'), provider: z.enum(agentProviders) }).strict(),
+  z
+    .object({
+      kind: z.literal('agent-open'),
+      provider: z.enum(agentProviders),
+      remote: z.string().min(1).max(100),
+      name: label,
+    })
+    .strict(),
+  z.object({ kind: z.literal('agent-disconnect'), provider: z.enum(agentProviders) }).strict(),
 ])
 
 export function createBotBridge({
@@ -213,6 +240,12 @@ export function createBotBridge({
       if (op.kind === 'bell') await setBell(scope, op.id, op.url, op.key)
       if (op.kind === 'bell-switch') await switchBell(scope, op.id, op.on)
       if (op.kind === 'bell-test') await testBell(scope, op.id)
+      if (op.kind === 'agent-status') return c.json(await agentStatus(scope))
+      if (op.kind === 'agent-connect') await connectAgent(scope, op.provider, op.key, op.org)
+      if (op.kind === 'agent-remotes') return c.json(await agentRemotes(scope, op.provider))
+      if (op.kind === 'agent-open')
+        return c.json(await openAgent(scope, op.provider, op.remote, op.name))
+      if (op.kind === 'agent-disconnect') await disconnectAgent(scope, op.provider)
 
       return c.json({ ok: true })
     },
