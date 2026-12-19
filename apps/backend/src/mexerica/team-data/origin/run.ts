@@ -18,6 +18,7 @@ import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
 import { ensureJob, jobId, jobs } from './store'
 import { teamContent, teamIdentity, teamPush } from './team-domains'
+import { tracesDomain } from './traces'
 
 import type { Plan } from './executor'
 import type { Domain, Kind, Target } from './types'
@@ -31,6 +32,7 @@ export const ORIGIN_DOMAINS: Domain[] = [
   teamPush,
   teamContent,
   teamOAuthPending,
+  tracesDomain('team'),
   mexericaData('team'),
   // A transfer it waits for needs the owner still able to sign in.
   accountTeams,
@@ -38,6 +40,7 @@ export const ORIGIN_DOMAINS: Domain[] = [
   accountPersonal,
   accountVault,
   accountOAuthPending,
+  tracesDomain('account'),
   mexericaData('account'),
 ]
 
