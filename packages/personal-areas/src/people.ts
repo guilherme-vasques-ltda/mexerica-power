@@ -17,6 +17,8 @@ export type Routine = {
   lastDone: string | null
   paused: boolean
 }
+/** A dated line on a contact; `sessionId` names the chat it came from. */
+export type PersonLogEntry = { id: string; at: string; text: string; sessionId?: string }
 export type PersonFields = {
   name: string
   relation: string
@@ -25,6 +27,8 @@ export type PersonFields = {
   contact?: string
   dates: NamedDate[]
   routines: Routine[]
+  /** Only on servers that announce `personLog`; an older app leaves it out and keeps it. */
+  log?: PersonLogEntry[]
 }
 export type Person = PersonFields & { id: string; rev: number }
 export type PeopleSnapshot = { revision: number; people: Person[] }

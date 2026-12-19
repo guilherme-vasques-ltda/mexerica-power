@@ -6,8 +6,9 @@ import { PERSONAL_TASKS_PAGE } from '../personal-tasks/contract.ts'
 
 import type { AreasReply, AreasRequest } from '../../../../../packages/personal-areas/src/areas.ts'
 
-export type AreaKey = 'tasks' | 'people' | 'notes' | 'agenda'
-export const AREA_KEYS: readonly AreaKey[] = ['tasks', 'people', 'notes', 'agenda']
+/** `autosave` is no page: off, Berga and the Bots save in Notes and People only when asked. */
+export type AreaKey = 'tasks' | 'people' | 'notes' | 'agenda' | 'autosave'
+export const AREA_KEYS: readonly AreaKey[] = ['tasks', 'people', 'notes', 'agenda', 'autosave']
 
 /** The page each area opens, so a hidden area also closes its address. */
 export const AREA_OF_PAGE: Readonly<Record<string, AreaKey>> = {
