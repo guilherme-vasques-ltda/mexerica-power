@@ -31,7 +31,7 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
       'litellm.BadRequestError: Invalid model name passed in model=gpt-9 at https://llm.internal/v1',
       'The model isn’t available',
     ],
-    ['spawn /usr/local/bin/claude ENOENT', 'The runtime couldn’t start'],
+    ['spawn /usr/local/bin/claude ENOENT', 'The AI couldn’t start'],
     ["Internal error: You've hit your 5-hour limit · resets 3pm", 'Usage limit reached'],
     ['Insufficient Balance', 'Usage limit reached'],
     [
@@ -79,7 +79,7 @@ test("the Bot's owner can switch its runtime from the notice, unless the chat is
   let opened = 0
   const notice = failedReplyNotice(failed('Authentication required'), true, () => opened++)
 
-  assert.equal(notice?.action?.label, 'Switch runtime')
+  assert.equal(notice?.action?.label, 'Switch AI')
   notice?.action?.run()
   assert.equal(opened, 1)
   assert.equal(failedReplyNotice(failed('Authentication required'), false, noop)?.action, null)

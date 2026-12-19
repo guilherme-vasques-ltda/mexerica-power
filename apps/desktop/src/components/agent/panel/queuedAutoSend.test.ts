@@ -253,7 +253,7 @@ test('a queue held by the usage limit, with nothing running, offers no Stop', ()
 test('an outdated runtime blocks Send with why; one that can take it later does not', () => {
   const outdated = { state: 'idle' as const, observedAt: performance.now() }
 
-  assert.equal(runtimeSendRefusal(outdated), 'Runtime status unavailable — runtime update required')
+  assert.equal(runtimeSendRefusal(outdated), 'AI status unavailable — AI update required')
   assert.equal(runtimeSendRefusal(status(false)), null)
   assert.equal(runtimeSendRefusal(undefined), null)
   assert.equal(runtimeSendRefusal({ state: 'disconnected', observedAt: performance.now() }), null)
