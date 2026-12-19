@@ -577,6 +577,10 @@ nonisolated final class FittedWindow: @unchecked Sendable {
 
 // MARK: - One viewer
 
+/// MEXERICA_SCREEN_CLASSIC=1, read once: the bit rate stays at the top of BITRATES and the cursor stays
+/// in the picture, as before the adaptive window and the viewer-drawn cursor.
+let classicScreen = ProcessInfo.processInfo.environment["MEXERICA_SCREEN_CLASSIC"] == "1"
+
 /// The shortest round trip in the last 10 to 20 seconds: the link with nothing queued on it,
 /// learned again when the route changes or after 20 quiet seconds.
 struct Shortest {
@@ -693,7 +697,7 @@ nonisolated final class Viewer: NSObject, SCStreamOutput, @unchecked Sendable {
                 // Fence and ContinuousUpdates: EndOfContinuousUpdates, once, says the viewer may enable them.
                 let offer = !fenced && encodings.contains(-312) && encodings.contains(-313)
                 if offer { fenced = true }
-                drawsCursor = encodings.contains(-239)
+                drawsCursor = !classicScreen && encodings.contains(-239)
                 lock.unlock()
                 if offer { connection.send([150]) }
             case 150:
@@ -896,7 +900,7 @@ nonisolated final class Viewer: NSObject, SCStreamOutput, @unchecked Sendable {
         let trip = now - frame.sent
         shortest.add(trip, at: now)
         // A keyframe is many frames' worth of bytes: the wait it makes is its own, not the link's.
-        guard !frame.key, let floor = shortest.value else { return nil }
+        guard !classicScreen, !frame.key, let floor = shortest.value else { return nil }
         let queued = trip - floor
         var rate = bitrate
         if queued > Self.QUEUED / 2, now - lastCut > trip {

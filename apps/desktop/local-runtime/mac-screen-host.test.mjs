@@ -427,7 +427,7 @@ test(
 )
 
 /** Runs `lines` after the host's cursor and round trip helpers, as they ship; what it prints. */
-function runViewerHelpers(lines) {
+function runViewerHelpers(lines, env = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'mac-screen-host-'))
   const program = path.join(dir, 'main.swift')
 
@@ -445,7 +445,10 @@ function runViewerHelpers(lines) {
   )
   execFileSync('xcrun', ['swiftc', '-o', path.join(dir, 'helpers'), program], { stdio: 'inherit' })
 
-  return execFileSync(path.join(dir, 'helpers'), { encoding: 'utf8' }).trim()
+  return execFileSync(path.join(dir, 'helpers'), {
+    encoding: 'utf8',
+    env: { ...process.env, ...env },
+  }).trim()
 }
 
 test(
@@ -493,5 +496,26 @@ test(
     ])
 
     assert.equal(trips, 'none 0.1 0.1 0.4 0.4')
+  },
+)
+
+test('MEXERICA_SCREEN_CLASSIC keeps the bit rate fixed and the cursor in the picture', () => {
+  const reads = source.match(/environment\["MEXERICA_SCREEN_CLASSIC"\]/gu) ?? []
+
+  assert.equal(reads.length, 1, 'read once')
+  assert.match(source, /drawsCursor = !classicScreen && encodings\.contains\(-239\)/u)
+  assert.match(source, /guard !classicScreen, !frame\.key, let floor = shortest\.value else/u)
+})
+
+test(
+  'MEXERICA_SCREEN_CLASSIC is on only when set to 1',
+  { skip: process.platform !== 'darwin' && 'the host is macOS only', timeout: 120_000 },
+  () => {
+    const read = (value) =>
+      runViewerHelpers(['print(classicScreen)'], { MEXERICA_SCREEN_CLASSIC: value })
+
+    assert.equal(read('1'), 'true')
+    assert.equal(read('0'), 'false')
+    assert.equal(read(''), 'false')
   },
 )
