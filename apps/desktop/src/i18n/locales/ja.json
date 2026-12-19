@@ -6209,6 +6209,7 @@
   "Read only": "読み取り専用",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "「読み取り」は調べるだけ。「カスタム」は操作を選べます。「すべて」は新しいものも含むすべての操作を許可します。",
   "Read projects": "プロジェクトの読み取り",
+  "Read sees your meetings and open times; Create makes single-use booking links.": "「読む」は会議と空き時間を見ます。「作成」は一度だけ使える予約リンクを作ります。",
   "Read the audio tools guide": "音声ツールのガイドを読む",
   "Read the effective parameter catalog for {name} here. Every parameter write will create a governed change request instead of executing directly.": "{name} の有効なパラメーター一覧をここで確認できます。パラメーターの書き込みは直接実行されず、管理された変更リクエストが作成されます。",
   "Read the privacy policy": "プライバシーポリシーを読む",

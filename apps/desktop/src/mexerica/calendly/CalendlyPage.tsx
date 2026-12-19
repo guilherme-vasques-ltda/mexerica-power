@@ -121,9 +121,9 @@ export function CalendlyPage({ teamId, state }: { teamId: string; state: Calendl
           add: { disabled: accounts.length >= MAX_ACCOUNTS, onClick: () => setAdding(true) },
         })}
       {...(!showConnect && { empty: t('No account connected yet.') })}
-      footnote={t(
+      footnote={`${t(
         'Each account starts with no Bot allowed. A Bot you allow uses it in your conversations and automations, only with what you chose.',
-      )}
+      )} ${t('Read sees your meetings and open times; Create makes single-use booking links.')}`}
     >
       {showConnect && (
         <CalendlyConnect teamId={teamId} scopes={state.scopes} onDone={() => setAdding(false)} />

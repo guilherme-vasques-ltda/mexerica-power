@@ -6209,6 +6209,7 @@
   "Read only": "只读",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "“读取”只查看。“自定义”让你选择操作。“全部”允许所有操作，包括新增的。",
   "Read projects": "读取项目",
+  "Read sees your meetings and open times; Create makes single-use booking links.": "“读取”查看你的会议和空闲时间；“创建”生成一次性预约链接。",
   "Read the audio tools guide": "阅读音频工具指南",
   "Read the effective parameter catalog for {name} here. Every parameter write will create a governed change request instead of executing directly.": "在此查看 {name} 当前生效的参数清单。每次写入参数都会创建受管控的变更请求，而不会直接执行。",
   "Read the privacy policy": "阅读隐私政策",

@@ -6209,6 +6209,7 @@
   "Read only": "읽기 전용",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "읽기는 조회만 합니다. 사용자 지정은 작업을 직접 고릅니다. 전체는 새 작업을 포함한 모든 작업을 허용합니다.",
   "Read projects": "프로젝트 읽기",
+  "Read sees your meetings and open times; Create makes single-use booking links.": "읽기는 미팅과 빈 시간을 봅니다. 만들기는 한 번만 쓰는 예약 링크를 만듭니다.",
   "Read the audio tools guide": "오디오 도구 안내 읽기",
   "Read the effective parameter catalog for {name} here. Every parameter write will create a governed change request instead of executing directly.": "여기에서 {name}의 유효 매개변수 카탈로그를 확인하세요. 모든 매개변수 쓰기는 직접 실행되지 않고 관리되는 변경 요청으로 생성됩니다.",
   "Read the privacy policy": "개인정보 처리방침 읽기",

@@ -6209,6 +6209,7 @@
   "Read only": "อ่านอย่างเดียว",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "อ่าน คือดูข้อมูลอย่างเดียว กำหนดเอง ให้คุณเลือกการทำงาน ทั้งหมด อนุญาตทุกการทำงาน รวมถึงที่เพิ่มใหม่",
   "Read projects": "อ่านโปรเจกต์",
+  "Read sees your meetings and open times; Create makes single-use booking links.": "อ่าน ดูการประชุมและเวลาว่างของคุณ สร้าง ทำลิงก์จองแบบใช้ครั้งเดียว",
   "Read the audio tools guide": "อ่านคู่มือเครื่องมือเสียง",
   "Read the effective parameter catalog for {name} here. Every parameter write will create a governed change request instead of executing directly.": "ดูรายการพารามิเตอร์ที่มีผลของ {name} ได้ที่นี่ การเขียนพารามิเตอร์ทุกครั้งจะสร้างคำขอเปลี่ยนแปลงที่มีการกำกับดูแลแทนการดำเนินการโดยตรง",
   "Read the privacy policy": "อ่านนโยบายความเป็นส่วนตัว",

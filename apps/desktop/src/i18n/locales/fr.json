@@ -6209,6 +6209,7 @@
   "Read only": "Lecture seule",
   "Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.": "Lire ne fait que consulter. Personnaliser vous laisse choisir les actions. Tout autorise toutes les actions, y compris les nouvelles.",
   "Read projects": "Lire les projets",
+  "Read sees your meetings and open times; Create makes single-use booking links.": "Lire voit tes réunions et créneaux libres ; Créer fait des liens de réservation à usage unique.",
   "Read the audio tools guide": "Lire le guide des outils audio",
   "Read the effective parameter catalog for {name} here. Every parameter write will create a governed change request instead of executing directly.": "Consultez ici le catalogue des paramètres effectifs de {name}. Toute écriture de paramètre créera une demande de modification encadrée au lieu d’être exécutée directement.",
   "Read the privacy policy": "Lire la politique de confidentialité",
