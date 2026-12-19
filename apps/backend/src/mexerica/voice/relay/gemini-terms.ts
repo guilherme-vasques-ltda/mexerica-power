@@ -24,21 +24,19 @@ export type GeminiTermsStore = {
  * Kept beside the person's read-aloud choices, so the account's deletion removes it with them. An
  * acceptance written while the deletion is asked for removes itself, as a saved choice does.
  */
-export function mongoGeminiTermsStore(
+export function mongoTermsStore(
+  field: 'geminiTerms' | 'museTerms',
   deletionRequested = accountDeletionRequested,
 ): GeminiTermsStore {
   return {
     accepted: async (userId) =>
       (
-        await voicePreferenceCollection().findOne(
-          { _id: userId },
-          { projection: { geminiTerms: 1 } },
-        )
-      )?.geminiTerms?.version ?? null,
+        await voicePreferenceCollection().findOne({ _id: userId }, { projection: { [field]: 1 } })
+      )?.[field]?.version ?? null,
     accept: async (userId, version) => {
       await voicePreferenceCollection().updateOne(
         { _id: userId },
-        { $set: { geminiTerms: { version, acceptedAt: new Date() }, updatedAt: new Date() } },
+        { $set: { [field]: { version, acceptedAt: new Date() }, updatedAt: new Date() } },
         { upsert: true },
       )
       if (!(await deletionRequested(userId))) return
@@ -47,6 +45,9 @@ export function mongoGeminiTermsStore(
     },
   }
 }
+
+export const mongoGeminiTermsStore = (deletionRequested = accountDeletionRequested) =>
+  mongoTermsStore('geminiTerms', deletionRequested)
 
 /** Refuses a Gemini call from a person who has not accepted the current terms. */
 export async function requireGeminiTerms(terms: GeminiTermsStore, userId: string) {

@@ -107,6 +107,7 @@ export const SPEECH_VOICES: Record<VoiceProvider, { models: string[]; voices: st
     ],
   },
   elevenlabs: { models: ['eleven_v4_turbo', 'eleven_v4'], voices: [] },
+  meta: { models: [], voices: [] },
 }
 
 export function defaultSpeechChoice(provider: VoiceProvider): SpeechChoice {
@@ -165,6 +166,8 @@ type PreferenceDoc = {
   speech?: Partial<Record<VoiceProvider, SpeechChoice>>
   /** Google's terms for Gemini calls, accepted by the person (relay/gemini-terms.ts). */
   geminiTerms?: { version: number; acceptedAt: Date }
+  /** The notice about Meta before Muse dictation, accepted by the person (muse-terms.ts). */
+  museTerms?: { version: number; acceptedAt: Date }
   /** Whether Gemini calls may reach the person's Bot (relay/gemini-bot.ts). */
   geminiBot?: { version: number; allowed: boolean; decidedAt: Date }
   /** What the person lets the Berga do by voice in one call (relay/berga-drive.ts). */

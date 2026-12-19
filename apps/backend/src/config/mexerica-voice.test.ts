@@ -8,6 +8,7 @@ const keys = [
   'MEXERICA_VOICE_REALTIME_PROVIDERS',
   'MEXERICA_VOICE_READ_ALOUD_PROVIDERS',
   'MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS',
+  'MEXERICA_VOICE_DICTATION_PROVIDERS',
   'MEXERICA_VOICE_TTS',
   'MEXERICA_VOICE_STT',
   'MEXERICA_VOICE_MAX_CALL_SECONDS',
@@ -40,6 +41,7 @@ describe('mexericaVoiceConfig', () => {
       realtimeProviders: ['openai'],
       readAloudProviders: ['google', 'xai', 'elevenlabs'],
       transcriptionProviders: ['mamute', 'deepgram'],
+      dictationProviders: ['openai', 'google', 'xai', 'deepgram', 'elevenlabs', 'meta'],
       tts: false,
       stt: false,
       maxCallSeconds: 1800,
@@ -123,6 +125,23 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig().transcriptionProviders).toEqual(['mamute'])
     process.env.MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS = 'none'
     expect(mexericaVoiceConfig().transcriptionProviders).toEqual(['none'])
+  })
+
+  test('dictation offers every provider by default, and the list keeps only the ones it names', () => {
+    delete process.env.MEXERICA_VOICE_DICTATION_PROVIDERS
+    expect(mexericaVoiceConfig().dictationProviders).toEqual([
+      'openai',
+      'google',
+      'xai',
+      'deepgram',
+      'elevenlabs',
+      'meta',
+    ])
+    process.env.MEXERICA_VOICE_DICTATION_PROVIDERS = ' deepgram, meta , deepgram'
+    expect(mexericaVoiceConfig().dictationProviders).toEqual(['deepgram', 'meta'])
+    process.env.MEXERICA_VOICE_DICTATION_PROVIDERS = ' , '
+    expect(mexericaVoiceConfig().dictationProviders).toEqual([])
+    delete process.env.MEXERICA_VOICE_DICTATION_PROVIDERS
   })
 
   test('the Voice screen in blocks is on by default and has a switch to turn it off', () => {

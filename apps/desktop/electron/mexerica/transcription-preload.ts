@@ -14,4 +14,7 @@ export const transcriptionPreloadApi = {
   mexericaTranscriptionPreference: () => ipcRenderer.invoke('mexerica:transcriptionPreference'),
   mexericaSaveTranscriptionPreference: (change: unknown) =>
     ipcRenderer.invoke('mexerica:saveTranscriptionPreference', change),
+  mexericaMuseTerms: () => ipcRenderer.invoke('mexerica:museTerms'),
+  mexericaAcceptMuseTerms: (version: number) =>
+    ipcRenderer.invoke('mexerica:acceptMuseTerms', version),
 }

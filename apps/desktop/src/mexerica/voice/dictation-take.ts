@@ -8,7 +8,8 @@ import {
   voiceToTextProvider,
 } from './voice-to-text.ts'
 
-import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract.ts'
+import type { VoiceCapabilities } from './contract.ts'
+import type { DictationKey, SpeechToText } from './dictation-offer.ts'
 
 export type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
 
@@ -22,9 +23,11 @@ export type TakeDeps<R = unknown> = {
   account: (userId: string) => string | null
   /** The account the main process sends under, read when the window was opened. */
   signed: Promise<Signed> | null
-  offer: (
-    userId: string,
-  ) => Promise<{ voice: VoiceCapabilities | null; keys: VoiceKey[] | undefined; unknown: boolean }>
+  offer: (userId: string) => Promise<{
+    voice: VoiceCapabilities | null
+    keys: DictationKey[] | undefined
+    unknown: boolean
+  }>
   storage?: Pick<Storage, 'getItem'>
   /** Nuphos' own dictation request, unchanged, with no one signed in to this window. */
   nuphos: (teamId: string, file: Recording, prompt?: string) => Promise<R>
@@ -32,11 +35,13 @@ export type TakeDeps<R = unknown> = {
   nuphosAs: (account: string, teamId: string, file: Recording, prompt?: string) => Promise<R>
   provider: (
     account: string,
-    provider: VoiceProvider,
+    provider: SpeechToText,
     file: Recording,
     prompt?: string,
   ) => Promise<R>
   server: (account: string, teamId: string, file: Recording, prompt?: string) => Promise<R>
+  /** The take as the WAV Muse reads (mono, 16-bit, 24 kHz), made on this computer. */
+  toWav: (file: Recording) => Promise<Recording>
 }
 
 const coded = (code: string) =>
@@ -115,6 +120,8 @@ export async function sendTake<R>(
   try {
     // The server's dictation goes out like the person's own: same account, AI sharing notice,
     // no redirect, so a withdrawn consent or a switched account sends nothing.
+    if (provider === 'meta')
+      return await deps.provider(as, provider, await deps.toWav(file), prompt)
     if (provider) return await deps.provider(as, provider, file, prompt)
     if (!teamId) throw coded('voice_personal_key')
 

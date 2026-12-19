@@ -24,7 +24,7 @@ export const SPEECH_MAX_AUDIO_BYTES = 32 * 1024 * 1024
  * ones, or, for ElevenLabs, from the voices already in their account.
  */
 export const SPEECH: Record<
-  VoiceProvider,
+  Exclude<VoiceProvider, 'meta'>,
   {
     request: (key: string, text: string, choice: SpeechChoice) => { url: string; init: RequestInit }
   }
@@ -218,6 +218,7 @@ export async function synthesize(
   body: ReadableStream<Uint8Array<ArrayBuffer>> | Uint8Array<ArrayBuffer>
   type: string
 }> {
+  if (provider === 'meta') throw new AppError(404, 'not_found', 'Unknown voice provider')
   const { url, init } = SPEECH[provider].request(key, text, choice)
   let response: Response
 

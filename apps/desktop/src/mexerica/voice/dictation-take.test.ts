@@ -51,6 +51,11 @@ function harness(server: string, storage = memory()) {
     nuphosAs: async (as) => void sent.push(`nuphos as ${as}`),
     provider: async (_as, provider) => void sent.push(provider),
     server: async () => void sent.push('server'),
+    toWav: async (take) => {
+      sent.push(`wav ${take.filename}`)
+
+      return { filename: 'take.wav', bytes: new Uint8Array([2]), contentType: 'audio/wav' }
+    },
   }
 
   return { deps, sent, release, storage }
@@ -177,4 +182,51 @@ test('in a personal chat on plain HTTP nothing is sent, not even to the server',
     /HTTPS/,
   )
   assert.deepEqual(sent, [])
+})
+
+test('the added providers dictate with their own key; Muse gets the take as WAV first', async () => {
+  const storage = memory()
+  const h = harness('https://a.example', storage)
+  const added: VoiceCapabilities = {
+    ...voice,
+    keys: ['openai', 'google', 'elevenlabs', 'meta'],
+    dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 1 },
+  }
+  const saved = (provider: 'deepgram' | 'elevenlabs' | 'meta') => ({
+    provider,
+    last4: 'WXYZ',
+    status: 'ok' as const,
+    checkedAt: '2026-12-05T12:00:00.000Z',
+  })
+  const deps: TakeDeps = {
+    ...h.deps,
+    offer: async () => ({
+      voice: added,
+      keys: [saved('deepgram'), saved('elevenlabs'), saved('meta')],
+      unknown: false,
+    }),
+    provider: async (_as, provider, take) => void h.sent.push(`${provider} ${take.filename}`),
+  }
+  const account = voiceToTextAccount('u1', 'https://a.example')
+
+  for (const provider of ['deepgram', 'elevenlabs', 'meta'] as const) {
+    saveVoiceToText(account, provider, storage)
+    await sendTake(deps, 'team', file, undefined, () => false)
+  }
+  assert.deepEqual(h.sent, [
+    'deepgram take.webm',
+    'elevenlabs take.webm',
+    'wav take.webm',
+    'meta take.wav',
+  ])
+})
+
+test('an added provider the server stopped offering is refused, never swapped', async () => {
+  const storage = memory()
+  const h = harness('https://a.example', storage)
+
+  saveVoiceToText(voiceToTextAccount('u1', 'https://a.example'), 'deepgram', storage)
+  h.release()
+  await assert.rejects(sendTake(h.deps, 'team', file, undefined, () => false))
+  assert.deepEqual(h.sent, [])
 })
