@@ -31,6 +31,7 @@ struct ChatComposerBar<Controls: View>: View {
     @ViewBuilder var controls: () -> Controls
 
     @Environment(AuthSession.self) private var auth
+    @Environment(\.openURL) private var openURL
     @FocusState private var focused: Bool
     /// From focus until the keyboard it raised has finished hiding, so the
     /// page lowers this composer along with its own keyboard.
@@ -227,7 +228,7 @@ struct ChatComposerBar<Controls: View>: View {
         }
         .alert("Camera access is off", isPresented: $cameraRefused) {
             Button("Open Settings") {
-                if let settings = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(settings) }
+                if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
             }
             Button("Cancel", role: .cancel) {}
         } message: {

@@ -24,10 +24,7 @@ import type { FileTransferDirection, FileTransferGroup, FileTransferItem } from 
 
 import { config } from '@/config'
 import { getStorageProvider } from '@/lib/storage'
-import {
-  claimUploadForConversation,
-  transferInAnotherConversation,
-} from '@/mexerica/transfer-conversation'
+import { assertConversationReads } from '@/mexerica/transfer-conversation'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
 export type {
@@ -192,14 +189,7 @@ export async function resolveDownloads(
 ): Promise<TransferGroupView> {
   const group = await loadGroup(scope, groupId)
 
-  if (
-    scope.sessionId &&
-    group.sessionId !== scope.sessionId &&
-    !(await claimUploadForConversation(group, { userId: scope.userId, sessionId: scope.sessionId }))
-  )
-    throw transferInAnotherConversation()
-  if (!scope.sessionId && group.sessionId && group.userId !== scope.userId)
-    throw transferInAnotherConversation()
+  await assertConversationReads(scope, group)
   const provider = getStorageProvider(scope.teamId.toHexString())
   const items = await fileTransferItems().find({ groupId: group._id }).toArray()
 

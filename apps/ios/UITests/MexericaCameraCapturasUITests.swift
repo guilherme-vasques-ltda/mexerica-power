@@ -8,6 +8,8 @@ final class MexericaCameraCapturasUITests: XCTestCase {
     private static let chat = "chat-financeiro"
     private var app: XCUIApplication!
     private var folder: URL!
+    /// The Simulator's appearance, set by the script that runs this (\`simctl ui appearance\`): "claro" or "escuro".
+    private var style = "claro"
 
     override func setUpWithError() throws {
         continueAfterFailure = true
@@ -16,27 +18,24 @@ final class MexericaCameraCapturasUITests: XCTestCase {
         }
         folder = URL(filePath: shots)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        addTeardownBlock { XCUIDevice.shared.appearance = .light }
+        style = ProcessInfo.processInfo.environment["NUPHOS_SHOTS_STYLE"] ?? "claro"
     }
 
     func testTakePhotoInTheAttachRow() throws {
-        for (appearance, name) in [(XCUIDevice.Appearance.light, "claro"), (.dark, "escuro")] {
-            XCUIDevice.shared.appearance = appearance
-            try launch(["-focus-composer"])
-            let take = app.buttons["Tirar foto"]
-            shot("ios-menu-tirar-foto-\(name)", after: take)
-            XCTAssertTrue(app.buttons["Fotos"].exists, "Photos left the attach row")
-            app.terminate()
-        }
+        try launch(["-focus-composer"])
+        let take = app.buttons["Tirar foto"]
+        XCTAssertTrue(take.waitForExistence(timeout: 25), "Take photo is not in the attach row")
+        // The system keyboard's first-use tip covers the screen; it is not the app's.
+        let tip = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
+        if tip.waitForExistence(timeout: 3) { tip.tap() }
+        if app.buttons["Continuar"].exists { app.buttons["Continuar"].tap() }
+        shot("ios-menu-tirar-foto-\(style)", after: take)
+        XCTAssertTrue(app.buttons["Fotos"].exists, "Photos left the attach row")
     }
 
     func testPhotoSentWithTheBotsAnswer() throws {
-        for (appearance, name) in [(XCUIDevice.Appearance.light, "claro"), (.dark, "escuro")] {
-            XCUIDevice.shared.appearance = appearance
-            try launch([])
-            shot("ios-foto-com-resposta-\(name)", after: app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Foto.jpg")).firstMatch)
-            app.terminate()
-        }
+        try launch([])
+        shot("ios-foto-com-resposta-\(style)", after: app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Foto.jpg")).firstMatch)
     }
 
     /// Opens the Financeiro chat on a copy of the fixture where Ana has just sent a photo and the Bot answered.

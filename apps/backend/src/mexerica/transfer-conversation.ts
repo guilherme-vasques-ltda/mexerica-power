@@ -43,6 +43,24 @@ export async function claimUploadForConversation(
   return current?.sessionId === scope.sessionId
 }
 
+/**
+ * MEP-392 r2 rules: a conversation reads only its own groups, and outside one a group bound to a
+ * conversation is its sender's. The sender's unclaimed upload is claimed by the reading conversation.
+ */
+export async function assertConversationReads(
+  scope: { userId: string; sessionId?: string },
+  group: FileTransferGroup,
+): Promise<void> {
+  if (
+    scope.sessionId &&
+    group.sessionId !== scope.sessionId &&
+    !(await claimUploadForConversation(group, { userId: scope.userId, sessionId: scope.sessionId }))
+  )
+    throw transferInAnotherConversation()
+  if (!scope.sessionId && group.sessionId && group.userId !== scope.userId)
+    throw transferInAnotherConversation()
+}
+
 /** A turn's refusal in the person's language when the catalog has words for its code. */
 export function inTurnLanguage(locale: string | null | undefined) {
   return (err: unknown): never => {
