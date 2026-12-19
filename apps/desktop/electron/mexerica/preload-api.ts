@@ -5,6 +5,7 @@ import { ipcRenderer } from 'electron'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { computerUsePreloadApi } from './computer-use-preload'
+import { audioToolsPreloadApi } from './audio-tools-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
 import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
@@ -233,6 +234,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
     ...sessionRecentsPreloadApi,
     ...computerWaitPreloadApi,
+    ...audioToolsPreloadApi,
     ...computerUsePreloadApi,
     ...machineMemoryPreloadApi,
     mexericaSkillPackCapabilities: (teamId: string) =>

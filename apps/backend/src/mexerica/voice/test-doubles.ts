@@ -1,4 +1,7 @@
+import { AUDIO_CHOICE_OFF } from './audio-tools/choice'
 import { VOICE_IMPLEMENTED, VOICE_PROVIDERS } from './capabilities'
+
+import type { AudioToolsChoice } from './audio-tools/choice'
 
 import type { OpenProviderSocket } from './provider-socket'
 import type { VoiceRouteDeps } from './routes'
@@ -14,14 +17,16 @@ export const READ_ALOUD_KEPT: typeof VOICE_IMPLEMENTED = {
 
 /** Keys kept in memory and a sealer that only marks the text, for route tests. */
 export function memoryDeps(
-  overrides: Partial<Omit<VoiceRouteDeps, 'store' | 'choices' | 'bots'>> = {},
+  overrides: Partial<Omit<VoiceRouteDeps, 'store' | 'choices' | 'bots' | 'audioTools'>> = {},
 ): VoiceRouteDeps & {
   keys: Map<string, StoredVoiceKey>
   staged: Map<string, StoredVoiceKey>
   chosen: Map<string, Record<string, SpeechChoice>>
   botVoices: Map<string, { teamId: string; userId: string; choice: unknown }>
+  audioChoices: Map<string, AudioToolsChoice>
   store: StagedKeyStore
 } {
+  const audioChoices = new Map<string, AudioToolsChoice>()
   const botVoices = new Map<string, { teamId: string; userId: string; choice: unknown }>()
   const keys = new Map<string, StoredVoiceKey>()
   const staged = new Map<string, StoredVoiceKey>()
@@ -34,6 +39,17 @@ export function memoryDeps(
     staged,
     chosen,
     botVoices,
+    audioChoices,
+    audioTools: {
+      read: (userId, service) =>
+        Promise.resolve(audioChoices.get(`${userId}:${service}`) ?? AUDIO_CHOICE_OFF),
+      save: (userId, service, choice) => {
+        audioChoices.set(`${userId}:${service}`, choice)
+
+        return Promise.resolve()
+      },
+    },
+    botStorage: () => true,
     bots: {
       saved: (botIds) =>
         Promise.resolve(
