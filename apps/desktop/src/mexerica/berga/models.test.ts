@@ -3,7 +3,16 @@ import { test } from 'node:test'
 
 import { botPresence, isTeammateBot } from './bot-presence.ts'
 import { minuteLabel, minuteOptions, sourceStateLabel } from './brief-model.ts'
-import { anyStatusLabel, deliveryLabel, shortTime, statusLabel, tabLabel } from './labels.ts'
+import {
+  anyStatusLabel,
+  deliveryLabel,
+  outcomeKindLabel,
+  shortTime,
+  statusLabel,
+  stepLabel,
+  stepReason,
+  tabLabel,
+} from './labels.ts'
 import { draftOf, policyOf, runtimeName } from './route-model.ts'
 
 import type { RouteView } from './types.ts'
@@ -78,6 +87,35 @@ test('labels name every known state and keep an unknown one as written', () => {
   assert.equal(deliveryLabel('dropped'), 'Report dropped')
   assert.equal(sourceStateLabel('off'), 'Off')
   assert.equal(sourceStateLabel('no_links'), 'Nothing linked')
+})
+
+test('step outcomes get clear labels and old requests fall back to the status', () => {
+  assert.equal(outcomeKindLabel('done'), 'Completed')
+  assert.equal(outcomeKindLabel('blocked'), 'Blocked')
+  assert.equal(outcomeKindLabel('incomplete'), 'Incomplete')
+  assert.equal(outcomeKindLabel('handoff_needed'), 'Needs handoff')
+  const outcome = {
+    summary: 'Checked',
+    evidence: 'Source',
+    remaining: 'Next',
+    at: '2026-12-19T12:00:00Z',
+  }
+
+  assert.equal(stepLabel({ status: 'done', outcome: { ...outcome, kind: 'done' } }), 'Completed')
+  assert.equal(
+    stepLabel({ status: 'blocked', outcome: { ...outcome, kind: 'incomplete' } }),
+    'Incomplete',
+  )
+  assert.equal(
+    stepLabel({ status: 'blocked', outcome: { ...outcome, kind: 'handoff_needed' } }),
+    'Needs handoff',
+  )
+  assert.equal(stepLabel({ status: 'blocked' }), 'Blocked')
+  assert.equal(stepLabel({ status: 'ready' }), 'Ready for review')
+  assert.equal(
+    stepReason({ reasonCode: 'missing_outcome' }),
+    'The step reported done without evidence; it awaits review.',
+  )
 })
 
 test('shortTime is empty for a missing or broken time', () => {

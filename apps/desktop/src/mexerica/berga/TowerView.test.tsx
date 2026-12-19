@@ -1671,3 +1671,56 @@ test('Open task buttons distinguish multiple quotes even across rules with ident
   assert.deepEqual(view.opened, ['one', 'two', 'three', 'four', 'five', 'six'])
   await act(() => view.root.unmount())
 })
+
+test('a step outcome shows its label, plain-text details and a held reply notice', async () => {
+  const requestWithOutcome = {
+    ...tower.requests[0]!,
+    steps: [
+      {
+        sessionId: 'step-1',
+        botId: 'inbox',
+        title: 'Conferir contrato',
+        status: 'blocked',
+        held: true,
+        outcome: {
+          kind: 'incomplete',
+          summary: 'Faltou a página 2.',
+          evidence: 'Conferiu <b>página 1</b>\nSegunda linha.',
+          remaining: 'Pedir a página 2.',
+          at: '2026-12-19T12:00:00Z',
+        },
+      },
+      {
+        botId: 'agenda',
+        title: 'Separar horários',
+        status: 'ready',
+        reasonCode: 'missing_outcome',
+      },
+    ],
+  }
+
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, requests: [requestWithOutcome] } }
+      : serve(op)
+  const view = await render()
+
+  await view.click('Contrato da Aurora')
+  const summary = view.container.querySelector('details summary')
+
+  assert.ok(summary, 'outcome details summary')
+  await act(async () => (summary as HTMLElement).click())
+  assert.match(view.text(), /Incomplete/)
+  assert.match(view.text(), /A newer reply was held for review/)
+  assert.match(view.text(), /Outcome details/)
+  assert.match(view.text(), /Evidence/)
+  assert.match(view.text(), /Next steps/)
+  assert.match(view.text(), /Faltou a página 2/)
+  assert.match(view.text(), /Conferiu <b>página 1<\/b>/)
+  assert.match(view.text(), /Pedir a página 2/)
+  assert.equal(view.container.querySelector('details b'), null)
+  assert.ok(view.container.querySelector('p.whitespace-pre-wrap'))
+  assert.match(view.text(), /Ready for review/)
+  assert.match(view.text(), /The step reported done without evidence; it awaits review/)
+  await act(() => view.root.unmount())
+})

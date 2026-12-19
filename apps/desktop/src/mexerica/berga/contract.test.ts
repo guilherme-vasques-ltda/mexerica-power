@@ -15,7 +15,7 @@ import {
   parseRouteView,
   parseTower,
 } from './contract.ts'
-import { stepReason } from './labels.ts'
+import { stepLabel, stepReason } from './labels.ts'
 
 import type { BergaOperation } from './contract.ts'
 
@@ -85,6 +85,42 @@ test('a failed step names its reason in the app only for a code the app knows', 
   assert.equal(unknown.reasonCode, undefined)
   assert.equal(stepReason(unknown), 'Server text')
   assert.equal(stepReason(quiet), undefined)
+})
+
+test('a step outcome and held flag are optional: absent falls back to status, malformed is dropped', () => {
+  const outcome = {
+    kind: 'incomplete',
+    summary: 'Faltou acesso',
+    evidence: 'Checou a pasta\nLinha 2',
+    remaining: 'Liberar a pasta',
+    at: '2026-12-19T12:00:00Z',
+  }
+  const page = parseTower({
+    items: [],
+    requests: [
+      {
+        id: 'r1',
+        title: 'R',
+        steps: [
+          { botId: 'b', title: 'Com desfecho', status: 'blocked', outcome, held: true },
+          { botId: 'b', title: 'Servidor antigo', status: 'done' },
+          { botId: 'b', title: 'Inválido', status: 'done', outcome: { kind: 'other' } },
+          { botId: 'b', title: 'Sem evidência', status: 'ready', reasonCode: 'missing_outcome' },
+        ],
+      },
+    ],
+  })
+  const [full, old, broken, missing] = page.requests[0]!.steps
+
+  assert.deepEqual(full?.outcome, outcome)
+  assert.equal(full?.held, true)
+  assert.equal(stepLabel(full!), 'Incomplete')
+  assert.equal(old?.outcome, undefined)
+  assert.equal(stepLabel(old!), 'Delivered')
+  assert.equal(broken?.outcome, undefined)
+  assert.equal(stepLabel(broken!), 'Delivered')
+  assert.equal(missing?.reasonCode, 'missing_outcome')
+  assert.equal(stepReason(missing!), 'The step reported done without evidence; it awaits review.')
 })
 
 test('every operation maps to its route under /teams/:teamId/berga', () => {

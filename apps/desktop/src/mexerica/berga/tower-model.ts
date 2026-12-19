@@ -236,10 +236,15 @@ export function towerStatusOf(status: string): TowerStatus {
 
 const FINISHED = new Set(['done', 'delivered', 'completed', 'skipped', 'cancelled', 'canceled'])
 
+/** A step closed as finished; a blocked, incomplete or handoff outcome never counts as concluded. */
+export function isConcludedStep(step: BergaRequest['steps'][number]): boolean {
+  return FINISHED.has(step.status) && (!step.outcome || step.outcome.kind === 'done')
+}
+
 /** How many of a request's steps finished, out of all. */
 export function stepProgress(request: BergaRequest): { done: number; total: number } {
   return {
-    done: request.steps.filter((step) => FINISHED.has(step.status)).length,
+    done: request.steps.filter(isConcludedStep).length,
     total: request.steps.length,
   }
 }

@@ -10,8 +10,10 @@ import {
   pauseLabel,
   shortTime,
   statusLabel,
+  stepLabel,
   stepReason,
 } from './labels'
+import { OutcomeDetails } from './OutcomeDetails'
 import { PauseStatus, RequestActions } from './RequestActions'
 import { StatusIcon } from './StatusIcon'
 import { stepProgress } from './tower-model'
@@ -238,20 +240,29 @@ export function RequestDetail({
 
             return (
               <li key={`${String(index)}-${step.sessionId ?? step.title}`} className="flex gap-2">
-                <StatusIcon status={step.status} className="mt-0.5" labelled />
+                <StatusIcon
+                  status={step.status}
+                  label={stepLabel(step)}
+                  className="mt-0.5"
+                  labelled
+                />
                 <div className="min-w-0 flex-1 text-[12.5px]">
                   <p className="font-medium text-primary">{step.title || t('Untitled')}</p>
                   <p className="text-secondary">
-                    {[common.botName(step.botId), anyStatusLabel(step.status)]
-                      .filter(Boolean)
-                      .join(' · ')}
+                    {[common.botName(step.botId), stepLabel(step)].filter(Boolean).join(' · ')}
                   </p>
                   {step.routingReason && (
                     <p className="mt-0.5 text-secondary">{step.routingReason}</p>
                   )}
-                  {step.summary && (
+                  {step.summary && !step.outcome && (
                     <p className="mt-1 whitespace-pre-wrap break-words text-primary">
                       {step.summary}
+                    </p>
+                  )}
+                  {step.outcome && <OutcomeDetails outcome={step.outcome} />}
+                  {step.held && (
+                    <p className="mt-1 text-[12px] text-secondary">
+                      {t('A newer reply was held for review')}
                     </p>
                   )}
                   {stepReason(step) && <p className="mt-0.5 text-secondary">{stepReason(step)}</p>}

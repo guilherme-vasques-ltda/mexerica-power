@@ -6,6 +6,7 @@ import type {
   AutonomyRule,
   AutopilotReasonCode,
   AutopilotVerdict,
+  BergaOutcomeKind,
   BergaRequest,
   BergaStep,
   ReportDelivery,
@@ -168,10 +169,30 @@ export function decisionTitle(decision: AutonomyDecision) {
   }
 }
 
+export function outcomeKindLabel(kind: BergaOutcomeKind): string {
+  switch (kind) {
+    case 'done':
+      return t('Completed')
+    case 'blocked':
+      return t('Blocked|outcome')
+    case 'incomplete':
+      return t('Incomplete|outcome')
+    case 'handoff_needed':
+      return t('Needs handoff|outcome')
+  }
+}
+
+/** A step's state in words: its outcome when it closed with one, else the server status as before. */
+export function stepLabel(step: Pick<BergaStep, 'status' | 'outcome'>): string {
+  return step.outcome ? outcomeKindLabel(step.outcome.kind) : anyStatusLabel(step.status)
+}
+
 /** Why a step failed: said in the person's language when the server named the reason, else as it wrote it. */
 export function stepReason(step: Pick<BergaStep, 'reason' | 'reasonCode'>): string | undefined {
   if (step.reasonCode === 'stalled_after_retry')
     return t('The step stopped twice without a result, even after one automatic retry.')
+  if (step.reasonCode === 'missing_outcome')
+    return t('The step reported done without evidence; it awaits review.')
 
   return step.reason
 }

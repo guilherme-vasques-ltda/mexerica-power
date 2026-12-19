@@ -6,9 +6,11 @@ import {
   filtered,
   filteredRequests,
   grouped,
+  isConcludedStep,
   liveStatus,
   mergePages,
   pendingDecisions,
+  stepProgress,
   tabCounts,
   towerRows,
   towerStatusOf,
@@ -93,6 +95,58 @@ test('a question counts once, whether the server or the Inbox reports it', () =>
 
   assert.equal(tabCounts(rows).needs, 2)
   assert.equal(tabCounts(rows).all, 2)
+})
+
+test('blocked, incomplete and handoff outcomes stay out of concluded progress', () => {
+  const at = '2026-12-19T12:00:00Z'
+  const outcome = (kind: 'done' | 'blocked' | 'incomplete' | 'handoff_needed') => ({
+    kind,
+    summary: 'Summary',
+    evidence: 'Evidence',
+    remaining: 'Next',
+    at,
+  })
+  const withOutcomes: BergaRequest = {
+    ...request,
+    steps: [
+      { sessionId: 'a', botId: 'b', title: 'Done', status: 'done', outcome: outcome('done') },
+      {
+        sessionId: 'b',
+        botId: 'b',
+        title: 'Blocked',
+        status: 'blocked',
+        outcome: outcome('blocked'),
+      },
+      {
+        sessionId: 'c',
+        botId: 'b',
+        title: 'Incomplete',
+        status: 'blocked',
+        outcome: outcome('incomplete'),
+      },
+      {
+        sessionId: 'd',
+        botId: 'b',
+        title: 'Handoff',
+        status: 'blocked',
+        outcome: outcome('handoff_needed'),
+      },
+      {
+        sessionId: 'e',
+        botId: 'b',
+        title: 'Mismatch',
+        status: 'done',
+        outcome: outcome('incomplete'),
+      },
+    ],
+  }
+
+  assert.deepEqual(
+    withOutcomes.steps.map((step) => isConcludedStep(step)),
+    [true, false, false, false, false],
+  )
+  assert.deepEqual(stepProgress(withOutcomes), { done: 1, total: 5 })
+  assert.deepEqual(stepProgress(request), { done: 1, total: 2 })
 })
 
 test('search ignores accents and filters by executor, origin and tab', () => {
