@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
@@ -240,7 +241,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
       )
 
     const startedBefore = started.length
+    const voiceWas = { ...config.mexericaVoice }
+    const voiceOn = { berga: true, bergaActs: true, bergaActsFor: [`${TEAM}:${USER}`] }
 
+    Object.assign(config.mexericaVoice, voiceOn)
     try {
       // Made inside what the person allowed for the call that is on: kept with that call.
       await allow('call-1', [AGENDA])
@@ -275,7 +279,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
       for (const [turn, change] of [
         ['ended', () => voicePreferenceCollection().deleteOne({ _id: USER })],
         ['other-bot', () => allow('call-1', [INBOX])],
+        // Taken off the list while the call is open: the permission is kept, and serves nothing.
+        ['off-list', () => Object.assign(config.mexericaVoice, { bergaActsFor: [] })],
+        ['switch-off', () => Object.assign(config.mexericaVoice, { bergaActs: false })],
       ] as const) {
+        Object.assign(config.mexericaVoice, voiceOn)
         await bergaRequests().deleteMany({ userId: USER })
         await allow('call-1', [AGENDA])
         const before = started.length
@@ -302,7 +310,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
       for (const [turn, change] of [
         ['ended-preparing', () => voicePreferenceCollection().deleteOne({ _id: USER })],
         ['moved-preparing', () => allow('call-2', [AGENDA])],
+        ['off-list-preparing', () => Object.assign(config.mexericaVoice, { bergaActsFor: [] })],
       ] as const) {
+        Object.assign(config.mexericaVoice, voiceOn)
         await bergaRequests().deleteMany({ userId: USER })
         await allow('call-1', [AGENDA])
         const before = started.length
@@ -328,6 +338,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         expect(kept.steps[0]?.reason).toContain('call')
       }
     } finally {
+      Object.assign(config.mexericaVoice, voiceWas)
       await voicePreferenceCollection().deleteOne({ _id: USER })
     }
   })

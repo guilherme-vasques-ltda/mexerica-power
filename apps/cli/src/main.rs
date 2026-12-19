@@ -198,6 +198,8 @@ enum Command {
         #[command(subcommand)]
         command: FilesCommand,
     },
+    /// Your own storage (Cloudflare R2, Amazon S3, Backblaze B2 or Bunny): where to connect it.
+    Storage,
     /// The team's projects with GitHub repositories, on servers that offer them: list, or show NAME.
     #[command(alias = "project")]
     Projects { name: Option<String> },
@@ -233,6 +235,14 @@ enum FilesCommand {
     Trash { bot: String, file: Option<String> },
     /// Take FILE (its id or name) back out of BOT's trash.
     Restore { bot: String, file: String },
+    /// Send a file from this computer into BOT's folder (recebidos unless --folder).
+    Upload {
+        bot: String,
+        path: std::path::PathBuf,
+        /// recebidos, gerados (and its subfolders), whatsapp, conversas, backups or exportacoes.
+        #[arg(long)]
+        folder: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -545,6 +555,7 @@ async fn run(args: Args) -> Result<i32> {
                 FilesCommand::Download { bot, file, out } => (bot, Op::Download { file, out }),
                 FilesCommand::Trash { bot, file } => (bot, Op::Trash { file }),
                 FilesCommand::Restore { bot, file } => (bot, Op::Restore { file }),
+                FilesCommand::Upload { bot, path, folder } => (bot, Op::Upload { path, folder }),
             };
             mexerica::files::command(&ctx, &bot, op).await
         }
@@ -552,6 +563,7 @@ async fn run(args: Args) -> Result<i32> {
         Some(Command::EngineVault) => unreachable!("handled before sign-in"),
         Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(Command::Projects { name }) => mexerica::projects::command(&ctx, name).await,
+        Some(Command::Storage) => mexerica::storage::command(&ctx.api, ctx.json).await,
         Some(
             Command::Agent { .. }
             | Command::Login { .. }

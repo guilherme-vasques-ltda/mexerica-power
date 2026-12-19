@@ -14,16 +14,16 @@ For public end-user guides (PT-BR and English) you can also link to `https://doc
 ## Reference Index
 
 - `references/mexerica.md` — What Mexerica is, core structure, profile, appearance (styles, themes, 10 languages, 20 app icons), personal instructions, Sync my setup, updates, and Help.
-- `references/client-surfaces.md` — Desktop (workspace tabs: Browser, Files, Local/Runtime terminals, Maps, Screens, Monitoring, GitHub PRs), Mobile (iOS & Android), Chrome extension, and CLI.
+- `references/client-surfaces.md` — Desktop (workspace tabs: Browser, Files, Local/AI terminals, Maps, Screens, Monitoring, GitHub PRs), Mobile (iOS & Android), Chrome extension, and CLI.
 - `references/berga-tower-director.md` — Berga (CEO/coordinator), Control tower, automatic approvals (5-approval rule), Stalled tasks (Autopilot), Director mode, Lessons, Notices, and Focus mode.
-- `references/bots-sessions-tasks.md` — Bots vs Tasks, starter models, group chats, adding people & access, task fork, task plan, shared tasks, Inbox, Vault secret card, context usage/pruning, and Archived.
+- `references/bots-sessions-tasks.md` — Bots vs Tasks, starter models, group chats, adding people & access, task fork, task plan, shared tasks, Inbox, Vault secret card, context usage/pruning, maps in chat, and Archived.
 - `references/automations-calendar-loops.md` — Automation calendar, Triggers (cron, webhook, Google events, draft-off rule, 5-failure auto-pause, payload filters), and Loops.
 - `references/personal-areas.md` — My tasks, People, and Notes: limits, privacy, and how Berga/Bots use them in private owner turns.
 - `references/projects-drive-files.md` — Projects (repos, shared & Vault-sealed private notes, Project Area, project connectors), Drive/Documents/Wiki, and Files & storage (Bot Storage).
 - `references/memories-and-skills.md` — Memories (all 7 tabs: Personal, Team shared, Notebooks, Reviews, Methods, Projects, Preferences, governance) and Skills (Team/Personal, GitHub links, Skill packs, Discover, import, security scan).
-- `references/engines-ai-computers.md` — AI for Bots, Mexerica Engine, 38 API providers, plan CLIs, team fallback chain, This computer, Device apps, connecting another computer/phone/VPS, and rented Boxes.
-- `references/connectors-plugins-webhooks.md` — Mexerica Native vs Mexerica Plugins (Composio) vs Official/Custom MCP, per-Bot policies, sidebar Plugins page (coding plugins), and inbound/outbound Webhooks.
-- `references/voice-and-transcription.md` — Dictation, BYOK STT/TTS (OpenAI, Google, Grok, ElevenLabs), Live calls, Berga by voice, ElevenLabs audio tools, and Mamute audio/video transcription & translation.
-- `references/skyberga.md` — Skyberga (macOS screen assistant), modes (Show me, Background, Act), Point & Ask, drawing/ink, Quick commands, Skyberga Live, HUD, protected apps, and safety limits.
+- `references/engines-ai-computers.md` — AI for Bots, AI built into Desktop, 38 API providers, plan CLIs, team default model for new Bots, team fallback chain, This computer, Device apps, connecting another computer/phone/VPS, and rented Boxes.
+- `references/connectors-plugins-webhooks.md` — Connectors page, Mexerica Native vs Mexerica Plugins vs Official/Custom MCP, per-Bot policies, sidebar Plugins page (coding plugins), and inbound/outbound Webhooks.
+- `references/voice-and-transcription.md` — Dictation (OpenAI, Google, Grok, Deepgram, ElevenLabs, Muse; keeps going across conversations), read aloud, Live calls, Berga by voice, ElevenLabs audio tools, and audio/video transcription & translation (Mamute or Deepgram, per source).
+- `references/skyberga.md` — Skyberga (macOS screen assistant), modes (Show me, Background, Act), acting without asking except at password/Vault/payment, Point & Ask, drawing/ink, Quick commands, Skyberga Live, HUD, protected apps, and safety limits.
 - `references/whatsapp-meetings-channels.md` — WhatsApp bridge (server & host modes, defaults, transcription, send limits), Recall.ai meeting bots, and Slack/Discord/Telegram/Lark/X channels.
-- `references/team-security-vault.md` — Team settings, members & roles, data migration (ZIP), auth (Email OTP, Google, Apple, OIDC, 2FA, Passkeys), signed-in devices, Vault, Incognito E2E chat, Privacy, Audit log, Billing, and Server administration.
+- `references/team-security-vault.md` — Team settings, members & roles, data migration (ZIP), auth (Email OTP, Google, Apple, OIDC, 2FA, Passkeys), signed-in devices, Vault, Incognito E2E chat, Privacy, Broadcast mode, Audit log, Billing, and Server administration.

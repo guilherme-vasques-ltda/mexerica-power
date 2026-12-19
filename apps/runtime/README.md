@@ -166,10 +166,11 @@ network access.
 | Hetzner, Volcengine, Aliyun, Linode, Tencent | `hcloud`, `ve`, `aliyun`, `linode-cli`, `tccli`                             |
 | Helm, Tailscale                              | `helm`, `tailscale`, `tailscaled`                                           |
 | C/C++ toolchain                              | `gcc`, `g++`, `cc`, `c++`, `make`, binutils                                 |
+| FFmpeg 7.1                                   | `ffmpeg`, `ffprobe`                                                         |
 
 Versions, download URLs and SHA-256 checksums are pinned in
 [`image/tools/manifest.json`](image/tools/manifest.json); a download that does not
-match is discarded. The Debian packages (the database clients and the toolchain)
+match is discarded. The Debian packages (the database clients, the toolchain and FFmpeg)
 are fetched with `apt-get` as the unprivileged user and verified against the
 archive's signatures, then unpacked rather than installed. `nuphos-tools list`
 shows what is installed, and `nuphos-tools install <tool>` (or `--all`) fetches

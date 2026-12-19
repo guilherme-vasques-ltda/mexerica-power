@@ -71,7 +71,7 @@ test('the block shows the switch, the account default and the badge for a Bot th
     'This Bot can speak',
     'Which voice',
     'Account default',
-    'Has live conversation',
+    'Reads aloud and takes calls',
   ])
     assert.ok(html.includes(words), words)
   assert.ok(!html.includes('Reads replies with'))
@@ -91,8 +91,8 @@ test("a Bot's own voice shows what reads its replies and the live conversation s
   for (const words of [
     'Reads replies with',
     'This computer',
-    'Live conversation (costs more)',
-    'Only reads aloud',
+    'Takes calls (costs more)',
+    'Reads aloud, no calls',
   ])
     assert.ok(html.includes(words), words)
 })
@@ -100,9 +100,7 @@ test("a Bot's own voice shows what reads its replies and the live conversation s
 test('the block says whose key a reply read aloud or a call uses today', () => {
   const html = show(offer, { voice: { mode: 'default', speaks: true }, badge: 'live' })
 
-  assert.ok(
-    html.includes('Listening to a reply or calling uses the key of whoever is using the app.'),
-  )
+  assert.ok(html.includes('Who pays: whoever listens or calls uses their own voice key.'))
   assert.ok(!html.includes('whoever made the Bot'))
 })
 
@@ -179,7 +177,35 @@ test('each badge says in a few words what the Bot can do', () => {
   const text = (badge: 'live' | 'read-aloud' | 'none') =>
     renderToStaticMarkup(createElement(BotVoiceBadge, { badge }))
 
-  assert.ok(text('live').includes('Has live conversation'))
-  assert.ok(text('read-aloud').includes('Only reads aloud'))
+  assert.ok(text('live').includes('Reads aloud and takes calls'))
+  assert.ok(text('read-aloud').includes('Reads aloud, no calls'))
   assert.ok(text('none').includes('No voice'))
+})
+
+test('the block tells reading aloud apart from calling, and each control says what it does', () => {
+  const html = show(offer, { voice: { mode: 'default', speaks: true }, badge: 'read-aloud' })
+
+  for (const words of [
+    'Read aloud: you hear a reply the Bot already wrote.',
+    'Call: you talk to the Bot and it answers out loud, like a phone call.',
+    'Lets people hear its replies.',
+    'Uses the voice and calls you chose in Settings &gt; Voice.',
+  ])
+    assert.ok(html.includes(words), words)
+})
+
+test('each row lets its control drop under the label when the panel is narrow', () => {
+  const html = show(offer, {
+    voice: {
+      mode: 'custom',
+      speaks: true,
+      readAloud: { provider: 'device' },
+      live: { enabled: true, provider: 'google' },
+    },
+    badge: 'live',
+  })
+  const rows = html.match(/class="flex flex-wrap items-center justify-between[^"]*"/g) ?? []
+
+  assert.ok(rows.length >= 5, String(rows.length))
+  assert.ok(!html.includes('class="flex items-center justify-between gap-4"'))
 })

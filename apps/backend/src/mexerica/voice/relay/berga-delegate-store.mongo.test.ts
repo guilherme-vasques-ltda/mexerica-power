@@ -226,7 +226,11 @@ function rules(name: string, skip: boolean, make: () => Made, hooks: () => void)
         { waits: call, now },
       )
 
-      Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+      Object.assign(config.mexericaVoice, {
+        berga: true,
+        bergaActs: true,
+        bergaActsFor: [`${TEAM}:${OWNER}`],
+      })
       try {
         const asked = askDelegateByVoice(
           { userId: OWNER, sessionId: 'berga-chat' },

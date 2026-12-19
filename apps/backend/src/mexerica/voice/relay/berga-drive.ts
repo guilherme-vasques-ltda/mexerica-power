@@ -157,11 +157,11 @@ const strings = (value: unknown): string[] | null =>
  * that anyone heard in the car may confirm, and a sign-in verified a moment ago; the team is the one the request is made in, and every
  * Bot named has to be the person's own there.
  */
-export function bergaDriveRoutes(released: () => boolean, deps: BergaDriveDeps) {
+export function bergaDriveRoutes(released: (c: Ctx) => boolean, deps: BergaDriveDeps) {
   const app = new Hono<AuthedEnv>()
 
-  app.use('*', async (_c, next) => {
-    if (!released()) throw new AppError(404, 'not_found', 'Not found')
+  app.use('*', async (c, next) => {
+    if (!released(c)) throw new AppError(404, 'not_found', 'Not found')
     await next()
   })
   app.get('/', async (c) =>
@@ -225,7 +225,7 @@ export function bergaDriveRoutes(released: () => boolean, deps: BergaDriveDeps) 
 /** Mounts the routes on the voice app; the permission is kept in the database unless a test passes its own store. */
 export function mountBergaDrive(
   app: { route: (path: string, routes: Hono<AuthedEnv>) => unknown },
-  released: () => boolean,
+  released: (c: Ctx) => boolean,
   deps: Omit<BergaDriveDeps, 'drive'> & BergaDriveOptions,
 ) {
   app.route(

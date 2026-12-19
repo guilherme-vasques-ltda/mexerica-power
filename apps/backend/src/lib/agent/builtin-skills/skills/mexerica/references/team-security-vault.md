@@ -8,13 +8,14 @@
 - **Danger Zone:**
   - **Leave team:** revokes your access, unshares your shared computers, and transfers team Boxes to the owner.
   - **Delete team (Owner):** cloud Boxes are deleted immediately; WhatsApp history and Mexerica Plugins sign-ins begin immediate removal; remaining team data is kept **30 days** before permanent deletion.
+- **AI run records:** the technical log of each Bot run (steps, tool calls and results) is kept for **30 days** on the Mexerica server (a self-hosted server sets its own period) and then deleted; it also goes with the team or the account when they are deleted. Archiving a conversation does not delete it.
 
 ## Adding New Members & Roles (`Settings → Members`)
 - **How to invite:** Admin opens **Settings → Members → Invite member**, enters the person's e-mail, picks a role (default **Editor**), and sends the invite or copies the **invite link** (valid only for that e-mail address). Private conversations remain private even after someone joins.
 - **Roles:**
   - **Viewer:** view team, Boards, dashboards, and accounts; chat with Bots/Tasks; read-only database queries.
   - **Editor:** everything Viewer has + use cloud/K8s/Git credentials, edit Boards/Maps/Screens/dashboards, approve/run DB changes, manage monitors, edit team Skills/Instructions/Memories, create Triggers, rename team/icon.
-  - **Administrator:** everything Editor has + connect/remove integrations, invite/change/remove members, manage webhooks, custom MCP servers, runtimes, and allowed e-mail domains.
+  - **Administrator:** everything Editor has + connect/remove integrations, invite/change/remove members, manage webhooks, custom MCP servers, AI connections, the team's default model for new Bots, and allowed e-mail domains.
 
 ## Data Migration (`Settings → General`)
 - **Export ZIP (Admin):** exports settings, knowledge, conversation text, and work items plus a reconnect checklist. **Excludes** credentials, running sessions, and files.
@@ -22,6 +23,7 @@
 
 ## Authentication & Security (`Settings → Security`)
 - **Email OTP:** 6-digit code valid **10 min** (60 s resend, max 5 attempts, 10/day per e-mail, 30/h per IP). Works for both new and existing accounts.
+- **Delete account (profile on iPhone and Android):** confirm with `DELETE` plus your password or an e-mail code. Your personal GitHub/Linear sign-ins and your photo are removed right away. After **30 days** the account is disabled and its sign-ins, vault, personal memories and instructions, phones, unfinished sign-ins to other services, the AI run records of your work and Mexerica's own data about you are deleted automatically. Teams you own alone are deleted too (their data 30 days later); if a team you own has other members, ownership must be transferred first. Conversations and some integration records are removed in a later step that is still being completed.
 - **Google:** new account creation via Google is allowed for `@gmail.com` / `@googlemail.com` addresses; other domains sign in with e-mail OTP first and can link Google in Security.
 - **Apple & OIDC:** supported when configured on the server. Linking/unlinking social providers requires a recent sign-in (10 min); e-mail sign-in cannot be removed.
 - **2FA (TOTP):** standard 6-digit 30 s authenticator app + **10 single-use recovery codes** shown once (rate limit 10 failures/15 min).
@@ -42,7 +44,8 @@ Parallel side chat between you and one Bot (**New incognito conversation**, also
 - **Text-only, zero tools, outside history:** the server never opens it, nothing enters Memory, and the Bot runs no tools.
 
 ## Privacy, Audit Log, Billing & Server Administration
-- **Privacy (`Settings → Privacy`):** single toggle **"Send crash reports and usage data"**, **OFF by default (opt-in)** in local `diagnostics.json`. There is no global screen-blurring Broadcast Mode in Mexerica (only OS content protection on sensitive Skyberga HUD/credential and Windows Vault TOTP windows).
+- **Privacy (`Settings → Privacy`):** toggle **"Send crash reports and usage data"**, **OFF by default (opt-in)**, saved only on this computer.
+- **Broadcast mode** (*Modo apresentação*, Desktop): for sharing your screen or recording. Turn it on in **Settings → Privacy**, from the **View** menu, the command palette, or `Cmd+Shift+B` / `Ctrl+Shift+B`; it is off by default, chosen by each person, and remembered on this computer. While on, a small "Broadcast mode on" pill shows in the corner with **Turn off**. It visually masks e-mail addresses, IP addresses, keys/tokens/passwords, and money amounts in chats, the sidebar, notices and input fields. It is **visual only**: the real text, drafts, copied text (Ctrl+C) and sent messages are unchanged, and it does **not** cover the terminal, embedded web pages or browser views. It does not replace removing secrets on the server. Skyberga's HUD/credential windows and the Windows Vault code window also use OS content protection.
 - **Audit log (`Settings → Audit log`):** tamper-evident journal + resource mutations, tabs `Tasks` / `All events`, filter by `Team` / `Mine`, `Mutations only`, and time range (`24h`, `7d`, `30d`, `all`), plus verifiable compliance export.
 - **Billing (`Settings → Billing`):** tool credits, free credits, and monthly Box plans via Stripe (Admin manages plans/cards).
-- **Server administration:** visible only to operators when `MEXERICA_GESTAO_ENABLED=true` (8 tabs, requires passkey).
+- **Server administration:** visible only to server operators when the server administrator turns it on (8 tabs, requires passkey).

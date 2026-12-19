@@ -243,6 +243,7 @@ pub enum Op {
     Download { file: String, out: Option<PathBuf> },
     Trash { file: Option<String> },
     Restore { file: String },
+    Upload { path: PathBuf, folder: Option<String> },
 }
 
 /// One Bot's space: its session and team, and the signed-in client.
@@ -357,6 +358,22 @@ impl Space<'_> {
                 self.call(Method::POST, &format!("files/{id}/restore"), &[], None).await?;
                 let name = clean(file["name"].as_str().unwrap_or(id));
                 self.done(&lang::tr_in(self.language, "Restored {name}.", &[("name", &name)]));
+            }
+            Op::Upload { path, folder } => {
+                use crate::mexerica::files_upload as upload;
+                let folder = folder.unwrap_or_else(|| "recebidos".into());
+                let (name, size) = upload::local_file(&path, self.language).await?;
+                let kind = upload::content_type(&path);
+                let body = upload::slot_body(&folder, &name, size, kind);
+                let answer = self.call(Method::POST, "files", &[], Some(&body)).await?;
+                let link = upload::upload_link(&answer, self.server, self.language)?;
+                upload::send(link, &path, size, kind, self.language).await?;
+                let saved = clean(answer["file"]["name"].as_str().unwrap_or(&name));
+                self.done(&lang::tr_in(
+                    self.language,
+                    "Uploaded {name} to {folder}.",
+                    &[("name", &saved), ("folder", &clean(&folder))],
+                ));
             }
             Op::Download { file, out } => {
                 let file = self.find(&file).await?;

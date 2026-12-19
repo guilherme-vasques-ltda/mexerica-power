@@ -375,7 +375,9 @@ export async function preparePreviewTurn(
       ? {
           // Mexerica: the Berga's call gets no history, only what was just said (berga-call.ts).
           prompt: voicePrompt(berga ? [] : messages.slice(0, -1), onlyInput),
-          instructions: berga ? bergaCallInstructions() : conversation.instructions,
+          instructions: berga
+            ? bergaCallInstructions({ teamId, userId: actorUserId })
+            : conversation.instructions,
         }
       : null
     : undefined
