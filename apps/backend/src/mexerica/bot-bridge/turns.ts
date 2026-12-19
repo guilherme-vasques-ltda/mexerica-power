@@ -24,9 +24,16 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { ClientSession, Filter } from 'mongodb'
 
-// A request past its half hour can no longer be fetched nor answered: it leaves on the next one,
-// so the limit counts only what can still be delivered.
-const openTurns = { $filter: { input: '$turns', cond: { $gt: ['$$this.expiresAt', '$$NOW'] } } }
+// A request past its half hour can no longer be fetched nor answered: it leaves on the next one.
+// Answered ones stay until then, only to recognise a retry; the limit counts what still waits.
+const liveTurns = { $filter: { input: '$turns', cond: { $gt: ['$$this.expiresAt', '$$NOW'] } } }
+const queuedTurns = {
+  $filter: {
+    input: liveTurns,
+    as: 'turn',
+    cond: { $in: ['$$turn.state', ['pending', 'claimed']] },
+  },
+}
 
 export async function touch(guard: Filter<AgentConversation>, session: ClientSession) {
   const result = await agentConversations().updateOne(
@@ -122,14 +129,14 @@ export async function ask(
           _id: id,
           'grants.epoch': grant.epoch,
           turns: { $not: { $elemMatch: { request, channel } } },
-          $expr: { $and: [activeClock, { $lt: [{ $size: openTurns }, turnLimit] }] },
+          $expr: { $and: [activeClock, { $lt: [{ $size: queuedTurns }, turnLimit] }] },
         },
         [
           {
             $set: {
               turns: {
                 $concatArrays: [
-                  openTurns,
+                  liveTurns,
                   [{ $mergeObjects: [{ $literal: turn }, { expiresAt: after(30) }] }],
                 ],
               },

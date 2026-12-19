@@ -365,6 +365,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('answered', -1) } })
       await queued('Depois de quarenta')
       expect((await bridgeLinks().findOne({ _id: offer.id }))?.turns).toHaveLength(1)
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('answered', 30) } })
+      await queued('Depois de quarenta respondidos')
+      expect((await bridgeLinks().findOne({ _id: offer.id }))?.turns).toHaveLength(41)
       await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('pending', 30) } })
       expect(
         (await mutate({ ...ask, channel: room, request: randomUUID(), text: 'Cheio' })).status,
