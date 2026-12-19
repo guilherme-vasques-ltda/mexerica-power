@@ -5,6 +5,7 @@ import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
+import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
 import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
@@ -206,7 +207,13 @@ export function Conversation({
                 onOpenSession={
                   onOpenNuphosLink
                     ? (id) => {
-                        onOpenNuphosLink(`mexerica://thread/${id}`)
+                        onOpenNuphosLink(
+                          pageLocationForNavigation(
+                            emptyNavigation({ kind: 'team', teamId }, 'team.agent', {
+                              agentSessionId: id,
+                            }),
+                          ).href,
+                        )
                       }
                     : undefined
                 }

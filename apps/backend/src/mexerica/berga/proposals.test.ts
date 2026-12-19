@@ -110,6 +110,7 @@ useDb({
   }),
 })
 
+const { emptyBergaCredentials } = await import('./permissions')
 const { answerBergaProposal, MAX_BOT_PROPOSALS_PER_TURN, proposeBerga } =
   await import('./proposals')
 
@@ -162,31 +163,41 @@ test('Berga can propose multiple distinct specialists in one turn with avatar an
   ).rejects.toThrow('Start a new turn for a different proposal.')
 })
 
-test('proposeBerga enforces the per-turn cap and rejects unknown avatars', async () => {
-  await expect(
-    proposeBerga(actor, 'turn-bad', {
-      kind: 'bot',
-      name: 'Inventado',
-      role: 'Teste',
-      avatar: 'not-a-real-avatar',
-    }),
-  ).rejects.toThrow('Choose a valid avatar.')
+test('proposeBerga discards invalid avatars, enforces the 4-bot cap atomically under Promise.all, and allows idempotent retries at the cap', async () => {
+  const sanitized = await proposeBerga(actor, 'turn-bad-avatar', {
+    kind: 'bot',
+    name: 'Inventado',
+    role: 'Teste',
+    avatar: 'not-a-real-avatar',
+  })
 
-  for (let i = 1; i <= MAX_BOT_PROPOSALS_PER_TURN; i += 1) {
-    await proposeBerga(actor, 'turn-cap', {
-      kind: 'bot',
-      name: `Bot ${String(i)}`,
-      role: `Role ${String(i)}`,
-    })
-  }
+  expect('avatar' in sanitized ? sanitized.avatar : undefined).toBeUndefined()
 
-  await expect(
-    proposeBerga(actor, 'turn-cap', {
-      kind: 'bot',
-      name: 'Bot extra',
-      role: 'Too many',
-    }),
-  ).rejects.toThrow(`at most ${String(MAX_BOT_PROPOSALS_PER_TURN)} Bots per turn`)
+  const settled = await Promise.allSettled(
+    Array.from({ length: MAX_BOT_PROPOSALS_PER_TURN + 2 }, (_, idx) =>
+      proposeBerga(actor, 'turn-cap', {
+        kind: 'bot',
+        name: `Bot ${String(idx + 1)}`,
+        role: `Role ${String(idx + 1)}`,
+      }),
+    ),
+  )
+  const ok = settled.filter((r) => r.status === 'fulfilled')
+  const failed = settled.filter((r) => r.status === 'rejected')
+
+  expect(ok).toHaveLength(MAX_BOT_PROPOSALS_PER_TURN)
+  expect(failed).toHaveLength(2)
+
+  // Retrying an already-proposed Bot when at the per-turn cap succeeds idempotently.
+  const firstFulfilled = (ok[0] as PromiseFulfilledResult<{ id: string; name: string }>).value
+  const index = firstFulfilled.name.replace('Bot ', '')
+  const retry = await proposeBerga(actor, 'turn-cap', {
+    kind: 'bot',
+    name: firstFulfilled.name,
+    role: `Role ${index}`,
+  })
+
+  expect(retry.id).toBe(firstFulfilled.id)
 })
 
 test('approving a bot proposal creates it with bypass=false, chosen avatar and empty credentials', async () => {
@@ -221,5 +232,23 @@ test('approving a bot proposal creates it with bypass=false, chosen avatar and e
   expect(input.title).toBe('Gentileza')
   expect(input.avatar).toBe('gentileza')
   expect(input.source).toEqual({ via: 'new_bot' })
-  expect(input.credentialAccess).toBeDefined()
+  expect(input.credentialAccess).toEqual(emptyBergaCredentials(actor.userId))
+})
+
+test('handoff proposal ID stays unchanged and does not count against the bot cap', async () => {
+  const { proposalIdFor } = await import('./proposal-store')
+  const { createHash } = await import('node:crypto')
+  const expected = createHash('sha256')
+    .update(JSON.stringify([actor.teamId, actor.userId, actor.sessionId, 'turn-h', 'handoff']))
+    .digest('hex')
+
+  expect(
+    proposalIdFor(
+      { teamId: actor.teamId, userId: actor.userId },
+      actor.sessionId,
+      'turn-h',
+      { kind: 'handoff', botId: 'bot-9', title: 'Task', prompt: 'Do it' },
+      'Vendoca',
+    ),
+  ).toBe(expected)
 })

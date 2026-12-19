@@ -61,32 +61,49 @@ function ProposalRow({
   const art = mexeriquinhaArt(proposal.id, proposal.avatar)
 
   return (
-    <li className="flex items-center gap-3 py-2 first:pt-1 last:pb-1">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-muted">
-        <MexeriquinhaImage
-          art={art}
-          state="livre"
-          size={30}
-          className="size-[30px] object-contain"
-        />
+    <li className="flex flex-col gap-1.5 py-2.5 first:pt-1 last:pb-1">
+      <div className="flex items-center gap-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-muted">
+          <MexeriquinhaImage
+            art={art}
+            state="livre"
+            size={30}
+            className="size-[30px] object-contain"
+          />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold text-primary">{proposal.name}</p>
+          <p className="truncate text-[12px] text-secondary">{botSummary(proposal)}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            size="xs"
+            variant={single ? 'primary' : 'secondary'}
+            aria-label={`${t('Create')}: ${proposal.name}`}
+            disabled={busy}
+            onClick={() => onDecide(true)}
+          >
+            {t('Create')}
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            aria-label={`${t('Not now')}: ${proposal.name}`}
+            disabled={busy}
+            onClick={() => onDecide(false)}
+          >
+            {t('Not now')}
+          </Button>
+        </div>
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-semibold text-primary">{proposal.name}</p>
-        <p className="truncate text-[12px] text-secondary">{botSummary(proposal)}</p>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <Button
-          size="xs"
-          variant={single ? 'primary' : 'secondary'}
-          disabled={busy}
-          onClick={() => onDecide(true)}
-        >
-          {t('Create')}
-        </Button>
-        <Button size="xs" variant="ghost" disabled={busy} onClick={() => onDecide(false)}>
-          {t('Not now')}
-        </Button>
-      </div>
+      <details className="pl-12 text-[12px] text-secondary">
+        <summary className="cursor-pointer select-none font-medium text-tertiary hover:text-secondary">
+          {t('Instructions')}
+        </summary>
+        <p className="mt-1 whitespace-pre-wrap rounded-lg border border-line-control bg-surface-muted px-3 py-2 text-[12px] leading-relaxed text-secondary">
+          {proposal.role}
+        </p>
+      </details>
     </li>
   )
 }
@@ -180,8 +197,9 @@ export function BergaInlineProposals({
   return (
     <section
       aria-label={t('Berga proposal')}
+      aria-live="polite"
       data-berga-inline-proposals=""
-      className="my-3 rounded-xl border border-line-control bg-surface-sunken px-4 py-3"
+      className="my-3 rounded-xl border border-line-control bg-surface-raised px-4 py-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[13px] font-semibold text-primary">
@@ -189,13 +207,13 @@ export function BergaInlineProposals({
             ? t('Berga suggests creating a new Bot')
             : t('Berga suggests creating {count} Bots', { count: pending.length })}
         </p>
-        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-status-success">
+        <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-status-success">
           <Shield className="size-3.5 shrink-0" strokeWidth={2} aria-hidden />
           {t('No external access until you allow it')}
         </span>
       </div>
 
-      <ul className="mt-2.5 divide-y divide-line-subtle">
+      <ul className="mt-2.5 divide-y divide-line-control">
         {pending.map((proposal) => (
           <ProposalRow
             key={proposal.id}
@@ -208,7 +226,7 @@ export function BergaInlineProposals({
       </ul>
 
       {pending.length > 1 && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line-subtle pt-2.5">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line-control pt-2.5">
           <Button size="xs" disabled={anyBusy} onClick={() => void decide(pending, true)}>
             {t('Create all {count} Bots', { count: pending.length })}
           </Button>

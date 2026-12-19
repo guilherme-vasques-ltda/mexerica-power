@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { beforeEach, test } from 'bun:test'
+import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
@@ -28,7 +28,25 @@ Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
 })
 
 let proposals: BergaProposal[] = []
+let failIds = new Set<string>()
 const answered: { id: string; accept: boolean }[] = []
+const successToasts: { title: string; action?: { label: string; onClick: () => void } }[] = []
+const errorToasts: string[] = []
+
+void mock.module('../../components/ui/toast', () => ({
+  toast: {
+    success: (
+      title: string,
+      _description?: string,
+      opts?: { action?: { label: string; onClick: () => void } },
+    ) => {
+      successToasts.push({ title, action: opts?.action })
+    },
+    apiError: (title: string) => {
+      errorToasts.push(title)
+    },
+  },
+}))
 
 Object.assign(dom, {
   api: {
@@ -40,6 +58,7 @@ Object.assign(dom, {
         })
       }
       if (op.kind === 'answer') {
+        if (failIds.has(op.id)) return Promise.reject(new Error('boom'))
         answered.push({ id: op.id, accept: op.accept })
         proposals = proposals.filter((item) => item.id !== op.id)
 
@@ -63,11 +82,14 @@ const settle = () =>
 beforeEach(() => {
   queryClient.clear()
   answered.length = 0
+  successToasts.length = 0
+  errorToasts.length = 0
+  failIds = new Set()
   proposals = []
   dom.document.body.innerHTML = ''
 })
 
-async function render(sessionId = 'berga-1') {
+async function render(sessionId = 'berga-1', onOpenSession?: (id: string) => void) {
   const host = dom.document.createElement('div')
 
   dom.document.body.append(host)
@@ -81,6 +103,7 @@ async function render(sessionId = 'berga-1') {
         sessionId,
         visible: true,
         responseRevision: '1',
+        onOpenSession,
       }),
     ),
   )
@@ -97,17 +120,26 @@ async function render(sessionId = 'berga-1') {
       await act(async () => btn.click())
       await settle()
     },
+    clickAria: async (ariaLabel: string) => {
+      const btn = host.querySelector(
+        `button[aria-label="${ariaLabel}"]`,
+      ) as unknown as HTMLButtonElement | null
+
+      assert.ok(btn, `expected button with aria-label "${ariaLabel}"`)
+      await act(async () => btn.click())
+      await settle()
+    },
     unmount: () => act(async () => root.unmount()),
   }
 }
 
-test('shows pending bot proposals for this Berga session, ignores handoffs, and approves all', async () => {
+test('shows pending bot proposals for this Berga session, exposes full role instructions, ignores other sessions/handoffs, and approves all', async () => {
   proposals = [
     {
       id: 'p1',
       kind: 'bot',
       name: 'Gentileza',
-      role: 'Full instructions here',
+      role: 'Full instructions here: never send messages without owner approval.',
       summary: 'Customer care and quotes',
       avatar: 'gentileza',
       originSessionId: 'berga-1',
@@ -123,12 +155,20 @@ test('shows pending bot proposals for this Berga session, ignores handoffs, and 
       createdAt: '2026-12-19T00:00:01Z',
     },
     {
+      id: 'p-other',
+      kind: 'bot',
+      name: 'OutroChat',
+      role: 'From another session',
+      originSessionId: 'berga-2',
+      createdAt: '2026-12-19T00:00:02Z',
+    },
+    {
       id: 'p-handoff',
       kind: 'handoff',
       name: 'Vendoca',
       role: 'Send quote',
       originSessionId: 'berga-1',
-      createdAt: '2026-12-19T00:00:02Z',
+      createdAt: '2026-12-19T00:00:03Z',
     },
   ]
 
@@ -137,7 +177,9 @@ test('shows pending bot proposals for this Berga session, ignores handoffs, and 
 
   assert.match(text, /Gentileza/)
   assert.match(text, /Customer care and quotes/)
+  assert.match(text, /Full instructions here: never send messages without owner approval\./)
   assert.match(text, /Agendrica/)
+  assert.doesNotMatch(text, /OutroChat/)
   assert.doesNotMatch(text, /Vendoca/)
   assert.match(text, /No external access until you allow it/)
 
@@ -147,4 +189,103 @@ test('shows pending bot proposals for this Berga session, ignores handoffs, and 
     { id: 'p2', accept: true },
   ])
   await view.unmount()
+})
+
+test('single create exposes toast Open action that opens the new Bot session', async () => {
+  const opened: string[] = []
+
+  proposals = [
+    {
+      id: 'p1',
+      kind: 'bot',
+      name: 'Gentileza',
+      role: 'Responde clientes.',
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:00Z',
+    },
+  ]
+
+  const view = await render('berga-1', (id) => opened.push(id))
+
+  await view.clickAria('Create: Gentileza')
+  assert.equal(successToasts.length, 1)
+  assert.equal(successToasts[0].action?.label, 'Open')
+  successToasts[0].action?.onClick()
+  assert.deepEqual(opened, ['bot-p1'])
+  await view.unmount()
+})
+
+test('supports Not now, Dismiss all, and partial failure in Create all', async () => {
+  proposals = [
+    {
+      id: 'p1',
+      kind: 'bot',
+      name: 'Gentileza',
+      role: 'Atendimento',
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:00Z',
+    },
+    {
+      id: 'p2',
+      kind: 'bot',
+      name: 'Agendrica',
+      role: 'Agenda',
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:01Z',
+    },
+    {
+      id: 'p3',
+      kind: 'bot',
+      name: 'Contina',
+      role: 'Financeiro',
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:02Z',
+    },
+  ]
+
+  const view = await render('berga-1')
+
+  await view.clickAria('Not now: Gentileza')
+  assert.deepEqual(answered, [{ id: 'p1', accept: false }])
+
+  failIds = new Set(['p3'])
+  await view.click('Create all 2 Bots')
+  assert.deepEqual(answered, [
+    { id: 'p1', accept: false },
+    { id: 'p2', accept: true },
+  ])
+  assert.equal(successToasts.length, 1)
+  assert.equal(errorToasts.length, 1)
+
+  // Dismiss remaining proposal after adding a second one back
+  proposals = [
+    {
+      id: 'p3',
+      kind: 'bot',
+      name: 'Contina',
+      role: 'Financeiro',
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:02Z',
+    },
+    {
+      id: 'p4',
+      kind: 'bot',
+      name: 'Vendoca',
+      role: 'Vendas',
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:03Z',
+    },
+  ]
+  failIds = new Set()
+  await view.unmount()
+  queryClient.clear()
+
+  const view2 = await render('berga-1')
+
+  await view2.click('Dismiss all')
+  assert.deepEqual(answered.slice(-2), [
+    { id: 'p3', accept: false },
+    { id: 'p4', accept: false },
+  ])
+  await view2.unmount()
 })

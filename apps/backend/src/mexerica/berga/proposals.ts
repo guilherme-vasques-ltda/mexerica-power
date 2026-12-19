@@ -1,6 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
-import { isBotAvatar } from '@/lib/agent/bot-avatars'
 import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
@@ -8,12 +7,18 @@ import { AppError } from '@/lib/errors'
 import { authorizeHandoff, freshHandoff, noteHandoff } from './autonomy-handoff'
 import { berga } from './hooks'
 import { emptyBergaCredentials } from './permissions'
-import { proposals } from './proposal-store'
+import {
+  MAX_BOT_PROPOSALS_PER_TURN,
+  proposalIdFor,
+  proposals,
+  sanitizeAction,
+  withTurnLock,
+} from './proposal-store'
 
 import type { Action, Proposal, Receipt, Scope } from './proposal-store'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
 
-export const MAX_BOT_PROPOSALS_PER_TURN = 4
+export { MAX_BOT_PROPOSALS_PER_TURN } from './proposal-store'
 
 function card(proposal: Proposal) {
   const { action } = proposal
@@ -71,62 +76,50 @@ async function assertBotProposalAllowed(
   }
 }
 
-function proposalIdFor(
-  scope: Scope,
-  sessionId: string,
-  key: string | [string, string],
-  action: Action,
-  name: string,
-): string {
-  const parts =
-    action.kind === 'bot'
-      ? [scope.teamId, scope.userId, sessionId, key, action.kind, name.trim().toLowerCase()]
-      : [scope.teamId, scope.userId, sessionId, key, action.kind]
-
-  return createHash('sha256').update(JSON.stringify(parts)).digest('hex')
-}
-
 export async function proposeBerga(
   actor: ThreadActor & { originChannelId?: string; ownerRequestId?: string },
   turnKey: string,
-  action: Action,
+  rawAction: Action,
 ) {
   const { userId, teamId, sessionId, locale } = actor
   const filter = { teamId, userId, originSessionId: sessionId }
 
-  if (action.kind === 'handoff' && sessionId === action.botId) {
+  if (rawAction.kind === 'handoff' && sessionId === rawAction.botId) {
     throw new AppError(409, 'berga_self', 'Choose another bot.')
   }
-  if (action.kind === 'bot' && action.avatar !== undefined && !isBotAvatar(action.avatar)) {
-    throw new AppError(400, 'berga_invalid_avatar', 'Choose a valid avatar.')
-  }
+  const action = sanitizeAction(rawAction)
   const name = action.kind === 'bot' ? action.name : await target(actor, action.botId)
   const ownerEvent =
     action.kind === 'handoff' ? await freshHandoff(actor, turnKey).catch(() => null) : null
   const key: string | [string, string] =
     actor.originChannelId && ownerEvent ? ['post', ownerEvent] : turnKey
   const _id = proposalIdFor({ teamId, userId }, sessionId, key, action, name)
+  const upsert = async () => {
+    if (action.kind === 'bot') await assertBotProposalAllowed(filter, _id, turnKey)
 
-  if (action.kind === 'bot') await assertBotProposalAllowed(filter, _id, turnKey)
-
-  const proposal = await proposals().findOneAndUpdate(
-    { _id, ...filter },
-    {
-      $setOnInsert: {
-        ...filter,
-        turnKey,
-        ...(ownerEvent ? { ownerEvent } : {}),
-        ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
-        locale,
-        action,
-        name,
-        newBotId: randomUUID(),
-        createdAt: new Date(),
-        expiresAt: new Date(Date.now() + 7 * 86400_000),
+    return proposals().findOneAndUpdate(
+      { _id, ...filter },
+      {
+        $setOnInsert: {
+          ...filter,
+          turnKey,
+          ...(ownerEvent ? { ownerEvent } : {}),
+          ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
+          locale,
+          action,
+          name,
+          newBotId: randomUUID(),
+          createdAt: new Date(),
+          expiresAt: new Date(Date.now() + 7 * 86400_000),
+        },
       },
-    },
-    { upsert: true, returnDocument: 'after' },
-  )
+      { upsert: true, returnDocument: 'after' },
+    )
+  }
+  const proposal =
+    action.kind === 'bot'
+      ? await withTurnLock(`${teamId}:${userId}:${sessionId}:${turnKey}`, upsert)
+      : await upsert()
 
   if (
     !proposal ||
