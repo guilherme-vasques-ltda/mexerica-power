@@ -188,7 +188,7 @@ test('a Bot starts without access; turning it on lets it see, and each permissio
 
   assert.ok(view.text().includes('key ending in x9Z1'))
   assert.ok(view.text().includes('Mexerica uses only yours'))
-  assert.ok(view.text().includes('Create single-use links'))
+  assert.ok(view.text().includes('cannot do this: create single-use links'))
   assert.ok(!view.text().includes('pat-'))
   const off = view.dom.document.querySelector('[aria-label="Allow Agenda to use Calendly"]')
 
@@ -258,7 +258,9 @@ test('a key missing a permission says what Mexerica cannot do and opens Calendly
   assert.ok(
     view
       .text()
-      .includes('Without them, Mexerica cannot: Tell Mexerica when someone books or cancels.'),
+      .includes(
+        'Without them, Mexerica cannot do this: tell Mexerica when someone books or cancels.',
+      ),
   )
   assert.ok(view.buttons('Paste a new key').length > 0)
   await view.click(view.buttons('Open Calendly')[0])

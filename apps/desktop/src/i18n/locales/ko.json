@@ -9313,7 +9313,7 @@
   "Withdraw invite": "초대 철회",
   "Withdraw method and Skill": "작업 절차 및 스킬 철회",
   "Withdrawn": "철회됨",
-  "Without them, Mexerica cannot: {list}.": "이 권한이 없으면 Mexerica는 다음을 할 수 없습니다: {list}.",
+  "Without them, Mexerica cannot do this: {list}.": "이 권한이 없으면 Mexerica는 다음을 할 수 없습니다: {list}.",
   "Words": "단어",
   "Words, e.g. “ship it”": "단어(예: “배포해”)",
   "Work": "업무",

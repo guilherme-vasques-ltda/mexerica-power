@@ -38,7 +38,10 @@ const start = (params: URLSearchParams) =>
           missingScopes: ['webhooks:write'],
           orgAdmin: null,
           bots: [],
-          notices: { state: 'failed', switches: { booked: true, canceled: true, rescheduled: true } },
+          notices: {
+            state: 'failed',
+            switches: { booked: true, canceled: true, rescheduled: true },
+          },
           createdAt: '2026-12-19T00:00:00.000Z',
         },
       ]

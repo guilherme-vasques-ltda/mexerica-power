@@ -9313,7 +9313,7 @@
   "Withdraw invite": "招待を取り消す",
   "Withdraw method and Skill": "手順とスキルを取り下げる",
   "Withdrawn": "取り下げ済み",
-  "Without them, Mexerica cannot: {list}.": "これがないと、Mexerica は次のことができません：{list}。",
+  "Without them, Mexerica cannot do this: {list}.": "これがないと、Mexerica は次のことができません：{list}。",
   "Words": "言葉",
   "Words, e.g. “ship it”": "言葉（例:「出して」）",
   "Work": "仕事",

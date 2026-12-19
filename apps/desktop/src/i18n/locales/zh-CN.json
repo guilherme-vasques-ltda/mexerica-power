@@ -9313,7 +9313,7 @@
   "Withdraw invite": "撤回邀请",
   "Withdraw method and Skill": "撤回方法和技能",
   "Withdrawn": "已撤回",
-  "Without them, Mexerica cannot: {list}.": "缺少这些权限，Mexerica 无法：{list}。",
+  "Without them, Mexerica cannot do this: {list}.": "没有这些权限，Mexerica 无法：{list}。",
   "Words": "词语",
   "Words, e.g. “ship it”": "词语，例如“发出去”",
   "Work": "工作",

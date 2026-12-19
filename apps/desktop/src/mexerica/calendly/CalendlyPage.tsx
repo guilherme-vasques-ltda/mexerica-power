@@ -20,6 +20,12 @@ import type { AccountView } from '../connector-accounts/types'
 
 const MAX_ACCOUNTS = 10
 
+const lowerFirst = (scope: string) => {
+  const text = calendlyScopeText(scope)
+
+  return text.charAt(0).toLocaleLowerCase() + text.slice(1)
+}
+
 const openCalendly = () => void api.appOpenExternal(CALENDLY_KEYS_URL)
 
 /** What a key without some permissions cannot do, and the way to a key that can. */
@@ -28,8 +34,8 @@ function MissingPermissions({ account }: { account: CalendlyAccount }) {
     <div className="plugin-notice space-y-2" role="status">
       <p className="font-medium text-main">{t('This key is missing permissions')}</p>
       <p>
-        {t('Without them, Mexerica cannot: {list}.', {
-          list: account.missingScopes.map(calendlyScopeText).join(', '),
+        {t('Without them, Mexerica cannot do this: {list}.', {
+          list: account.missingScopes.map(lowerFirst).join('; '),
         })}
       </p>
       <p>

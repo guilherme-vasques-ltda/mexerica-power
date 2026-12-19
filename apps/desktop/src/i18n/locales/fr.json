@@ -9313,7 +9313,7 @@
   "Withdraw invite": "Retirer l’invitation",
   "Withdraw method and Skill": "Retirer la méthode et la Compétence",
   "Withdrawn": "Retiré",
-  "Without them, Mexerica cannot: {list}.": "Sans elles, Mexerica ne peut pas : {list}.",
+  "Without them, Mexerica cannot do this: {list}.": "Sans elles, Mexerica ne peut pas {list}.",
   "Words": "Mots",
   "Words, e.g. “ship it”": "Mots, p. ex. « on livre »",
   "Work": "Travail",
