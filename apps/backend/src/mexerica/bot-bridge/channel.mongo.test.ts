@@ -349,6 +349,27 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         (await (await mutate({ ...ask, channel: room, request: randomUUID(), text })).json()) as {
           id: string
         }
+      const before = await bridgeLinks().findOne({ _id: offer.id })
+      const roomEpoch = before?.grants.find((item) => item.channel === room)?.epoch ?? ''
+      const filler = (state: 'answered' | 'pending', minutes: number) =>
+        Array.from({ length: 40 }, () => ({
+          id: randomUUID(),
+          request: randomUUID(),
+          channel: room,
+          epoch: roomEpoch,
+          text: 'Antigo',
+          state,
+          expiresAt: new Date(Date.now() + minutes * 60_000),
+        }))
+
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('answered', -1) } })
+      await queued('Depois de quarenta')
+      expect((await bridgeLinks().findOne({ _id: offer.id }))?.turns).toHaveLength(1)
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('pending', 30) } })
+      expect(
+        (await mutate({ ...ask, channel: room, request: randomUUID(), text: 'Cheio' })).status,
+      ).toBe(409)
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: before?.turns ?? [] } })
       const expired = await queued('Prazo vence')
       const baseTime = Date.now()
 
