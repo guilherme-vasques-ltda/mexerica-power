@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:3b8f7a798ab74f34d627aaae03bf72751aac4e1cafb09d68841deb1df6e395f2"
+          "version": "repo-file-v1:sha256:39ee113820cb09ed9eb5768cf749ca4454a40fffd2292beb14ae24bff32e8d1d"
         }
       ]
     },
@@ -866,7 +866,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:3b8f7a798ab74f34d627aaae03bf72751aac4e1cafb09d68841deb1df6e395f2"
+          "version": "repo-file-v1:sha256:39ee113820cb09ed9eb5768cf749ca4454a40fffd2292beb14ae24bff32e8d1d"
         }
       ]
     }

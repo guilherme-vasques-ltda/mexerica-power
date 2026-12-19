@@ -1,10 +1,10 @@
-// The Projects screen (MEP-500): a name, the team's GitHub repositories with one branch each, the
-// instructions every task and Bot in it follows, and who sees it.
+// A project's page (MEP-500), opened from Tasks or a project's row: a name, the team's GitHub
+// repositories with one branch each, the instructions every task and Bot in it follows, and who
+// sees it.
 import { useMutation } from '@tanstack/react-query'
 import { FolderGit2 } from 'lucide-react'
 import { useState } from 'react'
 
-import { Modal } from '../../components/Modal'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
@@ -12,15 +12,23 @@ import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { PageCrumbs } from '../shell/PageCrumbs'
 
 import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
-import { refreshProjects, useProjectNotesEnabled } from './queries'
+import { leaveProjectPage } from './project-page'
+import { ProjectNotes } from './ProjectNotes'
+import {
+  refreshProjects,
+  useProjectNotesEnabled,
+  useProjectsAreaEnabled,
+  useServerProject,
+} from './queries'
 import { RepoList } from './RepoList'
 import { WhoSees } from './WhoSees'
-import { ProjectNotes } from './ProjectNotes'
 
 import type { ProjectDraft, ServerProject } from './contract'
+import type { ReactNode } from 'react'
 
 const blank: ProjectDraft = {
   name: '',
@@ -30,13 +38,83 @@ const blank: ProjectDraft = {
   memberIds: [],
 }
 
-export function ProjectDialog({
+/** The page Projects shows for settings/new or settings/<id>: a new project, or one to change. */
+export function ProjectPage({ teamId, projectId }: { teamId: string; projectId?: string }) {
+  const area = useProjectsAreaEnabled(teamId)
+  const onClose = () => leaveProjectPage(teamId, area)
+
+  if (!projectId) return <ProjectForm teamId={teamId} area={area} onClose={onClose} />
+
+  return <SavedProject teamId={teamId} projectId={projectId} area={area} onClose={onClose} />
+}
+
+function SavedProject({
+  teamId,
+  projectId,
+  area,
+  onClose,
+}: {
+  teamId: string
+  projectId: string
+  area: boolean
+  onClose: () => void
+}) {
+  const { project, loading } = useServerProject(teamId, projectId)
+
+  if (project)
+    return (
+      <ProjectForm
+        key={project.id}
+        teamId={teamId}
+        project={project}
+        area={area}
+        onClose={onClose}
+      />
+    )
+
+  return (
+    <PageFrame area={area} title={t('Project settings')} onClose={onClose}>
+      <p role="status" className="text-[13px] text-secondary">
+        {loading ? t('Loading…') : t('This project is no longer available.')}
+      </p>
+    </PageFrame>
+  )
+}
+
+function PageFrame({
+  area,
+  title,
+  onClose,
+  children,
+}: {
+  area: boolean
+  title: string
+  onClose: () => void
+  children: ReactNode
+}) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+      <div className="mx-auto w-full max-w-[640px] px-6 pt-6 pb-10">
+        <PageCrumbs
+          home={area ? t('Projects') : t('Tasks')}
+          onHome={onClose}
+          trail={[{ label: title }]}
+        />
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function ProjectForm({
   teamId,
   project,
+  area,
   onClose,
 }: {
   teamId: string
   project?: ServerProject
+  area: boolean
   onClose: () => void
 }) {
   const userId = useCurrentUser()?.id ?? ''
@@ -86,45 +164,19 @@ export function ProjectDialog({
   const busy = save.isPending || remove.isPending
 
   return (
-    <Modal
-      open
-      onClose={busy ? undefined : onClose}
-      width={560}
-      title={project ? project.name : t('New project')}
-      description={t(
-        'Tasks and Bots in this project get its repositories, cloned on the computer they run on, and follow its instructions.',
-      )}
-      headerLeading={<FolderGit2 className="size-4 text-secondary" />}
-      closeOnBackdrop={false}
-      footer={
-        <div className="flex items-center gap-2 px-5 py-4">
-          {project && editable && (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRemoving(true)}>
-              {t('Delete project')}
-            </Button>
+    <PageFrame area={area} title={project ? project.name : t('New project')} onClose={onClose}>
+      <header className="mb-5 space-y-2">
+        <h1 className="flex items-center gap-2 text-[22px] font-semibold text-main">
+          <FolderGit2 className="size-5 text-secondary" aria-hidden />
+          {project ? project.name : t('New project')}
+        </h1>
+        <p className="text-[13px] text-secondary">
+          {t(
+            'Tasks and Bots in this project get its repositories, cloned on the computer they run on, and follow its instructions.',
           )}
-          <div className="flex-1" />
-          <Button size="sm" variant="secondary" disabled={busy} onClick={onClose}>
-            {editable ? t('Cancel') : t('Close')}
-          </Button>
-          {editable && (
-            <Button
-              size="sm"
-              disabled={busy || !draft.name.trim()}
-              onClick={() =>
-                badBranch ? toast.error(t('Check the branch names.')) : save.mutate()
-              }
-            >
-              {project ? t('Save') : t('Create project')}
-            </Button>
-          )}
-        </div>
-      }
-    >
-      <fieldset
-        disabled={!editable || busy}
-        className="space-y-4 px-5 pt-2 pb-3 text-[13px] text-main"
-      >
+        </p>
+      </header>
+      <fieldset disabled={!editable || busy} className="space-y-4 text-[13px] text-main">
         <label className="block space-y-1">
           {t('Project name')}
           <input
@@ -166,8 +218,17 @@ export function ProjectDialog({
           onChange={change}
         />
       </fieldset>
+      <FormActions
+        saved={Boolean(project)}
+        editable={editable}
+        busy={busy}
+        canSave={Boolean(draft.name.trim())}
+        onDelete={() => setRemoving(true)}
+        onCancel={onClose}
+        onSave={() => (badBranch ? toast.error(t('Check the branch names.')) : save.mutate())}
+      />
       {project && notesEnabled && (
-        <div className="px-5 pb-3 text-[13px] text-main">
+        <div className="mt-4 text-[13px] text-main">
           <ProjectNotes teamId={teamId} projectId={project.id} />
         </div>
       )}
@@ -184,6 +245,44 @@ export function ProjectDialog({
           onClose={() => setRemoving(false)}
         />
       )}
-    </Modal>
+    </PageFrame>
+  )
+}
+
+/** Delete on the left; Cancel and Create or Save on the right, at the end of the form. */
+function FormActions({
+  saved,
+  editable,
+  busy,
+  canSave,
+  onDelete,
+  onCancel,
+  onSave,
+}: {
+  saved: boolean
+  editable: boolean
+  busy: boolean
+  canSave: boolean
+  onDelete: () => void
+  onCancel: () => void
+  onSave: () => void
+}) {
+  return (
+    <div className="mt-6 flex items-center gap-2 border-t border-line-control/60 pt-4">
+      {saved && editable && (
+        <Button size="sm" variant="ghost" disabled={busy} onClick={onDelete}>
+          {t('Delete project')}
+        </Button>
+      )}
+      <div className="flex-1" />
+      <Button size="sm" variant="secondary" disabled={busy} onClick={onCancel}>
+        {editable ? t('Cancel') : t('Close')}
+      </Button>
+      {editable && (
+        <Button size="sm" disabled={busy || !canSave} onClick={onSave}>
+          {saved ? t('Save') : t('Create project')}
+        </Button>
+      )}
+    </div>
   )
 }

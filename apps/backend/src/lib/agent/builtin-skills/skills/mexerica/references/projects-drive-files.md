@@ -3,6 +3,7 @@
 ## Projects
 Group related GitHub repositories, team instructions, memory, and visibility into one place. Requires the Mexerica GitHub App installed on the repository owner's account or organization.
 - **Limits:** up to **20 GitHub repositories** per project (cloned under `Mexerica/<folder>/<repo>`; renaming the project does not change the folder), up to **8,000 characters** of team instructions.
+- **Linking repositories:** in New project or Edit project, open **Link a GitHub repository** and type part of the name in the search at the top; the list narrows as you type (capitals and accents don't matter). Use the arrow keys and Enter to pick.
 - **Visibility:** `team` (everyone in the team), `private` (owner only), or `members` (selected members).
 - **Shared project memory:** up to **24 notes** (max 800 chars each) and **24 decisions** (max 500 chars each), searchable with hybrid search. Plaintext credentials are rejected automatically.
 - **Private project notes ("Only me"):** end-to-end encrypted with **`A256GCM`** using your **Vault** key — the server never reads or indexes them. Requires this computer to be enrolled in your Vault.

@@ -1,5 +1,6 @@
 import { AgendasPanel } from '../agendas/AgendasPanel'
-import { OfficialMcpDetail } from '../official-mcp/OfficialMcpCards'
+import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
+import { OfficialMcpDetail } from '../official-mcp/OfficialMcpDetail'
 
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogServiceDetail } from './CatalogGrid'
@@ -13,7 +14,10 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
   return (
     <>
       {official ? (
-        <OfficialMcpDetail state={grid.official} provider={official} />
+        <>
+          <OfficialMcpDetail state={grid.official} provider={official} />
+          <OfficialMcpDialogs state={grid.official} />
+        </>
       ) : grid.detail ? (
         <CatalogServiceDetail grid={grid} />
       ) : grid.agendas.open && grid.agendas.state ? (

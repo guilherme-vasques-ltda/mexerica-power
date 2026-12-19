@@ -987,6 +987,19 @@
       "th": "Berga ต้องมี AI ในทีมนี้ เพิ่มได้ใน การตั้งค่า → คอมพิวเตอร์ แล้วเข้าสู่ระบบ",
       "zh-Hans": "Berga 需要此团队中有一个 AI。请在 设置 → 电脑 中添加并登录。",
       "zh-Hant": "Berga 需要此團隊中有一個 AI。請在 設定 → 電腦 中新增並登入。"
+    },
+    "transfer_other_conversation": {
+      "match": "any",
+      "en": "This photo or file could not be used in this conversation. Attach it again here and send.",
+      "pt-BR": "Não deu para usar esta foto ou arquivo nesta conversa. Anexe de novo aqui e envie.",
+      "es": "No se pudo usar esta foto o archivo en esta conversación. Adjúntalo de nuevo aquí y envíalo.",
+      "fr": "Impossible d’utiliser cette photo ou ce fichier dans cette conversation. Joignez-le à nouveau ici et envoyez.",
+      "id": "Foto atau file ini tidak bisa dipakai di percakapan ini. Lampirkan lagi di sini lalu kirim.",
+      "ja": "この写真またはファイルはこの会話では使えません。ここでもう一度添付して送信してください。",
+      "ko": "이 사진 또는 파일은 이 대화에서 사용할 수 없습니다. 여기에서 다시 첨부해 보내세요.",
+      "th": "ใช้รูปภาพหรือไฟล์นี้ในการสนทนานี้ไม่ได้ แนบอีกครั้งที่นี่แล้วส่ง",
+      "zh-Hans": "这张照片或文件无法在此对话中使用。请在这里重新附加后发送。",
+      "zh-Hant": "這張照片或檔案無法在此對話中使用。請在這裡重新附加後傳送。"
     }
   },
   "forbiddenRoles": {
