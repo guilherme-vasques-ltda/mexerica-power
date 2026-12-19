@@ -37,6 +37,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/ConnectAiCards.swift tests/support/
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/LiveCallModel.swift \
   nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallModelTests.swift -o "$test_dir/live-call-model-tests"
 "$test_dir/live-call-model-tests"
+# What a person lets Berga do by voice in one call: read strictly, shown while in force, sent only whole (MEP-1179).
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
+  tests/BergaDriveModelTests.swift -o "$test_dir/berga-drive-model-tests"
+"$test_dir/berga-drive-model-tests"
 # What the car shows: Berga first, the Bots within the car's limit, five voice states and the words of a failed call (MEP-1178).
 swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
 "$test_dir/carplay-model-tests" Shared/Localizable.xcstrings
