@@ -9,6 +9,7 @@ import { detailsInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
 import { ottoApprovalShowsPost } from '../../../mexerica/otto/tool-labels'
+import { OttoApprovalPost } from '../../../mexerica/otto/OttoApprovalPost'
 import { ConnectorDiagnostic } from '../../../mexerica/chat-connect/ConnectorDiagnostic'
 import {
   isCatalogExecution,
@@ -173,8 +174,12 @@ export function ToolPartView({
               <CommandTerminalView part={storedEnd ? { ...part, errorText: undefined } : part} />
             ) : (
               <>
-                {detailsInput(part.input) !== undefined && (
-                  <CodeSection label={t('Input')} value={detailsInput(part.input)} />
+                {ottoApprovalShowsPost(part.toolName) ? (
+                  <OttoApprovalPost input={part.input} />
+                ) : (
+                  detailsInput(part.input) !== undefined && (
+                    <CodeSection label={t('Input')} value={detailsInput(part.input)} />
+                  )
                 )}
                 {part.output !== undefined && (
                   <CodeSection label={t('Output')} value={part.output} />
