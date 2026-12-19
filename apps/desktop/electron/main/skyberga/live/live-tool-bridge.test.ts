@@ -7,6 +7,8 @@ import { makeLiveSnapshot } from './live-snapshot.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { toolInstructions, toolSchema } from './live-tools-schema.ts'
 import { TOOL_REFUSALS } from './live-transport.ts'
+import { directLine, liveStepText } from './live-step-copy.ts'
+import type { LiveStepLine } from './live-step-copy.ts'
 
 for (const tool of LIVE_TOOLS) {
   test(
@@ -390,7 +392,7 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
   )
 })
 
-test('the write tools tell the model every step, and the read tools only a selector', () => {
+test('the write tools tell the model every step, show a selector and a note, the rest a selector', () => {
   for (const tool of toolSchema) {
     const keys = Object.keys(tool.parameters.properties).sort()
 
@@ -406,6 +408,7 @@ test('the write tools tell the model every step, and the read tools only a selec
         'text',
         'url',
       ])
+    else if (tool.name === 'show') assert.deepEqual(keys, ['label', 'note', 'role'])
     else assert.deepEqual(keys, ['label', 'role'])
   }
 })
@@ -436,7 +439,9 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
   let mode: SkybergaGrant['mode'] = 'act'
   let submits = 0
   const steps: unknown[] = []
+  const lines: LiveStepLine[] = []
   const bridge = createLiveToolBridge({
+    step: (_grant, line) => lines.push(line),
     context: () => ({
       grant: { ...grant, mode },
       allowAct: true,
@@ -487,6 +492,24 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
     { action: 'switch_app', app: 'com.apple.Safari' },
     { action: 'open_url', url: 'https://example.com' },
   ])
+  assert.deepEqual(
+    lines.map((line) => liveStepText(line, 'pt-BR')),
+    [
+      'Apertando ↩',
+      'Pronto',
+      'Apertando ⌘Q',
+      'Pronto',
+      'Rolando…',
+      'Pronto',
+      'Abrindo Safari',
+      'Pronto',
+      'Indo para com.apple.Safari',
+      'Pronto',
+      'Abrindo site…',
+      'Pronto',
+    ],
+  )
+  assert.ok(!JSON.stringify(lines).includes('example.com'))
   const malformed = [
     { action: 'keys', keys: 'ctrl+cmd+q' },
     { action: 'keys', keys: 'cmd+shift+q' },
@@ -535,5 +558,21 @@ test('the model hears what every refusal means, and locked and act_only come wit
   assert.match(
     toolInstructions,
     /act_only means [^;]*"I can only press keys or scroll in Act; switch this session to Act\." in the language the user speaks/,
+  )
+})
+
+test('locked and act_only reach the step line as plain sentences, and keys as signs', () => {
+  assert.equal(
+    liveStepText({ kind: 'failed', reason: 'locked' }, 'pt-BR'),
+    'Parei: é uma tela de pagamento ou do Cofre. Essa parte é com você.',
+  )
+  assert.equal(
+    liveStepText({ kind: 'failed', reason: 'act_only' }, 'pt-BR'),
+    'Teclas e rolagem só no modo Agir.',
+  )
+  assert.equal(liveStepText(directLine({ action: 'keys', keys: 'cmd+l' }), 'pt-BR'), 'Apertando ⌘L')
+  assert.equal(
+    liveStepText(directLine({ action: 'keys', keys: 'ctrl+shift+tab' }), 'en'),
+    'Pressing ⌃⇧⇥',
   )
 })

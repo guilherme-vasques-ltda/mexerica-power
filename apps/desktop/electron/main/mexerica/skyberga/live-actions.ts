@@ -9,6 +9,7 @@ import { createQuickApps } from './quick-app.ts'
 import { validateInstantUrl } from './instant.ts'
 import { isLiveShortcut } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
+import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
@@ -178,7 +179,7 @@ export function createLiveDirect(deps: Deps) {
 
 /** The Live steps wired to this desktop's gate, executor, apps and browser opener. */
 export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopSession>>) {
-  return createLiveDirect({
+  const direct = createLiveDirect({
     platform: process.platform,
     current: core.current,
     checkCapture: core.runtime.checkCapture,
@@ -189,4 +190,10 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
     }),
     openExternal: async (url) => (await import('electron')).shell.openExternal(url),
   })
+
+  return async (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => {
+    const result = await direct(step, grant, signal)
+
+    return result === 'done' ? toolDone : refused(result)
+  }
 }

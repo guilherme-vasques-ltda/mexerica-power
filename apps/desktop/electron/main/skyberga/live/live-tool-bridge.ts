@@ -13,7 +13,10 @@ import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
 import { checkStepExpectation, evaluateGoalLocal } from '../../mexerica/skyberga/verify.ts'
 import type { VerificationEvidence } from '../../mexerica/skyberga/verify.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
+import { directLine } from './live-step-copy.ts'
+import type { LiveDoing, LiveStepLine } from './live-step-copy.ts'
 import { readCall, readTool } from './live-tools-schema.ts'
+import type { LiveStep } from './live-tools-schema.ts'
 import { refused, toolDone } from './live-transport.ts'
 import type { ToolCall, ToolOutcome } from './live-transport.ts'
 
@@ -33,6 +36,19 @@ type Options = {
     grant: SkybergaGrant,
     signal: AbortSignal,
   ) => Promise<VerificationEvidence | null>
+  /** The panel's step line: what the tool is doing, then how it ended. */
+  step?: (grant: SkybergaGrant, line: LiveStepLine) => void
+  /** Draws an arrow and the short note at the control a `show` just highlighted. */
+  point?: (grant: SkybergaGrant, note: string, turnId: string) => Promise<boolean>
+}
+
+function doingOf(tool: ToolCall['tool'], step: LiveStep | null, note: string | null): LiveDoing {
+  if (step?.action === 'click') return step.args.button === 'right' ? 'right_click' : 'click'
+  if (step?.action === 'type_text') return 'type'
+  if (step?.action === 'scroll') return 'scroll'
+  if (tool === 'show') return note ? 'point' : 'show'
+
+  return tool === 'check' ? 'check' : 'find'
 }
 
 /** What a finished action tells the model: done, or the closest plain reason it was not. */
@@ -67,7 +83,7 @@ export function createLiveToolBridge(options: Options) {
   let stream: AbortSignal | undefined
   const seen = new Set<string>()
 
-  return async (
+  const run = async (
     snapshot: LiveSnapshot,
     grant: SkybergaGrant,
     call: ToolCall,
@@ -84,7 +100,7 @@ export function createLiveToolBridge(options: Options) {
     const parsed = seen.size < 256 ? readCall(call.tool, call.input) : null
 
     if (!parsed) return refused('invalid_request')
-    const { selector, step, direct } = parsed
+    const { selector, step, note, direct } = parsed
     const fresh = options.context(grant)
 
     if (!fresh) return refused('screen_unavailable')
@@ -120,10 +136,17 @@ export function createLiveToolBridge(options: Options) {
 
     if (!route) return refused('screen_unavailable')
     seen.add(call.id)
-    if (direct)
-      return options.direct && sameGrant(fresh.grant, grant)
-        ? options.direct(direct, fresh.grant, signal)
-        : refused('screen_unavailable')
+    if (direct) {
+      if (!options.direct || !sameGrant(fresh.grant, grant)) return refused('screen_unavailable')
+      options.step?.(grant, directLine(direct))
+
+      return options.direct(direct, fresh.grant, signal)
+    }
+    options.step?.(grant, {
+      kind: 'doing',
+      doing: doingOf(call.tool, step, note),
+      label: selector.redactedLabel,
+    })
     let outcome: ToolOutcome = refused('screen_unavailable')
     let used = false
     const bridge: LiveToolBridge = {
@@ -171,10 +194,29 @@ export function createLiveToolBridge(options: Options) {
         // Native writes run in SessionController, which asks first only at the fixed lock.
         if (isActionIntent(intent) && !signal.aborted)
           outcome = await options.submit(intent, inputRef)
+        // The arrow goes where the session controller just highlighted, through the same gate.
+        if (outcome.ok && note && options.point && !signal.aborted)
+          await options.point(local.grant, note, inputRef).catch(() => false)
       },
     }
 
     await bridge.submitToSessionController(route)
+
+    return outcome
+  }
+
+  return async (
+    snapshot: LiveSnapshot,
+    grant: SkybergaGrant,
+    call: ToolCall,
+    signal: AbortSignal,
+  ): Promise<ToolOutcome> => {
+    const outcome = await run(snapshot, grant, call, signal)
+
+    options.step?.(
+      grant,
+      outcome.ok ? { kind: 'done' } : { kind: 'failed', reason: outcome.reason },
+    )
 
     return outcome
   }

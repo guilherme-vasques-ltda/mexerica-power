@@ -11,6 +11,7 @@ import {
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
+import { activeLocaleCode } from '../../i18n.ts'
 import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
@@ -20,10 +21,12 @@ import { createLiveController } from './live-controller.ts'
 import { createLiveKeyPrompt } from './live-key-prompt.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
+import { createLivePoint } from './live-point.ts'
 import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
-import { LiveFault, refused, toolDone } from './live-transport.ts'
+import { liveStepText } from './live-step-copy.ts'
+import { LiveFault } from './live-transport.ts'
 import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { permitsLive } from './live-preferences.ts'
 import { surfacePause } from './live-surface.ts'
@@ -92,13 +95,9 @@ export function registerDesktopLive(
       )
     },
   })
-  const direct = liveDirectFor(core)
+  const pointer = createLivePoint({ ink: core.ink, sessions: controller })
   const tool = createLiveToolBridge({
-    async direct(step, grant, signal) {
-      const result = await direct(step, grant, signal)
-
-      return result === 'done' ? toolDone : refused(result)
-    },
+    direct: liveDirectFor(core),
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
@@ -113,12 +112,17 @@ export function registerDesktopLive(
       }
     },
     async submit(intent, turnId) {
+      if (intent.action === 'show') pointer.forget()
       try {
         return actionOutcome(await runtime.submit(intent, turnId))
       } finally {
         runtime.finishTurn(intent.grant, turnId)
       }
     },
+    step: (grant, line) => {
+      live.caption.step(grant, liveStepText(line, activeLocaleCode()))
+    },
+    point: pointer.draw,
   })
   const openAudio = nativeLiveAudio(join(core.root, 'skyberga-live-audio'))
   const consent = (config: unknown) => permitsLive(config, core.values())
@@ -288,6 +292,7 @@ export function registerDesktopLive(
       offIndicator()
       offPhase()
       offSession()
+      pointer.dispose()
       offIpc()
     },
   }
