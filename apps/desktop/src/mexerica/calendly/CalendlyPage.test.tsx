@@ -327,3 +327,27 @@ test('an older server sends no notices and the section stays hidden; one that ca
   )
   await view.unmount()
 })
+
+test('a key without the notice permission keeps the notice switches off and says to paste a new key', async () => {
+  const view = await render({
+    available: true,
+    scopes: SCOPES,
+    accounts: [
+      account({
+        missingScopes: ['webhooks:write'],
+        notices: { state: 'failed', switches: { booked: true, canceled: true, rescheduled: true } },
+      }),
+    ],
+  })
+
+  assert.ok(
+    view.text().includes('Notices start once you paste a new key with every permission ticked.'),
+  )
+  assert.ok(!view.text().includes('Mexerica tries again on its own'))
+  assert.ok(
+    view.dom.document
+      .querySelector('[aria-label="Notices for Cancellations on Calendly"]')
+      ?.hasAttribute('disabled'),
+  )
+  await view.unmount()
+})

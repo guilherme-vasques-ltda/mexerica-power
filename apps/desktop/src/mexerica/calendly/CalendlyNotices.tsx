@@ -43,16 +43,21 @@ export function CalendlyNotices({
   notices: Notices
 }) {
   const set = useCalendlyNotices(teamId)
-  const usable = account.status === 'active' && notices.state !== 'unavailable'
-  const note = stateText(notices.state)
+  const needsKey = account.missingScopes.includes('webhooks:write')
+  const usable = account.status === 'active' && notices.state !== 'unavailable' && !needsKey
+  const note = needsKey
+    ? t('Notices start once you paste a new key with every permission ticked.')
+    : stateText(notices.state)
 
   return (
     <div className="space-y-1.5">
-      <p className="text-[12.5px] font-medium text-secondary">{t('Booking notices')}</p>
+      <h4 className="text-[12.5px] font-medium text-main">{t('Booking notices')}</h4>
       {note && (
         <p
           className={
-            notices.state === 'failed' ? 'text-[12px] text-warning' : 'text-[12px] text-tertiary'
+            notices.state === 'failed' && !needsKey
+              ? 'text-[12px] text-warning'
+              : 'text-[12px] text-tertiary'
           }
           role="status"
         >

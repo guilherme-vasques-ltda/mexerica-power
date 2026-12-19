@@ -5333,6 +5333,7 @@
   "Notices and focus": "通知与专注",
   "Notices for {kind} on {name}": "{name} 的{kind}通知",
   "Notices per day": "每天通知数",
+  "Notices start once you paste a new key with every permission ticked.": "粘贴一个勾选了所有权限的新密钥后，通知就会开始。",
   "Notices, Specialists and settings": "通知、专家和设置",
   "Notification channel type": "通知渠道类型",
   "Notification destination": "通知目标",

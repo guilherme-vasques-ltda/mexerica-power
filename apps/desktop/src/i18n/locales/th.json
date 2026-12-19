@@ -5333,6 +5333,7 @@
   "Notices and focus": "การแจ้งเตือนและโฟกัส",
   "Notices for {kind} on {name}": "การแจ้งเตือน{kind}ใน {name}",
   "Notices per day": "การแจ้งเตือนต่อวัน",
+  "Notices start once you paste a new key with every permission ticked.": "การแจ้งเตือนจะเริ่มเมื่อคุณวางคีย์ใหม่ที่เลือกสิทธิ์ครบทุกข้อ",
   "Notices, Specialists and settings": "การแจ้งเตือน ผู้เชี่ยวชาญ และการตั้งค่า",
   "Notification channel type": "ประเภทช่องทางการแจ้งเตือน",
   "Notification destination": "ปลายทางการแจ้งเตือน",
