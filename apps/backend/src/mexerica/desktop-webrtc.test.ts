@@ -215,7 +215,7 @@ test('MEXERICA_WEBRTC_INVITEES=false keeps an invitee on the WebSocket stream; t
     await owner.send('{"rtc":{"kind":"hello"}}')
     expect(String(owner.toViewer.at(-1))).toContain('"config"')
     owner.end()
-    expect(outcomes(spy)).toEqual([
+    expect(outcomes(spy.mock.calls)).toEqual([
       { outcome: 'unsupported', reason: 'invitee' },
       { outcome: 'unsupported', reason: 'invitee' },
       { outcome: 'fallback' },
