@@ -101,6 +101,29 @@ export function createQuickApps(options: Options) {
         ownApp: isOwnApp({ bundleId, name: appName }),
       }
     },
+    /** An app named by bundle id; opening it fails later when it is not installed. */
+    resolveBundle(bundleId: string): ResolvedQuickApp | null {
+      if (platform !== 'darwin' || !BUNDLE_ID.test(bundleId) || !bundleId.includes('.')) return null
+
+      return {
+        name: bundleId,
+        bundleId,
+        sensitive:
+          matchesProtectedApp([...systemApps, ...options.protectedApps()], {
+            bundleId,
+            appName: bundleId,
+          }) || isSensitiveApp({ bundleId, name: bundleId }),
+        ownApp: isOwnApp({ bundleId }),
+      }
+    },
+    async running(app: ResolvedQuickApp): Promise<boolean> {
+      if (platform !== 'darwin' || !BUNDLE_ID.test(app.bundleId)) return false
+      const found = await run('/usr/bin/lsappinfo', ['find', 'bundleid=' + app.bundleId]).catch(
+        () => '',
+      )
+
+      return found.trim().length > 0
+    },
     async open(app: ResolvedQuickApp): Promise<void> {
       if (platform !== 'darwin' || !BUNDLE_ID.test(app.bundleId) || app.sensitive || app.ownApp)
         throw new Error('App cannot be opened')

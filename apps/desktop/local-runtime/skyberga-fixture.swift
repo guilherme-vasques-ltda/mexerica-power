@@ -416,6 +416,13 @@ if args.contains("--self-test") {
                         let result = "{\"focused\":\(focused),\"secureInput\":\(IsSecureEventInputEnabled())}\n"
                         FileHandle.standardOutput.write(Data(result.utf8))
                     }
+                case "plain", "blur":
+                    let focused = fixture.window.makeFirstResponder(command == "plain" ? fixture.plain : nil)
+                    fixture.window.makeKeyAndOrderFront(nil)
+                    app.activate(ignoringOtherApps: true)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        FileHandle.standardOutput.write(Data("{\"focused\":\(focused)}\n".utf8))
+                    }
                 case "practice":
                     practice.window.makeFirstResponder(practice.plain)
                     practice.window.makeKeyAndOrderFront(nil)

@@ -764,6 +764,51 @@ test('Quick input refuses keys outside the closed list, text input, bad scroll a
   }
 })
 
+test('Live keys pass the broad list under the same watchdog, and lock or logout combos never prepare', async () => {
+  const f = quickFixture({
+    verification: 'unknown',
+    evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+  })
+
+  try {
+    await f.start()
+    const show = f.runtime.controller.grant()!
+    const signal = new AbortController().signal
+
+    assert.equal(
+      await f.runtime.quickInput(
+        show,
+        { action: 'live_keys', keys: 'return' },
+        quickTarget,
+        signal,
+      ),
+      'refused',
+    )
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const act = f.runtime.controller.grant()!
+
+    for (const keys of ['ctrl+cmd+q', 'cmd+shift+q', 'cmd+opt+escape', 'cmd+Q', 'power'])
+      assert.equal(
+        await f.runtime.quickInput(act, { action: 'live_keys', keys }, quickTarget, signal),
+        'refused',
+        keys,
+      )
+    assert.deepEqual(f.calls.prepared, [])
+    assert.equal(
+      await f.runtime.quickInput(act, { action: 'live_keys', keys: 'cmd+v' }, quickTarget, signal),
+      'sent',
+    )
+    assert.deepEqual(f.calls.prepared, [
+      { input: { action: 'live_keys', keys: 'cmd+v' }, target: quickTarget },
+    ])
+    assert.equal(f.calls.ops.find((op) => op.op === 'arm')?.eventTag, 77)
+    assert.equal(f.calls.ops.find((op) => op.op === 'disarm')?.eventTag, 77)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
 test('Quick input with an uncertain executor outcome interrupts the driver instead of disarming', async () => {
   const f = quickFixture('unknown')
 
