@@ -3,6 +3,7 @@
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { skipLoopAlarmByGate } from '@/mexerica/scheduled-gate'
 
 import { systemSender } from './message-metadata'
 import { SCHEDULED_WORK_SENDER } from './message-system-sender'
@@ -45,6 +46,8 @@ export function taskPrompt(reminder: Reminder): string {
  * handed over.
  */
 export async function dispatchTask(reminder: Reminder, now: Date): Promise<void> {
+  // Mexerica (MEP-1207): loop alarms with a scheduled gate skip waking the Bot on no-change.
+  if (await skipLoopAlarmByGate(reminder, now)) return
   const conversation = await ownConversation(reminder.userId, reminder.sessionId, reminder.teamId)
 
   if (!conversation)

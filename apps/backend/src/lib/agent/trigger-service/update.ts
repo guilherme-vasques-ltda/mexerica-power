@@ -3,6 +3,7 @@ import { parseComposioTriggerConfig } from '@/lib/composio-triggers'
 import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 
+import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 
 import { assertTriggerAccess } from '../trigger-access'
@@ -88,6 +89,21 @@ export async function updateTrigger(
     patch.payloadFilters === undefined
       ? trigger.payloadFilters
       : parsePayloadFilters(trigger.triggerType, patch.payloadFilters, trigger.composio?.event)
+  const gateChanged = patch.scheduledGate !== undefined
+  let nextGate = trigger.scheduledGate
+
+  if (gateChanged) {
+    if (trigger.triggerType !== 'cron')
+      throw new AppError(
+        400,
+        'invalid_scheduled_gate',
+        'scheduledGate is only valid for cron triggers',
+      )
+    nextGate =
+      patch.scheduledGate === null
+        ? undefined
+        : parseScheduledGate(patch.scheduledGate, actor, trigger.userId)
+  }
   let nextCronExpression = trigger.cronExpression
 
   if (trigger.triggerType === 'cron' && typeof patch.cronExpression === 'string') {
@@ -127,6 +143,7 @@ export async function updateTrigger(
     minIntervalChanged ||
     expiresAtChanged ||
     filtersChanged ||
+    gateChanged ||
     composioConfigChanged
 
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
@@ -167,6 +184,7 @@ export async function updateTrigger(
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
+      ...(gateChanged && nextGate ? { scheduledGate: nextGate } : {}),
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
     }
     const updated: AgentTrigger = {
@@ -176,6 +194,7 @@ export async function updateTrigger(
     }
 
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
+    if (gateChanged && !nextGate) delete updated.scheduledGate
 
     // Re-assert the revision in the same write, so an update that raced another
     // edit or a deletion cannot apply on top of it.
@@ -192,6 +211,7 @@ export async function updateTrigger(
     Object.assign($unset, armed.$unset)
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
+    if (gateChanged && !nextGate) $unset.scheduledGate = true
     if (Object.keys($unset).length > 0) {
       update.$unset = $unset
     }

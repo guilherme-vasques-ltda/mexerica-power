@@ -35,6 +35,8 @@ export type LoopRequest = {
   at?: string
   maxChecks?: number
   deadlineHours?: number
+  /** Mexerica (MEP-1207): optional zero-token gate checked before waking the Bot. */
+  scheduledGate?: unknown
 }
 
 export type LoopPlan = {
