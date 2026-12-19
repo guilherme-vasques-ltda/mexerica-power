@@ -138,7 +138,7 @@ test('a runtime that is set up says it is ready until Done', async () => {
 
     assert.equal(
       container.querySelector('[role="dialog"]')?.getAttribute('aria-label'),
-      'Cursor runtime added',
+      'Cursor AI added',
     )
     assert.match(text, /Cursor is ready on Atlas Studio/)
     assert.match(text, /Bots and tasks can now run on it\./)
@@ -319,7 +319,7 @@ test('a new Antigravity asks for its name like any runtime, and leaving its sign
     })
 
     assert.deepEqual(calls.created, [], 'nothing is added before the name is chosen')
-    const field = container.querySelector('input[aria-label="Runtime name"]') as HTMLInputElement
+    const field = container.querySelector('input[aria-label="AI name"]') as HTMLInputElement
 
     assert.ok(field, 'Antigravity asks for a name')
     assert.equal(field.value, 'Antigravity 2')

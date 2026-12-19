@@ -122,3 +122,59 @@ test('batch, free and TEE variants stay hidden until their filter is turned off'
     rootElement.remove()
   }
 })
+
+test('the list opens on text models and each other type is one press away', async () => {
+  const rows = [
+    { id: 'lab/chat', visible: true },
+    { id: 'lab/picture', visible: true, kind: 'image' },
+    { id: 'lab/film', visible: true, kind: 'video' },
+  ]
+  const rootElement = dom.document.createElement('div')
+  const root = createRoot(rootElement as unknown as HTMLElement)
+
+  dom.document.body.append(rootElement)
+  Object.assign(dom, { api: { engineModels: async () => ({ showNew: true, models: rows }) } })
+  const text = () => rootElement.querySelector('ul')?.textContent ?? ''
+  const type = (label: string) =>
+    [...rootElement.querySelectorAll('[role="group"] button')].find(
+      (row) => row.textContent === label,
+    ) as HTMLButtonElement | undefined
+
+  try {
+    await act(async () =>
+      root.render(<ConnectionModels instanceId="fixture-connection" teamId="team" />),
+    )
+    assert.deepEqual(
+      [...rootElement.querySelectorAll('[role="group"] button')].map((row) => row.textContent),
+      ['Text', 'Image', 'Video'],
+    )
+    assert.equal(type('Text')?.getAttribute('aria-pressed'), 'true')
+    assert.equal(text(), 'lab/chat')
+    await act(async () => type('Video')?.click())
+    assert.equal(text(), 'lab/film')
+  } finally {
+    await act(async () => root.unmount())
+    rootElement.remove()
+  }
+})
+
+test('a list with only one type shows no type choice', async () => {
+  const rootElement = dom.document.createElement('div')
+  const root = createRoot(rootElement as unknown as HTMLElement)
+
+  dom.document.body.append(rootElement)
+  Object.assign(dom, {
+    api: {
+      engineModels: async () => ({ showNew: true, models: [{ id: 'lab/chat', visible: true }] }),
+    },
+  })
+  try {
+    await act(async () =>
+      root.render(<ConnectionModels instanceId="fixture-connection" teamId="team" />),
+    )
+    assert.equal(rootElement.querySelector('[role="group"]'), null)
+  } finally {
+    await act(async () => root.unmount())
+    rootElement.remove()
+  }
+})

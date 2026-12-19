@@ -135,7 +135,7 @@ test('offline: a computer retries, and a new chat switches', () => {
     switched = true
   })
 
-  assert.equal(copy.action?.label, 'Switch runtime')
+  assert.equal(copy.action?.label, 'Switch AI')
   assert.ok(switched)
 })
 

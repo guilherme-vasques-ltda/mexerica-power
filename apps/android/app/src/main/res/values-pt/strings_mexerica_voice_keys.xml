@@ -11,7 +11,7 @@
     <string name="mexerica_voice_key_test">Testar</string>
     <string name="mexerica_voice_key_remove">Remover</string>
     <string name="mexerica_voice_key_invalid">O provedor não aceitou esta chave.</string>
-    <string name="mexerica_voice_key_malformed">Isto não parece uma chave de API.</string>
+    <string name="mexerica_voice_key_malformed">Isto não parece uma chave de acesso.</string>
     <string name="mexerica_voice_key_limited">Testes de chave demais. Tente de novo mais tarde.</string>
     <string name="mexerica_voice_key_unreachable">Não foi possível falar com o provedor de voz. Tente de novo.</string>
     <string name="mexerica_voice_key_testing">Testando…</string>

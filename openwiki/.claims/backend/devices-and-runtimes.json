@@ -120,7 +120,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/report.ts",
-          "version": "repo-file-v1:sha256:a600c0448a01cb11851c7c621ec6456d5bafa05afd88ee3445378c15b0d24d37"
+          "version": "repo-file-v1:sha256:013ec8de65b2d46376e5f762e38b1339ba658dc1374621616f625785b078128e"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
@@ -156,7 +156,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/computers/Computers.test.tsx",
-          "version": "repo-file-v1:sha256:2145fa68569415ff6e5a9b8123218e97bf93571a458760da5acf505c554a457d"
+          "version": "repo-file-v1:sha256:8965879d482401ecba3a3d823a2062f37fc34a33fa1f2c817667cbe89cbfadc1"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-readers.ts",

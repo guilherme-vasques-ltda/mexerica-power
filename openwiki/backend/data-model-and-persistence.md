@@ -151,8 +151,6 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-trust.ts
   - id: openwiki-source-4bf2cdfcb69a75cac2001b4c
     resource: repo://apps/desktop/electron/vault/vault.test.ts
-  - id: openwiki-source-8a312c42e8674b2954e88e32
-    resource: repo://apps/desktop/src/components/agent/panel/ConnectCard.test.tsx
   - id: openwiki-source-7d17cc4e3863013c673e2f8b
     resource: repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7

@@ -6,9 +6,9 @@
     <string name="vault_restart_warning_intro">Reiniciar crea una Bóveda nueva y vacía con este dispositivo dentro. Antes de seguir:</string>
     <string name="vault_restart_warning_sealed">Tus elementos de antes siguen guardados, pero ya no se abren.</string>
     <string name="vault_restart_warning_devices">Tus computadoras y Boxes pierden el acceso a la Bóveda.</string>
-    <string name="vault_restart_warning_sessions">Tus otras sesiones se cerrarán, salvo que desmarques la opción de abajo.</string>
+    <string name="vault_restart_warning_sessions">Tus otros dispositivos cerrarán sesión, salvo que desmarques la opción de abajo.</string>
     <string name="vault_restart_warning_nothing_back">Nada vuelve por sí solo: tendrás que añadir tus elementos de nuevo.</string>
-    <string name="vault_restart_end_sessions">Cerrar mis otras sesiones</string>
+    <string name="vault_restart_end_sessions">Cerrar sesión en otros dispositivos</string>
     <string name="vault_restart_accept">Entiendo lo que esto significa</string>
     <string name="vault_restart_continue">Continuar</string>
     <string name="vault_restart_method_title">Confirma que eres tú</string>
@@ -33,8 +33,8 @@
     <string name="vault_restart_keep_retry">Intentar de nuevo</string>
     <string name="vault_restart_done_title">Tu Bóveda se reinició</string>
     <string name="vault_restart_done_generation">Esta es la generación %1$d de tu Bóveda, con este dispositivo dentro.</string>
-    <string name="vault_restart_done_sessions_none">No se cerró ninguna otra sesión.</string>
-    <string name="vault_restart_done_sessions">Otras sesiones cerradas: %1$d.</string>
+    <string name="vault_restart_done_sessions_none">Ningún otro dispositivo cerró sesión.</string>
+    <string name="vault_restart_done_sessions">Dispositivos que cerraron sesión: %1$d.</string>
     <string name="vault_restart_done_note">Sigues con la sesión iniciada aquí y el resto de tu cuenta sigue como estaba. Vuelve a añadir los elementos de la Bóveda en este dispositivo.</string>
     <string name="vault_restart_done">Listo</string>
     <string name="vault_restart_retired_notice">Tu Bóveda se reinició el %1$s (generación %2$d). Este dispositivo ya no forma parte de ella y no puede cambiar la Bóveda.</string>
