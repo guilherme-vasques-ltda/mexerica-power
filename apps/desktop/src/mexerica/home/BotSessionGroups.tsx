@@ -11,10 +11,14 @@ import { SessionDialogHost } from './SessionDialogHost'
 import { openSessionDialog } from './sessionDialogs'
 import { SessionDropTarget } from './SessionDropTarget'
 import { SidebarStatusBadges } from './SidebarStatusBadges'
-import { countSidebarStatuses, hasStatusCounts } from './sidebarStatusCounts'
+import {
+  countSidebarStatuses,
+  groupStatusCountsByRow,
+  hasStatusCounts,
+} from './sidebarStatusCounts'
 
-import type { BotSection, BotSectionsEdit } from './sections'
 import type { Item, Section } from '../../components/sidebar/types'
+import type { BotSection, BotSectionsEdit } from './sections'
 import type { ComponentProps } from 'react'
 
 type ListProps = Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
@@ -140,9 +144,11 @@ export function BotSessionGroups({
     void sessions.edit({ kind: 'move', sessionId, sectionId })
   }
   const list = (items: Item[]) => <SidebarSectionList {...listProps} sections={[{ items }]} />
-  const withStatusBadges = (items: Item[]) =>
-    items.map((item) => {
-      const counts = countSidebarStatuses([item])
+  const withStatusBadges = (items: Item[]) => {
+    const perRow = groupStatusCountsByRow(items)
+
+    return items.map((item) => {
+      const counts = perRow.get(item.key) ?? countSidebarStatuses([item])
 
       return hasStatusCounts(counts)
         ? {
@@ -156,6 +162,7 @@ export function BotSessionGroups({
           }
         : item
     })
+  }
 
   return (
     <>

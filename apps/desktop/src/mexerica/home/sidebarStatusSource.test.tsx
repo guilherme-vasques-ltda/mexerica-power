@@ -18,7 +18,7 @@ const conversation: AgentConversation = {
 
 const failedRun = { state: 'idle' as const, schemaVersion: 2 as const, phase: 'failed' }
 
-test('a conversation row carries the failure its run already reports', () => {
+test('a conversation row carries indisputable failure and ignores a run the person stopped', () => {
   const row = chatSidebarItem({
     conversation,
     teamId: 'team-a',
@@ -37,9 +37,27 @@ test('a conversation row carries the failure its run already reports', () => {
   })
 
   assert.equal(healthy.failed, false)
+  const stopped = chatSidebarItem({
+    conversation,
+    teamId: 'team-a',
+    active: false,
+    runtimeState: { state: 'idle', schemaVersion: 2, phase: 'stopped' },
+    unread: false,
+  })
+
+  assert.equal(stopped.failed, false)
+  const resumed = chatSidebarItem({
+    conversation,
+    teamId: 'team-a',
+    active: false,
+    runtimeState: { state: 'idle', schemaVersion: 2, phase: 'resume_failed' },
+    unread: false,
+  })
+
+  assert.equal(resumed.failed, true)
 })
 
-test('a Bot row carries the failure its activity already reports', () => {
+test('a Bot row carries the failure its activity already reports and ignores a stopped run', () => {
   const chat = chatSidebarItem({
     conversation,
     teamId: 'team-a',
@@ -65,4 +83,13 @@ test('a Bot row carries the failure its activity already reports', () => {
   })
 
   assert.equal(idleRow.failed, false)
+  const stoppedRow = botChatRow({
+    chat: { ...chat, channel: true },
+    bot: { conversation, runtimeState: { state: 'idle', schemaVersion: 2, phase: 'stopped' } },
+    kids: [],
+    faces: [],
+    unread: false,
+  })
+
+  assert.equal(stoppedRow.failed, false)
 })

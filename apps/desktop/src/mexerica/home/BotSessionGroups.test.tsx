@@ -4,8 +4,8 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { BotSection, BotSectionsEdit } from './sections'
 import type { Item } from '../../components/sidebar/types'
+import type { BotSection, BotSectionsEdit } from './sections'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -307,5 +307,24 @@ test('with the sidebar counters preference off, neither the group nor the rows s
   const view = await render()
 
   assert.equal(statusPills(view.container).length, 0)
+  await view.unmount()
+})
+
+test('a Bot row sums its waiting sub-tasks even though they sit under it', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
+  activeItems = [
+    bot('a', 'Ana'),
+    bot('a1', 'Conferir estoque', {
+      parentKey: 'agent-session:a',
+      task: true,
+      dot: 'waiting',
+    }),
+    bot('a2', 'Enviar nota', { parentKey: 'agent-session:a', task: true, failed: true }),
+  ]
+  const view = await render()
+  const row = view.container.querySelector('[data-row="agent-session:a"]') as HTMLElement
+
+  assert.equal(pillNumber(statusPill(row, 'waiting') as HTMLElement), '1')
+  assert.equal(pillNumber(statusPill(row, 'failed') as HTMLElement), '1')
   await view.unmount()
 })
