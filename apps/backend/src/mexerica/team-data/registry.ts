@@ -70,7 +70,6 @@ export type TeamDataEntry = {
 }
 const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
-
 export { signInErasers }
 
 const signIns = signInErasers(deleteTeamComposioConnections, deleteAllComposioConnections)
