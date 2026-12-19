@@ -28,6 +28,7 @@ import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
 import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
+import { inTurnLanguage } from '@/mexerica/transfer-conversation'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
@@ -393,7 +394,7 @@ export async function preparePreviewTurn(
       : await runtimeAttachments(
           inputs.flatMap((m) => m.parts),
           { teamId, userId: actorUserId, sessionId },
-        )
+        ).catch(inTurnLanguage(args.locale))
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
   const forModel = (value: string) => (berga ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({

@@ -10,7 +10,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.app.LocaleManager
 import android.os.Bundle
+import android.os.LocaleList
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -54,7 +56,11 @@ class BenchmarkFixtureActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val scenario = intent.getStringExtra(EXTRA_SCENARIO) ?: BenchmarkFixture.SCENARIO_SCROLL
+        // Mexerica (MEP-1285): a cloud phone opens the screenshot scenario by link, mexerica-fixture://photo.
+        val scenario = intent.getStringExtra(EXTRA_SCENARIO) ?: intent.data?.host ?: BenchmarkFixture.SCENARIO_SCROLL
+        if (scenario == BenchmarkFixture.SCENARIO_PHOTO) {
+            getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags("pt-BR")
+        }
         val fixture = BenchmarkFixture.install(application as NuphosApplication, scenario)
         session = fixture.store.session(BenchmarkFixture.SESSION_ID, BenchmarkFixture.TITLE)
         setContent {
