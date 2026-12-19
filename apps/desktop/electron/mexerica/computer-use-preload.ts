@@ -14,4 +14,7 @@ export const computerUsePreloadApi: ComputerUseWindowApi = {
 
     return () => ipcRenderer.off('mexerica:computerUse:state', handler)
   },
+  mexericaComputerPreferences: () => ipcRenderer.invoke('mexerica:computerPreferences'),
+  mexericaSetComputerPreferences: (next) =>
+    ipcRenderer.invoke('mexerica:setComputerPreferences', next),
 }

@@ -4,8 +4,12 @@ import { invalid, requestInstances } from '@/lib/agent/devices/local-runtime/ins
 import type { Target } from '@/lib/agent/devices/local-runtime/instances'
 
 export type ComputerAccessSwitches = { screen?: boolean; apps?: boolean; terminal?: boolean }
-/** `paused: true` pauses every bot there (MEP-1077); an app before it ignores the field. */
-export type ComputerAccessRequest = ComputerAccessSwitches & { paused?: true }
+/**
+ * `paused: true` pauses every bot there (MEP-1077). `paused: false` asks the owner's own computer
+ * to resume (MEP-1241); it resumes only with "resume from the phone" on, and an app before either
+ * ignores the field.
+ */
+export type ComputerAccessRequest = ComputerAccessSwitches & { paused?: boolean }
 
 /** Turns the computer's standing agent access on or off; it answers as it now is. */
 export async function setLocalComputerAccess(

@@ -941,6 +941,8 @@ private struct PidRequest: Decodable {
     let mode: String?
     let allowActivation: Bool?
     let restoreFocus: Bool?
+    // Mexerica (MEP-1241): the owner lets the Bot type in browsers; absent keeps them refused.
+    let allowBrowsers: Bool?
 }
 
 private struct PidTarget: Encodable {
@@ -1022,7 +1024,7 @@ private func pidAXElement(_ element: AXUIElement, _ attribute: String) -> AXUIEl
     return (value as! AXUIElement)
 }
 
-private func pidSensitive(_ target: PidTarget) -> Bool {
+private func pidSensitive(_ target: PidTarget, allowBrowsers: Bool = false) -> Bool {
     let protected = [
         "com.apple.passwords", "com.apple.keychainaccess", "com.apple.securityagent",
         "com.apple.coreservices.uiagent", "com.apple.localauthentication.uiagent",
@@ -1032,12 +1034,14 @@ private func pidSensitive(_ target: PidTarget) -> Bool {
     ]
     let bundle = target.bundleId.lowercased()
     if protected.contains(bundle) { return true }
+    let name = (target.name ?? "").lowercased()
+    if ["nuphos", "mexerica"].contains(where: { bundle.contains($0) || name.contains($0) }) { return true }
+    if allowBrowsers { return false }
     let browsers = [
         "chrome", "chromium", "safari", "firefox", "edge", "brave", "vivaldi", "opera",
         "zen.browser", "zen-browser", "orion", "nuphos", "mexerica", "duckduckgo",
         "torbrowser", "tor browser", "librewolf", "waterfox", "comet", "thebrowser.dia",
     ]
-    let name = (target.name ?? "").lowercased()
     if bundle == "company.thebrowser.browser" || ["arc", "dia", "tor"].contains(name) { return true }
     return browsers.contains { bundle.contains($0) || name.contains($0) }
 }
@@ -1237,7 +1241,7 @@ private final class PidFocus: @unchecked Sendable {
 }
 
 private func pidDeliver(_ request: PidRequest, _ target: PidTarget, _ response: inout PidResponse) -> String? {
-    guard !target.isOwnDesktop, !pidSensitive(target) else { return "SENSITIVE_TARGET" }
+    guard !target.isOwnDesktop, !pidSensitive(target, allowBrowsers: request.allowBrowsers == true) else { return "SENSITIVE_TARGET" }
     guard target.valid(), request.expectedBundleId == target.bundleId,
           request.expectedLaunchTime == target.launchTime else { return "PROCESS_CHANGED" }
     guard AXIsProcessTrusted() else { return "ACCESSIBILITY_REQUIRED" }

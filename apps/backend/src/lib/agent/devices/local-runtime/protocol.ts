@@ -217,6 +217,11 @@ export const localRuntimeStatusSchema = z.object({
     .catch({}),
   /** Mexerica (MEP-1077): the person paused computer use there; only that computer resumes it. */
   computerPaused: z.boolean().optional().catch(undefined),
+  /** Mexerica (MEP-1241): how free the owner's own Bots are there; absent keeps the old mode. */
+  computerPreferences: z
+    .object({ avoidBrowsers: z.boolean(), askEachApp: z.boolean(), phoneResume: z.boolean() })
+    .optional()
+    .catch(undefined),
   /** Desktops this computer runs for conversations (a Box: its one X display; a Mac: its screen, :0), once per session using it. */
   desktops: z
     .array(

@@ -7,16 +7,21 @@ import { app, Notification, systemPreferences } from 'electron'
 import { t } from '../i18n.ts'
 
 import { chromeBridge, foregroundInputAllowed } from '../mexerica/chrome-agent/controller.ts'
+import { registerBrowserAccess } from '../../mexerica/cua-policy.ts'
 
 import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
 import {
   announceStopMarks,
+  browsersAllowed,
   computerAccessAllows,
   computerStopMarks,
   computerUsePaused,
   humanTookScreen,
   onComputerAccessRevoked,
+  OWN_COMPUTER_ACCESS,
   readComputerAccess,
+  readComputerPreferences,
+  seedComputerAccess,
   withComputerAccessRequest,
 } from './computer-access.ts'
 import { localToolStreams } from './cua-stream.ts'
@@ -56,6 +61,9 @@ export function computerGate(dataDir: string) {
 
 /** No deps where there is no screen to hand over. `changed` runs when the screen changes hands. */
 export function macScreenApp(dataDir: string, bundleRoot: () => string, changed: () => void) {
+  // Mexerica (MEP-1241): the person's own computer starts free; a saved choice is kept.
+  seedComputerAccess(dataDir, OWN_COMPUTER_ACCESS)
+  registerBrowserAccess(() => browsersAllowed(dataDir))
   const pool = enableMacScreen(dataDir, changed)
   const handOver = (human: boolean) => {
     humanHoldsScreen.current = human
@@ -89,6 +97,7 @@ export function macScreenApp(dataDir: string, bundleRoot: () => string, changed:
         computerAccess: readComputerAccess(dataDir),
         stopMarks: computerStopMarks(dataDir),
         computerPaused: computerUsePaused(dataDir),
+        computerPreferences: readComputerPreferences(dataDir),
         ...(process.platform === 'linux' ? { localCua: Boolean(chromeBridge.session) } : {}),
         chromeProfileV1: Boolean(chromeBridge.session),
         macPidInputV1: mac.available(),
