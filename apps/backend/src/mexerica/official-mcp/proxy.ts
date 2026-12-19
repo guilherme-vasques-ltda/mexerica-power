@@ -1,3 +1,5 @@
+import { ObjectId } from 'mongodb'
+
 import { config } from '@/config'
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { isBot } from '@/lib/agent/db/read-state'
@@ -49,7 +51,7 @@ async function readBody(req: Request): Promise<Uint8Array> {
     if (done) break
     total += value.byteLength
     if (total > MAX_BODY_BYTES) {
-      await reader.cancel().catch(() => undefined)
+      await reader.cancel().catch(() => {})
       throw tooLarge()
     }
     chunks.push(value)
@@ -76,13 +78,15 @@ export type OfficialProxyDeps = TokenDeps & {
 }
 
 /**
- * Who may use the connection in this conversation: only its owner acting in their own
- * conversation, still in the team; under a Bot, only a Bot the owner allowed.
+ * Who may use the account in this conversation: only its owner acting in their own
+ * conversation, still in the team; under a Bot, only a Bot the owner allowed on that account.
+ * Without an account id (a session set up before several accounts), the oldest account.
  */
 async function usableConnection(
   agent: AgentRef,
   teamId: string,
   providerId: string,
+  accountId: string | undefined,
   deps: OfficialProxyDeps,
 ) {
   const owner = agent.conversationOwnerUserId ?? agent.userId
@@ -90,21 +94,27 @@ async function usableConnection(
   if (agent.userId !== owner) return null
   if (!(await (deps.membership ?? getTeamMembership)(owner, teamId))) {
     // Someone who left the team keeps nothing here: revoke at the provider and remove.
-    await eraseWhere({ teamId, userId: owner }, deps).catch(() => undefined)
+    await eraseWhere({ teamId, userId: owner }, deps).catch(() => {})
 
     return null
   }
-  const connection = await officialMcpConnections().findOne({
-    teamId,
-    userId: owner,
-    provider: providerId as never,
-    status: 'active',
-  })
+  if (accountId !== undefined && !/^[a-f0-9]{24}$/u.test(accountId)) return null
+  const connection = await officialMcpConnections().findOne(
+    {
+      teamId,
+      userId: owner,
+      provider: providerId as never,
+      ...(accountId === undefined ? {} : { _id: new ObjectId(accountId) }),
+      status: 'active',
+    },
+    { sort: { createdAt: 1, _id: 1 } },
+  )
 
   if (!connection) return null
+
   // A connection made in an earlier entry in the team ended with it.
   if (!(await stillMember(connection))) {
-    await closeConnection({ _id: connection._id }, deps.fetch).catch(() => undefined)
+    await closeConnection({ _id: connection._id }, deps.fetch).catch(() => {})
 
     return null
   }
@@ -141,7 +151,13 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     }
     await ready()
     const teamId = c.get('teamId')
-    const usable = await usableConnection(c.get('agent'), teamId, provider.id, deps)
+    const usable = await usableConnection(
+      c.get('agent'),
+      teamId,
+      provider.id,
+      c.req.param('connection'),
+      deps,
+    )
 
     if (!usable) {
       throw new AppError(403, 'forbidden', 'This connection is not available in this conversation.')
@@ -183,11 +199,11 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.')
     }
     if (response.status >= 300 && response.status < 400) {
-      await response.body?.cancel().catch(() => undefined)
+      await response.body?.cancel().catch(() => {})
       throw new AppError(502, 'upstream_redirect_blocked', 'Remote MCP server returned a redirect.')
     }
     if (response.status === 401) {
-      await response.body?.cancel().catch(() => undefined)
+      await response.body?.cancel().catch(() => {})
       throw new AppError(
         409,
         'official_mcp_reconnect',

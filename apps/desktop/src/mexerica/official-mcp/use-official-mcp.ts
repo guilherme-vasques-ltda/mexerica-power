@@ -1,19 +1,26 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
+import { officialMcpError, officialMcpName } from '../../../shared/mexerica/official-mcp'
+import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { isBotRow } from '../../lib/agentAvatarChoices'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { officialMcpError, officialMcpName } from '../../../shared/mexerica/official-mcp'
 import { officialMcpErrorText } from './copy'
 
 import type {
+  OfficialMcpConnection,
   OfficialMcpId,
   OfficialMcpProvider,
   OfficialMcpReturn,
 } from '../../../shared/mexerica/official-mcp'
+import type { OfficialMcpSignInTarget } from './window-api'
+
+/** One account of the person, as the page acts on it. */
+export type OfficialMcpAccount = { id: OfficialMcpId; connection: string; name: string }
 
 export const officialMcpKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'official-mcp'] as const
@@ -40,20 +47,32 @@ export function useOfficialMcp(teamId: string, enabled = true): OfficialMcpProvi
 export function useStartOfficialMcp(teamId: string) {
   return useMutation(
     {
-      mutationFn: ({ id, acceptBroad }: { id: OfficialMcpId; acceptBroad?: boolean }) =>
-        window.api.mexericaStartOfficialMcp(teamId, id, acceptBroad),
+      mutationFn: ({
+        id,
+        acceptBroad,
+        target,
+      }: {
+        id: OfficialMcpId
+        acceptBroad?: boolean
+        target?: OfficialMcpSignInTarget
+      }) => window.api.mexericaStartOfficialMcp(teamId, id, acceptBroad, target),
       onError: (err) => toast.apiError(t('Could not start the sign-in'), err),
     },
     queryClient,
   )
 }
 
-/** Disconnects; when the provider did not confirm, says to revoke the access on its site too. */
+/**
+ * Disconnects one account (or, on a server with one account per provider, the only one); when the
+ * provider did not confirm, says to revoke the access on its site too.
+ */
 export function useDisconnectOfficialMcp(teamId: string) {
   return useMutation(
     {
-      mutationFn: ({ id }: { id: OfficialMcpId; name: string }) =>
-        window.api.mexericaDisconnectOfficialMcp(teamId, id),
+      mutationFn: ({ id, connection }: { id: OfficialMcpId; name: string; connection?: string }) =>
+        connection
+          ? window.api.mexericaDisconnectOfficialMcpAccount(teamId, id, connection)
+          : window.api.mexericaDisconnectOfficialMcp(teamId, id),
       onSuccess: ({ revoked }, { name }) => {
         if (revoked) toast.success(t('{name} disconnected', { name }))
         else {
@@ -66,6 +85,60 @@ export function useDisconnectOfficialMcp(teamId: string) {
         }
       },
       onError: (err) => toast.apiError(t('Could not disconnect'), err),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Renames one account; an empty name gives back the service's name, numbered when taken. */
+export function useRenameOfficialMcp(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ id, connection, name }: Omit<OfficialMcpAccount, 'name'> & { name: string }) =>
+        window.api.mexericaRenameOfficialMcp(teamId, id, connection, name.trim() || null),
+      onSettled: () => refresh(teamId),
+    },
+    queryClient,
+  )
+}
+
+/** Allows or stops one Bot on one account; the list shows the change before the server answers. */
+export function useOfficialMcpBot(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({
+        id,
+        connection,
+        botId,
+        allowed,
+      }: Omit<OfficialMcpAccount, 'name'> & { botId: string; allowed: boolean }) =>
+        window.api.mexericaSetOfficialMcpBot(teamId, id, connection, botId, allowed),
+      onMutate: async ({ id, connection, botId, allowed }) => {
+        await queryClient.cancelQueries({ queryKey: officialMcpKey(teamId) })
+        const toggle = (row: OfficialMcpConnection): OfficialMcpConnection =>
+          row.id !== connection
+            ? row
+            : {
+                ...row,
+                botIds: allowed
+                  ? [...new Set([...row.botIds, botId])]
+                  : row.botIds.filter((bot) => bot !== botId),
+              }
+
+        queryClient.setQueryData<OfficialMcpProvider[] | null>(officialMcpKey(teamId), (list) =>
+          list?.map((provider) =>
+            provider.id !== id
+              ? provider
+              : {
+                  ...provider,
+                  ...(provider.connection && { connection: toggle(provider.connection) }),
+                  ...(provider.connections && { connections: provider.connections.map(toggle) }),
+                },
+          ),
+        )
+      },
+      onError: (err) => toast.apiError(t('Could not change the Bot access'), err),
       onSettled: () => refresh(teamId),
     },
     queryClient,
@@ -97,4 +170,13 @@ export function useOfficialMcpReturn(teamId: string) {
       }),
     [teamId],
   )
+}
+
+export type Bot = { sessionId: string; title: string; avatar?: string; avatarBackground?: string }
+
+/** The person's own Bots in the team, the ones an account can be allowed to. */
+export function useOwnBots(teamId: string): Bot[] {
+  const rows = useAgentSessions(teamId).data ?? []
+
+  return rows.filter((row) => row.isOwner && isBotRow(row))
 }

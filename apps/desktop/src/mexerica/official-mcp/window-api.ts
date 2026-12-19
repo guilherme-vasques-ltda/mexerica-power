@@ -1,9 +1,39 @@
-import type { OfficialMcpProvider, OfficialMcpReturn } from '../../../shared/mexerica/official-mcp'
+import type {
+  OfficialMcpConnection,
+  OfficialMcpProvider,
+  OfficialMcpReturn,
+} from '../../../shared/mexerica/official-mcp'
+
+/** Which account a sign-in is for: another one, or one of the person's again (by id). */
+export type OfficialMcpSignInTarget = { add: true } | { connection: string }
 
 /** The official connectors' calls on the window API; the sign-in itself runs in main. */
 export type OfficialMcpWindowApi = {
   mexericaOfficialMcpList(teamId: string): Promise<OfficialMcpProvider[] | null>
-  mexericaStartOfficialMcp(teamId: string, provider: string, acceptBroad?: boolean): Promise<void>
+  mexericaStartOfficialMcp(
+    teamId: string,
+    provider: string,
+    acceptBroad?: boolean,
+    target?: OfficialMcpSignInTarget,
+  ): Promise<void>
   mexericaDisconnectOfficialMcp(teamId: string, provider: string): Promise<{ revoked: boolean }>
+  mexericaDisconnectOfficialMcpAccount(
+    teamId: string,
+    provider: string,
+    connection: string,
+  ): Promise<{ revoked: boolean }>
+  mexericaRenameOfficialMcp(
+    teamId: string,
+    provider: string,
+    connection: string,
+    name: string | null,
+  ): Promise<OfficialMcpConnection>
+  mexericaSetOfficialMcpBot(
+    teamId: string,
+    provider: string,
+    connection: string,
+    botId: string,
+    allowed: boolean,
+  ): Promise<OfficialMcpConnection>
   onOfficialMcpDeepLink(cb: (payload: OfficialMcpReturn) => void): () => void
 }
