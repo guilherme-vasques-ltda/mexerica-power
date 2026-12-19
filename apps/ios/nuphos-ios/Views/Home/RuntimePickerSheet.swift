@@ -254,7 +254,7 @@ struct SelectorAgentRow: View {
     var updating = false
     @ScaledMetric(relativeTo: .subheadline) private var titleSize = 16.0
     @ScaledMetric(relativeTo: .footnote) private var detailSize = 13.0
-    private var title: String { runtime.local?.agentLabel ?? runtime.engineDescription ?? SelectorBox.agentName(runtime) }
+    private var title: String { runtime.local?.agentLabel.map(RuntimeInstance.Provider.shown) ?? runtime.engineDescription ?? SelectorBox.agentName(runtime) }
     var body: some View {
         HStack(spacing: 12) {
             RuntimeOrCardLogo(runtime: runtime, size: 20).frame(width: 28).foregroundStyle(Theme.heading)

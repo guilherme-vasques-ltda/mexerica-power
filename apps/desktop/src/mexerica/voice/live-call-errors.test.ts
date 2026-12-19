@@ -76,7 +76,7 @@ test('a voice request the provider, the consent or the server turned down reads 
   assert.equal(text('voice_call_active'), 'Encerre a ligação em andamento antes de iniciar outra.')
   assert.equal(
     text('voice_cost_cap_reached'),
-    'Você atingiu o teto mensal de voz que definiu. Aumente ou tire o teto em Ajustes > Voz.',
+    'Você atingiu o teto mensal de voz que definiu. Aumente ou tire o teto em Configurações > Voz.',
   )
   assert.notEqual(text('voice_call_active'), text('voice_relay_busy'))
   assert.equal(

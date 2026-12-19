@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { mexericaMemoryConfig } from '@/config/mexerica-memory'
 import { errorHandler } from '@/lib/errors'
 
 import { canEditProject, canSeeProject } from './access'
@@ -53,7 +54,7 @@ function memoryStore(): ProjectStore & { docs: ProjectDoc[] } {
   }
 }
 
-function harness(notes = false) {
+function harness(notes = false, management = false) {
   const store = memoryStore()
   const moves: unknown[] = []
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -77,6 +78,8 @@ function harness(notes = false) {
       memberIds: async () => [ANA, BIA, CAIO],
       now: () => NOW,
       notes: () => notes,
+      area: () => false,
+      management: () => management,
       removeNotes: async () => {},
       move: async (move) => {
         moves.push(move)
@@ -116,8 +119,39 @@ describe('contract', () => {
     const res = await call('GET', '/capabilities')
 
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ projects: 1, botProjects: 1 })
+    expect(await res.json()).toEqual({ projects: 1, botProjects: 1, reposForBots: 1 })
     expect(MEXERICA_PROJECTS_CAPABILITIES.projects).toBe(1)
+  })
+
+  test('the management page is announced only while the operator keeps it on', async () => {
+    const off = harness(false, false)
+    const on = harness(false, true)
+
+    expect(await (await off.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+      reposForBots: 1,
+    })
+    expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+      reposForBots: 1,
+      projectManagement: 1,
+    })
+  })
+
+  test('the management page is on unless the operator turns it off', async () => {
+    const before = process.env.MEXERICA_PROJECT_MANAGEMENT
+
+    try {
+      delete process.env.MEXERICA_PROJECT_MANAGEMENT
+      expect(mexericaMemoryConfig().projectManagement).toBe(true)
+      process.env.MEXERICA_PROJECT_MANAGEMENT = 'false'
+      expect(mexericaMemoryConfig().projectManagement).toBe(false)
+    } finally {
+      if (before === undefined) delete process.env.MEXERICA_PROJECT_MANAGEMENT
+      else process.env.MEXERICA_PROJECT_MANAGEMENT = before
+    }
   })
 
   test('project notes are announced and served only while the operator turns them on', async () => {
@@ -128,10 +162,12 @@ describe('contract', () => {
     expect(await (await off.call('GET', '/capabilities')).json()).toEqual({
       projects: 1,
       botProjects: 1,
+      reposForBots: 1,
     })
     expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
       projects: 1,
       botProjects: 1,
+      reposForBots: 1,
       projectNotes: 1,
       sealedProjectNotes: 1,
     })
@@ -329,6 +365,62 @@ describe('projects', () => {
     expect((await call('GET', `/${made.id}`)).status).toBe(404)
   })
 
+  test('a repository turned off for Bots stays linked, and an app one version behind keeps it off', async () => {
+    const { call } = harness()
+    const made = (await (await call('POST', '/', power)).json()) as { id: string }
+    const [app, web] = power.repos
+    const off = await call('PATCH', `/${made.id}`, {
+      expectedRevision: 1,
+      repos: [{ ...app, useWithBots: false }, web],
+    })
+
+    expect(off.status).toBe(200)
+    expect(((await off.json()) as { repos: unknown }).repos).toEqual([
+      { ...app, useWithBots: false },
+      { ...web, useWithBots: true },
+    ])
+    const old = await call('PATCH', `/${made.id}`, {
+      expectedRevision: 2,
+      repos: [
+        { fullName: app?.fullName.toUpperCase(), branch: 'release' },
+        { fullName: 'guilherme-vasques-ltda/docs', branch: 'main' },
+      ],
+    })
+
+    expect(((await old.json()) as { repos: unknown }).repos).toEqual([
+      { fullName: app?.fullName.toUpperCase(), branch: 'release', useWithBots: false },
+      { fullName: 'guilherme-vasques-ltda/docs', branch: 'main', useWithBots: true },
+    ])
+    const on = await call('PATCH', `/${made.id}`, {
+      expectedRevision: 3,
+      repos: [{ ...app, useWithBots: true }],
+    })
+
+    expect(((await on.json()) as { repos: unknown }).repos).toEqual([{ ...app, useWithBots: true }])
+    const removed = await call('PATCH', `/${made.id}`, { expectedRevision: 4, repos: [] })
+
+    expect(((await removed.json()) as { repos: unknown }).repos).toEqual([])
+    const relinked = await call('PATCH', `/${made.id}`, { expectedRevision: 5, repos: [app] })
+
+    expect(((await relinked.json()) as { repos: unknown }).repos).toEqual([
+      { ...app, useWithBots: true },
+    ])
+  })
+
+  test('a new project keeps the choice it is created with, on by default', async () => {
+    const { call } = harness()
+    const [app, web] = power.repos
+    const made = await call('POST', '/', { ...power, repos: [{ ...app, useWithBots: false }, web] })
+
+    expect(((await made.json()) as { repos: unknown }).repos).toEqual([
+      { ...app, useWithBots: false },
+      { ...web, useWithBots: true },
+    ])
+    expect(
+      (await call('POST', '/', { ...power, repos: [{ ...app, useWithBots: 'no' }] })).status,
+    ).toBe(400)
+  })
+
   test('a Bot is moved by its owner through one call', async () => {
     const { call, moves } = harness()
     const made = (await (await call('POST', '/', power)).json()) as { id: string }
@@ -410,6 +502,22 @@ describe('prompt', () => {
     expect(block).toContain('- acme/app, branch `dev` → `~/Mexerica/power/app`')
     expect(block).toContain('github skill')
     expect(block).toContain('Use pnpm.')
+  })
+
+  test('a repository turned off for Bots is left out of the turn', () => {
+    const block = renderProjectBlock({
+      ...project,
+      repos: [
+        { fullName: 'acme/app', branch: 'dev', useWithBots: false },
+        { fullName: 'acme/site', branch: 'main' },
+      ],
+    })
+
+    expect(block).not.toContain('acme/app')
+    expect(block).toContain('- acme/site, branch `main` → `~/Mexerica/power/site`')
+    expect(renderProjectBlock({ ...project, repos: [] })).toBe(
+      renderProjectBlock({ ...project, repos: [{ ...project.repos[0]!, useWithBots: false }] }),
+    )
   })
 
   test('a pinned folder wins over the home one', () => {

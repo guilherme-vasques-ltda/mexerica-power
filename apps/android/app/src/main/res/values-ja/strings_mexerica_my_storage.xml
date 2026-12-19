@@ -71,4 +71,5 @@
     <string name="mexerica_my_storage_step_mamute_1">Object Storage でバケットを作成します。</string>
     <string name="mexerica_my_storage_step_mamute_2">そのバケット用のアクセスキーを作成します。</string>
     <string name="mexerica_my_storage_step_mamute_3">バケット名、リージョンの S3 アドレス、2 つのキーをここにコピーします。</string>
+    <string name="mexerica_my_storage_where">どこで確認できますか？</string>
 </resources>

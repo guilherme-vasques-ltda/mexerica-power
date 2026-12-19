@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { matchesGlob } from 'node:path'
 import { test } from 'node:test'
 
 import identity from '../apps/backend/src/mexerica/identity.json' with { type: 'json' }
@@ -82,6 +83,13 @@ test('the assisted installer keeps the install mode and restarts the app when it
   )
 })
 
+test('installers use the stronger compression their oldest supported system opens', () => {
+  // LZFSE (ULFO) disk images open on macOS 10.11 and later.
+  assert.equal(desktop.dmg.format, 'ULFO')
+  assert.ok(Number(build.mac.minimumSystemVersion.split('.')[0]) >= 11)
+  assert.deepEqual(desktop.deb.fpm, ['--deb-compression-level', '9'])
+})
+
 test('the disk image background has a 660x400 image and a 1320x800 retina twin', () => {
   const background = desktop.dmg.background
 
@@ -95,5 +103,75 @@ test('the disk image background has a 660x400 image and a 1320x800 retina twin',
   assert.equal(desktop.dmg.contents[1].path, '/Applications')
   for (const item of desktop.dmg.contents) {
     assert.ok(item.x > 0 && item.x < 660 && item.y > 0 && item.y < 400)
+  }
+})
+
+test("Chromium's own strings ship in the languages the app offers, with English for the rest", () => {
+  const offered = [
+    ...readFileSync(new URL('apps/desktop/src/i18n/languages.ts', root), 'utf8').matchAll(
+      /code: '([^']+)'/gu,
+    ),
+  ].map(([, code]) => (code === 'en' ? 'en-US' : code))
+
+  assert.deepEqual([...desktop.electronLanguages].sort(), offered.sort())
+})
+
+test('the app leaves out of its node_modules only files it never loads', () => {
+  const targets = {
+    'darwin-arm64': 'keyring-darwin-arm64',
+    'darwin-x64': 'keyring-darwin-x64',
+    'win32-x64': 'keyring-win32-x64-msvc',
+    'linux-x64': 'keyring-linux-x64-gnu',
+  }
+  const pty = 'node_modules/node-pty'
+
+  for (const [target, keyring] of Object.entries(targets)) {
+    const [platform, arch] = target.split('-')
+    const excludes = desktop.files.map((pattern: string) =>
+      pattern.slice(1).replaceAll('${platform}', platform).replaceAll('${arch}', arch),
+    )
+    const dropped = (file: string) => excludes.some((glob: string) => matchesGlob(file, glob))
+    const other = Object.keys(targets).find((name) => name !== target)
+
+    assert.ok(desktop.files.every((pattern: string) => pattern.startsWith('!')))
+    for (const file of [
+      `${pty}/lib/index.js`,
+      `${pty}/package.json`,
+      `${pty}/LICENSE`,
+      `${pty}/build/Release/pty.node`,
+      `${pty}/build/Release/spawn-helper`,
+      `${pty}/build/Release/conpty.node`,
+      `${pty}/build/Release/conpty_console_list.node`,
+      `${pty}/build/Release/winpty-agent.exe`,
+      `${pty}/build/Release/winpty.dll`,
+      `${pty}/prebuilds/${target}/pty.node`,
+      'node_modules/@napi-rs/keyring/index.js',
+      `node_modules/@napi-rs/${keyring}/package.json`,
+      `node_modules/@napi-rs/${keyring}/${keyring.replace('keyring-', 'keyring.')}.node`,
+      'node_modules/@kubernetes/client-node/dist/index.js',
+      'node_modules/@kubernetes/client-node/LICENSE',
+      'node_modules/undici/README.js',
+    ])
+      assert.equal(dropped(file), false, `${target} keeps ${file}`)
+    for (const file of [
+      'node_modules/@kubernetes/client-node/dist/index.js.map',
+      'node_modules/@kubernetes/client-node/dist/index.d.ts',
+      'node_modules/undici/README.md',
+      'node_modules/tldts/CHANGELOG.md',
+      `${pty}/src/unix/pty.cc`,
+      `${pty}/deps/winpty/src/agent/Agent.cc`,
+      `${pty}/third_party/conpty/1.23.251008001/win10-x64/conpty.dll`,
+      `${pty}/build/Release/pty.iobj`,
+      `${pty}/build/Release/winpty.ipdb`,
+      `${pty}/build/Release/pty.lib`,
+      `${pty}/build/Release/obj/pty/pty.tlog/CL.read.1.tlog`,
+      `${pty}/build/Release/obj.target/pty/src/unix/pty.o`,
+      `${pty}/build/deps/winpty/src/winpty-agent.vcxproj`,
+      `${pty}/build/pty.vcxproj.filters`,
+      `${pty}/build/Makefile`,
+      `${pty}/prebuilds/${other}/pty.node`,
+      `node_modules/@napi-rs/${targets[other as keyof typeof targets]}/package.json`,
+    ])
+      assert.equal(dropped(file), true, `${target} leaves out ${file}`)
   }
 })

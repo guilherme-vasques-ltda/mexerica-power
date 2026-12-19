@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:3b7d22434284ab704eadaab8a8d8101d81f04e20664e902ca1eaf8d6a7ffb17e"
+          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
         }
       ]
     },
@@ -740,7 +740,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
-          "version": "repo-file-v1:sha256:3b7d22434284ab704eadaab8a8d8101d81f04e20664e902ca1eaf8d6a7ffb17e"
+          "version": "repo-file-v1:sha256:81a79fba5c5c116cee8e7efbf090b05ec92fb0fd4b3cb02b2ef95b67504025ba"
         }
       ]
     },
