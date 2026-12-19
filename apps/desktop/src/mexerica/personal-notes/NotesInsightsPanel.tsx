@@ -5,7 +5,7 @@ import {
   MIN_MEETINGS_FOR_WEEKDAY,
 } from '../../../../../packages/personal-areas/src/insights'
 import { Button } from '../../components/ui/button'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 
 import type { InsightsRange } from '../../../../../packages/personal-areas/src/insights'
 import type { NoteSummary } from '../personal-notes/contract'
@@ -16,20 +16,20 @@ const RANGES: readonly { id: InsightsRange; label: () => string }[] = [
   { id: 'all', label: () => t('All time') },
 ]
 
-const WEEKDAYS = [
-  () => t('Mon'),
-  () => t('Tue'),
-  () => t('Wed'),
-  () => t('Thu'),
-  () => t('Fri'),
-  () => t('Sat'),
-  () => t('Sun'),
-]
+/** Monday first, named by the app's language (1 January 2001 was a Monday). */
+const weekdays = () =>
+  Array.from({ length: 7 }, (_, index) =>
+    new Date(Date.UTC(2001, 0, 1 + index)).toLocaleDateString(locale, {
+      weekday: 'short',
+      timeZone: 'UTC',
+    }),
+  )
 
 /** Personal activity computed on this device from the person's own active notes. */
 export function NotesInsightsPanel({ notes }: { notes: readonly NoteSummary[] }) {
   const [range, setRange] = useState<InsightsRange>('30d')
   const insights = useMemo(() => computeNotesInsights(notes, range), [notes, range])
+  const days = useMemo(() => weekdays(), [])
   const maxDay = insights.weekdayCounts ? Math.max(1, ...insights.weekdayCounts) : 1
   const rows = [
     { label: t('Meetings'), value: String(insights.meetingsCount) },
@@ -85,7 +85,7 @@ export function NotesInsightsPanel({ notes }: { notes: readonly NoteSummary[] })
               <div
                 key={index}
                 className="flex h-full flex-col items-center justify-end gap-1"
-                aria-label={`${WEEKDAYS[index]()}: ${String(count)}`}
+                aria-label={`${days[index]}: ${String(count)}`}
               >
                 <div
                   className="w-full rounded-sm bg-action-primary"
@@ -93,7 +93,7 @@ export function NotesInsightsPanel({ notes }: { notes: readonly NoteSummary[] })
                     height: `${String(count === 0 ? 0 : Math.max(8, Math.round((count / maxDay) * 100)))}%`,
                   }}
                 />
-                <span className="text-[11px] text-tertiary">{WEEKDAYS[index]()}</span>
+                <span className="text-[11px] text-tertiary">{days[index]}</span>
               </div>
             ))}
           </div>

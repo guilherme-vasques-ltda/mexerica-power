@@ -174,14 +174,14 @@ export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
   const excerpt = input.transcriptExcerpt?.trim()
 
   if (bullets.length > 0) {
-    sections.push(`## ${words.summary}\n${bullets.map((item) => `- ${item}`).join('\n')}`)
+    sections.push(`${words.summary}\n${bullets.map((item) => `- ${item}`).join('\n')}`)
   } else if (excerpt) {
-    sections.push(`## ${words.excerpt}\n${excerpt}`)
+    sections.push(`${words.excerpt}\n${excerpt}`)
   }
   const actions = (input.actionItems ?? []).map((item) => item.trim()).filter(Boolean)
 
   if (actions.length > 0) {
-    sections.push(`## ${words.actionItems}\n${actions.map((item) => `- [ ] ${item}`).join('\n')}`)
+    sections.push(`${words.actionItems}\n${actions.map((item) => `- ${item}`).join('\n')}`)
   }
 
   const head = sections.join('\n\n')
@@ -206,7 +206,7 @@ export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
     }
   }
 
-  const transcriptHeader = `\n\n## ${words.transcript}\n`
+  const transcriptHeader = `\n\n${words.transcript}\n`
   const truncationNotice = `\n\n[${words.truncated}]`
   const fullTranscript = transcriptLines.join('\n')
   const fullBody = `${head}${transcriptHeader}${fullTranscript}`

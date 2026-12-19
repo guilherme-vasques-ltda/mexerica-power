@@ -42,8 +42,8 @@ test('builds a structured meeting note under the meetings category', () => {
   assert.match(note.body, /25 min/)
   assert.match(note.body, /Local recording \(no bot\)/)
   assert.match(note.body, /Participants: Ana, Lucas/)
-  assert.match(note.body, /## Summary\n- Approved January scope/)
-  assert.match(note.body, /## Action items\n- \[ \] Lucas sends updated proposal/)
+  assert.match(note.body, /\n\nSummary\n- Approved January scope/)
+  assert.match(note.body, /\n\nAction items\n- Lucas sends updated proposal/)
   assert.match(note.body, /\[00:05\] You: Let us confirm the timeline\./)
 })
 
@@ -79,8 +79,8 @@ test('records consent audit marker and uses honest Transcript excerpt heading', 
   })
 
   assert.match(note.body, /Consent confirmed/)
-  assert.match(note.body, /## Transcript excerpt\nFirst words captured in the meeting\./)
-  assert.doesNotMatch(note.body, /## Summary/)
+  assert.match(note.body, /\n\nTranscript excerpt\nFirst words captured in the meeting\./)
+  assert.doesNotMatch(note.body, /Summary/)
 })
 
 test('writes the note in the language the app passes', () => {
@@ -103,8 +103,8 @@ test('writes the note in the language the app passes', () => {
   })
 
   assert.match(note.body, /Gravada neste computador · Participantes avisados · Participantes: Ana/)
-  assert.match(note.body, /## Trecho da transcrição\nPrimeiras palavras\./)
-  assert.match(note.body, /## Transcrição\n\[00:00\] Pessoa: Bom dia/)
-  assert.doesNotMatch(note.body, /Transcript|Consent|Speaker/)
+  assert.match(note.body, /\n\nTrecho da transcrição\nPrimeiras palavras\./)
+  assert.match(note.body, /\n\nTranscrição\n\[00:00\] Pessoa: Bom dia/)
+  assert.doesNotMatch(note.body, /Transcript|Consent|Speaker|#/)
   assert.equal(parseMeetingDurationMinutes(note.body), 30)
 })

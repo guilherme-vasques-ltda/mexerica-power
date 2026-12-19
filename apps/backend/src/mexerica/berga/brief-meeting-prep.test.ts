@@ -116,7 +116,7 @@ describe('buildRecentMeetingNotesRecap in any app language', () => {
       {
         id: 'n1',
         title: '定例会議',
-        body: '2026-12-18 10:00 · 30 min · このコンピューターで録音\n\n## 文字起こしの抜粋\n来月の見積もりを金曜までに送る。',
+        body: '2026-12-18 10:00 · 30 min · このコンピューターで録音\n\n文字起こしの抜粋\n来月の見積もりを金曜までに送る。',
         updatedAt: '2026-12-18T13:00:00.000Z',
       },
     ])

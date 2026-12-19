@@ -1,5 +1,6 @@
 // Hook + confirmation dialog for People "Complete details": reads up to 5 full note bodies
 // for missing contact hints, asks for confirmation, and fills only empty fields.
+import { SearchCheck } from 'lucide-react'
 import { useState } from 'react'
 
 import {
@@ -95,6 +96,7 @@ export function usePeopleEnrich(
             })
           : ''
       }
+      icon={<SearchCheck className="h-4 w-4" strokeWidth={2} />}
       confirmLabel={t('Save contact')}
       onConfirm={() => void confirmEnrich()}
       onClose={() => setProposal(null)}

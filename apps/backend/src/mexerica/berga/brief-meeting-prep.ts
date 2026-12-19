@@ -92,16 +92,35 @@ function scoreNote(note: PastMeetingNote, meeting: UpcomingMeetingRef): number {
   return score
 }
 
+/**
+ * A saved meeting note is plain text: a metadata line, then sections that each open with a
+ * heading line in the app's language (summary or transcript excerpt first). A note typed by
+ * hand has no such shape, so its first meaningful line is used.
+ */
+function summaryLines(body: string): string[] {
+  const paragraphs = body
+    .split(/\n\s*\n/)
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+    )
+    .filter((block) => block.length > 0)
+  const firstSection = paragraphs[1]
+
+  if (paragraphs.length > 1 && firstSection && firstSection.length > 1) {
+    return firstSection.slice(1)
+  }
+
+  return paragraphs.flat()
+}
+
 function extractSummaryBullet(note: PastMeetingNote): string | null {
   const datePart = note.updatedAt.slice(0, 10)
-  const lines = note.body.split('\n').map((line) => line.trim())
-  // Meeting notes open with a metadata line and their first section is the summary or the
-  // excerpt, in whatever language the app wrote them.
-  const summaryStart = lines.findIndex((line) => /^##\s+/.test(line))
-  const searchLines = summaryStart >= 0 ? lines.slice(summaryStart + 1) : lines
 
-  for (const line of searchLines) {
-    if (/^##\s+/.test(line)) break
+  for (const line of summaryLines(note.body)) {
+    if (/^#+\s/.test(line)) continue
     const cleaned = line.replace(/^[-*•]\s*(\[[ xX]\]\s*)?/, '').trim()
 
     if (cleaned.length < 8) continue

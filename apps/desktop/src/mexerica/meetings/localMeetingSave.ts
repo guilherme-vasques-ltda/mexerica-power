@@ -125,7 +125,7 @@ export function buildMeetingRecovery(input: {
       : { summaryBullets: [t('Recorded locally without a bot in the call.')] }),
     transcript: input.transcriptLines,
     labels: {
-      localSource: t('Recorded on this computer, no bot'),
+      localSource: t('Recorded on this computer'),
       consent: t('Participants notified'),
       participants: t('Participants'),
       summary: t('Summary'),
