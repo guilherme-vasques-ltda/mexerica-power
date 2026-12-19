@@ -4,14 +4,20 @@
 
 The active session reads Jev settings on start and publishes a new revision on source or consent changes.
 A session opt-out remains in force until the session explicitly opts in or ends. Native typing requires a
-freshly observed editable control and a single-use approval. The HUD receives only a description of the edit.
+freshly observed editable control. The HUD receives only a description of the edit.
 
 The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
 the feature operationally. The per-account `enabled` switch starts off on a new profile and survives
 app restarts once the person sets it; a profile saved before that choice was recorded starts off. A new session
-still requires an explicit user action and starts in Show me. Execution modes
-are available by default on a new profile but require an explicit mode change and
-the action's own approval. Live has no default provider, media or consent.
+still requires an explicit user action. It starts in Act when the account allows the modes
+that act (on by default on a new profile) and in Show me otherwise. An action runs without
+asking, except at the fixed lock in `confirm-policy.ts`: a password field, the Vault and a
+payment (the closed list in `payment-surfaces.ts`). Main judges it on the raw local observation,
+before redaction, with the bundle id from the native surface sample (`ax-resolver.ts`, and the
+page URL from the supervised browser binding); only the class (`lock`) travels on, to the
+controller and the card. There, the action waits for a single-use approval. No setting turns the
+lock off, and the panel, Live and Quick all pass through it. A secure text field is never a target.
+Live has no default provider, media or consent.
 This release offers Jev through a dedicated per-account TypeSafe key, validated in a
 separate connection test before storage. Cloud decisions are not offered.
 
@@ -64,7 +70,7 @@ recovery once a second. Recovery never sends a command or starts another generat
 ## Screen annotations (`ink`, contract 1.5 — Phase 1)
 
 - `packages/skyberga/src/v1.5.ts` and `ink.ts` add contract version `1.5` additively without altering `1.1–1.4`, defining `INK_LIMITS`, `validateInkRequest`, `parseInkLines`, `checkInkBudget`, `LIVE_TOOLS_V15` (`draw`), and `supportsContractVersion`.
-- Bot drawings use `skyberga_ink` on a user-started Show me session. A `frame: true` request grants only short-lived window coordinates, not a screenshot or accessibility content. The drawing must send the exact returned frame, window and dimensions in the same turn.
+- Bot drawings use `skyberga_ink` on a user-started Show me or Act session, never in Background. A `frame: true` request grants only short-lived window coordinates, not a screenshot or accessibility content. The drawing must send the exact returned frame, window and dimensions in the same turn.
 - The Bot path is available by default. It uses coordinates only: named targets and persistent `keep` annotations are not offered here. Main rechecks window ownership and bounds, and the native overlay clips to the same foreground window. Clearing, changing the window or stopping revokes the coordinates. Live does not advertise `draw` yet.
 - `skyberga-overlay.swift` renders ink ops on a dedicated `inkLayer` keeping `ignoresMouseEvents = true`, `sharingType = .none`, `reduce motion` support, and TTL/`keep` limits.
 

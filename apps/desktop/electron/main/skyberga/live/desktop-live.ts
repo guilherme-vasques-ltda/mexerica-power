@@ -13,8 +13,6 @@ import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
-import { sameSurface } from '../../mexerica/skyberga/safety-gate.ts'
-import type { SurfaceIdentity } from '../../mexerica/skyberga/safety-gate.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
 import type { TrustedFrame } from '../../mexerica/skyberga/ipc.ts'
 import { nativeLiveAudio } from './live-audio.ts'
@@ -27,6 +25,7 @@ import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
 import { LiveFault } from './live-transport.ts'
 import { permitsLive } from './live-preferences.ts'
+import { surfacePause } from './live-surface.ts'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
 
 export function registerDesktopLive(
@@ -50,16 +49,14 @@ export function registerDesktopLive(
         browserAllowed: driver.refreshBrowser,
       }),
     }
-  let bound: SurfaceIdentity | null = null
   let phase: string | null = null
   let claimed = false
   let streamId = randomUUID()
+  // Live follows the window in front: each frame and each tool reads it again through the gate.
   const allowed = (grant: SkybergaGrant) => {
     const access = runtime.checkCapture(grant)
 
-    return access.kind === 'allowed' && bound && sameSurface(access.surface, bound)
-      ? access.surface
-      : null
+    return access.kind === 'allowed' ? access.surface : null
   }
   const provider = createLiveProvider({
     key: (account) => core.keychain.get(account),
@@ -143,17 +140,8 @@ export function registerDesktopLive(
         electron.systemPreferences?.getMediaAccessStatus('screen') === 'denied'
       )
         return 'window_lost'
-      const access = runtime.checkCapture(grant)
 
-      if (access.kind === 'busy_human') return 'user_interrupted'
-      if (access.kind !== 'allowed')
-        return access.kind === 'policy_denied' && driver.surface()?.focused
-          ? 'protected_app'
-          : 'window_lost'
-      if (bound && !sameSurface(access.surface, bound)) return 'window_lost'
-      bound ??= access.surface
-
-      return null
+      return surfacePause(runtime.checkCapture(grant), !!driver.surface()?.focused)
     },
     connect: provider,
     openAudio: async (signal, events) => {
@@ -207,7 +195,6 @@ export function registerDesktopLive(
   const offIndicator = installLiveIndicator(live)
   const offPhase = live.subscribe((snapshot) => {
     if (snapshot.broadcast.state === 'live_connecting' && phase !== 'live_connecting') {
-      bound = null
       streamId = randomUUID()
       claimed = false
     }
