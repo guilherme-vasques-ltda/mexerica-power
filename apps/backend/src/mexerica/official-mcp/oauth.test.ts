@@ -37,8 +37,10 @@ function serving(
   }) as OAuthFetch
 }
 
-const sent = (fetchImpl: (url: string, init: { body?: string }) => Response): OAuthFetch =>
-  (async (url, init) => fetchImpl(url, init)) as OAuthFetch
+const sent =
+  (fetchImpl: (url: string, init: { body?: string }) => Response): OAuthFetch =>
+  async (url, init) =>
+    fetchImpl(url, init)
 
 describe('provider catalog', () => {
   test('every provider is fixed to https endpoints and asks for read access only by default', () => {

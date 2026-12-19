@@ -65,6 +65,8 @@ export async function sweepAbandoned(deps: FlowDeps = {}): Promise<number> {
 }
 
 export type OfficialMcpConnectionView = {
+  id: string
+  name: string
   provider: OfficialMcpProviderId
   status: OfficialMcpConnection['status']
   scopes: string[]
@@ -74,6 +76,8 @@ export type OfficialMcpConnectionView = {
 }
 
 export const connectionView = (connection: OfficialMcpConnection): OfficialMcpConnectionView => ({
+  id: connection._id.toHexString(),
+  name: connection.name ?? officialMcpProvider(connection.provider)?.name ?? connection.provider,
   provider: connection.provider,
   status: connection.status,
   scopes: connection.scopes,

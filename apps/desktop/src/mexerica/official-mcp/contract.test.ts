@@ -56,6 +56,43 @@ test('the list keeps known providers in the app order, with their connection', (
   assert.equal(list?.[2].broadOnly, true)
 })
 
+test('several accounts come in order with their id and name; an older server sends one', () => {
+  const one = { ...connection, provider: 'titanos', id: 'a'.repeat(24), name: 'Titanos' }
+  const two = { ...one, id: 'b'.repeat(24), name: 'Loja Sul', botIds: [] }
+  const list = parseOfficialMcpList({
+    version: 1,
+    providers: [
+      {
+        id: 'titanos',
+        name: 'Titanos',
+        available: true,
+        broadOnly: false,
+        connection: one,
+        connections: [
+          one,
+          two,
+          { ...two, id: 'not-an-id' },
+          { ...two, id: 'c'.repeat(24), status: 'closing' },
+          { ...two, id: 'd'.repeat(24), provider: 'otto' },
+        ],
+      },
+      { id: 'otto', name: 'Otto Doti', available: true, broadOnly: false, connection },
+    ],
+  })
+
+  assert.deepEqual(
+    list?.[0].connections?.map(({ id, name }) => [id, name]),
+    [
+      ['a'.repeat(24), 'Titanos'],
+      ['b'.repeat(24), 'Loja Sul'],
+    ],
+  )
+  assert.equal(list?.[0].connection?.id, 'a'.repeat(24))
+  assert.equal(list?.[1].connections, undefined)
+  assert.equal(list?.[1].connection?.id, undefined)
+  assert.equal(officialMcpError('official_mcp_too_many'), 'too_many')
+})
+
 test('a closing or malformed connection reads as none; another shape is no list', () => {
   const list = parseOfficialMcpList({
     version: 1,

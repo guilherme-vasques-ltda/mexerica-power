@@ -9,14 +9,15 @@ import {
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
+
 import { appCallbackUrl } from './app-callback.ts'
 
-import type { SignedIn } from '../account-request.ts'
 import type {
   OfficialMcpId,
   OfficialMcpProvider,
   OfficialMcpReturn,
 } from '../../shared/mexerica/official-mcp.ts'
+import type { SignedIn } from '../account-request.ts'
 
 const HOST = 'official-mcp-callback'
 const PENDING_MS = 10 * 60 * 1000
@@ -61,11 +62,31 @@ export async function listOfficialMcp(teamId: string): Promise<OfficialMcpProvid
   }
 }
 
+/** Which account a sign-in is for: another one, or one of the person's again (by id). */
+export type OfficialMcpSignInTarget = { add: true } | { connection: string }
+
+const ACCOUNT_ID = /^[a-f0-9]{24}$/u
+
+function accountId(value: unknown): string {
+  if (typeof value !== 'string' || !ACCOUNT_ID.test(value)) throw new Error('Unknown account.')
+
+  return value
+}
+
+function signInTarget(target: unknown): OfficialMcpSignInTarget | Record<string, never> {
+  if (!target || typeof target !== 'object') return {}
+  if ('add' in target && target.add === true) return { add: true }
+  if ('connection' in target) return { connection: accountId(target.connection) }
+
+  return {}
+}
+
 /** Starts a sign-in and returns the provider's page for the system browser. */
 export async function startOfficialMcp(
   teamId: string,
   provider: string,
   acceptBroad?: boolean,
+  target?: OfficialMcpSignInTarget,
 ): Promise<string> {
   const id = known(provider)
   const account = await signedIn()
@@ -73,7 +94,11 @@ export async function startOfficialMcp(
   const started = await call<{ authorizeUrl?: unknown }>(
     'POST',
     `${path(teamId, id)}/start`,
-    acceptBroad === true ? { initiator, acceptBroad: true } : { initiator },
+    {
+      initiator,
+      ...(acceptBroad === true ? { acceptBroad: true } : {}),
+      ...signInTarget(target),
+    },
     { retry: false, account, noRedirect: true },
   )
 
@@ -157,8 +182,92 @@ export async function disconnectOfficialMcp(
   return { revoked: result.revoked === true }
 }
 
+const accountPath = (teamId: string, provider: string, connection: string) =>
+  `${path(teamId, known(provider))}/connections/${accountId(connection)}`
+
+const options = { retry: false, noRedirect: true } as const
+
+/** Disconnects one account; the person's other accounts of the provider stay. */
+export async function disconnectOfficialMcpAccount(
+  teamId: string,
+  provider: string,
+  connection: string,
+): Promise<{ revoked: boolean }> {
+  const result = await call<{ revoked?: unknown }>(
+    'DELETE',
+    accountPath(teamId, provider, connection),
+    undefined,
+    options,
+  )
+
+  return { revoked: result.revoked === true }
+}
+
+function accountView(value: unknown) {
+  const connection = parseOfficialMcpConnection(value)
+
+  if (!connection) throw new Error('The server returned an account the app does not read.')
+
+  return connection
+}
+
+/** Renames one account; null gives it back the service's name, numbered when taken. */
+export async function renameOfficialMcpAccount(
+  teamId: string,
+  provider: string,
+  connection: string,
+  name: string | null,
+) {
+  return accountView(
+    await call('PATCH', accountPath(teamId, provider, connection), { name }, options),
+  )
+}
+
+/** Allows or stops one Bot on one account, and only that Bot. */
+export async function setOfficialMcpAccountBot(
+  teamId: string,
+  provider: string,
+  connection: string,
+  botId: string,
+  allowed: boolean,
+) {
+  if (typeof botId !== 'string' || botId.length === 0 || botId.length > 128) {
+    throw new Error('Unknown Bot.')
+  }
+
+  return accountView(
+    await call(
+      allowed ? 'PUT' : 'DELETE',
+      `${accountPath(teamId, provider, connection)}/bots/${encodeURIComponent(botId)}`,
+      undefined,
+      options,
+    ),
+  )
+}
+
 export const officialMcpChannels = {
   'mexerica:officialMcpList': (_e: unknown, teamId: string) => listOfficialMcp(teamId),
   'mexerica:officialMcpDisconnect': (_e: unknown, teamId: string, provider: string) =>
     disconnectOfficialMcp(teamId, provider),
+  'mexerica:officialMcpDisconnectAccount': (
+    _e: unknown,
+    teamId: string,
+    provider: string,
+    connection: string,
+  ) => disconnectOfficialMcpAccount(teamId, provider, connection),
+  'mexerica:officialMcpRename': (
+    _e: unknown,
+    teamId: string,
+    provider: string,
+    connection: string,
+    name: string | null,
+  ) => renameOfficialMcpAccount(teamId, provider, connection, name),
+  'mexerica:officialMcpSetBot': (
+    _e: unknown,
+    teamId: string,
+    provider: string,
+    connection: string,
+    botId: string,
+    allowed: boolean,
+  ) => setOfficialMcpAccountBot(teamId, provider, connection, botId, allowed),
 }
