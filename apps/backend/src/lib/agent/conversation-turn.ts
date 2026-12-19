@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file (299 lines) plus the Mexerica hook */
 import { randomUUID } from 'node:crypto'
 
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
@@ -10,6 +11,7 @@ import {
   throwDeferredRefusal,
   TurnRequeueDeferredError,
 } from '@/mexerica/bot-dispatch/deferred-requeue'
+import { scheduleIdleWarmCompactionAfterTurn } from '@/mexerica/idle-compaction/schedule'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -154,6 +156,8 @@ export async function runTurn(
       .filter((message): message is UIMessage => message !== null)
 
     started = true
+    const turnStartedAt = new Date()
+    const scheduledTriggerId = scheduledTriggerOf(fresh)
     const outcome = await turnRunner
       .runAgentForTrigger({
         userId: data.userId,
@@ -174,7 +178,7 @@ export async function runTurn(
         ...(data.locale ? { locale: data.locale } : {}),
         // 'user' adds no Full Access default: a thread took its parent's mode at creation.
         origin: source === 'agent.resource' ? 'trigger' : 'user',
-        scheduledTriggerId: scheduledTriggerOf(fresh),
+        scheduledTriggerId,
         // The channels this turn answers, where a question was answered too: they show it typing.
         channelIds: fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),
@@ -219,6 +223,17 @@ export async function runTurn(
     if (lost)
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {
         reportUndelivered,
+      })
+    else if (outcome.status === 'completed')
+      scheduleIdleWarmCompactionAfterTurn({
+        sessionId: data.targetSessionId,
+        userId: data.userId,
+        teamId: data.teamId,
+        turnId: head.id,
+        lastTurnText: head.renderedText,
+        turnStartedAt,
+        scheduledTriggerId,
+        source,
       })
 
     return outcome.finishReason

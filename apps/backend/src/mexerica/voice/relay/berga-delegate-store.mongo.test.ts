@@ -177,6 +177,32 @@ function rules(name: string, skip: boolean, make: () => Made, hooks: () => void)
       }
     })
 
+    test('an event waits only where events were allowed, and a yes is used only in its time', async () => {
+      const event = {
+        requestId: 'request-1',
+        step: 0,
+        accountId: 'account-1',
+        calendarId: 'cal-own',
+        read: { title: 'Dentista', start: '2026-12-21', end: '2026-12-22', calendar: 'Pessoal' },
+      }
+
+      // Tasks allowed, events not: a forwarding may wait, an event may not.
+      expect(await turn.ask(OWNER, CALL, wait('e1', { event }), MAX, at(0))).toBe(false)
+      await permission.give(OWNER, drive({ actions: ['event'] }))
+      expect(await turn.ask(OWNER, CALL, wait('e1', { event }), MAX, at(0))).toBe(true)
+      expect((await call.read(OWNER, CALL.id, at(1)))?.event).toEqual(event)
+      expect(await call.answer(OWNER, CALL.id, 'e1', true, at(1))).toBe(true)
+      // Events are no longer allowed by the time the yes is used.
+      await permission.give(OWNER, drive({ actions: ['task'] }))
+      expect(await turn.use(OWNER, CALL, wait('e1', { event }), MAX, at(2))).toBe(false)
+      // A yes kept in time and used after its time is not used.
+      await permission.give(OWNER, drive({ actions: ['event'] }))
+      expect(await turn.ask(OWNER, CALL, wait('e2', { event }), MAX, at(0))).toBe(true)
+      expect(await call.answer(OWNER, CALL.id, 'e2', true, at(44))).toBe(true)
+      expect(await turn.use(OWNER, CALL, wait('e2', { event }), MAX, at(46))).toBe(false)
+      expect((await permission.read(OWNER))?.confirmed).toBeUndefined()
+    })
+
     test('another call never reads or answers it', async () => {
       expect(await turn.ask(OWNER, CALL, wait('w1'), MAX, at(0))).toBe(true)
       expect(await call.read(OWNER, 'call-2', at(1))).toBeNull()

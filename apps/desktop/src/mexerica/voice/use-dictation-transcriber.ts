@@ -5,7 +5,8 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 
 import { sendTake } from './dictation-take'
-import { useVoiceCapabilities, voiceKey } from './use-voice'
+import { museWav } from './muse-wav'
+import { TRANSCRIPTION_KEY_VAULT, useVoiceCapabilities, voiceKey } from './use-voice'
 import {
   currentVoiceToTextAccount,
   personalDictationHeld,
@@ -16,16 +17,20 @@ import {
   voiceToTextProvider,
 } from './voice-to-text'
 
-import type { VoiceCapabilities, VoiceKey } from './contract'
+import type { VoiceCapabilities } from './contract'
+import type { DictationKey } from './dictation-offer'
+import type { SavedKey } from './saved-keys'
 import type { Recording } from './dictation-take'
 
 /**
  * The offer and the keys, from the cache while fresh. `voice` is null when the server confirmed it
  * has no voice; `unknown` when it could not be asked, which only a person with no pick passes.
  */
-async function voiceOffer(
-  userId: string,
-): Promise<{ voice: VoiceCapabilities | null; keys: VoiceKey[] | undefined; unknown: boolean }> {
+async function voiceOffer(userId: string): Promise<{
+  voice: VoiceCapabilities | null
+  keys: DictationKey[] | undefined
+  unknown: boolean
+}> {
   let unknown = false
   const [voice, keys] = await Promise.all([
     queryClient
@@ -47,8 +52,21 @@ async function voiceOffer(
       })
       .catch(() => undefined),
   ])
+  // Deepgram's key is the one saved for transcription, read from that vault only when offered.
+  const deepgram = voice?.dictation?.providers.includes('deepgram')
+    ? await queryClient
+        .fetchQuery({
+          queryKey: TRANSCRIPTION_KEY_VAULT.queryKey(userId),
+          queryFn: () => TRANSCRIPTION_KEY_VAULT.list(),
+          staleTime: 60 * 1000,
+        })
+        .then((saved) =>
+          saved.filter((key): key is SavedKey<'deepgram'> => key.provider === 'deepgram'),
+        )
+        .catch(() => [])
+    : []
 
-  return { voice, keys, unknown }
+  return { voice, keys: keys && [...keys, ...deepgram], unknown }
 }
 
 /**
@@ -86,6 +104,7 @@ export function useDictationTranscriber() {
             window.api.mexericaTranscribe(as, provider, take, words),
           server: (as, team, take, words) =>
             window.api.mexericaTranscribeOnServer(as, team, take, words),
+          toWav: museWav,
         },
         teamId,
         file,

@@ -88,7 +88,7 @@ export function ChatPickerColumns({
           onMove={(id, picks) => {
             holdEnginePick(control.sessionId, id, picks)
             close()
-            control.onSelect?.(id)
+            void control.onSelect?.(id)
           }}
         />
       ) : (

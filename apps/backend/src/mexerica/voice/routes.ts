@@ -13,7 +13,7 @@ import { audioToolRoutes } from './audio-tools/routes'
 import { mongoAudioToolsStore } from './audio-tools/store'
 import { mongoBotVoiceStore } from './bot-voice-store'
 import { botVoiceRoutes, ownedBot } from './bot-voice-routes'
-import { STT_PROVIDERS, VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
+import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { requireVoiceConsent, savedConsent } from './consent'
 import { requireKeyOwner } from './key-owner'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
@@ -23,24 +23,18 @@ import { mountRealtimeRoutes } from './realtime-routes'
 import { mountBergaDrive } from './relay/berga-drive'
 import { mountSpeechRoute } from './speech-route'
 import { mongoSpeechChoiceStore, speechVoiceRoutes } from './speech-voices'
-import { transcribe } from './transcription'
-import {
-  recordingChecked,
-  recordingOf,
-  transcriptionBodyLimit,
-  transcriptionQuotaFor,
-  transcriptionPrompt,
-} from './transcription-upload'
+import { mountTranscriptionRoute } from './transcription-route'
 
 export { VOICE_SPEECH_PER_HOUR } from './speech-route'
 
 import type { AudioToolsStore } from './audio-tools/store'
 import type { BotVoiceDeps } from './bot-voice-routes'
 import type { BergaDriveOptions } from './relay/berga-drive'
-import type { SttProvider, VoiceProvider } from './capabilities'
+import type { VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { SpeechChoiceStore } from './speech-voices'
+import type { DictationDeps } from './transcription-route'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -76,7 +70,8 @@ export type VoiceRouteDeps = {
   audioTools: AudioToolsStore
   botStorage: () => boolean
 } & Omit<BotVoiceDeps, 'store'> &
-  BergaDriveOptions
+  BergaDriveOptions &
+  DictationDeps
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const VOICE_KEY_CHECKS_PER_HOUR = 30
@@ -114,13 +109,6 @@ export function createMexericaVoiceRoutes(
     if (!voiceProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
 
     return value
-  }
-  const sttProviderOf = (value: string): SttProvider => {
-    const provider = STT_PROVIDERS.find((name) => name === value)
-
-    if (!provider) throw new AppError(404, 'not_found', 'Unknown voice provider')
-
-    return provider
   }
   const refuseDeleted = async (userId: string): Promise<never> => {
     await deps.removeAll(userId)
@@ -172,6 +160,7 @@ export function createMexericaVoiceRoutes(
     '/realtime/*',
     '/speech/*',
     '/transcription',
+    '/dictation/*',
     '/bots',
     '/bots/*',
     '/relay/berga-drive',
@@ -261,40 +250,13 @@ export function createMexericaVoiceRoutes(
 
   mountSpeechRoute(app, settings, deps, { offer, providerOf, account, markIfRefused })
   mountRealtimeRoutes(app, settings, deps)
-  const transcriptionQuota = transcriptionQuotaFor(settings.stt, (userId) =>
-    deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),
-  )
-
-  app.post(
-    '/transcription',
-    requireEnabled,
-    transcriptionQuota,
-    transcriptionBodyLimit,
-    async (c) => {
-      const userId = c.get('userId')
-      const body = await c.req.parseBody().catch(() => {
-        throw new AppError(400, 'invalid_input', 'A recording is required')
-      })
-      const provider = sttProviderOf(typeof body.provider === 'string' ? body.provider : '')
-      const checked = recordingChecked(body.file, provider)
-      const stored = await deps.store.get(userId, provider)
-
-      if (stored?.status !== 'ok') {
-        throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
-      }
-      const audio = await recordingOf(checked.file, provider)
-      const transcript = await transcribe(
-        provider,
-        deps.sealer.open(stored.secret),
-        audio,
-        deps.upstream,
-        transcriptionPrompt(body.prompt),
-        c.req.raw.signal,
-      ).catch(markIfRefused(stored))
-
-      return c.json(transcript)
-    },
-  )
+  mountTranscriptionRoute(app, settings, deps, {
+    offer,
+    guard: requireEnabled,
+    reserve: (userId) =>
+      deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),
+    markIfRefused,
+  })
 
   return app
 }

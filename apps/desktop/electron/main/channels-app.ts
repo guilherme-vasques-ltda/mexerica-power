@@ -14,7 +14,7 @@ import { createDefaultBootHandler } from '../auth/boot'
 import { removeAvatar, updateProfile, uploadAvatar } from '../auth/profile'
 import { setSendDiagnostics } from '../crash-reporter'
 import * as fileTransfer from '../fileTransfer'
-import { readImageAttachment } from '../imageAttachment'
+import { readImageAttachment, readOriginalImageAttachment } from '../imageAttachment'
 import { selectAsciiInputSource } from '../input-source'
 import { mexericaAppChannels } from '../mexerica/app-channels'
 import { raiseWindow } from '../window-raise'
@@ -258,6 +258,9 @@ export const appChannels = {
   ...fileTransferReadChannels,
   // Read an attached image into a data URL for the composer's thumbnail — no upload.
   'attachment:readImage': (_e: IpcMainInvokeEvent, path: string) => readImageAttachment(path),
+  // Read an attached image's original bytes for full-resolution annotation flattening.
+  'attachment:readOriginalImage': (_e: IpcMainInvokeEvent, path: string) =>
+    readOriginalImageAttachment(path),
   // Which of these paths are directories — drop gives paths but not
   // their kind, so the composer asks here to label folder chips correctly.
   'attachment:directoryPaths': async (_e: IpcMainInvokeEvent, paths: string[]) => {

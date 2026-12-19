@@ -286,7 +286,6 @@
   "The runtime needs to sign in": "The AI needs to sign in",
   "The runtime’s owner revoked this team’s connection from its console. Remove this runtime, then join it again as a computer.": "The AI’s owner revoked this team’s connection from its console. Remove this AI, then join it again as a computer.",
   "The session is still opening. The message waits and goes out next.": "The conversation is still opening. Your message goes out as soon as it is ready.",
-  "The test checks the key with the provider without opening a Live session.": "The test checks the key with the provider without starting a live call.",
   "The value is written to a file on the runtime and never appears in this conversation.": "The value is written to a file on the AI and never appears in this conversation.",
   "The values are written to files on the runtime and entered on {site} without passing through this conversation.": "The values are written to files on the AI and entered on {site} without passing through this conversation.",
   "This Bot runs on a server runtime or on a computer that is off. WhatsApp connects only on the Bot's own computer, never on the server: move the Bot to a computer with Mexerica Desktop open, then link the number.": "This Bot runs on a server AI or on a computer that is off. WhatsApp connects only on the Bot's own computer, never on the server: move the Bot to a computer with Mexerica Desktop open, then link the number.",

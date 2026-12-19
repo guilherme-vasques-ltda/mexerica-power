@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db, withTransaction } from '@/lib/db'
+import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 
 import { assertTeamMember, readsTriggerConversation } from './trigger-access'
@@ -22,6 +23,7 @@ export const TRIGGER_CONFIG = [
   'expiresAt',
   'minIntervalSeconds',
   'payloadFilters',
+  'scheduledGate',
   'composio',
   'credentialMode',
   'executionCredentialAccess',
@@ -91,6 +93,9 @@ const config = (trigger: AgentTrigger): TriggerConfig =>
       if (value === undefined) return []
       if (key === 'precheck' && trigger.precheck) {
         return [[key, redactPrecheckForHistory(trigger.precheck)]]
+      }
+      if (key === 'scheduledGate' && trigger.scheduledGate) {
+        return [[key, sanitizeScheduledGateForRead(trigger.scheduledGate)]]
       }
 
       return [[key, value]]

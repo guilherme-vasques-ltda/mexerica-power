@@ -1,6 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { memo, useMemo, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
+
+import { useCitationDraftKey } from '../../../mexerica/citations/citationContext'
+import { SelectionCiteToolbar } from '../../../mexerica/citations/SelectionCiteToolbar'
 
 import { PlanHeader } from './PlanHeader'
 import {
@@ -66,6 +69,8 @@ export const PlanTool = memo(function PlanTool({
   floating = false,
 }: Props) {
   const [folded, setFolded] = useState(foldable)
+  const draftKey = useCitationDraftKey()
+  const rootRef = useRef<HTMLDivElement | null>(null)
   const totalJobs = useMemo(
     () => payload.steps.reduce((sum, step) => sum + step.jobs.length, 0),
     [payload.steps],
@@ -139,7 +144,7 @@ export const PlanTool = memo(function PlanTool({
     const cardClass = 'rounded-lg surface-raised bg-surface-raised overflow-hidden'
 
     return (
-      <div className="flex h-full min-h-0 flex-col">
+      <div ref={rootRef} className="flex h-full min-h-0 flex-col">
         <div className="t-scroll-fade min-h-0 flex-1 overflow-auto scrollbar-thin">
           <div className="flex flex-col gap-3 p-3">
             <div className={cardClass}>{header}</div>
@@ -181,12 +186,19 @@ export const PlanTool = memo(function PlanTool({
             )}
           </div>
         </div>
+        <SelectionCiteToolbar
+          rootRef={rootRef}
+          draftKey={draftKey}
+          target={{ kind: 'plan', planTitle: payload.title }}
+          active={!folded}
+        />
       </div>
     )
   }
 
   return (
     <div
+      ref={rootRef}
       className={clsx(
         'overflow-hidden',
         embedded
@@ -207,6 +219,12 @@ export const PlanTool = memo(function PlanTool({
       ) : (
         body
       )}
+      <SelectionCiteToolbar
+        rootRef={rootRef}
+        draftKey={draftKey}
+        target={{ kind: 'plan', planTitle: payload.title }}
+        active={!folded}
+      />
     </div>
   )
 })

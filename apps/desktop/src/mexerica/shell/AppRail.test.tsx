@@ -355,3 +355,21 @@ test('Plugins has a separate entry from Connectors and deselects the list tabs',
     await view.unmount()
   }
 })
+
+test('the Connectors page marks its rail button and deselects the list tabs', async () => {
+  const calls: string[] = []
+  const view = await render({
+    ...team(calls),
+    connectors: { open: true, onOpen: () => calls.push('connectors') },
+  })
+
+  try {
+    const connectors = view.button('Connectors')
+
+    assert.ok(connectors)
+    assert.equal(connectors.getAttribute('aria-pressed'), 'true')
+    assert.equal(view.container.querySelector('[role="tab"][aria-selected="true"]'), null)
+  } finally {
+    await view.unmount()
+  }
+})

@@ -2,6 +2,7 @@ import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
+import { resolveVerifiedBotForTarget } from './slack-decision-bot-access'
 import { extractRetryAfterMs } from './slack-decision-errors'
 import { executePublishIntentJob } from './slack-decision-publish-intent'
 import {
@@ -24,7 +25,6 @@ import {
 } from './slack-decision-retry-store'
 import {
   noteCardProgress,
-  resolveVerifiedBotForTarget,
   runSerializedForRequestAndCard,
   slackCardKey,
 } from './slack-decision-sync'

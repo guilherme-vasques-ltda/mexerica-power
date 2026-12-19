@@ -40,7 +40,7 @@ export function OpenQuestionCards({ tab, now }: { tab: Tab; now: number }) {
   const canReply = !tab.readOnly
 
   return (
-    <>
+    <div className="flex flex-col gap-2.5">
       {late?.map((card) => (
         <div key={card.waitId} className="text-[12.5px] text-main">
           {t('Authorization required')}
@@ -50,6 +50,6 @@ export function OpenQuestionCards({ tab, now }: { tab: Tab; now: number }) {
       {cards.map((part) => (
         <DecisionToolPart key={part.toolCallId} part={part} now={now} canReply={canReply} />
       ))}
-    </>
+    </div>
   )
 }

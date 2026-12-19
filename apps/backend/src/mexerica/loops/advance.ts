@@ -19,12 +19,17 @@ export const COUNT_AFTER_MS = 15 * 60_000
 export const COUNT_WINDOW_MS = 60 * 60_000
 const BATCH = 200
 
-/** A check was handed to the conversation: count it, then schedule the next or end the loop. */
-async function checkDelivered(loop: Loop, wake: LoopWake, now: Date): Promise<void> {
+/** A check was handed to the conversation (or skipped by a gate): advance and schedule next. */
+async function checkDelivered(
+  loop: Loop,
+  wake: LoopWake,
+  now: Date,
+  skippedByGate = false,
+): Promise<void> {
   const advanced = await loops().findOneAndUpdate(
     { _id: loop._id, reminderId: wake.reminderId },
     {
-      $inc: { checks: 1 },
+      $inc: skippedByGate ? { gateSkips: 1 } : { checks: 1 },
       $push: { wakes: { $each: [wake], $slice: -MAX_WAKES_KEPT } },
       $set: { updatedAt: now },
       $unset: { reminderId: '', nextCheckAt: '' },
@@ -76,13 +81,20 @@ export async function advanceLoops(now = new Date()): Promise<number> {
 
     if (!reminder) continue
     try {
-      if (reminder.status === 'delivered')
+      if (reminder.status === 'delivered') {
+        const skippedByGate = reminder.skippedByGate === true
+
         await checkDelivered(
           loop,
-          { reminderId: reminder._id.toHexString(), at: reminder.dispatchedAt ?? now },
+          {
+            reminderId: reminder._id.toHexString(),
+            at: reminder.dispatchedAt ?? now,
+            ...(skippedByGate ? { skippedByGate: true, tokens: 0, counted: true } : {}),
+          },
           now,
+          skippedByGate,
         )
-      else
+      } else
         await endLoop(
           loop,
           'cancelled',

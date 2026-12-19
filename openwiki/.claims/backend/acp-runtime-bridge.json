@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:5b9ba2913238608b82c9f7cecdff575c03686239f50482a33043b797607181be"
+          "version": "repo-file-v1:sha256:a02235cd9075cb1ce1e7b206cf27b24f15b0f8362ecf67963b5d583818f63beb"
         }
       ]
     },
@@ -110,7 +110,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
-          "version": "repo-file-v1:sha256:8cacc6c707fe1c9e8befc55ef22a50745802f32c7eebc8e96502c201c42ae85e"
+          "version": "repo-file-v1:sha256:feab4dabe7bb65cf121b3c97fcd2781df8934e5e5a8e5eee07f27654c2ba06d3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
@@ -444,7 +444,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
-          "version": "repo-file-v1:sha256:8cacc6c707fe1c9e8befc55ef22a50745802f32c7eebc8e96502c201c42ae85e"
+          "version": "repo-file-v1:sha256:feab4dabe7bb65cf121b3c97fcd2781df8934e5e5a8e5eee07f27654c2ba06d3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
@@ -522,7 +522,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:5b9ba2913238608b82c9f7cecdff575c03686239f50482a33043b797607181be"
+          "version": "repo-file-v1:sha256:a02235cd9075cb1ce1e7b206cf27b24f15b0f8362ecf67963b5d583818f63beb"
         }
       ]
     },

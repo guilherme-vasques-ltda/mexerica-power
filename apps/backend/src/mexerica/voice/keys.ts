@@ -120,6 +120,10 @@ const CHECKS: Record<
     url: 'https://api.elevenlabs.io/v2/voices?page_size=1',
     headers: { 'xi-api-key': key },
   }),
+  meta: (key) => ({
+    url: 'https://api.meta.ai/v1/models',
+    headers: { Authorization: `Bearer ${key}` },
+  }),
 }
 
 export const VOICE_PROVIDER_HOSTS = Object.values(CHECKS).map(

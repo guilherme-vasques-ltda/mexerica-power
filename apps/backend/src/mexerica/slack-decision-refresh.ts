@@ -5,6 +5,7 @@ import {
   buildDecisionFallbackText,
   isSensitiveSecretRequest,
 } from './slack-decision-blocks'
+import { resolveVerifiedBotForTarget } from './slack-decision-bot-access'
 import { toReconcileDbError } from './slack-decision-errors'
 import { buildResolvedDecisionBlocks, matchesRecordedSlackMessage } from './slack-decision-format'
 import {
@@ -13,15 +14,11 @@ import {
   persistOrphanOpenRef,
   resolveOrphanClosedCopy,
 } from './slack-decision-retry-payload'
-import {
-  queueReconcileRetry,
-  sendCardWithLeaseGuard,
-  shouldRetryCardUpdateError,
-} from './slack-decision-retry-store'
+import { sendCardWithLeaseGuard } from './slack-decision-retry-send'
+import { queueReconcileRetry, shouldRetryCardUpdateError } from './slack-decision-retry-store'
 import {
   canApplyOpenCardUpdate,
   noteCardProgress,
-  resolveVerifiedBotForTarget,
   runSerializedForRequestAndCard,
   slackCardKey,
 } from './slack-decision-sync'

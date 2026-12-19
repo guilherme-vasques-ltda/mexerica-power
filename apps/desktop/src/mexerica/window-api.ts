@@ -66,6 +66,7 @@ import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contra
 import type { SupportWindowApi } from './support/window-api'
 import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { SpeechToText } from './voice/dictation-offer'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
@@ -154,6 +155,9 @@ type MexericaBridge = AiBridge & {
   atlasUnshareConnection(teamId: string, connectionId: string): Promise<void>
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
+  /** The raw answer of the team's default model route; null when the server has none. */
+  mexericaTeamDefaultModel(teamId: string): Promise<unknown>
+  mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>
   mexericaVoiceCapabilities(): Promise<VoiceCapabilities | null>
   mexericaVoiceKeys(): Promise<VoiceKey[]>
   mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
@@ -174,7 +178,7 @@ type MexericaBridge = AiBridge & {
   /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
   mexericaTranscribe(
     account: string,
-    provider: VoiceProvider,
+    provider: SpeechToText,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
   ): Promise<{ text: string; language: string | null }>

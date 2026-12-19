@@ -558,7 +558,7 @@ describe('relay routes', () => {
     const { id } = await h.openCall()
     const { socket, got } = connect(h.serve().port ?? 0, id)
 
-    await until(() => h.provider.opened.sent.length === 1)
+    await until(() => h.provider.opened.sent.length === 1 && got.texts.length === 1)
     expect(got.texts).toEqual([{ type: 'phase', name: 'connecting' }])
     expect((await h.openCall()).res.status).toBe(409)
     let takenAtClose = 0

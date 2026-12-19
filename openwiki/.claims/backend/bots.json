@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts",
-          "version": "repo-file-v1:sha256:8bfa60bf0850104f8ce519d8b80e73d48ffba908ee439aaa2e804f7018bba996"
+          "version": "repo-file-v1:sha256:ebafb152de8aa28f2e4e8cc0b4ccc77f5873167073ee535c4116239f8f4510ab"
         }
       ]
     },
@@ -210,7 +210,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts",
-          "version": "repo-file-v1:sha256:d25ba9640de149a89ab0f68f2b6bd5710e565416ca63cd19d4c984f477872484"
+          "version": "repo-file-v1:sha256:681d828e32e7ac2fa36d7805ca51f0cf0dbfae3a2bfdce0dc605b2e30164372b"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/channels.ts",
@@ -358,7 +358,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/loops/policy.ts",
-          "version": "repo-file-v1:sha256:33bf22813179eb328e03dd91fc5559b8e16762e8c6bdd6c22123bf9dc864564f"
+          "version": "repo-file-v1:sha256:999093f21f9f31f36727485d94b45b6e45f383dbb216d4a58cae50446ae80371"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/loops/policy.test.ts",
@@ -407,6 +407,16 @@
         {
           "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts",
           "version": "repo-file-v1:sha256:c2dfb8ff1322d6706fa22c305c44ce2a4e53f2036458b30af7c32355f9b6e4e8"
+        }
+      ]
+    },
+    {
+      "id": "claim_da4390a7c6879b1c2bb57b9ef969a7d4",
+      "statement": "A channel wake notice steers the owner's running turn when possible, otherwise queues; a queued notice retries steering 15 times at 2-second intervals, and unread posts are embedded in the notice and only marked read when the turn is handed over.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts",
+          "version": "repo-file-v1:sha256:ebafb152de8aa28f2e4e8cc0b4ccc77f5873167073ee535c4116239f8f4510ab"
         }
       ]
     }
