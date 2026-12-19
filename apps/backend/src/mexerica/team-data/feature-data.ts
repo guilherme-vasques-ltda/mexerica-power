@@ -249,4 +249,13 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   ...METERING_TEAM_DATA,
   ...PRIVATE_ROOMS_TEAM_DATA,
+  {
+    collection: 'mexerica_improve_drafts',
+    holds: 'Opt-in improvement drafts for Bots and Skills and their review state',
+    exported: false,
+    why: 'A personal draft inside one conversation',
+    eraseTeam: (teamId) =>
+      collection('mexerica_improve_drafts').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_improve_drafts').deleteMany({ userId }),
+  },
 ]

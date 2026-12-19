@@ -54,6 +54,8 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'review-destination', userId, sessionId] as const,
   taskPlan: (teamId: string, sessionId: string, userId: string) =>
     [...queryKeys.team(teamId), 'task-plan', sessionId, userId] as const,
+  improveDrafts: (teamId: string, sessionId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'improve-drafts', sessionId, userId] as const,
   /** The computers in a team the viewer manages: they sign those computers' agents in. */
   managedComputers: (teamId: string) => [...queryKeys.team(teamId), 'managed-computers'] as const,
   runtimeInstances: (teamId: string) => [...queryKeys.team(teamId), 'runtime-instances'] as const,
