@@ -21,5 +21,5 @@ test('a failure tab escapes the message it is given', () => {
   const html = errorPage('<script>alert(1)</script>')
 
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/)
-  assert.doesNotMatch(html, /<script>/)
+  assert.ok(!html.toLowerCase().includes('<script'))
 })
