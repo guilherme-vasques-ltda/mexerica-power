@@ -38,6 +38,10 @@ type Destroying = (body: (session: ClientSession) => Promise<void>) => Promise<v
 
 const accounts = () => db().collection('users')
 const messages = () => db().collection('agent_messages')
+const conversations = () => db().collection('agent_conversations')
+
+/** Bumped when the scrub learns a new copy, so an account scrubbed before runs it again. */
+export const COPIES_VERSION = 2
 
 /** The same account id in any letter case; an ObjectId's hex has nothing a pattern reads. */
 const sameId = (id: string) => ({ $regex: `^${id.toLowerCase()}$`, $options: 'i' })
@@ -91,8 +95,9 @@ async function update(
   filter: Filter<Document>,
   change: UpdateFilter<Document>,
   arrayFilters?: Document[],
+  collection = messages(),
 ) {
-  return (await messages().updateMany(filter, change, arrayFilters ? { arrayFilters } : {}))
+  return (await collection.updateMany(filter, change, arrayFilters ? { arrayFilters } : {}))
     .modifiedCount
 }
 
@@ -133,8 +138,9 @@ async function replies(id: ReturnType<typeof sameId>) {
 }
 
 /**
- * Replaces the copies of the person's name, address and photo that messages keep, outside the
- * transaction (a team's history can be large). Running it again changes nothing more.
+ * Replaces the copies of the person's name, address and photo that messages and the Inbox's
+ * sign-in asks keep, outside the transaction (a team's history can be large). Running it again
+ * changes nothing more.
  */
 export async function scrubNameCopies(target: Target) {
   const id = sameId(target.id)
@@ -175,6 +181,19 @@ export async function scrubNameCopies(target: Target) {
       [{ 'person.by.type': 'user', 'person.by.id': id }],
     ),
     replies: await replies(id),
+    // The Inbox's "{name} is waiting for a sign-in" and its push name who asked and who was asked.
+    signInRequesters: await update(
+      { 'signInRequest.requesterId': id },
+      { $set: { 'signInRequest.requesterName': REMOVED_PERSON_NAME } },
+      undefined,
+      conversations(),
+    ),
+    signInAsked: await update(
+      { 'signInRequest.askedUserIds.0': id },
+      { $set: { 'signInRequest.askedName': REMOVED_PERSON_NAME } },
+      undefined,
+      conversations(),
+    ),
   }
 }
 
@@ -191,7 +210,7 @@ export async function anonymize(
 ) {
   const { anonymize: row, scrub } = parent
 
-  if (!row || job.anonymized?.copiesAt) return
+  if (!row || job.anonymized?.copiesVersion === COPIES_VERSION) return
   if (!job.anonymized)
     await destroying(async (session) => {
       const fields = await row(target, job.generation, session)
@@ -207,7 +226,13 @@ export async function anonymize(
   await whileHeld(job._id, token, async (session) => {
     await jobs().updateOne(
       { _id: job._id },
-      { $set: { 'anonymized.copies': copies, 'anonymized.copiesAt': target.now } },
+      {
+        $set: {
+          'anonymized.copies': copies,
+          'anonymized.copiesAt': target.now,
+          'anonymized.copiesVersion': COPIES_VERSION,
+        },
+      },
       { session },
     )
   })
