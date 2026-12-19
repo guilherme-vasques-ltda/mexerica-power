@@ -71,4 +71,5 @@
     <string name="mexerica_my_storage_step_mamute_1">Object Storage에서 버킷을 만드세요.</string>
     <string name="mexerica_my_storage_step_mamute_2">그 버킷용 액세스 키를 만드세요.</string>
     <string name="mexerica_my_storage_step_mamute_3">버킷 이름, 리전의 S3 주소, 두 키를 여기에 복사하세요.</string>
+    <string name="mexerica_my_storage_where">어디에서 찾나요?</string>
 </resources>

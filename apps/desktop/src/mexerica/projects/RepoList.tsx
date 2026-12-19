@@ -88,7 +88,7 @@ export function RepoList({
           </span>
           <input
             aria-label={t('Branch of {repo}', { repo: repo.fullName })}
-            className={`${fieldClass} h-7 w-36 px-2 text-[12px]`}
+            className={`${fieldClass} h-7 !w-36 shrink-0 px-2 text-[12px]`}
             maxLength={200}
             value={repo.branch}
             onChange={(event) =>

@@ -21,9 +21,7 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
       ) : grid.detail ? (
         <CatalogServiceDetail grid={grid} />
       ) : grid.agendas.open && grid.agendas.state ? (
-        <div className="px-6 pb-8 pt-2 selectable">
-          <AgendasPanel teamId={grid.agendas.teamId} state={grid.agendas.state} />
-        </div>
+        <AgendasPanel teamId={grid.agendas.teamId} state={grid.agendas.state} />
       ) : null}
       {grid.enabled && <CatalogReturn teamId={grid.teamId} />}
     </>

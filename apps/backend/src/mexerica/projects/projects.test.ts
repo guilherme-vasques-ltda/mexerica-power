@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { mexericaMemoryConfig } from '@/config/mexerica-memory'
 import { errorHandler } from '@/lib/errors'
 
 import { canEditProject, canSeeProject } from './access'
@@ -53,7 +54,7 @@ function memoryStore(): ProjectStore & { docs: ProjectDoc[] } {
   }
 }
 
-function harness(notes = false) {
+function harness(notes = false, management = false) {
   const store = memoryStore()
   const moves: unknown[] = []
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -78,6 +79,7 @@ function harness(notes = false) {
       now: () => NOW,
       notes: () => notes,
       area: () => false,
+      management: () => management,
       removeNotes: async () => {},
       move: async (move) => {
         moves.push(move)
@@ -119,6 +121,35 @@ describe('contract', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ projects: 1, botProjects: 1 })
     expect(MEXERICA_PROJECTS_CAPABILITIES.projects).toBe(1)
+  })
+
+  test('the management page is announced only while the operator keeps it on', async () => {
+    const off = harness(false, false)
+    const on = harness(false, true)
+
+    expect(await (await off.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+    })
+    expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+      projectManagement: 1,
+    })
+  })
+
+  test('the management page is on unless the operator turns it off', async () => {
+    const before = process.env.MEXERICA_PROJECT_MANAGEMENT
+
+    try {
+      delete process.env.MEXERICA_PROJECT_MANAGEMENT
+      expect(mexericaMemoryConfig().projectManagement).toBe(true)
+      process.env.MEXERICA_PROJECT_MANAGEMENT = 'false'
+      expect(mexericaMemoryConfig().projectManagement).toBe(false)
+    } finally {
+      if (before === undefined) delete process.env.MEXERICA_PROJECT_MANAGEMENT
+      else process.env.MEXERICA_PROJECT_MANAGEMENT = before
+    }
   })
 
   test('project notes are announced and served only while the operator turns them on', async () => {

@@ -34,15 +34,19 @@ const saved: ServerProject = {
   revision: 4,
 }
 const calls: ProjectOperation[] = []
-/** What the dialog asked of the server, past the capabilities check every screen makes. */
-const sent = () => calls.filter((op) => op.kind !== 'capabilities')
+let listed: ServerProject[] = [saved]
+let capabilities: Record<string, number> = { projects: 1 }
+const opened: string[] = []
+/** What the page asked of the server, past the reads every screen makes. */
+const sent = () => calls.filter((op) => op.kind !== 'capabilities' && op.kind !== 'list')
 const messages: string[] = []
-let closed = false
 
 Object.assign(dom, {
   api: {
     mexericaProjects: async (_teamId: string, op: ProjectOperation) => {
       calls.push(op)
+      if (op.kind === 'capabilities') return { ok: true, value: capabilities }
+      if (op.kind === 'list') return { ok: true, value: { projects: listed } }
 
       return { ok: true, value: { ...saved, revision: saved.revision + 1 } }
     },
@@ -59,6 +63,9 @@ mock.module('../../lib/bindingAccess', () => ({
   useTeamMembers: () => [{ id: 'bia', name: 'Bia', username: 'bia', email: '' }],
   memberDisplayName: (member: { name: string }) => member.name,
 }))
+mock.module('../../app/workspace/openInApp', () => ({
+  openInApp: (href: string) => opened.push(href),
+}))
 const notify = (text: string) => messages.push(text)
 
 mock.module('../../components/ui/toast', () => ({
@@ -67,7 +74,8 @@ mock.module('../../components/ui/toast', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
-const { ProjectDialog } = await import('./ProjectDialog')
+const { ProjectPage } = await import('./ProjectPage')
+const { isProjectListPage, projectPageFilter, projectPageOf } = await import('./project-page')
 const container = dom.document.createElement('div')
 const body = dom.document.body
 let root: ReturnType<typeof createRoot>
@@ -75,24 +83,21 @@ let root: ReturnType<typeof createRoot>
 body.append(container)
 
 async function render(project?: ServerProject) {
+  if (project) listed = [project]
   root = createRoot(container as unknown as HTMLElement)
-  await act(async () =>
-    root.render(
-      <ProjectDialog
-        teamId={team}
-        project={project}
-        onClose={() => {
-          closed = true
-        }}
-      />,
-    ),
-  )
+  await act(async () => root.render(<ProjectPage teamId={team} projectId={project?.id} />))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 }
+
+/** Whether the page left, for Tasks here: the Projects area is off on this server. */
+const left = () => opened.some((href) => href.includes('/teams/team-a'))
 
 afterEach(async () => {
   await act(async () => root.unmount())
   queryClient.clear()
-  closed = false
+  listed = [saved]
+  capabilities = { projects: 1 }
+  opened.length = 0
   calls.length = 0
   messages.length = 0
 })
@@ -137,7 +142,7 @@ test('a new project is created with its name, and the team sees it by default', 
       },
     },
   ])
-  assert.equal(closed, true)
+  assert.equal(left(), true)
   assert.deepEqual(messages, ['Project created'])
 })
 
@@ -167,7 +172,7 @@ test('a branch git would refuse never leaves the app', async () => {
   await click('Save')
   assert.deepEqual(sent(), [])
   assert.deepEqual(messages, ['Check the branch names.'])
-  assert.equal(closed, false)
+  assert.equal(left(), false)
 })
 
 test('someone who cannot change it reads it only', async () => {
@@ -178,7 +183,7 @@ test('someone who cannot change it reads it only', async () => {
   )
   assert.equal(body.querySelector('fieldset')?.disabled, true)
   await click('Close')
-  assert.equal(closed, true)
+  assert.equal(left(), true)
 })
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
@@ -230,4 +235,55 @@ test('a search that finds nothing says so', async () => {
   await settle()
   assert.deepEqual(options(), [])
   assert.match(body.textContent ?? '', /No repositories match “zzz”/)
+})
+
+test('the page sits under Projects, with a way back, and Cancel leaves it for Tasks', async () => {
+  await render()
+  assert.match(body.querySelector('nav')?.textContent ?? '', /Tasks.*New project/)
+  await click('Cancel')
+  assert.deepEqual(opened, ['/teams/team-a/agent'])
+})
+
+test('with the Projects area on, leaving goes back to Projects', async () => {
+  capabilities = { projects: 1, projectsArea: 1 }
+  await render(saved)
+  assert.match(body.querySelector('nav')?.textContent ?? '', /Projects.*Loja/)
+  await click('Projects')
+  assert.deepEqual(opened, ['/teams/team-a/projects'])
+})
+
+test('the address of a project that is gone says so', async () => {
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<ProjectPage teamId={team} projectId="gone" />))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  assert.match(body.textContent ?? '', /This project is no longer available\./)
+})
+
+test("a project page has its own address under Projects, apart from a project's work", () => {
+  assert.equal(projectPageFilter(), 'settings/new')
+  assert.equal(projectPageFilter('p1'), 'settings/p1')
+  assert.deepEqual(projectPageOf('settings/new'), {})
+  assert.deepEqual(projectPageOf('settings/p1'), { projectId: 'p1' })
+  for (const work of [undefined, '', 'p1', 'p1/group', 'settings'])
+    assert.equal(projectPageOf(work), null)
+})
+
+test('with the management list on, a new project opens its own page and leaving goes to the list', async () => {
+  capabilities = { projects: 1, projectManagement: 1 }
+  await render()
+  assert.match(body.querySelector('nav')?.textContent ?? '', /Projects.*New project/)
+  await type('input', 'Loja nova')
+  await click('Create project')
+  assert.deepEqual(opened, [`/teams/team-a/projects/settings/${saved.id}`])
+  await act(async () => root.unmount())
+  opened.length = 0
+  await render(saved)
+  await click('Cancel')
+  assert.deepEqual(opened, ['/teams/team-a/projects/settings'])
+})
+
+test('the management list has its own address, apart from a project page', () => {
+  assert.equal(isProjectListPage('settings'), true)
+  for (const other of [undefined, '', 'settings/new', 'settings/p1', 'p1'])
+    assert.equal(isProjectListPage(other), false)
 })
