@@ -18,11 +18,9 @@ import { savePastedSecretBatch } from './savePastedSecrets'
 
 import type { PastedSecretItem } from './detectPastedSecrets'
 import type { DetectedSecret } from './detectSecret'
-import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react'
+import type { RefObject } from 'react'
 
 type Held = DetectedSecret & { send: () => void }
-
-const BYPASS_WINDOW_MS = 500
 
 /**
  * Intercepts pasted keys as inline reviewable chips before they enter the editor, and keeps
@@ -43,7 +41,6 @@ export function usePastedSecretGuard(
   const draftKeyRef = useRef(draftKey)
   const mountedRef = useRef(true)
   const nextIdRef = useRef(1)
-  const bypassUntilRef = useRef(0)
 
   // Drop in-memory secret values immediately when switching drafts.
   if (activeDraftKey !== draftKey) {
@@ -160,12 +157,10 @@ export function usePastedSecretGuard(
   const clearPending = useCallback(() => {
     setPending([])
     pendingRef.current = []
-    bypassUntilRef.current = 0
     saveBatch.reset()
   }, [saveBatch])
 
   useEffect(() => {
-    bypassUntilRef.current = 0
     saveBatch.reset()
     save.reset()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,7 +173,6 @@ export function usePastedSecretGuard(
       mountedRef.current = false
       pendingRef.current = []
       heldRef.current = null
-      bypassUntilRef.current = 0
     }
   }, [])
 
@@ -193,24 +187,8 @@ export function usePastedSecretGuard(
     return true
   }
 
-  /** Marks a short bypass window when the person presses Cmd/Ctrl+Shift+V. */
-  function onKeyDown(e: ReactKeyboardEvent<HTMLElement>) {
-    if (
-      (e.metaKey || e.ctrlKey) &&
-      e.shiftKey &&
-      (e.code === 'KeyV' || e.key.toLowerCase() === 'v')
-    ) {
-      bypassUntilRef.current = Date.now() + BYPASS_WINDOW_MS
-    }
-  }
-
   /** Extracts pasted secrets into chips and returns the remaining plain text to insert. */
   function onPaste(raw: string): string {
-    if (Date.now() <= bypassUntilRef.current) {
-      bypassUntilRef.current = 0
-
-      return raw
-    }
     const batch = detectPastedSecrets(raw)
 
     if (!batch) return raw
@@ -277,5 +255,5 @@ export function usePastedSecretGuard(
     />
   )
 
-  return { hold, dialog, chips, onKeyDown, onPaste, clearPending }
+  return { hold, dialog, chips, onPaste, clearPending }
 }
