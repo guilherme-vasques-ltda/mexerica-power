@@ -11,6 +11,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { overviewQueues } from './agent-queues'
 import { alwaysLoaded } from './always-loaded'
 import { directorTools } from './director-tools'
+import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
 import { ownerAsked } from './owner-asked'
 import { TOWER_TOOL } from './tower-tool'
@@ -49,7 +50,7 @@ const proposedBot = noEdit.extend({
 })
 const consult = noEdit.extend(step.shape)
 const stop = noEdit.extend({ requestId: text(128) })
-const LEADER_READS = new Set(['berga_overview', TOWER_TOOL.name])
+const LEADER_READS = new Set(['berga_overview', TOWER_TOOL.name, MEXERICA_DOCS_TOOL.name])
 
 async function privateTurn(ctx: PreviewToolContext) {
   // The owner's one-to-one Bot channel is a resource event. memoryAudience verifies that channel.
@@ -212,6 +213,12 @@ export function leaderTools() {
       overview,
     ),
     tool(TOWER_TOOL.name, TOWER_TOOL.description, TOWER_TOOL.input, TOWER_TOOL.read),
+    tool(
+      MEXERICA_DOCS_TOOL.name,
+      MEXERICA_DOCS_TOOL.description,
+      MEXERICA_DOCS_TOOL.input,
+      (ctx, args) => MEXERICA_DOCS_TOOL.read(ctx, args),
+    ),
     tool(
       'berga_delegate',
       'Start one durable request per user turn. Group up to six independent or dependent steps. Use only owned bots. The combined result returns here in the background. Never infer approval.',

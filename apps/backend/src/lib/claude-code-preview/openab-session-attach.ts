@@ -7,7 +7,11 @@ import {
 } from '@/lib/agent/db'
 import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logEvent } from '@/lib/observability'
+import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica/handoff-admission'
+import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
+
+import type { HandoffLoadFence, SessionResumeFence } from '@/mexerica/handoff-admission'
 
 import { assertConversationRuntimeAvailable } from './runtime-portability-store'
 import { storedPick } from './session-config-options'
@@ -17,6 +21,52 @@ import { RUNTIME_CWD } from './team-openab-runtime'
 import type { AcpHttpMcpServer } from './openab-acp-client'
 import type { OpenAbSessionRuntime, RuntimeDefaults } from './openab-acp-session'
 import type { TeamPreviewClient, TeamRuntimeEndpoint } from './team-openab-runtime'
+
+async function assertLoadFenceActive(loadFence: HandoffLoadFence | undefined): Promise<void> {
+  if (
+    loadFence?.signal?.aborted ||
+    (loadFence?.verify && !(await loadFence.verify())) ||
+    loadFence?.signal?.aborted
+  ) {
+    if (await loadFence.isSuperseded?.()) throw new StaleHandoffAbortError()
+    throw new HandoffContentionError('Session reservation lost before runtime attach')
+  }
+}
+
+async function rethrowAttachAbort(
+  error: unknown,
+  loadFence: HandoffLoadFence | undefined,
+): Promise<never> {
+  if (
+    error instanceof StaleHandoffAbortError &&
+    loadFence?.signal?.aborted &&
+    !(await loadFence.isSuperseded?.())
+  ) {
+    throw new HandoffContentionError('Session reservation lost during runtime attach')
+  }
+  throw error
+}
+
+function buildAttachFence(
+  generation: number | undefined,
+  handoffEpoch: number | undefined,
+  loadFence: HandoffLoadFence | undefined,
+): SessionResumeFence | undefined {
+  if (
+    generation === undefined &&
+    handoffEpoch === undefined &&
+    !loadFence?.reservationToken &&
+    !loadFence?.signal
+  )
+    return undefined
+
+  return {
+    ...(generation !== undefined ? { generation } : {}),
+    ...(handoffEpoch !== undefined ? { handoffEpoch } : {}),
+    ...(loadFence?.reservationToken ? { reservationToken: loadFence.reservationToken } : {}),
+    ...(loadFence?.signal ? { signal: loadFence.signal } : {}),
+  }
+}
 
 /**
  * Reattach to the conversation's durable OpenAB session, or create one. The
@@ -34,11 +84,13 @@ export async function attachOpenAbSession(
   systemPrompt: string | undefined,
   runtime: OpenAbSessionRuntime | undefined,
   onResume?: (sessionId: string, defaults: RuntimeDefaults, workingDirectory?: string) => void,
+  confirmBeforeLoad?: () => Promise<HandoffLoadFence | null>,
 ): Promise<{
   openabSessionId: string
   fresh: boolean
   defaults: RuntimeDefaults
   workingDirectory?: string
+  resumeFence?: SessionResumeFence
 }> {
   await assertConversationRuntimeAvailable(conversationId)
   const stored = await getConversationPreviewAttachment(conversationId, teamId)
@@ -47,56 +99,114 @@ export async function attachOpenAbSession(
   // backend replica recreating it later applies the same ones.
   const conversation = await agentConversations().findOne(
     { sessionId: conversationId, teamId },
-    { projection: { initialSessionConfig: 1, workspace: 1 } },
+    {
+      projection: {
+        initialSessionConfig: 1,
+        workspace: 1,
+        claudeCodePreviewGeneration: 1,
+        'claudeCodePreviewContext.handoffEpoch': 1,
+      },
+    },
   )
   const defaults = (stored ? storedPick(stored) : conversation?.initialSessionConfig) ?? {}
   const workingDirectory = workspaceDirectory(conversation, endpoint.runtimeId)
   const sessionRuntime = { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) }
 
-  if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
-    // Resuming may immediately replay output, before the RPC response.
-    onResume?.(stored.openabSessionId, defaults, workingDirectory)
-    const { alive } = await client.loadSession(
-      stored.openabSessionId,
-      RUNTIME_CWD,
-      mcpServers,
-      systemPrompt,
-      sessionRuntime,
-    )
+  // Final serialized fence after acquireClient and DB reads: acquires the session
+  // admission claim before confirming MongoDB ownership and holds it through loadSession.
+  const rawFence = confirmBeforeLoad ? await confirmBeforeLoad() : undefined
 
-    // Resume succeeded at the gateway, but the pool may have lost the
-    // inner agent session (pod restarted, idle reap). Keep the placement
-    // and session id, but treat the turn as fresh so the history preamble
-    // restores the conversation's context.
-    if (!alive) {
-      logEvent('warn', 'agent.openab_session.inner_session_lost', {
-        team_id: teamId,
-        session_id: conversationId,
-        openab_session_id: stored.openabSessionId,
-      })
-      await markConversationWorkLost(conversationId, teamId, 'session_lost')
-    }
-
-    return { openabSessionId: stored.openabSessionId, fresh: !alive, defaults, workingDirectory }
+  if (confirmBeforeLoad && !rawFence) {
+    throw new StaleHandoffAbortError()
   }
-  // Mexerica (MEP-997): a machine above its RAM limit starts no new session.
-  await assertMachineMemoryRoom(endpoint.runtimeId)
-  const { sessionId: openabSessionId } = await client.createSession(
-    RUNTIME_CWD,
-    mcpServers,
-    systemPrompt,
-    sessionRuntime,
-  )
+  const loadFence = rawFence ?? undefined
 
-  // Placement is part of the conversation's durable identity. Never start a
-  // prompt on process-local state if another replica could not recover this
-  // exact runtime/session binding.
-  await setConversationPreviewAttachment(conversationId, teamId, {
-    openabSessionId,
-    // The computer's own address, whoever's turn made it: an owner's check then matches too.
-    runtimeUrl: runtimeAddress(endpoint.url),
-    runtimeDefaults: defaults,
-  })
+  try {
+    if (stored && sameRuntimeUrl(stored.runtimeUrl, endpoint.url)) {
+      await assertLoadFenceActive(loadFence)
+      const generation = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
+      const handoffEpoch =
+        loadFence?.handoffEpoch ?? conversation?.claudeCodePreviewContext?.handoffEpoch
 
-  return { openabSessionId, fresh: true, defaults, workingDirectory }
+      if (
+        generation !== undefined &&
+        !admitSessionResumeGeneration(
+          `${teamId}:${conversationId}:${stored.openabSessionId}`,
+          generation,
+          handoffEpoch ?? 0,
+        )
+      ) {
+        throw new StaleHandoffAbortError('Superseded session/resume generation')
+      }
+      const resumeFence = buildAttachFence(generation, handoffEpoch, loadFence)
+
+      // Resuming may immediately replay output, before the RPC response.
+      onResume?.(stored.openabSessionId, defaults, workingDirectory)
+      const { alive } = await client
+        .loadSession(
+          stored.openabSessionId,
+          RUNTIME_CWD,
+          mcpServers,
+          systemPrompt,
+          sessionRuntime,
+          resumeFence,
+        )
+        .catch((error: unknown) => rethrowAttachAbort(error, loadFence))
+
+      // Resume succeeded at the gateway, but the pool may have lost the
+      // inner agent session (pod restarted, idle reap). Keep the placement
+      // and session id, but treat the turn as fresh so the history preamble
+      // restores the conversation's context.
+      if (!alive) {
+        logEvent('warn', 'agent.openab_session.inner_session_lost', {
+          team_id: teamId,
+          session_id: conversationId,
+          openab_session_id: stored.openabSessionId,
+        })
+        await markConversationWorkLost(conversationId, teamId, 'session_lost')
+      }
+
+      return {
+        openabSessionId: stored.openabSessionId,
+        fresh: !alive,
+        defaults,
+        workingDirectory,
+        ...(resumeFence ? { resumeFence } : {}),
+      }
+    }
+    await assertLoadFenceActive(loadFence)
+    // Mexerica (MEP-997): a machine above its RAM limit starts no new session.
+    await assertMachineMemoryRoom(endpoint.runtimeId)
+    await assertLoadFenceActive(loadFence)
+    const createGen = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
+    const createEpoch =
+      loadFence?.handoffEpoch ?? conversation?.claudeCodePreviewContext?.handoffEpoch
+    const createFence = buildAttachFence(createGen, createEpoch, loadFence)
+    const { sessionId: openabSessionId } = await client
+      .createSession(RUNTIME_CWD, mcpServers, systemPrompt, sessionRuntime, createFence)
+      .catch((error: unknown) => rethrowAttachAbort(error, loadFence))
+
+    // Revalidate ownership before persisting a new placement so a lost fence cannot overwrite MongoDB.
+    await assertLoadFenceActive(loadFence)
+
+    // Placement is part of the conversation's durable identity. Never start a
+    // prompt on process-local state if another replica could not recover this
+    // exact runtime/session binding.
+    await setConversationPreviewAttachment(conversationId, teamId, {
+      openabSessionId,
+      // The computer's own address, whoever's turn made it: an owner's check then matches too.
+      runtimeUrl: runtimeAddress(endpoint.url),
+      runtimeDefaults: defaults,
+    })
+
+    return {
+      openabSessionId,
+      fresh: true,
+      defaults,
+      workingDirectory,
+      ...(createFence ? { resumeFence: createFence } : {}),
+    }
+  } finally {
+    loadFence?.release()
+  }
 }

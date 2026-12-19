@@ -60,6 +60,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     startingAt?: Date
     startedAt?: Date
     finishedAt?: Date
+    /** The one event this step had confirmed in its call, once it set out to create it (voice/relay/event-by-voice.ts). */
+    voiceEvent?: string
   }
 
 export type BergaRequestDoc = {

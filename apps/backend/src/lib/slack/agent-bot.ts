@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export {
   SLACK_THREAD_WINDOW,
   slackAgentThreads,
@@ -20,16 +21,23 @@ export {
   claimSlackUserMapping,
   deleteSlackChannelMapping,
   deleteSlackUserMapping,
+  getAnySlackChannelMapping,
   getCrossWorkspaceChannelMapping,
   getSlackChannelMapping,
   getSlackChannelMappingByExternalChat,
   setSlackChannelExternalChat,
+  getAnySlackUserMapping,
   getSlackUserMapping,
   getSlackUserMappingForNuphosUser,
   listSlackChannelMappings,
   upsertSlackChannelMapping,
   upsertSlackUserMapping,
 } from '@/lib/slack/agent-bot/mappings'
+export {
+  insertAutoSlackUserMapping,
+  isConfirmedSlackUserMapping,
+  slackMappingPairKey,
+} from '@/mexerica/slack-user-mapping-auto'
 export { bindSlackAgentThread } from '@/lib/slack/agent-bot/thread-binding'
 export {
   appendSlackThreadMessage,

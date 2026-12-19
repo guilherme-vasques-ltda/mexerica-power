@@ -3,8 +3,10 @@
 import { db } from '@/lib/db'
 
 import { dropGoneBotTools } from '../transcription/bot-tools'
+import { deletePreference } from '../transcription/preferences'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
+import { DEFAULT_MODEL_TEAM_DATA } from './default-model-data'
 import { DRIVE_TEAM_DATA } from './drive-data'
 import { HOME_TEAM_DATA } from './home-data'
 import { METERING_TEAM_DATA } from './metering-data'
@@ -52,6 +54,13 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'A key is a secret, and it belongs to the person, not the team',
     eraseAccount: deleteAllVoiceKeys,
+  },
+  {
+    collection: 'mexerica_transcription_preferences',
+    holds: "Each person's transcription provider and which sources may send audio and video",
+    exported: false,
+    why: 'A choice of the person, not of the team',
+    eraseAccount: deletePreference,
   },
   {
     collection: 'mexerica_transcription_usage',
@@ -225,6 +234,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     },
   },
   ...SKILLS_TEAM_DATA,
+  ...DEFAULT_MODEL_TEAM_DATA,
   {
     collection: 'mexerica_connection_share_requests',
     holds: "A member's own connection offered to the team, until an administrator decides",
