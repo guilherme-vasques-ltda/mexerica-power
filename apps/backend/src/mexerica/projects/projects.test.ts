@@ -78,6 +78,7 @@ function harness(notes = false, management = false) {
       memberIds: async () => [ANA, BIA, CAIO],
       now: () => NOW,
       notes: () => notes,
+      area: () => false,
       management: () => management,
       removeNotes: async () => {},
       move: async (move) => {
