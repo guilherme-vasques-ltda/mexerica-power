@@ -12,6 +12,16 @@ Every agent that touches UI on any surface (Desktop, iOS, Android, CLI, Chrome e
 - Fill in the UI review checklist from `DESIGN.md` (section 13) in the PR description.
 - `design/inventario.md` lists the known inconsistencies; a PR that fixes one removes it from the list.
 
+## Product documentation (OpenWiki + User docs & Berga skills)
+
+Mexerica keeps two documentation layers always up to date:
+
+- **OpenWiki (`openwiki/`):** generated technical reference for engineering and coding agents. Do not hand-edit `openwiki/`; keep source code/docs accurate so OpenWiki regenerates cleanly (`scripts/mexerica/openwiki.mjs`).
+- **User & Bot product manual (`apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md` and `docs.mexerica.app`):** plain-language documentation for end users, Berga (`mexerica_docs`), and all Bots.
+  - Any PR that adds, changes, renames, adjusts limits, or changes feature flags of a user-facing capability **must update the matching file in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md` in the same PR** (and update `SKILL.md`, `core-berga.md`, and `docs-tool.ts` if adding a new doc).
+  - Never leak internal IDs (`nuphos-*`, `mcp__*`) into user-facing guides, and clearly note when a feature is gated behind a flag or coming soon.
+  - Note in the PR description whether `docs.mexerica.app` (`guilherme-vasques-ltda/docs`, `pt-br/` and `en/`) needs a matching user-guide update.
+
 <!-- OPENWIKI:START -->
 
 ## OpenWiki
