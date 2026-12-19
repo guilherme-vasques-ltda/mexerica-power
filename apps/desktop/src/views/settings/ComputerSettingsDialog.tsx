@@ -12,6 +12,7 @@ import { toast } from '../../components/ui/toast'
 import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
+import { ComputerFreedomCard } from '../../mexerica/computers/ComputerFreedomCard'
 import { LocalPortsPanel } from '../../mexerica/computers/LocalPortsPanel'
 import { MemoryLimitCard } from '../../mexerica/machine-memory/MemoryLimitCard'
 
@@ -269,7 +270,7 @@ export function ComputerSettingsDialog({
               </div>
               <p className="mt-0.5 text-[12px] text-tertiary">
                 {t(
-                  'Off by default. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer.',
+                  'On by default on your own computer, off on a team computer. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer.',
                 )}
               </p>
             </div>
@@ -316,6 +317,7 @@ export function ComputerSettingsDialog({
             </p>
           </div>
         )}
+        {here && canManageAccess && !device.box && <ComputerFreedomCard />}
         {here && (
           <>
             <SleepPreventionSettings />

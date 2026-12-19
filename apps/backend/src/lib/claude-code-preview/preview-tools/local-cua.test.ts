@@ -264,6 +264,46 @@ describe('local_cua', () => {
     expect(result.content).toEqual([{ type: 'text', text: 'false' }])
   })
 
+  test("the owner's own Bot skips the app card where the computer says so, and is asked otherwise (MEP-1241)", async () => {
+    const run = async (skip: boolean) => {
+      const asked: string[] = []
+      const seen: unknown[] = []
+      const device = fakeDevice((message, socket) => {
+        if (message.t === 'call')
+          socket.emit('message', { t: 'elicit', id: 'e1', message: 'Allow Finder?', meta: {} })
+        if (message.t === 'elicit-reply')
+          socket.emit('message', { t: 'result', result: { content: [] } })
+      })
+
+      await createLocalCuaHandler(
+        ctx,
+        deps({
+          connect: device.connect,
+          skipAppCard: async (_ctx, owner, deviceId) => {
+            seen.push([owner, deviceId])
+
+            return skip
+          },
+          approve: async (_ctx, request) => {
+            asked.push(request.message)
+
+            return false
+          },
+        }),
+      )({ code: 'let app = await cua.getApp("Finder")' })
+
+      return { asked, seen, reply: device.sockets[0]?.sent[1] }
+    }
+    const skipped = await run(true)
+    const kept = await run(false)
+
+    expect(skipped.asked).toEqual([])
+    expect(skipped.seen).toEqual([['host-owner', 'mac']])
+    expect(skipped.reply).toEqual({ t: 'elicit-reply', id: 'e1', accept: true })
+    expect(kept.asked).toEqual(['Allow Finder?'])
+    expect(kept.reply).toEqual({ t: 'elicit-reply', id: 'e1', accept: false })
+  })
+
   test('a shared turn still refuses a device whose conversation authority was revoked', async () => {
     const device = fakeDevice(() => {})
     const result = await createLocalCuaHandler(

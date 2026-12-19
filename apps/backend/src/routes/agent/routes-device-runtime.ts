@@ -20,6 +20,7 @@ import { DEVICE_CREDENTIAL_PREFIX } from '@/lib/agent/devices/join-tokens'
 import { recordDeviceAgents } from '@/lib/agent/devices/agent-registry-store'
 import { settlePendingRemovals } from '@/lib/agent/devices/pending-removals'
 import { settlePendingResets } from '@/lib/agent/devices/pending-resets'
+import { adoptAnnouncedAccess } from '@/mexerica/computer-access/adopt'
 import { presenceChanged } from '@/lib/agent/devices/presence-alerts'
 import { wakeMissedPosts } from '@/lib/agent/channel-missed-posts'
 import { deliverWaitingAnswersOn, onDevice } from '@/lib/agent/deliver-waiting-answers'
@@ -60,10 +61,16 @@ export type DeviceRuntimeRouteDependencies = {
   signedIn?: (authorization: string | undefined) => Promise<boolean>
 }
 
-const reportDeps = {
+const reportDeps: {
+  record: typeof recordDeviceAgents
+  settleRemovals: typeof settlePendingRemovals
+  settleResets: typeof settlePendingResets
+  adoptAccess?: typeof adoptAnnouncedAccess
+} = {
   record: recordDeviceAgents,
   settleRemovals: settlePendingRemovals,
   settleResets: settlePendingResets,
+  adoptAccess: adoptAnnouncedAccess,
 }
 
 /** Notes a status report. Back online, the computer deletes what was removed while it was
@@ -89,6 +96,7 @@ export function settleReported(
 ): void {
   void deps.settleRemovals(userId, deviceId, status).catch(() => undefined)
   void deps.settleResets(userId, deviceId, status).catch(() => undefined)
+  void deps.adoptAccess?.(userId, deviceId, status).catch(() => undefined)
 }
 
 export function defaultDependencies(): DeviceRuntimeRouteDependencies {

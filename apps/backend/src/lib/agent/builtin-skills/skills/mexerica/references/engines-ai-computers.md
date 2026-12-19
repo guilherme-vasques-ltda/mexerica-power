@@ -21,7 +21,12 @@ Connect and manage all AI sources in one screen:
   - **Open at login** and **Install updates automatically** (CLI host checks every 15 min).
   - **Low-memory protection (on by default):** >**80%** stops idle AIs (they resume on the next message), >**90%** stops the processes they started (optional toggle to stop Docker containers too), >**95%** restarts all AIs on this computer (interrupts active turns).
   - **Hold new sessions threshold (on, default 90%):** adjustable 70%–95% (warns at 75%).
-  - **Standing computer permissions (all OFF by default):** *See the screen*, *Open and use apps*, *Use the terminal*.
+  - **Standing computer permissions:** *See the screen*, *Open and use apps*, *Use the terminal*. A new install of Mexerica Desktop on your own computer starts with all three **on**; a team computer (Box), the CLI host, and a computer that already had these switches saved keep what they had (off unless someone turned them on). Turn any of them off at any time.
+  - **How free your bots are here** (only on the computer itself, only for your own computer, not a Box):
+    - *Keep bots out of browsers* (off by default): when off, bots can read and type in web browsers on your computer. Password, verification-code and card fields stay locked either way, and bots never control Mexerica's own windows.
+    - *Ask before each app* (off by default): when off, **your own** bots, in a chat you are in, use apps without an approval card per app. Guests, other people's bots, and automatic tasks (triggers, automations, delegations) still get the card every time.
+    - *Resume from your phone* (on by default): after you pause the bots on this computer, you, as its owner, can resume them from your phone as well as from the computer. A teammate who manages the computer can pause, never resume. Needs a phone app that offers Resume; until then, resume on the computer.
+    - These defaults are for a new install. A computer that already had Mexerica Desktop, and an older Desktop that does not send these switches, keep the previous, stricter behavior (browsers refused, a card per app, resume only on the computer) until you change them here.
   - **Sleep prevention (macOS only):** Off, While local tasks are running, or While signed in (+ only on power / keep screen on).
   - **Workspace folder** and **Local ports** (refreshes every 10 s, shows PID and allows stopping allowed processes).
 
@@ -50,4 +55,4 @@ When the server administrator turns it on, grants private Bots controlled per-Bo
 ### Rented Computers (Boxes / instabox)
 Available when connected to `https://api.mexerica.app` and enabled on the server (or using the team's own instabox account).
 - Pre-installed with Claude Code, Codex, OpenCode, Pi, Grok, and `agent-browser` (Xvnc/XFCE/Chromium). Starts with `vault: false`.
-- **Plans:** **Starter** 4 vCPU, **Pro** 12 vCPU, **Scale** 24 vCPU. Mexerica is not selling plans yet, so never quote a price for them. Only **running** Boxes consume vCPU; paused Boxes do not. Access can be Private, Everyone, or Shared with specific members.
+- **Plans:** **Starter** 4 vCPU, **Pro** 12 vCPU, **Scale** 24 vCPU. Mexerica is not selling plans yet, so never quote a price for them. Only **running** Boxes consume vCPU; paused Boxes do not. Access can be Private, Everyone, or Shared with specific members. Everyone a Box is shared with in its team can open its screen, not only those who manage it.
