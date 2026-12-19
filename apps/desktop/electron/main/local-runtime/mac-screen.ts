@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- kept line for line with the upstream file, so its updates still apply */
 // A Mac's own screen as a conversation's desktop. The bundle's mac-screen-host
 // serves it as display 0 on a unix socket in the pool: ScreenCaptureKit and
 // VideoToolbox H.264 over RFB with security None, so no Mac account is asked
