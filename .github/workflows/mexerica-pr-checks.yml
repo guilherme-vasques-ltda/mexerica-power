@@ -239,6 +239,12 @@ jobs:
             wait "${pids[$i]}" || failed=1
             echo "::group::Unit tests ($((i + 1))/4)"; tail -n 40 "$dir/out-$i.txt"; echo "::endgroup::"
             grep -E '^\(fail\)' "$dir/out-$i.txt" | sort -u || true
+            # bun prints a failure's error above its (fail) line, past the tail above.
+            if grep -qE '^\(fail\)' "$dir/out-$i.txt"; then
+              echo "::group::Failures ($((i + 1))/4)"
+              grep -B 30 -E '^\(fail\)' "$dir/out-$i.txt" || true
+              echo "::endgroup::"
+            fi
           done
           for suite in $isolated; do
             echo "::group::$suite"
