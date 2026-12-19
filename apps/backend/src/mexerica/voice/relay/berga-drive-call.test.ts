@@ -8,7 +8,7 @@ import type { BergaDrive } from './berga-drive'
 import type { CallTicket } from './limits'
 
 const START = new Date('2026-12-18T12:00:00Z')
-const on = { berga: true, bergaActs: true }
+const on = { berga: true, bergaActs: true, bergaActsFor: ['team-1:person-1'] }
 const ticket = (over: Partial<CallTicket> = {}): CallTicket => ({
   id: 'call-1',
   userId: 'person-1',
@@ -66,12 +66,21 @@ describe('the permission given before the drive, in one call', () => {
     expect(store.kept.get('person-1')?.callId).toBe('call-1')
     await drive.end()
     expect(store.kept.has('person-1')).toBe(false)
+    // With no list, as it ships, any person's call takes their own.
+    const open = setup()
+
+    expect(
+      await bergaDriveOfCall(ticket(), { berga: true, bergaActs: true }, open.deps).take(),
+    ).toMatchObject({ bots: ['bot-1'] })
   })
 
   test('a call that cannot use it leaves it free: switch off, another conversation, no team, no word times', async () => {
     for (const [settings, call] of [
       [{ berga: true, bergaActs: false }, ticket()],
       [{ berga: false, bergaActs: true }, ticket()],
+      // Narrowed to nobody, or to someone else: not this person in this team.
+      [{ berga: true, bergaActs: true, bergaActsFor: [] }, ticket()],
+      [{ ...on, bergaActsFor: ['team-1:person-2', 'team-2:person-1'] }, ticket()],
       [on, ticket({ sessionId: 'bot-chat' })],
       [on, ticket({ teamId: undefined })],
       [on, ticket({ provider: 'google' })],

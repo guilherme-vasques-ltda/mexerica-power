@@ -25,7 +25,7 @@ Open **Settings → Voice**. Which voice features appear (dictation with your ow
 ## Live Voice Calls & Berga by Voice
 - **Live calls (own key):** real-time voice conversations over **OpenAI** (`gpt-live-1.2` default) or **Google** (`gemini-live-1` default; requires accepting Gemini terms and disconnects after ~10 min). Costs more than text.
 - **Limits:** requires **HTTPS** (or loopback), default **30 min** max duration (1–120 min), **60 s** silence timeout, 1 live call per person (20 per server).
-- **Berga by voice:** lets you check status (read-only overview, omitting sensitive IDs/titles) and — when the server administrator turns it on — delegate with spoken confirmation or use **Drive mode** (pre-authorized 15/30/60 min window, up to 12 Bots, requires recent login).
+- **Berga by voice:** lets you check status (read-only overview, omitting sensitive IDs/titles) and, on by default (the server administrator can turn it off or limit it to listed people), act by voice inside **Before you drive** (iPhone, Settings → Voice): a permission the person gives before the call for 15/30/60 min and one call, naming up to 12 of their Bots, with a recent sign-in. In that call the Berga can forward one short request to one of those Bots, and that Bot can create one simple event on the person's own Google calendar; each is read aloud and needs a spoken yes (3 per call). Messages, deleting, inviting and anything sensitive stay in the app.
 
 ## Audio Tools for Bots (ElevenLabs, own key)
 When enabled, Bots can generate speech (up to 2,500 chars), sound effects (up to 450 chars, 0.5–30 s), and clean audio (up to 25 MiB) using the creator's ElevenLabs key. Cap: **20 calls per Bot per day** (up to 200 Bots).

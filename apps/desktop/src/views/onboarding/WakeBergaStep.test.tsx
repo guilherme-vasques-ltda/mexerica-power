@@ -210,7 +210,7 @@ test('marks needsComputer and falls back cleanly when openBergaChat returns Berg
   await view.unmount()
 })
 
-test('shows retryable error when workspace resolution fails, then recovers on Retry', async () => {
+test('shows a plain retryable error, never the raw message, when team creation fails, then recovers on Retry', async () => {
   let failOnce = true
 
   resolveTeamResult = () => {
@@ -225,9 +225,12 @@ test('shows retryable error when workspace resolution fails, then recovers on Re
 
   const view = await render({ dismissable: true })
 
-  assert.match(view.host.textContent ?? '', /network blip/)
-  await view.click('Retry')
+  const alert = view.host.querySelector('[role="alert"]')?.textContent ?? ''
+
+  assert.match(alert, /We couldn’t create your team\. Try again\./)
   assert.doesNotMatch(view.host.textContent ?? '', /network blip/)
+  await view.click('Retry')
+  assert.equal(view.host.querySelector('[role="alert"]'), null)
 
   await view.click('Mock connect key')
   assert.match(view.host.textContent ?? '', /Berga is awake/)

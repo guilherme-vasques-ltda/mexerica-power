@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { BERGA_CALL_INSTRUCTIONS, bergaCallInstructions } from './berga-call'
 
 const switches = { ...config.mexericaVoice }
+const me = { teamId: 'team-1', userId: 'person-1' }
 
 afterEach(() => {
   Object.assign(config.mexericaVoice, switches)
@@ -16,14 +17,28 @@ test('what the Berga is told in a call changes only with both switches on', () =
     [true, false],
     [false, true],
   ]) {
-    Object.assign(config.mexericaVoice, { berga, bergaActs })
-    expect(bergaCallInstructions()).toBe(BERGA_CALL_INSTRUCTIONS)
+    Object.assign(config.mexericaVoice, { berga, bergaActs, bergaActsFor: ['team-1:person-1'] })
+    expect(bergaCallInstructions(me)).toBe(BERGA_CALL_INSTRUCTIONS)
   }
+  // On, but not for this person in this team: told what everyone is told.
+  Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+  for (const other of [
+    { teamId: 'team-2', userId: 'person-1' },
+    { userId: 'person-1' },
+    { teamId: 'team-1', userId: 'person-2' },
+  ])
+    expect(bergaCallInstructions(other)).toBe(BERGA_CALL_INSTRUCTIONS)
+  Object.assign(config.mexericaVoice, { bergaActsFor: [] })
+  expect(bergaCallInstructions(me)).toBe(BERGA_CALL_INSTRUCTIONS)
   expect(BERGA_CALL_INSTRUCTIONS).toContain('Nothing is done by voice here.')
   expect(BERGA_CALL_INSTRUCTIONS).not.toContain('berga_delegate')
 
-  Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
-  const told = bergaCallInstructions()
+  Object.assign(config.mexericaVoice, {
+    berga: true,
+    bergaActs: true,
+    bergaActsFor: ['team-1:person-1'],
+  })
+  const told = bergaCallInstructions(me)
 
   expect(told).not.toContain('Nothing is done by voice here.')
   expect(told).not.toContain('the only tool you have here')

@@ -46,12 +46,12 @@ export function taskPrompt(reminder: Reminder): string {
  * handed over.
  */
 export async function dispatchTask(reminder: Reminder, now: Date): Promise<void> {
-  // Mexerica (MEP-1207): loop alarms with a scheduled gate skip waking the Bot on no-change.
-  if (await skipLoopAlarmByGate(reminder, now)) return
   const conversation = await ownConversation(reminder.userId, reminder.sessionId, reminder.teamId)
 
   if (!conversation)
     throw new PermanentFailure('The conversation is gone, archived or not yours any more')
+  // Mexerica (MEP-1207): loop alarms with a scheduled gate skip waking the Bot on no-change.
+  if (await skipLoopAlarmByGate(reminder, now)) return
   const { startConversationTurn } = await import('./conversation-turn')
 
   const { run } = await startConversationTurn(

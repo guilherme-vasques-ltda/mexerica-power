@@ -53,6 +53,13 @@ const on: MexericaVoiceSettings = {
   maxCalls: 20,
   maxCallsPerPerson: 1,
 }
+/** Acting by voice, on for this person in the team the tests call from. */
+const acts: MexericaVoiceSettings = {
+  ...on,
+  berga: true,
+  bergaActs: true,
+  bergaActsFor: [`team-1:${person}`],
+}
 const KEY = 'fixture-key-0123456789abcdefghij'
 const servers: { stop: (force?: boolean) => unknown }[] = []
 
@@ -267,17 +274,23 @@ describe('relay routes', () => {
 
       await h.saveKey()
 
-      return ((await (await h.send('GET', '/capabilities')).json()) as { voice: { relay: object } })
-        .voice.relay
+      return (
+        (await (await h.send('GET', '/capabilities?teamId=team-1')).json()) as {
+          voice: { relay: object }
+        }
+      ).voice.relay
     }
     const reads = await relay({ ...on, berga: true })
 
     expect(reads).not.toHaveProperty('bergaActs')
     expect(await relay({ ...on, berga: false, bergaActs: true })).not.toHaveProperty('bergaActs')
     expect(await relay({ ...on, berga: false, bergaActs: true })).not.toHaveProperty('berga')
-    const { bergaActs, ...rest } = (await relay({ ...on, berga: true, bergaActs: true })) as {
-      bergaActs?: number
-    }
+    // Narrowed to nobody, or asked outside the team it is narrowed to, it is not announced either.
+    expect(await relay({ ...acts, bergaActsFor: [] })).toEqual(reads)
+    expect(await relay({ ...acts, bergaActsFor: [`team-2:${person}`] })).toEqual(reads)
+    // With no list, as it ships, it is announced to everyone.
+    expect(await relay({ ...on, berga: true, bergaActs: true })).toHaveProperty('bergaActs', 1)
+    const { bergaActs, ...rest } = (await relay(acts)) as { bergaActs?: number }
 
     expect(bergaActs).toBe(1)
     expect(rest).toEqual(reads)
@@ -286,7 +299,7 @@ describe('relay routes', () => {
   test('a call to the Berga takes the permission given before it as it opens, and it ends with the call, hung up or dropped', async () => {
     for (const leave of ['hangup', 'dropped'] as const) {
       const drive = memoryBergaDrive()
-      const h = harness({ ...on, berga: true, bergaActs: true }, undefined, undefined, {
+      const h = harness(acts, undefined, undefined, {
         drive,
         relay: {
           conversation: () => Promise.resolve('team-1'),
@@ -320,8 +333,9 @@ describe('relay routes', () => {
 
   test('a call to a Bot, or with the switch off, leaves the permission as it was', async () => {
     for (const [settings, berga] of [
-      [{ ...on, berga: true, bergaActs: true }, false],
-      [{ ...on, berga: true, bergaActs: false }, true],
+      [acts, false],
+      [{ ...acts, bergaActs: false }, true],
+      [{ ...acts, bergaActsFor: [`team-2:${person}`] }, true],
     ] as const) {
       const drive = memoryBergaDrive()
       const h = harness(settings, undefined, undefined, {
