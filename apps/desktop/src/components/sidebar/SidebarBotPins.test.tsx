@@ -134,7 +134,7 @@ test('a pinned Bot right-click shows all the normal Bot menu actions', async () 
       [
         'Unpin Bot',
         'Copy link',
-        'Copy Bot ID',
+        'Copy Bot code',
         'Edit Bot',
         'Change avatar',
         'Watch Bot',
