@@ -157,6 +157,13 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
       })
 
       recorder = next
+      next.addEventListener(
+        'stop',
+        () => {
+          if (mine === generation && phase === 'recording') void stop()
+        },
+        { once: true },
+      )
       next.start(500)
     } catch {
       cancel()

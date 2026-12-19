@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 import { activeTeam } from '../../lib/analytics'
 
 import {
+  bindUnloadGuard,
   buildMeetingRecovery,
   copyMeetingBody,
   IDLE_LOCAL_MEETING_UI,
@@ -49,7 +50,6 @@ let capTimer: ReturnType<typeof setTimeout> | null = null
 let startingInFlight = false
 /** Bumped by every start and cancel: a microphone granted to an older attempt is stopped. */
 let attempt = 0
-let unloadBound = false
 let uiState: LocalMeetingUIState = IDLE_LOCAL_MEETING_UI
 
 function emit(patch: Partial<LocalMeetingUIState>): void {
@@ -71,17 +71,6 @@ function releaseMedia(): void {
   activeRecorder = null
   micRelease?.()
   micRelease = null
-}
-
-function ensureUnloadGuard(): void {
-  if (unloadBound || typeof window === 'undefined') return
-  unloadBound = true
-  window.addEventListener('beforeunload', (event) => {
-    if (uiState.phase !== 'idle') {
-      event.preventDefault()
-      event.returnValue = ''
-    }
-  })
 }
 
 export function subscribeLocalMeeting(listener: () => void): () => void {
@@ -138,7 +127,7 @@ export async function startLocalMeeting(input: {
 
     return false
   }
-  ensureUnloadGuard()
+  bindUnloadGuard(() => uiState.phase !== 'idle')
   const mine = ++attempt
   const title = input.title.trim() || t('Local meeting')
 
@@ -147,13 +136,16 @@ export async function startLocalMeeting(input: {
   emit({ phase: 'starting', title, error: null })
 
   try {
-    const opened = await openClaimedMicrophone('meeting', () => mine !== attempt)
+    const mic = await openClaimedMicrophone(
+      'meeting',
+      () => mine !== attempt,
+      (release) => {
+        micRelease = release
+      },
+    )
 
-    if (!opened) return false
-    const mic = opened.stream
-
+    if (!mic) return false
     activeStream = mic
-    micRelease = opened.release
     const chunks: Blob[] = []
     const recorder = new MediaRecorder(mic)
 
@@ -162,6 +154,12 @@ export async function startLocalMeeting(input: {
       if (event.data.size > 0) chunks.push(event.data)
     }
     activeRecorder = recorder
+    const ended = () => {
+      if (mine === attempt && uiState.phase === 'recording') void stopAndSaveLocalMeeting()
+    }
+
+    recorder.addEventListener('stop', ended)
+    recorder.addEventListener('error', ended)
     recorder.start(1_000)
     const startedAt = Date.now()
 

@@ -430,3 +430,37 @@ test('text that arrives after switching teams is never copied', async () => {
   assert.deepEqual(s.delivered, [])
   assert.deepEqual(s.notices, ['team_changed'])
 })
+
+test('a recorder that stops by itself still transcribes and lets the microphone go', async () => {
+  let end: () => void = () => {}
+  const s = setup({
+    createRecorder: (_, onData) => {
+      const recorder = fakeRecorder(onData)
+      const listen = recorder.addEventListener.bind(recorder)
+
+      recorder.addEventListener = (type, listener, options) => {
+        end = () => {
+          recorder.state = 'inactive'
+          onData(new Blob(['voz']))
+          listener()
+        }
+        listen(type, listener, options)
+      }
+
+      return recorder
+    },
+  })
+  const pending = s.capture.toggle()
+  const { track, stream } = fakeStream()
+
+  await flush()
+  s.grants[0]!(stream)
+  await pending
+  end()
+  await flush()
+  await flush()
+  assert.equal(track.stopped, true)
+  assert.equal(s.held.count, 0)
+  assert.equal(s.capture.phase(), 'idle')
+  assert.deepEqual(s.delivered, ['Enviar a proposta até sexta.'])
+})

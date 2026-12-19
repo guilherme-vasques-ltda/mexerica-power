@@ -168,10 +168,16 @@ export async function startDictationSession(options: DictationStartOptions): Pro
   }
   if (attempt !== attemptSeq) return
 
-  let opened: Awaited<ReturnType<typeof openClaimedMicrophone>>
+  let stream: MediaStream | null
 
   try {
-    opened = await openClaimedMicrophone('chat', () => attempt !== attemptSeq)
+    stream = await openClaimedMicrophone(
+      'chat',
+      () => attempt !== attemptSeq,
+      (release) => {
+        micRelease = release
+      },
+    )
   } catch (cause) {
     if (attempt === attemptSeq) toast.error(t('Voice input could not start'), microphoneHelp(cause))
 
@@ -179,11 +185,8 @@ export async function startDictationSession(options: DictationStartOptions): Pro
   } finally {
     if (attempt === attemptSeq) opening = false
   }
-  if (!opened || attempt !== attemptSeq) return opened?.release()
-  const { stream } = opened
-
+  if (!stream || attempt !== attemptSeq) return
   activeStream = stream
-  micRelease = opened.release
 
   const mimeType = recordingMimeType((type) => MediaRecorder.isTypeSupported(type))
   let media: MediaRecorder

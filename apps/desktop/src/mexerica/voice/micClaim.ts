@@ -1,6 +1,6 @@
 // One microphone owner across every window: the chat's dictation, the dictation shortcut and a
 // meeting recording each claim the microphone in the main process before opening it. A meeting
-// takes it over from a dictation; anything else waits until the holder releases it.
+// takes it over from a dictation once that dictation has let go; anything else waits.
 
 export type MicKind = 'chat' | 'global' | 'meeting'
 
@@ -8,36 +8,42 @@ export class MicBusyError extends Error {
   override name = 'MicBusyError'
 }
 
+/** The claim's own release, safe to call more than once; null while another holder has it. */
 const send = (action: 'claim' | 'release', kind: MicKind) =>
   window.api?.globalDictationMic?.(action, kind).catch(() => undefined)
 
-/** The claim's own release, safe to call more than once; null while another holder has it. */
 export async function claimMic(kind: MicKind): Promise<(() => void) | null> {
-  const reply = await send('claim', kind)
-
-  if (reply?.ok === false) return null
   let released = false
-
-  return () => {
+  const release = () => {
     if (released) return
     released = true
     void send('release', kind)
   }
+
+  if (!window.api?.globalDictationMic) return release
+  const reply = await send('claim', kind)
+
+  return reply?.ok === true ? release : null
 }
 
-/** Claims, then opens the microphone; a stale attempt gets nothing and keeps nothing open. */
+/**
+ * Claims, then opens the microphone. `hold` receives the release before the microphone is
+ * asked for, so a cancel while the permission prompt is open gives the claim back at once.
+ */
 export async function openClaimedMicrophone(
   kind: MicKind,
   stale: () => boolean,
-): Promise<{ stream: MediaStream; release: () => void } | null> {
+  hold: (release: () => void) => void,
+): Promise<MediaStream | null> {
   const release = await claimMic(kind)
 
   if (!release) throw new MicBusyError()
   if (stale()) return (release(), null)
+  hold(release)
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
 
-    if (!stale()) return { stream, release }
+    if (!stale()) return stream
     for (const track of stream.getTracks()) track.stop()
   } catch (cause) {
     release()

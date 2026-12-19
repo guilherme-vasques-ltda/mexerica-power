@@ -54,6 +54,19 @@ export const IDLE_LOCAL_MEETING_UI: LocalMeetingUIState = {
   recovery: null,
 }
 
+let unloadBound = false
+
+/** Asks before closing the window while a meeting is being recorded, saved or kept. */
+export function bindUnloadGuard(busy: () => boolean): void {
+  if (unloadBound || typeof window === 'undefined') return
+  unloadBound = true
+  window.addEventListener('beforeunload', (event) => {
+    if (!busy()) return
+    event.preventDefault()
+    event.returnValue = ''
+  })
+}
+
 export function stopRecorderSafely(recorder: MediaRecorder | null): Promise<void> {
   if (!recorder || recorder.state === 'inactive') return Promise.resolve()
 

@@ -29,6 +29,7 @@ let transcribeFails = true
 let transcript = 'Fechamos o pedido de janeiro.'
 let team = 'team-a'
 let micTaken = false
+let micIpcFails = false
 const micHeld: string[] = []
 let saveFails = true
 let transcribed = 0
@@ -38,20 +39,25 @@ class FakeRecorder {
   state = 'inactive'
   mimeType = 'audio/webm'
   ondataavailable: ((event: { data: Blob }) => void) | null = null
-  private stopListener: (() => void) | null = null
+  private stopListeners: (() => void)[] = []
   constructor() {
     recorders.push(this)
   }
   start() {
     this.state = 'recording'
   }
-  addEventListener(_: string, listener: () => void) {
-    this.stopListener = listener
+  addEventListener(type: string, listener: () => void) {
+    if (type === 'stop') this.stopListeners.push(listener)
+  }
+  endOnItsOwn() {
+    this.state = 'inactive'
+    this.ondataavailable?.({ data: new Blob(['fala']) })
+    for (const listener of this.stopListeners) listener()
   }
   stop() {
     this.state = 'inactive'
     this.ondataavailable?.({ data: new Blob(['fala']) })
-    this.stopListener?.()
+    for (const listener of this.stopListeners) listener()
   }
 }
 
@@ -80,6 +86,7 @@ Object.assign(window, {
 
         return { ok: true }
       }
+      if (micIpcFails) throw new Error('ipc')
       if (micTaken) return { ok: false }
       micHeld.push(kind)
 
@@ -122,6 +129,7 @@ beforeEach(() => {
   transcript = 'Fechamos o pedido de janeiro.'
   team = 'team-a'
   micTaken = false
+  micIpcFails = false
   micHeld.length = 0
 })
 
@@ -133,6 +141,7 @@ test('cancelling while the microphone is being granted never starts a recording'
   assert.equal(session.getLocalMeetingSnapshot().phase, 'starting')
   await flush()
   session.cancelLocalMeeting()
+  assert.deepEqual(micHeld, [])
   const mic = track()
 
   grants[0]!({ getTracks: () => [mic] })
@@ -264,4 +273,27 @@ test('a meeting kept for another team is neither retried nor offered here', asyn
   assert.equal(transcribed, 1)
   assert.equal(saved.length, 0)
   assert.equal(session.recoveryForActiveTeam(), null)
+})
+
+test('a failed claim is a refusal, never permission to open the microphone', async () => {
+  micIpcFails = true
+  assert.equal(await start('team-a'), false)
+  assert.equal(grants.length, 0)
+})
+
+test('a recorder that stops by itself saves what was recorded and lets the microphone go', async () => {
+  const pending = start('team-a')
+  const mic = track()
+
+  await flush()
+  grants[0]!({ getTracks: () => [mic] })
+  await pending
+  transcribeFails = false
+  saveFails = false
+  recorders[0]!.endOnItsOwn()
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  assert.equal(mic.stopped, true)
+  assert.deepEqual(micHeld, [])
+  assert.equal(saved.length, 1)
+  assert.equal(session.getLocalMeetingSnapshot().phase, 'idle')
 })
