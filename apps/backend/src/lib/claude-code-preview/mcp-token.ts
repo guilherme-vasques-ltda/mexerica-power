@@ -21,6 +21,7 @@ import {
 } from '@/lib/internal-token'
 import { logEvent } from '@/lib/observability'
 
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { ChatGrant } from '@/mexerica/engine/actions'
 
 const AUDIENCE = 'nuphos-preview-mcp'
@@ -50,6 +51,9 @@ export type PreviewMcpClaims = {
   ori: string
   /** Set when `sub` sent this turn's message, so their Personal Credentials apply. */
   hum?: true
+  /** Immutable turn key and origin bound when this turn's token was minted. */
+  tky?: string
+  tor?: AgentSessionOrigin
   iss?: string
   /** Unique token id, logged at mint for audit and future revocation. Absent on older tokens. */
   jti?: string
@@ -89,6 +93,8 @@ export async function mintPreviewMcpToken(args: {
   engine?: ChatGrant
   coordinationOnly?: boolean
   humanTurn?: boolean
+  turnKey?: string
+  turnOrigin?: AgentSessionOrigin
   /** The delegating party, recorded as the RFC 8693 `act` claim. */
   actor?: string | TokenActor
   /** Absolute expiry (seconds); wins over `ttlSec` when it is earlier. */
@@ -118,6 +124,8 @@ export async function mintPreviewMcpToken(args: {
     tid: args.teamId,
     ori: origin,
     ...(args.humanTurn ? { hum: true as const } : {}),
+    ...(args.turnKey ? { tky: args.turnKey } : {}),
+    ...(args.turnOrigin ? { tor: args.turnOrigin } : {}),
     jti: randomUUID(),
     ...(actor ? { act: actor } : {}),
     ...(args.credentialLimit ? { lim: args.credentialLimit } : {}),
@@ -249,6 +257,8 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
   if (typeof claims.sid !== 'string' || !claims.sid) return null
   if (typeof claims.tid !== 'string' || !claims.tid) return null
   if (typeof claims.ori !== 'string' || !claims.ori) return null
+  if (claims.tky !== undefined && (typeof claims.tky !== 'string' || !claims.tky)) return null
+  if (claims.tor !== undefined && claims.tor !== 'user' && claims.tor !== 'trigger') return null
   if (typeof claims.exp !== 'number' || claims.exp < Math.floor(Date.now() / 1000)) return null
 
   return claims
