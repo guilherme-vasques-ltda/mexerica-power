@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isOriginHostUrl } from '../origin-host-guard.ts'
 
-export const REPLY_IMAGE_URL = /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/u
+export const REPLY_IMAGE_URL =
+  /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/u
 
 const IMAGE_EXTENSIONS = /\.(?:png|jpe?g|gif|webp|avif|bmp|svg)$/iu
 
@@ -37,7 +38,7 @@ export function imageLinkFileName(href: string): string | undefined {
   if (replyImageGroupId(href)) return undefined
 
   try {
-    const name = new URL(href).pathname.split('/').filter(Boolean).pop()
+    const name = new URL(href).pathname.split('/').findLast(Boolean)
 
     return name ? decodeURIComponent(name) : undefined
   } catch {
@@ -50,5 +51,5 @@ export function formatImageDimensions(width: number, height: number): string | u
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0)
     return undefined
 
-  return `${Math.round(width)} × ${Math.round(height)}`
+  return `${String(Math.round(width))} × ${String(Math.round(height))}`
 }

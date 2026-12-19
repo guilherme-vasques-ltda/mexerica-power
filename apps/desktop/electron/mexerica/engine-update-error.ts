@@ -1,19 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ANSI } from './engine-update-run.ts'
 
-import type {
-  EngineUpdateEntry,
-  EngineUpdateErrorKind,
-  EngineUpdateStatus,
-} from '../../src/mexerica/engine-updates/contract.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
+
+// Structural shapes kept local so this helper adds no electron->src edge;
+// `engine-updates.ts` checks both against `src/mexerica/engine-updates/contract.ts`.
+type ErrorKind = 'permission' | 'network' | 'timeout' | 'node_missing' | 'unknown'
+type Status = 'current' | 'updating' | 'failed' | 'manual'
 
 /**
  * Maps a raw updater error to a safe, translatable category for the UI.
  * Raw stderr and local paths stay in `console.warn` and never cross IPC.
  */
-export function classifyEngineUpdateError(error: unknown): EngineUpdateErrorKind {
-  const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
+export function classifyEngineUpdateError(error: unknown): ErrorKind {
+  let raw = ''
+
+  if (error instanceof Error) raw = error.message
+  else if (typeof error === 'string') raw = error
   const text = raw.replaceAll(ANSI, '')
 
   if (/\b(?:EACCES|EPERM|permission denied|access is denied)\b/iu.test(text)) return 'permission'
@@ -40,9 +43,17 @@ export function toEngineUpdateEntry(
     checkedAt?: string
     manual?: true
   },
-  statuses: ReadonlyMap<LocalAgentProvider, EngineUpdateStatus>,
-  failures: ReadonlyMap<LocalAgentProvider, EngineUpdateErrorKind>,
-): EngineUpdateEntry {
+  statuses: ReadonlyMap<LocalAgentProvider, Status>,
+  failures: ReadonlyMap<LocalAgentProvider, ErrorKind>,
+): {
+  provider: LocalAgentProvider
+  name: string
+  version?: string
+  updatedAt?: string
+  checkedAt?: string
+  errorKind?: ErrorKind
+  status: Status
+} {
   const provider = name as LocalAgentProvider
   const status = statuses.get(provider) ?? (entry.manual ? 'manual' : 'current')
   const errorKind = status === 'failed' ? failures.get(provider) : undefined

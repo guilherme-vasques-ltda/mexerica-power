@@ -88,7 +88,7 @@ function ImagePreviewBody({
           onError={() => setFailed(true)}
         />
       </div>
-      {(fileName || dimensions) && (
+      {(fileName ?? dimensions) && (
         <div className="flex items-center justify-between gap-2 text-xs text-tertiary">
           <span className="truncate">{fileName ?? ''}</span>
           {dimensions && <span className="shrink-0 tabular-nums">{dimensions}</span>}
