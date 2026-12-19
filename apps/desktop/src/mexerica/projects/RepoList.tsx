@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
+import { Switch } from '../../components/ui/Switch'
 import {
   Combobox,
   ComboboxContent,
@@ -20,6 +21,8 @@ import { queryKeys } from '../../lib/query/keys'
 import { foldForSearch } from '../search/inboxMatch'
 
 import { PROJECT_LIMITS } from './contract'
+import { useReposForBotsEnabled } from './queries'
+import { usedWithBots } from './repo-entry'
 
 import type { ProjectRepo } from './contract'
 
@@ -64,6 +67,9 @@ export function RepoList({
   onChange: (repos: ProjectRepo[]) => void
 }) {
   const repositories = useTeamRepositories(teamId, editable)
+  const toggle = useReposForBotsEnabled(teamId)
+  const change = (index: number, patch: Partial<ProjectRepo>) =>
+    onChange(repos.map((item, i) => (i === index ? { ...item, ...patch } : item)))
   const listed = new Set(repos.map((repo) => repo.fullName.toLowerCase()))
   const choices = (repositories.data ?? []).filter(
     (repo) => !listed.has(repo.fullName.toLowerCase()),
@@ -77,6 +83,13 @@ export function RepoList({
   return (
     <div className="space-y-1.5">
       <div className="font-medium">{t('GitHub repositories')}</div>
+      {toggle && repos.length > 0 && (
+        <p className="text-[12px] text-secondary">
+          {t(
+            'Choose which ones the project’s tasks and Bots work on. Turning one off keeps it linked and keeps its folder.',
+          )}
+        </p>
+      )}
       {repos.map((repo, index) => (
         <div
           key={repo.fullName}
@@ -91,14 +104,16 @@ export function RepoList({
             className={`${fieldClass} h-7 !w-36 shrink-0 px-2 text-[12px]`}
             maxLength={200}
             value={repo.branch}
-            onChange={(event) =>
-              onChange(
-                repos.map((item, i) =>
-                  i === index ? { ...item, branch: event.target.value.trim() } : item,
-                ),
-              )
-            }
+            onChange={(event) => change(index, { branch: event.target.value.trim() })}
           />
+          {toggle && (
+            <Switch
+              checked={usedWithBots(repo)}
+              disabled={!editable}
+              label={t('Use {repo} with Bots', { repo: repo.fullName })}
+              onChange={(on) => change(index, { useWithBots: on })}
+            />
+          )}
           {editable && (
             <Button
               size="icon-sm"
@@ -111,6 +126,13 @@ export function RepoList({
           )}
         </div>
       ))}
+      {toggle && !repos.every(usedWithBots) && (
+        <p role="note" className="text-[12px] text-secondary">
+          {t(
+            'Tasks and Bots stop getting the repositories turned off from Mexerica. This does not block files or accounts they already reach on a computer.',
+          )}
+        </p>
+      )}
       {editable && repos.length < PROJECT_LIMITS.repos && (
         <RepoPicker
           placeholder={placeholder}
