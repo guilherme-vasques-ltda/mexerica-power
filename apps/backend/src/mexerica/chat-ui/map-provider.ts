@@ -1,6 +1,6 @@
 import { fitMapView, MAP_SIZE, projectToWorld } from '@mexerica/chat-ui'
 
-import { mexericaChatMapsConfig } from '@/config/mexerica-chat-maps'
+import { config } from '@/config'
 
 import { ttlCache } from '../skills-discover/cache'
 
@@ -123,7 +123,7 @@ function pinSvg(x: number, y: number, n: number) {
 
 /** A map that draws OpenStreetMap-style raster tiles from `template`, read with `fetch`. */
 export function tileMapProvider(
-  template: string = mexericaChatMapsConfig().tileUrl,
+  template: string = config.mexericaChatMaps.tileUrl,
   fetch: TileFetch = cachedTile(fetchTile()),
 ): MapProvider {
   return {
