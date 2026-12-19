@@ -392,7 +392,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:484ec4f058d2056c0cd694145bc878cff5868118267876c587f7bf93bea5fd87"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         }
       ]
     },
@@ -722,7 +722,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
-          "version": "repo-file-v1:sha256:45235cdb85afab40f2529998b03d6c09b3fc96447118acc9a863d4f2f55074ac"
+          "version": "repo-file-v1:sha256:8e0bab77740fee67c63feecd4386440fd6f4a27c3545eaed0a7c1ac54e0bd860"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",

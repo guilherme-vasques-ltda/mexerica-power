@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { logError } from '@/lib/observability'
@@ -38,20 +39,25 @@ export async function steerMembershipNotice(
 
     if (!agent || agent.kind === 'channel' || agent.archivedAt) return
     // Lazy so importing this does not pull in the runtime graph.
-    const [{ getActiveAgentRunForSession }, { steerConversationRuntime }] = await Promise.all([
-      import('@/lib/agent/run-store'),
-      import('@/lib/claude-code-preview/session-execution-state'),
-    ])
+    const [{ getActiveAgentRunForSession }, { steerConversationRuntime }, { insertedUnsigned }] =
+      await Promise.all([
+        import('@/lib/agent/run-store'),
+        import('@/lib/claude-code-preview/session-execution-state'),
+        import('@/mexerica/owner-typed'),
+      ])
     const active = await getActiveAgentRunForSession(agent.userId, agent.sessionId)
 
     // As with a post's notice, only a turn its owner runs takes the steer (`steerRunningTurn`).
     if (!active || (active.actorUserId && active.actorUserId !== agent.userId)) return
+    // Mexerica: system channel notices steered into a running turn revoke direct-owner provenance (MEP-900).
+    await insertedUnsigned(agent.sessionId)
     await steerConversationRuntime(
       agent,
       {
         text: membershipNotice(channel, joined),
         userId: agent.userId,
         metadata: systemSender(SENDER, 'Nuphos'),
+        expectedTurnKey: agent.claudeCodePreviewContext?.activeTurnKey,
       },
       randomUUID(),
     )

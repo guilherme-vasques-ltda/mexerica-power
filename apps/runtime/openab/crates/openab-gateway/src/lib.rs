@@ -54,10 +54,12 @@ pub type AcpSessionSnapshot = Arc<
         + Send
         + Sync,
 >;
+pub type SteerDeliveryGuard = Arc<dyn Fn() -> bool + Send + Sync>;
 pub type AcpSessionSteer = Arc<
     dyn Fn(
             String,
             serde_json::Value,
+            SteerDeliveryGuard,
         ) -> std::pin::Pin<
             Box<dyn std::future::Future<Output = Result<serde_json::Value, (i32, String)>> + Send>,
         > + Send

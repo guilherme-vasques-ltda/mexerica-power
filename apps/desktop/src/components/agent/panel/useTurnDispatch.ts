@@ -410,7 +410,12 @@ export function useTurnDispatch(acc: Acc) {
         return false
       const send = () => {
         // A send held for an offline computer (MEP-796) waits its own turn, as a queued one does.
-        const route = routeSend(tab.runtimeState, turnKind, questionId, mode && 'queue')
+        const route = routeSend(
+          tab.runtimeState,
+          turnKind,
+          questionId,
+          mode === 'computerWait' ? 'queue' : mode,
+        )
 
         // A refused steer falls back to the same server queue as an explicit queued send.
         if (route.steer) {

@@ -110,6 +110,8 @@ export type BergaProposal = {
   name: string
   /** What it would do, or what the handoff asks. */
   role: string
+  summary?: string
+  avatar?: string
   createdAt: string
   kind?: 'bot' | 'handoff'
   botId?: string

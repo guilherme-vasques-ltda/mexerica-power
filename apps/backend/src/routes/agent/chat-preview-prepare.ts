@@ -3,6 +3,8 @@
 // composed system prompt, the history preamble for a fresh inner session, and
 // any messages queued while no turn was running (they ride the first prompt).
 
+import { randomUUID } from 'node:crypto'
+
 import { wakeAfterTurn } from '@/lib/agent/channel-chat'
 import {
   agentConversations,
@@ -32,6 +34,10 @@ import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import {
+  resolveTurnOwnerRequestId,
+  resolveTurnProvenanceToken,
+} from '@/mexerica/connector-provenance-turn'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
@@ -157,6 +163,7 @@ export function resumeMessage(resume: PreviewChatTurnArgs['resume']): string | n
 export async function persistPreviewTurnContext(
   args: PreviewChatTurnArgs,
   requestId: string,
+  directTurnNonce?: string,
 ): Promise<void> {
   await resolveTurnReply(args)
   try {
@@ -208,6 +215,7 @@ export async function persistPreviewTurnContext(
         ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }
         : {}),
       ...(ownerRequestId ? { ownerRequestId } : {}),
+      ...(ownerRequestId && directTurnNonce ? { directTurnNonce } : {}),
       ...(pluginWake && args.run.streamId
         ? { pluginWake: { streamId: args.run.streamId, messageId: incoming[0]!.id } }
         : {}),
@@ -268,7 +276,10 @@ export async function preparePreviewTurn(
   const actorUserId = args.actorUserId ?? userId
   const userTexts = getUserMessageTexts(args.messages)
 
-  await persistPreviewTurnContext(args, requestId)
+  // Server-generated cryptographic nonce per execution (never client X-Request-Id; MEP-900).
+  const directTurnNonce = randomUUID()
+
+  await persistPreviewTurnContext(args, requestId, directTurnNonce)
   const conversation = await getConversationBySessionId(sessionId).catch(() => null)
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const berga = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
@@ -413,6 +424,8 @@ export async function preparePreviewTurn(
     systemPrompt,
     accessOptions: {
       humanTurn: args.humanTurn,
+      turnProvenance: resolveTurnProvenanceToken(args, conversation, inputs, carried),
+      ownerRequestId: resolveTurnOwnerRequestId(args, inputs, carried, directTurnNonce),
       turnKey: requestId,
       turnOrigin: args.origin,
       ...(coordinationOnly ? { coordinationOnly } : {}),

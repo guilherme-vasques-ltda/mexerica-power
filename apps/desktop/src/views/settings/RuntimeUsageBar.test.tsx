@@ -18,8 +18,9 @@ for (const key of Object.getOwnPropertyNames(dom))
 for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
-const { RuntimeUsageBar, RuntimeUsageRows } = await import('./RuntimeUsageBar')
+const { RuntimeUsageBar, RuntimeUsageRows, QuotaBar } = await import('./RuntimeUsageBar')
 const { createRoot } = await import('react-dom/client')
+const { renderToStaticMarkup } = await import('react-dom/server')
 
 const soon = () => new Date(Date.now() + 2 * 3_600_000 + 60_000).toISOString()
 const quota = (usedPercent: number): RuntimeQuota => ({
@@ -273,6 +274,150 @@ test('Claude keeps its general Weekly line while a model has a tighter one', asy
   try {
     assert.match(container.textContent ?? '', /5h.*80%.*Week.*82%/u)
     assert.doesNotMatch(container.textContent ?? '', /Opus/u)
+  } finally {
+    await unmount()
+  }
+})
+
+test('QuotaBar renders pace marker and accessible text when showPace is enabled', async () => {
+  const now = new Date('2026-12-19T12:00:00Z')
+  const fiveHour = {
+    id: 'five_hour',
+    label: '5-hour',
+    usedPercent: 70,
+    resetsAt: new Date(now.getTime() + 2.5 * 3_600_000).toISOString(),
+  }
+  const weekly = {
+    id: 'seven_day',
+    label: 'Weekly',
+    usedPercent: 20,
+    resetsAt: new Date(now.getTime() + 3.5 * 24 * 3_600_000).toISOString(),
+  }
+  const { container, unmount } = await render(
+    createElement(
+      'div',
+      null,
+      createElement(QuotaBar, {
+        window: fiveHour,
+        label: 'Session',
+        now,
+        showPace: true,
+        className: 'h-1.5 w-10',
+      }),
+      createElement(QuotaBar, {
+        window: weekly,
+        label: 'Weekly',
+        valueText: '80% left',
+        now,
+        showPace: true,
+        className: 'h-1.5 w-10',
+      }),
+      createElement(QuotaBar, {
+        window: fiveHour,
+        label: 'Compact',
+        now,
+        className: 'h-1.5 w-10',
+      }),
+    ),
+  )
+
+  try {
+    const bars = container.querySelectorAll('[role="progressbar"]')
+    const markers = container.querySelectorAll('[data-pace-marker]')
+
+    assert.equal(bars.length, 3)
+    assert.equal(markers.length, 2, 'omits marker when showPace is not enabled')
+    assert.equal(markers[0].getAttribute('data-pace-marker'), 'ahead')
+    assert.equal(
+      bars[0].getAttribute('aria-valuetext'),
+      '30% left · Ahead of pace · 50% of window left',
+    )
+    assert.equal(markers[1].getAttribute('data-pace-marker'), 'under')
+    assert.equal(
+      bars[1].getAttribute('aria-valuetext'),
+      '80% left · Under pace · 50% of window left',
+    )
+    assert.equal(bars[2].getAttribute('aria-valuetext'), null)
+    // happy-dom strips clamp()/calc() when assigning el.style.left, so verify the style attribute via SSR.
+    const markup = renderToStaticMarkup(
+      createElement(QuotaBar, {
+        window: fiveHour,
+        label: 'Session',
+        now,
+        showPace: true,
+        className: 'h-1.5 w-10',
+      }),
+    )
+
+    assert.match(markup, /style="left:clamp\(2px, 50%, calc\(100% - 3px\)\)"/u)
+  } finally {
+    await unmount()
+  }
+})
+
+test('QuotaBar omits pace marker for monthly, rolling, missing, or expired windows', async () => {
+  const now = new Date('2026-12-19T12:00:00Z')
+  const future = new Date(now.getTime() + 2 * 3_600_000).toISOString()
+  const past = new Date(now.getTime() - 60_000).toISOString()
+  const cases = [
+    { id: 'monthly', label: 'Monthly', usedPercent: 40, resetsAt: future },
+    { id: 'rolling', label: 'Rolling window', usedPercent: 40, resetsAt: future },
+    { id: 'no-reset', label: '5-hour', usedPercent: 40, resetsAt: null },
+    { id: 'expired', label: '5-hour', usedPercent: 40, resetsAt: past },
+  ]
+  const { container, unmount } = await render(
+    createElement(
+      'div',
+      null,
+      ...cases.map((window) =>
+        createElement(QuotaBar, {
+          key: window.id,
+          window,
+          label: window.label,
+          valueText: '60% left',
+          now,
+          showPace: true,
+          className: 'h-1.5 w-10',
+        }),
+      ),
+    ),
+  )
+
+  try {
+    assert.equal(container.querySelectorAll('[data-pace-marker]').length, 0)
+    const bars = [...container.querySelectorAll('[role="progressbar"]')]
+
+    assert.equal(bars.length, 4)
+    for (const bar of bars) assert.equal(bar.getAttribute('aria-valuetext'), '60% left')
+  } finally {
+    await unmount()
+  }
+})
+
+test('RuntimeUsageBar tooltip displays pace summary for fixed-duration windows', async () => {
+  const resetsAt = new Date(Date.now() + 2.5 * 3_600_000).toISOString()
+  const { container, unmount } = await render(
+    createElement(RuntimeUsageBar, {
+      quota: {
+        runtimeId: 'rt-1',
+        provider: 'claude-code',
+        fetchedAt: new Date().toISOString(),
+        available: true,
+        windows: [{ id: 'five_hour', label: '5-hour', usedPercent: 75, resetsAt }],
+      },
+    }),
+  )
+
+  try {
+    const trigger = container.firstElementChild as HTMLElement | null
+
+    assert.ok(trigger, 'tooltip trigger exists')
+    await act(() => {
+      dom.document.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+      trigger.focus()
+    })
+    assert.match(dom.document.body.textContent ?? '', /5-hour: 25% left/u)
+    assert.match(dom.document.body.textContent ?? '', /Ahead of pace · 50% of window left/u)
   } finally {
     await unmount()
   }

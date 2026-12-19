@@ -346,6 +346,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                           onOpenNuphosLink={onOpenNuphosLink}
                           onOpenAgentSettings={onOpenAgentSettings}
                           onEditMessage={editMessage}
+                          onSendPrompt={(text) => stableSendInActive(text, [])}
                         />
                       </ChatUiTeamContext.Provider>
                     </VisualizePromptContext.Provider>
