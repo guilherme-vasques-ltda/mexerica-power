@@ -316379,13 +316379,25 @@
     },
     "See Linear accounts" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ver contas do Linear"
+            "value" : "Linear অ্যাকাউন্ট দেখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear-Konten anzeigen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver cuentas de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ver cuentas de Linear"
@@ -316397,10 +316409,28 @@
             "value" : "Voir les comptes Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehecha umi cuenta Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear खाते देखें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lihat akun Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra account Linear"
           }
         },
         "ja" : {
@@ -316415,10 +316445,46 @@
             "value" : "Linear 계정 보기"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż konta Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver contas do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver contas do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать аккаунты Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ดูบัญชี Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати облікові записи Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear اکاؤنٹس دیکھیں"
           }
         },
         "zh-Hans" : {
@@ -316437,13 +316503,25 @@
     },
     "Search Linear issues" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar issues do Linear"
+            "value" : "Linear সমস্যা খুঁজুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear-Probleme suchen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar issues de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buscar issues de Linear"
@@ -316455,10 +316533,28 @@
             "value" : "Rechercher des issues Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eheka umi mba’e’oka Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear समस्याएँ खोजें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cari issue Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca problemi Linear"
           }
         },
         "ja" : {
@@ -316473,10 +316569,46 @@
             "value" : "Linear 이슈 검색"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyszukaj problemy Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar issues do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procurar issues do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Искать задачи Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ค้นหา issue ของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шукати проблеми Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear مسائل تلاش کریں"
           }
         },
         "zh-Hans" : {
@@ -316495,13 +316627,25 @@
     },
     "Read a Linear issue" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ler uma issue do Linear"
+            "value" : "Linear সমস্যা পড়ুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Linear-Problem lesen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer una issue de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leer una issue de Linear"
@@ -316513,10 +316657,28 @@
             "value" : "Lire une issue Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoñe’ẽ peteĩ mba’e’oka Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear की समस्या पढ़ें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Baca issue Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi un problema Linear"
           }
         },
         "ja" : {
@@ -316531,10 +316693,46 @@
             "value" : "Linear 이슈 읽기"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeczytaj problem Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler uma issue do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler uma issue do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитать задачу Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "อ่าน issue ของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитати проблему Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear مسئلہ پڑھیں"
           }
         },
         "zh-Hans" : {
@@ -316553,13 +316751,25 @@
     },
     "Read Linear comments" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ler comentários do Linear"
+            "value" : "Linear মন্তব্য পড়ুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear-Kommentare lesen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer comentarios de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leer comentarios de Linear"
@@ -316571,10 +316781,28 @@
             "value" : "Lire les commentaires Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoñe’ẽ umi comentario Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear की टिप्पणियाँ पढ़ें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Baca komentar Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi i commenti Linear"
           }
         },
         "ja" : {
@@ -316589,10 +316817,46 @@
             "value" : "Linear 댓글 읽기"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeczytaj komentarze Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler comentários do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler comentários do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитать комментарии Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "อ่านความคิดเห็นของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитати коментарі Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear تبصرے پڑھیں"
           }
         },
         "zh-Hans" : {
@@ -316611,13 +316875,25 @@
     },
     "See my Linear issues" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ver minhas issues do Linear"
+            "value" : "আমার Linear সমস্যা দেখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Linear-Probleme anzeigen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver mis issues de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ver mis issues de Linear"
@@ -316629,10 +316905,28 @@
             "value" : "Voir mes issues Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehecha che mba’e’oka Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरी Linear समस्याएँ देखें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lihat issue Linear saya"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra i miei problemi Linear"
           }
         },
         "ja" : {
@@ -316647,10 +316941,46 @@
             "value" : "내 Linear 이슈 보기"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż moje problemy Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver minhas issues do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver as minhas issues do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать мои задачи Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ดู issue ของฉันใน Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати мої проблеми Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "میرے Linear مسائل دیکھیں"
           }
         },
         "zh-Hans" : {
@@ -316669,13 +316999,25 @@
     },
     "Read Linear team" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ler equipe do Linear"
+            "value" : "Linear দল পড়ুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear-Team lesen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer equipo de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leer equipo de Linear"
@@ -316687,10 +317029,28 @@
             "value" : "Lire l’équipe Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoñe’ẽ equipo Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear टीम पढ़ें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Baca tim Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi team Linear"
           }
         },
         "ja" : {
@@ -316705,10 +317065,46 @@
             "value" : "Linear 팀 읽기"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeczytaj zespół Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler equipe do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler equipa do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитать команду Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "อ่านทีมของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитати команду Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear ٹیم پڑھیں"
           }
         },
         "zh-Hans" : {
@@ -316727,13 +317123,25 @@
     },
     "List Linear projects" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listar projetos do Linear"
+            "value" : "Linear প্রকল্প তালিকা করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear-Projekte auflisten"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listar proyectos de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listar proyectos de Linear"
@@ -316745,10 +317153,28 @@
             "value" : "Lister les projets Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliste umi proyecto Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear प्रोजेक्ट सूचीबद्ध करें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daftar proyek Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca progetti Linear"
           }
         },
         "ja" : {
@@ -316763,10 +317189,46 @@
             "value" : "Linear 프로젝트 목록"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyświetl projekty Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listar projetos do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listar projetos do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать проекты Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "แสดงรายการโปรเจกต์ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати проєкти Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear پروجیکٹس کی فہرست دکھائیں"
           }
         },
         "zh-Hans" : {
@@ -316785,13 +317247,25 @@
     },
     "Read a Linear project" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ler um projeto do Linear"
+            "value" : "Linear প্রকল্প পড়ুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Linear-Projekt lesen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer un proyecto de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leer un proyecto de Linear"
@@ -316803,10 +317277,28 @@
             "value" : "Lire un projet Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoñe’ẽ peteĩ proyecto Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear प्रोजेक्ट पढ़ें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Baca proyek Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leggi un progetto Linear"
           }
         },
         "ja" : {
@@ -316821,10 +317313,46 @@
             "value" : "Linear 프로젝트 읽기"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeczytaj projekt Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler um projeto do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ler um projeto do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитать проект Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "อ่านโปรเจกต์ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прочитати проєкт Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear پروجیکٹ پڑھیں"
           }
         },
         "zh-Hans" : {
@@ -316843,13 +317371,25 @@
     },
     "List Linear cycles" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Listar ciclos do Linear"
+            "value" : "Linear চক্র তালিকা করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear-Zyklen auflisten"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listar ciclos de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Listar ciclos de Linear"
@@ -316861,10 +317401,28 @@
             "value" : "Lister les cycles Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliste umi ciclo Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear चक्र सूचीबद्ध करें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daftar siklus Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca cicli Linear"
           }
         },
         "ja" : {
@@ -316879,10 +317437,46 @@
             "value" : "Linear 사이클 목록"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyświetl cykle Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listar ciclos do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listar ciclos do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать циклы Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "แสดงรายการรอบของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати цикли Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear سائیکلز کی فہرست دکھائیں"
           }
         },
         "zh-Hans" : {
