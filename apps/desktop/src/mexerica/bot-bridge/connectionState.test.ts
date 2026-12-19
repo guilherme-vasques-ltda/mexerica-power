@@ -83,4 +83,12 @@ test('with the routine, the state says when Grok was notified and when it did no
   assert.deepEqual(bridgeState(link({ seenAt, bell: { configured: false } }, true), channel, now), {
     kind: 'waiting',
   })
+  assert.deepEqual(
+    bridgeState(
+      link({ seenAt, bell: { ...bell, state: 'rung', failed: 'rejected' } }, true),
+      channel,
+      now,
+    ),
+    { kind: 'missed' },
+  )
 })

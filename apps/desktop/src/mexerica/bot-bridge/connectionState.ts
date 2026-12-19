@@ -43,7 +43,7 @@ export function bridgeState(link: BridgeLink, channel: string, now: number): Bri
   if (link.seenAt === null) return { kind: 'setup' }
   const bell = link.bell?.configured ? link.bell : undefined
 
-  if (grant?.waiting && bell?.state === 'missed') return { kind: 'missed' }
+  if (grant?.waiting && (bell?.state === 'missed' || bell?.failed)) return { kind: 'missed' }
   if (grant?.waiting && bell?.state === 'rung' && bell.notifiedAt)
     return { kind: 'rung', at: bell.notifiedAt }
   if (grant?.waiting) return { kind: 'waiting' }
