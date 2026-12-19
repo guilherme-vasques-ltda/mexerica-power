@@ -10286,6 +10286,7 @@
   "{percent} used": "{percent} terpakai",
   "{percent}% left": "Sisa {percent}%",
   "{percent}% of the conversation space used": "{percent}% ruang percakapan terpakai",
+  "{percent}% of the conversation space used. {left} left of {limit}.": "{percent}% ruang percakapan terpakai. Sisa {left} dari {limit}.",
   "{percent}% used · {used} of {limit} · {free} free": "{percent}% terpakai · {used} dari {limit} · {free} tersisa",
   "{percent}% · {done} of {total} · {speed}/s": "{percent}% · {done} dari {total} · {speed}/dtk",
   "{picked} of {total} selected": "{picked} dari {total} dipilih",

@@ -10286,6 +10286,7 @@
   "{percent} used": "ใช้ไป {percent}",
   "{percent}% left": "เหลือ {percent}%",
   "{percent}% of the conversation space used": "ใช้พื้นที่บทสนทนาไป {percent}%",
+  "{percent}% of the conversation space used. {left} left of {limit}.": "ใช้พื้นที่บทสนทนาไป {percent}% เหลือ {left} จาก {limit}",
   "{percent}% used · {used} of {limit} · {free} free": "ใช้ไป {percent}% · {used} จาก {limit} · ว่าง {free}",
   "{percent}% · {done} of {total} · {speed}/s": "{percent}% · {done} จาก {total} · {speed}/วินาที",
   "{picked} of {total} selected": "เลือกแล้ว {picked} จาก {total}",

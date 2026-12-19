@@ -48,13 +48,15 @@ export function ChatContextStatus({ usage }: { usage?: ChatContextUsage | null }
     return null
 
   const share = (usage.usedTokens / usage.limitTokens) * 100
-  const used = t('{percent}% of the conversation space used', { percent: Math.round(share) })
-  const remaining = t('{left} left of {limit}.', {
-    left: (usage.limitTokens - usage.usedTokens).toLocaleString(locale),
-    limit: usage.limitTokens.toLocaleString(locale),
-  })
-  const tokens = t('{tokens} tokens', {
-    tokens: `${compact.format(usage.usedTokens)} / ${compact.format(usage.limitTokens)}`,
+  const percent = Math.round(share)
+  const left = (usage.limitTokens - usage.usedTokens).toLocaleString(locale)
+  const limit = usage.limitTokens.toLocaleString(locale)
+  const used = t('{percent}% of the conversation space used', { percent })
+  const remaining = t('{left} left of {limit}.', { left, limit })
+  const summary = t('{percent}% of the conversation space used. {left} left of {limit}.', {
+    percent,
+    left,
+    limit,
   })
 
   return (
@@ -62,8 +64,7 @@ export function ChatContextStatus({ usage }: { usage?: ChatContextUsage | null }
       <Popover.Trigger
         render={
           <IconButton
-            label={tokens}
-            aria-label={`${used} · ${tokens} · ${remaining}`}
+            label={summary}
             className="ml-auto text-secondary"
             icon={
               <svg
@@ -144,5 +145,3 @@ export function ContextUsageDetail({
     </div>
   )
 }
-
-const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 })

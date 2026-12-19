@@ -12,6 +12,8 @@ test('chat context labels the used share and offers exact remaining tokens', () 
 
   assert.match(html, /50% of the conversation space used/)
   assert.match(html, /250 left of 500\./)
+  assert.match(html, /aria-label="50% of the conversation space used\. 250 left of 500\."/)
+  assert.doesNotMatch(html, /token/i)
   assert.equal(renderToStaticMarkup(<ChatContextStatus />), '')
 })
 

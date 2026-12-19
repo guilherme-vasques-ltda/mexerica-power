@@ -10286,6 +10286,7 @@
   "{percent} used": "已使用 {percent}",
   "{percent}% left": "剩餘 {percent}%",
   "{percent}% of the conversation space used": "已使用 {percent}% 的對話空間",
+  "{percent}% of the conversation space used. {left} left of {limit}.": "已使用 {percent}% 的對話空間。剩餘 {left}，共 {limit}。",
   "{percent}% used · {used} of {limit} · {free} free": "已用 {percent}% · {used} / {limit} · 剩餘 {free}",
   "{percent}% · {done} of {total} · {speed}/s": "{percent}% · {done} / {total} · {speed}/秒",
   "{picked} of {total} selected": "已選 {picked} / {total} 台",

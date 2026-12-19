@@ -10286,6 +10286,7 @@
   "{percent} used": "{percent} 使用中",
   "{percent}% left": "残り {percent}%",
   "{percent}% of the conversation space used": "会話スペースの{percent}%を使用",
+  "{percent}% of the conversation space used. {left} left of {limit}.": "会話スペースの{percent}%を使用。{limit}のうち残り{left}。",
   "{percent}% used · {used} of {limit} · {free} free": "{percent}% 使用 · {limit} 中 {used} · 空き {free}",
   "{percent}% · {done} of {total} · {speed}/s": "{percent}% · {done} / {total} · {speed}/秒",
   "{picked} of {total} selected": "{total} 台中 {picked} 台を選択",

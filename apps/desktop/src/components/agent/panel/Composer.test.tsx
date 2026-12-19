@@ -249,7 +249,10 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       assert.equal(Boolean(ring), !home)
       if (!home) {
         assert.equal(ring?.querySelectorAll('circle').length, 2)
-        assert.match(ring?.getAttribute('aria-label') ?? '', /409.2K \/ 1M tokens/)
+        assert.equal(
+          ring?.getAttribute('aria-label'),
+          '41% of the conversation space used. 590,800 left of 1,000,000.',
+        )
         assert.equal(ring?.getAttribute('tabindex'), '0')
       }
     } finally {
@@ -418,7 +421,7 @@ test('keyboard focus opens token and quota details and permissions remain select
 
   try {
     for (const [selector, detail] of [
-      ['[aria-label*="conversation space used"]', /409\.2K \/ 1M tokens/],
+      ['[aria-label*="conversation space used"]', /590,800 left of 1,000,000/],
       ['button[aria-label*="92% left"]', /resets in/],
     ] as const) {
       const target = host.querySelector<HTMLElement>(selector)

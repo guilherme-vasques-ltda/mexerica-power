@@ -10286,6 +10286,7 @@
   "{percent} used": "{percent} utilisé",
   "{percent}% left": "{percent} % restant",
   "{percent}% of the conversation space used": "{percent} % de l’espace de la conversation utilisé",
+  "{percent}% of the conversation space used. {left} left of {limit}.": "{percent} % de l’espace de la conversation utilisé. Il reste {left} sur {limit}.",
   "{percent}% used · {used} of {limit} · {free} free": "{percent} % utilisé · {used} sur {limit} · {free} libres",
   "{percent}% · {done} of {total} · {speed}/s": "{percent} % · {done} sur {total} · {speed}/s",
   "{picked} of {total} selected": "{picked} sur {total} sélectionné(s)",
