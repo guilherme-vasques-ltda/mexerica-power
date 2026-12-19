@@ -1,4 +1,4 @@
-import { FolderOpen, Monitor, X } from 'lucide-react'
+import { Compass, FolderOpen, Monitor, X } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
 import { api } from '../../api'
@@ -28,6 +28,7 @@ import { SwitchRow } from '../whatsapp/WhatsappTranscription'
 import { DirectorEntry } from './director/DirectorEntry'
 import { BERGA_NAME } from './name'
 import { useBergaBotSections } from './queries'
+import { reopenVisualGuide } from './visualGuideStore'
 
 import type { UserInfo } from '../../types'
 import type { AgentProvider } from '../../types/runtime'
@@ -91,6 +92,15 @@ export function BergaDetails({
         {onOpenSession && (
           <DirectorEntry teamId={teamId} className="mt-2" onOpenSession={onOpenSession} />
         )}
+        <Button
+          variant="ghost"
+          size="xs"
+          className="mt-2 text-secondary hover:text-primary"
+          onClick={() => reopenVisualGuide(teamId, user.id)}
+        >
+          <Compass className="size-3.5" strokeWidth={1.8} aria-hidden />
+          {t('Replay guide')}
+        </Button>
         {sections ? (
           <BergaCardActions
             {...{ teamId, sessionId, onOpenSession }}
