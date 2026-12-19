@@ -19,7 +19,17 @@ const ALLOWED = new Set([
   "Runs on one of your team's online runtimes when created, refreshed, or on the dashboard's auto-refresh schedule. Available globals: {params}, {nuphos} (read-only Nuphos APIs as the script author, limited to the credentials selected above), and {emit}. Editing the script creates a new version; old snapshots keep theirs.",
 ])
 
-const AVOIDED = /\bruntimes?\b|\bentornos? de ejecución\b|\bambientes? de execução\b/iu
+const AVOIDED =
+  /\bruntimes?\b|\bentornos? de ejecución\b|\bambientes? de execução\b|Mexerica Engine/iu
+// The word "runtime" as each language wrote it; zh-CN 运行时 also means "while running", so it is left out.
+const RUNTIME_WORD: Partial<Record<keyof typeof MESSAGES, RegExp>> = {
+  fr: /environnements? d[’']exécution/iu,
+  ja: /ランタイム/u,
+  ko: /런타임/u,
+  th: /รันไทม์/u,
+  'zh-CN': /运行环境/u,
+  'zh-TW': /執行環境|執行階段/u,
+}
 const shown = (text: string) => text.replace(/\{\w+\}/gu, '')
 const placeholders = (text: string) => (text.match(/\{\w+\}/gu) ?? []).sort().join()
 
@@ -31,11 +41,17 @@ test('every plain English rewrite replaces a real key and keeps its placeholders
   }
 })
 
-test('people never see the word runtime in English, Portuguese or Spanish', () => {
+test('people never see the word runtime or the Mexerica Engine name, in any language', () => {
   for (const key of Object.keys(MESSAGES['pt-BR'])) {
     if (ALLOWED.has(key)) continue
-    for (const text of [englishText(key), MESSAGES['pt-BR'][key], MESSAGES.es[key] ?? '']) {
-      assert.doesNotMatch(shown(text), AVOIDED, key)
+    assert.doesNotMatch(shown(englishText(key)), AVOIDED, key)
+    for (const [lang, messages] of Object.entries(MESSAGES)) {
+      const text = shown(messages[key] ?? '')
+
+      assert.doesNotMatch(text, AVOIDED, `${lang}: ${key}`)
+      const word = RUNTIME_WORD[lang as keyof typeof MESSAGES]
+
+      if (word) assert.doesNotMatch(text, word, `${lang}: ${key}`)
     }
   }
 })
