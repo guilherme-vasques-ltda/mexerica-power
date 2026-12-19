@@ -1,4 +1,30 @@
+import { ExternalLink } from 'lucide-react'
+
 import { t } from '../../i18n'
+
+import { VERCEL_TOKEN_PASS_DOCS_URL } from './vercelTokenPass'
+
+/** On the Vercel card: one key serves the pass and the full catalog; billing follows the key. */
+export function VercelTokenPassNotice() {
+  return (
+    <div role="note" className="space-y-1.5 rounded-lg bg-state-hover px-3 py-2">
+      <p className="text-[12px] text-secondary">
+        {t(
+          'The same key works for the Vercel Token Pass and the full catalog. The short list only filters which models show; billing still follows the key. To avoid extra charges, create the key with “Restrict to Token Pass only”.',
+        )}
+      </p>
+      <a
+        href={VERCEL_TOKEN_PASS_DOCS_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex w-fit items-center gap-1.5 text-xs text-secondary hover:text-main hover:underline"
+      >
+        <ExternalLink className="h-3.5 w-3.5" />
+        {t('How the Token Pass works')}
+      </a>
+    </div>
+  )
+}
 
 /** Why this computer cannot connect an AI with a key, while it cannot. */
 export function KeysOff({ enabled, checking }: { enabled: boolean; checking: boolean }) {
