@@ -66,7 +66,7 @@ describe('loop verdict parser', () => {
     const third = parseVerdictRecord('## Verdict\n', second ?? undefined, T3)
 
     expect(third?.parse).toBe('ok')
-    expect(third?.outcome).toBe('no_calls')
+    expect(third?.outcome).toBe('empty')
     expect(third?.previous).not.toHaveProperty('previous')
     expect(third?.changes).toEqual([
       { item: 'CLIENTE-ALFA', from: 'ATENCAO', to: null, kind: 'removed' },
@@ -83,6 +83,18 @@ describe('loop verdict parser', () => {
     expect(bad?.items).toEqual([])
     expect(bad?.previous?.items).toEqual([{ item: 'PR-1', state: 'OPEN' }])
     expect(dup?.parse).toBe('contract_violation')
+
+    // ok -> bad -> ok preserves the last good snapshot so changes are still detected.
+    const recovered = parseVerdictRecord('## verdict\n- PR-1: MERGED', bad ?? undefined, T3)
+
+    expect(recovered?.parse).toBe('ok')
+    expect(recovered?.previous?.items).toEqual([{ item: 'PR-1', state: 'OPEN' }])
+    expect(recovered?.changes).toEqual([
+      { item: 'PR-1', from: 'OPEN', to: 'MERGED', kind: 'changed' },
+    ])
+
+    // Cross-newline heading must not match.
+    expect(parseVerdictRecord('##\nVerdict\n- PR-1: OPEN', undefined, T1)).toBeNull()
   })
 
   test('computeVerdictChanges distinguishes unchanged items', () => {

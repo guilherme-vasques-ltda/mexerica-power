@@ -202,6 +202,7 @@ export async function personalRecall(input: Owner & { query: string }) {
     updatedAt: 1,
     profileSlot: 1,
     validUntil: 1,
+    feedback: 1,
   }
   const [profile, relevant] = await Promise.all([
     agentMemories()

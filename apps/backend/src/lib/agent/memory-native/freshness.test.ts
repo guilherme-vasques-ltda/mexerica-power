@@ -60,4 +60,18 @@ describe('memory default shelf life', () => {
       ),
     ).toEqual({ stale: true, staleAfterDays: null })
   })
+
+  test('wrong feedback keeps a memory flagged as stale even if updated recently', () => {
+    expect(
+      memoryFreshness(
+        {
+          type: 'fact',
+          categories: ['rule'],
+          updatedAt: daysAgo(1),
+          feedback: 'wrong',
+        },
+        NOW,
+      ),
+    ).toEqual({ stale: true, staleAfterDays: null })
+  })
 })

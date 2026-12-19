@@ -8,6 +8,7 @@ import type { Loop } from '@/mexerica/loops/store'
 
 const proposalRows = new Map<string, Proposal>()
 const loopRows = new Map<string, Loop>()
+let mutateBeforeLoopUpdate: (() => void) | null = null
 
 function matches(row: Record<string, unknown>, filter: Record<string, unknown>): boolean {
   for (const [key, expected] of Object.entries(filter)) {
@@ -17,7 +18,12 @@ function matches(row: Record<string, unknown>, filter: Record<string, unknown>):
     }
     const actual = row[key]
 
-    if (expected && typeof expected === 'object' && !(expected instanceof ObjectId)) {
+    if (
+      expected &&
+      typeof expected === 'object' &&
+      !(expected instanceof ObjectId) &&
+      !(expected instanceof Date)
+    ) {
       const ops = expected as Record<string, unknown>
 
       if ('$exists' in ops && (actual !== undefined) !== ops.$exists) return false
@@ -28,6 +34,8 @@ function matches(row: Record<string, unknown>, filter: Record<string, unknown>):
     }
     if (actual instanceof ObjectId && expected instanceof ObjectId) {
       if (!actual.equals(expected)) return false
+    } else if (actual instanceof Date && expected instanceof Date) {
+      if (actual.getTime() !== expected.getTime()) return false
     } else if (actual !== expected) {
       return false
     }
@@ -101,6 +109,12 @@ useDb({
             filter: Record<string, unknown>,
             update: { $set?: Partial<Loop>; $unset?: Record<string, string> },
           ) => {
+            if (mutateBeforeLoopUpdate) {
+              const hook = mutateBeforeLoopUpdate
+
+              mutateBeforeLoopUpdate = null
+              hook()
+            }
             const found = [...loopRows.values()].find((r) => matches(r as never, filter))
 
             if (!found) return Promise.resolve(null)
@@ -177,6 +191,7 @@ function makeLoop(over: Partial<Loop> = {}): Loop {
 beforeEach(() => {
   proposalRows.clear()
   loopRows.clear()
+  mutateBeforeLoopUpdate = null
 })
 
 describe('loop_control proposals', () => {
@@ -216,6 +231,33 @@ describe('loop_control proposals', () => {
       answerBergaProposal({ teamId: actor.teamId, userId: actor.userId }, proposed.id, true),
     ).rejects.toMatchObject({ code: 'berga_target_changed' })
     expect(loopRows.get(loop._id.toHexString())?.status).toBe('active')
+    // Refused stale proposal is closed as declined so it stops showing as pending.
+    expect(proposalRows.get(proposed.id)?.decision).toBe('decline')
+    expect(proposalRows.get(proposed.id)?.result).toEqual({})
+  })
+
+  test('fails with berga_target_changed if the loop changes between digest check and pause CAS', async () => {
+    const loop = makeLoop()
+
+    loopRows.set(loop._id.toHexString(), loop)
+    const proposed = await proposeBergaLoopControl(actor, 'turn-race', {
+      loopId: loop._id.toHexString(),
+      operation: 'pause',
+    })
+
+    mutateBeforeLoopUpdate = () => {
+      loopRows.set(loop._id.toHexString(), {
+        ...loop,
+        checks: 2,
+        updatedAt: new Date('2026-12-19T12:09:00Z'),
+      })
+    }
+
+    await expect(
+      answerBergaProposal({ teamId: actor.teamId, userId: actor.userId }, proposed.id, true),
+    ).rejects.toMatchObject({ code: 'berga_target_changed' })
+    expect(loopRows.get(loop._id.toHexString())?.status).toBe('active')
+    expect(proposalRows.get(proposed.id)?.decision).toBe('decline')
   })
 
   test('refuses proposals targeting protected system loops', async () => {

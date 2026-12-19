@@ -149,6 +149,8 @@ function stripControlChars(input: string): string {
 
 /** Neutralizes control/bidi chars and forged envelope markers from web pages. */
 export function neutralizeUntrustedText(input: string, maxLen = 40_000): string {
+  // Keep neutralizeControlTokens outermost: it inserts U+200B, so any invisible-char
+  // or Default_Ignorable stripper must run before it, never after.
   const cleaned = neutralizeControlTokens(
     stripControlChars(input).replace(BIDI_RE, '').replace(ENVELOPE_TAG_RE, '[redacted-tag]'),
   ).trim()

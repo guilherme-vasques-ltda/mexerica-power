@@ -66,6 +66,13 @@ export async function buildLoopControlAction(
   }
 }
 
+const targetChangedError = () =>
+  new AppError(
+    409,
+    'berga_target_changed',
+    'This scheduled check changed after the proposal was created. Review the current state and ask for a new proposal.',
+  )
+
 /** Applies a confirmed `loop_control` action only if the loop still matches `targetDigest`. */
 export async function fulfillLoopControl(
   scope: Scope,
@@ -75,13 +82,22 @@ export async function fulfillLoopControl(
 
   assertLoopUnprotected(current)
   if (loopTargetDigest(current) !== action.targetDigest) {
-    throw new AppError(
-      409,
-      'berga_target_changed',
-      'This scheduled check changed after the proposal was created. Review the current state and ask for a new proposal.',
-    )
+    throw targetChangedError()
   }
-  if (action.operation === 'pause') await pauseLoop(scope, action.loopId)
-  else if (action.operation === 'resume') await resumeLoop(scope, action.loopId)
-  else await removeLoop(scope, action.loopId)
+  const now = new Date()
+
+  try {
+    if (action.operation === 'pause') {
+      await pauseLoop(scope, action.loopId, now, current.updatedAt)
+    } else if (action.operation === 'resume') {
+      await resumeLoop(scope, action.loopId, now, current.updatedAt)
+    } else {
+      await removeLoop(scope, action.loopId, now, current.updatedAt)
+    }
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'loop_conflict') {
+      throw targetChangedError()
+    }
+    throw error
+  }
 }

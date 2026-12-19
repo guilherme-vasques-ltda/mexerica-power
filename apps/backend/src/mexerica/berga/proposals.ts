@@ -281,9 +281,16 @@ async function answer(
 
     return result
   } catch (error) {
+    const stale = error instanceof AppError && error.code === 'berga_target_changed'
+
     await proposals().updateOne(
       { ...scope, _id: id, leaseUntil },
-      { $unset: { decision: '', leaseUntil: '', automatic: '' } },
+      stale
+        ? {
+            $set: { decision: 'decline', result: {} },
+            $unset: { leaseUntil: '', automatic: '' },
+          }
+        : { $unset: { decision: '', leaseUntil: '', automatic: '' } },
     )
     throw error
   }

@@ -48,9 +48,14 @@ export async function endLoop(
   now: Date,
   from: LoopStatus[] = [...OPEN_STATUSES],
   verdict?: LoopVerdictRecord,
+  expectedUpdatedAt?: Date,
 ): Promise<Loop | null> {
   return loops().findOneAndUpdate(
-    { _id: loop._id, status: { $in: from } },
+    {
+      _id: loop._id,
+      status: { $in: from },
+      ...(expectedUpdatedAt ? { updatedAt: expectedUpdatedAt } : {}),
+    },
     {
       $set: {
         status,

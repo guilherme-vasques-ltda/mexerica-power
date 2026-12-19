@@ -49,11 +49,13 @@ export function memoryFreshness(
     updatedAt: Date
     lastVerifiedAt?: Date
     validUntil?: Date | null
+    feedback?: 'useful' | 'wrong'
   },
   now = new Date(),
 ): { stale: boolean; staleAfterDays: number | null } {
   const staleAfterDays = memoryShelfLifeDays(input)
 
+  if (input.feedback === 'wrong') return { stale: true, staleAfterDays }
   if (input.validUntil && input.validUntil.getTime() <= now.getTime()) {
     return { stale: true, staleAfterDays }
   }

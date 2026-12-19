@@ -6,19 +6,19 @@ const ZWSP = '\u200B'
 // readable. Inserts a zero-width space right after the opening delimiter
 // character, idempotently, only at render time (never written to stored data).
 const CONTROL_TOKEN_PATTERNS: readonly RegExp[] = [
-  /<[|｜][A-Za-z0-9_▁]{0,64}[|｜]>/gu,
-  /＜[|｜][A-Za-z0-9_▁]{0,64}[|｜]＞/gu,
+  /<[|｜][A-Za-z0-9_▁-]{0,64}[|｜]>/gu,
+  /＜[|｜][A-Za-z0-9_▁-]{0,64}[|｜]＞/gu,
   /<<\/?SYS>>/gu,
   /\[\/?INST\]/gu,
   /［\/?INST］/gu,
+  /\[TOOL_CALLS\]/gu,
+  /\[\/?AVAILABLE_TOOLS\]/gu,
+  /\[\/?TOOL_RESULTS\]/gu,
   /<\/?s>/gu,
   /<(?:start_of_turn|end_of_turn|bos|eos|pad)>/gu,
 ]
 
-const defangToken = (token: string): string =>
-  token.length > 1 && token.charAt(1) === ZWSP
-    ? token
-    : `${token.charAt(0)}${ZWSP}${token.slice(1)}`
+const defangToken = (token: string): string => `${token.charAt(0)}${ZWSP}${token.slice(1)}`
 
 /** Defangs known chat-template control tokens in untrusted external text. */
 export function neutralizeControlTokens(text: string): string {

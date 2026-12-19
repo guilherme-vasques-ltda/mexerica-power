@@ -289,3 +289,49 @@ test('supports Not now, Dismiss all, and partial failure in Create all', async (
   ])
   await view2.unmount()
 })
+
+test('renders loop_control proposals separately and never includes them in Create all Bots', async () => {
+  proposals = [
+    {
+      id: 'b1',
+      kind: 'bot',
+      name: 'Gentileza',
+      role: 'Atendimento',
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:00Z',
+    },
+    {
+      id: 'l1',
+      kind: 'loop_control',
+      operation: 'pause',
+      loopId: '507f1f77bcf86cd799439011',
+      name: 'PR semanal',
+      role: '',
+      loopSummary: {
+        reason: 'PR semanal',
+        status: 'active',
+        checks: 2,
+        maxChecks: 8,
+        nextCheckAt: '2026-12-19T01:00:00Z',
+        deadlineAt: '2026-12-26T00:00:00Z',
+      },
+      originSessionId: 'berga-1',
+      createdAt: '2026-12-19T00:00:01Z',
+    },
+  ]
+
+  const view = await render('berga-1')
+  const text = view.host.textContent ?? ''
+
+  assert.match(text, /Berga suggests creating a new Bot/)
+  assert.doesNotMatch(text, /Create all/)
+  assert.match(text, /Berga suggests changing a loop/)
+  assert.match(text, /Pause this loop: PR semanal/)
+  assert.match(text, /Loop check 2 of 8/)
+
+  await view.clickAria('Pause: PR semanal')
+  assert.deepEqual(answered, [{ id: 'l1', accept: true }])
+  assert.equal(successToasts.length, 1)
+  assert.equal(successToasts[0].title, 'Loop updated')
+  await view.unmount()
+})

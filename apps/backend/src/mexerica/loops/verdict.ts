@@ -6,8 +6,8 @@
 export const MAX_VERDICT_ITEMS = 50
 export const MAX_VERDICT_REASON = 160
 
-const HEADING_RE = /^##\s+(?:Verdict|Veredito)\s*$/mu
-const NEXT_HEADING_RE = /^##\s/mu
+const HEADING_RE = /^##[ \t]+(?:Verdict|Veredito)[ \t]*$/imu
+const NEXT_HEADING_RE = /^##[ \t]/mu
 const ITEM_KEY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u
 const ITEM_STATE_RE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/u
 
@@ -66,7 +66,7 @@ const snapshotOf = (record: LoopVerdictRecord): LoopVerdictSnapshot => ({
 function deriveOutcome(items: readonly LoopVerdictItem[]): string {
   const first = items[0]
 
-  if (!first) return 'no_calls'
+  if (!first) return 'empty'
   const states = new Set(items.map((entry) => entry.state))
 
   return states.size === 1 ? first.state : 'mixed'
@@ -146,6 +146,8 @@ export function parseVerdictRecord(
   }
 
   const prevSnapshot = previous ? snapshotOf(previous) : undefined
+  // Keep the last valid snapshot as baseline across a malformed report so ok -> bad -> ok still diffs.
+  const baselineSnapshot = prevSnapshot?.parse === 'ok' ? prevSnapshot : previous?.previous
 
   if (invalid) {
     return {
@@ -154,7 +156,7 @@ export function parseVerdictRecord(
       outcome: 'contract_violation',
       items: [],
       changes: [],
-      ...(prevSnapshot ? { previous: prevSnapshot } : {}),
+      ...(baselineSnapshot ? { previous: baselineSnapshot } : {}),
     }
   }
 
@@ -163,7 +165,8 @@ export function parseVerdictRecord(
     parse: 'ok',
     outcome: deriveOutcome(items),
     items,
-    changes: prevSnapshot?.parse === 'ok' ? computeVerdictChanges(items, prevSnapshot.items) : [],
-    ...(prevSnapshot ? { previous: prevSnapshot } : {}),
+    changes:
+      baselineSnapshot?.parse === 'ok' ? computeVerdictChanges(items, baselineSnapshot.items) : [],
+    ...(baselineSnapshot ? { previous: baselineSnapshot } : {}),
   }
 }
