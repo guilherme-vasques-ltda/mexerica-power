@@ -4,6 +4,7 @@ import { BrowserWindow } from 'electron'
 import { call } from '../atlas/client'
 import { openExternal } from '../main/open-external'
 
+import { calendlyChannels } from './calendly'
 import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
 import { catalogProjectChannels, startCatalogConnection } from './composio-connections'
@@ -34,6 +35,7 @@ export const chatConnectChannels = {
   ) => startOfficialMcp(teamId, provider, acceptBroad).then(openExternal),
   ...googleCalendarChannels,
   ...googleCalendarDataChannels,
+  ...calendlyChannels,
   'mexerica:googleCalendarStart': (_e: unknown, teamId: string) =>
     startGoogleCalendar(teamId).then(openExternal),
   'atlas:startTeamConnection': (_e: unknown, teamId: string, toolkit: string, reconnect?: string) =>

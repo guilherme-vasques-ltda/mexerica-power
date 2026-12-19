@@ -19,6 +19,7 @@ import { composioActionRoutes } from '@/mexerica/composio-action-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
 import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
+import { calendlyRoutes } from '@/mexerica/calendly/routes'
 import {
   mcpConnectionNameRoutes,
   teamConnectionNameRoutes,
@@ -323,6 +324,7 @@ teamScoped.route(
 teamScoped.route('/composio-connections', composioConnectionRoutes.team)
 teamScoped.route('/official-mcp', officialMcpRoutes.team)
 teamScoped.route('/google-calendar', googleCalendarRoutes.team)
+teamScoped.route('/calendly', calendlyRoutes.team)
 teamScoped.route('/composio-catalog-actions', composioActionRoutes)
 teamScoped.route('/connector-oauth', connectorOAuthRoutes)
 teamScoped.route('/monitoring', monitoringRoutes)

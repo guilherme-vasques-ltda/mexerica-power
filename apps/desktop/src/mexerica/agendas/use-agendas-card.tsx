@@ -12,7 +12,8 @@ import type { BrowseCard } from '../composio/browse-card'
 /** Where the Calendars card sits in the Connectors grid. */
 const CATEGORY = 'meetings'
 
-const description = () => t('Your Google calendars and calendars by link, for you and your Bots.')
+const description = () =>
+  t('Your Google calendars, Calendly and calendars by link, for you and your Bots.')
 
 /** The Calendars card of the Connectors grid; hidden on a server from before calendars. */
 export function useAgendasCard(teamId: string, matches: (words: string) => boolean) {
@@ -20,7 +21,8 @@ export function useAgendasCard(teamId: string, matches: (words: string) => boole
   const [open, setOpen] = useState(false)
 
   useGoogleCalendarReturn(teamId)
-  const shown = state !== null && matches(`${t('Calendars')} Google Calendar ics ${description()}`)
+  const shown =
+    state !== null && matches(`${t('Calendars')} Google Calendar Calendly ics ${description()}`)
 
   return {
     teamId,
