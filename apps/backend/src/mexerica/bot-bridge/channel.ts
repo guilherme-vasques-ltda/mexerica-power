@@ -17,30 +17,38 @@ import {
 } from './store'
 import { touch } from './turns'
 
-import type { Grant, Scope } from './store'
+import type { Grant, Link, Scope } from './store'
 
 export async function list(scope: Scope) {
   await member(scope)
   const active = await bridgeLinks()
-    .find(
-      { ...live(scope), bearer: { $exists: true } },
-      {
-        projection: { name: 1, account: 1, grants: 1 },
-      },
-    )
-    .limit(12)
+    .aggregate<Link & { mongoNow: Date }>([
+      { $match: { ...live(scope), bearer: { $exists: true } } },
+      { $limit: 12 },
+      { $project: { name: 1, account: 1, grants: 1, turns: 1, seenAt: 1, expiresAt: 1 } },
+      { $set: { mongoNow: '$$NOW' } },
+    ])
     .toArray()
 
-  return active.map(({ _id, name, account, grants }) => ({
+  return active.map(({ _id, name, account, grants, turns, seenAt, expiresAt, mongoNow }) => ({
     id: _id,
     name,
     account,
     provider: 'Grok Bot',
     activation: 'manual',
-    conversations: grants.map(({ channel, kind, paused }) => ({
+    seenAt: seenAt?.toISOString() ?? null,
+    expiresAt: expiresAt.toISOString(),
+    conversations: grants.map(({ channel, epoch, kind, paused }) => ({
       channel,
       kind,
       ...(paused ? { paused } : {}),
+      waiting: turns.some(
+        (turn) =>
+          turn.channel === channel &&
+          turn.epoch === epoch &&
+          turn.state === 'pending' &&
+          turn.expiresAt > mongoNow,
+      ),
     })),
   }))
 }

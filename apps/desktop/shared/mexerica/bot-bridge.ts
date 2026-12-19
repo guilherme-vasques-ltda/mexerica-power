@@ -8,7 +8,16 @@ export type BridgeLink = {
   account: string
   provider: 'Grok Bot'
   activation: 'manual'
-  conversations: { channel: string; kind: 'direct' | 'room'; paused?: boolean }[]
+  /** When the Grok connector last reached the server; null before it ever did, absent on older servers. */
+  seenAt?: string | null
+  expiresAt?: string
+  conversations: {
+    channel: string
+    kind: 'direct' | 'room'
+    paused?: boolean
+    /** A message sent here that Grok has not fetched yet. */
+    waiting?: boolean
+  }[]
 }
 export type BridgeOp =
   | { kind: 'list' }

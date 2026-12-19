@@ -101,7 +101,7 @@ export async function ask(
     scope,
     grant,
     `bridge-request-${turn.id}`,
-    `@${binding.name} · Grok Bot\n${channelText(text)}`,
+    `@${binding.name}\n${channelText(text)}`,
     {
       version: 1,
       source: 'nuphos',
