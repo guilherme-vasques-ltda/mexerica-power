@@ -512,13 +512,17 @@ if arguments.first == "--surface" {
 }
 
 // The control that takes the next key in the admitted front window, for the fixed lock. Role and
-// names only, never AXValue; a secure field is reported by role alone. With no focused control
-// the keys go to the window itself, so the window is reported.
+// names only, never AXValue; a secure field is reported by role alone. "control" is a focused
+// control; "none" only when AX answers that nothing is focused (kAXErrorNoValue) or that the
+// focused element is the window itself, and then the window is reported; any other AX answer, a
+// timeout included, is "error" with its code.
 if arguments.first == "--focus" {
-    func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
+    func copy(_ item: AXUIElement, _ name: String) -> (AXError, AnyObject?) {
         var value: AnyObject?
-        return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
+        let status = AXUIElementCopyAttributeValue(item, name as CFString, &value)
+        return (status, status == .success ? value : nil)
     }
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? { copy(item, name).1 }
     func element(_ value: AnyObject?) -> AXUIElement? {
         guard let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
         return unsafeBitCast(value, to: AXUIElement.self)
@@ -541,37 +545,58 @@ if arguments.first == "--focus" {
         guard let value = value as? String, !value.isEmpty else { return nil }
         return String(value.prefix(512))
     }
+    func answer(_ result: [String: Any]) throws -> Never {
+        FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
+        exit(0)
+    }
+    func failed(_ status: AXError) throws -> Never {
+        try answer(["focus": "error", "code": Int(status.rawValue)])
+    }
     guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
-          AXIsProcessTrusted(), NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
           let rows = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(id)) as? [[String: Any]],
           let row = rows.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
           row[kCGWindowOwnerPID as String] as? Int32 == pid,
           let info = row[kCGWindowBounds as String] as? [String: Any],
           let window = CGRect(dictionaryRepresentation: info as CFDictionary) else { exit(1) }
+    guard AXIsProcessTrusted() else { try failed(.apiDisabled) }
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
-    guard let focusedWindow = element(read(app, kAXFocusedWindowAttribute)), near(frame(focusedWindow), window)
-    else { exit(1) }
-    let control = element(read(app, kAXFocusedUIElementAttribute))
+    let (windowStatus, windowValue) = copy(app, kAXFocusedWindowAttribute)
+    guard windowStatus == .success else { try failed(windowStatus) }
+    guard let focusedWindow = element(windowValue), near(frame(focusedWindow), window) else { exit(1) }
+    let (controlStatus, controlValue) = copy(app, kAXFocusedUIElementAttribute)
+    let control: AXUIElement?
+    switch controlStatus {
+    case .success:
+        guard let value = element(controlValue) else { try failed(.failure) }
+        control = CFEqual(value, focusedWindow) ? nil : value
+    case .noValue:
+        control = nil
+    default:
+        try failed(controlStatus)
+    }
     let item = control ?? focusedWindow
+    let kind = control == nil ? "none" : "control"
     var owner: pid_t = 0
     guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
-          control == nil || near(frame(element(read(item, kAXWindowAttribute))), window),
-          let role = read(item, kAXRoleAttribute) as? String, !role.isEmpty else { exit(1) }
-    var result: [String: Any] = ["role": "AXSecureTextField"]
+          control == nil || near(frame(element(read(item, kAXWindowAttribute))), window) else { exit(1) }
+    let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
+    guard roleStatus == .success else { try failed(roleStatus) }
+    guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }
+    var result: [String: Any] = ["focus": kind, "role": "AXSecureTextField"]
     if role != "AXSecureTextField", read(item, kAXSubroleAttribute) as? String != "AXSecureTextField",
        !IsSecureEventInputEnabled() {
         let caption = element(read(item, kAXTitleUIElementAttribute))
         let label = [text(read(item, kAXPlaceholderValueAttribute)),
                      caption.flatMap { text(read($0, kAXValueAttribute)) ?? text(read($0, kAXTitleAttribute)) }]
             .compactMap { $0 }.joined(separator: " ")
-        result = ["role": role]
+        result = ["focus": kind, "role": role]
         if !label.isEmpty { result["label"] = label }
         if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
         if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
     }
-    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
-    exit(0)
+    try answer(result)
 }
 
 if CommandLine.arguments.dropFirst().first == "--self-test" {

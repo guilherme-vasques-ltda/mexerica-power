@@ -4,6 +4,7 @@ import test from 'node:test'
 
 import { createLiveDirect } from './live-actions.ts'
 
+import { readFocus } from './confirm-policy.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { LiveDirectStep } from './live-actions.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
@@ -224,4 +225,41 @@ test('only http and https addresses open, and switch_app needs the app running',
   assert.equal(await r.run({ action: 'switch_app', app: 'Safari' }), 'not_found')
   assert.equal(await r.run({ action: 'open_app', app: 'Nope' }), 'not_found')
   assert.deepEqual([r.opened, r.urls], [[], []])
+})
+
+test('the guard focus answer decides the lock: an AX error or a strange answer sends nothing', async () => {
+  const keys = { action: 'keys', keys: 'return' } as const
+  const scroll = { action: 'window_scroll', direction: 'down', amount: 3 } as const
+  const sends = async (output: string) => {
+    const r = rig({ focus: readFocus(output) })
+    const results = [await r.run(keys), await r.run(scroll)]
+
+    return { results, sent: r.sent.length }
+  }
+
+  for (const output of [
+    '{"focus":"error","code":-25204}',
+    '{"focus":"error","code":-25211}',
+    '{"focus":"error","code":-25205}',
+    '{"focus":"control","role":"AXSecureTextField"}',
+    '{"focus":"control","role":"AXTextField","label":"Card number"}',
+    '{"role":"AXTextField"}',
+    '{"focus":"none"}',
+    '{"focus":"control","role":"AXTextField","value":"x"}',
+    'Trace/BPT trap',
+    '',
+  ])
+    assert.deepEqual(await sends(output), { results: ['locked', 'locked'], sent: 0 }, output)
+  assert.deepEqual(await sends('{"focus":"none","role":"AXWindow","title":"Notes"}'), {
+    results: ['done', 'done'],
+    sent: 2,
+  })
+  const once = rig({ focus: readFocus('{"focus":"none","role":"AXWindow","title":"Notes"}') })
+
+  assert.equal(await once.run(keys), 'done')
+  assert.equal(once.sent.length, 1)
+  assert.deepEqual(await sends('{"focus":"control","role":"AXTextArea","title":"Message"}'), {
+    results: ['done', 'done'],
+    sent: 2,
+  })
 })

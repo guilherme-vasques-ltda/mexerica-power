@@ -17,7 +17,7 @@ import { createBrowserHost } from './browser-host.ts'
 import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
-import { focusFacts } from './confirm-policy.ts'
+import { readFocus } from './confirm-policy.ts'
 import type { AxFacts } from './confirm-policy.ts'
 import type { LiveKeysInput } from './live-keys.ts'
 import type { QuickInput } from './quick-input.ts'
@@ -68,15 +68,13 @@ export function desktopDriver(
   /** The control that takes the next key in this front window, decoded for the fixed lock. */
   function focus(target: WindowAddress): AxFacts | null {
     try {
-      return focusFacts(
-        JSON.parse(
-          execFileSync(executable, ['--focus', String(target.appPid), String(target.windowId)], {
-            encoding: 'utf8',
-            timeout: 250,
-            maxBuffer: 16384,
-            stdio: ['ignore', 'pipe', 'ignore'],
-          }),
-        ),
+      return readFocus(
+        execFileSync(executable, ['--focus', String(target.appPid), String(target.windowId)], {
+          encoding: 'utf8',
+          timeout: 250,
+          maxBuffer: 16384,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }),
       )
     } catch {
       return null

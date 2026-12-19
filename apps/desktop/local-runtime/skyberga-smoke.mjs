@@ -238,6 +238,56 @@ try {
           'Live FixtureApp secure field rejects paste (Secure Input: ' + secure.secureInput + ')',
         )
 
+        const focusOf = (pid) => {
+          try {
+            return JSON.parse(
+              run('skyberga-guard', ['--focus', String(pid), String(request.windowId)], {
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'pipe'],
+              }),
+            )
+          } catch (error) {
+            return { exit: error.status }
+          }
+        }
+        const pid = request.process.pid
+        const secureFocus = focusOf(pid)
+        assert.equal((await communicate('plain')).focused, true)
+        const plainFocus = focusOf(pid)
+        assert.equal((await communicate('blur')).focused, true)
+        const noneFocus = focusOf(pid)
+        process.kill(pid, 'SIGSTOP')
+        let stoppedFocus
+        try {
+          stoppedFocus = focusOf(pid)
+        } finally {
+          process.kill(pid, 'SIGCONT')
+        }
+        const finder = Number(
+          execFileSync('/usr/bin/pgrep', ['-x', 'Finder'], { encoding: 'utf8' }).split('\n')[0],
+        )
+        const otherFocus = focusOf(finder)
+        console.log(
+          'Live FixtureApp guard focus: ' +
+            JSON.stringify({ secureFocus, plainFocus, noneFocus, stoppedFocus, otherFocus }),
+        )
+        assert.deepEqual(secureFocus, { focus: 'control', role: 'AXSecureTextField' })
+        assert.deepEqual(plainFocus, {
+          focus: 'control',
+          role: 'AXTextField',
+          label: 'Ordinary text',
+        })
+        assert.equal(noneFocus.focus, 'none')
+        assert.equal(noneFocus.role, 'AXWindow')
+        assert.equal(stoppedFocus.focus, 'error')
+        assert.ok(Number.isInteger(stoppedFocus.code) && stoppedFocus.code !== 0)
+        assert.deepEqual(otherFocus, { exit: 1 })
+        console.log(
+          'Live FixtureApp guard focus: control without AXValue, secure by role, none, AX error ' +
+            stoppedFocus.code +
+            ' on a stopped app, other app refused',
+        )
+
         const openedPractice = await communicate('practice')
         assert.equal(openedPractice.mode, 'practice')
         assert.equal(openedPractice.listCount, 3)

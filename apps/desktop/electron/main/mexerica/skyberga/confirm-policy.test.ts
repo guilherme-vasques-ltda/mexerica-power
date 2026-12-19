@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { confirmReason, focusFacts } from './confirm-policy.ts'
+import { confirmReason, focusFacts, readFocus } from './confirm-policy.ts'
 import { PAYMENT_BUNDLES, PAYMENT_DOMAINS } from './payment-surfaces.ts'
 
 test('an ordinary target needs no yes', () => {
@@ -58,19 +58,32 @@ test('a payment asks: card fields, payment names, apps and sites on the closed l
 })
 
 test('the focused control is read as an AX role and its names, or not at all', () => {
-  assert.deepEqual(focusFacts({ role: 'AXSecureTextField' }), { role: 'AXSecureTextField' })
-  assert.deepEqual(focusFacts({ role: 'AXTextField', label: 'Card number', title: '' }), {
-    role: 'AXTextField',
-    label: 'Card number',
+  assert.deepEqual(focusFacts({ focus: 'control', role: 'AXSecureTextField' }), {
+    role: 'AXSecureTextField',
+  })
+  assert.deepEqual(
+    focusFacts({ focus: 'control', role: 'AXTextField', label: 'Card number', title: '' }),
+    { role: 'AXTextField', label: 'Card number' },
+  )
+  assert.deepEqual(focusFacts({ focus: 'none', role: 'AXWindow', title: 'Notes' }), {
+    role: 'AXWindow',
+    title: 'Notes',
   })
   for (const value of [
     null,
     [],
     'AXTextField',
     {},
-    { role: 'textbox' },
-    { role: 'AXTextField', label: 4 },
-    { role: 'AXTextField', title: 'x'.repeat(1025) },
+    { role: 'AXTextField' },
+    { focus: 'error', code: -25204 },
+    { focus: 'error', role: 'AXTextField' },
+    { focus: 'maybe', role: 'AXTextField' },
+    { focus: 'control', role: 'textbox' },
+    { focus: 'control', role: 'AXTextField', label: 4 },
+    { focus: 'control', role: 'AXTextField', title: 'x'.repeat(1025) },
+    { focus: 'control', role: 'AXTextField', value: 'secret' },
   ])
     assert.equal(focusFacts(value), null, JSON.stringify(value))
+  for (const output of ['', 'ok', '{"focus":"none"', '{"focus":"error","code":-25211}'])
+    assert.equal(readFocus(output), null, output)
 })
