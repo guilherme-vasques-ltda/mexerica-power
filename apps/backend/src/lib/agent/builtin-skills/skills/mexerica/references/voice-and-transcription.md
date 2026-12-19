@@ -26,6 +26,11 @@ Open **Settings → Voice** (availability of BYOK voice features depends on serv
 ## Audio Tools for Bots (ElevenLabs BYOK)
 When enabled, Bots can generate speech (up to 2,500 chars), sound effects (up to 450 chars, 0.5–30 s), and clean audio (up to 25 MiB) using the creator's ElevenLabs key. Cap: **20 calls per Bot per day** (up to 200 Bots).
 
+## Voice Use and Cost (Estimate)
+- **What it shows:** Settings > Voice shows, for the current month, how much each block used with **your own keys** (minutes dictated, characters read aloud, minutes of live calls, minutes transcribed, audio tool uses) and an **approximate** cost (marked "≈") at the providers' public list prices, with the date those prices were checked. The provider's invoice is the one that counts: providers bill by their own rules. A use without a published price per unit (Gemini reading aloud, audio tool calls) shows "No estimate". A Bot's own use shows in that Bot's settings, to its creator only. A calculator works out "if I use X a month, it comes to ≈ Y" on the computer, from the same prices.
+- **Monthly cap (optional, off by default):** you may pick a monthly cap. From 80% of it the screen warns; once reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio/video transcription are **not** stopped; they only count toward the estimate. Use on the server's own (team) plan is not counted here.
+- **Gated by** `MEXERICA_VOICE_COST` (on by default); older servers show no cost.
+
 ## Mamute Audio & Video Transcription and Translation
 - **What it is and what it's for:** async cloud transcription and translation service (**Mamute Cloud**, `api.mamutecloud.com`) for turning long audio or video recordings (meetings, interviews, voice memos, classes) into clean text and translated transcripts (1–10 target languages) inside Mexerica.
 - **How it works:** uploads audio/video via signed upload URLs and returns transcripts asynchronously.
