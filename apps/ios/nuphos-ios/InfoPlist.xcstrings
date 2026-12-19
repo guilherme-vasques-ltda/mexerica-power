@@ -67,6 +67,71 @@
         }
       }
     },
+    "NSCameraUsageDescription" : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mexerica opens the camera only when you tap Take photo, to send that photo in the conversation."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica abre la cámara solo cuando tocas Tomar foto, para enviar esa foto en la conversación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ouvre l’appareil photo uniquement quand vous touchez Prendre une photo, pour envoyer cette photo dans la conversation."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica membuka kamera hanya saat kamu mengetuk Ambil foto, untuk mengirim foto itu di percakapan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexericaは「写真を撮る」をタップしたときだけカメラを開き、その写真を会話に送ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica는 사진 찍기를 누를 때만 카메라를 열어 그 사진을 대화에 보냅니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica abre a câmera só quando você toca em Tirar foto, para mandar essa foto na conversa."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica จะเปิดกล้องเฉพาะเมื่อคุณแตะถ่ายรูป เพื่อส่งรูปนั้นในการสนทนา"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅当你轻点“拍照”时，Mexerica 才会打开相机，以便在对话中发送这张照片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有在你點一下「拍照」時，Mexerica 才會開啟相機，以便在對話中傳送這張照片。"
+          }
+        }
+      }
+    },
     "NSContactsUsageDescription" : {
       "comment" : "Permission prompt for device apps (Mexerica)",
       "extractionState" : "manual",
