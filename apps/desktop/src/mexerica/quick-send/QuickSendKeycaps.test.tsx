@@ -21,6 +21,7 @@ for (const [key, value] of Object.entries(globals))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { QuickSendKeycaps } = await import('./QuickSendKeycaps.tsx')
+const { hasOpenDecisionCard, handleQuickSendKeyDown } = await import('./shortcuts.ts')
 
 function render(node: Parameters<ReturnType<typeof createRoot>['render']>[0]) {
   const host = document.createElement('div')
@@ -122,4 +123,90 @@ test('QuickSendKeycaps renders only Send and next when idle', () => {
   assert.equal(buttons.length, 1)
   assert.equal(buttons[0]?.getAttribute('aria-label'), 'Send and go to next pending')
   view.cleanup()
+})
+
+test('hasOpenDecisionCard scopes to visible cards in the same composer pane', () => {
+  const paneA = document.createElement('div')
+  const cardA = document.createElement('div')
+  const editorA = document.createElement('div')
+
+  cardA.setAttribute('data-decision-card', '')
+  editorA.setAttribute('aria-label', 'Message')
+  paneA.append(cardA, editorA)
+
+  const paneB = document.createElement('div')
+  const editorB = document.createElement('div')
+
+  editorB.setAttribute('aria-label', 'Message')
+  paneB.append(editorB)
+
+  document.body.append(paneA, paneB)
+  try {
+    assert.equal(hasOpenDecisionCard(editorA), true)
+    assert.equal(hasOpenDecisionCard(editorB), false)
+
+    // Hidden card in the same pane does not block.
+    Object.defineProperty(cardA, 'checkVisibility', { configurable: true, value: () => false })
+    assert.equal(hasOpenDecisionCard(editorA), false)
+  } finally {
+    paneA.remove()
+    paneB.remove()
+  }
+})
+
+test('handleQuickSendKeyDown consumes mod+enter on open card without sending, while allowing mod+alt+enter', () => {
+  const pane = document.createElement('div')
+  const card = document.createElement('div')
+  const editor = document.createElement('div')
+
+  card.setAttribute('data-decision-card', '')
+  editor.setAttribute('aria-label', 'Message')
+  pane.append(card, editor)
+  document.body.append(pane)
+
+  try {
+    let sentNow = 0
+    let sentAndNext = 0
+    let prevented = false
+    const makeEvent = (altKey: boolean) =>
+      ({
+        key: 'Enter',
+        metaKey: true,
+        ctrlKey: false,
+        altKey,
+        shiftKey: false,
+        defaultPrevented: false,
+        currentTarget: editor,
+        nativeEvent: { isComposing: false, keyCode: 13 },
+        preventDefault: () => {
+          prevented = true
+        },
+      }) as unknown as Parameters<typeof handleQuickSendKeyDown>[0]
+
+    const opts = {
+      mac: true,
+      hasPayload: true,
+      canSendNow: true,
+      hasNextPending: true,
+      onSendNow: () => {
+        sentNow += 1
+      },
+      onSendAndNext: () => {
+        sentAndNext += 1
+      },
+    }
+
+    // mod+enter is consumed (no fall-through to plain Enter) and does NOT steer.
+    assert.equal(handleQuickSendKeyDown(makeEvent(false), opts), true)
+    assert.equal(prevented, true)
+    assert.equal(sentNow, 0)
+
+    // mod+alt+enter still works even with an open decision card.
+    prevented = false
+    assert.equal(handleQuickSendKeyDown(makeEvent(true), opts), true)
+    assert.equal(prevented, true)
+    assert.equal(sentAndNext, 1)
+  } finally {
+    pane.remove()
+  }
 })

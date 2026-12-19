@@ -7,8 +7,10 @@ import { sectionFolds } from '../../components/sidebar/chat-sections.ts'
 import type { Item, Section } from '../../components/sidebar/types'
 
 export type NextPendingPlanner = () => (() => void) | undefined
+export type ActiveChatKeyReader = () => string | undefined
 
 let activePlanner: NextPendingPlanner | undefined
+let activeKeyReader: ActiveChatKeyReader | undefined
 let hasPending = false
 const listeners = new Set<() => void>()
 
@@ -30,19 +32,24 @@ function getHasPendingSnapshot() {
 
 /**
  * Registers the mounted sidebar's planner for navigating to the next
- * conversation that needs attention. Returns an unregister callback.
+ * conversation that needs attention, plus an optional reader for the currently
+ * active chat key (to avoid late navigation if the user switches chats during
+ * an async send). Returns an unregister callback.
  */
 export function registerNextPendingConversation(
   planner: NextPendingPlanner,
   initialHasPending?: boolean,
+  getActiveKey?: ActiveChatKeyReader,
 ): () => void {
   activePlanner = planner
+  activeKeyReader = getActiveKey
   hasPending = initialHasPending ?? Boolean(planner())
   emit()
 
   return () => {
     if (activePlanner !== planner) return
     activePlanner = undefined
+    activeKeyReader = undefined
     hasPending = false
     emit()
   }
@@ -69,21 +76,45 @@ export function useHasNextPendingConversation(): boolean {
 
 /**
  * Runs `submit` and, only if the send was accepted, navigates to the next
- * pending conversation planned before sending.
+ * pending conversation. For async sends, re-checks that the user is still on
+ * the same conversation and re-plans from current sidebar state before jumping.
  */
 export function runSendAndNext(submit: () => boolean | Promise<boolean>): void {
-  const navigate = planNextPendingConversation()
+  const initialActiveKey = activeKeyReader?.()
+  const syncNavigate = planNextPendingConversation()
   const accepted = submit()
 
-  if (!navigate) return
   if (typeof accepted === 'boolean') {
-    if (accepted) navigate()
+    if (accepted) syncNavigate?.()
 
     return
   }
-  void accepted.then((sent) => {
-    if (sent) navigate()
-  })
+  void accepted
+    .then((sent) => {
+      if (!sent) return
+      if (initialActiveKey !== undefined && activeKeyReader?.() !== initialActiveKey) return
+      const nextNavigate = planNextPendingConversation() ?? syncNavigate
+
+      nextNavigate?.()
+    })
+    .catch(() => {})
+}
+
+/** Finds the key of the active chat row in the visible sidebar sections, if any. */
+export function activeChatRowKey(
+  sections: readonly Section[],
+  isCollapsed: (section: Pick<Section, 'title' | 'defaultCollapsed'>) => boolean,
+): string | undefined {
+  const rows = sections
+    .filter((section) => !section.title || !isCollapsed(section))
+    .flatMap((section) => sectionFolds(section, isCollapsed).nest())
+    .filter(({ item }) => item.key.startsWith('agent-session:'))
+
+  const active = rows.find(
+    ({ item, hidden }) => item.active === true || hidden.some((row) => row.active),
+  )
+
+  return active?.item.key
 }
 
 /**

@@ -60,6 +60,11 @@ test('explicit steer bypasses queueFirst when running and does not steer when id
     assert.deepEqual(routeSend(running, 'plan-approval', undefined, 'steer'), { steer: false })
     assert.deepEqual(routeSend(idle, undefined, undefined, 'steer'), { steer: false })
   } finally {
-    rememberQueueCapabilities({ version: 2, queueFirst: false, computerWait: false })
+    rememberQueueCapabilities({
+      version: 0,
+      queueFirst: false,
+      reorder: false,
+      computerWait: false,
+    })
   }
 })

@@ -47,7 +47,7 @@ test('mod+enter resolves to sendNow only when a turn can be steered', () => {
   )
 })
 
-test('mod+alt+enter resolves to sendAndNext when another pending conversation exists', () => {
+test('mod+alt+enter resolves to sendAndNext even when idle or with no pending conversation', () => {
   assert.equal(
     resolveQuickSendShortcut({ ...enterBase, metaKey: true, altKey: true }, readyOpts),
     'sendAndNext',
@@ -67,13 +67,13 @@ test('mod+alt+enter resolves to sendAndNext when another pending conversation ex
     ),
     'sendAndNext',
   )
-  // Ignored when no pending conversation exists.
+  // Safe fallback: still resolves to sendAndNext when none pending (sends normally without navigating).
   assert.equal(
     resolveQuickSendShortcut(
       { ...enterBase, metaKey: true, altKey: true },
       { ...readyOpts, hasNextPending: false },
     ),
-    null,
+    'sendAndNext',
   )
 })
 
@@ -104,12 +104,16 @@ test('IME composition blocks both quick-send shortcuts', () => {
   assert.equal(resolveQuickSendShortcut({ ...modAltEnter, keyCode: 229 }, readyOpts), null)
 })
 
-test('open decision card and defaultPrevented block quick-send shortcuts', () => {
+test('open decision card blocks mod+enter only; defaultPrevented blocks both', () => {
   const modEnter = { ...enterBase, metaKey: true }
   const modAltEnter = { ...enterBase, metaKey: true, altKey: true }
 
   assert.equal(resolveQuickSendShortcut(modEnter, { ...readyOpts, hasDecisionCard: true }), null)
-  assert.equal(resolveQuickSendShortcut(modAltEnter, { ...readyOpts, hasDecisionCard: true }), null)
+  // With Alt held, decisionKeys only matches Digit1–9, so mod+alt+enter does not clash.
+  assert.equal(
+    resolveQuickSendShortcut(modAltEnter, { ...readyOpts, hasDecisionCard: true }),
+    'sendAndNext',
+  )
   assert.equal(resolveQuickSendShortcut({ ...modEnter, defaultPrevented: true }, readyOpts), null)
   assert.equal(
     resolveQuickSendShortcut({ ...modAltEnter, defaultPrevented: true }, readyOpts),

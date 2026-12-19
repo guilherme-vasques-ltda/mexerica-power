@@ -42,13 +42,13 @@ export function QuickSendKeycaps({
               type="button"
               variant="ghost"
               size="xs"
-              className="h-6 px-1 text-tertiary hover:text-primary"
+              className="group h-6 px-1 text-tertiary hover:text-primary"
               aria-label={t('Send now')}
               onClick={onSendNow}
             />
           }
         >
-          <Kbd combo={SEND_NOW_COMBO} />
+          <Kbd combo={SEND_NOW_COMBO} className="group-hover:text-primary" />
         </Tooltip>
       )}
       {showSendAndNext && (
@@ -59,13 +59,13 @@ export function QuickSendKeycaps({
               type="button"
               variant="ghost"
               size="xs"
-              className="h-6 px-1 text-tertiary hover:text-primary"
+              className="group h-6 px-1 text-tertiary hover:text-primary"
               aria-label={t('Send and go to next pending')}
               onClick={onSendAndNext}
             />
           }
         >
-          <Kbd combo={SEND_AND_NEXT_COMBO} />
+          <Kbd combo={SEND_AND_NEXT_COMBO} className="group-hover:text-primary" />
         </Tooltip>
       )}
     </div>

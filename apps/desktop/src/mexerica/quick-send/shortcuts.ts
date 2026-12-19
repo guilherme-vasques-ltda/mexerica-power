@@ -49,29 +49,31 @@ export type QuickSendOptions = {
 }
 
 /**
- * Returns true when a live decision card would own `mod+enter` for approval:
- * either it shares the composer's scope, or it is the only live card on screen.
+ * Returns true when a visible live decision card would own `mod+enter` for
+ * approval in the same composer scope (mirroring `ownsShortcut` in
+ * `modelSelectorParts.ts`). Cards in hidden tabs or other split panes do not
+ * block this composer.
  */
 export function hasOpenDecisionCard(from?: Element | null): boolean {
   if (typeof document === 'undefined') return false
-  const cards = [...document.querySelectorAll<HTMLElement>(LIVE_DECISION_CARD)]
+  const visibleCards = [...document.querySelectorAll<HTMLElement>(LIVE_DECISION_CARD)].filter(
+    (card) => (typeof card.checkVisibility === 'function' ? card.checkVisibility() : true),
+  )
 
-  if (cards.length === 0) return false
+  if (visibleCards.length === 0) return false
   if (!from) return true
 
-  return (
-    cards.length === 1 ||
-    cards.some((card) => {
-      const scope = composerOf(card)
+  return visibleCards.some((card) => {
+    const scope = composerOf(card)
 
-      return scope ? scope.contains(from) : false
-    })
-  )
+    return scope ? scope.contains(from) : false
+  })
 }
 
 /**
  * Resolves a composer keydown event to a quick-send action, or `null` if any
- * guard blocks it (decision card, IME, empty, disabled, idle steer, wrong combo).
+ * guard blocks it (decision card on `mod+enter`, IME, empty, disabled, idle
+ * steer, wrong combo).
  */
 export function resolveQuickSendShortcut(
   event: QuickSendEventLike,
@@ -80,7 +82,6 @@ export function resolveQuickSendShortcut(
   if (event.defaultPrevented) return null
   if (opts.composing || event.isComposing || event.keyCode === 229) return null
   if (opts.readOnly || opts.sendBlocked || opts.sendDisabled || !opts.hasPayload) return null
-  if (opts.hasDecisionCard) return null
   if (event.key !== 'Enter' || event.shiftKey) return null
 
   const mac = opts.mac ?? isMac
@@ -88,7 +89,11 @@ export function resolveQuickSendShortcut(
 
   if (!mod) return null
 
-  if (event.altKey) return opts.hasNextPending ? 'sendAndNext' : null
+  // With Alt held, decisionKeys.ts only matches Digit1–9, so mod+alt+enter
+  // never conflicts with an open decision card.
+  if (event.altKey) return 'sendAndNext'
+
+  if (opts.hasDecisionCard) return null
 
   return opts.canSendNow ? 'sendNow' : null
 }
@@ -105,6 +110,27 @@ export function handleQuickSendKeyDown(
   },
 ): boolean {
   const native = event.nativeEvent as globalThis.KeyboardEvent & { keyCode?: number }
+  const mac = opts.mac ?? isMac
+  const hasDecisionCard = hasOpenDecisionCard(event.currentTarget)
+  const mod = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+
+  // Never let mod+enter fall through to plain Enter send while a decision card
+  // is open in this composer's scope (even if the card's own handler declined).
+  if (
+    hasDecisionCard &&
+    event.key === 'Enter' &&
+    !event.shiftKey &&
+    !event.altKey &&
+    mod &&
+    !opts.composing &&
+    !native.isComposing &&
+    native.keyCode !== 229
+  ) {
+    event.preventDefault()
+
+    return true
+  }
+
   const action = resolveQuickSendShortcut(
     {
       key: event.key,
@@ -118,7 +144,8 @@ export function handleQuickSendKeyDown(
     },
     {
       ...opts,
-      hasDecisionCard: hasOpenDecisionCard(event.currentTarget),
+      mac,
+      hasDecisionCard,
     },
   )
 

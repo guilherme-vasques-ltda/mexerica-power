@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import {
+  activeChatRowKey,
   findNextPendingChatRow,
   notifyNextPendingConversation,
   registerNextPendingConversation,
@@ -27,8 +28,11 @@ export function useChatNavKeys(
 
   useEffect(() => {
     latest.current = { sections, isGroupCollapsed, onSelect, runtimeStates }
-    notifyNextPendingConversation()
   })
+
+  useEffect(() => {
+    notifyNextPendingConversation()
+  }, [sections, isGroupCollapsed, runtimeStates])
 
   useEffect(() => {
     const planNext = () => {
@@ -44,8 +48,10 @@ export function useChatNavKeys(
         else now.onSelect(target.key)
       }
     }
+    const getActiveKey = () =>
+      activeChatRowKey(latest.current.sections, latest.current.isGroupCollapsed)
 
-    return registerNextPendingConversation(planNext)
+    return registerNextPendingConversation(planNext, undefined, getActiveKey)
   }, [])
 
   useEffect(() => {

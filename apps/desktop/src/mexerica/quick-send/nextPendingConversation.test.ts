@@ -113,7 +113,9 @@ test('registerNextPendingConversation registers, unregisters, and guards stale c
   assert.equal(planNextPendingConversation(), undefined)
 })
 
-test('runSendAndNext navigates only when submit is accepted', async () => {
+const flushAsync = () => new Promise<void>((resolve) => setImmediate(resolve))
+
+test('runSendAndNext navigates only when submit is accepted and handles rejection safely', async () => {
   let navigated = 0
   const unregister = registerNextPendingConversation(
     () => () => {
@@ -130,12 +132,45 @@ test('runSendAndNext navigates only when submit is accepted', async () => {
     assert.equal(navigated, 1)
 
     runSendAndNext(() => Promise.resolve(false))
-    await Promise.resolve()
+    await flushAsync()
     assert.equal(navigated, 1)
 
     runSendAndNext(() => Promise.resolve(true))
-    await Promise.resolve()
+    await flushAsync()
     assert.equal(navigated, 2)
+
+    // Rejected async send must not navigate or trigger unhandled rejection.
+    runSendAndNext(() => Promise.reject(new Error('network')))
+    await flushAsync()
+    assert.equal(navigated, 2)
+  } finally {
+    unregister()
+  }
+})
+
+test('runSendAndNext skips late navigation if active chat changed while async send was pending', async () => {
+  let activeKey = 'agent-session:a'
+  let navigated = 0
+  let resolveSend!: (sent: boolean) => void
+  const unregister = registerNextPendingConversation(
+    () => () => {
+      navigated += 1
+    },
+    true,
+    () => activeKey,
+  )
+
+  try {
+    runSendAndNext(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveSend = resolve
+        }),
+    )
+    activeKey = 'agent-session:other'
+    resolveSend(true)
+    await flushAsync()
+    assert.equal(navigated, 0)
   } finally {
     unregister()
   }
