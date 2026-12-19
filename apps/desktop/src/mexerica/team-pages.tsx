@@ -6,8 +6,10 @@ import { peopleScope } from './personal-people/client'
 import { PERSONAL_PEOPLE_PAGE } from './personal-people/contract'
 import { PersonalPeoplePage } from './personal-people/PersonalPeoplePage'
 import { t } from '../i18n'
+import { isTeamIntegrationsActive } from '../lib/connectorScopeCrumb'
 
 import { AreaGate } from './areas/AreaOff'
+import { ConnectorsPage } from './connectors/ConnectorsPage'
 import { PluginsPage } from './plugins/PluginsPage'
 import { PERSONAL_TASKS_PAGE } from './personal-tasks/contract'
 import { ProjectsPage } from './projects-area/ProjectsPage'
@@ -17,7 +19,7 @@ import { TasksHub } from './tasks-hub/TasksHub'
 import type { ScopeRenderContext } from '../app/scopeContent/context'
 import type { ReactNode } from 'react'
 
-/** Mexerica's own full pages of a team: Plugins and the Projects area. */
+/** Mexerica's own full pages of a team: Plugins, Connectors and the Projects area. */
 export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | undefined {
   const { scope, active, currentUserId } = ctx
 
@@ -64,6 +66,7 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
         userId={currentUserId}
       />
     )
+  if (isTeamIntegrationsActive(active)) return <ConnectorsPage key={scope.teamId} />
   if (active === 'team.projects')
     return (
       <ProjectsPage

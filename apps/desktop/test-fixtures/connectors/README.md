@@ -4,4 +4,4 @@
 
 From `apps/desktop`, run `node_modules/.bin/vite --config vite.connectors-preview.config.mjs` and open `http://127.0.0.1:52389`.
 
-The production Connectors window (PT-BR, dark) over an in-memory stand-in for the server with 1,677 fictional catalog services. Add `&theme=light` for the light theme and `&server=old` for a server that pages but has no category preview. `window.__catalogStats` holds the requests, the bytes they returned and when the first card showed. Nothing leaves the browser. Stop the preview process after capture.
+The production Connectors page beside the app rail (PT-BR, dark) over an in-memory stand-in for the server with 1,677 fictional catalog services. Add `&theme=light` for the light theme and `&server=old` for a server that pages but has no category preview. `window.__catalogStats` holds the requests, the bytes they returned and when the first card showed. Nothing leaves the browser. Stop the preview process after capture.
