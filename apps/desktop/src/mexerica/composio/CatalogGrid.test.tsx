@@ -104,7 +104,8 @@ const windowApi = new Proxy(known, {
   get: (target, key: string) => target[key] ?? (async () => null),
 })
 
-const { ConnectorBrowse, useCatalogGrid } = await import('./catalog-grid')
+const { ConnectorBrowse, ConnectorDetailPage, connectorPage, useCatalogGrid } =
+  await import('./catalog-grid')
 const { queryClient } = await import('../../lib/query/client')
 const { AVAILABLE_CATALOG } = await import('../../views/addIntegrationCatalog')
 
@@ -131,11 +132,13 @@ function Grid() {
       .searchProps(() => {})
       .extra.map(({ key, name }) => createElement('p', { key, 'data-suggestion': key }, name)),
     grid.enabled &&
-      createElement(ConnectorBrowse, {
-        grid,
-        sections: grid.categories([]).map(({ id, title }) => ({ id, title, cards: [] })),
-        empty: null,
-      }),
+      (connectorPage(grid)
+        ? createElement(ConnectorDetailPage, { grid })
+        : createElement(ConnectorBrowse, {
+            grid,
+            sections: grid.categories([]).map(({ id, title }) => ({ id, title, cards: [] })),
+            empty: null,
+          })),
   )
 }
 
