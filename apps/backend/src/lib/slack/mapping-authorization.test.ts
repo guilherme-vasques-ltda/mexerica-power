@@ -16,23 +16,28 @@ const ownerTeamId = new ObjectId().toHexString()
 // dependencies. The caller typed in U-TYPED, a member of the channel, as their
 // Slack account, while the workspace reports U-REAL for their email.
 useSlackInstallations({
-  getSlackBindingByWorkspaceId: async () =>
-    ({ nuphosTeamId: new ObjectId(ownerTeamId), binding: {} }) as never,
-  resolveInstalledWorkspaceBot: async () => ({ botToken: 'ws-token' }) as never,
+  getSlackBindingByWorkspaceId: async () => ({
+    nuphosTeamId: new ObjectId(ownerTeamId),
+    binding: {},
+  }),
+  resolveInstalledWorkspaceBot: async () => ({ botToken: 'ws-token' }),
 })
 useIdentity({
   getTeamMembership: async () => null,
-  getNuphosUserById: async () => ({ id: 'user-1', email: ' Caller@Example.com ' }) as never,
+  getNuphosUserById: async () => ({ id: 'user-1', email: ' Caller@Example.com ' }),
 })
 useSlackAgentBot({
-  getSlackUserMappingForNuphosUser: async () =>
-    ({ slackUserId: 'U-TYPED', enabled: true, createdBy: 'user-1' }) as never,
+  getSlackUserMappingForNuphosUser: async () => ({
+    slackUserId: 'U-TYPED',
+    enabled: true,
+    createdBy: 'user-1',
+  }),
 })
 let channelMembers = ['U-TYPED']
 let lookedUpEmail: string | null = null
 
 useSlackApi({
-  slackApiGet: (async (_token: string, method: string, params: Record<string, unknown>) => {
+  slackApiGet: async (_token: string, method: string, params: Record<string, unknown>) => {
     if (method === 'users.lookupByEmail') {
       lookedUpEmail = params.email as string
 
@@ -41,7 +46,7 @@ useSlackApi({
     if (method === 'conversations.info') return { ok: true, channel: { id: 'C1', is_member: true } }
     if (method === 'conversations.members') return { ok: true, members: channelMembers }
     throw new Error(`unexpected Slack call ${method}`)
-  }) as never,
+  },
 })
 
 const { assertChannelMappingCreationAllowed } = await import('./mapping-authorization')
@@ -162,13 +167,27 @@ describe('channel mapping creation authorization', () => {
   })
 
   test('the Slack account comes from the workspace, never from a typed-in mapping', async () => {
+    try {
+      await body()
+    } catch (error) {
+      const e = error as { message?: string; code?: string; stack?: string }
+      const line = `DIAG ${import.meta.file}: ${String(e.code)} ${String(e.message).slice(0, 400)} | lookedUp=${String(lookedUpEmail)} | ${(e.stack ?? '').split('\n').slice(0, 12).join(' <- ')}`
+
+      process.on('exit', () => console.log(line))
+      throw error
+    }
+  })
+})
+
+async function body() {
+  {
     channelMembers = ['U-TYPED']
     await expect(assertChannelMappingCreationAllowed(input)).rejects.toMatchObject({
       code: 'slack_channel_membership_required',
     } satisfies Partial<AppError>)
-    expect(lookedUpEmail as string | null).toBe('caller@example.com')
+    expect(lookedUpEmail).toBe('caller@example.com')
 
     channelMembers = ['U-TYPED', 'U-REAL']
     await expect(assertChannelMappingCreationAllowed(input)).resolves.toBeUndefined()
-  })
-})
+  }
+}
