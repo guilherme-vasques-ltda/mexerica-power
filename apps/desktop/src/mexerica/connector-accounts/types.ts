@@ -41,6 +41,8 @@ export type AccountView = {
   name: string
   /** The account at the service (an email, a login), when it differs from the name. */
   detail?: string | null
+  /** A second line under the detail, such as how a personal account is used. */
+  detailNote?: string
   status: { text: string; attention?: boolean }
   rename?: { defaultName?: string; maxLength?: number; onSave: (label: string) => Promise<unknown> }
   /** More buttons beside Rename and Disconnect (sign in again, share). */

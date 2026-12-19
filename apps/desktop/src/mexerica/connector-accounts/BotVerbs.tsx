@@ -69,7 +69,7 @@ function VerbRow({
           <td key={column.value} className="px-1 py-1.5 text-center">
             <Checkbox
               checked={verb.checked}
-              disabled={access.disabled || !on}
+              disabled={access.disabled}
               aria-label={t('{action} for {bot}', { action: verb.label, bot: bot.title })}
               onCheckedChange={(checked) => verb.onChange(checked)}
             />

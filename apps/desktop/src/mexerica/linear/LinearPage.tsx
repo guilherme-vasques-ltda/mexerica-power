@@ -143,8 +143,7 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
       : undefined
     const displayName = entry?.displayName ?? account.name
     const detail = accountDetail(account, displayName)
-    const hasExtra =
-      justAddedId === account.id || account.source !== 'workspace' || status.capabilities.grants
+    const hasExtra = justAddedId === account.id || status.capabilities.grants
     const extra = hasExtra ? (
       <LinearAccountExtra
         account={account}
@@ -159,6 +158,9 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
       key: account.id,
       name: displayName,
       ...(detail ? { detail } : {}),
+      ...(account.source === 'workspace'
+        ? {}
+        : { detailNote: t('This account is only used when you talk directly to the Bot.') }),
       status: reconnect ? { text: t('Reconnect'), attention: true } : { text: t('Connected') },
       ...(rename ? { rename } : {}),
       ...(account.canManage
@@ -168,22 +170,19 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
       ...(extra ? { extra } : {}),
     }
   })
+  const keyOnly =
+    !status.capabilities.oauth && !status.capabilities.workspace && status.capabilities.keys
   const hasDoor =
     status.capabilities.oauth || status.capabilities.workspace || status.capabilities.keys
   const showConnect = status.enabled && hasDoor && (views.length === 0 || adding)
   const maxed = views.length >= LINEAR_MAX_ACCOUNTS
-  const footnote = (
-    <>
-      <span className="block">{t('No Bot deletes or archives issues.')}</span>
-      {maxed ? (
-        <span className="block">{linearErrorText('too_many')}</span>
-      ) : justAddedId === null ? (
-        <span className="block">
-          {t('Each account starts open to your Bots. Turn off the ones that should not use it.')}
-        </span>
-      ) : null}
-    </>
-  )
+  const footnote = maxed ? (
+    <span className="block">{linearErrorText('too_many')}</span>
+  ) : justAddedId === null ? (
+    <span className="block">
+      {t('Each account starts open to your Bots. Turn off the ones that should not use it.')}
+    </span>
+  ) : undefined
 
   return (
     <ConnectorAccountsPage
@@ -209,12 +208,15 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
     >
       {showConnect && (
         <section className="space-y-3">
-          {views.length === 0 && (
-            <div className="min-w-0 space-y-0.5">
-              <h3 className="text-[13px] font-medium text-main">{t('Choose how to connect')}</h3>
-              <p className="text-[12px] text-tertiary">{t('No Bot deletes or archives issues.')}</p>
-            </div>
-          )}
+          {views.length === 0 ? (
+            <h3 className="text-[13px] font-medium text-main">
+              {keyOnly ? t('Connect with a personal key') : t('Choose how to connect')}
+            </h3>
+          ) : adding && keyOnly ? (
+            <h3 className="text-[13px] font-medium text-main">
+              {t('Connect with a personal key')}
+            </h3>
+          ) : null}
           <LinearConnect
             teamId={teamId}
             capabilities={status.capabilities}

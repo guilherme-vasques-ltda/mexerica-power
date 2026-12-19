@@ -55,16 +55,46 @@ const seeded = (): Row[] => [
   },
 ]
 
+const teamSeeded = (): Row[] => [
+  {
+    id: 'workspace:abcdefabcdefabcdefabcdef',
+    source: 'workspace',
+    name: 'Linear da equipe',
+    linearUser: 'ana@pomar.example',
+    organization: { name: 'Acme', urlKey: 'acme' },
+    tokenTail: null,
+    status: 'active',
+    canManage: true,
+    bots: [
+      { botId: bots[0]!.sessionId, verbs: ['read', 'edit'] },
+      { botId: bots[1]!.sessionId, verbs: ['read', 'create', 'edit', 'comment'] },
+    ],
+    newBots: [...ALL],
+    createdAt: '2026-12-19T00:00:00.000Z',
+  },
+]
+
 export function linearMocks(params: URLSearchParams) {
   const mode = params.get('linear')
   const role = params.get('membro') === '1' ? 'EDITOR' : 'ADMINISTRATOR'
-  let accounts = mode === 'accounts' ? seeded() : []
+  let accounts = mode === 'accounts' ? seeded() : mode === 'team' ? teamSeeded() : []
   let names: Record<
     string,
     { id: string; displayName: string; name: string | null; revision: number; editable: boolean }[]
   > = {
     personal: [{ id: 'cred1', displayName: 'Pessoal', name: null, revision: 1, editable: true }],
-    team: [],
+    team:
+      mode === 'team'
+        ? [
+            {
+              id: 'abcdefabcdefabcdefabcdef',
+              displayName: 'Linear da equipe',
+              name: null,
+              revision: 1,
+              editable: true,
+            },
+          ]
+        : [],
   }
   const oauthOff = mode === 'oauth-off'
   const capabilities = {

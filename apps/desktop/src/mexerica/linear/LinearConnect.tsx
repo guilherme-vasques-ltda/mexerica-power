@@ -34,7 +34,15 @@ function Step({ n, title, children }: { n: number; title: string; children?: Rea
   )
 }
 
-function SignInDoor({ teamId, onStarted }: { teamId: string; onStarted: () => void }) {
+function SignInDoor({
+  teamId,
+  primary,
+  onStarted,
+}: {
+  teamId: string
+  primary: boolean
+  onStarted: () => void
+}) {
   const start = useMutation(
     {
       mutationFn: () => connectPersonalCredential('linear', teamId),
@@ -57,7 +65,7 @@ function SignInDoor({ teamId, onStarted }: { teamId: string; onStarted: () => vo
         <Button
           type="button"
           size="sm"
-          variant="primary"
+          variant={primary ? 'primary' : 'secondary'}
           disabled={start.isPending}
           onClick={() => start.mutate()}
         >
@@ -144,10 +152,12 @@ function WorkspaceDoor({
 function PersonalKeyDoor({
   teamId,
   keyOnly,
+  onTypingChange,
   onConnected,
 }: {
   teamId: string
   keyOnly: boolean
+  onTypingChange: (typing: boolean) => void
   onConnected: (account: LinearAccountView) => void
 }) {
   const [key, setKey] = useState('')
@@ -166,6 +176,7 @@ function PersonalKeyDoor({
       onSuccess: (account) => {
         setKey('')
         setInvalid(false)
+        onTypingChange(false)
         onConnected(account)
       },
       onError: (err) => {
@@ -177,12 +188,7 @@ function PersonalKeyDoor({
   return (
     <section className="space-y-3">
       <div className="min-w-0 space-y-0.5">
-        <h4 className="text-[13px] font-medium text-main">{t('Personal key')}</h4>
-        {keyOnly && (
-          <p className="text-[12px] text-tertiary">
-            {t('In this server, connecting is by personal key.')}
-          </p>
-        )}
+        {!keyOnly && <h4 className="text-[13px] font-medium text-main">{t('Personal key')}</h4>}
         <p className="text-[12.5px] text-secondary">
           {t('The key is kept on the server. The Bot never sees it.')}
         </p>
@@ -229,10 +235,16 @@ function PersonalKeyDoor({
                 onChange={(event) => {
                   setKey(event.target.value)
                   setInvalid(false)
+                  onTypingChange(event.target.value.trim().length > 0)
                 }}
               />
             </InputGroup>
-            <Button type="submit" size="sm" disabled={connect.isPending || !trimmed}>
+            <Button
+              type="submit"
+              size="sm"
+              variant="primary"
+              disabled={connect.isPending || !trimmed}
+            >
               {connect.isPending ? t('Connecting…') : t('Connect')}
             </Button>
           </form>
@@ -256,6 +268,7 @@ export function LinearConnect({
   onConnected: (account: LinearAccountView) => void
   onStarted: () => void
 }) {
+  const [typingKey, setTypingKey] = useState(false)
   const showSignIn = capabilities.oauth
   const showWorkspace = capabilities.workspace
   const showKey = capabilities.keys
@@ -263,7 +276,7 @@ export function LinearConnect({
 
   return (
     <div className="space-y-4">
-      {showSignIn && <SignInDoor teamId={teamId} onStarted={onStarted} />}
+      {showSignIn && <SignInDoor teamId={teamId} primary={!typingKey} onStarted={onStarted} />}
       {showSignIn && (showWorkspace || showKey) && divider}
       {showWorkspace && <WorkspaceDoor teamId={teamId} isAdmin={isAdmin} onStarted={onStarted} />}
       {showWorkspace && showKey && divider}
@@ -271,6 +284,7 @@ export function LinearConnect({
         <PersonalKeyDoor
           teamId={teamId}
           keyOnly={!showSignIn && !showWorkspace}
+          onTypingChange={setTypingKey}
           onConnected={onConnected}
         />
       )}

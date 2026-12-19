@@ -29,12 +29,6 @@ export function LinearAccountExtra({
       </span>
     </p>
   ) : null
-  const personalNote =
-    account.source === 'workspace' ? null : (
-      <p className="text-[12px] text-tertiary">
-        {t('Only used when you talk directly to the Bot.')}
-      </p>
-    )
   const newBots = grants ? (
     <LinearNewBots
       verbs={LINEAR_VERBS.filter((verb) => account.newBots.includes(verb))}
@@ -46,7 +40,6 @@ export function LinearAccountExtra({
   return (
     <div className="space-y-3">
       {notice}
-      {personalNote}
       {newBots}
     </div>
   )

@@ -150,6 +150,9 @@ export function AccountCard({
           {account.detail && (
             <span className="block truncate text-[12px] text-secondary">{account.detail}</span>
           )}
+          {account.detailNote && (
+            <span className="block truncate text-[12px] text-tertiary">{account.detailNote}</span>
+          )}
           {account.status.attention && (
             <span className="block truncate text-[12px] text-warning">{account.status.text}</span>
           )}

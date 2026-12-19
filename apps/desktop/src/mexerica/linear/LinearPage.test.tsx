@@ -415,7 +415,6 @@ test('with no account, the page says how to connect and each door starts its own
   assert.ok(view.text().includes('Choose how to connect'))
   assert.ok(!view.text().includes('Connected accounts'))
   assert.ok(!view.text().includes('No Linear account connected.'))
-  assert.ok(view.text().includes('No Bot deletes or archives issues.'))
   assert.ok(view.text().includes('Sign in with Linear'))
   assert.ok(
     view
@@ -434,7 +433,11 @@ test('with no account, the page says how to connect and each door starts its own
   assert.ok(view.text().includes('Paste the key here.'))
   assert.ok(view.text().includes('The key is kept on the server. The Bot never sees it.'))
   assert.ok(
-    view.text().includes('Your Bots read, create, edit and comment on Linear issues for you.'),
+    view
+      .text()
+      .includes(
+        'Your Bots read, create, edit and comment on Linear issues for you, and never delete or archive them.',
+      ),
   )
   assert.equal(view.buttons('Sign in')[0]?.className.includes('bg-action-primary'), true)
   await view.click(view.buttons('Open Linear')[0])
@@ -472,9 +475,8 @@ test('a new sign-in account shows the success notice and hides the account legen
     true,
   )
   assert.ok(!view.text().includes('Each account starts open to your Bots.'))
-  assert.ok(view.text().includes('No Bot deletes or archives issues.'))
   assert.ok(view.text().includes('Personal account · Acme · ana@example.com'))
-  assert.ok(view.text().includes('Only used when you talk directly to the Bot.'))
+  assert.ok(view.text().includes('This account is only used when you talk directly to the Bot.'))
   await view.unmount()
 })
 
@@ -501,6 +503,20 @@ test('pasting a personal key connects it with the detail, note and notice', asyn
   assert.ok(!view.text().includes('••••'))
   assert.ok(!view.text().includes('Each account starts open to your Bots.'))
   assert.equal(view.keyInput(), null)
+  await view.unmount()
+})
+
+test('typing a key makes Sign in secondary and Connect the primary action', async () => {
+  const view = await render(status([]))
+
+  assert.equal(view.buttons('Sign in')[0]?.className.includes('bg-action-primary'), true)
+  assert.equal(view.buttons('Connect')[0]?.hasAttribute('disabled'), true)
+  await view.type(view.keyInput()!, 'lin_api_')
+  assert.equal(view.buttons('Sign in')[0]?.className.includes('bg-action-primary'), false)
+  assert.equal(view.buttons('Connect')[0]?.className.includes('bg-action-primary'), true)
+  assert.equal(view.buttons('Connect')[0]?.hasAttribute('disabled'), false)
+  await view.type(view.keyInput()!, '')
+  assert.equal(view.buttons('Sign in')[0]?.className.includes('bg-action-primary'), true)
   await view.unmount()
 })
 
@@ -569,8 +585,18 @@ test('one Bot per row reads as a table with aligned action columns; off sends no
     'false',
   )
   assert.equal(view.checkboxByLabel('Read for Agenda')?.getAttribute('aria-checked'), 'false')
-  assert.equal(view.checkboxByLabel('Read for Agenda')?.getAttribute('aria-disabled'), 'true')
+  assert.notEqual(view.checkboxByLabel('Read for Agenda')?.getAttribute('aria-disabled'), 'true')
   assert.ok(view.text().includes('Cannot use'))
+  await view.click(view.checkboxByLabel('Read for Agenda'))
+  assert.deepEqual(calls.filter(({ name }) => name === 'setBot').at(-1)?.args, [
+    'team',
+    account().id,
+    'b1',
+    ['read'],
+  ])
+  assert.equal(view.switchByLabel('Allow Agenda to use Acme')?.getAttribute('aria-checked'), 'true')
+  assert.equal(view.checkboxByLabel('Read for Agenda')?.getAttribute('aria-checked'), 'true')
+  assert.equal(view.checkboxByLabel('Create for Agenda')?.getAttribute('aria-checked'), 'false')
   await view.click(view.checkboxByLabel('Comment for Vendas'))
   assert.deepEqual(calls.filter(({ name }) => name === 'setBot').at(-1)?.args, [
     'team',
@@ -664,7 +690,6 @@ test('a server without Linear turned on says who turns it on and shows no key fi
   const view = await render(status([], { enabled: false }))
 
   assert.ok(view.text().includes('An administrator needs to turn on Linear on this server.'))
-  assert.ok(!view.text().includes('No Bot deletes or archives issues.'))
   assert.equal(view.keyInput(), null)
   assert.ok(!view.text().includes('Connected accounts'))
   assert.ok(!view.text().includes('Choose how to connect'))
@@ -677,18 +702,24 @@ test('without browser sign-in the unavailable doors are hidden and the personal 
   assert.equal(view.buttons('Sign in').length, 0)
   assert.equal(view.buttons('Connect workspace').length, 0)
   assert.ok(!view.text().includes('Not available on this server yet'))
-  assert.ok(view.text().includes('In this server, connecting is by personal key.'))
+  assert.ok(view.text().includes('Connect with a personal key'))
+  assert.ok(!view.text().includes('Choose how to connect'))
+  assert.ok(!view.text().includes('Personal key'))
+  assert.ok(view.text().includes('The key is kept on the server. The Bot never sees it.'))
   assert.ok(view.keyInput())
   const text = view.text()
 
-  assert.ok(text.indexOf('Personal key') < text.indexOf('Open the Linear keys page.'))
+  assert.ok(
+    text.indexOf('Connect with a personal key') < text.indexOf('The key is kept on the server.'),
+  )
   await view.unmount()
 
   const noWorkspace = await render(status([], { capabilities: { workspace: false } }))
 
   assert.equal(noWorkspace.buttons('Connect workspace').length, 0)
   assert.ok(noWorkspace.buttons('Sign in').length === 1)
-  assert.ok(!noWorkspace.text().includes('In this server, connecting is by personal key.'))
+  assert.ok(noWorkspace.text().includes('Choose how to connect'))
+  assert.ok(noWorkspace.text().includes('Personal key'))
   await noWorkspace.unmount()
 
   const member = await render(status([], { capabilities: { workspace: true } }), {
@@ -706,7 +737,7 @@ test('a server that cannot tell Bots apart hides the Bot list and the new-Bots s
 
   assert.ok(!view.text().includes('Bots that can use this account'))
   assert.equal(view.switchByLabel('Let new Bots use this account'), null)
-  assert.ok(view.text().includes('Only used when you talk directly to the Bot.'))
+  assert.ok(view.text().includes('This account is only used when you talk directly to the Bot.'))
   assert.equal(view.button('Rename Acme') !== null, true)
   assert.equal(view.button('Disconnect Acme') !== null, true)
   await view.unmount()
@@ -741,7 +772,7 @@ test('workspace detail shows the team type and has no personal-account line', as
 
   assert.ok(view.text().includes('Team account · Acme'))
   assert.ok(!view.text().includes('Personal account'))
-  assert.ok(!view.text().includes('Only used when you talk directly to the Bot.'))
+  assert.ok(!view.text().includes('This account is only used when you talk directly to the Bot.'))
   await view.unmount()
 })
 
@@ -759,7 +790,10 @@ test('renaming and disconnecting sign-in and workspace accounts reuse the existi
 
   assert.ok(view.text().includes('Linear pessoal'))
   assert.ok(view.text().includes('Personal account · Acme · ana@example.com'))
-  assert.equal(view.text().split('Only used when you talk directly to the Bot.').length - 1, 1)
+  assert.equal(
+    view.text().split('This account is only used when you talk directly to the Bot.').length - 1,
+    1,
+  )
   await view.click(view.button('Rename Linear pessoal'))
   const personalInput = view.dom.document.querySelector(
     'input[aria-label="Connection name"]',
@@ -848,7 +882,6 @@ test('ten accounts reach the limit and stop another from being added', async () 
   )
   const view = await render(status(accounts))
 
-  assert.ok(view.text().includes('No Bot deletes or archives issues.'))
   assert.ok(view.text().includes('You reached the limit of 10 Linear accounts.'))
   assert.equal(view.buttons('Connect another account')[0]?.hasAttribute('disabled'), true)
   assert.equal(view.buttons('Connect another account').length, 1)
