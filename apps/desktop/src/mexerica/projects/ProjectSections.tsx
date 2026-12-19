@@ -4,7 +4,7 @@ import { t } from '../../i18n'
 import { sectionAnchor } from './project-sections'
 import { useSections } from './useProjectSections'
 
-import type { ProjectSection, ProjectSectionProps } from './project-sections'
+import type { ProjectSectionProps } from './project-sections'
 
 function jump(id: string) {
   const target = document.getElementById(sectionAnchor(id))
