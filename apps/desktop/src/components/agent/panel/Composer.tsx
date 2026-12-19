@@ -236,6 +236,7 @@ export function Composer({
           {mentions.ui}
           {slash.ui}
           {sources.dialog}
+          {actions.secretChips}
           {filePaths.length > 0 && (
             <AttachmentChips
               filePaths={filePaths}

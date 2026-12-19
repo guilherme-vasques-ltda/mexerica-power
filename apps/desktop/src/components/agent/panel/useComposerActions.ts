@@ -66,7 +66,7 @@ export function useComposerActions(
   },
 ) {
   const recalls = useComposerRecall(state, readOnly, recall)
-  const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty)
+  const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty, draftKey)
   const submitOffline = useOfflineSubmit(
     state,
     secretGuard.hold,
@@ -78,6 +78,7 @@ export function useComposerActions(
     state.clearEditor()
     state.setFilePaths([])
     state.setFolderPaths(new Set())
+    secretGuard.clearPending()
     clearStoredDraft()
   }
 
@@ -194,6 +195,7 @@ export function useComposerActions(
   )
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    secretGuard.onKeyDown(e)
     handleComposerKeyDown(e, state, {
       readOnly,
       recallsOnKeyDown: recalls.onKeyDown,
@@ -213,7 +215,6 @@ export function useComposerActions(
       onSendFirstQueued,
     })
   }
-
   function attachPaths(paths: string[]) {
     if (paths.length === 0) return
     addFiles(paths)
@@ -265,7 +266,10 @@ export function useComposerActions(
 
     if (!raw) return
     e.preventDefault()
-    if (state.ref.current) handleComposerPasteText(state.ref.current, raw, insertMention)
+    const remaining = secretGuard.onPaste(raw)
+
+    if (!remaining) return
+    if (state.ref.current) handleComposerPasteText(state.ref.current, remaining, insertMention)
     state.syncEmpty()
   }
 
@@ -275,6 +279,7 @@ export function useComposerActions(
     submitAndNext: () => runSendAndNext(() => rawSubmit()),
     submitOffline,
     secretDialog: secretGuard.dialog,
+    secretChips: secretGuard.chips,
     selectAttachment,
     selectFolderAttachment,
     attachSession,
