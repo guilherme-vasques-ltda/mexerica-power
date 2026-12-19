@@ -152,7 +152,10 @@ export async function setAccountBot(
   const others = { $filter: { input: '$bots', cond: { $ne: ['$$this.botId', botId] } } }
   const updated = await calendlyConnections().findOneAndUpdate(
     chosen.length > 0
-      ? { ...filter, [`bots.${String(MAX_BOTS - 1)}`]: { $exists: false } }
+      ? {
+          ...filter,
+          $or: [{ [`bots.${String(MAX_BOTS - 1)}`]: { $exists: false } }, { 'bots.botId': botId }],
+        }
       : filter,
     [
       {

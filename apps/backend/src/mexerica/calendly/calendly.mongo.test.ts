@@ -179,6 +179,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Calendly on MongoDB', () => {
     )
 
     expect(link.bookingUrl).toStartWith('https://calendly.com/d/')
+    await calendlyConnections().updateOne({ _id: new ObjectId(view.id) }, {
+      $set: {
+        bots: [
+          { botId: BOT, effects: ['read'] },
+          ...Array.from({ length: 99 }, (_, n) => ({
+            botId: `full-${String(n)}`,
+            effects: ['read'],
+          })),
+        ],
+      },
+    } as never)
+    const atCap = await setAccountBot(owner(), view.id, BOT, ['read', 'create'])
+
+    expect(atCap.bots).toHaveLength(100)
+    expect(atCap.bots.find((grant) => grant.botId === BOT)).toEqual({
+      botId: BOT,
+      effects: ['read', 'create'],
+    })
+    await calendlyConnections().updateOne(
+      { _id: new ObjectId(view.id) },
+      { $set: { bots: [{ botId: BOT, effects: ['read'] }] } },
+    )
     expect((await setAccountBot(owner(), view.id, BOT, [])).bots).toEqual([])
     await expect(eventsFor(owner(), window, bot(), deps())).resolves.toEqual({
       events: [],
