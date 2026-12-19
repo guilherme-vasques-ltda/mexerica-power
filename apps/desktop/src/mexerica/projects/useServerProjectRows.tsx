@@ -1,21 +1,20 @@
 import { FolderKanban, LayoutList, Plus, Settings2 } from 'lucide-react'
 import { useCallback } from 'react'
 
+import { openInApp } from '../../app/workspace/openInApp'
 import { RowButton } from '../../components/sidebar/project-actions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { openInApp } from '../../app/workspace/openInApp'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { startNextTaskIn } from '../../lib/taskProjects'
 
 import { localProjectFolder } from './client'
-import { openProjectDialog, useOpenProjectDialog } from './dialog-store'
-import { ProjectDialog } from './ProjectDialog'
+import { openProjectPage } from './project-page'
 import { useProjectsAreaEnabled, useServerProjects } from './queries'
 import { PROJECTS_AREA_ROW, withServerProjects } from './sidebar'
 
-import type { ServerProject } from './contract'
 import type { Item } from '../../components/sidebar/types'
+import type { ServerProject } from './contract'
 
 /**
  * The team's projects in Tasks: a row each, with its settings and "+", which starts a task in it.
@@ -29,7 +28,6 @@ export function useServerProjectRows(
 ) {
   const projects = useServerProjects(teamId)
   const area = useProjectsAreaEnabled(teamId)
-  const open = useOpenProjectDialog()
 
   const start = useCallback(
     (project: ServerProject) => {
@@ -71,7 +69,7 @@ export function useServerProjectRows(
               )}
               <RowButton
                 label={t('Project settings')}
-                onPress={() => openProjectDialog({ teamId, project })}
+                onPress={() => openProjectPage(teamId, project.id)}
               >
                 <Settings2 className="size-3.5" />
               </RowButton>
@@ -103,14 +101,5 @@ export function useServerProjectRows(
     [projects, teamId, toggleGroup, start, area, showWork, onSelect],
   )
 
-  const modal = open?.teamId === teamId && (
-    <ProjectDialog
-      key={open.project?.id ?? 'new'}
-      teamId={teamId}
-      project={open.project}
-      onClose={() => openProjectDialog(null)}
-    />
-  )
-
-  return { wrap, modal }
+  return { wrap }
 }

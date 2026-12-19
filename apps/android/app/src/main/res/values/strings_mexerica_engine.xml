@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_engine_bundled">Mexerica Engine — included and tested</string>
+    <string name="mexerica_engine_builtin_name">Built-in AI</string>
+    <string name="mexerica_engine_bundled">Built-in AI — included and tested</string>
     <string name="mexerica_external_opencode">OpenCode — installed on this computer</string>
     <string name="mexerica_legacy_opencode">OpenCode — previous configuration</string>
     <string name="mexerica_external_pi">Pi — installed on this computer</string>
