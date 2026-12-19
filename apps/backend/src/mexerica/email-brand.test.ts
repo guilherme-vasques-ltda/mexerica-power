@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { buildPanelAlertEmail } from '@/lib/dashboards/alert-service'
 import { buildMfaEmail } from '@/lib/identity/mfa-notify'
 import { conversationTitle } from '@/lib/push/turn-outcome'
+import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
 
 const mfaNotices = [
   [{ kind: 'enabled' }, 'Two-factor authentication turned on', 'was turned on'],
@@ -25,6 +26,31 @@ for (const [notice, subject, detail] of mfaNotices) {
     }
   })
 }
+
+test('renders the security email in the account language', () => {
+  const email = buildMfaEmail({ kind: 'recovery-code-used', remaining: 2 }, 'pt-BR')
+
+  expect(email.subject).toBe('Um código de recuperação foi usado')
+  for (const part of [email.text, email.html]) {
+    expect(part).toContain('Códigos restantes: 2.')
+    expect(part).toContain('Configurações → Conta → Dispositivos conectados')
+    expect(part).not.toMatch(/nuphos|\{\w+\}/i)
+  }
+})
+
+test('every language has every security email line', () => {
+  for (const language of SUPPORTED_LANGUAGES) {
+    for (const notice of mfaNotices.map(([n]) => n)) {
+      const email = buildMfaEmail(notice, language)
+
+      expect(email.subject).not.toBe('')
+      for (const part of Object.values(email)) {
+        expect(part).not.toMatch(/nuphos|undefined|\{\w+\}/i)
+      }
+      expect(email.text).toContain('Mexerica')
+    }
+  }
+})
 
 for (const breached of [true, false]) {
   test(`renders a panel alert email (breached: ${String(breached)})`, () => {

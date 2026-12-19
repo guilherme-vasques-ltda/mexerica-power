@@ -3,6 +3,7 @@
 // every load. Here they are read a few at a time, and each version of a SKILL.md
 // (its key and ETag) is read once per server, so an unchanged skill costs nothing.
 import { mapPool } from '@/lib/concurrency'
+import { BRAND_NAME, brandText, pluginsBrandText } from '@/mexerica/brand'
 
 export type SkillMdRef = {
   name: string
@@ -51,7 +52,7 @@ export async function readSkillDescriptions(
 
   await mapPool(missing, CONCURRENCY, async (ref) => {
     try {
-      const description = parse((await read(ref.key)).toString('utf8'))
+      const description = skillDescriptionText(parse((await read(ref.key)).toString('utf8')))
 
       if (ref.etag) remember(cacheKey(ref), description)
       out.set(ref.name, description)
@@ -61,6 +62,17 @@ export async function readSkillDescriptions(
   })
 
   return out
+}
+
+// Built-in SKILL.md descriptions are written for the model with the upstream
+// product word, also in compounds ("a Nuphos-bound account"). The Skills page
+// shows them as written, so they carry the brand name instead.
+const PRODUCT_COMPOUND = /(?<![\w.-])Nuphos-(?=[a-z])/g
+
+export function skillDescriptionText(description: string | null): string | null {
+  if (description === null) return null
+
+  return pluginsBrandText(brandText(description.replace(PRODUCT_COMPOUND, `${BRAND_NAME}-`)))
 }
 
 export function clearSkillDescriptionCache() {
