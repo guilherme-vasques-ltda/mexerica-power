@@ -47,5 +47,8 @@ When a picture explains an idea better than words (a UI change, a new screen, a 
 
 A team administrator can turn this off in **Settings → General → Visuals in answers** (on by default). On an older server the switch does not appear.
 
+## Built-in Post-Tool Checks
+Sessions can opt into built-in post-tool checks that run declaratively right after tool steps and stay off by default. Only fixed, safe rules are available — JSON and YAML syntax validation, `SKILL.md` frontmatter checks, placeholder reminders in written deliverables, and recurring error hints — and every check fails open so it never blocks a turn. Project and third-party hooks remain disabled for security.
+
 ## Archived
 In **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.
