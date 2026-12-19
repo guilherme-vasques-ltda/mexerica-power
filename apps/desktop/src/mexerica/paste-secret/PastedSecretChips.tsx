@@ -82,7 +82,7 @@ export function PastedSecretChips(props: PastedSecretChipsProps) {
               >
                 <Popover.Popup
                   aria-label={item.name}
-                  className="w-[300px] max-w-[calc(100vw-24px)] rounded-xl border border-line-control bg-surface-raised p-3 shadow-[shadow:var(--surface-shadow-raised)] outline-none"
+                  className="w-72 max-w-[calc(100vw-24px)] rounded-xl border border-line-control bg-surface-raised p-3 shadow-[shadow:var(--surface-shadow-raised)] outline-none"
                 >
                   <SecretChipDetails
                     item={item}
@@ -177,7 +177,7 @@ function SecretChipDetails({
                 if (changed && validDraft) onRename(item.id, draftName)
               }
             }}
-            className="min-w-0 flex-1 rounded-md border border-line-control bg-surface px-2 py-1 font-mono text-[12px] text-main outline-none focus:border-line-focus"
+            className="min-w-0 flex-1 rounded-md border border-line-control bg-surface px-2 py-1 font-mono text-[12px] text-primary outline-none focus:border-line-focus"
           />
           {changed && (
             <Button
@@ -199,7 +199,7 @@ function SecretChipDetails({
       </div>
 
       <div className="flex items-center justify-between gap-2 rounded-md bg-surface-muted px-2 py-1">
-        <code className="min-w-0 break-all font-mono text-[11.5px] text-primary">
+        <code className="min-w-0 break-all font-mono text-[12px] text-primary">
           {revealed ? item.value : maskSecretValue(item.value)}
         </code>
         <IconButton
@@ -215,7 +215,7 @@ function SecretChipDetails({
       </div>
 
       {duplicate !== null && (
-        <p className="flex items-start gap-1.5 text-[11.5px] text-warning">
+        <p className="flex items-start gap-1.5 text-[12px] text-warning">
           <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           <span>
             {duplicate === 'vault'
@@ -225,7 +225,7 @@ function SecretChipDetails({
         </p>
       )}
 
-      <p className="text-[11.5px] leading-relaxed text-tertiary">
+      <p className="text-[12px] leading-relaxed text-tertiary">
         {t('Saved encrypted in the Vault on this computer. Never sent to the chat.')}
       </p>
 

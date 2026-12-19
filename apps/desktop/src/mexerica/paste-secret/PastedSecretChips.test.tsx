@@ -41,6 +41,11 @@ async function render(node: ReactNode) {
 
   return {
     container,
+    async rerender(next: ReactNode) {
+      await act(async () => {
+        root.render(next)
+      })
+    },
     async unmount() {
       await act(async () => root.unmount())
       container.remove()
@@ -240,21 +245,38 @@ test('hook intercepts batch paste without storing in storage/editor, supports Cm
     assert.ok(editorEl!.textContent?.includes('OK_KEY'))
     assert.ok(!editorEl!.textContent?.includes(openRouterKey))
 
+    // Mutation cache must not retain secret values after settling.
+    const serializedMutations = JSON.stringify(
+      client
+        .getMutationCache()
+        .getAll()
+        .map((m) => m.state),
+    )
+
+    assert.ok(!serializedMutations.includes(openRouterKey))
+    assert.ok(!serializedMutations.includes(stripeKey))
+
+    // Switching draftKey clears pending secrets from memory (they do not reappear on switch back).
+    await view.rerender(
+      createElement(QueryClientProvider, { client }, createElement(Harness, { draftKey: 'd2' })),
+    )
+    assert.equal(buttonByText(view.container, 'FAIL_KEY'), undefined)
+    await view.rerender(
+      createElement(QueryClientProvider, { client }, createElement(Harness, { draftKey: 'd1' })),
+    )
+    assert.equal(buttonByText(view.container, 'FAIL_KEY'), undefined)
+
     await act(async () => {
       guardApi!.onKeyDown({
         metaKey: true,
         ctrlKey: false,
         shiftKey: true,
-        key: 'v',
+        code: 'KeyV',
+        key: 'м',
       } as never)
       remaining = guardApi!.onPaste(openRouterKey)
     })
     assert.equal(remaining, openRouterKey)
-
-    await act(async () => {
-      guardApi!.clearPending()
-    })
-    assert.equal(buttonByText(view.container, 'FAIL_KEY'), undefined)
   } finally {
     api.vaultStatus = origStatus
     api.vaultItems = origItems

@@ -140,7 +140,47 @@ test('masks secret values showing only the last 4 characters when long enough', 
   assert.equal(maskSecretValue('short'), '••••••••')
 })
 
-test('savePastedSecretBatch handles partial failures by separating saved and failed items', async () => {
+test('extracts multiline PEM private keys as a single PRIVATE_KEY item', () => {
+  const pem = [
+    '-----BEGIN RSA PRIVATE KEY-----',
+    'MIIEowIBAAKCAQEA0Z3VS5JJcds3xfn/ygWyF8PbnGy0AHB7Mhgw',
+    'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zZ7QwErTyUiOpAsDfGhJk',
+    '-----END RSA PRIVATE KEY-----',
+  ].join('\n')
+  const result = detectPastedSecrets(`before\n${pem}\nafter`)
+
+  assert.ok(result)
+  assert.equal(result.secrets.length, 1)
+  assert.equal(result.secrets[0].name, 'PRIVATE_KEY')
+  assert.equal(result.secrets[0].value, pem)
+  assert.equal(result.remainingText.trim(), 'before\n\nafter')
+})
+
+test('detects common .env secrets (PASSWORD, JWT_SECRET, DATABASE_URL with credentials) and ignores placeholders', () => {
+  const envBlock = [
+    'PASSWORD=hunter2hunter2',
+    'DATABASE_URL=postgres://app:s3cr3tPass@db.internal:5432/prod',
+    'JWT_SECRET=a1b2c3d4e5f6',
+    'NODE_ENV=production',
+    'PORT=3000',
+    'OPENAI_API_KEY=sk-your-openai-api-key-goes-here',
+    'API_SECRET=changeme',
+  ].join('\n')
+
+  const result = detectPastedSecrets(envBlock)
+
+  assert.ok(result)
+  assert.deepEqual(
+    result.secrets.map((s) => s.name),
+    ['PASSWORD', 'DATABASE_URL', 'JWT_SECRET'],
+  )
+  assert.ok(result.remainingText.includes('NODE_ENV=production'))
+  assert.ok(result.remainingText.includes('PORT=3000'))
+  assert.ok(result.remainingText.includes('OPENAI_API_KEY=sk-your-openai-api-key-goes-here'))
+  assert.ok(result.remainingText.includes('API_SECRET=changeme'))
+})
+
+test('savePastedSecretBatch handles partial failures and intra-batch duplicates without returning values', async () => {
   const status = {
     thisDeviceId: 'dev-1',
     devices: [{ id: 'dev-1', state: 'enrolled' }],
@@ -148,7 +188,8 @@ test('savePastedSecretBatch handles partial failures by separating saved and fai
   const existing: VaultItemSummary[] = []
   const items = [
     { id: 1, name: 'KEY_OK', value: openRouterKey, text: `KEY_OK=${openRouterKey}` },
-    { id: 2, name: 'KEY_FAIL', value: stripeKey, text: `KEY_FAIL=${stripeKey}` },
+    { id: 2, name: 'KEY_OK', value: stripeKey, text: `KEY_OK=${stripeKey}` },
+    { id: 3, name: 'KEY_FAIL', value: stripeKey, text: `KEY_FAIL=${stripeKey}` },
   ]
   const savedCalls: string[] = []
   const result = await savePastedSecretBatch(items, {
@@ -166,7 +207,9 @@ test('savePastedSecretBatch handles partial failures by separating saved and fai
     [1],
   )
   assert.deepEqual(
-    result.failed.map((entry) => entry.item.id),
-    [2],
+    result.failed.map((entry) => entry.id),
+    [2, 3],
   )
+  assert.ok(!JSON.stringify(result).includes(openRouterKey))
+  assert.ok(!JSON.stringify(result).includes(stripeKey))
 })

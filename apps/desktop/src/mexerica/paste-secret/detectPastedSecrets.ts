@@ -99,8 +99,73 @@ const PUBLIC_ENV_PREFIXES = [
   'STORYBOOK_',
 ]
 
+const PEM_PRIVATE_KEY_GLOBAL =
+  /-----BEGIN [A-Z0-9 ]{0,32}PRIVATE KEY-----[\s\S]{1,16384}?-----END [A-Z0-9 ]{0,32}PRIVATE KEY-----/g
+
 const PASTED_ASSIGNMENT =
   /^(?:export\s+)?([A-Za-z_]\w{0,63})\s*=\s*(["']?)([^\s"'#]+)\2(?:\s+#.*)?$/
+
+const SECRET_ENV_SUFFIXES = [
+  'SECRET',
+  'PASSWORD',
+  'PASSWD',
+  'PWD',
+  'TOKEN',
+  'API_KEY',
+  'PRIVATE_KEY',
+  'ACCESS_KEY',
+  'AUTH_KEY',
+  'SIGNING_KEY',
+  'ENCRYPTION_KEY',
+  'MASTER_KEY',
+]
+
+function isSecretEnvName(name: string): boolean {
+  const upper = name.toUpperCase()
+
+  return SECRET_ENV_SUFFIXES.some((suffix) => upper === suffix || upper.endsWith(`_${suffix}`))
+}
+
+const CREDENTIAL_URL = /^[a-z][a-z0-9+.-]*:\/\/[^/\s:@]*:[^/\s@]+@[^\s]+$/i
+
+const PLACEHOLDER_EXACT = new Set([
+  'changeme',
+  'change_me',
+  'change-me',
+  'placeholder',
+  'example',
+  'replace_me',
+  'replace-me',
+  'replaceme',
+  'todo',
+  'fixme',
+  'dummy',
+  'sample',
+  'true',
+  'false',
+  'null',
+  'undefined',
+  'none',
+])
+
+const PLACEHOLDER_SUBSTRINGS = [
+  'your-',
+  'your_',
+  'goes-here',
+  'goes_here',
+  'replace-me',
+  'example-key',
+]
+
+function isPlaceholderValue(value: string): boolean {
+  const lower = value.toLowerCase()
+
+  if (PLACEHOLDER_EXACT.has(lower)) return true
+  if (PLACEHOLDER_SUBSTRINGS.some((part) => lower.includes(part))) return true
+  if (/^(?:<[^>]+>|\$\{[^}]+\}|x{4,}|\*{4,})$/.test(lower)) return true
+
+  return false
+}
 
 function looksRandom(body: string, alphabet: 'alnum' | 'letters'): boolean {
   return /[a-z]/.test(body) && /[A-Z]{2}/.test(body) && (alphabet === 'letters' || /\d/.test(body))
@@ -129,9 +194,11 @@ function isPublicEnvName(name: string): boolean {
 }
 
 function matchValueAsSecret(value: string): string | null {
+  if (isPlaceholderValue(value)) return null
   const documented = matchDocumentedKey(value)
 
   if (documented) return documented
+  if (CREDENTIAL_URL.test(value)) return 'DATABASE_URL'
   // Reuse MEP-528 shapes only when the entire token is the secret (avoids prose/URL matches).
   const fallback = detectSecret(value)
 
@@ -159,9 +226,12 @@ export function detectPastedSecretLine(line: string): DetectedPastedSecret | nul
     const value = assignment[3]
     const matched = matchValueAsSecret(value)
 
-    if (!matched) return null
+    if (matched) return { value, name: assignedName, text: line }
+    if (isSecretEnvName(assignedName) && value.length >= 6 && !isPlaceholderValue(value)) {
+      return { value, name: assignedName, text: line }
+    }
 
-    return { value, name: assignedName, text: line }
+    return null
   }
   const matched = matchValueAsSecret(trimmed)
 
@@ -171,12 +241,18 @@ export function detectPastedSecretLine(line: string): DetectedPastedSecret | nul
 }
 
 /**
- * Separates secret lines (single key, multiple keys, or `.env` blocks) from plain text.
+ * Separates secret lines (single key, multiple keys, PEM blocks, or `.env` blocks) from plain text.
  * Returns null when nothing secret-like is found.
  */
 export function detectPastedSecrets(text: string): PastedSecretBatch | null {
   const secrets: DetectedPastedSecret[] = []
-  const parts = text.split(/(\r\n?|\n)/)
+  // Extract full multiline PEM private keys before line-by-line scanning.
+  const withoutPem = text.replace(PEM_PRIVATE_KEY_GLOBAL, (pem) => {
+    secrets.push({ value: pem, name: 'PRIVATE_KEY', text: pem })
+
+    return ''
+  })
+  const parts = withoutPem.split(/(\r\n?|\n)/)
   let remaining = ''
 
   for (let i = 0; i < parts.length; i += 2) {

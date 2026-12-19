@@ -1,23 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { insertTextIntoEditor } from '../../components/agent/panel/composerSerialize'
-import { SECRET_NAME } from '../../components/agent/panel/secretCardModel'
-import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { vaultItemsQuery } from '../../lib/query/vault'
-import { MODAL_FOOTER_CLASS } from '../dialog/ModalLayout'
 import { vaultSaveTarget } from '../vault-card/vaultSecretModel'
 
 import { detectPastedSecrets, isValidSecretName } from './detectPastedSecrets'
 import { detectSecret, replaceInEditor } from './detectSecret'
 import { PastedSecretChips } from './PastedSecretChips'
+import { PastedSecretDialog } from './PastedSecretDialog'
 import { savePastedSecretBatch } from './savePastedSecrets'
 
 import type { PastedSecretItem } from './detectPastedSecrets'
@@ -40,24 +36,27 @@ export function usePastedSecretGuard(
 ) {
   const [held, setHeld] = useState<Held | null>(null)
   const [name, setName] = useState('')
-  const [pendingState, setPendingState] = useState<{
-    key: string | undefined
-    items: PastedSecretItem[]
-  }>({ key: draftKey, items: [] })
-  const pending = pendingState.key === draftKey ? pendingState.items : []
-  const setPending = useCallback(
-    (update: PastedSecretItem[] | ((prev: PastedSecretItem[]) => PastedSecretItem[])) => {
-      setPendingState((prev) => {
-        const current = prev.key === draftKey ? prev.items : []
-        const next = typeof update === 'function' ? update(current) : update
-
-        return { key: draftKey, items: next }
-      })
-    },
-    [draftKey],
-  )
+  const [pending, setPending] = useState<PastedSecretItem[]>([])
+  const [activeDraftKey, setActiveDraftKey] = useState(draftKey)
+  const heldRef = useRef<Held | null>(null)
+  const pendingRef = useRef<PastedSecretItem[]>([])
+  const draftKeyRef = useRef(draftKey)
+  const mountedRef = useRef(true)
   const nextIdRef = useRef(1)
   const bypassUntilRef = useRef(0)
+
+  // Drop in-memory secret values immediately when switching drafts.
+  if (activeDraftKey !== draftKey) {
+    setActiveDraftKey(draftKey)
+    setPending([])
+    setHeld(null)
+  }
+
+  useEffect(() => {
+    heldRef.current = held
+    pendingRef.current = pending
+    draftKeyRef.current = draftKey
+  }, [held, pending, draftKey])
   const queryClient = useQueryClient()
   const userId = useCurrentUser()?.id
   const vaultQuery = useQuery({
@@ -69,34 +68,31 @@ export function usePastedSecretGuard(
     [vaultQuery.data],
   )
 
-  const clearPending = useCallback(() => {
-    setPendingState({ key: draftKey, items: [] })
-    bypassUntilRef.current = 0
-  }, [draftKey])
-
-  useEffect(
-    () => () => {
-      bypassUntilRef.current = 0
-    },
-    [],
-  )
-
   const invalidateVault = () =>
     queryClient.invalidateQueries({ predicate: (q) => q.queryKey[2] === 'vault' })
 
   const save = useMutation({
-    mutationFn: async ({ value, item }: { value: string; item: string }) => {
+    gcTime: 0,
+    mutationFn: async ({ item }: { item: string }) => {
+      const secret = heldRef.current
+
+      if (!secret) return { item, replaced: false }
       const [status, items] = await Promise.all([api.vaultStatus(), api.vaultItems()])
       const target = vaultSaveTarget(status, items, item)
 
       if (!target) throw new Error(t('Turn on the Vault on this computer in Settings first.'))
       if (target.updatedAt)
         throw new Error(t('A secret with this name already exists. Pick another name.'))
-      await api.vaultSet(item, value, target.deviceIds, null)
-    },
-    onSuccess: (_, { value, item }) => {
-      const replaced = editor.current ? replaceInEditor(editor.current, value, item) : false
+      await api.vaultSet(item, secret.value, target.deviceIds, null)
+      const replaced =
+        mountedRef.current && editor.current
+          ? replaceInEditor(editor.current, secret.value, item)
+          : false
 
+      return { item, replaced }
+    },
+    onSuccess: ({ item, replaced }) => {
+      if (!mountedRef.current) return
       syncEmpty()
       setHeld(null)
       toast.success(
@@ -106,40 +102,85 @@ export function usePastedSecretGuard(
           : t('Remove the value from the message before you send it.'),
       )
     },
-    onSettled: invalidateVault,
+    onSettled: () => {
+      save.reset()
+      void invalidateVault()
+    },
     onError: (err) => toast.apiError(t('Could not save it to the Vault'), err),
   })
 
   const saveBatch = useMutation({
-    mutationFn: (items: readonly PastedSecretItem[]) =>
-      savePastedSecretBatch(items, {
+    gcTime: 0,
+    mutationFn: ({ ids }: { ids: readonly number[]; startedDraftKey: string | undefined }) => {
+      const idSet = new Set(ids)
+      const items = pendingRef.current.filter((item) => idSet.has(item.id))
+
+      return savePastedSecretBatch(items, {
         vaultStatus: () => api.vaultStatus(),
         vaultItems: () => api.vaultItems(),
         vaultSet: (item, value, deviceIds, updatedAt) =>
           api.vaultSet(item, value, deviceIds, updatedAt),
-      }),
-    onSuccess: ({ saved, failed }) => {
-      if (saved.length > 0) {
-        const savedIds = new Set(saved.map((item) => item.id))
-        const names = saved.map((item) => item.name).join(' ')
+      })
+    },
+    onSuccess: ({ saved, failed }, { startedDraftKey }) => {
+      const sameDraft = mountedRef.current && draftKeyRef.current === startedDraftKey
 
-        if (editor.current) {
+      if (saved.length > 0) {
+        if (sameDraft && editor.current) {
+          const currentText = editor.current.textContent ?? ''
+          const needsSpace = currentText.length > 0 && !/\s$/.test(currentText)
+          const names = (needsSpace ? ' ' : '') + saved.map((item) => item.name).join(' ')
+
           insertTextIntoEditor(editor.current, names)
           syncEmpty()
         }
-        setPending((prev) => prev.filter((item) => !savedIds.has(item.id)))
+        if (sameDraft) {
+          const savedIds = new Set(saved.map((item) => item.id))
+
+          setPending((prev) => prev.filter((item) => !savedIds.has(item.id)))
+        }
         toast.success(
           saved.length === 1
             ? t('Saved {name}', { name: saved[0].name })
             : t('Saved {count} keys to the Vault', { count: saved.length }),
-          t('The message now names them instead of their values. Review it and send.'),
+          sameDraft
+            ? t('The message now names them instead of their values. Review it and send.')
+            : undefined,
         )
       }
       if (failed.length > 0) toast.apiError(t('Could not save it to the Vault'), failed[0].error)
     },
-    onSettled: invalidateVault,
+    onSettled: () => {
+      saveBatch.reset()
+      void invalidateVault()
+    },
     onError: (err) => toast.apiError(t('Could not save it to the Vault'), err),
   })
+
+  const clearPending = useCallback(() => {
+    setPending([])
+    pendingRef.current = []
+    bypassUntilRef.current = 0
+    saveBatch.reset()
+  }, [saveBatch])
+
+  useEffect(() => {
+    bypassUntilRef.current = 0
+    saveBatch.reset()
+    save.reset()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey])
+
+  useEffect(() => {
+    mountedRef.current = true
+
+    return () => {
+      mountedRef.current = false
+      pendingRef.current = []
+      heldRef.current = null
+      bypassUntilRef.current = 0
+    }
+  }, [])
 
   /** True when `text` is held for the person's choice; `send` sends it as it is. */
   function hold(text: string, send: () => void): boolean {
@@ -154,7 +195,11 @@ export function usePastedSecretGuard(
 
   /** Marks a short bypass window when the person presses Cmd/Ctrl+Shift+V. */
   function onKeyDown(e: ReactKeyboardEvent<HTMLElement>) {
-    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'v') {
+    if (
+      (e.metaKey || e.ctrlKey) &&
+      e.shiftKey &&
+      (e.code === 'KeyV' || e.key.toLowerCase() === 'v')
+    ) {
       bypassUntilRef.current = Date.now() + BYPASS_WINDOW_MS
     }
   }
@@ -197,7 +242,6 @@ export function usePastedSecretGuard(
   }
 
   const close = () => !save.isPending && setHeld(null)
-  const validName = SECRET_NAME.test(name)
   const chips = (
     <PastedSecretChips
       items={pending}
@@ -206,73 +250,31 @@ export function usePastedSecretGuard(
       onRename={handleRename}
       onRemove={handleRemove}
       onPastePlain={handlePastePlain}
-      onSaveAll={() => pending.length > 0 && saveBatch.mutate(pending)}
+      onSaveAll={() =>
+        pending.length > 0 &&
+        saveBatch.mutate({
+          ids: pending.map((item) => item.id),
+          startedDraftKey: draftKey,
+        })
+      }
       onDiscardAll={clearPending}
     />
   )
   const dialog = (
-    <AlertDialogPrimitive.Root open={held !== null} onOpenChange={(open) => !open && close()}>
-      <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-modal bg-[var(--modal-scrim)]" />
-        <AlertDialogPrimitive.Popup className="fixed left-1/2 top-1/2 z-modal flex w-[440px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-control bg-surface-raised shadow-[shadow:var(--surface-shadow-raised)] outline-none">
-          <div className="flex items-start gap-3 px-5 py-4">
-            <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-surface-muted text-primary">
-              <KeyRound className="size-4" strokeWidth={2} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <AlertDialogPrimitive.Title className="text-[14px] font-semibold text-main">
-                {t('This looks like a key or password')}
-              </AlertDialogPrimitive.Title>
-              <AlertDialogPrimitive.Description className="mt-1 text-[13px] leading-relaxed text-secondary">
-                {t(
-                  'Sent in the chat, the AI sees its value. Save it to your Vault instead, and Bots use it by name.',
-                )}
-              </AlertDialogPrimitive.Description>
-              <label className="mt-3 flex flex-col gap-1 text-[12.5px] text-secondary">
-                {t('Name in the Vault')}
-                <input
-                  value={name}
-                  spellCheck={false}
-                  autoComplete="off"
-                  onChange={(event) => setName(event.target.value)}
-                  className="rounded-md border border-line-control bg-surface px-2.5 py-1.5 font-mono text-[12.5px] text-main outline-none focus:border-line-focus"
-                />
-              </label>
-            </div>
-          </div>
-          <div className={MODAL_FOOTER_CLASS}>
-            <AlertDialogPrimitive.Close
-              render={<Button type="button" variant="secondary" size="sm" />}
-              disabled={save.isPending}
-            >
-              {t('Cancel')}
-            </AlertDialogPrimitive.Close>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={save.isPending}
-              onClick={() => {
-                const send = held?.send
+    <PastedSecretDialog
+      open={held !== null}
+      name={name}
+      saving={save.isPending}
+      onNameChange={setName}
+      onClose={close}
+      onSendAnyway={() => {
+        const send = held?.send
 
-                setHeld(null)
-                send?.()
-              }}
-            >
-              {t('Send anyway')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!validName || save.isPending}
-              onClick={() => held && save.mutate({ value: held.value, item: name })}
-            >
-              {save.isPending ? t('Saving…') : t('Save to Vault')}
-            </Button>
-          </div>
-        </AlertDialogPrimitive.Popup>
-      </AlertDialogPrimitive.Portal>
-    </AlertDialogPrimitive.Root>
+        setHeld(null)
+        send?.()
+      }}
+      onSave={() => held && save.mutate({ item: name })}
+    />
   )
 
   return { hold, dialog, chips, onKeyDown, onPaste, clearPending }
