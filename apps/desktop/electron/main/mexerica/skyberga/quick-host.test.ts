@@ -200,6 +200,13 @@ type InputFixture = {
   gate?: string
   outcome?: 'sent' | 'refused' | 'unknown'
   platform?: NodeJS.Platform
+  afterFind?: (screen: FindScreen) => void
+}
+
+type FindScreen = {
+  focus: 'document' | 'find_field' | 'text_field'
+  selection: string
+  text: string
 }
 
 function inputHost(fixture: InputFixture = {}) {
@@ -213,6 +220,7 @@ function inputHost(fixture: InputFixture = {}) {
   }
   const window = { windowId: 1, appPid: 7, identity: 'fixture-window' }
   const sent: unknown[] = []
+  const screen: FindScreen = { focus: 'document', selection: 'Total', text: 'Total: 42' }
   const hooks = createQuickHostHooks(
     coreType({
       values: () => ({
@@ -239,8 +247,9 @@ function inputHost(fixture: InputFixture = {}) {
       runtime: {
         checkCapture: () =>
           fixture.gate ? { kind: fixture.gate } : { kind: 'allowed', surface: window },
-        quickInput: async (_grant: unknown, input: unknown, target: unknown) => {
+        quickInput: async (_grant: unknown, input: { keys?: string }, target: unknown) => {
           sent.push({ input, target })
+          if (input.keys === 'cmd+f') fixture.afterFind?.(screen)
 
           return fixture.outcome ?? 'sent'
         },
@@ -251,7 +260,7 @@ function inputHost(fixture: InputFixture = {}) {
     fixture.platform ?? 'darwin',
   )
 
-  return { hooks, sent }
+  return { hooks, sent, screen }
 }
 
 const fixtureTarget = { appPid: 7, windowId: 1, surfaceIdentity: 'fixture-window' }
@@ -264,14 +273,6 @@ test('navigation commands send closed shortcuts and window scrolls to the admitt
     ['rola para baixo', 'scroll', [{ action: 'window_scroll', direction: 'down', amount: 3 }]],
     ['scroll up a page.', 'scroll', [{ action: 'keys', keys: 'pageup' }]],
     ['busca na página', 'find', [{ action: 'keys', keys: 'cmd+f' }]],
-    [
-      'busca por fatura',
-      'find',
-      [
-        { action: 'keys', keys: 'cmd+f' },
-        { action: 'paste', text: 'fatura' },
-      ],
-    ],
   ] as const) {
     const { hooks, sent } = inputHost()
 
@@ -317,4 +318,55 @@ test('navigation input refuses without a session, in Show me mode, off macOS and
     assert.equal(result.error, error, JSON.stringify(fixture))
     assert.deepEqual(sent, [])
   }
+})
+
+test('find with a term opens find only and says the term was not written, whatever has focus', async () => {
+  const cases: [string, InputFixture['afterFind']][] = [
+    [
+      'find field focused',
+      (screen) => {
+        screen.focus = 'find_field'
+      },
+    ],
+    ['focus unchanged on selected document text', () => {}],
+    [
+      'find field focuses late',
+      (screen) => {
+        setTimeout(() => {
+          screen.focus = 'find_field'
+        }, 5)
+      },
+    ],
+    [
+      'plain text field with a selection',
+      (screen) => Object.assign(screen, { focus: 'text_field' }),
+    ],
+  ]
+
+  for (const [label, afterFind] of cases) {
+    const { hooks, sent, screen } = inputHost({ afterFind })
+    const before = { selection: screen.selection, text: screen.text }
+    const result = await hooks.onQuickText?.('busca por fatura')
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.deepEqual(
+      result,
+      { handled: true, ok: false, intent: 'find', error: 'quick_find_term_not_written' },
+      label,
+    )
+    assert.deepEqual(
+      sent,
+      [{ input: { action: 'keys', keys: 'cmd+f' }, target: fixtureTarget }],
+      label,
+    )
+    assert.deepEqual({ selection: screen.selection, text: screen.text }, before, label)
+  }
+})
+
+test('find with a term reports the real refusal when find could not open', async () => {
+  const { hooks } = inputHost({ gate: 'policy_denied' })
+  const result = await hooks.onQuickText?.('busca por fatura')
+
+  assert.ok(result?.handled && !result.ok)
+  assert.equal(result.error, 'quick_protected_app')
 })

@@ -153,11 +153,19 @@ export function desktopDriver(
   }
 
   function preparePaste(text: string, target: PointWindow, signal: AbortSignal) {
-    return prepareQuickInput({ action: 'paste', text }, target, signal)
+    return prepareWindowRequest({ action: 'paste', text }, target, signal)
+  }
+
+  function prepareQuickInput(input: QuickInput, target: PointWindow, signal: AbortSignal) {
+    return prepareWindowRequest(input, target, signal)
   }
 
   /** One executor request for the exact front window the caller admitted, in Act only. */
-  function prepareQuickInput(input: QuickInput, target: PointWindow, signal: AbortSignal) {
+  function prepareWindowRequest(
+    input: QuickInput | { action: 'paste'; text: string },
+    target: PointWindow,
+    signal: AbortSignal,
+  ) {
     const active = grant()
     const sample = surface()
 

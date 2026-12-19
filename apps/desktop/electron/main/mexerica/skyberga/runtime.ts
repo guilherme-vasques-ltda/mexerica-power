@@ -446,13 +446,8 @@ export function createSkybergaRuntime(options: Options) {
       return 'refused'
     }
     const result = await pending.send()
-    const done =
-      typeof result === 'object' &&
-      (input.action === 'paste'
-        ? result.verification === 'verified' && result.evidence.via === 'paste-protected'
-        : result.evidence.via === 'pid-events')
 
-    if (done) {
+    if (typeof result === 'object' && result.evidence.via === 'pid-events') {
       await release()
 
       return 'sent'

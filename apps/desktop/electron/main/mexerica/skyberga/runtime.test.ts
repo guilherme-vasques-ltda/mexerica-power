@@ -709,7 +709,7 @@ test('Quick keys arm the watchdog for the executor tag, send once and disarm', a
   }
 })
 
-test('Quick input refuses keys outside the closed list, bad scroll amounts and Show me mode before preparing', async () => {
+test('Quick input refuses keys outside the closed list, text input, bad scroll amounts and Show me mode before preparing', async () => {
   const f = quickFixture('not_dispatched')
 
   try {
@@ -731,6 +731,13 @@ test('Quick input refuses keys outside the closed list, bad scroll amounts and S
       >[1]
 
       assert.equal(await f.runtime.quickInput(act, input, quickTarget, signal), 'refused', keys)
+    }
+    for (const action of ['paste', 'type_text']) {
+      const input = { action, text: 'fatura' } as unknown as Parameters<
+        typeof f.runtime.quickInput
+      >[1]
+
+      assert.equal(await f.runtime.quickInput(act, input, quickTarget, signal), 'refused', action)
     }
     for (const amount of [0, 11, 2.5]) {
       assert.equal(

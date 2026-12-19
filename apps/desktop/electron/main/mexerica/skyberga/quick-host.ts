@@ -41,34 +41,31 @@ export function createQuickHostHooks(
 
   /** Rechecks grant, mode, preferences and the admitted window, then sends one closed input. */
   async function sendInput(
-    inputs: readonly QuickInput[],
+    input: QuickInput,
     surface: Surface,
     grant: SkybergaGrant,
     signal: AbortSignal,
   ): Promise<{ ok: boolean; error?: QuickRunError }> {
     if (platform !== 'darwin') return unsupported
     if (grant.mode !== 'act') return { ok: false, error: 'quick_not_allowed' }
-    for (const input of inputs) {
-      const flags = quick()
+    const flags = quick()
 
-      if (signal.aborted || !core.current(grant) || !flags.enabled || !flags.instant)
-        return { ok: false, error: 'quick_stale_target' }
-      const admitted = core.runtime.checkCapture(grant)
+    if (signal.aborted || !core.current(grant) || !flags.enabled || !flags.instant)
+      return { ok: false, error: 'quick_stale_target' }
+    const admitted = core.runtime.checkCapture(grant)
 
-      if (admitted.kind !== 'allowed') return { ok: false, error: refusal(admitted.kind) }
-      if (!sameSurface(surface, admitted.surface)) return { ok: false, error: 'quick_stale_target' }
-      const outcome = await core.runtime.quickInput(
-        grant,
-        input,
-        { appPid: surface.appPid, windowId: surface.windowId, surfaceIdentity: surface.identity },
-        signal,
-      )
+    if (admitted.kind !== 'allowed') return { ok: false, error: refusal(admitted.kind) }
+    if (!sameSurface(surface, admitted.surface)) return { ok: false, error: 'quick_stale_target' }
+    const outcome = await core.runtime.quickInput(
+      grant,
+      input,
+      { appPid: surface.appPid, windowId: surface.windowId, surfaceIdentity: surface.identity },
+      signal,
+    )
 
-      if (outcome === 'refused') return { ok: false, error: 'quick_stale_target' }
-      if (outcome !== 'sent') return unsupported
-    }
+    if (outcome === 'refused') return { ok: false, error: 'quick_stale_target' }
 
-    return { ok: true }
+    return outcome === 'sent' ? { ok: true } : unsupported
   }
   const runner = createQuickRunner({
     platform,
@@ -127,24 +124,18 @@ export function createQuickHostHooks(
     scroll: async ({ surface, grant, signal, ...scroll }) => {
       const input = quickScrollInput(scroll)
 
-      return input ? sendInput([input], surface, grant, signal) : unsupported
+      return input ? sendInput(input, surface, grant, signal) : unsupported
     },
     pressKeys: async ({ shortcut, surface, grant, signal }) =>
       isQuickShortcut(shortcut)
-        ? sendInput([{ action: 'keys', keys: shortcut }], surface, grant, signal)
+        ? sendInput({ action: 'keys', keys: shortcut }, surface, grant, signal)
         : unsupported,
-    findInPage: async ({ query, surface, grant, signal }) =>
-      sendInput(
-        query
-          ? [
-              { action: 'keys', keys: 'cmd+f' },
-              { action: 'paste', text: query },
-            ]
-          : [{ action: 'keys', keys: 'cmd+f' }],
-        surface,
-        grant,
-        signal,
-      ),
+    findInPage: async ({ query, surface, grant, signal }) => {
+      const opened = await sendInput({ action: 'keys', keys: 'cmd+f' }, surface, grant, signal)
+
+      // The find field may not take focus in time, so the query is never written anywhere.
+      return opened.ok && query ? { ok: false, error: 'quick_find_term_not_written' } : opened
+    },
     resolveApp: (name) => apps.resolve(name),
     openApp: async (app, grant, signal) => {
       const admitted = core.runtime.checkCapture(grant)

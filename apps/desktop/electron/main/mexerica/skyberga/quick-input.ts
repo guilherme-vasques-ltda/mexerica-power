@@ -29,7 +29,6 @@ export type QuickShortcut = (typeof QUICK_SHORTCUTS)[number]
 export type QuickInput =
   | { action: 'keys'; keys: QuickShortcut }
   | { action: 'window_scroll'; direction: 'up' | 'down'; amount: number }
-  | { action: 'paste'; text: string }
 
 export type QuickInputOutcome = 'sent' | 'refused' | 'unknown'
 
@@ -37,17 +36,17 @@ export function isQuickShortcut(value: unknown): value is QuickShortcut {
   return typeof value === 'string' && (QUICK_SHORTCUTS as readonly string[]).includes(value)
 }
 
+/** Quick never writes text: only closed shortcuts and whole-line window scrolls pass. */
 export function isQuickInput(input: QuickInput): boolean {
   if (input.action === 'keys') return isQuickShortcut(input.keys)
-  if (input.action === 'window_scroll')
-    return (
-      (input.direction === 'up' || input.direction === 'down') &&
-      Number.isInteger(input.amount) &&
-      input.amount >= 1 &&
-      input.amount <= 10
-    )
 
-  return input.text.length > 0 && input.text.length <= 256
+  return (
+    input.action === 'window_scroll' &&
+    (input.direction === 'up' || input.direction === 'down') &&
+    Number.isInteger(input.amount) &&
+    input.amount >= 1 &&
+    input.amount <= 10
+  )
 }
 
 /** Maps a Quick scroll to window input: notches scroll lines, pages press Page Up/Down. */

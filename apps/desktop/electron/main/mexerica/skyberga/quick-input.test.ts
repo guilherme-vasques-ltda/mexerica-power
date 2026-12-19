@@ -74,14 +74,16 @@ test('scroll maps notches to window lines and single pages to Page Up/Down', () 
   assert.equal(quickScrollInput({ direction: 'down', unit: 'page', amount: 2 }), null)
 })
 
-test('window scroll accepts whole amounts from 1 to 10 and paste needs bounded text', () => {
+test('window scroll accepts whole amounts from 1 to 10 and text input never passes', () => {
   for (const amount of [1, 10]) {
     assert.equal(isQuickInput({ action: 'window_scroll', direction: 'up', amount }), true)
   }
   for (const amount of [0, 11, 1.5, Number.NaN]) {
     assert.equal(isQuickInput({ action: 'window_scroll', direction: 'up', amount }), false)
   }
-  assert.equal(isQuickInput({ action: 'paste', text: '' }), false)
-  assert.equal(isQuickInput({ action: 'paste', text: 'x'.repeat(257) }), false)
-  assert.equal(isQuickInput({ action: 'paste', text: 'receita' }), true)
+  for (const action of ['paste', 'type_text']) {
+    const input = { action, text: 'receita' } as unknown as Parameters<typeof isQuickInput>[0]
+
+    assert.equal(isQuickInput(input), false, action)
+  }
 })
