@@ -1,7 +1,8 @@
 // The providers' public list prices for the voice uses Mexerica counts, each with the page it was
 // read on and the day. Only third-party list prices, in USD as published: never a price of ours.
-// A use whose unit the provider does not publish (Gemini reading aloud, billed per token; an audio
-// tool call, billed per character or minute of what it makes) has no row and shows no estimate.
+// A use whose unit the provider does not publish (OpenAI and Gemini reading aloud, billed per token;
+// an audio tool call, billed per character or minute of what it makes) has no row and shows no
+// estimate.
 
 /** The blocks of Settings > Voice that spend on the person's own key. */
 export const COST_BLOCKS = [

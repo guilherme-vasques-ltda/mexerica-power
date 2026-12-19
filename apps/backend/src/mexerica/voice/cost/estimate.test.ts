@@ -15,6 +15,7 @@ describe('the price table', () => {
 
   test('a use the providers price by another unit has no row', () => {
     expect(priceFor('readAloud', 'google', 'gemini-3.8-flash-tts')).toBeNull()
+    expect(priceFor('readAloud', 'openai', 'gpt-4o-mini-tts')).toBeNull()
     expect(priceFor('audioTools', 'elevenlabs', null)).toBeNull()
     expect(priceFor('live', 'openai', 'gpt-live-9')).toBeNull()
     expect(priceFor('dictation', 'elevenlabs', 'scribe_v3')?.usd).toBe(0.2)
