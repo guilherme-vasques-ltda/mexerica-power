@@ -2,7 +2,7 @@ import clsx from 'clsx'
 
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
-import { approxUsd, COST_BLOCKS, dayText, estimateText, usdText, useText } from '../cost'
+import { approxUsd, COST_BLOCKS, dayText, estimateText, usdText, usedText } from '../cost'
 import { costBlockName } from '../cost-names'
 import { SettingsCard, SettingsRow } from '../SettingsCard'
 import { useSaveCostCap } from '../use-voice-cost'
@@ -39,7 +39,7 @@ export function VoiceCostCard({ userId, cost }: { userId: string; cost: VoiceCos
             key={block}
             label={costBlockName(block)}
             description={
-              cost.blocks[block].uses ? useText(block, cost.blocks[block]) : t('Not used')
+              cost.blocks[block].uses ? usedText(block, cost.blocks[block]) : t('Not used')
             }
             control={
               <span className="text-[13px] tabular-nums text-secondary">

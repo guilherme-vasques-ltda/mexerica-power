@@ -1,5 +1,5 @@
 import { t } from '../../../i18n'
-import { estimateText, useText } from '../cost'
+import { estimateText, usedText } from '../cost'
 
 import type { CostBlock, VoiceCost } from '../cost'
 
@@ -19,7 +19,7 @@ export function CostLine({
       {used.uses === 0
         ? t('Not used on your keys this month.')
         : t('This month on your keys: {use}, {estimate}', {
-            use: useText(block, used),
+            use: usedText(block, used),
             estimate: estimateText(used),
           })}
     </p>

@@ -231,7 +231,6 @@ export async function startDictationSession(options: DictationStartOptions): Pro
       return
     }
     const type = media.mimeType !== '' ? media.mimeType : (mimeType ?? 'audio/webm')
-    const seconds = snapshot.startedAt ? (Date.now() - snapshot.startedAt) / 1000 : undefined
 
     emit({ phase: 'transcribing', elapsedMs: 0 })
     void finalizeDictationRecording({
@@ -240,7 +239,7 @@ export async function startDictationSession(options: DictationStartOptions): Pro
       target: finishedTarget,
       chunks,
       type,
-      seconds,
+      seconds: snapshot.startedAt ? (Date.now() - snapshot.startedAt) / 1000 : undefined,
       takes,
       presenters,
       transcribe,

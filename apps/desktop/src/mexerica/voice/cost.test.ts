@@ -9,7 +9,7 @@ import {
   estimateText,
   parseCostSummary,
   parseVoiceCost,
-  useText,
+  usedText,
 } from './cost.ts'
 
 const block = (fields: object = {}) => ({
@@ -123,9 +123,9 @@ test('the use reads in words: minutes, characters or uses', () => {
   const cost = parseVoiceCost(answer)
 
   assert.ok(cost)
-  assert.equal(useText('dictation', cost.blocks.dictation), '10 min')
-  assert.equal(useText('readAloud', cost.blocks.readAloud, 'en'), '12,000 characters read')
-  assert.equal(useText('audioTools', cost.blocks.audioTools), '3 uses')
+  assert.equal(usedText('dictation', cost.blocks.dictation), '10 min')
+  assert.equal(usedText('readAloud', cost.blocks.readAloud, 'en'), '12,000 characters read')
+  assert.equal(usedText('audioTools', cost.blocks.audioTools), '3 uses')
 })
 
 test('the calculator is the amount times the list price, in minutes or thousands of characters', () => {

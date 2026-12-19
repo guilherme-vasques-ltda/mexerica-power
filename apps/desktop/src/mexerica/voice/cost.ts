@@ -13,6 +13,7 @@ export const COST_BLOCKS = [
 export type CostBlock = (typeof COST_BLOCKS)[number]
 
 const PRICE_UNITS = ['minute', 'hour', 'kchars', 'mchars'] as const
+
 export type PriceUnit = (typeof PRICE_UNITS)[number]
 
 /** A block's month: what was used and, when the server could price it, an approximate cost. */
@@ -59,6 +60,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/u
 
 function parseBlock(value: unknown): BlockCost | null {
   const block = value as Partial<Record<keyof BlockCost, unknown>> | null
+
   if (!block || typeof block !== 'object') return null
   const seconds = count(block.seconds)
   const chars = count(block.chars)
@@ -81,6 +83,7 @@ function parseBlock(value: unknown): BlockCost | null {
 /** A month's summary from the server; anything malformed shows nothing rather than a wrong number. */
 export function parseCostSummary(value: unknown): CostSummary | null {
   const body = value as Partial<Record<keyof CostSummary, unknown>> | null
+
   if (!body || typeof body !== 'object') return null
   if (typeof body.month !== 'string' || typeof body.checkedAt !== 'string') return null
   if (!DAY.test(body.checkedAt)) return null
@@ -102,6 +105,7 @@ export function parseCostSummary(value: unknown): CostSummary | null {
 
 function parsePrice(value: unknown): VoicePrice | null {
   const row = value as Partial<Record<keyof VoicePrice, unknown>> | null
+
   if (!row || typeof row !== 'object') return null
   const usd = count(row.usd)
   const block = COST_BLOCKS.find((name) => name !== 'audioTools' && name === row.block)
@@ -176,7 +180,7 @@ export function estimateText(block: Pick<BlockCost, 'estimateUsd' | 'upTo'>): st
 }
 
 /** What a block used this month, in words the person knows. */
-export function useText(block: CostBlock, cost: BlockCost, language: string = locale): string {
+export function usedText(block: CostBlock, cost: BlockCost, language: string = locale): string {
   if (block === 'readAloud')
     return t('{n} characters read', { n: new Intl.NumberFormat(language).format(cost.chars) })
   if (block === 'audioTools') return t('{n} uses', { n: cost.uses })

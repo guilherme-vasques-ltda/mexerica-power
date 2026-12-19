@@ -1,7 +1,7 @@
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
-import { approxUsd, COST_BLOCKS, estimateText, useText } from './cost'
+import { approxUsd, COST_BLOCKS, estimateText, usedText } from './cost'
 import { costBlockName } from './cost-names'
 import { SettingsCard, SettingsRow } from './SettingsCard'
 import { useBotCost } from './use-voice-cost'
@@ -34,7 +34,7 @@ export function BotVoiceCostSection({ bot, owned }: { bot: string; owned: boolea
             <SettingsRow
               key={block}
               label={costBlockName(block)}
-              description={useText(block, cost.blocks[block])}
+              description={usedText(block, cost.blocks[block])}
               control={
                 <span className="text-[13px] tabular-nums text-secondary">
                   {estimateText(cost.blocks[block])}
