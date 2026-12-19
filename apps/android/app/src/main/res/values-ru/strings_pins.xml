@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pins_pin_bot">Контакт Bot</string>
+    <string name="pins_unpin_bot">Открепить Bot</string>
+    <string name="pins_pin">Закрепить</string>
+    <string name="pins_unpin">Открепить</string>
+    <string name="pins_no_messages">Сообщений пока нет</string>
+    <string name="pins_needs_input">Требуется ваше участие</string>
+    <string name="pins_running">Бег</string>
+    <string name="pins_unread">Непрочитанные посты</string>
+</resources>

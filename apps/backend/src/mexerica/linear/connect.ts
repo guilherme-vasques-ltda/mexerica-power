@@ -12,13 +12,14 @@ import {
   DEFAULT_NAME,
   failed,
   freeName,
+  grantViewOf,
   keyView,
   MAX_ACCOUNTS,
   notFound,
   rateLimited,
 } from './connections'
 import { sealAvailable, sealKey } from './seal'
-import { linearKeys, ready, tokenContext } from './store'
+import { linearGrants, linearKeys, ready, tokenContext } from './store'
 
 import type { LinearFetch, LinearViewerInfo } from './api'
 import type { LinearDeps, Owner } from './connections'
@@ -54,8 +55,12 @@ async function replaceKey(existing: LinearKeyConnection, token: string, fields: 
 
   if (!updated) throw notFound()
   logEvent('info', 'mexerica.linear.connected', { again: true })
+  const account = `key:${updated._id.toHexString()}`
+  const grants = await linearGrants()
+    .find({ teamId: updated.teamId, userId: updated.userId, account })
+    .toArray()
 
-  return keyView(updated)
+  return keyView(updated, grantViewOf(grants, account))
 }
 
 /** Inserts a new account; false when the same Linear account was added meanwhile. */

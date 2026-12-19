@@ -13,7 +13,7 @@ For public end-user guides (PT-BR and English) you can also link to `https://doc
 
 ## Reference Index
 
-- `references/mexerica.md` — What Mexerica is, core structure, profile, appearance (styles, themes, 10 languages, 20 app icons), personal instructions, Sync my setup, updates, and Help.
+- `references/mexerica.md` — What Mexerica is, core structure, profile, appearance (styles, themes, 21 languages, 20 app icons), personal instructions, Sync my setup, updates, and Help.
 - `references/client-surfaces.md` — Desktop (workspace tabs: Browser, Files, Local/AI terminals, Maps, Screens, Monitoring, GitHub PRs), Mobile (iOS & Android), Chrome extension, and CLI.
 - `references/berga-tower-director.md` — Berga (CEO/coordinator), Control tower, automatic approvals (5-approval rule), Stalled tasks (Autopilot), Director mode, Lessons, Notices, and Focus mode.
 - `references/bots-sessions-tasks.md` — Bots vs Tasks, starter models, group chats, adding people & access, task fork, task plan, shared tasks, Inbox, Vault secret card, context usage/pruning, maps in chat, and Archived.

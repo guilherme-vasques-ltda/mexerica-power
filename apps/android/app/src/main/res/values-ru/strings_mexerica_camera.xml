@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_composer_take_photo">Сделать фото</string>
+    <string name="mx_composer_no_camera">На этом устройстве нет приложения камеры. Выбери фото в «Фото».</string>
+</resources>

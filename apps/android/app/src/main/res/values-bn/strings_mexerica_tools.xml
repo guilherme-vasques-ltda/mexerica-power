@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">কথোপকথনের নাম পরিবর্তন করুন</string>
+    <string name="mx_tool_list_recent_conversations">সাম্প্রতিক কথোপকথনের তালিকা করুন</string>
+    <string name="mx_tool_read_conversation">কথোপকথন পড়ুন</string>
+    <string name="mx_tool_update_self">এই Bot আপডেট করুন</string>
+    <string name="mx_tool_create_bot">একটি Bot তৈরি করুন</string>
+    <string name="mx_tool_transcribe_media">অডিও বা ভিডিও প্রতিলিপি</string>
+    <string name="mx_tool_translate_text">পাঠ্য অনুবাদ করুন</string>
+    <string name="mx_tool_render_ui">একটি ভিজ্যুয়াল ব্লক দেখান</string>
+    <string name="mx_step_naming_this_task">এই টাস্ক নামকরণ</string>
+    <string name="mx_tool_failed">%1$s ব্যর্থ হয়েছে</string>
+</resources>

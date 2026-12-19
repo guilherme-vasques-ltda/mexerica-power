@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/schema.ts",
-          "version": "repo-file-v1:sha256:a6a72016615c94d5eae0730de53fea407546156ecc61e8de5dafa811417e9e15"
+          "version": "repo-file-v1:sha256:a792b01f58968117cfc07114b4e894870f8c847f73fa4e24952984d622ef749d"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
@@ -60,7 +60,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts",
-          "version": "repo-file-v1:sha256:64a25b85e43f1016bcff0970200d3f1118a7f188cbc140d93d801b210648140c"
+          "version": "repo-file-v1:sha256:38a7980a9a80e1907419085305d30d1740353331bb903d12c4466456f7e61c3b"
         }
       ]
     },
@@ -70,7 +70,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx",
-          "version": "repo-file-v1:sha256:63fc3424067cf0122741f3f12f098de542e38d852572c0e579e4272512205db8"
+          "version": "repo-file-v1:sha256:74054ce936ad1d265311b23f8061486be2ec25664f6d65221fd9eac9a007be4d"
         }
       ]
     },

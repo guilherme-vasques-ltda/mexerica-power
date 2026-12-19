@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_title">Mexerica কম্পিউটার</string>
+    <string name="box_setup">AI ইঞ্জিন সেটআপ</string>
+    <string name="box_connect">একটি কম্পিউটার সংযোগ করুন</string>
+    <string name="box_guide_body">আপনার Bots ও কাজের জন্য একটি AI ইঞ্জিন দরকার। Mexerica Desktop দিয়ে কম্পিউটার যুক্ত করুন বা টিম অ্যাডমিনকে শেয়ার করতে বলুন।</string>
+    <string name="box_description">Mexerica আপনার জন্য চালানো একটি Linux কম্পিউটার, যাতে Claude Code, Codex, Mexerica ও অন্যান্য AI টুল আছে। নিজের অ্যাকাউন্টে সাইন ইন করুন।</string>
+    <string name="box_description_opencode">Mexerica আপনার জন্য চালানো একটি Linux কম্পিউটার, যাতে Claude Code, Codex, OpenCode ও অন্যান্য AI টুল আছে। নিজের অ্যাকাউন্টে সাইন ইন করুন।</string>
+    <string name="box_step1">1. আপনার কম্পিউটারে Mexerica খুলুন।</string>
+    <string name="box_step2">2. সাইন ইন করুন এবং এই টিম বেছে নিন।</string>
+    <string name="box_step3">3. কম্পিউটার যুক্ত করুন এবং একটি AI ইঞ্জিন যোগ করুন।</string>
+    <string name="box_body">Claude Code, Codex, Mexerica এবং অন্যান্য AI টুলসহ একটি Linux কম্পিউটার। চালু কম্পিউটার আপনার প্ল্যানের vCPU-তে ধরা হয়; বিরতি দেওয়াগুলো নয়।</string>
+    <string name="box_body_opencode">Claude Code, Codex, OpenCode এবং অন্যান্য AI টুলসহ একটি Linux কম্পিউটার। চালু কম্পিউটার আপনার প্ল্যানের vCPU-তে ধরা হয়; বিরতি দেওয়াগুলো নয়।</string>
+    <string name="box_name_help">এটিকে %1$s কল করতে এটি খালি রাখুন।</string>
+    <string name="box_create">কম্পিউটার তৈরি করুন</string>
+    <string name="box_creating">তৈরি করা হচ্ছে...</string>
+    <string name="box_starting">কম্পিউটার এবং এর এআই শুরু করা, সাধারণত 10 থেকে 30 সেকেন্ড…</string>
+    <string name="box_ready">আপনার কম্পিউটার চলছে। সাইন ইন করতে একটি AI বেছে নিন।</string>
+    <string name="box_failed">কম্পিউটার চালু করা যায়নি।</string>
+    <string name="box_timeout">5 মিনিট পরও কম্পিউটার চালু হয়নি।</string>
+    <string name="box_plan">আপনার কম্পিউটারে Mexerica-এ একটি প্ল্যান বেছে নিন।</string>
+    <string name="box_state_starting">শুরু হচ্ছে</string>
+    <string name="box_state_connecting">সংযোগ করা হচ্ছে</string>
+    <string name="box_state_paused">বিরতি দেওয়া হয়েছে</string>
+    <string name="box_state_error">শুরু হয়নি</string>
+    <string name="box_resume">পুনরায় শুরু করুন</string>
+    <string name="box_create_failed">কম্পিউটার তৈরি করা যায়নি</string>
+    <string name="box_refresh_failed">কম্পিউটার রিফ্রেশ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="box_resume_failed">কম্পিউটার আবার চালু করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="box_uncertain">অনুরোধ সফল হয়ে থাকতে পারে। আরেকটি কম্পিউটার তৈরির আগে কম্পিউটার ও AI ইঞ্জিন পরীক্ষা করুন।</string>
+    <string name="box_visit">Mexerica দেখুন</string>
+    <string name="box_name">নাম</string>
+    <string name="box_not_available">এই টিমের জন্য Mexerica কম্পিউটার তৈরি করা আর উপলব্ধ নয়।</string>
+</resources>

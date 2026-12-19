@@ -179,4 +179,7 @@
     <string name="agent_signin_paste_code">Depois de entrar, copie o código mostrado na página e cole aqui.</string>
     <string name="agent_signin_paste_address">Depois de entrar, o navegador abre uma página que não carrega. Copie o endereço completo dela e cole aqui.</string>
     <string name="agent_signin_model_provider">provedor do modelo</string>
+    <string name="agent_duration_minutes">%1$d min</string>
+    <string name="agent_duration_hours">%1$d h %2$d min</string>
+    <string name="agent_duration_days">%1$d d %2$d h</string>
 </resources>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { buildAuthorizeUrl, parseTokenResponse } from './linear'
+import { buildAuthorizeUrl, exchangeCodeForTokens, parseTokenResponse } from './linear'
 
 describe('buildAuthorizeUrl', () => {
   test('targets the Linear authorize endpoint with the required OAuth params', () => {
@@ -20,6 +20,61 @@ describe('buildAuthorizeUrl', () => {
     expect(url.searchParams.get('state')).toBe('abc123')
     expect(url.searchParams.get('scope')).toBe('read,write')
     expect(url.searchParams.get('actor')).toBe('app')
+    expect(url.searchParams.get('code_challenge')).toBeNull()
+    expect(url.searchParams.get('prompt')).toBeNull()
+  })
+
+  test('a personal grant asks for PKCE S256 and prompt=consent', () => {
+    const url = new URL(
+      buildAuthorizeUrl({
+        clientId: 'client-123',
+        redirectUri: 'https://unit-test.invalid/personal-credentials/linear/callback',
+        state: 'abc123',
+        scope: 'read,write',
+        actor: 'user',
+        codeChallenge: 'challenge-value',
+        prompt: 'consent',
+      }),
+    )
+
+    expect(url.searchParams.get('actor')).toBe('user')
+    expect(url.searchParams.get('code_challenge')).toBe('challenge-value')
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+    expect(url.searchParams.get('prompt')).toBe('consent')
+  })
+})
+
+describe('exchangeCodeForTokens', () => {
+  test('sends the PKCE code_verifier when given, and omits it otherwise', async () => {
+    const realFetch = globalThis.fetch
+    const bodies: URLSearchParams[] = []
+
+    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const body = typeof init?.body === 'string' ? init.body : ''
+
+      bodies.push(new URLSearchParams(body))
+
+      return new Response(
+        JSON.stringify({ access_token: 'acc', token_type: 'Bearer', refresh_token: 'ref' }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    }) as unknown as typeof fetch
+    try {
+      await exchangeCodeForTokens(
+        'client',
+        'secret',
+        'code-1',
+        'https://unit-test.invalid/cb',
+        'verifier-1',
+      )
+      await exchangeCodeForTokens('client', 'secret', 'code-2', 'https://unit-test.invalid/cb')
+      expect(bodies[0]!.get('grant_type')).toBe('authorization_code')
+      expect(bodies[0]!.get('code')).toBe('code-1')
+      expect(bodies[0]!.get('code_verifier')).toBe('verifier-1')
+      expect(bodies[1]!.get('code_verifier')).toBeNull()
+    } finally {
+      globalThis.fetch = realFetch
+    }
   })
 })
 

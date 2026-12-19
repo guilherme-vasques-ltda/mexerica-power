@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">Переименовать беседу</string>
+    <string name="mx_tool_list_recent_conversations">Список последних разговоров</string>
+    <string name="mx_tool_read_conversation">Прочитать разговор</string>
+    <string name="mx_tool_update_self">Обновите этот Bot</string>
+    <string name="mx_tool_create_bot">Создайте Bot</string>
+    <string name="mx_tool_transcribe_media">Расшифруйте аудио или видео</string>
+    <string name="mx_tool_translate_text">Перевести текст</string>
+    <string name="mx_tool_render_ui">Показать визуальный блок</string>
+    <string name="mx_step_naming_this_task">Название этой задачи</string>
+    <string name="mx_tool_failed">%1$s не удалось</string>
+</resources>

@@ -297,10 +297,28 @@ single source of repository rules for people and agents alike.
   our regenerated technical reference for agents (do not hand-edit); the user
   manual in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md`
   (consulted by Berga via `mexerica_docs` and all Bots) and `docs.mexerica.app`
-  (`guilherme-vasques-ltda/docs`, `pt-br/` and `en/`) serve end users in plain
+  (`guilherme-vasques-ltda/docs`, all 21 supported languages — noting `ur`/`gn`
+  Mintlify platform schema status where applicable) serve end users in plain
   language. Every PR that adds or changes user-facing behavior, limits, UI
   labels, or flags must update the matching bundled reference doc in the same PR
   and track the matching `docs.mexerica.app` update.
+
+### Localization (i18n)
+
+- The apps ship 21 languages: `en`, `pt-BR`, `es`, `fr`, `id`, `ja`, `ko`,
+  `th`, `zh-CN`/`zh-Hans`, `zh-TW`/`zh-Hant`, `hi`, `pt-PT`, `it`, `bn`, `ru`,
+  `ur` (right to left), `gn`, `es-AR`, `de`, `pl` and `uk`. Every new or changed
+  text a person sees (UI, errors, notifications, emails) ships in all of them,
+  on every surface it touches, in the same PR.
+- Check and fill with `node scripts/i18n-check.mjs` (Desktop, iOS and Android):
+  it lists what is missing, `--export <file>` writes the missing texts with the
+  English, and `--apply <file>` writes the filled file back, refusing empty,
+  untranslated or placeholder-changed entries. `scripts/i18n-check.test.mjs`
+  fails while any language lacks a text. The Chrome extension, the CLI and the
+  server maps are typed per language, so the typecheck catches a missing one.
+- Words, glossary, the forbidden internal terms and right-to-left rules live in
+  `DESIGN.md` §7.3 and §7.4. `pt-BR` follows its own reviewed wording (for
+  example "chave", never "token").
 
 ### CI and runners
 
