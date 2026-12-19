@@ -115,7 +115,7 @@ internal fun NewBoxSheet(store: NewBoxStore, onDismiss: () -> Unit,
                         OutlinedButton(onClick = { login = runtime }, modifier = Modifier.fillMaxWidth().testTag("box-login-${runtime.id}")) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 ai.nuphos.android.ui.components.RuntimeMark(runtime.provider, 20.dp)
-                                Text(runtime.local?.agentLabel ?: inventoryProviderName(runtime.provider))
+                                Text(runtime.local?.agentLabel?.let(ai.nuphos.android.model.RuntimeIdentity::shown) ?: inventoryProviderName(runtime.provider))
                             }
                         }
                     }
