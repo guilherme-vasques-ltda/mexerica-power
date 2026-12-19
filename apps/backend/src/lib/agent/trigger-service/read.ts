@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { nextCronRuns } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
+import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
 
 import { getConversationBySessionId } from '../db'
 import { readsConversation } from '../db/access'
@@ -104,6 +107,7 @@ export async function expireTriggers(now = new Date()): Promise<number> {
     )
 
     if (paused && trigger.composio) await releaseComposioInstance(trigger.composio, trigger._id)
+    if (paused) await noteFollowUpEnded(trigger)
     if (trigger.triggerType === 'cron') {
       await unscheduleCronTrigger(triggerId).catch((err: unknown) => {
         logError('agent.trigger.expiry_unschedule_failed', err, { trigger_id: triggerId })

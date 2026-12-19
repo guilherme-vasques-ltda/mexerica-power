@@ -13,6 +13,13 @@ describe('push templates (MEP-402)', () => {
     expect(pushTemplate('pt-BR', 'botSignedOutTitle')).toBe('Bot sem login')
   })
 
+  test('a value is placed once, never read again as a placeholder', () => {
+    expect(fillTemplate('{name} on {date}', { name: 'A {date} {outro}', date: 'D' })).toBe(
+      'A {date} {outro} on D',
+    )
+    expect(fillTemplate('{name} {missing}', { name: 'x' })).toBe('x {missing}')
+  })
+
   test('unknown language falls back to English', () => {
     expect(pushTemplate('de-DE', 'triggerPausedTitle')).toBe('Trigger paused')
     expect(pushTemplate(null, 'skillPackTitle')).toBe('Skill pack update available')

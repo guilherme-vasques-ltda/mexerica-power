@@ -67,6 +67,12 @@ test('a voice request the provider, the consent or the server turned down reads 
     'Aceite o compartilhamento com IA em Configurações para usar a voz.',
   )
   assert.equal(text('not_found'), 'A voz não está disponível neste servidor.')
+  assert.equal(text('voice_key_invalid'), 'O provedor não aceitou esta chave.')
+  assert.equal(
+    text('voice_provider_no_credit'),
+    'Sua conta neste provedor está sem saldo. Adicione saldo lá e tente de novo.',
+  )
+  assert.equal(text('voice_voice_unavailable'), 'Esta voz não está mais disponível. Escolha outra.')
   assert.equal(text('voice_call_active'), 'Encerre a ligação em andamento antes de iniciar outra.')
   assert.notEqual(text('voice_call_active'), text('voice_relay_busy'))
   assert.equal(

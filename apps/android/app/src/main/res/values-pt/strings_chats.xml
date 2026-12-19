@@ -2,7 +2,7 @@
 <resources>
     <string name="chats_question_credentials_and">%1$s e %2$s</string>
     <string name="chats_question_use_own">Usar seu próprio %1$s</string>
-    <string name="chats_question_choose_credentials">Escolher credenciais</string>
+    <string name="chats_question_choose_credentials">Escolher contas</string>
     <string name="chats_question_other">Outro…</string>
     <string name="chats_question_reply">Responder…</string>
     <string name="chats_question_send_failed">Não foi possível enviar a mensagem · %1$s</string>
@@ -101,7 +101,7 @@
     <string name="chats_empty_title">Nenhum Bot ainda</string>
     <string name="chats_empty_body">Um Bot é um colega com quem você conversa e para quem passa tarefas. Toque em + para criar o primeiro.</string>
     <string name="chat_integration_pick_hint">Escolha uma conta conectada para esta tarefa usar.</string>
-    <string name="chat_integration_owner_hint">Quem é dono da tarefa pode escolher as credenciais dela.</string>
+    <string name="chat_integration_owner_hint">Quem é dono da tarefa pode escolher as contas dela.</string>
     <string name="chat_integration_connect_hint_admin">A conta ainda não está conectada? Adicione em Conectores, volte aqui e escolha.</string>
     <string name="chat_integration_connect_hint_member">A conta ainda não está conectada? Peça a um administrador da equipe para adicionar em Conectores, depois volte aqui e escolha.</string>
     <string name="chats_wake_starting">Iniciando o computador…</string>

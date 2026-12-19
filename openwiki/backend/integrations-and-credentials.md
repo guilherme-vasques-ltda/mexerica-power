@@ -29,6 +29,12 @@ sources:
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
   - id: openwiki-source-6e7d06ba79f71810755708fa
     resource: repo://apps/backend/src/mexerica/composio-actions.mongo.test.ts
+  - id: openwiki-source-2d465b9fd05bfa58e8397f92
+    resource: repo://apps/backend/src/mexerica/composio-connection-flow.ts
+  - id: openwiki-source-f9910f69b6c73abe708dc3ca
+    resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.test.ts
+  - id: openwiki-source-7e661c1db209c28ae5124d23
+    resource: repo://apps/backend/src/mexerica/composio-custom-toolkits.ts
   - id: openwiki-source-26d083b2bc8198a6b36da55a
     resource: repo://apps/backend/src/mexerica/gmail-review-live.test.ts
   - id: openwiki-source-676fdc29f47cc24745c5b57a
@@ -41,12 +47,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/mail-sanitize.test.ts
   - id: openwiki-source-474db89add113588d9c7d0bc
     resource: repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts
-  - id: openwiki-source-1a78e74f43ff99c0c15ecc45
-    resource: repo://apps/backend/src/mexerica/plan-status-approval/adapter.test.ts
   - id: openwiki-source-dcfcc6e08e2ce36b03cf2a9b
     resource: repo://apps/backend/src/mexerica/plan-status-approval/README.md
+  - id: openwiki-source-1a78e74f43ff99c0c15ecc45
+    resource: repo://apps/backend/src/mexerica/plan-status-approval/adapter.test.ts
   - id: openwiki-source-38492270c2e844dbd025a2bf
     resource: repo://apps/backend/src/mexerica/plan-status-approval/rules.ts
+  - id: openwiki-source-d5c45bc60dd8407bf05f6212
+    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-1d65ef14163e6c296c856800
     resource: repo://apps/backend/src/mexerica/plugins/audience.mongo.test.ts
   - id: openwiki-source-8dc5efd6c7640c72302422cc
@@ -75,8 +83,6 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/read-cache.test.ts
   - id: openwiki-source-c74d7d4e8ce2ba1df1f38c0f
     resource: repo://apps/backend/src/mexerica/plugins/read-cache.ts
-  - id: openwiki-source-d5c45bc60dd8407bf05f6212
-    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-f981f4a942e25de80c6f64a4
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy-captains.ts
   - id: openwiki-source-64d39b7663559559d3449feb
@@ -115,30 +121,66 @@ sources:
     resource: repo://apps/backend/src/routes/agent/routes-suggestions.test.ts
   - id: openwiki-source-c178a85fe33e26512e962dc4
     resource: repo://apps/backend/src/routes/agent/routes-suggestions.ts
+  - id: openwiki-source-39f43b4c4937e3480feaf218
+    resource: repo://apps/desktop/electron/mexerica/plugin-component-release.ts
+  - id: openwiki-source-8ceee3298347b9e9f4206ad5
+    resource: repo://apps/desktop/electron/mexerica/plugin-components.test.ts
+  - id: openwiki-source-b5484da4df1d81b5cbf734e2
+    resource: repo://apps/desktop/electron/mexerica/plugin-components.ts
+  - id: openwiki-source-474be2efcda39f51064f98a0
+    resource: repo://apps/desktop/shared/mexerica/plugin-components.ts
+  - id: openwiki-source-a2cab3e9cbc5ed67a7f2bf3e
+    resource: repo://apps/desktop/src/app/workspace/ConnectorsDialog.tsx
   - id: openwiki-source-b78eb51927461706d72972ff
     resource: repo://apps/desktop/src/components/agent/panel/allSelection.ts
   - id: openwiki-source-d43d0a55319081301228bfcb
     resource: repo://apps/desktop/src/components/agent/panel/mcpServerSelection.test.ts
+  - id: openwiki-source-c840e81861c92e1fc9b70da5
+    resource: repo://apps/desktop/src/mexerica/composio/CatalogGrid.test.tsx
+  - id: openwiki-source-ac9ccd83e50c023651596460
+    resource: repo://apps/desktop/src/mexerica/composio/ConnectionLogo.test.tsx
+  - id: openwiki-source-d5df20a7d6ed6426cc2b544f
+    resource: repo://apps/desktop/src/mexerica/composio/SourceTag.tsx
+  - id: openwiki-source-ac4ea5d9557492b98ffac466
+    resource: repo://apps/desktop/src/mexerica/composio/browse-card.test.ts
+  - id: openwiki-source-3236d12051fc86393786afab
+    resource: repo://apps/desktop/src/mexerica/composio/browse-card.ts
+  - id: openwiki-source-b9be7bc80ec8bffee6cc08ef
+    resource: repo://apps/desktop/src/mexerica/composio/catalog-categories.ts
+  - id: openwiki-source-74fa8801be73ba2d77addd62
+    resource: repo://apps/desktop/src/mexerica/composio/catalog-index-store.test.ts
+  - id: openwiki-source-1ad01053325537ce844452a1
+    resource: repo://apps/desktop/src/mexerica/composio/service-cards.tsx
+  - id: openwiki-source-18c2f19e7b263ace81ae6a03
+    resource: repo://apps/desktop/src/mexerica/composio/use-catalog-source.ts
   - id: openwiki-source-fd9fc9a32496cdbf0cac6a1b
     resource: repo://apps/desktop/src/mexerica/device-apps/AccessChoice.tsx
-  - id: openwiki-source-e45b80aeb81cf8bc699cc6f6
-    resource: repo://apps/desktop/src/mexerica/plugins/bot-grants.test.tsx
   - id: openwiki-source-ec602fc27f5652055786f6ae
     resource: repo://apps/desktop/src/mexerica/plugins/BotGrants.tsx
-  - id: openwiki-source-4657c2a69f09817d768babb7
-    resource: repo://apps/desktop/src/mexerica/plugins/connect-form.test.tsx
   - id: openwiki-source-3b1c504e05cd7f43ac1a8060
     resource: repo://apps/desktop/src/mexerica/plugins/ConnectForm.tsx
   - id: openwiki-source-edbf9466714cd29479061c77
     resource: repo://apps/desktop/src/mexerica/plugins/DiscardPrompt.tsx
   - id: openwiki-source-6101838c3e872aef439928ec
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
+  - id: openwiki-source-8e9d383c7d0e6cd3f0a8d1b8
+    resource: repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx
   - id: openwiki-source-ae812e0b59bfa56901bc6079
     resource: repo://apps/desktop/src/mexerica/plugins/ReadOverviewNotice.tsx
-  - id: openwiki-source-8610e506189ab735deae1007
-    resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
   - id: openwiki-source-5c90e60fc033b4816531d713
     resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
+  - id: openwiki-source-e45b80aeb81cf8bc699cc6f6
+    resource: repo://apps/desktop/src/mexerica/plugins/bot-grants.test.tsx
+  - id: openwiki-source-4657c2a69f09817d768babb7
+    resource: repo://apps/desktop/src/mexerica/plugins/connect-form.test.tsx
+  - id: openwiki-source-8610e506189ab735deae1007
+    resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
+  - id: openwiki-source-a97d0ea3266f26aab53e5f80
+    resource: repo://apps/desktop/src/mexerica/settings/catalog.test.ts
+  - id: openwiki-source-04b9334d838c4b34074d80f9
+    resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
+  - id: openwiki-source-2a0b742bb337c75d7d16ccd0
+    resource: repo://apps/desktop/src/views/cloud/connector-search.test.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -339,6 +381,26 @@ the policy layer checks which connections a conversation may use. See
 `apps/backend/src/mexerica/composio-catalog-routes.ts`,
 `composio-connection-routes.ts` and `connection-policy-scope.ts`.
 
+### Connector search on Desktop
+
+Open **Connectors** from the Desktop sidebar, not Settings. Source tags
+distinguish **Mexerica Native** from **Mexerica Plugins**. Desktop loads
+logos on demand. The grid has tabs for all, connected and shared connectors,
+and a category side list. Cards sort by name, or show connected ones first.
+Connectors load one page at a time with server totals, and selecting a category
+shows its whole list. Catalog descriptions are in English.
+
+When the server advertises the [catalog index](../operations/self-hosting-deployment.md#connector-catalog-index),
+Desktop searches and filters the full list locally. It can show the last
+saved list for the current team while refreshing. Without index support,
+or if the index request fails and no list is available, Desktop uses paged
+search. It waits for typing to pause and hides stale search results.
+
+In the suggestion list, arrow keys move
+the highlight and Enter opens the highlighted connector. New results
+preserve a keyboard selection even when another connector has the same
+name. Pressing Enter without a selection does not open a late result.
+
 ### Gmail review before sending
 
 When review is requested, the Google Workspace skill proposes a single
@@ -348,6 +410,34 @@ existing state. The owner can [review it in Desktop](../desktop/agent-chat-ui.md
 Approval rechecks the original account, authorization, revision and expiry.
 A changed or expired proposal cannot send. Only a Gmail send receipt counts
 as success; a draft is not a sent message.
+
+### Own account plugins
+
+The Mexerica Plugins catalog can include plugins the person connected to their
+own account. They appear in the same catalog and carry their own source label.
+Desktop groups them with the catalog categories. The server accepts them only
+for the account that owns them.
+
+A toolkit the provider marks as private to one user is never offered, even if
+the query asks for it. The server keeps a custom toolkit's provider auth
+configuration for at most ten minutes, so a replaced or disabled configuration
+stops being used and the next connection reads it again.
+
+The Plugins page shows a grid with logos and tabs. A downloadable component,
+such as WhatsApp, can be installed from the page when the server offers it.
+WhatsApp appears in a Bot's panel only after its plugin is installed.
+The Plugins grid also lists the app areas, in place of a temporary section under Settings.
+Six official MCP connectors appear as cards in the catalog. Bot editing is hidden
+for them, and the sign-in host is checked before sign-in starts.
+
+### Downloadable plugin components
+
+Some Mexerica Plugins run as separately downloaded components. Desktop
+fetches them from a signed feed on demand. Only the installer chooses the
+component version, and running a component requires a signed proof that it
+matches the installed release. A component that cannot be verified is not run.
+Component contracts are shared between the Electron main process and the
+renderer without adding a new Electron dependency to the interface.
 
 ### Development plugins
 

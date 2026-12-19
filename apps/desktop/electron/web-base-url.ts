@@ -13,6 +13,8 @@
 
 import { DEFAULT_WEB_BASE_URL } from '../src/mexerica/product-urls.ts'
 
+export { DEFAULT_WEB_BASE_URL }
+
 function normalize(raw: string | undefined): string {
   const trimmed = raw?.trim()
 

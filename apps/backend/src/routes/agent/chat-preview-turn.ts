@@ -40,6 +40,7 @@ import {
 } from '@/lib/claude-code-preview/openab-acp-errors'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
 import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
+import { promptRestrictedVoice } from '@/mexerica/voice/relay/restricted-session'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import {
@@ -159,8 +160,17 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     brandSystemPrompt(prepared.systemPrompt),
     access.notices,
   )
+  const restricted = prepared.voice !== undefined
+  const send = (turn: Parameters<typeof runClaudeCodePreviewPrompt>[0]) =>
+    restricted
+      ? promptRestrictedVoice({
+          ...turn,
+          systemPrompt: prepared.voice?.instructions,
+          voice: wait ? null : (prepared.voice?.prompt ?? null),
+        })
+      : runClaudeCodePreviewPrompt(turn)
   const promptOnce = () =>
-    runClaudeCodePreviewPrompt({
+    send({
       teamId,
       conversationId: sessionId,
       userId: actorUserId,
@@ -288,6 +298,18 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       emit: state.emit,
       provider: args.endpoint.provider ?? 'claude-code',
     })
+  const persistHandedOff = (
+    toolError: string,
+    extra: { onLocalDisconnect?: (frame: Record<string, unknown>) => void } = {},
+  ) =>
+    persistHandedOffPreviewTurn({
+      ...args,
+      ...extra,
+      run: state.current(),
+      provider: args.endpoint.provider ?? 'claude-code',
+      orderedParts: orderedParts.materialize(interruptToolSteps(toolLog.list(), toolError)),
+      steered,
+    })
   const prompt = promptOnce()
 
   void prompt.then(repeats.clear, repeats.clear)
@@ -299,16 +321,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       // The turn runs on here until shutdown hands it on with this replica's connection.
       prompt.catch(() => {})
       await receipt.accepted
-      if (!wait || receipt.accepted)
-        await persistHandedOffPreviewTurn({
-          ...args,
-          provider: args.endpoint.provider ?? 'claude-code',
-          run: state.current(),
-          orderedParts: orderedParts.materialize(
-            interruptToolSteps(toolLog.list(), HANDED_OFF_TOOL_ERROR),
-          ),
-          steered,
-        })
+      if (!wait || receipt.accepted) await persistHandedOff(HANDED_OFF_TOOL_ERROR)
       await clearActiveTurn({ preserveHandoff: true })
 
       return
@@ -329,16 +342,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         new Date(),
         receipt.deliveryId,
       )
-    if (lostToReattach(err, state.signal)) {
-      await persistHandedOffPreviewTurn({
-        ...args,
+    if (!restricted && lostToReattach(err, state.signal)) {
+      await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
-        run: state.current(),
-        provider: args.endpoint.provider ?? 'claude-code',
-        orderedParts: orderedParts.materialize(
-          interruptToolSteps(toolLog.list(), CONNECTION_LOST_TOOL_ERROR),
-        ),
-        steered,
       })
       await clearActiveTurn({ preserveHandoff: true })
       state.finish()
@@ -349,6 +355,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
     await noteOutdated(err, args.endpoint.local)
     const resent =
+      !restricted &&
       !receipt.deliveryId &&
       (Boolean(
         wait &&
@@ -362,7 +369,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
     state.unbind()
     await clearActiveTurn()
-    if (!wait && !state.handedOff()) await fallBackAfterFailure(sessionId, err, actorUserId)
+    if (!restricted && !wait && !state.handedOff())
+      await fallBackAfterFailure(sessionId, err, actorUserId)
     // Handoff errors belong to the continuation; the original run is closed.
     if (!state.handedOff()) throw queuedRefusal(err, requeued)
     appendAgentRunError(state.current(), queuedRefusal(err, requeued))
@@ -386,7 +394,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     }
     state.finish()
 
-    return
+    return 'cancelled'
   }
   pauses.abort()
   if (wait && !receipt.accepted) throw new Error('The runtime did not acknowledge the held message')
@@ -411,4 +419,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     await clearActiveTurn()
   }
   state.finish()
+
+  // A Stop on the runtime settles the prompt without aborting this run.
+  return (await prompt).stopReason === 'cancelled' ? 'cancelled' : undefined
 }

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
-import { statusText, safePluginLink } from './model'
+import { statusText, safePluginLink, stepLabel } from './model'
 
 import type { Plan } from './contract'
 
@@ -22,7 +22,7 @@ export function PluginTask({ plan, onOpen }: { plan: Plan; onOpen: () => void })
           return (
             <li key={index} className="flex flex-wrap justify-between gap-2 text-sm">
               <span>
-                {step.label} · {statusText[step.status]}
+                {stepLabel(step.label)} · {statusText[step.status]}
               </span>
               {link && (
                 <a className="underline" href={link} target="_blank" rel="noreferrer">

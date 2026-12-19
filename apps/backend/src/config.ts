@@ -8,6 +8,7 @@
 
 import { agentConfig } from './config/agent'
 import { boxConfig } from './config/box'
+import { botBridgeConfig } from './config/bot-bridge'
 import { byosCloudConfig } from './config/byos-cloud'
 import { byosIntegrationsConfig } from './config/byos-integrations'
 import { claudeCodePreviewConfig } from './config/claude-code-preview'
@@ -27,15 +28,25 @@ import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
+import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
+import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
+import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
+import { mexericaPersonalPeopleConfig } from './config/mexerica-personal-people'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaSharedTasksConfig } from './config/mexerica-shared-tasks'
+import { mexericaOfficialMcpConfig } from './config/mexerica-official-mcp'
+import { mexericaGoogleCalendarConfig } from './config/mexerica-google-calendar'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
+import { mexericaXBotConfig } from './config/mexerica-x-bot'
+import { mexericaSupportTicketsConfig } from './config/mexerica-support-tickets'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
+import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
+import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
@@ -46,8 +57,11 @@ import { storageConfig } from './config/storage'
 import { voiceConfig } from './config/voice'
 import { webhooksConfig } from './config/webhooks'
 
+const core = coreConfig()
+
 export const config = {
-  ...coreConfig(),
+  ...core,
+  botBridge: botBridgeConfig(core),
   ...platformConfig(),
   ...messagingConfig(),
   // Split across two modules purely for size: the cloud half is the federated
@@ -66,25 +80,44 @@ export const config = {
   meetings: meetingsConfig(),
   mexericaAiGateway: mexericaAiGatewayConfig(),
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
+  mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
+  mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
+  mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
+  mexericaOutsideContentNotes: bool('MEXERICA_OUTSIDE_CONTENT_NOTES', true),
+  mexericaTriggerEventValues: bool('MEXERICA_TRIGGER_EVENT_VALUES', true),
+  mexericaFollowUpEndNote: bool('MEXERICA_FOLLOW_UP_END_NOTE', true),
+  mexericaLeanToolsCodex: bool('MEXERICA_LEAN_TOOLS_CODEX', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),
+  mexericaEngineImpossibl: bool('MEXERICA_ENGINE_IMPOSSIBL', true),
+  mexericaEngineConcentrate: bool('MEXERICA_ENGINE_CONCENTRATE', true),
   mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
+  mexericaLoops: mexericaLoopsEnabled(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
+  mexericaPersonalTasks: mexericaPersonalTasksConfig(),
+  mexericaPersonalNotes: mexericaPersonalNotesConfig(),
+  mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
   mexericaSharedTasks: mexericaSharedTasksConfig(),
+  mexericaOfficialMcp: mexericaOfficialMcpConfig(),
+  mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
+  mexericaXBot: mexericaXBotConfig(),
+  mexericaSupportTickets: mexericaSupportTicketsConfig(),
   mexericaGmailReview: mexericaGmailReviewConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
+  mexericaSkillLinks: mexericaSkillLinksConfig(),
+  mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
   mexericaMetering: mexericaMeteringConfig(),
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),

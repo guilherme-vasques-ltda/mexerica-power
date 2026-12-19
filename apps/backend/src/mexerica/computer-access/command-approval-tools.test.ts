@@ -97,7 +97,7 @@ test('the dock terminal asks before typing a command, not before reading it', as
   answer = 'Not run: the command was not approved in the conversation.'
   const tool = gated(
     'local_terminal',
-    createLocalTerminalTool(devices, turn, async () => 'switch'),
+    createLocalTerminalTool(devices, turn, async () => ({ access: 'switch' })),
   )
 
   expect(

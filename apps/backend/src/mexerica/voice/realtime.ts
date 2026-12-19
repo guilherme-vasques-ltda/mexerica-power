@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 
-import { byVersion, isLiveModel, LIVE_MODELS, REALTIME_VOICES, retired } from './live-catalog'
+import { isLiveModel, LIVE_MODELS, liveModelOrder, REALTIME_VOICES, retired } from './live-catalog'
 
 import type { VoiceProvider } from './capabilities'
 import type { Upstream } from './keys'
@@ -182,7 +182,7 @@ export async function listGoogleLiveVoices(key: string, upstream: Upstream): Pro
 }
 
 /**
- * The live models of the account, newest version first and without retired ones. The account's
+ * The live models of the account, newest first and without retired ones. The account's
  * list wins when it names any live model; otherwise the fixed list stands in for it.
  */
 export async function listRealtimeModels(
@@ -202,7 +202,9 @@ export async function listRealtimeModels(
     ids.filter((id) => isLiveModel(provider, id) && !retired(id, now))
   const live = usable(listed)
 
-  return [...new Set(live.length > 0 ? live : usable(known))].sort(byVersion).slice(0, 50)
+  return [...new Set(live.length > 0 ? live : usable(known))]
+    .sort(liveModelOrder(provider))
+    .slice(0, 50)
 }
 
 export async function realtimeOptions(

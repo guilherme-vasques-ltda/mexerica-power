@@ -33,8 +33,12 @@ sources:
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/http_client.rs
   - id: openwiki-source-27571cab5f7e7c878da0bf1a
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs
+  - id: openwiki-source-3608d6a7770366f6d32bfac8
+    resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/facade.rs
   - id: openwiki-source-9115e84d8b793b426e1914eb
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/meta_tool.rs
+  - id: openwiki-source-8729024f633c74dec4d62852
+    resource: repo://apps/runtime/openab/crates/openab-mcp/src/mcp/output_cap.rs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -132,6 +136,18 @@ circuit breaker and secret redaction), and an inbound **facade** exposing exactl
 `search_capabilities` and `execute_capability` over loopback Streamable HTTP. The
 root binary's ACP tunnel (`src/acp_tunnel.rs`) forwards tool calls to MCP servers
 attached through the ACP connection.
+
+The facade redacts `execute_capability` results before returning or saving
+them. The default inline budget is 24,000 characters. Larger results show
+the beginning and end, with a path to the full redacted output if saved.
+If the serialized output exceeds 16 MiB or the write fails, only the
+preview is available. The result keeps its original error flag.
+
+`OPENAB_MCP_TOOL_OUTPUT_MAX_CHARS` sets the character budget. Zero disables
+truncation, not redaction. `OPENAB_MCP_TOOL_OUTPUT_DIR` sets the base
+directory for the `openab-tool-outputs` subdirectory. Cleanup runs
+opportunistically, so files older than 24 hours may remain until a later
+scan. This budget does not apply to `search_capabilities`.
 
 The client meta-tool's `search_tools` action searches names and descriptions
 across servers or within a selected server. All query terms must match,

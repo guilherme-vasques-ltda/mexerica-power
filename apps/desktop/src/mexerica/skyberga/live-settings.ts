@@ -1,7 +1,12 @@
 // The person's Live choices on the settings page, before and after they are whole. The
 // contract's `LiveConfig` needs a provider, a credential and at least one medium. Until the
 // person has chosen all of that, there is no config to save: nothing is filled in for them.
-import { isLiveConfig, LIVE_MAX_FPS } from '../../../../../packages/skyberga/src/v1.4.ts'
+import {
+  isLiveConfig,
+  LIVE_BYOK_ONLY,
+  LIVE_MAX_FPS,
+  LIVE_VOICE_ONLY,
+} from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import { LIVE_CREDENTIAL_COPY, LIVE_PROVIDER_COPY, liveMediaWords } from './live-view.ts'
 
@@ -29,9 +34,35 @@ export const NO_LIVE_CHOICE: LiveChoice = {
 export const LIVE_KEY_SOURCE = {
   gemini_live: 'gemini_live',
   openai_realtime: 'openai_realtime',
+  gemini_duplex: 'gemini_live',
+  openai_live: 'openai_realtime',
 } as const
 
 export type LiveKeySource = (typeof LIVE_KEY_SOURCE)[LiveProvider]
+
+/**
+ * Google may train on what goes to it through a free-tier key, and nothing says which tier a key
+ * is: Live through the person's own Google key always asks first.
+ */
+export const mayTrainOnKey = (config: LiveConfig) =>
+  config.credentialSource === 'byok' && LIVE_KEY_SOURCE[config.provider] === 'gemini_live'
+
+/**
+ * What a provider allows, applied to a choice: a provider that runs only with the person's own
+ * key gets that key, a voice-only one loses the screen, and full duplex keeps the microphone.
+ */
+export function fitChoice(choice: LiveChoice): LiveChoice {
+  const { provider } = choice
+
+  if (provider === null) return choice
+
+  return {
+    ...choice,
+    ...(LIVE_BYOK_ONLY.includes(provider) && { credentialSource: 'byok' as const }),
+    ...(LIVE_VOICE_ONLY.includes(provider) && { voiceEnabled: true, videoEnabled: false }),
+    ...(provider === 'gemini_duplex' && { voiceEnabled: true }),
+  }
+}
 
 /**
  * The whole config of a choice, or null while something is still missing. The screen goes at
@@ -71,7 +102,7 @@ export function liveMissing(choice: LiveChoice): SkyKey[] {
 
 /** Whether the Keychain holds the person's own key for that provider. Absent reads as no. */
 export function liveKeySaved(settings: SkybergaSettingsState, provider: LiveProvider): boolean {
-  return provider === 'gemini_live'
+  return LIVE_KEY_SOURCE[provider] === 'gemini_live'
     ? settings.geminiLiveKeySaved === true
     : settings.openaiRealtimeKeySaved === true
 }
@@ -97,7 +128,7 @@ export function liveStatus(
     return {
       tone: 'neutral',
       ready: false,
-      line: say('Not set up yet. Missing: {missing}.', { missing: missing.join(', ') }),
+      line: say('Missing: {missing}.', { missing: missing.join(', ') }),
     }
   }
   const names = {

@@ -14,24 +14,33 @@ import { createSessionTools } from '@/lib/agent/tools-sessions'
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
+import { coordinatesOnly } from '@/mexerica/berga/full-access'
+import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
 import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
+import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
+import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
+import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
+import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
+import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
+import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
+import { channelsOf } from '../preview-prompt-channels'
 import { publishPreviewFrame } from '../run-frame-bridge'
 
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
@@ -44,6 +53,8 @@ import { decisionToolModule } from './decisions'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
 import { skybergaModules } from '@/mexerica/skyberga/wiring'
+import { loopToolModule } from '@/mexerica/loops/tools'
+import { supportReportToolModule } from '@/mexerica/support-tickets/tools'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
 import { resolveMeetingToolModule } from './meetings'
@@ -154,7 +165,7 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
     () => memoryAudience(ctx),
     () => Promise.all(pendingActivity).then(() => {}),
     ctx.turnKey,
-    { origin: ctx.turnOrigin, human: ctx.turnHuman },
+    { origin: ctx.turnOrigin, human: ctx.turnHuman, ownerPost: () => ownerDmTurn(ctx) },
   )
 }
 
@@ -171,7 +182,8 @@ export async function previewAiSdkToolSets(
         ? { conversationOwnerUserId: ctx.conversationOwnerUserId }
         : {}),
     }),
-    chart: { render_chart: createChartTool() },
+    chart: { render_chart: createChartTool({ allowedTypes: ctx.chartTypes }) },
+    ui: renderUiTools({ ...ctx, uiCatalog: await teamUiCatalog(ctx.teamId, ctx.uiCatalog) }),
     artifact: { render_artifact: createArtifactTool() },
     sessions: createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId),
     todos: createTodoTools(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId, ctx.teamId),
@@ -185,7 +197,7 @@ type ModuleFactory = (ctx: PreviewToolContext) => Promise<PreviewToolModule>
 export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionResourceToolModule()),
   () => Promise.resolve(threadToolModule()),
-  () => Promise.resolve(channelToolModule()),
+  async (ctx) => channelToolModule((await channelsOf(ctx.sessionId)).length > 0),
   () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(channelInviteToolModule()),
   resolveMeetingToolModule,
@@ -195,6 +207,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(chatMcpStatusModule()),
   () => Promise.resolve(chatSettingsToolModule()),
   () => Promise.resolve(deviceAppsToolModule()),
+  () => Promise.resolve(calendarToolModule()),
   (ctx) => whatsappBotTools(ctx),
   () => Promise.resolve(kubeconfigToolModule()),
   slackPreviewToolModule,
@@ -210,7 +223,11 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
   () => Promise.resolve(sessionCheckpointToolModule()),
+  (ctx) => voiceAudioToolModule(ctx),
+  (ctx) => personalAreasToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
+  () => Promise.resolve(loopToolModule()),
+  () => Promise.resolve(supportReportToolModule()),
 ]
 
 /**
@@ -220,19 +237,23 @@ export const EXTRA_MODULES: ModuleFactory[] = [
 export function toolModulesForRuntime(
   modules: PreviewToolModule[],
   agentRuntime?: string,
+  berga = false,
 ): PreviewToolModule[] {
   return agentRuntime === 'antigravity'
     ? [dispatcherModule(modules)]
-    : leanToolModules(modules, agentRuntime)
+    : leanToolModules(modules, agentRuntime, berga)
 }
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
-  if (ctx.bergaRole === 'leader') {
+  if (coordinatesOnly(ctx.bergaRole)) {
     return toolModulesForRuntime(
       heldBrandModules(ctx, [
         ...leaderTools(),
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
+        loopToolModule(),
+        await personalAreasToolModule(ctx),
+        personalMemoryOnly(await memoryTools(ctx)),
       ]),
       ctx.agentRuntime,
     )
@@ -248,15 +269,23 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
       // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
       guardProjectReads(
         [
-          ...Object.values(sets)
+          // Mexerica: the Berga keeps to the person's own memories, with full access too (MEP-983).
+          ...Object.values(
+            ctx.bergaRole === 'leader'
+              ? { ...sets, memory: personalMemoryTools(sets.memory ?? {}) }
+              : sets,
+          )
             .filter((tools) => Object.keys(tools).length > 0)
             .map((tools) => toolModuleFromAiSdkTools(tools)),
           ...(await withReactionTools(extras, ctx)),
           ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
+          // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
+          ...(ctx.bergaRole === 'leader' ? leaderTools() : []),
         ],
         ctx,
       ),
     ),
     ctx.agentRuntime,
+    ctx.bergaRole === 'leader',
   )
 }

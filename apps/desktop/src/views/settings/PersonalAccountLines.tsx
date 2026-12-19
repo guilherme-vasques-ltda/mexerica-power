@@ -40,25 +40,29 @@ export function PersonalAccountLines({
           const reconnect = account.available === false || account.status === 'reconnect_required'
 
           return (
-            <div key={account.id} className="mt-1.5 flex items-center gap-2">
-              <p
-                className="min-w-0 flex-1 truncate text-[12.5px] text-secondary"
-                title={account.login}
-              >
-                {displayName && <span className="font-medium text-main">{displayName} · </span>}
-                {reconnect ? (
-                  <span className="font-medium text-main">{account.login}</span>
-                ) : (
-                  <>
-                    {CONNECTED_AS[0]}
+            <div key={account.id} className="mt-1.5 flex flex-wrap items-center gap-2">
+              <p className="flex min-w-0 flex-[1_1_10rem] flex-wrap items-baseline text-[12.5px] text-secondary">
+                <span className="min-w-0 flex-[1_1_4rem] truncate" title={account.login}>
+                  {displayName && <span className="font-medium text-main">{displayName} · </span>}
+                  {reconnect ? (
                     <span className="font-medium text-main">{account.login}</span>
-                    {CONNECTED_AS[1]}
-                  </>
+                  ) : (
+                    <>
+                      {CONNECTED_AS[0]}
+                      <span className="font-medium text-main">{account.login}</span>
+                      {CONNECTED_AS[1]}
+                    </>
+                  )}
+                  {visibleWorkspaceName(account.workspaceName) && ` · ${account.workspaceName}`}
+                </span>
+                {account.available === false && (
+                  <span className="whitespace-pre-wrap"> · {t('Unavailable')}</span>
                 )}
-                {visibleWorkspaceName(account.workspaceName) && ` · ${account.workspaceName}`}
-                {account.available === false && <span> · {t('Unavailable')}</span>}
                 {account.status === 'reconnect_required' && (
-                  <span className="text-warning"> · {t('Reconnect required')}</span>
+                  <span className="whitespace-pre-wrap text-warning">
+                    {' '}
+                    · {t('Reconnect required')}
+                  </span>
                 )}
               </p>
               {extraAction?.(account.id)}

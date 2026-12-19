@@ -1,42 +1,41 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { api } from '../../api'
-import { agentSessionsQuery } from '../../components/sidebar/agentSessions'
 import { useHelpMenu } from '../../components/sidebar/useHelpMenu'
 import { Button } from '../../components/ui/button'
 import { Kbd } from '../../components/ui/kbd'
 import { t } from '../../i18n'
-import { isBotRow } from '../../lib/agentAvatarChoices'
 import { queryClient } from '../../lib/query/client'
 import { CHANGELOG_INDEX_URL } from '../../lib/whatsNew'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { UpdatesSection } from '../../views/settings/UpdatesSection'
+import { AiForBotsSection } from '../ai-for-bots/AiForBotsSection'
 import { AutonomyPanel } from '../berga/AutonomyPanel'
-import { BriefSettings } from '../berga/BriefSettings'
 import { towerQuery } from '../berga/queries'
 import { mergePages } from '../berga/tower-model'
-import { useBrief } from '../berga/useBrief'
-import { EngineUpdatesCard } from '../engine-updates/EngineUpdatesCard'
-import { useEngineUpdates } from '../engine-updates/use-engine-updates'
+import { BotsSettings } from '../bot-settings/BotsSettings'
+import { CONNECT_AI_SECTION } from '../connect-ai/settings-nav'
 import { StoragePlace } from '../files/StoragePlace'
 import { StorageUsageBar } from '../files/StorageUsageBar'
 import { useStorageCapabilities, useStorageQuota } from '../files/use-bot-files'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
 
+import { AppearanceWithParts } from './AppearanceParts'
 import {
   APPROVALS_SECTION,
   BOTS_SECTION,
   ENGINES_SECTION,
   FILES_SECTION,
+  APPEARANCE_SECTION,
   HELP_SECTION,
-  NOTICES_SECTION,
 } from './catalog'
 
 import type { ReactNode } from 'react'
 
 export type SectionContext = {
+  anchor?: string
   teamId: string | undefined
   userId: string
   onSelect: (section: string) => void
@@ -45,33 +44,6 @@ export type SectionContext = {
 }
 
 const ROW = 'flex items-center justify-between gap-3 py-3'
-
-function NoticesSection({ teamId, userId }: { teamId: string; userId: string }) {
-  const { brief, write } = useBrief({ teamId, userId }, true)
-
-  return (
-    <div>
-      <SectionHeader
-        title={t('Notices and focus')}
-        description={t('When Berga tells you something, and when it waits.')}
-      />
-      {brief.isPending && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}
-      {brief.isError && (
-        <LoadFailed
-          message={t('Could not load your notices.')}
-          onRetry={() => void brief.refetch()}
-        />
-      )}
-      {brief.data && (
-        <BriefSettings
-          brief={brief.data}
-          pending={write.isPending}
-          onChange={(prefs) => write.mutate({ kind: 'prefs', prefs })}
-        />
-      )}
-    </div>
-  )
-}
 
 function ApprovalsSection({
   teamId,
@@ -118,71 +90,15 @@ function FilesSection({ teamId }: { teamId: string }) {
   )
 }
 
-function BotsSection({ teamId, onOpenConversation }: SectionContext & { teamId: string }) {
-  const rows = useQuery(agentSessionsQuery(teamId), queryClient).data
-  const bots = (rows ?? []).filter(
-    (row) => isBotRow(row) && row.isOwner !== false && !row.group && row.kind !== 'channel',
-  )
-
-  return (
-    <div>
-      <SectionHeader
-        title={t('Bot settings')}
-        description={t(
-          'Access, computers, credentials, tools, files and WhatsApp of each Bot open beside its chat.',
-        )}
-      />
-      {!rows && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}
-      {rows && bots.length === 0 && <p className="text-[13px] text-tertiary">{t('No Bots yet')}</p>}
-      <ul className="divide-y divide-line-control">
-        {bots.map((bot) => (
-          <li key={bot.sessionId} className={ROW}>
-            <span className="min-w-0 truncate text-[13px] text-main">
-              {bot.title || t('Bot|deviceApps')}
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => onOpenConversation?.(bot.sessionId)}
-            >
-              {t('Open')}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function EnginesSection() {
-  const { engines } = useEngineUpdates()
-
-  return (
-    <div>
-      <SectionHeader
-        title={t('Engines')}
-        description={t('The programs your Bots run on this computer, and how they update.')}
-      />
-      {engines.length === 0 ? (
-        <p className="text-[13px] text-tertiary">
-          {t('No engine is installed on this computer yet.')}
-        </p>
-      ) : (
-        <EngineUpdatesCard />
-      )}
-    </div>
-  )
-}
-
 function UpdatesWithEngines({ onSelect }: SectionContext) {
   return (
     <div>
       <UpdatesSection />
       <div className={`${ROW} mt-6 border-t border-line-control`}>
         <span className="text-[13px] text-secondary">
-          {t('Bot engines update in AI and engines.')}
+          {t('AI programs on this computer update in AI for Bots.')}
         </span>
-        <Button size="sm" variant="secondary" onClick={() => onSelect(ENGINES_SECTION)}>
+        <Button size="sm" variant="secondary" onClick={() => onSelect(CONNECT_AI_SECTION)}>
           {t('Open')}
         </Button>
       </div>
@@ -263,14 +179,24 @@ export function MexericaSettingsSection({
 
   if (section === SKYBERGA_SECTION) return <DesktopSettings />
   if (section === HELP_SECTION) return <HelpSection {...context} />
-  if (section === ENGINES_SECTION) return <EnginesSection />
+  // Engines was its own screen before AI for Bots; a link to it still lands there.
+  if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
+    return <AiForBotsSection teamId={teamId} />
   if (section === 'device.updates') return <UpdatesWithEngines {...context} />
-  if (teamId && section === NOTICES_SECTION)
-    return <NoticesSection teamId={teamId} userId={context.userId} />
+  if (section === APPEARANCE_SECTION)
+    return (
+      <AppearanceWithParts
+        teamId={teamId}
+        userId={context.userId}
+        anchor={context.anchor}
+        appearance={fallback}
+      />
+    )
   if (teamId && section === APPROVALS_SECTION)
     return <ApprovalsSection {...context} teamId={teamId} />
   if (teamId && section === FILES_SECTION) return <FilesSection teamId={teamId} />
-  if (teamId && section === BOTS_SECTION) return <BotsSection {...context} teamId={teamId} />
+  if (teamId && section === BOTS_SECTION)
+    return <BotsSettings teamId={teamId} onOpenConversation={context.onOpenConversation} />
 
   return <>{fallback}</>
 }

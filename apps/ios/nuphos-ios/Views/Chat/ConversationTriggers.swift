@@ -10,6 +10,8 @@ struct ConversationTrigger: Decodable, Identifiable {
     let nextRunAt: String?
     let canManage: Bool?
     let messageTemplate: String?
+    /// The message is the event's text alone, with nothing for the Bot to do; absent from older servers.
+    let eventOnlyMessage: Bool?
 
     var schedule: String { scheduleDescription ?? (triggerType == "cron" ? String(localized: "Schedule: \(cronExpression ?? "") (UTC)") : String(localized: "When a webhook arrives")) }
     var nextRun: Date? {
@@ -51,6 +53,7 @@ struct ConversationTriggers: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(trigger.name).foregroundStyle(Theme.heading)
                                 Text(trigger.schedule).font(.caption).foregroundStyle(Theme.body)
+                                if trigger.eventOnlyMessage == true { Text("Only the incoming text").font(.caption).foregroundStyle(Theme.warning) }
                                 if let next = nextRunLabel(trigger) { Text(next).font(.caption).foregroundStyle(Theme.body) }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -98,6 +101,11 @@ struct ConversationTriggers: View {
             Section {
                 Text(trigger.messageTemplate ?? "").foregroundStyle(Theme.body).textSelection(.enabled)
                     .accessibilityIdentifier("trigger-instruction")
+                if trigger.eventOnlyMessage == true {
+                    Text("This automation uses only the incoming text. For the Bot to act, write what it should do, for example: Do what the text below asks.")
+                        .font(.footnote).foregroundStyle(Theme.warning)
+                        .accessibilityIdentifier("trigger-event-only")
+                }
             }
             Section {
                 Text(trigger.schedule)

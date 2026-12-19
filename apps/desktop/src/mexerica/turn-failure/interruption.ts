@@ -24,6 +24,13 @@ const LINES: [RegExp, () => string][] = [
     /failed before it could answer/i,
     () => t('It stopped with an error before answering. Try again or choose another runtime.'),
   ],
+  [
+    /The Mexerica tools could not start:/u,
+    () =>
+      t(
+        'The Mexerica tools could not start. Check the runtime’s proxy (HTTPS_PROXY) and certificate (NODE_EXTRA_CA_CERTS) settings, then try again.',
+      ),
+  ],
 ]
 
 export function interruptionText(message: string): string | undefined {

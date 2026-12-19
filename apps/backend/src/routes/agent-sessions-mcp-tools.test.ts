@@ -217,6 +217,7 @@ test('/mcp-tools forwards immutable token turnKey and turnOrigin and rejects sta
 
         return turnKey === 'turn-2-active'
       },
+      sessionReadAt: async () => undefined,
     },
   )
 

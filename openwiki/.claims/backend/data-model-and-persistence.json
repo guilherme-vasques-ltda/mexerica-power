@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:beadbcc62d851a758957706d181c3b0a6963cecf4667acc121a860720dff2471",
+  "pageVersion": "sha256:5daa6db0ad7858774f25b60e26fb431ca4f76376ea0d6d6114b872a8071c96fe",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:b355e0d5b391fa98434a38115f324857d99a5ff75bcdf11008eda12a2452dda2"
+          "version": "repo-file-v1:sha256:4257c409cecc7b6651ff12bdf9c4333d7611a7f789188c0c552dc54f34cd72ff"
         }
       ]
     },
@@ -112,7 +112,7 @@
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:2bb24cbc5a9427f32e14cffac41b562707d47bd8328de4e28db1b1be9516e44a"
+          "version": "repo-file-v1:sha256:e8b68fad76ba809611500d004536da298f6ff4a6baf81ad1d8d2b5ec23340d03"
         },
         {
           "resource": "repo://apps/runtime/image/mexerica/vault-mask.mjs",
@@ -126,11 +126,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
-          "version": "repo-file-v1:sha256:224db5fed79d17f94c255d4d85a419edb81620a574035a985687407a7ebb68dd"
+          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:30eae8fd36cb0ae5af288cdd0aafe941f24cd9391e7084c9fafdee2e3532fc20"
+          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
         }
       ]
     },
@@ -166,7 +166,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
-          "version": "repo-file-v1:sha256:72be99f16272b60efd47e2c394f7a4e588ca8fe3690429c80ea6d07c771cee01"
+          "version": "repo-file-v1:sha256:911e2661faaa3b05b5315c52661038eb77f6a383c6436a5b5ffc2a7257dffe66"
         }
       ]
     },
@@ -220,7 +220,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/views/settings/VaultSection.tsx",
-          "version": "repo-file-v1:sha256:175786d16a1ad9f3f6a829a9daaed6756e15afec61acc82e3d6a85fce12228df"
+          "version": "repo-file-v1:sha256:e171bbf4db5c524efbbc9075c7523e73ea3832b63e0b6cac25d40f5dcce69134"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
@@ -252,7 +252,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:99c234d438eb630bd26e1b07f6bed7c110360f9d9e99de4ffbdc72dbd76dcb66"
+          "version": "repo-file-v1:sha256:77afb240e81e8de5e647b1e4b3062d8e08de1f5ce71cce050a1a6bcb7d6246a7"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
@@ -266,7 +266,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift",
-          "version": "repo-file-v1:sha256:a487e5cf3232be35cd09680f6834a2b2a53652ae693eadc65e72b83099f37faa"
+          "version": "repo-file-v1:sha256:cda380824b01eb72b513774f9d8aea0099a6607a7095993a70750e491ac1d021"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
@@ -374,7 +374,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
-          "version": "repo-file-v1:sha256:84faa07d0ff5e92d7e15368ff8d00903419fd8b727c3bfbae09d584409d56e2e"
+          "version": "repo-file-v1:sha256:700761c754c9960e2c65d57b8252930a9d3db6828a3b3f45f07fc381b5aca232"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts",
@@ -392,7 +392,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/proof.ts",
-          "version": "repo-file-v1:sha256:eb5f0520f97c805abb8d6a9dee2732a17168f6a2b6665e887367543db2181816"
+          "version": "repo-file-v1:sha256:3d4312002398d233cefc92bb6e83597f3fcceb5c2872e9c615395b8608a339ec"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-approval.test.ts",
@@ -454,7 +454,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/generation.ts",
-          "version": "repo-file-v1:sha256:7ba9605cfeb7524720bba3dd7cecf70105f20b12afb8e6716b9ccc11982cbd7e"
+          "version": "repo-file-v1:sha256:9c11dbf23e8922630ef61b2815be1cbd684795598b7513f8b488e0a9937279f9"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts",
@@ -490,7 +490,7 @@
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_restart.rs",
-          "version": "repo-file-v1:sha256:ae851781ec9a2cc25cd77a21489a1e5135b7dab1e79eb25d59cb63a79c1b4dec"
+          "version": "repo-file-v1:sha256:05b620915a72515bec2c64dfd370776d07fb266be93d28e3ea5d942997b5c05d"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-restart.test.ts",
@@ -502,7 +502,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
-          "version": "repo-file-v1:sha256:f48dba99c2258b467175f068a001dc55d7844c7279bf559cf10883ad23f07c81"
+          "version": "repo-file-v1:sha256:5b278d53c5d01341c984c1a1ba4a4566ab82a2bc1ed8e6a4e7039c0f8abb6582"
         }
       ]
     },
@@ -512,7 +512,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:30eae8fd36cb0ae5af288cdd0aafe941f24cd9391e7084c9fafdee2e3532fc20"
+          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/schema.test.ts",
@@ -548,7 +548,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
+          "version": "repo-file-v1:sha256:c13019639fc105477a7596506cd4535f6772dff2055d07f2272d8db2a48f2f73"
         }
       ]
     },
@@ -577,10 +577,6 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx#L110-L120",
           "version": "repo-lines-v1:sha256:35b6806556980cbbb6a291723d156dd5cf4c131d5b5fe22ece6720b56df1f977:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZjNjZmQxMWRhNjE1MDE5N2FjZWVkMDg0MDZhYzY0YjA1MDM0MGRlN2JjMDQxMjRhNGNiN2VmYTY3MTM0MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4YWQwZTgwYTdlNWE3YWZkOTVmNjcwYWY3MDFiYjAxODdhNzc2YTkzZTg4MTc1NjgyYzY5OTE5ZGQ1MjMxY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiYWRjZTZjNmE5ODc4YjcwNWRkZjVlZWM3ZWFkYjRjYzk4ZTQwMTkwMzE0OWQzYTM3NTM2MTZkN2FlMWUwZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkZWJiYWU0OTA0YzgxYmFkYzkxNGFmNTcwYzY0Njc1NzNjZGRhOWY2YmQ0MTJhMDRlM2E3MjcyYjEyYWJhNjAifQ"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/agent/panel/ConnectCard.test.tsx#L30-L72",
-          "version": "repo-lines-v1:sha256:351ec1f1da8840cec1b9a5f44c8d3bc9e1a753d1c60d09f7a93dae23d86a0d62:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjhkNTA3MWQyMTc5OGFjNWZiZWZhOWQ4NWRkZDMxZjI5ZGNmZDFkZmU1M2ZjNzY4OTg0NDVlZmJhNWFhMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNWZhODAwMTRjYzRjZGQzYzQwMDViMmMzYWU2MWRmMjAyNzI0NjhlZjk1YWJiMmRjOTRjNzg2MDNlN2IzZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwNGM5ZWE3N2M0ZTE4YjhhMjkxNTU5YzA1MjllYmMwYWMxMGUxOWNkODQxZjVmYmUyYzA3ZGMzNGZkYzA2NjkifQ"
         }
       ]
     },
@@ -590,7 +586,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
-          "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
+          "version": "repo-file-v1:sha256:ff0a15e2babeb34e348ac443672b9228bc75762e8495fa744786b74a925bb674"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/sequence.ts",
@@ -617,6 +613,80 @@
         {
           "resource": "repo://apps/backend/src/mexerica/session-recents/routes.test.ts",
           "version": "repo-file-v1:sha256:e93cfd334a3c762210bc0496cbb51bfd107a48b9d180723be4c01d656e9ffc9b"
+        }
+      ]
+    },
+    {
+      "id": "claim_3e33c9dade951aa8767371ca40ee0919",
+      "statement": "setupIndexes creates indexes in named groups delegated to each module, and tolerates Mongo index conflict errors 85/86 with a warning instead of aborting startup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/models/indexes.ts",
+          "version": "repo-file-v1:sha256:4257c409cecc7b6651ff12bdf9c4333d7611a7f789188c0c552dc54f34cd72ff"
+        }
+      ]
+    },
+    {
+      "id": "claim_ede3c444878bb8b07fd3c8422c8c11da",
+      "statement": "Vault approval v2 requires another enrolled personal device for approval. Self-removal is possible but the final approver must remain. A Box cannot approve. Removal atomically ends a linked session other than the caller's.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
+          "version": "repo-file-v1:sha256:700761c754c9960e2c65d57b8252930a9d3db6828a3b3f45f07fc381b5aca232"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts",
+          "version": "repo-file-v1:sha256:5db1c804c18bfc252c9d5da4931b3a6d7f3bbaf176ee156797ea84cd2a5b3366"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts",
+          "version": "repo-file-v1:sha256:17b1aa341009ca9d670dc87e43ada8488a12fce2c41830f84426781a5b35f1ec"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ead4893cf2b5a59f5abfacbd0666563",
+      "statement": "The Vault can be opened with its vault password, and only one vault device can change that password, enforced on the server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
+          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
+          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
+        }
+      ]
+    },
+    {
+      "id": "claim_4818d9df823ac54014bbc76294421c8d",
+      "statement": "On a new device Desktop can open the Vault with the vault password; a device trusts only its own key and signing out forgets the Vault key.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-password/service.ts",
+          "version": "repo-file-v1:sha256:b06a4c1576122989901ad6a7606aad87fdea8c2ff9bde84e3fd7a61ef5d46170"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-password/service.test.ts",
+          "version": "repo-file-v1:sha256:0a48c6e2d04e5256b4e7d199740e7246b44798db93c8775784f655ce69a90746"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-password/crypto.ts",
+          "version": "repo-file-v1:sha256:fd4ccc76077b88b976ef814b544634a0bd69a565cfd7ff7d92b330772656b439"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b9b5e5fa455f207672abeffb2593038",
+      "statement": "The CLI, iOS and Android apps can open the Vault with the vault password, and an Android device forgets its kept Vault key on restart.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
+          "version": "repo-file-v1:sha256:103f90ca3bc1862f1a82322c2e5524ea3a8b86a9bed3989574138a4ac408f32f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
+          "version": "repo-file-v1:sha256:05eb639169761b88dd66f973c0428567fe7e0729e679c9f9715d1eab354012ed"
         }
       ]
     }

@@ -9,6 +9,9 @@ import {
   parsePerson,
   parseSummary,
   parseUsage,
+  parseXBot,
+  X_BOT_START_PATH,
+  xBotStartUrl,
 } from './contract.ts'
 import { parseMetering } from './metering-contract.ts'
 import { MANAGEMENT_SECTION, withManagementSettings } from './settings-nav.ts'
@@ -320,4 +323,37 @@ test('services and units read in words, and a new service shows as sent', () => 
   assert.equal(serviceLabel('voice-live'), adminText('serviceVoiceLive'))
   assert.equal(serviceLabel('future-service'), 'future-service')
   assert.ok(unitsLabel({ seconds: 90 }).includes('1.5'))
+})
+
+test('the X bot state reads the server answer, and an old field set reads as not connected', () => {
+  assert.equal(adminPath({ kind: 'xBot' }), '/admin/mexerica/x-bot')
+  assert.deepEqual(parseXBot({ configured: true, status: 'connected', username: 'mexericabot' }), {
+    configured: true,
+    status: 'connected',
+    username: 'mexericabot',
+  })
+  assert.deepEqual(parseXBot(null), { configured: false, status: 'not_connected', username: '' })
+})
+
+test("the app opens only the server's own one-time bot link", () => {
+  const api = 'https://api.mexerica.app'
+  const good = `${api}${X_BOT_START_PATH}?ticket=abc`
+
+  assert.equal(X_BOT_START_PATH, '/mexerica/x-bot/connect/start')
+  assert.equal(xBotStartUrl(api, { startUrl: good }), good)
+  for (const startUrl of [
+    `https://evil.example${X_BOT_START_PATH}?ticket=abc`,
+    `${api}/mexerica/x-bot/link/start?ticket=abc`,
+    `${api}${X_BOT_START_PATH}`,
+    `http://api.mexerica.app${X_BOT_START_PATH}?ticket=abc`,
+    'ftp://api.mexerica.app/mexerica/x-bot/connect/start?ticket=abc',
+    '',
+  ])
+    assert.equal(xBotStartUrl(api, { startUrl }), null, startUrl)
+  assert.equal(
+    xBotStartUrl('http://localhost:3000', {
+      startUrl: `http://localhost:3000${X_BOT_START_PATH}?ticket=t`,
+    }),
+    `http://localhost:3000${X_BOT_START_PATH}?ticket=t`,
+  )
 })

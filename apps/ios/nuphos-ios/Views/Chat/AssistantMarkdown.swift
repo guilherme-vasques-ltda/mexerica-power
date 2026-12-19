@@ -37,6 +37,8 @@ struct AssistantMarkdown: View {
     /// The objects the text links to as read so far, its `nuphos://` links drawn as chips (#6602).
     /// Nil, they stay links.
     var chips: [EntityRef: ResolvedEntity]?
+    /// A Bot's reply: each `mexerica-ui` fence draws as its block (MEP-1106). Elsewhere it stays code.
+    var drawsBlocks = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -48,12 +50,12 @@ struct AssistantMarkdown: View {
         let segments = MarkdownImages.segments(of: rendered, visualize: MexericaVisualize.enabled && !streaming)
         let firstText = segments.firstIndex { if case .markdown = $0 { return true }; return false }
         if segments.count == 1, case .markdown(let text) = segments[0] {
-            markdown(text, selectionRequest: selectionRequest)
+            markdownWithBlocks(text, selectionRequest: selectionRequest)
         } else {
             VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
                 ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
                     switch segment {
-                    case .markdown(let text): markdown(text, selectionRequest: index == firstText ? selectionRequest : 0)
+                    case .markdown(let text): markdownWithBlocks(text, selectionRequest: index == firstText ? selectionRequest : 0)
                     case .visualize(let html): visualization(html)
                     case .image(let url, let alt):
                         if let resolveTransfer, let groupId = MarkdownImages.replyGroupId(url) {
@@ -87,6 +89,65 @@ struct AssistantMarkdown: View {
         }
         let fence = String(repeating: "`", count: max(3, longest + 1))
         return "\(fence)nuphos-visualize\n\(html)\n\(fence)"
+    }
+
+    @ViewBuilder
+    private func markdownWithBlocks(_ text: String, selectionRequest: Int) -> some View {
+        let parts = drawsBlocks ? MexericaUIBlocks.segments(of: text) : [.markdown(text)]
+        if parts.count == 1, case .markdown(let plain) = parts[0] {
+            markdownWithCallouts(plain, selectionRequest: selectionRequest)
+        } else {
+            VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                    switch part {
+                    case .markdown(let chunk):
+                        markdownWithCallouts(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
+                    case .block(let block):
+                        UIBlockView(block: block, onLink: onLink)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func markdownWithCallouts(_ text: String, selectionRequest: Int) -> some View {
+        let parts = MarkdownCallouts.segments(of: text)
+        if parts.count == 1, case .markdown(let plain) = parts[0] {
+            markdown(plain, selectionRequest: selectionRequest)
+        } else {
+            VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                    switch part {
+                    case .markdown(let chunk):
+                        markdownWithTaskLists(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
+                    case .callout(let callout):
+                        CalloutCard(callout: callout) {
+                            AssistantMarkdown(text: callout.body, streaming: streaming, theme: theme, keepsLineBreaks: keepsLineBreaks, onLink: onLink, resolveTransfer: resolveTransfer, chips: chips)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func markdownWithTaskLists(_ text: String, selectionRequest: Int) -> some View {
+        let parts = MarkdownTaskLists.segments(of: text)
+        if parts.count == 1, case .markdown(let plain) = parts[0] {
+            markdown(plain, selectionRequest: selectionRequest)
+        } else {
+            VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
+                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                    switch part {
+                    case .markdown(let chunk):
+                        markdown(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
+                    case .taskList(let items):
+                        ReadOnlyTaskListView(items: items)
+                    }
+                }
+            }
+        }
     }
 
     private func markdown(_ text: String, selectionRequest: Int) -> some View {

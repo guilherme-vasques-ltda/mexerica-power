@@ -25,6 +25,7 @@ import type { ChatLookup, HistoryTimeline } from './historyRows'
 import type { SidebarStatsButtonProps } from './SidebarStatsButton'
 import type { AccountSummary, UserInfo } from '../../types'
 import type { BreadcrumbSegment } from '../Toolbar'
+import type { ReactNode } from 'react'
 
 /**
  * The 44px strip at the top of the sidebar: the collapse toggle on the leading
@@ -124,11 +125,14 @@ export function SidebarUserEntry({
   onOpenUserSettings,
   onLogout,
   compact = false,
+  pages,
 }: {
   compact?: boolean
   user: UserInfo
   onOpenUserSettings?: () => void
   onLogout: () => void
+  /** Mexerica: pages opened from this menu, above Settings. */
+  pages?: ReactNode
 }) {
   const name = user.name || user.username || user.email
   const [waiting, setWaiting] = useState<AccountSummary[]>([])
@@ -177,6 +181,7 @@ export function SidebarUserEntry({
         <MenuSeparator />
         <SidebarAccountItems waiting={waiting} />
         <MenuSeparator />
+        {pages}
         {onOpenUserSettings && (
           <MenuItem
             icon={<Settings className="h-3.5 w-3.5" />}

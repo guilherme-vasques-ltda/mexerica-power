@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-df92602e8add99696b771cc3
+    resource: repo://apps/backend/src/config/mexerica-loops.ts
   - id: openwiki-source-46e0bbef85c6bf4a0e7d8548
     resource: repo://apps/backend/src/lib/agent/bot-import/manifest.ts
   - id: openwiki-source-feed55ec6731e5a7c525a2e5
@@ -37,24 +39,40 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts
   - id: openwiki-source-311f4eee15f663a3a5e3cd7e
     resource: repo://apps/backend/src/mexerica/berga/routing-catalog.ts
+  - id: openwiki-source-b710d6ef95089a941ba5d66d
+    resource: repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts
   - id: openwiki-source-c17568425f77cb1ecee29ff2
     resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-b215886f407eca9a35f4591a
     resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
+  - id: openwiki-source-e2a8d529e61967f17ac4037d
+    resource: repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts
+  - id: openwiki-source-8fc2cd31872928f067643534
+    resource: repo://apps/backend/src/mexerica/follow-up-end.test.ts
+  - id: openwiki-source-06cd8fc5d1ebe4a0b0fe30f4
+    resource: repo://apps/backend/src/mexerica/follow-up-end.ts
   - id: openwiki-source-928dfae6aa05d9bd25cdc117
     resource: repo://apps/backend/src/mexerica/home/automation-runs.ts
   - id: openwiki-source-71a1793910d6fc8db67e934d
     resource: repo://apps/backend/src/mexerica/home/sections-store.ts
   - id: openwiki-source-1248c1df8c151cb4771d2ce2
     resource: repo://apps/backend/src/mexerica/home/sections.ts
+  - id: openwiki-source-9fdaae7013c3baacf8a3d5d9
+    resource: repo://apps/backend/src/mexerica/loops/policy.test.ts
+  - id: openwiki-source-97f95205cb47f0e5dd99f3b1
+    resource: repo://apps/backend/src/mexerica/loops/policy.ts
   - id: openwiki-source-7859c0e4c24f1b1ca543aedf
     resource: repo://apps/backend/src/routes/agent/routes-channels.test.ts
   - id: openwiki-source-fdde486056ddce8635cc6a5e
     resource: repo://apps/backend/src/routes/agent/routes-conversations-avatar.ts
   - id: openwiki-source-408efa2c75bc9cd7f1415ee2
     resource: repo://apps/desktop/electron/agent/channels.ts
+  - id: openwiki-source-f75c1589b3a6789d8d82f91c
+    resource: repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx
+  - id: openwiki-source-f11025ccfdf1fd50372f8023
+    resource: repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx
   - id: openwiki-source-37e8e78ceda4765e41f343ab
     resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
   - id: openwiki-source-ad67b02301aa719d3f4df798
@@ -67,6 +85,24 @@ sources:
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts
   - id: openwiki-source-0d6b34dbae8b03562813a4d6
     resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts
+  - id: openwiki-source-42703c7a91fd15e7bd43e019
+    resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx
+  - id: openwiki-source-d16492cd7672df249d26c0bb
+    resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx
+  - id: openwiki-source-4df3b0f95b65855a9fbcc91b
+    resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx
+  - id: openwiki-source-ea2b851723f6451259195383
+    resource: repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotDialog.tsx
+  - id: openwiki-source-7ab2643c2ae7a15d1d3bdcaf
+    resource: repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts
+  - id: openwiki-source-322cde77cfe40948b6f3abc6
+    resource: repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx
+  - id: openwiki-source-d014175afba8e646d7b1f903
+    resource: repo://apps/desktop/src/mexerica/bot-settings/BotsSettings.test.tsx
+  - id: openwiki-source-63cbc8c49410269146436c0e
+    resource: repo://apps/desktop/src/mexerica/connection-policy-view.test.ts
+  - id: openwiki-source-28f461bbe011450ea021e9fd
+    resource: repo://apps/desktop/src/mexerica/connection-policy-view.ts
   - id: openwiki-source-a619b69877389858cc5e42ca
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx
   - id: openwiki-source-7823bdf9a19b658ecd583028
@@ -157,6 +193,27 @@ manifest schema with hard limits (100 MB upload, 500 MB expanded, 25 MB per file
 10 000 entries, a maximum compression ratio), with keys, names, instructions
 and memories length-bounded. Routes are in `routes/agent/routes-bot-imports.ts`.
 
+## Bot settings on Desktop
+
+Open **Settings → Bot settings** to see each Bot's icon and assigned
+computer, or an indication that no computer is selected. Selecting a Bot
+opens its details inside Settings, not a conversation. Use **Bot settings**
+to return to the list or **Open chat** when available to start chatting.
+
+The editor reuses the Bot's details and access controls, including ownership
+checks. **Where it runs** identifies the execution environment, while
+**AI used** identifies the model.
+
+### Connection permissions
+
+Under the Bot's settings, **Connection permissions** lists each connection
+the person manages, grouped by service. Each row offers the levels the
+connection supports: none, read only, custom selected actions or all
+actions. A connection that cannot tell its actions apart offers only none
+or all. Choosing all actions for a whole service asks for confirmation
+first. Services with many connections start closed, and search or a
+not-yet-chosen filter narrows the list.
+
 ## Choosing an engine
 
 The Bot editor can bind an eligible Bot to a verified profile on the owner's
@@ -177,6 +234,14 @@ this Bot reply now?" without storing anything: `online`, `busy` (a turn is
 running) or `offline` with a reason — `owner_removed`, `runtime_deleted`,
 `runtime_disabled`, `computer_offline`, `sign_in_required` or `usage_limit`
 (with a reset time when known).
+
+### Connecting an external Grok Bot
+
+For eligible accounts, **Connect external Bot** links the original Bot
+rather than importing a copy. Its account and tools stay in Grok. The
+original Bot checks for messages manually. Desktop distinguishes a private
+chat from a directed group mention. Pausing the Bot in one group does not
+pause the private chat. See [bridge availability](../operations/self-hosting-deployment.md#external-bot-bridge).
 
 ## Channels
 
@@ -236,6 +301,16 @@ checked for each viewer; a link does not grant access.
   for a separate group chat; the original conversation remains unchanged.
 
 ## Sessions and scheduled runs
+
+A Bot can schedule checks on itself through loops. Each check has a cost and
+the interval backs off between checks. Loops are controlled by the server
+configuration and by the routes and tools that the repository checks for them.
+
+When a scheduled follow-up reaches its end date, only the worker that
+disables the trigger attempts to post a system note in the owner's language.
+The target conversation must still exist, be unarchived and belong to the
+same team. A failed note does not prevent the trigger from stopping.
+See [follow-up notices](../operations/self-hosting-deployment.md#follow-up-notices).
 
 Sessions in the Bots list organize session IDs into named, collapsible groups.
 On Desktop, **New Session** sits beside the creation menu in the Bots heading.

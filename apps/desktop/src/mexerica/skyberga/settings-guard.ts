@@ -8,6 +8,7 @@ import {
 } from '../../../../../packages/skyberga/src/v1.3.ts'
 
 import { validLivePatch } from './live-preferences.ts'
+import { validQuickPatch } from './quick-preferences.ts'
 import {
   readApp,
   readConnectionTest,
@@ -93,6 +94,7 @@ export function guardSettings(settings: SkybergaSettingsBridge): SkybergaSetting
       if (
         !isObject(patch) ||
         !validLivePatch(patch) ||
+        !validQuickPatch(patch) ||
         (Object.hasOwn(patch, 'openrouterModel') &&
           !isOpenRouterDecisionModel(patch.openrouterModel))
       )

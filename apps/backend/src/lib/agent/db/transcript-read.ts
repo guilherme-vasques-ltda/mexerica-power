@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
+import { carriesOutsideSpans, renderStoredMessage } from '@/mexerica/stored-message-text'
 
-import { renderAttributedMessage } from '../message-metadata'
 import { steeringHistoryText } from '../steering-history'
 
 import { getReadableConversation } from './conversations'
@@ -58,11 +59,12 @@ function toolLine(part: ToolPart, includeDetails: boolean): string {
     .join('\n')
 }
 
-function historyPart(part: unknown, includeDetails: boolean): string {
+function historyPart(part: unknown, includeDetails: boolean, asStored = false): string {
   if (!part || typeof part !== 'object') return ''
   const value = part as Record<string, unknown>
 
-  if (value.type === 'text' && typeof value.text === 'string') return value.text.trim()
+  if (value.type === 'text' && typeof value.text === 'string')
+    return asStored ? value.text : value.text.trim()
   if (value.type === 'data-steering') return steeringHistoryText(value.data) ?? ''
   const tool = messageToolParts([part])[0]
 
@@ -73,15 +75,14 @@ export function compactTranscriptLine(
   message: Pick<AgentMessage, 'index' | 'role' | 'parts' | 'metadata'> & { messageId?: string },
   options: { includeToolDetails?: boolean } = {},
 ) {
-  const body = clip(
-    message.parts
-      .map((part) => historyPart(part, options.includeToolDetails ?? false))
-      .filter(Boolean)
-      .join('\n'),
-    TRANSCRIPT_MESSAGE_MAX_CHARS,
-  )
+  const body = message.parts
+    .map((part) =>
+      historyPart(part, options.includeToolDetails ?? false, carriesOutsideSpans(message.metadata)),
+    )
+    .filter(Boolean)
+    .join('\n')
 
-  return `#${String(message.index)} ${message.role}: ${renderAttributedMessage(message.messageId ?? String(message.index), body || '(no text)', message.metadata)}`
+  return `#${String(message.index)} ${message.role}: ${renderStoredMessage(message.messageId ?? String(message.index), body || '(no text)', message.metadata, { trim: true, end: { max: TRANSCRIPT_MESSAGE_MAX_CHARS, marker: '… [truncated]' } })}`
 }
 
 /** The running turn as the transcript's next line, in arrival order. Clipped

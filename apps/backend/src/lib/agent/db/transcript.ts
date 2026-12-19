@@ -214,10 +214,14 @@ export function appendTranscriptMessages(
 export function appendTranscriptMessages(
   data: ConversationTranscriptSync,
   requireConversation: Filter<AgentConversation>,
+  beforeAppend?: (session: ClientSession) => Promise<void>,
+  afterAppend?: (session: ClientSession) => Promise<void>,
 ): Promise<TranscriptAppend | undefined>
 export async function appendTranscriptMessages(
   data: ConversationTranscriptSync,
   requireConversation?: Filter<AgentConversation>,
+  beforeAppend?: (session: ClientSession) => Promise<void>,
+  afterAppend?: (session: ClientSession) => Promise<void>,
 ): Promise<TranscriptAppend | undefined> {
   return await withTranscriptWriteLock(data.sessionId, data.userId, async () => {
     if (!requireConversation) {
@@ -237,7 +241,9 @@ export async function appendTranscriptMessages(
       )
 
       if (!guard.matchedCount) return
+      if (beforeAppend) await beforeAppend(session)
       appended = { isNew: false, ...(await appendMessages(data, session)) }
+      if (afterAppend) await afterAppend(session)
     })
 
     return appended

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_official_mcp_native" translatable="false">Mexerica Native</string>
+    <string name="mexerica_official_mcp_text_titanos">Ads, product research, Amazon, Mercado Livre, Shopee and the Titanos ERP. Read only.</string>
+    <string name="mexerica_official_mcp_text_otto">Otto Doti content and drafts. Read only.</string>
+    <string name="mexerica_official_mcp_text_visor">Your accounts, cards, spending and budgets through Open Finance. Read only.</string>
+    <string name="mexerica_official_mcp_text_higgsfield">Your Higgsfield projects and image and video generations. Read only.</string>
+    <string name="mexerica_official_mcp_text_helium10">Amazon keywords, products, competitors and profits in Helium 10. Read only.</string>
+    <string name="mexerica_official_mcp_text_junglescout">Amazon categories, brands, sales and keywords in Jungle Scout. Read only.</string>
+    <string name="mexerica_official_mcp_unavailable">Not available on this server yet</string>
+    <string name="mexerica_official_mcp_reconnect">Sign in again</string>
+    <string name="mexerica_official_mcp_connected_line">Connected · only you</string>
+    <string name="mexerica_official_mcp_reconnect_line">Sign in again to keep using it</string>
+    <string name="mexerica_official_mcp_closing">Disconnecting…</string>
+    <string name="mexerica_official_mcp_own_sign_in">You sign in on the service\'s own page. Mexerica never sees your password, and the connection is yours only.</string>
+    <string name="mexerica_official_mcp_broad_title">Broad permission</string>
+    <string name="mexerica_official_mcp_broad_body">%1$s only offers one broad permission. Mexerica limits it to reading on its own side.</string>
+    <string name="mexerica_official_mcp_broad_accept">I understand and want to continue</string>
+    <string name="mexerica_official_mcp_disconnect">Disconnect</string>
+    <string name="mexerica_official_mcp_disconnect_title">Disconnect %1$s?</string>
+    <string name="mexerica_official_mcp_disconnect_body">Mexerica stops using your %1$s account right away and asks the service to revoke the access.</string>
+    <string name="mexerica_official_mcp_connected">%1$s connected.</string>
+    <string name="mexerica_official_mcp_disconnected">%1$s disconnected.</string>
+    <string name="mexerica_official_mcp_not_revoked">%1$s disconnected here, but the service did not confirm it revoked the access. Revoke it on the %1$s site too.</string>
+    <string name="mexerica_official_mcp_error_broad">Accept the broad permission to continue.</string>
+    <string name="mexerica_official_mcp_error_changed">The service changed its sign-in. Try again later.</string>
+    <string name="mexerica_official_mcp_error_expired">The sign-in expired or was started elsewhere. Try again.</string>
+    <string name="mexerica_official_mcp_error_cancelled">The sign-in was cancelled.</string>
+    <string name="mexerica_official_mcp_error_failed">Could not connect. Try again.</string>
+</resources>

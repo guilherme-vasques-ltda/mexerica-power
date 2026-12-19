@@ -18,6 +18,8 @@ export type ComputerAccessGrantDoc = {
   ownerUserId: string
   deviceId: string
   kind: ComputerAccessKind
+  /** The computer's cut mark when the owner said yes; a later stop voids the grant (MEP-1077). */
+  stopMark?: string
   createdAt: Date
   updatedAt: Date
 }
@@ -37,6 +39,7 @@ export async function grantComputerAccessInConversation(input: {
   ownerUserId: string
   deviceId: string
   kind: ComputerAccessKind
+  stopMark?: string
 }): Promise<void> {
   const now = new Date()
 
@@ -50,17 +53,24 @@ export async function grantComputerAccessInConversation(input: {
         _id: randomUUID(),
         createdAt: now,
       },
-      $set: { ownerUserId: input.ownerUserId, updatedAt: now },
+      $set: {
+        ownerUserId: input.ownerUserId,
+        updatedAt: now,
+        ...(input.stopMark === undefined ? {} : { stopMark: input.stopMark }),
+      },
+      ...(input.stopMark === undefined ? { $unset: { stopMark: '' as const } } : {}),
     },
     { upsert: true },
   )
 }
 
+/** A grant counts only at the cut mark it was given in: a person's stop since then voids it. */
 export async function hasComputerAccessGrant(input: {
   sessionId: string
   ownerUserId: string
   deviceId: string
   kind: ComputerAccessKind
+  stopMark?: string
 }): Promise<boolean> {
   const doc = await grants().findOne(
     {
@@ -69,10 +79,10 @@ export async function hasComputerAccessGrant(input: {
       deviceId: input.deviceId,
       kind: input.kind,
     },
-    { projection: { _id: 1 } },
+    { projection: { _id: 1, stopMark: 1 } },
   )
 
-  return doc !== null
+  return doc !== null && doc.stopMark === input.stopMark
 }
 
 /** The computers this conversation holds one-off approvals on. */

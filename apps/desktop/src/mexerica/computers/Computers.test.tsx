@@ -285,6 +285,55 @@ const row = (device: AgentDevice, here = false, instances: RuntimeInstance[] = [
   </ul>
 )
 
+test('API connections show in the computer list beside its CLIs; old OpenCode rows stay out', async () => {
+  const original = agents[0]
+  const variant = (
+    provider: RuntimeInstance['provider'],
+    id: string,
+    name: string,
+    apiCard?: boolean,
+  ): RuntimeInstance => ({
+    ...original,
+    id,
+    provider,
+    label: name,
+    local: original.local && {
+      ...original.local,
+      agentLabel: name,
+      ...(apiCard && { engine: { origin: 'embedded', version: '1.8.0', kind: 'card' } }),
+    },
+  })
+
+  await withView(
+    row(studio, true, [
+      original,
+      variant('opencode', 'standalone', 'OpenCode'),
+      variant('opencode', 'legacy-a', 'Maritaca AI'),
+      variant('opencode', 'legacy-b', 'OpenRouter'),
+      variant('mexerica-engine', 'api-card', 'Maritaca AI - Connection 1', true),
+      variant('pi', 'separate-cli', 'Pi'),
+      variant('mexerica-engine', 'bundled', 'Mexerica Engine'),
+    ]),
+    async (view) => {
+      const list = view.querySelector('ul[aria-label="AIs"]')
+
+      assert.ok(list)
+      const tiles = [...list.querySelectorAll(':scope > li > button')].map(
+        (button) => button.textContent,
+      )
+
+      assert.doesNotMatch(tiles.join(' '), /OpenCode|OpenRouter/u)
+      assert.ok(tiles.includes('Maritaca AI - Connection 1'))
+      assert.ok(tiles.includes('Pi'))
+      assert.ok(tiles.includes('Mexerica Engine'))
+      await click(view, 'Maritaca AI - Connection 1')
+      assert.equal(select.mock.calls.at(-1)?.[0], 'api-card')
+      await click(view, 'Mexerica Engine')
+      assert.equal(select.mock.calls.at(-1)?.[0], 'bundled')
+    },
+  )
+})
+
 test('loading, initial error and Retry, empty, and ten computers share the same section', async () => {
   const request = Promise.withResolvers<AgentDeviceList>()
 
@@ -331,7 +380,7 @@ test('running cards show the full name, model and gauges; runtime details, setup
     assert.deepEqual(select.mock.lastCall, ['claude'])
     await click(view, 'Codex · Sign in')
     assert.deepEqual(select.mock.lastCall, ['codex-id'])
-    assert.ok(control(view, 'New runtime'))
+    assert.ok(control(view, 'New AI'))
     await click(view, 'Claude Code', true)
     await click(view, 'Set up claude-code')
     assert.deepEqual(select.mock.lastCall, ['new-runtime'])
@@ -486,7 +535,7 @@ test('Box actions keep their state and permission gates; shared computers have n
     async (view) => {
       assert.match(view.textContent ?? '', /Offline.*Stale reading from/s)
       assert.ok(view.querySelector('[role=meter]'))
-      assert.equal(control(view, 'New runtime'), undefined)
+      assert.equal(control(view, 'New AI'), undefined)
     },
   )
   await withView(

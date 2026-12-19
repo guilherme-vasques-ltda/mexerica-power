@@ -53,6 +53,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/vault-mask.mjs',
   'mexerica/vault-mask-filter.mjs',
   'mexerica/whatsapp-turn-profile.mjs',
+  'mexerica/voice-turn-profile.mjs',
   'dsh-login.mjs',
   'dsh-sign-in.mjs',
   'hermes-login.mjs',

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 // The Claude Code runtime's credentials MCP surface: list what the
 // conversation has selected, then fetch one value. The value fetch is injected
 // as `vend` (an internal dispatch to the existing per-provider vending routes)
@@ -118,6 +119,7 @@ export function previewSessionActor(
 }
 
 export type PreviewSessionAccessOptions = {
+  renewal?: boolean
   engine?: import('@/mexerica/engine/actions').ChatGrant
   coordinationOnly?: boolean
   external?: boolean
@@ -166,6 +168,7 @@ export async function previewSessionAccess(
     sessionId: conversationId,
     teamId,
     apiOrigin: base,
+    ...(options?.renewal ? { ttlSec: 8 * 60 * 60 } : {}),
     humanTurn: options?.humanTurn,
     ...(options?.turnKey ? { turnKey: options.turnKey } : {}),
     ...(options?.turnOrigin ? { turnOrigin: options.turnOrigin } : {}),
@@ -247,6 +250,22 @@ export async function previewSessionAccess(
           },
           ...catalog,
         })
+  const official =
+    options?.includeCustomMcp === false
+      ? []
+      : await import('@/mexerica/official-mcp/session')
+          .then(({ officialConversationMcpServers }) =>
+            officialConversationMcpServers({
+              teamId,
+              userId,
+              conversationOwnerUserId,
+              conversationId,
+              agentRuntime: options?.agentRuntime,
+              mount,
+              authorization: `Bearer ${token}`,
+            }),
+          )
+          .catch(() => [])
 
   return {
     mcpServers: [
@@ -260,6 +279,7 @@ export async function previewSessionAccess(
         headers,
       },
       ...custom.servers,
+      ...official,
     ],
     notices: custom.notices,
     runtimeEnv: {

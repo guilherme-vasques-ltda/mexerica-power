@@ -1,4 +1,10 @@
+import { AUDIO_CHOICE_OFF } from './audio-tools/choice'
 import { VOICE_IMPLEMENTED, VOICE_PROVIDERS } from './capabilities'
+
+import { bergaDriveLive } from './relay/berga-drive'
+
+import type { BergaDrive, BergaDriveStore } from './relay/berga-drive'
+import type { AudioToolsChoice } from './audio-tools/choice'
 
 import type { OpenProviderSocket } from './provider-socket'
 import type { VoiceRouteDeps } from './routes'
@@ -14,13 +20,17 @@ export const READ_ALOUD_KEPT: typeof VOICE_IMPLEMENTED = {
 
 /** Keys kept in memory and a sealer that only marks the text, for route tests. */
 export function memoryDeps(
-  overrides: Partial<Omit<VoiceRouteDeps, 'store' | 'choices'>> = {},
+  overrides: Partial<Omit<VoiceRouteDeps, 'store' | 'choices' | 'bots' | 'audioTools'>> = {},
 ): VoiceRouteDeps & {
   keys: Map<string, StoredVoiceKey>
   staged: Map<string, StoredVoiceKey>
   chosen: Map<string, Record<string, SpeechChoice>>
+  botVoices: Map<string, { teamId: string; userId: string; choice: unknown }>
+  audioChoices: Map<string, AudioToolsChoice>
   store: StagedKeyStore
 } {
+  const audioChoices = new Map<string, AudioToolsChoice>()
+  const botVoices = new Map<string, { teamId: string; userId: string; choice: unknown }>()
   const keys = new Map<string, StoredVoiceKey>()
   const staged = new Map<string, StoredVoiceKey>()
   const counts = new Map<string, number>()
@@ -31,6 +41,36 @@ export function memoryDeps(
     keys,
     staged,
     chosen,
+    botVoices,
+    audioChoices,
+    audioTools: {
+      read: (userId, service) =>
+        Promise.resolve(audioChoices.get(`${userId}:${service}`) ?? AUDIO_CHOICE_OFF),
+      save: (userId, service, choice) => {
+        audioChoices.set(`${userId}:${service}`, choice)
+
+        return Promise.resolve()
+      },
+    },
+    botStorage: () => true,
+    bots: {
+      saved: (botIds) =>
+        Promise.resolve(
+          new Map(
+            botIds.flatMap((botId) => {
+              const saved = botVoices.get(botId)
+
+              return saved ? [[botId, saved.choice] as const] : []
+            }),
+          ),
+        ),
+      save: ({ botId, teamId, userId }, choice) => {
+        botVoices.set(botId, { teamId, userId, choice })
+
+        return Promise.resolve()
+      },
+    },
+    ownedBot: () => Promise.resolve(null),
     choices: {
       saved: (userId) => Promise.resolve({ ...chosen.get(userId) }),
       save: (userId, provider, choice) => {
@@ -213,3 +253,32 @@ export const geminiLiveSays =
       { serverContent: { turnComplete: true } },
     ]
   }
+
+/** The Berga's permission kept in memory, answering as the real store: one write ties a free, live one of this team to a call. */
+export function memoryBergaDrive(kept = new Map<string, BergaDrive>()): BergaDriveStore & {
+  kept: Map<string, BergaDrive>
+} {
+  return {
+    kept,
+    read: (userId) => Promise.resolve(kept.get(userId) ?? null),
+    give: (userId, given) => {
+      kept.set(userId, given)
+
+      return Promise.resolve()
+    },
+    end: (userId, callId) => {
+      if (!callId || kept.get(userId)?.callId === callId) kept.delete(userId)
+
+      return Promise.resolve()
+    },
+    take: (userId, call, at) => {
+      const live = bergaDriveLive(kept.get(userId) ?? null, at)
+
+      if (!live || live.teamId !== call.teamId || (live.callId && live.callId !== call.id))
+        return Promise.resolve(null)
+      live.callId = call.id
+
+      return Promise.resolve(live)
+    },
+  }
+}

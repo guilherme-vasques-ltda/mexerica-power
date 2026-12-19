@@ -41,9 +41,9 @@ const FILLED_DISABLED =
 const primary = `bg-action-primary text-inverse shadow-[0_1px_2px_rgba(0,0,0,0.12)] enabled:hover:opacity-90 ${FILLED_DISABLED}`
 
 const variantClasses: Record<ButtonVariant, string> = {
-  // The one primary action in a view: ink, not a brand color.
+  // The one primary action in a view: burnt orange in light, orange in dark (`action.primary`).
   primary,
-  // Kept as a name for existing call sites; it is the same ink fill as primary.
+  // Kept as a name for existing call sites; it is the same primary fill.
   neutral: primary,
   // Paper: a raised surface with a hairline, for secondary actions.
   secondary:

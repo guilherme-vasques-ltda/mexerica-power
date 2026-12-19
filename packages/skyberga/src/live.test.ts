@@ -80,9 +80,14 @@ test('fixed-clock examples survive JSON and record a synthetic interruption belo
 })
 
 test('Live explicitly selects one of four provider and credential combinations', () => {
-  expect(sky.LIVE_PROVIDERS).toEqual(['gemini_live', 'openai_realtime'])
+  expect(sky.LIVE_PROVIDERS).toEqual([
+    'gemini_live',
+    'openai_realtime',
+    'gemini_duplex',
+    'openai_live',
+  ])
   expect(sky.LIVE_CREDENTIAL_SOURCES).toEqual(['cloud', 'byok'])
-  for (const provider of sky.LIVE_PROVIDERS) {
+  for (const provider of ['gemini_live', 'openai_realtime'] as const) {
     expect(sky.isLiveProvider(provider)).toBe(true)
     for (const credentialSource of sky.LIVE_CREDENTIAL_SOURCES) {
       const simple = {
@@ -143,7 +148,7 @@ test('a start reply cannot change source, provider, media permissions, rate, sco
   }
 })
 
-test('all seven pause reasons disable mic, screen, playback and actions together', () => {
+test('all eight pause reasons disable mic, screen, playback and actions together', () => {
   expect(sky.LIVE_PAUSE_REASONS).toEqual([
     'protected_app',
     'secure_input',
@@ -152,6 +157,7 @@ test('all seven pause reasons disable mic, screen, playback and actions together
     'window_lost',
     'provider_disconnected',
     'consent_revoked',
+    'cost_cap',
   ])
   for (const pausedReason of sky.LIVE_PAUSE_REASONS) {
     const broadcast = { ...protected_app.broadcast, pausedReason }
@@ -414,3 +420,17 @@ for (const mode of ['act', 'background'] as const) {
     },
   )
 }
+
+test('the Live cost estimate rounds up per provider and media, and the cap stays in range', () => {
+  const both = { provider: 'gemini_live', voiceEnabled: true, videoEnabled: true } as const
+
+  expect(sky.liveCost(both, 60_000)).toBe(38_000)
+  expect(sky.liveCost(both, 1)).toBe(1)
+  expect(sky.liveCost(both, -5)).toBe(0)
+  expect(sky.liveCost({ ...both, provider: 'openai_realtime' }, 60_000)).toBe(70_000)
+  expect(sky.liveCost({ ...both, videoEnabled: false }, 60_000)).toBe(23_000)
+  expect(sky.liveCost({ ...both, voiceEnabled: false }, 60_000)).toBe(15_000)
+  expect(sky.LIVE_CAP_DEFAULT_CENTS).toBe(100)
+  for (const cap of [10, 100, 2000]) expect(sky.isLiveCapCents(cap)).toBe(true)
+  for (const cap of [9, 2001, 1.5, '100', null]) expect(sky.isLiveCapCents(cap)).toBe(false)
+})

@@ -13,7 +13,7 @@ import { sweepQueuedSessions } from '@/lib/agent/session-released'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
-import { isBerga } from '@/mexerica/berga/marker'
+import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import * as admission from '@/mexerica/handoff-admission'
 import * as fence from '@/mexerica/handoff-turn-fence'
 
@@ -156,7 +156,7 @@ export async function adoptRuntimeHandoff(
       parentSessionId: conversation.parentSessionId,
       sessionHomeEpoch: conversation.sessionHomeEpoch,
       bot: isBot(conversation),
-      ...(isBerga(conversation) ? { coordinationOnly: true } : {}),
+      ...(coordinationOnlyFor(conversation) ? { coordinationOnly: true } : {}),
       agentRuntime: endpoint.provider,
       toolsVersion: await nuphosToolsVersion({
         userId: handoff.actorUserId,

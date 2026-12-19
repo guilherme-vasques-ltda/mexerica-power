@@ -1,4 +1,23 @@
-import { bool, boundedInt } from './env'
+import { bool, boundedInt, optional } from './env'
+
+export const DEFAULT_REALTIME_PROVIDERS = ['openai'] as const
+
+/** The providers that may read replies aloud, all of them unless the switch list says otherwise. */
+export const DEFAULT_READ_ALOUD_PROVIDERS = ['google', 'xai', 'elevenlabs'] as const
+
+/** A comma-separated list of providers, or the default when the variable is not set. */
+function providerList(value: string | undefined, fallback: readonly string[]): readonly string[] {
+  if (value === undefined) return fallback
+
+  return [
+    ...new Set(
+      value
+        .split(',')
+        .map((provider) => provider.trim())
+        .filter(Boolean),
+    ),
+  ]
+}
 
 /**
  * Mexerica voice: every switch is off until the area is tested for real. The limits are the
@@ -7,6 +26,12 @@ import { bool, boundedInt } from './env'
 export type MexericaVoiceSettings = {
   enabled: boolean
   realtime: boolean
+  realtimeProviders?: readonly string[]
+  /**
+   * The providers that may read replies aloud while read aloud is on: Google, Grok and ElevenLabs
+   * by default. An empty list keeps only the computer's own voice.
+   */
+  readAloudProviders?: readonly string[]
   tts: boolean
   stt: boolean
   maxCallSeconds: number
@@ -23,6 +48,34 @@ export type MexericaVoiceSettings = {
    * real provider: while off the choice is neither offered nor taken, and a Gemini call only talks.
    */
   geminiBot?: boolean
+  /**
+   * Announces the Voice settings screen in blocks to the apps. On by default; off, the apps keep
+   * the earlier screen, as they do with a server that predates it.
+   */
+  settingsV2?: boolean
+  /**
+   * Lets each Bot keep its own voice. On by default; off, the apps show no voice per Bot, as they
+   * do with a server that predates it, and every Bot follows the account's choices.
+   */
+  botVoice?: boolean
+  /**
+   * Lets a person give their Bots audio tools with their own provider key (ElevenLabs first). On by
+   * default; off, the apps keep showing the tools as coming soon, as with a server that predates them.
+   */
+  audioTools?: boolean
+  /** The audio tool calls one Bot may make per day, on its maker's key. */
+  audioToolsDailyLimit?: number
+  /**
+   * Lets a live call reach the Berga, to be asked about the work only: in a voice turn it reads its
+   * overview and every tool that acts refuses. On by default with the voice area; off, the Berga
+   * only takes typed requests, as on a server that predates this.
+   */
+  berga?: boolean
+  /**
+   * Lets a person give, in the app and before a call, what the Berga may do by voice in that one
+   * call (voice/relay/berga-drive.ts). A switch of its own, off by default, and only with `berga`.
+   */
+  bergaActs?: boolean
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
@@ -31,6 +84,14 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
   return {
     enabled,
     realtime: enabled && bool('MEXERICA_VOICE_REALTIME', false),
+    realtimeProviders: providerList(
+      optional('MEXERICA_VOICE_REALTIME_PROVIDERS'),
+      DEFAULT_REALTIME_PROVIDERS,
+    ),
+    readAloudProviders: providerList(
+      optional('MEXERICA_VOICE_READ_ALOUD_PROVIDERS'),
+      DEFAULT_READ_ALOUD_PROVIDERS,
+    ),
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
     stt: enabled && bool('MEXERICA_VOICE_STT', false),
     maxCallSeconds:
@@ -44,5 +105,15 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     maxCalls: boundedInt('MEXERICA_VOICE_MAX_CALLS', 20, { min: 0, max: 1000 }),
     maxCallsPerPerson: boundedInt('MEXERICA_VOICE_MAX_CALLS_PER_PERSON', 1, { min: 1, max: 10 }),
     geminiBot: enabled && bool('MEXERICA_VOICE_GEMINI_BOT', false),
+    settingsV2: bool('MEXERICA_VOICE_SETTINGS_V2', true),
+    botVoice: bool('MEXERICA_VOICE_BOT_VOICE', true),
+    audioTools: enabled && bool('MEXERICA_VOICE_AUDIO_TOOLS', true),
+    audioToolsDailyLimit: boundedInt('MEXERICA_VOICE_AUDIO_TOOLS_DAILY_LIMIT', 20, {
+      min: 1,
+      max: 1000,
+    }),
+    berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
+    bergaActs:
+      enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', false),
   }
 }

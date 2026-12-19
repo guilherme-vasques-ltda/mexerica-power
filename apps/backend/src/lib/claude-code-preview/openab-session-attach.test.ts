@@ -6,6 +6,8 @@ import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
 
 import { attachOpenAbSession } from './openab-session-attach'
 import { localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { localRuntimeStatusSchema } from '@/lib/agent/devices/local-runtime/protocol'
 
 import type { OpenAbSessionRuntime } from './openab-acp-session'
 import type { RuntimeDefaults } from './openab-acp-session'
@@ -340,4 +342,44 @@ test('createSession fallback aborts pre-RPC and before persisting binding when l
   ).rejects.toBeInstanceOf(HandoffContentionError)
   expect(calls).toHaveLength(1)
   expect(attachment).toBeNull()
+})
+
+// Mexerica (MEP-997): a machine above its RAM limit starts no new session; it resumes one.
+test('a full machine starts no new session but resumes the one it has', async () => {
+  const machine = { ...endpoint, runtimeId: 'local_owner_full-mac' }
+  const reading = (usedPercent: number) => ({
+    conn: 'c1',
+    seenAt: Date.now(),
+    status: localRuntimeStatusSchema.parse({ agents: {}, localMetrics: true }),
+    metrics: {
+      sampledAt: new Date().toISOString(),
+      cpuPercent: 10,
+      memory: { used: usedPercent, total: 100 },
+      disk: { used: 1, total: 2 },
+    },
+    metricsReceivedAt: Date.now(),
+  })
+
+  await runtimePresenceStore().put('owner', 'full-mac', reading(95))
+  try {
+    await expect(
+      attachOpenAbSession(client(), 'team', 'conversation', machine, [], undefined, undefined),
+    ).rejects.toMatchObject({
+      code: 'runtime_not_accepting_message',
+      details: { reason: 'machine_memory_full', percent: 95, limit: 90 },
+    })
+    expect(calls).toEqual([])
+    expect(attachment).toBeNull()
+
+    attachment = { openabSessionId: 'existing', runtimeUrl: machine.url }
+    await attachOpenAbSession(client(), 'team', 'conversation', machine, [], undefined, undefined)
+    expect(calls.map((call) => call.method)).toEqual(['resume'])
+
+    attachment = null
+    await runtimePresenceStore().put('owner', 'full-mac', reading(60))
+    await attachOpenAbSession(client(), 'team', 'conversation', machine, [], undefined, undefined)
+    expect(calls.map((call) => call.method)).toEqual(['resume', 'create'])
+  } finally {
+    await runtimePresenceStore().clear('owner', 'full-mac', 'c1')
+  }
 })

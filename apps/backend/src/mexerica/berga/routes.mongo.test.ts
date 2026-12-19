@@ -9,20 +9,25 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import * as admission from '@/lib/agent/run-admission'
 import * as runStore from '@/lib/agent/run-store'
 import { taskReports } from '@/lib/agent/task-reports'
-import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
+import { nuphosToolsMcp, toolsHash } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
+import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
+import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { isEmptyCredentialAccess } from '@/routes/agent/credential-access'
 
+import { EAGER_TOOLS } from '../lean-tools'
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
 import { recoverBergaDispatch } from './dispatch'
+import { withBergaFullAccess } from './full-access-test-support'
 import { refuseExecution } from './permission'
 import { listBergaProposals, proposeBerga } from './proposals'
 import { createBergaRoutes } from './routes'
 import { setupBergaIndexes } from './setup'
+import { leaderTools } from './tools'
 import { towerPage } from './tower'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -354,17 +359,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     ]) {
       expect((await appFor(auth).request('/berga/capabilities')).status).toBe(403)
     }
-    const ready = await app.request('/berga/capabilities')
-
-    expect(ready.headers.get('cache-control')).toBe('private, no-store')
-    expect(await ready.json()).toEqual({
+    const ready = await withBergaFullAccess(false, () => app.request('/berga/capabilities'))
+    const before = {
       berga: 1,
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
       autopilotAuto: 1,
       autopilotRules: 1,
-    })
+      director: 1,
+      directorLessons: 1,
+    }
+
+    expect(ready.headers.get('cache-control')).toBe('private, no-store')
+    expect(await ready.json()).toEqual(before)
+    const full = await withBergaFullAccess(true, () => app.request('/berga/capabilities'))
+
+    expect(await full.json()).toEqual({ ...before, botSections: 1 })
     expect((await app.request('/berga/tower?cursor=oops')).status).toBe(400)
     expect((await app.request('/berga/chat', post(other))).status).toBe(400)
     expect(
@@ -431,12 +442,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     expect(one).toEqual(two)
     const call = { toolCallId: 'tool', title: 'Bash' }
 
-    expect(await refuseExecution(one.sessionId, call)).toBe(true)
-    expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'berga_overview' })).toBe(
-      false,
-    )
-    expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'create_thread' })).toBe(true)
-    expect(await refuseExecution(randomUUID(), call)).toBe(false)
+    await withBergaFullAccess(false, async () => {
+      expect(await refuseExecution(one.sessionId, call)).toBe(true)
+      expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'berga_overview' })).toBe(
+        false,
+      )
+      expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'create_thread' })).toBe(
+        true,
+      )
+      expect(await refuseExecution(randomUUID(), call)).toBe(false)
+    })
+    // With full access its calls ask like a Bot's instead of being refused.
+    await withBergaFullAccess(true, async () => {
+      expect(await refuseExecution(one.sessionId, call)).toBe(false)
+      expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'create_thread' })).toBe(
+        false,
+      )
+    })
     const result = await app.request('/berga/tower')
 
     expect(await result.json()).toMatchObject({ items: [], requests: [], bots: [], proposals: [] })
@@ -488,6 +510,70 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       active.mockRestore()
       channels.mockRestore()
     }
+  })
+
+  test('the Berga tool set follows MEXERICA_BERGA_FULL_ACCESS: a Bot’s tools and the leader’s, or the coordinator’s', async () => {
+    const { sessionId } = (await (
+      await app.request('/berga/chat', post({ locale: 'pt-BR' }))
+    ).json()) as { sessionId: string }
+    const context = await resolvePreviewToolContext({ ...scope, sessionId })
+    const names = async (on: boolean) =>
+      Object.keys((await withBergaFullAccess(on, () => nuphosToolsMcp(context))).tools)
+    const full = await names(true)
+    const coordinator = await names(false)
+    const leader = [
+      'berga_delegate',
+      'berga_director_lessons',
+      'berga_director_settings',
+      'berga_overview',
+      'berga_propose_bot',
+      'berga_stop',
+      'berga_tower',
+    ]
+
+    expect(context.bergaRole).toBe('leader')
+    for (const name of [...leader, 'list_agent_runtimes', 'request_user_decision']) {
+      expect(full).toContain(name)
+      expect(coordinator).toContain(name)
+    }
+    for (const name of ['create_thread', 'render_chart', 'memory_get', 'save_memory'])
+      expect(full).toContain(name)
+    expect(full).not.toContain('berga_consult')
+    expect(coordinator).not.toContain('create_thread')
+    expect(coordinator).not.toContain('render_chart')
+    expect(full.length).toBeGreaterThan(coordinator.length)
+    // Full access keeps the Berga to the person's own memories, as the coordinator.
+    const { tools } = await withBergaFullAccess(true, () => nuphosToolsMcp(context))
+
+    for (const [name, input] of [
+      ['save_memory', { label: 'Save', scope: 'team', text: 'x', title: 'x', keywords: ['x'] }],
+      ['memory_get', { label: 'Look', scope: 'team', query: 'x' }],
+      ['memory_get', { label: 'Look', scope: 'personal', memoryId: 'm1' }],
+    ] as const)
+      expect(JSON.stringify(await tools[name]!(input))).toContain('Here:')
+    // On with any runtime, the Bot tools stay behind the dispatcher (MEP-983).
+    const declared = (
+      await withBergaFullAccess(true, () => nuphosToolsMcp(context))
+    ).surface.toolDefinitions.map((entry) => (entry as { name: string }).name)
+
+    expect(declared).toEqual(expect.arrayContaining([...leader, DISPATCH_TOOL]))
+    expect(declared).not.toContain('render_chart')
+    expect(declared.length).toBeLessThanOrEqual(leader.length + EAGER_TOOLS.size + 1)
+    // The same definitions whatever the turn, so the cache and the session survive.
+    const hashes = new Set<string>()
+
+    for (const turn of [
+      {},
+      { turnOrigin: 'trigger' as const },
+      { ownerRequestId: undefined, turnKey: undefined, turnOrigin: undefined },
+    ]) {
+      const { surface } = await withBergaFullAccess(true, () =>
+        nuphosToolsMcp({ ...context, ...turn }),
+      )
+
+      hashes.add(toolsHash(surface.toolDefinitions))
+    }
+    expect(hashes.size).toBe(1)
   })
 
   test('confirming the exact role creates one private bot, even on retry, with no inherited permissions', async () => {
@@ -553,10 +639,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     const bot = { ...row('Specialist'), avatar: '01' }
     const task = { ...row('Result'), parentSessionId: bot.sessionId }
     const id = randomUUID()
+    const projectId = randomUUID()
+    const pull = {
+      id: 'link',
+      key: 'github:org/app#7',
+      provider: 'github' as const,
+      integrationId: '1',
+      resourceId: '7',
+      title: 'Fix',
+      url: 'https://example.test/org/app/pull/7',
+      state: 'open',
+      repository: 'org/app',
+      number: 7,
+      linkedAt: now.toISOString(),
+    }
+
+    await db()
+      .collection('mexerica_projects')
+      .insertOne({ _id: projectId, teamId: scope.teamId, name: 'Site' } as never)
 
     await agentConversations().insertMany([
       bot,
-      { ...task, taskReport: { id, status: 'ready', at: now, summary: 'OK' } },
+      {
+        ...task,
+        taskReport: { id, status: 'ready', at: now, summary: 'OK' },
+        mexericaProjectId: projectId,
+        linkedResources: [pull],
+      },
       { ...row('private'), ...other, generalAccess: 'none' },
       { ...row('archived'), archivedAt: now },
       ...Array.from({ length: 85 }, (_, i) => row(String(i))),
@@ -583,9 +692,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       botId: bot.sessionId,
       status: 'ready',
       reportDelivery: 'delivered',
+      project: { id: projectId, name: 'Site' },
+      prs: [{ number: 7, state: 'open', url: pull.url, repo: 'org/app' }],
     })
     expect(JSON.stringify(items)).not.toContain('secret')
     expect(last.nextCursor).toBeNull()
+    // berga_tower reads exactly these pages, from the owner's own private Berga turn.
+    const { sessionId } = (await (
+      await app.request('/berga/chat', post({ locale: 'en' }))
+    ).json()) as { sessionId: string }
+
+    await agentConversations().updateOne(
+      { sessionId },
+      {
+        $set: {
+          'claudeCodePreviewContext.activeTurnOrigin': 'user',
+          'claudeCodePreviewContext.activeTurnKey': 'turn',
+        },
+      },
+    )
+    const run = { streamId: 'stream', actorUserId: scope.userId, startedAt: '', channelIds: [] }
+    const active = spyOn(admission, 'activeRunForSession').mockResolvedValue(run)
+    const channels = spyOn(runStore, 'knownRunChannels').mockResolvedValue([])
+
+    try {
+      const context = await resolvePreviewToolContext({ ...scope, sessionId })
+      const leader = mergeToolHandlers(leaderTools(), context)
+      const expected = await towerPage(scope)
+      const page = await leader.berga_tower!({})
+      const next = await leader.berga_tower!({ cursor: expected.nextCursor! })
+      const ready = [
+        await leader.berga_tower!({ status: 'ready' }),
+        await leader.berga_tower!({ cursor: expected.nextCursor!, status: 'ready' }),
+      ].flatMap(
+        (result) =>
+          (result.structuredContent as { items: { sessionId: string; status: string }[] }).items,
+      )
+
+      expect(page.structuredContent).toEqual(JSON.parse(JSON.stringify(expected)))
+      expect(next.structuredContent).toEqual(
+        JSON.parse(JSON.stringify(await towerPage(scope, expected.nextCursor!))),
+      )
+      expect(ready).toMatchObject([{ sessionId: task.sessionId, status: 'ready' }])
+      expect(JSON.stringify([page, next])).not.toContain('secret')
+    } finally {
+      active.mockRestore()
+      channels.mockRestore()
+    }
   })
 
   test('concurrent POST /autopilot/diagnose classifies an idle private task only once', async () => {

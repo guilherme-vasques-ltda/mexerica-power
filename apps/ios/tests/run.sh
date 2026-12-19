@@ -37,6 +37,13 @@ swiftc -parse-as-library nuphos-ios/Mexerica/ConnectAiCards.swift tests/support/
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/LiveCallModel.swift \
   nuphos-ios/Mexerica/Voice/LiveCallProtocol.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift tests/LiveCallModelTests.swift -o "$test_dir/live-call-model-tests"
 "$test_dir/live-call-model-tests"
+# What a person lets Berga do by voice in one call: read strictly, shown while in force, sent only whole (MEP-1179).
+swiftc -parse-as-library nuphos-ios/Mexerica/Voice/BergaDriveModel.swift tests/support/LinuxLocalized.swift tests/support/LinuxCoreFoundation.swift \
+  tests/BergaDriveModelTests.swift -o "$test_dir/berga-drive-model-tests"
+"$test_dir/berga-drive-model-tests"
+# What the car shows: Berga first, the Bots within the car's limit, five voice states and the words of a failed call (MEP-1178).
+swiftc -parse-as-library nuphos-ios/Mexerica/CarPlay/CarPlayModel.swift tests/support/LinuxLocalized.swift tests/CarPlayModelTests.swift -o "$test_dir/carplay-model-tests"
+"$test_dir/carplay-model-tests" Shared/Localizable.xcstrings
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/SpeechVoices.swift tests/SpeechVoicesTests.swift -o "$test_dir/speech-voices-tests"
 swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift nuphos-ios/Mexerica/Voice/ReadAloudText.swift tests/ReadAloudTextTests.swift -o "$test_dir/read-aloud-text-tests"
@@ -89,14 +96,20 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 # The catalog inside the Connectors list: places, one card per service, our words, one search (MEP-280).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Models/Connector.swift nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift \
-  nuphos-ios/Mexerica/MexericaCatalogGrid.swift tests/support/LinuxLocalized.swift tests/MexericaCatalogGridTests.swift -o "$test_dir/mexerica-catalog-grid-tests"
+  nuphos-ios/Mexerica/MexericaCatalogGrid.swift nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift tests/support/LinuxLocalized.swift tests/MexericaCatalogGridTests.swift -o "$test_dir/mexerica-catalog-grid-tests"
 "$test_dir/mexerica-catalog-grid-tests" nuphos-ios/Mexerica/MexericaCatalogGrid.swift Shared/Localizable.xcstrings
 # Every catalog connection row shows its card's logo: by slug, one query per service, the native logo first.
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Models/Connector.swift nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift \
-  nuphos-ios/Mexerica/MexericaCatalogGrid.swift nuphos-ios/Mexerica/MexericaCatalogLogos.swift tests/support/LinuxLocalized.swift \
+  nuphos-ios/Mexerica/MexericaCatalogGrid.swift nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift nuphos-ios/Mexerica/MexericaCatalogLogos.swift \
+  tests/support/LinuxLocalized.swift \
   tests/MexericaCatalogLogosTests.swift -o "$test_dir/mexerica-catalog-logos-tests"
 "$test_dir/mexerica-catalog-logos-tests"
+# The official MCP sign-ins: the six cards, the server's list, the broad permission, the return and disconnecting (MEP-1032).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift \
+  nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcpModel.swift tests/support/LinuxLocalized.swift tests/MexericaOfficialMcpTests.swift -o "$test_dir/mexerica-official-mcp-tests"
+"$test_dir/mexerica-official-mcp-tests" Shared/Localizable.xcstrings nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift \
+  nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcpViews.swift
 # Team connections and requests to share, against servers with and without each announcement (MEP-96).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift nuphos-ios/Mexerica/MexericaTeam.swift \

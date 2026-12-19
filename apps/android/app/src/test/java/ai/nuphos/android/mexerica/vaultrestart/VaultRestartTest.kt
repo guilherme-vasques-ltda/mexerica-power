@@ -3,6 +3,8 @@ package ai.nuphos.android.mexerica.vaultrestart
 import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.VaultDevice
+import ai.nuphos.android.mexerica.vaultpassword.KeptVaultKey
+import ai.nuphos.android.mexerica.vaultpassword.RestartForgetsKeptVaultKey
 import ai.nuphos.android.mexerica.vaultrestart.VaultRestartFlow.Stage
 import ai.nuphos.android.vault.VaultCrypto
 import kotlinx.coroutines.runBlocking
@@ -484,5 +486,64 @@ class VaultRestartTest {
         val files = File("src/main/res").listFiles()!!.map { File(it, "strings_mexerica_vault_restart.xml") }.filter { it.exists() }
         assertEquals(11, files.size)
         files.forEach { file -> keys.forEach { key -> assertTrue("$key in ${file.parentFile.name}", file.readText().contains("name=\"$key\"")) } }
+    }
+
+    /** The Vault key this phone opened with the Vault password (MEP-1017), kept apart from its device key. */
+    private class Kept : KeptVaultKey {
+        var key: Pair<String, ByteArray>? = "vault-public" to ByteArray(32) { 9 }
+        override fun publicKey() = key?.first
+        override suspend fun privateKey(prompt: Boolean) = key?.second?.copyOf()
+        override fun save(publicKey: String, privateKey: ByteArray) { key = publicKey to privateKey.copyOf() }
+        override fun forget() { key = null }
+    }
+
+    @Test fun `a finished restart erases the Vault key kept with the Vault password`() = runTest {
+        val keys = Keys()
+        val kept = Kept()
+        val server = Server()
+        val flow = VaultRestartFlow(server, RestartForgetsKeptVaultKey(keys, kept), "Pixel (Android)")
+        flow.accept(); flow.choose("password"); flow.answer(password = "p")
+        assertEquals("vault-public", kept.publicKey())
+        flow.finish()
+        assertEquals(Stage.Done(1, 2), flow.stage)
+        assertNull(kept.publicKey())
+        assertEquals("forget", keys.events.last())
+    }
+
+    @Test fun `a restart reconciled after an interruption erases the kept Vault key too`() = runTest {
+        val keys = Keys()
+        val kept = Kept()
+        val publicKey = held(keys)
+        val server = Server(devices = listOf(VaultDevice("mine", "Pixel (Android)", publicKey, "enrolled")))
+        assertTrue(VaultRestartFlow.reconcile(server, RestartForgetsKeptVaultKey(keys, kept)))
+        assertNull(kept.publicKey())
+        assertEquals(listOf("keep mine $publicKey true", "drop", "forget"), keys.log)
+    }
+
+    @Test fun `a restart that never promoted a new key keeps the Vault key kept here`() = runTest {
+        val kept = Kept()
+        // Given up before the end.
+        val abandoned = Keys()
+        VaultRestartFlow(Server(), RestartForgetsKeptVaultKey(abandoned, kept), "Pixel (Android)").apply { accept(); choose("password"); answer(password = "p") }
+        // Refused by the server, or never answered.
+        for (error in listOf(NuphosApi.Failure.Http(409, null, "vault_restart_conflict"), java.io.IOException("offline"))) {
+            val keys = Keys()
+            val flow = VaultRestartFlow(Server(restartError = error), RestartForgetsKeptVaultKey(keys, kept), "Pixel (Android)")
+            flow.accept(); flow.choose("password"); flow.answer(password = "p")
+            assertThrows(error::class.java) { runBlocking { flow.finish() } }
+            assertEquals(emptyList<String>(), keys.events)
+        }
+        // Keeping the new key failed: nothing is promoted until it is kept.
+        val locked = Keys().apply { failKeep = 1 }
+        val flow = VaultRestartFlow(Server(), RestartForgetsKeptVaultKey(locked, kept), "Pixel (Android)")
+        flow.accept(); flow.choose("password"); flow.answer(password = "p")
+        assertThrows(IllegalStateException::class.java) { runBlocking { flow.finish() } }
+        assertTrue(flow.stage is Stage.Keeping)
+        // Reconciling without a matching device.
+        val waiting = Keys()
+        val publicKey = held(waiting)
+        assertFalse(VaultRestartFlow.reconcile(Server(devices = listOf(VaultDevice("mine", "Pixel", publicKey, "pending"))), RestartForgetsKeptVaultKey(waiting, kept)))
+        assertEquals(emptyList<String>(), abandoned.events + locked.events + waiting.events)
+        assertEquals("vault-public", kept.publicKey())
     }
 }

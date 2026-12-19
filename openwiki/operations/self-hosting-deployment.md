@@ -15,6 +15,10 @@ sources:
     resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
     resource: repo://apps/backend/src/config.ts
+  - id: openwiki-source-3f550ed4465f88d61893bfce
+    resource: repo://apps/backend/src/config/bot-bridge.test.ts
+  - id: openwiki-source-23537932f90430f90e5069aa
+    resource: repo://apps/backend/src/config/bot-bridge.ts
   - id: openwiki-source-dfc3f3d00be60b2fcf4da454
     resource: repo://apps/backend/src/config/meetings.test.ts
   - id: openwiki-source-1bbc2aedfd7b3c68e0ae8cd8
@@ -37,6 +41,8 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-ad3c8569febff608c6143140
+    resource: repo://apps/backend/src/lib/agent/trigger-service/read.ts
   - id: openwiki-source-c5b8396f84cef8ff839d2ad0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts
   - id: openwiki-source-ddcc452f58ca32e914c00ec0
@@ -51,14 +57,26 @@ sources:
     resource: repo://apps/backend/src/lib/meetings/recall.ts
   - id: openwiki-source-ba75cd839b15343ba78b2266
     resource: repo://apps/backend/src/lib/meetings/voice-output.test.ts
+  - id: openwiki-source-6719860b1600b915f87fb128
+    resource: repo://apps/backend/src/mexerica/agent-prompt/index.test.ts
   - id: openwiki-source-446f635f2fd4957faed4cf70
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
+  - id: openwiki-source-4da57cc5993592a854cd9fc3
+    resource: repo://apps/backend/src/mexerica/composio-catalog-index.ts
+  - id: openwiki-source-1080b0df113cf93bbfe9c550
+    resource: repo://apps/backend/src/mexerica/composio-catalog.test.ts
   - id: openwiki-source-f4db49f4007a530e96493c45
     resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
+  - id: openwiki-source-8efa56156771aebfa1028e31
+    resource: repo://apps/backend/src/mexerica/lean-tools.test.ts
+  - id: openwiki-source-2593994bf77610b0cc9ca478
+    resource: repo://apps/backend/src/mexerica/lean-tools.ts
+  - id: openwiki-source-908eef8df792c1b29db82b37
+    resource: repo://apps/backend/src/mexerica/outside-content.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-ba4f6469bddeb1486b57063e
@@ -83,8 +101,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
-  - id: openwiki-source-2622b7240841858e0d80061d
-    resource: repo://apps/desktop/src/views/settings/GeneralSection.tsx
   - id: openwiki-source-427e168d21c81dd04e69d77b
     resource: repo://apps/ios/nuphos-ios/Mexerica/RuntimeEngine.swift
   - id: openwiki-source-6d4ab0fc8f2abf77837bd0d8
@@ -238,11 +254,43 @@ For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
 
+### Follow-up notices
+
+`MEXERICA_FOLLOW_UP_END_NOTE` defaults to `true` in the backend and Compose
+overlay. Turning it off suppresses the conversation note, not the end date.
+
+### Outside content notes
+
+`MEXERICA_OUTSIDE_CONTENT_NOTES` defaults to `true` in the backend and
+Compose overlay. Set it to `false` to omit the notes on external MCP
+results and meeting transcript reads without changing the underlying data.
+
+### Bot base prompt
+
+`MEXERICA_AGENT_CORE_PROMPT` defaults to `true` in the backend and Compose
+overlay. Set it to `false` to use the original localized base template
+without changing individual Bot settings.
+
+### Connector catalog index
+
+The server offers the full Mexerica Plugins catalog by default. It reuses
+the list for six hours, then serves the cached list while refreshing it.
+After a week it requires a fresh read and returns HTTP 503 if that fails.
+Disabling the index keeps [paged search](../backend/integrations-and-credentials.md#connector-search-on-desktop)
+available.
+
+### External Bot bridge
+
+The [Grok Bot bridge](../backend/bots.md#connecting-an-external-grok-bot)
+is off by default. The server requires both `MEXERICA_GROK_BRIDGE_ENABLED`
+and an exact team and account match in `MEXERICA_GROK_BRIDGE_ALLOWLIST`.
+An allowlist alone does not enable the integration.
+
 ### Embedded engine availability
 
 `MEXERICA_ENGINE_ENABLED` defaults to false. Enabling it advertises
 `mexericaEngine: 1` and supported platforms. Desktop has a separate build
-switch: setting a runtime environment variable cannot change an installed
+switch, enabled by default: setting a runtime environment variable cannot change an installed
 build. Mobile catalog support and the CLI build feature are also off by
 default. Return trial Bots to their prior connection before disabling the
 server feature: existing embedded sessions will be refused, not migrated.
@@ -283,6 +331,19 @@ server account. The defaults allow one concurrent Bot and 20
 joins per team per day, with five-minute limits for the waiting room and
 for nobody joining, and a two-hour call limit. Reaching the duration limit
 triggers departure. These settings do not replace [individual approval](../backend/acp-runtime-bridge.md#meeting-participation).
+
+### Own account plugins setting
+
+`MEXERICA_COMPOSIO_CUSTOM_TOOLKITS` defaults to true in the backend example and
+Compose overlay. Set it to false to stop listing plugins connected to an
+account in the Mexerica Plugins catalog.
+
+### Lean tool list for Codex and OpenCode
+
+`MEXERICA_LEAN_TOOLS_CODEX` defaults to true in the backend and Compose overlay.
+When enabled, Codex and OpenCode receive the tools most turns use in full. The
+rest are reached through the same dispatcher Antigravity uses, so every tool
+can still be found and run. Set it to false to send the full tool list again.
 
 ### Feature settings
 

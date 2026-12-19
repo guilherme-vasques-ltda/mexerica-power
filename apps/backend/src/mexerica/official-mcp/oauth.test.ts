@@ -1,0 +1,363 @@
+import { describe, expect, test } from 'bun:test'
+
+import {
+  OfficialMcpOAuthError,
+  authorizeUrl,
+  grantOf,
+  refreshGrant,
+  registerClient,
+  revokeGrant,
+  verifyProvider,
+} from './oauth'
+import { checkBody } from './policy'
+import { metadataOf } from './provider.fixture'
+import { OFFICIAL_MCP_PROVIDERS, OFFICIAL_MCP_PROVIDER_IDS, isClassified } from './providers'
+
+import type { OAuthFetch } from './oauth'
+import type { OfficialMcpProvider } from './providers'
+
+const titanos = OFFICIAL_MCP_PROVIDERS.titanos
+const helium = OFFICIAL_MCP_PROVIDERS.helium10
+
+const json = (body: unknown, status = 200) => Response.json(body, { status })
+
+function serving(
+  provider: OfficialMcpProvider,
+  change: (meta: ReturnType<typeof metadataOf>) => void = () => {},
+) {
+  const meta = metadataOf(provider)
+
+  change(meta)
+
+  return (async (url: string) => {
+    if (url === provider.protectedResourceMetadata) return json(meta.prm)
+    if (url === provider.authorizationServerMetadata) return json(meta.as)
+
+    return json({}, 404)
+  }) as OAuthFetch
+}
+
+const sent = (fetchImpl: (url: string, init: { body?: string }) => Response): OAuthFetch =>
+  (async (url, init) => fetchImpl(url, init)) as OAuthFetch
+
+describe('provider catalog', () => {
+  test('every provider is fixed to https endpoints and asks for read access only by default', () => {
+    for (const id of OFFICIAL_MCP_PROVIDER_IDS) {
+      const provider = OFFICIAL_MCP_PROVIDERS[id]
+
+      for (const url of [
+        provider.resource,
+        provider.protectedResourceMetadata,
+        provider.authorizationServerMetadata,
+        provider.authorize,
+        provider.token,
+        provider.register,
+        provider.revoke,
+      ])
+        expect(new URL(url).protocol).toBe('https:')
+      expect(provider.scopes.some((scope) => /:(write|invoke|execute|run)$/u.test(scope))).toBe(
+        false,
+      )
+    }
+  })
+
+  test('providers whose tools are not published stay unclassified, so they cannot be offered', () => {
+    expect(
+      OFFICIAL_MCP_PROVIDER_IDS.filter((id) => !isClassified(OFFICIAL_MCP_PROVIDERS[id])),
+    ).toEqual(['otto', 'visor', 'higgsfield'])
+  })
+})
+
+describe('verifyProvider', () => {
+  test('accepts the published metadata that matches what is fixed', async () => {
+    await verifyProvider(titanos, serving(titanos))
+    await verifyProvider(helium, serving(helium))
+  })
+
+  const refusals: [string, (meta: ReturnType<typeof metadataOf>) => void][] = [
+    [
+      'another resource',
+      (m) => {
+        m.prm.resource = 'https://evil.example/mcp'
+      },
+    ],
+    [
+      'an issuer it does not name',
+      (m) => {
+        m.prm.authorization_servers = ['https://evil.example']
+      },
+    ],
+    [
+      'a swapped issuer',
+      (m) => {
+        m.as.issuer = 'https://evil.example'
+      },
+    ],
+    [
+      'a moved token endpoint',
+      (m) => {
+        m.as.token_endpoint = 'https://evil.example/token'
+      },
+    ],
+    [
+      'no S256',
+      (m) => {
+        m.as.code_challenge_methods_supported = ['plain']
+      },
+    ],
+    [
+      'no public clients',
+      (m) => {
+        m.as.token_endpoint_auth_methods_supported = ['client_secret_basic']
+      },
+    ],
+    [
+      'iss no longer sent',
+      (m) => {
+        delete (m.as as Record<string, unknown>).authorization_response_iss_parameter_supported
+      },
+    ],
+  ]
+
+  for (const [name, change] of refusals) {
+    test(`refuses ${name}`, async () => {
+      await expect(verifyProvider(titanos, serving(titanos, change))).rejects.toBeInstanceOf(
+        OfficialMcpOAuthError,
+      )
+    })
+  }
+
+  test('refuses a redirect instead of following it', async () => {
+    const redirect = (async () =>
+      new Response(null, {
+        status: 302,
+        headers: { location: 'https://evil.example' },
+      })) as OAuthFetch
+
+    await expect(verifyProvider(titanos, redirect)).rejects.toMatchObject({ kind: 'rejected' })
+  })
+})
+
+describe('registerClient', () => {
+  test('registers a public client for one exact callback', async () => {
+    let body: Record<string, unknown> = {}
+    const id = await registerClient(
+      titanos,
+      'https://api.example.test/official-mcp/callback/titanos',
+      sent((_, init) => {
+        body = JSON.parse(init.body ?? '{}') as Record<string, unknown>
+
+        return json({ client_id: 'client-1', token_endpoint_auth_method: 'none' }, 201)
+      }),
+    )
+
+    expect(id).toBe('client-1')
+    expect(body.token_endpoint_auth_method).toBe('none')
+    expect(body.redirect_uris).toEqual(['https://api.example.test/official-mcp/callback/titanos'])
+  })
+
+  test('refuses a confidential client or another callback', async () => {
+    for (const answer of [
+      { client_id: 'c', token_endpoint_auth_method: 'client_secret_basic' },
+      { client_id: 'c', redirect_uris: ['https://evil.example/cb'] },
+      { nothing: true },
+    ])
+      await expect(
+        registerClient(
+          titanos,
+          'https://a.test/cb',
+          sent(() => json(answer, 201)),
+        ),
+      ).rejects.toBeInstanceOf(OfficialMcpOAuthError)
+  })
+})
+
+describe('authorizeUrl', () => {
+  test('binds PKCE S256, the resource and the read scopes', () => {
+    const url = new URL(
+      authorizeUrl(helium, {
+        clientId: 'c',
+        redirectUri: 'https://a.test/cb',
+        state: 's',
+        verifier: 'v'.repeat(43),
+      }),
+    )
+
+    expect(url.origin + url.pathname).toBe(helium.authorize)
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256')
+    expect(url.searchParams.get('resource')).toBe(helium.resource)
+    expect(url.searchParams.get('scope')).toBe('mcp:tools')
+    expect(url.searchParams.get('code_challenge')).not.toBe('v'.repeat(43))
+  })
+})
+
+describe('grantOf', () => {
+  test('keeps a bearer grant within the scopes asked', () => {
+    expect(
+      grantOf(
+        {
+          access_token: 'a.b',
+          token_type: 'Bearer',
+          expires_in: 60,
+          refresh_token: 'r',
+          scope: 'mcp:tools',
+        },
+        ['mcp:tools'],
+        undefined,
+        0,
+      ),
+    ).toEqual({ accessToken: 'a.b', refreshToken: 'r', expiresAt: 60_000, scopes: ['mcp:tools'] })
+  })
+
+  test('refuses scopes beyond the request, other token types and malformed tokens', () => {
+    for (const body of [
+      { access_token: 'a', token_type: 'Bearer', scope: 'mcp:read mcp:payments:write' },
+      { access_token: 'a', token_type: 'mac' },
+      { access_token: 'a b', token_type: 'Bearer' },
+      { token_type: 'Bearer' },
+    ])
+      expect(() => grantOf(body, ['mcp:read'])).toThrow(OfficialMcpOAuthError)
+  })
+
+  test('a refresh that names no new refresh token keeps the previous one', () => {
+    expect(
+      grantOf({ access_token: 'n', token_type: 'bearer' }, ['mcp:tools'], {
+        refreshToken: 'old',
+        scopes: ['mcp:tools'],
+      }),
+    ).toMatchObject({ refreshToken: 'old', expiresAt: null })
+  })
+})
+
+describe('refreshGrant', () => {
+  const grant = { accessToken: 'a', refreshToken: 'r', expiresAt: 0, scopes: ['mcp:tools'] }
+
+  test('invalid_grant makes the grant unusable', async () => {
+    await expect(
+      refreshGrant(
+        helium,
+        { clientId: 'c', grant },
+        sent(() => json({ error: 'invalid_grant' }, 400)),
+      ),
+    ).rejects.toMatchObject({ kind: 'invalid_grant' })
+  })
+
+  test('a lost answer or a server error is ambiguous, so it is never repeated blindly', async () => {
+    const lost = (async () => {
+      throw new Error('socket hang up')
+    }) as OAuthFetch
+
+    await expect(refreshGrant(helium, { clientId: 'c', grant }, lost)).rejects.toMatchObject({
+      kind: 'ambiguous',
+    })
+    await expect(
+      refreshGrant(
+        helium,
+        { clientId: 'c', grant },
+        sent(() => json({}, 502)),
+      ),
+    ).rejects.toMatchObject({
+      kind: 'ambiguous',
+    })
+  })
+})
+
+describe('revokeGrant', () => {
+  test('revokes the refresh and the access token and reports a failure', async () => {
+    const hints: string[] = []
+    const ok = await revokeGrant(
+      helium,
+      {
+        clientId: 'c',
+        grant: { accessToken: 'a', refreshToken: 'r', expiresAt: null, scopes: [] },
+      },
+      sent((_, init) => {
+        hints.push(new URLSearchParams(init.body).get('token_type_hint') ?? '')
+
+        return new Response(null, { status: 200 })
+      }),
+    )
+
+    expect(ok).toBe(true)
+    expect(hints).toEqual(['refresh_token', 'access_token'])
+    expect(
+      await revokeGrant(
+        helium,
+        {
+          clientId: 'c',
+          grant: { accessToken: 'a', refreshToken: null, expiresAt: null, scopes: [] },
+        },
+        sent(() => json({}, 500)),
+      ),
+    ).toBe(false)
+  })
+})
+
+describe('checkBody', () => {
+  const body = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
+  const call = (name: string, args: Record<string, unknown> = {}, id = 1) => ({
+    jsonrpc: '2.0',
+    id,
+    method: 'tools/call',
+    params: { name, arguments: args },
+  })
+
+  test('negotiating, listing and classified read calls pass', () => {
+    expect(
+      checkBody(helium, body({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })),
+    ).toEqual({ allowed: true, calls: 0 })
+    expect(
+      checkBody(helium, body({ jsonrpc: '2.0', method: 'notifications/initialized' })),
+    ).toEqual({ allowed: true, calls: 0 })
+    expect(checkBody(helium, body({ jsonrpc: '2.0', id: 2, method: 'tools/list' }))).toEqual({
+      allowed: true,
+      calls: 0,
+    })
+    expect(checkBody(helium, body(call('get_listing_score')))).toEqual({ allowed: true, calls: 1 })
+  })
+
+  test('an unclassified tool, another method or an unreadable body is refused', () => {
+    expect(checkBody(helium, body(call('delete_everything', {}, 7)))).toEqual({
+      allowed: false,
+      id: 7,
+    })
+    expect(
+      checkBody(
+        helium,
+        body({ jsonrpc: '2.0', id: 3, method: 'resources/read', params: { uri: 'x' } }),
+      ),
+    ).toEqual({ allowed: false, id: 3 })
+    expect(
+      checkBody(
+        helium,
+        new TextEncoder().encode(
+          '{"jsonrpc":"2.0","id":1,"method":"tools/list","method":"tools/call"}',
+        ),
+      ),
+    ).toEqual({ allowed: false, id: null })
+    expect(checkBody(helium, new TextEncoder().encode('not json'))).toEqual({
+      allowed: false,
+      id: null,
+    })
+  })
+
+  test('a batch is one decision', () => {
+    expect(
+      checkBody(helium, body([call('get_listing_score'), call('delete_everything', {}, 2)])),
+    ).toEqual({ allowed: false, id: null })
+  })
+
+  test("Titanos' dispatcher runs only a read tool", () => {
+    expect(checkBody(titanos, body(call('titanos_call_tool', { name: 'list_brands' })))).toEqual({
+      allowed: true,
+      calls: 1,
+    })
+    expect(
+      checkBody(titanos, body(call('titanos_call_tool', { name: 'create_brand' }))),
+    ).toMatchObject({ allowed: false })
+    expect(
+      checkBody(titanos, body(call('titanos_call_tool', { name: 'titanos_call_tool' }))),
+    ).toMatchObject({ allowed: false })
+    expect(checkBody(titanos, body(call('create_listing')))).toMatchObject({ allowed: false })
+  })
+})

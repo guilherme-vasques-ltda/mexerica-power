@@ -9,6 +9,7 @@ import { runtimeAddress, sameRuntimeUrl } from '@/lib/agent/devices/local-runtim
 import { logEvent } from '@/lib/observability'
 import { HandoffContentionError, admitSessionResumeGeneration } from '@/mexerica/handoff-admission'
 import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
+import { assertMachineMemoryRoom } from '@/mexerica/machine-memory/admission'
 
 import type { HandoffLoadFence, SessionResumeFence } from '@/mexerica/handoff-admission'
 
@@ -173,6 +174,9 @@ export async function attachOpenAbSession(
         ...(resumeFence ? { resumeFence } : {}),
       }
     }
+    await assertLoadFenceActive(loadFence)
+    // Mexerica (MEP-997): a machine above its RAM limit starts no new session.
+    await assertMachineMemoryRoom(endpoint.runtimeId)
     await assertLoadFenceActive(loadFence)
     const createGen = loadFence?.generation ?? conversation?.claudeCodePreviewGeneration
     const createEpoch =

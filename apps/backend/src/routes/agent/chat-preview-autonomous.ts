@@ -28,6 +28,7 @@ import type { OpenAbPermissionOutcome } from '@/lib/claude-code-preview/openab-a
 import type { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcript'
+import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
 import type { UIMessage } from 'ai'
 
 type AutonomousTurn = {
@@ -37,6 +38,7 @@ type AutonomousTurn = {
   finish: () => void
   handleTool: (update: Extract<PreviewAgentUpdate, { kind: 'tool' }>) => void
   toolSteps: () => PreviewToolStep[]
+  knownTool?: (toolCallId: string) => KnownTool | undefined
   text: string
   reasoning: string
   orderedParts: ReturnType<typeof createPreviewAssistantPartAccumulator>
@@ -282,6 +284,7 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         conversationOwnerUserId: permission.conversationOwnerUserId,
         conversationId: permission.conversationId,
         request: permission.request,
+        knownTool: turn.knownTool?.(permission.request.toolCall.toolCallId),
         emit: turn.emit,
         handleTool: turn.handleTool,
       })
