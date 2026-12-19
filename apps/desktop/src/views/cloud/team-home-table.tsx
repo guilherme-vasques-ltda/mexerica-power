@@ -15,7 +15,6 @@ import { matchingPersonalConnectors, nameOf } from '../settings/personalCredenti
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
-import { ConnectorHeaderContext } from './connector-header'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
 import { searchTerms, withVisibleConnectors } from './connector-suggestions'
@@ -116,7 +115,7 @@ export function IntegrationCatalog({
   })
   const sharing = sharingQuery.data?.sharing
   const mcpIcons = useMcpIcons(teamId) ?? null
-  const setHeader = useContext(ConnectorHeaderContext)
+  const setHeader = Plugins.useConnectorPageHeader(plugins)
   const framed = useContext(ConnectorsPageFrame) && catalogTab === 'browse'
   const [measureHeader, headerStyle] = useHeaderHeight<HTMLElement>()
 
@@ -159,6 +158,7 @@ export function IntegrationCatalog({
     />
   )
 
+  if (Plugins.connectorPage(plugins)) return <Plugins.ConnectorDetailPage grid={plugins} />
   if (personalProvider)
     return (
       <ConnectorServiceDetail
