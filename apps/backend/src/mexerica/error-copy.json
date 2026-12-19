@@ -1787,7 +1787,18 @@
       "ko": "1~64자의 이름을 입력하세요.",
       "th": "ใส่ชื่อยาว 1 ถึง 64 ตัวอักษร",
       "zh-Hans": "请输入 1 到 64 个字符的名称。",
-      "zh-Hant": "請輸入 1 到 64 個字元的名稱。"
+      "zh-Hant": "請輸入 1 到 64 個字元的名稱。",
+      "pt-PT": "Escolhe um nome de 1 a 64 caracteres.",
+      "es-AR": "Elegí un nombre de 1 a 64 caracteres.",
+      "it": "Scegli un nome da 1 a 64 caratteri.",
+      "de": "Wähle einen Namen mit 1 bis 64 Zeichen.",
+      "pl": "Wybierz nazwę od 1 do 64 znaków.",
+      "ru": "Выбери название длиной от 1 до 64 символов.",
+      "uk": "Вибери назву довжиною від 1 до 64 символів.",
+      "hi": "1 से 64 अक्षरों का नाम चुनें।",
+      "bn": "১ থেকে ৬৪ অক্ষরের একটি নাম বেছে নিন।",
+      "ur": "1 سے 64 حروف کا نام منتخب کریں۔",
+      "gn": "Eiporavo peteĩ téra 1 guive 64 letra peve."
     },
     "berga_runtime_required": {
       "match": "exact",
@@ -1800,7 +1811,18 @@
       "ko": "Berga를 쓰려면 이 팀에 AI가 필요합니다. 설정 → 컴퓨터에서 추가하고 로그인하세요.",
       "th": "Berga ต้องมี AI ในทีมนี้ เพิ่มได้ใน การตั้งค่า → คอมพิวเตอร์ แล้วเข้าสู่ระบบ",
       "zh-Hans": "Berga 需要此团队中有一个 AI。请在 设置 → 电脑 中添加并登录。",
-      "zh-Hant": "Berga 需要此團隊中有一個 AI。請在 設定 → 電腦 中新增並登入。"
+      "zh-Hant": "Berga 需要此團隊中有一個 AI。請在 設定 → 電腦 中新增並登入。",
+      "pt-PT": "O Berga precisa de uma IA nesta equipa. Adiciona uma em Definições → Computadores e inicia sessão nela.",
+      "es-AR": "Berga necesita una IA en este equipo. Agregá una en Configuración → Computadoras e iniciá sesión en ella.",
+      "it": "Berga ha bisogno di un’IA in questo team. Aggiungine una in Impostazioni → Computer e accedi.",
+      "de": "Berga braucht eine KI in diesem Team. Füg eine unter Einstellungen → Computer hinzu und melde sie an.",
+      "pl": "Berga potrzebuje AI w tym zespole. Dodaj ją w Ustawienia → Komputery i zaloguj się.",
+      "ru": "Berga нужен ИИ в этой команде. Добавь его в Настройки → Компьютеры и войди в него.",
+      "uk": "Berga потрібен ШІ в цій команді. Додай його в Налаштування → Комп’ютери й увійди в нього.",
+      "hi": "Berga को इस टीम में एक AI चाहिए। सेटिंग्स → कंप्यूटर में एक जोड़ें और उसमें साइन इन करें।",
+      "bn": "এই টিমে Berga-র একটি AI দরকার। সেটিংস → কম্পিউটার-এ একটি যোগ করে সাইন ইন করুন।",
+      "ur": "Berga کو اس ٹیم میں ایک AI چاہیے۔ ترتیبات → کمپیوٹرز میں ایک شامل کریں اور اس میں سائن اِن کریں۔",
+      "gn": "Berga oikotevẽ peteĩ IA ko equipo-pe. Embojoapy peteĩ Ñemboheko → Computadora-kuéra rehegua-pe ha eike ipype."
     },
     "transfer_other_conversation": {
       "match": "any",
