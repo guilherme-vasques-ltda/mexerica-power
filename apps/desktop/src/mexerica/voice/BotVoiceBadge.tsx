@@ -9,9 +9,9 @@ const TONE: Record<Badge, VoiceTagTone> = { live: 'good', 'read-aloud': 'paid', 
 
 const botVoiceBadgeText = (badge: Badge) =>
   badge === 'live'
-    ? t('Has live conversation')
+    ? t('Reads aloud and takes calls')
     : badge === 'read-aloud'
-      ? t('Only reads aloud')
+      ? t('Reads aloud, no calls')
       : t('No voice')
 
 /** What a Bot can do with voice, in a few words, as the server worked it out. */
