@@ -112,7 +112,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     preparePreviewTurn(args, requestId).then(brandPreparedTurn),
     tracking,
   ])
-  const clearActiveTurn = () => prepared.clearActiveTurn()
+  const clearActiveTurn = (options?: { preserveHandoff?: boolean }) =>
+    prepared.clearActiveTurn(options)
 
   if (args.observeRepeatedFailures && !prepared.carried.every(isAutomationQueueEntry))
     repeats.stopFailures()
@@ -174,6 +175,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationId: sessionId,
       userId: actorUserId,
       conversationOwnerUserId: userId,
+      turnKey: requestId,
+      turnOrigin: args.origin,
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,
@@ -319,7 +322,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       prompt.catch(() => {})
       await receipt.accepted
       if (!wait || receipt.accepted) await persistHandedOff(HANDED_OFF_TOOL_ERROR)
-      await clearActiveTurn()
+      await clearActiveTurn({ preserveHandoff: true })
 
       return
     }
@@ -343,7 +346,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       await persistHandedOff(CONNECTION_LOST_TOOL_ERROR, {
         onLocalDisconnect: args.endpoint.local ? state.emit : undefined,
       })
-      await clearActiveTurn()
+      await clearActiveTurn({ preserveHandoff: true })
       state.finish()
 
       if (args.endpoint.local) return 'local-connection-lost'
