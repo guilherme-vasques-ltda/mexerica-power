@@ -79,7 +79,7 @@ const root = document.getElementById('root')
 if (!root) throw new Error('Missing preview mount point')
 createRoot(root).render(
   <div className="min-h-screen bg-appBg text-main">
-    <header className="flex items-center justify-between border-b border-border p-4">
+    <header className="flex items-center justify-between border-b border-line-control/60 p-4">
       <strong className="text-xl">mexerica</strong>
       <span className="text-xs text-secondary">Demonstração · dados fictícios</span>
     </header>
