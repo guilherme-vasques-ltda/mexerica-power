@@ -145,6 +145,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot acting on Calendly', () =>
 
     expect(await code(rescheduleMeeting(owner(), input, bot, deps()))).toBe('calendly_not_allowed')
     await setAccountBot(owner(), id, BOT, ['read', 'edit'])
+    calendly.limit.endlessInvitees = true
+    expect(await code(rescheduleMeeting(owner(), input, bot, deps()))).toBe(
+      'calendly_reschedule_link_only',
+    )
+    expect(calendly.booked).toHaveLength(0)
+    expect(calendly.canceled.size).toBe(0)
+    calendly.limit.endlessInvitees = false
     calendly.limit.bookingsLeft = 0
     expect(await code(rescheduleMeeting(owner(), input, bot, deps()))).toBe(
       'calendly_booking_limit',
