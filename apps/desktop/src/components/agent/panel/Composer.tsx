@@ -8,12 +8,15 @@ import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
-import { useMemoryHold } from '../../../mexerica/machine-memory/useMemoryHold'
-import { useMachineMemory } from '../../../mexerica/machine-memory/useMachineMemory'
+import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
+import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
+import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
+import { clearCitations, useDraftCitations } from '../../../mexerica/citations/citationStore'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
+import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
 import { AttachmentChips } from './composerAttachments'
 import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
@@ -72,6 +75,9 @@ export function Composer({
   sidebar = false,
   dropRegisterRef,
   draftKey,
+  conversationLabel,
+  voiceVisible,
+  onOpenConversation,
   onImportSession,
   mentionScope,
   placeholder,
@@ -116,6 +122,9 @@ export function Composer({
   dropRegisterRef?: { current: ((dt: DataTransfer) => void) | null }
   /** Where this composer's unsent text is kept; see composerDraftKey. */
   draftKey?: string
+  conversationLabel?: string
+  voiceVisible?: boolean
+  onOpenConversation?: () => void
   /** Continue a local Claude Code / Codex session on the selected agent. Only
    *  the new-conversation composer has one; elsewhere the session list keeps
    *  attaching the log as a file. */
@@ -149,17 +158,6 @@ export function Composer({
     newChat || (!runtimeControl?.statusOnly && shouldSwitchAgent(runtimeControl))
       ? () => setAgentMenuOpen(true)
       : undefined
-  const machine = useMachineMemory(runtimeControl)
-  const memoryHold = useMemoryHold({
-    memory: machine.memory,
-    active: newChat && !readOnly,
-    submit: () => actions.submit(),
-    chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
-  })
-  const sendBlocked =
-    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason) ||
-    modelControl.saving ||
-    outbox?.isOffline === true
   const state = useComposerState({
     hero,
     readOnly,
@@ -169,6 +167,19 @@ export function Composer({
     promptSuggestion,
     placeholder,
   })
+  const { filePaths, isEmpty } = state
+  const { machine, memoryHold, pressureHandoff } = useMachineNotices({
+    runtimeControl,
+    newChat,
+    readOnly,
+    hasUnsyncedLocalFiles: filePaths.length > 0,
+    submit: () => actions.submit(),
+    chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
+  })
+  const sendBlocked =
+    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason) ||
+    modelControl.saving ||
+    outbox?.isOffline === true
 
   const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
@@ -182,15 +193,20 @@ export function Composer({
       : undefined,
     { commands: runtimeState?.commands, runtimeId: runtimeControl?.value?.id },
   )
+  const activeDraftKey = readOnly ? undefined : draftKey
+  const citations = useDraftCitations(activeDraftKey)
   const send: ComposerSend = (text, paths, people, options) =>
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
-    draftKey: readOnly ? undefined : draftKey,
+    draftKey: activeDraftKey,
     sendBlocked,
     canSendNow,
     hasNextPending,
     readOnly,
     streaming,
+    composeOutgoing:
+      citations.length > 0 ? (text) => composeMessageWithCitations(citations, text) : undefined,
+    onClearExtra: citations.length > 0 ? (key) => clearCitations(key ?? activeDraftKey) : undefined,
     clearStoredDraft,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
     onSendFirstQueued,
@@ -200,9 +216,9 @@ export function Composer({
     dropRegisterRef,
     recall,
   })
-  const { filePaths, isEmpty } = state
+  const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
   const picker = modelSession ? modelControl : newConversationModelControl
-  const sendDisabled = sendBlocked || (isEmpty && filePaths.length === 0) || readOnly
+  const sendDisabled = sendBlocked || !hasPayload || readOnly
 
   return (
     <div
@@ -215,9 +231,11 @@ export function Composer({
       <div className="relative w-full">
         {queued}
         {memoryHold.notice}
+        {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
-            {...{ outbox, actions, isEmpty, filePaths, control: runtimeControl }}
+            {...{ outbox, actions, filePaths, control: runtimeControl }}
+            isEmpty={isEmpty && citations.length === 0}
             waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
           />
         )}
@@ -236,6 +254,8 @@ export function Composer({
           {mentions.ui}
           {slash.ui}
           {sources.dialog}
+          {!readOnly && <CitationChipsList draftKey={activeDraftKey} citations={citations} />}
+          {actions.secretChips}
           {filePaths.length > 0 && (
             <AttachmentChips
               filePaths={filePaths}
@@ -244,6 +264,7 @@ export function Composer({
               deferredPreviewPaths={state.deferredPreviewPaths}
               onPreview={(path) => state.allowAttachmentPreviews([path])}
               onRemove={state.removeAttachment}
+              onReplaceImage={state.replaceImageAttachment}
             />
           )}
           <ComposerCard
@@ -316,7 +337,7 @@ export function Composer({
                 canSteer={steersOnSend}
                 canSendNow={canSendNow}
                 {...{ executing, hero, readOnly, slackThread }}
-                hasQueueablePayload={!(isEmpty && filePaths.length === 0)}
+                hasQueueablePayload={hasPayload}
                 sendDisabled={sendDisabled}
                 sendBlockedReason={agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason}
                 onConnectAgent={runtimeControl?.onConnectAgent}
@@ -324,7 +345,17 @@ export function Composer({
                 onSendNow={actions.submitNow}
                 onQueue={() => actions.submit('queue')}
                 onStop={onStop}
-                voice={{ editor: state.ref, teamId: mentionScope?.teamId }}
+                voice={{
+                  editor: state.ref,
+                  teamId: mentionScope?.teamId,
+                  draftKey: readOnly ? undefined : draftKey,
+                  conversationLabel,
+                  visible: voiceVisible,
+                  onOpenConversation,
+                  supportsNativeAudio: modelSupportsNativeAudio(picker?.data),
+                  onAttachFile: (path) =>
+                    state.setFilePaths((prev) => (prev.includes(path) ? prev : [...prev, path])),
+                }}
                 quickSend={
                   <QuickSendKeycaps
                     canSendNow={canSendNow}

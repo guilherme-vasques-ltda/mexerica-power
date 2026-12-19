@@ -6,6 +6,7 @@ import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
+import { PageCrumbs } from '../shell/PageCrumbs'
 import { cardActions } from '../engine/cardActions'
 import { useEngineCapability } from '../engine/useEngineEnabled'
 import { useEngineOffer } from '../engine/useEngineOffer'
@@ -13,7 +14,6 @@ import { useEngineOffer } from '../engine/useEngineOffer'
 import { CardGrid } from './CardGrid'
 import { cardName } from './cardName'
 import { CONNECT_AI_PROVIDERS } from './catalog'
-import { ConnectAiCrumbs } from './ConnectAiCrumbs'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
 import { ConnectionDetail } from './ConnectAiParts'
 import { pageOf } from './connectAiView'
@@ -163,7 +163,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
   })
 
   const crumbs = (trail: { label: string; go?: () => void }[]) => (
-    <ConnectAiCrumbs trail={trail} onHome={() => go('list')} />
+    <PageCrumbs home={t('Connect your AI')} trail={trail} onHome={() => go('list')} />
   )
   const Title = bare ? 'h2' : 'h1'
 

@@ -5,6 +5,7 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { ConnectorsPageFrame } from '../../mexerica/connectors/host'
 import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
 import { McpIcon, useMcpIcons, withCustomMcpCards } from '../../mexerica/custom-mcp-grid'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
@@ -116,6 +117,7 @@ export function IntegrationCatalog({
   const sharing = sharingQuery.data?.sharing
   const mcpIcons = useMcpIcons(teamId) ?? null
   const setHeader = useContext(ConnectorHeaderContext)
+  const framed = useContext(ConnectorsPageFrame) && catalogTab === 'browse'
   const [measureHeader, headerStyle] = useHeaderHeight<HTMLElement>()
 
   useEffect(() => {
@@ -177,13 +179,15 @@ export function IntegrationCatalog({
       <div className="@container w-full px-6 pb-8 pt-2 selectable">
         <header ref={measureHeader} className={catalogTab === 'browse' ? STICKY_HEADER : 'mb-8'}>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
-              {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
-            </h1>
+            {!framed && (
+              <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
+                {catalogTab === 'browse' ? t('Connectors') : t('Manage connections')}
+              </h1>
+            )}
             {catalogTab === 'browse' && <div className="w-80 max-w-full">{search}</div>}
           </div>
-          <p className="mb-5 mt-1.5 text-[13.5px] text-secondary">
-            {t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
+          <p className="mb-5 mt-1.5 text-[13.5px] text-secondary empty:hidden">
+            {!framed && t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
           </p>
           {catalogTab !== 'browse' && search}
           {catalogTab !== 'browse' && (

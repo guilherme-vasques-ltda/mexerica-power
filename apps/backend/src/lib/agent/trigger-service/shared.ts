@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 
@@ -39,6 +40,8 @@ export type CreateTriggerInput = {
   payloadFilters?: unknown
   /** Composio only: `{ event, credentialId?, config? }`; an omitted `credentialId` picks the only connected account. */
   composio?: unknown
+  /** Mexerica (MEP-1207): cron only zero-token gate checked before scheduled fires. */
+  scheduledGate?: unknown
 }
 
 export type UpdateTriggerPatch = {
@@ -56,6 +59,8 @@ export type UpdateTriggerPatch = {
   payloadFilters?: unknown
   /** Composio only: the event's provider-side settings, replacing the current ones. */
   composioConfig?: unknown
+  /** Mexerica (MEP-1207): cron only zero-token gate; null removes it. */
+  scheduledGate?: unknown
 }
 
 /** A Trigger is created in a Task its creator owns, and that Task's owner owns it from then on. */
@@ -175,6 +180,9 @@ export function serializeTrigger(
     id: _id?.toString(),
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
+    ...(rest.scheduledGate
+      ? { scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate) }
+      : {}),
     ...(composio ? { composio } : {}),
     ...(precheck ? { precheck } : {}),
     ...(precheckState ? { precheckState } : {}),

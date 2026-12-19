@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; citations add hasExtraContent */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
@@ -37,6 +38,8 @@ export function useComposerActions(
     draftKey,
     readOnly,
     sendBlocked = false,
+    composeOutgoing,
+    onClearExtra,
     canSendNow = false,
     hasNextPending = false,
     clearStoredDraft,
@@ -52,6 +55,8 @@ export function useComposerActions(
     draftKey?: string
     readOnly: boolean
     sendBlocked?: boolean
+    composeOutgoing?: (text: string) => string
+    onClearExtra?: (key?: string) => void
     canSendNow?: boolean
     hasNextPending?: boolean
     clearStoredDraft: () => void
@@ -66,19 +71,22 @@ export function useComposerActions(
   },
 ) {
   const recalls = useComposerRecall(state, readOnly, recall)
-  const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty)
+  const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty, draftKey)
   const submitOffline = useOfflineSubmit(
     state,
     secretGuard.hold,
     clearDraft,
     readOnly ? undefined : onSendWhenOnline,
+    composeOutgoing,
   )
 
   function clearDraft() {
     state.clearEditor()
     state.setFilePaths([])
     state.setFolderPaths(new Set())
+    secretGuard.clearPending()
     clearStoredDraft()
+    onClearExtra?.()
   }
 
   function insertMention(url: string, opts?: { appendToEnd?: boolean }) {
@@ -124,6 +132,8 @@ export function useComposerActions(
     draftKey,
     readOnly,
     sendBlocked,
+    composeOutgoing,
+    onClearExtra,
     onSend,
     hold: secretGuard.hold,
     clearDraft,
@@ -194,6 +204,7 @@ export function useComposerActions(
   )
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    secretGuard.onKeyDown(e)
     handleComposerKeyDown(e, state, {
       readOnly,
       recallsOnKeyDown: recalls.onKeyDown,
@@ -213,7 +224,6 @@ export function useComposerActions(
       onSendFirstQueued,
     })
   }
-
   function attachPaths(paths: string[]) {
     if (paths.length === 0) return
     addFiles(paths)
@@ -265,7 +275,10 @@ export function useComposerActions(
 
     if (!raw) return
     e.preventDefault()
-    if (state.ref.current) handleComposerPasteText(state.ref.current, raw, insertMention)
+    const remaining = secretGuard.onPaste(raw)
+
+    if (!remaining) return
+    if (state.ref.current) handleComposerPasteText(state.ref.current, remaining, insertMention)
     state.syncEmpty()
   }
 
@@ -275,6 +288,7 @@ export function useComposerActions(
     submitAndNext: () => runSendAndNext(() => rawSubmit()),
     submitOffline,
     secretDialog: secretGuard.dialog,
+    secretChips: secretGuard.chips,
     selectAttachment,
     selectFolderAttachment,
     attachSession,

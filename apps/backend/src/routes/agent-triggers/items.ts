@@ -74,6 +74,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
           : {}),
         ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
         ...(body.composio !== undefined ? { composio: body.composio } : {}),
+        ...(body.scheduledGate !== undefined ? { scheduledGate: body.scheduledGate } : {}),
       },
       {
         ...actor,
@@ -135,6 +136,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       ...(typeof expiresAt === 'string' ? { expiresAt: new Date(expiresAt) } : {}),
       ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
       ...(body.composioConfig !== undefined ? { composioConfig: body.composioConfig } : {}),
+      ...(body.scheduledGate !== undefined ? { scheduledGate: body.scheduledGate } : {}),
     })
 
     return c.json(updated)

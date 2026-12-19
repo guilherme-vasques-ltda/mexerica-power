@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
-import { ConnectAiCrumbs } from '../connect-ai/ConnectAiCrumbs'
+import { PageCrumbs } from '../shell/PageCrumbs'
 
 import { bridgeState, connectorUrl } from './connectionState'
 import { forgetFreshCredential, freshCredential } from './freshCredential'
@@ -153,11 +153,7 @@ export function ExternalBotPage({
   return (
     <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin selectable">
       <div className="mx-auto w-full max-w-[640px] px-6 pt-6 pb-10">
-        <ConnectAiCrumbs
-          home={title}
-          onHome={onClose}
-          trail={[{ label: t('Connection with Grok') }]}
-        />
+        <PageCrumbs home={title} onHome={onClose} trail={[{ label: t('Connection with Grok') }]} />
         {entries.map(({ bot, grant }) => {
           const state = bridgeState(bot, channel, now)
           const text = stateText(state, now)

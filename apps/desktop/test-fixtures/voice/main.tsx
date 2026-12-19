@@ -2,6 +2,7 @@
 // ?theme=dark, ?lang=en, ?relay=1 (a server that carries live calls with OpenAI, its default), ?v1=1 (the earlier screen),
 // ?eleven=1 (reading aloud with Google, Grok and ElevenLabs, with the account's own voices),
 // ?audio=on|off|some|connect (audio tools for Bots: in use for all, off, for some Bots, key missing).
+// ?dictation=1 (dictation also with Deepgram, ElevenLabs and Muse; ?muse=accepted after the notice).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -10,7 +11,8 @@ const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 const eleven = Boolean(params.get('eleven'))
 const readers = ['google', 'xai', 'elevenlabs']
 const audio = params.get('audio')
-const elevenKey = eleven || (audio !== null && audio !== 'connect')
+const dictation = Boolean(params.get('dictation'))
+const elevenKey = eleven || dictation || (audio !== null && audio !== 'connect')
 const audioChoice = {
   enabled: audio === 'on' || audio === 'some',
   tools: ['speech', 'sound_effects', 'clean_audio'],
@@ -31,7 +33,11 @@ if (eleven) localStorage.setItem('mexerica.voice.readAloud.u1', 'elevenlabs')
 const voice = {
   version: 1,
   call: [],
-  keys: eleven || audio ? ['openai', ...readers] : ['openai', 'google', 'xai'],
+  keys: dictation
+    ? ['openai', 'google', 'xai', 'elevenlabs', 'meta']
+    : eleven || audio
+      ? ['openai', ...readers]
+      : ['openai', 'google', 'xai'],
   realtime: [],
   stt: ['openai', 'google', 'xai'],
   speechVoices: eleven ? readers : [],
@@ -39,6 +45,9 @@ const voice = {
   ...(params.get('v1') ? {} : { settingsV2: true }),
   tts: eleven ? readers : ['openai'],
   botVoice: 1,
+  ...(dictation
+    ? { dictation: { providers: ['deepgram', 'elevenlabs', 'meta'], museTerms: 1 } }
+    : {}),
   ...(audio
     ? {
         audioTools: {
@@ -69,6 +78,8 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
       ? [{ provider: 'elevenlabs', last4: 'k9q2', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
       : []),
   ],
+  mexericaMuseTerms: () => ({ version: 1, accepted: params.get('muse') === 'accepted' }),
+  mexericaAcceptMuseTerms: () => ({ version: 1, accepted: true }),
   mexericaSpeechVoices: () => ({
     google: { models: [], voices: ['Kore', 'Puck'], chosen: { model: null, voice: 'Kore' } },
     xai: { models: [], voices: ['eve', 'ara'], chosen: { model: null, voice: 'eve' } },

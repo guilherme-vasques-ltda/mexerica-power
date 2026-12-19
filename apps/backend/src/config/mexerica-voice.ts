@@ -8,6 +8,19 @@ export const DEFAULT_READ_ALOUD_PROVIDERS = ['google', 'xai', 'elevenlabs'] as c
 /** The providers a person may pick to transcribe audio and video: Mamute, the default, and Deepgram. */
 export const DEFAULT_TRANSCRIPTION_PROVIDERS = ['mamute', 'deepgram'] as const
 
+/**
+ * The providers a person may pick to turn the microphone into text: the first three and the ones
+ * added with their own key (Deepgram, ElevenLabs Scribe, Meta's Muse).
+ */
+export const DEFAULT_DICTATION_PROVIDERS = [
+  'openai',
+  'google',
+  'xai',
+  'deepgram',
+  'elevenlabs',
+  'meta',
+] as const
+
 /** A comma-separated list of providers, or the default when the variable is not set. */
 function providerList(value: string | undefined, fallback: readonly string[]): readonly string[] {
   if (value === undefined) return fallback
@@ -40,6 +53,11 @@ export type MexericaVoiceSettings = {
    * outside the list is refused with its own error, never sent to another provider.
    */
   transcriptionProviders?: readonly string[]
+  /**
+   * The providers a person may pick for dictation: all of them by default. A provider outside the
+   * list is neither offered nor called, and a request for it is refused with its own error.
+   */
+  dictationProviders?: readonly string[]
   tts: boolean
   stt: boolean
   maxCallSeconds: number
@@ -103,6 +121,10 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     transcriptionProviders: providerList(
       optional('MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS'),
       DEFAULT_TRANSCRIPTION_PROVIDERS,
+    ),
+    dictationProviders: providerList(
+      optional('MEXERICA_VOICE_DICTATION_PROVIDERS'),
+      DEFAULT_DICTATION_PROVIDERS,
     ),
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
     stt: enabled && bool('MEXERICA_VOICE_STT', false),

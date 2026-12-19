@@ -1,12 +1,17 @@
 import { parseAudioToolsOffer } from './audio-tools-offer.ts'
+import { parseDictationOffer } from './dictation-offer.ts'
 import { parseRelayOffer } from './relay-contract.ts'
 import { parseSavedKey, parseSavedKeys } from './saved-keys.ts'
 
 import type { AudioToolsOffer } from './audio-tools-offer.ts'
+import type { DictationOffer } from './dictation-offer.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 
-export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs'] as const
+export { MUSE_TERMS_VERSION, parseMuseTerms } from './dictation-offer.ts'
+export type { SpeechToText } from './dictation-offer.ts'
+
+export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs', 'meta'] as const
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
 export const VOICE_ENGINES = ['speech', 'realtime'] as const
 export type VoiceEngine = (typeof VOICE_ENGINES)[number]
@@ -33,6 +38,8 @@ export type VoiceCapabilities = {
   botVoice?: 1
   /** Audio tools for Bots, under /audio-tools; without it the block stays "coming soon". */
   audioTools?: AudioToolsOffer<VoiceProvider>
+  /** Dictation providers added later; without it only \`stt\` dictates. */
+  dictation?: DictationOffer
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
   insecureServer?: true
 }
@@ -180,11 +187,10 @@ export function offerForOrigin(
   if (!offer || voiceOriginIsSafe(api)) return offer
 
   const none = { call: [], keys: [], realtime: [], tts: [], stt: [], speechVoices: [] }
-  const { relay, ...rest } = offer
+  // A live call and the added dictation providers are dropped too: nothing is usable here.
+  const { relay: _relay, dictation: _dictation, ...rest } = offer
 
-  return relay
-    ? { ...rest, ...none, insecureServer: true }
-    : { ...offer, ...none, insecureServer: true }
+  return { ...rest, ...none, insecureServer: true }
 }
 
 const known = <T extends string>(values: readonly T[], value: unknown): T[] =>
@@ -209,6 +215,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
   if (!maxCallSeconds || !silenceSeconds) return null
   const relay = parseRelayOffer(voice.relay)
   const audioTools = parseAudioToolsOffer(voice.audioTools, VOICE_PROVIDERS)
+  const dictation = parseDictationOffer(voice.dictation)
 
   return {
     version: 1,
@@ -223,6 +230,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     ...(voice.settingsV2 === true ? { settingsV2: true as const } : {}),
     ...(voice.botVoice === 1 ? { botVoice: 1 as const } : {}),
     ...(audioTools ? { audioTools } : {}),
+    ...(dictation ? { dictation } : {}),
   }
 }
 

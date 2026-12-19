@@ -1,18 +1,15 @@
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { Fragment } from 'react'
 
-import { t } from '../../i18n'
-
-/** Where a page of Connect your AI (or another page with a trail) sits, with a way back to the list and to each step before. */
-export function ConnectAiCrumbs({
+/** Where a subpage sits, with a way back to the first page and to each step before. */
+export function PageCrumbs({
+  home,
   trail,
   onHome,
-  home = t('Connect your AI'),
 }: {
+  home: string
   trail: { label: string; go?: () => void }[]
   onHome: () => void
-  /** The page the arrow goes back to; Connect your AI unless another page reuses the trail. */
-  home?: string
 }) {
   return (
     <nav

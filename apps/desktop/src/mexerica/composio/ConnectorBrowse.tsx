@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { useContext } from 'react'
 
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
@@ -10,6 +11,7 @@ import { CatalogGrid } from './CatalogGrid'
 import { CatalogRows } from './CatalogRows'
 import { serviceCards } from './service-cards'
 import { AgendasDialog } from '../agendas/AgendasDialog'
+import { ConnectorsPageFrame } from '../connectors/host'
 import { agendasCards } from '../agendas/use-agendas-card'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { officialMcpCards } from '../official-mcp/use-official-mcp-cards'
@@ -45,6 +47,8 @@ export function ConnectorBrowse({
   /** Opens the full list of connections, offered on the Connected and Shared tabs. */
   onManage?: () => void
 }) {
+  // The Connectors page offers Manage connections at its top instead.
+  const manage = useContext(ConnectorsPageFrame) ? undefined : onManage
   const own = (id: CategoryPick, view: CardView) =>
     [
       ...(sections.find((section) => section.id === id)?.cards ?? []),
@@ -119,10 +123,10 @@ export function ConnectorBrowse({
             </button>
           ))}
         </div>
-        {onManage && grid.view !== 'all' && (
+        {manage && grid.view !== 'all' && (
           <button
             type="button"
-            onClick={onManage}
+            onClick={manage}
             className="ml-auto rounded-md px-2 text-[12.5px] text-secondary transition-colors hover:text-main focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
           >
             {t('Manage connections')}

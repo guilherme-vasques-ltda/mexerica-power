@@ -49,7 +49,10 @@ export function ConnectedAccounts({ userId, voice }: { userId: string; voice: Vo
   const transcriptionKeys = useTranscriptionKeysQuery(userId, Boolean(transcription?.personalKey))
   const deepgramKey = transcriptionKeys.data?.find((key) => key.provider === 'deepgram')
   // Offered, or saved before the server stopped offering it, so it can still be removed.
-  const deepgram = Boolean(transcription?.choice?.providers.includes('deepgram') || deepgramKey)
+  const deepgramDictates = Boolean(voice.dictation?.providers.includes('deepgram'))
+  const deepgram = Boolean(
+    transcription?.choice?.providers.includes('deepgram') || deepgramDictates || deepgramKey,
+  )
 
   if (!voice.keys.length && !transcription?.personalKey) return null
 
@@ -105,7 +108,15 @@ export function ConnectedAccounts({ userId, voice }: { userId: string; voice: Vo
         </AccountRow>
       )}
       {deepgram && transcriptionKeys.data !== undefined && (
-        <AccountRow name="Deepgram" uses={[t('Transcribe audio and video')]}>
+        <AccountRow
+          name="Deepgram"
+          uses={[
+            ...(deepgramDictates ? [t('Dictation')] : []),
+            ...(transcription?.choice?.providers.includes('deepgram')
+              ? [t('Transcribe audio and video')]
+              : []),
+          ]}
+        >
           <VoiceKeyRow
             bare
             userId={userId}

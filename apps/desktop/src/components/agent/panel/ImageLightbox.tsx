@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import clsx from 'clsx'
 import { useContext, useState } from 'react'
 
 import { historyShortcut } from '../../../lib/historyShortcut'
 import { isMac } from '../../../lib/platform'
+import { useLightboxAnnotation } from '../../../mexerica/image-annotation/useLightboxAnnotation'
 import { ToastPortalTarget } from '../../ui/toastPortalTarget'
 
 import { PdfFrame } from './MediaPreview'
@@ -80,6 +82,8 @@ function ViewerMedia({
   enter,
   onLanded,
   onClose,
+  overlay,
+  annotating,
 }: {
   image: LightboxImage
   zoom: ImageZoom
@@ -87,6 +91,8 @@ function ViewerMedia({
   enter: boolean
   onLanded: () => void
   onClose: () => void
+  overlay?: ReactNode
+  annotating: boolean
 }) {
   if ('pdf' in image)
     return (
@@ -114,12 +120,9 @@ function ViewerMedia({
       key={`${String(visit.id)}:${image.url}`}
       url={image.url}
       fileName={image.fileName}
-      zoom={zoom}
-      open={visit.open}
-      enter={enter}
-      opener={visit.from}
-      onLanded={onLanded}
-      onDismiss={onClose}
+      {...{ zoom, open: visit.open, enter, opener: visit.from, onLanded, onDismiss: onClose }}
+      overlay={overlay}
+      disableInteractions={annotating}
     />
   )
 }
@@ -135,12 +138,18 @@ export function ImageLightbox({
   onIndexChange,
   onDownload,
   onCopy,
+  onAnnotateImage,
+  loadOriginalImage,
+  initialAnnotating = false,
 }: {
   images: readonly LightboxImage[]
   index: number | null
   onIndexChange: (index: number | null) => void
   onDownload?: (index: number) => void
   onCopy?: (index: number) => void
+  onAnnotateImage?: (index: number, file: File) => Promise<void>
+  loadOriginalImage?: (index: number) => Promise<Blob | null>
+  initialAnnotating?: boolean
 }) {
   const { shown, visit } = useViewerVisit(index)
   const [details, setDetails] = useState(false)
@@ -152,21 +161,36 @@ export function ImageLightbox({
   const zoom = useImageZoom(still && `${String(visit.id)}:${still.url}`)
   const { growing, land } = useGrowing(visit, still !== undefined)
   const items = images.map(viewerItem)
-  const close = () => onIndexChange(null)
+  const annotation = useLightboxAnnotation({
+    index,
+    i,
+    visitId: visit.id,
+    still,
+    naturalSize: zoom.size,
+    initialAnnotating,
+    onAnnotateImage,
+    loadOriginalImage,
+    resetZoom: () => zoom.changeZoom(null),
+  })
+  const close = () => {
+    annotation.exit()
+    onIndexChange(null)
+  }
   const imageMenu = useImageMenu(i, {
-    open: index !== null,
+    open: index !== null && !annotation.active,
     still: still !== undefined,
     onCopy,
     onDownload,
   })
 
   // ⌘/Ctrl with = − 0 zoom the image instead of the whole window while it shows.
-  useClaimPageZoomKeys(index !== null && still !== undefined, zoom.stepZoom)
+  useClaimPageZoomKeys(index !== null && still !== undefined && !annotation.active, zoom.stepZoom)
 
   const dismissOnEmpty = (event: MouseEvent) => {
-    if (event.target === event.currentTarget) close()
+    if (!annotation.active && event.target === event.currentTarget) close()
   }
   const handleKey = (event: KeyboardEvent) => {
+    if (annotation.active) return false
     if (historyShortcut(event, isMac) === -1) {
       close()
 
@@ -185,7 +209,7 @@ export function ImageLightbox({
     <Dialog.Root
       open={index !== null && image !== undefined}
       onOpenChange={(next) => {
-        if (!next) close()
+        if (!next && !annotation.active) close()
       }}
     >
       <Dialog.Portal>
@@ -218,52 +242,55 @@ export function ImageLightbox({
           // image area drop its focus ring for that time.
           className="group/viewer titlebar-no-drag fixed inset-0 z-lightbox flex flex-col outline-none transition-opacity duration-[50ms] ease-[cubic-bezier(0.25,1,0.5,1)] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 data-[ending-style]:duration-[220ms] data-[ending-style]:ease-in motion-reduce:transition-none"
         >
-          {image && (
-            <>
-              <div className="flex min-h-0 flex-1">
-                <div
-                  className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 pt-10"
-                  onClick={dismissOnEmpty}
-                  onContextMenu={imageMenu.onContextMenu}
-                >
-                  <ViewerMedia
-                    image={image}
-                    zoom={zoom}
-                    visit={visit}
-                    enter={growing}
-                    onLanded={land}
-                    onClose={close}
-                  />
-                  <SideArrows
-                    count={count}
-                    hidden={growing || !visit.open}
-                    onStep={(delta) => onIndexChange((i + delta + count) % count)}
-                  />
+          {image &&
+            annotation.render(({ overlay, toolbar }) => (
+              <>
+                <div className="flex min-h-0 flex-1">
+                  <div
+                    className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 pt-10"
+                    onClick={dismissOnEmpty}
+                    onContextMenu={imageMenu.onContextMenu}
+                  >
+                    <ViewerMedia
+                      {...{ image, zoom, visit, enter: growing, onLanded: land, onClose: close }}
+                      annotating={annotation.active}
+                      overlay={overlay}
+                    />
+                    <SideArrows
+                      count={count}
+                      hidden={growing || !visit.open || annotation.active}
+                      onStep={(delta) => onIndexChange((i + delta + count) % count)}
+                    />
+                  </div>
+                  {details && !annotation.active && (
+                    <ViewerDetails
+                      items={items}
+                      index={i}
+                      size={still ? zoom.size : undefined}
+                      onSelect={onIndexChange}
+                    />
+                  )}
                 </div>
-                {details && (
-                  <ViewerDetails
-                    items={items}
-                    index={i}
-                    size={still ? zoom.size : undefined}
-                    onSelect={onIndexChange}
-                  />
-                )}
-              </div>
-              <BarDock hidden={growing || !visit.open} onClick={dismissOnEmpty}>
-                <ViewerBar
-                  items={items}
-                  index={i}
-                  onSelect={onIndexChange}
-                  zoom={still ? zoom : undefined}
-                  onCopy={still && onCopy ? () => onCopy(i) : undefined}
-                  onDownload={onDownload && (() => onDownload(i))}
-                  details={details}
-                  onDetailsChange={setDetails}
-                  onClose={close}
-                />
-              </BarDock>
-            </>
-          )}
+                <BarDock hidden={growing || !visit.open} onClick={dismissOnEmpty}>
+                  {toolbar ?? (
+                    <ViewerBar
+                      {...{
+                        items,
+                        index: i,
+                        onSelect: onIndexChange,
+                        details,
+                        onDetailsChange: setDetails,
+                        onClose: close,
+                      }}
+                      zoom={still ? zoom : undefined}
+                      onAnnotate={annotation.canAnnotate ? annotation.start : undefined}
+                      onCopy={still && onCopy ? () => onCopy(i) : undefined}
+                      onDownload={onDownload && (() => onDownload(i))}
+                    />
+                  )}
+                </BarDock>
+              </>
+            ))}
           {imageMenu.menu}
         </Dialog.Popup>
       </Dialog.Portal>

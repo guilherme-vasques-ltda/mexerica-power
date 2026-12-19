@@ -389,12 +389,13 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
   )
 })
 
-test('the write tools tell the model the four steps, and the read tools only a selector', () => {
+test('the write tools tell the model the four steps, show a selector and a note, the rest a selector', () => {
   for (const tool of toolSchema) {
     const keys = Object.keys(tool.parameters.properties).sort()
 
     if (tool.name === 'act' || tool.name === 'background')
       assert.deepEqual(keys, ['action', 'amount', 'direction', 'label', 'role', 'text'])
+    else if (tool.name === 'show') assert.deepEqual(keys, ['label', 'note', 'role'])
     else assert.deepEqual(keys, ['label', 'role'])
   }
 })
