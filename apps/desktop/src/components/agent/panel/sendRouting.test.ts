@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { rememberQueueCapabilities } from '../../../mexerica/queue/queue-first.ts'
+
 import { routeSend } from './sendRouting.ts'
 
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
@@ -44,4 +46,20 @@ test('explicit queue bypasses steering and preserves reply identity', () => {
     decisionReplyTo: 'q1',
   })
   assert.deepEqual(routeSend(idle, undefined, undefined, 'queue'), { steer: false })
+})
+
+test('explicit steer bypasses queueFirst when running and does not steer when idle or answering a card', () => {
+  rememberQueueCapabilities({ version: 2, queueFirst: true, computerWait: false })
+  try {
+    assert.deepEqual(routeSend(running, undefined, undefined), { steer: false })
+    assert.deepEqual(routeSend(running, undefined, undefined, 'steer'), { steer: true })
+    assert.deepEqual(routeSend(running, undefined, 'q1', 'steer'), {
+      steer: false,
+      decisionReplyTo: 'q1',
+    })
+    assert.deepEqual(routeSend(running, 'plan-approval', undefined, 'steer'), { steer: false })
+    assert.deepEqual(routeSend(idle, undefined, undefined, 'steer'), { steer: false })
+  } finally {
+    rememberQueueCapabilities({ version: 2, queueFirst: false, computerWait: false })
+  }
 })
