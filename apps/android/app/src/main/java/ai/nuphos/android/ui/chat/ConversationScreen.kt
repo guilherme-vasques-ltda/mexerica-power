@@ -1244,7 +1244,7 @@ private fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSe
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(if (tint == IosOrange) Icons.Outlined.PanTool else Icons.Outlined.Error, null, tint = tint, modifier = Modifier.size(TRACE_ICON_SIZE))
                 Text(toolLineLabel(part), Modifier.weight(1f), style = IosText.subheadline.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 ElapsedBadge(part)
             }
             part.command?.let(ai.nuphos.android.mexerica.MexericaToolLabels::shownValue)?.let {
