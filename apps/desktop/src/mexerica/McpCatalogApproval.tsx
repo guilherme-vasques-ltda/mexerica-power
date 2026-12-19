@@ -22,6 +22,17 @@ const labels: Record<Locale, [string, string, string]> = {
   th: ['ค้นหาไลบรารี', 'อ่านเอกสาร', 'ค้นหาเว็บสาธารณะ'],
   'zh-CN': ['查找库', '阅读文档', '搜索公开网页'],
   'zh-TW': ['尋找程式庫', '閱讀文件', '搜尋公開網頁'],
+  'es-AR': ['Buscar una biblioteca', 'Leer documentación', 'Buscar en la web pública'],
+  'pt-PT': ['Encontrar uma biblioteca', 'Ler documentação', 'Pesquisar na web pública'],
+  hi: ['लाइब्रेरी खोजें', 'दस्तावेज़ पढ़ें', 'सार्वजनिक वेब पर खोजें'],
+  it: ['Trova una libreria', 'Leggi la documentazione', 'Cerca sul web pubblico'],
+  bn: ['লাইব্রেরি খুঁজুন', 'ডকুমেন্টেশন পড়ুন', 'পাবলিক ওয়েবে খুঁজুন'],
+  ru: ['Найти библиотеку', 'Читать документацию', 'Искать в открытом вебе'],
+  ur: ['لائبریری تلاش کریں', 'دستاویزات پڑھیں', 'عوامی ویب پر تلاش کریں'],
+  gn: ['Eheka aranduka', 'Emoñe’ẽ kuatiakuéra', 'Eheka web opavavépe'],
+  de: ['Bibliothek finden', 'Dokumentation lesen', 'Im öffentlichen Web suchen'],
+  pl: ['Znajdź bibliotekę', 'Przeczytaj dokumentację', 'Szukaj w publicznym internecie'],
+  uk: ['Знайти бібліотеку', 'Читати документацію', 'Шукати у відкритій мережі'],
 }
 
 const toolIndex: Record<CatalogCard['tool'], 0 | 1 | 2> = {

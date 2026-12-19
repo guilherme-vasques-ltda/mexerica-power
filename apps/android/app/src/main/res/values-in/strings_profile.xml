@@ -1,7 +1,8 @@
-<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="profile_consent_title">Sebelum Anda menggunakan agen AI</string>
     <string name="profile_consent_recipients_title">Siapa yang menerima data ini</string>
+    <string name="profile_consent_recipients_body_opencode">Bergantung pada mesin AI dan model Anda, ini termasuk Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, penyedia model yang digunakan OpenCode (OpenCode Zen saat belum masuk), atau Amazon Web Services. Saat pelacakan diaktifkan, Mexerica menyimpan jejak aktivitas AI yang dapat mencakup isi percakapan dan alat untuk diagnostik dan peningkatan layanan.</string>
     <string name="profile_consent_choice_title">Pilihan Anda</string>
     <string name="profile_consent_read_privacy_policy">Baca kebijakan privasi</string>
     <string name="profile_consent_agree">Setuju dan lanjutkan</string>

@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="mexerica_reply_file_unavailable">檔案無法使用</string>
+    <string name="mexerica_mfa_verifying">正在驗證…</string>
+    <string name="mexerica_mfa_use_authenticator">改用驗證器 App</string>
+    <string name="mexerica_mfa_use_recovery">改用復原碼</string>
+    <string name="mexerica_mfa_confirm_title">確認是你本人</string>
+    <string name="mexerica_mfa_confirm_body">請輸入驗證器 App 中的驗證碼以繼續。</string>
+    <string name="mexerica_mfa_continue">繼續</string>
     <string name="mexerica_github_account_organization">組織</string>
     <string name="mexerica_github_account_user">使用者</string>
 </resources>

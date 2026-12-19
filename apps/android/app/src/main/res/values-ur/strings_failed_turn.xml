@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_turn_failed">ٹرن ناکام ہو گیا۔</string>
+    <string name="failed_turn_timed_out">ٹرن ٹائم آؤٹ۔</string>
+    <string name="failed_turn_stopped">روک دیا گیا۔</string>
+    <string name="failed_turn_retry">دوبارہ کوشش کریں</string>
+    <string name="failed_turn_copy">کاپی</string>
+    <string name="failed_turn_copied">کاپی</string>
+    <string name="failed_message_not_sent">نہیں بھیجا گیا</string>
+    <string name="failed_message_edit">ترمیم کریں</string>
+</resources>

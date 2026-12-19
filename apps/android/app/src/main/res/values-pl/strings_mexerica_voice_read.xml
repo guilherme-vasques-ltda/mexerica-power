@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">Przeczytaj na głos</string>
+    <string name="mexerica_voice_read_stop">Przestań czytać</string>
+    <string name="mexerica_voice_read_failed">Nie udało się przeczytać odpowiedzi na głos</string>
+    <string name="mexerica_voice_read_device">Głos tego telefonu (darmowy)</string>
+    <string name="mexerica_voice_read_help">Używany przez przycisk odsłuchu. Głos telefonu jest darmowy.</string>
+    <string name="mexerica_voice_read_key_missing">Dodaj działający klucz w Ustawienia &gt; Głos.</string>
+    <string name="mexerica_voice_read_busy">Dostawca głosu jest zajęty. Spróbuj później.</string>
+</resources>

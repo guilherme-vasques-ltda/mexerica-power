@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_insecure_server">वॉयस को HTTPS वाले सर्वर की आवश्यकता है। यह सर्वर सादे HTTP का उपयोग करता है, इसलिए आपकी कुंजी और संदेशों को निजी रखने के लिए यहां आवाज बंद है।</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_appearance">Aussehen</string>
+    <string name="account_bot_avatars">Bot-Avatare</string>
+    <string name="account_bot_avatars_help">Gib Bots einen Charakter-Avatar. Ausschalten, um KI-Engine-Symbole anzuzeigen.</string>
+    <string name="account_integrations">Integrationen</string>
+    <string name="account_connectors">Anschlüsse</string>
+    <string name="account_signed_in_accounts">Angemeldete Konten</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">फ़ाइलें कहाँ रखी जाती हैं</string>
+    <string name="mexerica_storage_place_bucket">नई फ़ाइलें आपके बकेट “%1$s” में जाती हैं।</string>
+    <string name="mexerica_storage_place_none">इस टीम में कोई अपना बकेट नहीं जुड़ा।</string>
+    <string name="mexerica_storage_move_start">मेरी फ़ाइलें ले जाएँ</string>
+    <string name="mexerica_storage_move_start_note">फ़ाइलें नई जगह कॉपी करता है। पुरानी कॉपियाँ आपकी हाँ तक रहेंगी।</string>
+    <string name="mexerica_storage_move_progress">फ़ाइलें जा रही हैं… %1$d / %2$d</string>
+    <string name="mexerica_storage_move_to_bucket">आपके बकेट “%1$s” में</string>
+    <string name="mexerica_storage_move_to_device">आपके कंप्यूटर पर</string>
+    <string name="mexerica_storage_move_to_server">इस सर्वर के स्पेस में</string>
+    <string name="mexerica_storage_move_cancel">स्थानांतरण रोकें</string>
+    <string name="mexerica_storage_move_copied">फ़ाइलें कॉपी हो गईं। पुरानी कॉपियाँ अभी जगह ले रही हैं: %1$s।</string>
+    <string name="mexerica_storage_move_cancelled">स्थानांतरण रोका गया। कॉपी की गई फ़ाइलों की पुरानी कॉपियाँ सुरक्षित हैं: %1$s।</string>
+    <string name="mexerica_storage_move_destination_changed">यह कदम रुक गया क्योंकि जहाँ नई फ़ाइलें जाती हैं वे बदल जाती हैं।</string>
+    <string name="mexerica_storage_move_cleaning">पुरानी कॉपियाँ हटाई जा रही हैं…</string>
+    <string name="mexerica_storage_move_done">स्थानांतरण पूरा हुआ।</string>
+    <string name="mexerica_storage_move_remove_old">पुरानी कॉपियाँ हटाएँ</string>
+    <string name="mexerica_storage_move_confirm_title">पुरानी कॉपियाँ हटाएँ?</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s की कॉपी नई जगह पर है। पुरानी कॉपियाँ स्थायी रूप से हट जाएँगी।</string>
+    <string name="mexerica_storage_move_confirm_yes">हाँ, हटाएँ</string>
+    <string name="mexerica_storage_move_failed">स्थानांतरित नहीं हुई:</string>
+    <string name="mexerica_storage_move_unnamed">एक फ़ाइल</string>
+    <string name="mexerica_storage_move_retrying">फिर प्रयास करेगा</string>
+    <string name="mexerica_storage_move_running">एक स्थानांतरण पहले से चल रहा है। पूरा होने दें।</string>
+    <string name="mexerica_storage_backup_title">बैकअप और एक्सपोर्ट</string>
+    <string name="mexerica_storage_backup_note">Bot या उसकी बातचीत की कॉपी उसके स्पेस में सहेजता है।</string>
+    <string name="mexerica_storage_backup_make">Bot का बैकअप लें</string>
+    <string name="mexerica_storage_export_make">बातचीत निर्यात करें</string>
+    <string name="mexerica_storage_backup_done">बैकअप में सहेजा गया।</string>
+    <string name="mexerica_storage_backup_left">कुछ आइटम बैकअप में नहीं समाए: %1$d।</string>
+    <string name="mexerica_storage_open_folder">फ़ोल्डर खोलें</string>
+    <string name="mexerica_storage_busy">एक और कॉपी बन रही है। थोड़ी देर में प्रयास करें।</string>
+    <string name="mexerica_storage_device_off">यह आपके कंप्यूटर पर है जो बंद है। वहाँ Mexerica चालू करें।</string>
+    <string name="mexerica_storage_failed">यह नहीं हो सका। फिर से प्रयास करें।</string>
+    <string name="mexerica_storage_cancel">रद्द करें</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="one">%1$d बातचीत बातचीत में सहेजी गई।</item>
+        <item quantity="other">%1$d बातचीत बातचीत में सहेजी गईं।</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$d बातचीत जगह की कमी से छोड़ दी गई।</item>
+        <item quantity="other">%1$d बातचीत जगह की कमी से छोड़ दी गईं।</item>
+    </plurals>
+</resources>

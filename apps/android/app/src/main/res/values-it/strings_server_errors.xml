@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">E-mail o password errati</string>
+    <string name="mx_server_error_otp_invalid">Codice errato o scaduto</string>
+    <string name="mx_server_error_otp_cooldown">Troppi codici richiesti: riprova più tardi</string>
+    <string name="mx_server_error_unauthorized">Sessione non valida o scaduta. Accedi di nuovo.</string>
+    <string name="mx_server_error_forbidden">Non sei un membro di questa squadra</string>
+    <string name="mx_server_error_validation_error">Immissione non valida</string>
+    <string name="mx_server_error_internal_error">Errore interno del server</string>
+    <string name="mx_server_error_runtime_offline">Il computer è offline. Aprilo e riprova.</string>
+    <string name="mx_server_error_sign_in_failed">Accesso non riuscito. Utilizza il metodo di accesso esistente o riprova.</string>
+    <string name="mx_server_error_account_exists">Usa il tuo metodo di accesso abituale.</string>
+    <string name="mx_server_error_invalid_state">Accesso scaduto. Per favore riprova.</string>
+    <string name="mx_server_error_invalid_handle">Ricomincia ad accedere dall\'app</string>
+    <string name="mx_server_error_invalid_mfa_code">Quel codice non è valido</string>
+    <string name="mx_server_error_mfa_challenge_expired">Questo accesso è scaduto. Accedi di nuovo.</string>
+    <string name="mx_server_error_rate_limited">Troppi tentativi; attendere qualche minuto</string>
+    <string name="mx_server_error_user_not_found">Il tuo account non esiste più</string>
+    <string name="mx_server_error_username_taken">Questo nome utente è già in uso</string>
+    <string name="mx_server_error_invalid_user_code">Questo codice è sbagliato o è scaduto</string>
+    <string name="mx_server_error_email_not_configured">L\'accesso via email non è disponibile su questo server</string>
+    <string name="mx_server_error_session_required">Accedi nuovamente per continuare</string>
+    <string name="mx_server_error_ai_consent_required">Esamina e accetta l\'attuale avviso sulla condivisione dei dati AI nell\'app prima di utilizzare le funzionalità AI</string>
+    <string name="mx_server_error_forbidden_roles">Richiede uno di: %1$s.</string>
+    <string name="mx_server_error_bad_request">Controlla i dettagli e riprova.</string>
+    <string name="mx_server_error_unauthorized_status">Accedi di nuovo.</string>
+    <string name="mx_server_error_forbidden_status">Non hai i permessi per farlo.</string>
+    <string name="mx_server_error_not_found_status">Non esiste più.</string>
+    <string name="mx_server_error_conflict">Qualcosa è cambiato mentre modificavi. Aggiorna e riprova.</string>
+    <string name="mx_server_error_too_large">Troppo grande.</string>
+    <string name="mx_server_error_too_many_attempts">Troppi tentativi. Attendi un attimo.</string>
+    <string name="mx_server_error_server_problem">Il server ha avuto un problema. Riprova.</string>
+    <string name="mx_server_error_offline">Sei offline. Controlla la connessione e riprova.</string>
+    <string name="mx_server_error_timeout">Il server ha impiegato troppo a rispondere. Riprova.</string>
+    <string name="mx_server_error_unreachable">Impossibile raggiungere il server. Riprova.</string>
+    <string name="mx_server_error_credential_key_unavailable">L’archiviazione sicura non è disponibile su questo server. Avvisa chi lo gestisce.</string>
+</resources>

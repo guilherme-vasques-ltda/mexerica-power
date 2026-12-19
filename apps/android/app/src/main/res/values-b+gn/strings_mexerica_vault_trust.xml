@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Noñemoañetei ko tembipuru’ípe</string>
+    <string name="vault_confirm">Omoañete</string>
+    <string name="vault_confirm_title">Omoañete %1$s.</string>
+    <string name="vault_confirm_body">Eipe’a Bóveda %1$s-pe ha ehecha ko código:\n\n%2$s</string>
+    <string name="vault_confirm_match">Ojoaju hikuái</string>
+    <string name="vault_remove_elsewhere">Umi ambue ne tembipuru ndojeroviavéima hese oipe’ávo Bóveda. Okañýramo térã oñemondáramo, omohu’ã avei isesión.</string>
+    <string name="vault_removed_session_ended">%1$s osẽ Bóveda-gui ha isesión opa.</string>
+    <string name="vault_removed_session_kept">%1$s osẽ Vault-gui, ág̃a i-sesión ndopái. Okañýramo térã oñemondáramo, embopaha i-sesión Dispositivos iniciados-pe.</string>
+    <string name="vault_removed_this_device">Ko tembipuru oheja pe Bóveda. Nde reike gueteri ko cuenta-pe.</string>
+    <string name="vault_error_approver_required">Ejapo kóva ambue tembiporu Bóveda-pe oĩvagui.</string>
+    <string name="vault_error_proof_failed">Ndaikatúi oñemoneĩ ko tembiporu.</string>
+    <string name="vault_error_proof_limit">Hetaiterei ñeha’ã. Eha’ã upéi.</string>
+    <string name="vault_error_last_enrolled">Kóva ipaháva tembiporu Bóveda-pe; opyta.</string>
+    <string name="vault_error_session_required">Eike ko tembiporúpe.</string>
+</resources>
