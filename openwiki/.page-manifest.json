@@ -6,7 +6,7 @@
       "pageVersion": "sha256:650535bcde9a91f907242375db12896c83e18558ab0a23620dd08a81421796c4"
     },
     "/openwiki/architecture/system-overview.md": {
-      "gitHead": "234dead8961f224e89cc777ffcb506e44ce135e1",
+      "gitHead": "95a56273a08aeec43644dd6b8e8963670324e405",
       "pageVersion": "sha256:01f78c5f9607fec75b6744ea46f1a558eee8923cd95776fee37c7fc1cfc6efdd"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
@@ -26,7 +26,7 @@
       "pageVersion": "sha256:642b0828718953f7161da9c89db9d00f9c7cdec3a0368e1726e7b9ebdf4d4977"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "gitHead": "234dead8961f224e89cc777ffcb506e44ce135e1",
+      "gitHead": "95a56273a08aeec43644dd6b8e8963670324e405",
       "pageVersion": "sha256:ad37288ef6adacab18c6660686acdfe795dba1f490acac65acb94c013dcee698"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
@@ -106,16 +106,16 @@
       "pageVersion": "sha256:d037ae18d10475337ad47b59d5c1b977dc1261c1252089f6a38ccbc340a56ca4"
     },
     "/openwiki/runtime/openab-gateway.md": {
-      "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456",
-      "gitHead": "234dead8961f224e89cc777ffcb506e44ce135e1"
+      "gitHead": "234dead8961f224e89cc777ffcb506e44ce135e1",
+      "pageVersion": "sha256:1d7d32f1bbdeb88b99cd26f96bfa6fde6f6c6d9f67472a09cd1ffa79b4c40456"
     },
     "/openwiki/runtime/runtime-image.md": {
       "gitHead": "78013db5c7df76d9c343eb3fbdc60448a4da1c7a",
       "pageVersion": "sha256:4e7e93e65da76e521d6086741b338681d6381f72cbbbb24d51ea1cbe0f30d9e8"
     },
     "/openwiki/testing/testing-strategy.md": {
-      "gitHead": "25df051a2c43aeb980345a44a1453530e00b4c55",
-      "pageVersion": "sha256:237ac474e3101982ced53f733637181903bb74a8cdb4b6b0e0a48e3886ea4e48"
+      "pageVersion": "sha256:237ac474e3101982ced53f733637181903bb74a8cdb4b6b0e0a48e3886ea4e48",
+      "gitHead": "95a56273a08aeec43644dd6b8e8963670324e405"
     }
   }
 }
