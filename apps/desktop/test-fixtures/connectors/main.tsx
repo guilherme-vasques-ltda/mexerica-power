@@ -150,6 +150,8 @@ const known: Record<string, (...args: never[]) => unknown> = {
       feedList: [],
     }),
   mexericaOfficialMcpList: () => Promise.resolve(null),
+  changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
+  updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }
 
 const fallback = (name: string) => () => Promise.resolve(/(?:list|List|s)$/u.test(name) ? [] : null)
@@ -162,33 +164,48 @@ const api = new Proxy(known, {
 Object.assign(window, { api })
 
 const { queryClient } = await import('../../src/lib/query/client')
-const { Modal } = await import('../../src/components/Modal')
 const { ConnectorHeaderContext } = await import('../../src/views/cloud/connector-header')
 const { IntegrationCatalog } = await import('../../src/views/cloud/team-home-table')
-const { t } = await import('../../src/i18n')
+const { ConnectorsPageLayout } = await import('../../src/mexerica/connectors/ConnectorsPage')
+const { AppRail } = await import('../../src/mexerica/shell/AppRail')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
+const person = { id: 'u1', name: 'Ana Exemplo', email: 'ana@exemplo.com.br' }
+
 export function Demo() {
-  const [header, setHeader] = React.useState<{ title: string; back?: () => void } | null>(null)
+  const [header, setHeader] = React.useState<{
+    title: string
+    back?: () => void
+    manage?: () => void
+  } | null>(null)
   const [filter, setFilter] = React.useState(params.get('q') ?? '')
 
   return (
-    <div className="min-h-screen bg-appBg text-main">
-      <Modal
-        open
-        onClose={() => {}}
-        title={header?.title ?? t('Connectors')}
-        width={920}
-        fillHeight
-        focusFirstControl={false}
-        headerInset="wide"
-        titleHidden
-        headerDivider="scroll"
-      >
-        <ConnectorHeaderContext.Provider value={setHeader}>
-          <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex bg-appBg text-main" style={{ height: '100vh' }}>
+      <AppRail
+        tabs={{ page: 0, onPage: () => {}, counts: [2, 0, 0], panels: false }}
+        stats={{
+          teamId: 'demo',
+          active: 'team.integrations',
+          agentSessionId: null,
+          onSelect: () => {},
+        }}
+        plugins={{ active: false, onOpen: () => {} }}
+        connectors={{ open: true, onOpen: () => {} }}
+        onOpenSettings={() => {}}
+        onOpenUserSettings={() => {}}
+        user={person as never}
+        onLogout={() => {}}
+      />
+      <div className="workspace-content-surface flex min-h-0 min-w-0 flex-1 flex-col">
+        <ConnectorsPageLayout
+          subpage={header?.back ? header.title : null}
+          onHome={() => header?.back?.()}
+          onManage={header?.manage}
+        >
+          <ConnectorHeaderContext.Provider value={setHeader}>
             <IntegrationCatalog
               teamId="demo"
               rows={[]}
@@ -201,9 +218,9 @@ export function Demo() {
               onOpen={() => {}}
               onOpenSettingsSection={() => {}}
             />
-          </div>
-        </ConnectorHeaderContext.Provider>
-      </Modal>
+          </ConnectorHeaderContext.Provider>
+        </ConnectorsPageLayout>
+      </div>
     </div>
   )
 }

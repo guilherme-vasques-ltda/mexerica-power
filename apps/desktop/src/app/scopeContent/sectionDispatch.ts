@@ -30,6 +30,8 @@ const TEAM_TOOL_ACTIVE_KEYS = new Set([
   'team.schedule',
   PERSONAL_TASKS_PAGE,
   'team.plugins',
+  'team.integrations',
+  'team.accounts',
   'team.projects',
   BERGA_TOWER_PAGE,
   SHARED_TASKS_PAGE,

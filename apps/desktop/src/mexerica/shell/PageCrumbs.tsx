@@ -1,19 +1,19 @@
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { Fragment } from 'react'
 
-import { t } from '../../i18n'
-
-/** Where a page of Connect your AI sits, with a way back to the list and to each step before. */
-export function ConnectAiCrumbs({
+/** Where a subpage sits, with a way back to the first page and to each step before. */
+export function PageCrumbs({
+  home,
   trail,
   onHome,
 }: {
+  home: string
   trail: { label: string; go?: () => void }[]
   onHome: () => void
 }) {
   return (
     <nav
-      aria-label={t('Connect your AI')}
+      aria-label={home}
       className="mb-4 flex flex-wrap items-center gap-1 text-[13px] text-tertiary"
     >
       <button
@@ -22,7 +22,7 @@ export function ConnectAiCrumbs({
         className="flex items-center gap-1 rounded px-1 py-0.5 text-secondary hover:bg-state-hover hover:text-main"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-        {t('Connect your AI')}
+        {home}
       </button>
       {trail.map(({ label, go }, index) => (
         <Fragment key={label}>
