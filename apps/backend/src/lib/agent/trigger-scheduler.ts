@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Queue, UnrecoverableError, Worker } from 'bullmq'
 import { ObjectId } from 'mongodb'
 
@@ -74,9 +75,12 @@ export async function initTriggerScheduler(): Promise<boolean> {
           const { executeResourceBatch } = await import('./resource-turn')
           const { runResourceJob } = await import('./resource-window')
 
-          await runResourceJob(job, token, executeResourceBatch)
+          return await runResourceJob(job, token, executeResourceBatch)
+        }
+        if (job.name === 'bot-dispatch-turn') {
+          const { executeBotDispatchTurn } = await import('@/mexerica/bot-dispatch/turn-executor')
 
-          return
+          return await executeBotDispatchTurn(job, token)
         }
         if (job.name === 'answer-delivery') {
           const { deliverWaitingAnswers } = await import('./deliver-waiting-answers')

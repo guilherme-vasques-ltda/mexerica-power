@@ -35,6 +35,7 @@ export const DEFAULT_QUICK_SETTINGS = Object.freeze({
   ...DISABLED_QUICK_SETTINGS,
   enabled: true,
   ink: true,
+  instant: true,
 })
 
 export const QUICK_BOOLEAN_FIELDS = [

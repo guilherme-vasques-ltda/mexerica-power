@@ -195,6 +195,7 @@ export type AgentConversation = ConversationTaskState & {
   instructionsDigest?: string
   /** `started` is the legacy one-time introduction, not an active setup lifecycle. */
   botOnboarding?: 'pending' | 'active' | 'completed' | 'started'
+  webhookDispatched?: true
   metadata?: {
     locale?: string
     provider?: string
