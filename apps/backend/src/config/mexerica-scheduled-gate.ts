@@ -1,4 +1,4 @@
-import { bool, boundedInt } from './env'
+import { bool, boundedInt, optionalList } from './env'
 
 /** Allowlisted host env keys safe to pass into a scheduled exec gate subprocess. */
 export const GATE_CHILD_ENV_ALLOWLIST = ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TZ', 'TMPDIR'] as const
@@ -8,12 +8,14 @@ const MAX_ENV_VALUE_BYTES = 4096
 /**
  * Scheduled zero-token gate checks (MEP-1207).
  *
- * `execGatesEnabled` defaults to `false`: local command gates stay disabled unless
- * the server operator opts in AND the human owner records consent on the gate.
+ * `execGatesEnabled` defaults to `false` and `execCommandAllowlist` defaults to `[]`:
+ * local command gates stay disabled unless the server operator opts in, explicitly
+ * allowlists approved gate executables, AND the human owner records consent on the gate.
  */
 export function mexericaScheduledGateConfig() {
   return {
     execGatesEnabled: bool('MEXERICA_SCHEDULED_EXEC_GATES', false),
+    execCommandAllowlist: optionalList('MEXERICA_SCHEDULED_EXEC_GATE_ALLOWLIST'),
     maxConcurrent: boundedInt('MEXERICA_SCHEDULED_GATE_MAX_CONCURRENT', 4, { min: 1, max: 16 }),
   }
 }

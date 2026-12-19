@@ -8,6 +8,7 @@ import { shouldRunScheduledTrigger } from './trigger-hook'
 import type { ExecGate } from './types'
 
 const OWNER = 'owner-1'
+const ALLOWLIST = [process.execPath]
 
 function makeExecGate(exitCode: number, approvedBy = OWNER): ExecGate {
   return {
@@ -25,10 +26,12 @@ describe('evaluateScheduledGate', () => {
       source: 'trigger',
       sourceId: 'trig-1',
       execGatesEnabled: false,
+      execCommandAllowlist: ALLOWLIST,
     })
 
     expect(result.decision).toBe('skip')
     expect(result.reason).toBe('exec_gates_disabled')
+    expect(result.errored).toBe(true)
   })
 
   test('skips exec gate when ownerConsent does not match ownerUserId', async () => {
@@ -37,18 +40,21 @@ describe('evaluateScheduledGate', () => {
       source: 'trigger',
       sourceId: 'trig-1',
       execGatesEnabled: true,
+      execCommandAllowlist: ALLOWLIST,
     })
 
     expect(result.decision).toBe('skip')
     expect(result.reason).toBe('owner_consent_missing')
+    expect(result.errored).toBe(true)
   })
 
-  test('runs exec gate when flag is enabled and ownerConsent matches', async () => {
+  test('runs exec gate when flag is enabled, command is allowlisted, and ownerConsent matches', async () => {
     const pass = await evaluateScheduledGate(makeExecGate(0), {
       ownerUserId: OWNER,
       source: 'trigger',
       sourceId: 'trig-1',
       execGatesEnabled: true,
+      execCommandAllowlist: ALLOWLIST,
     })
 
     expect(pass.decision).toBe('pass')
@@ -58,10 +64,12 @@ describe('evaluateScheduledGate', () => {
       source: 'trigger',
       sourceId: 'trig-1',
       execGatesEnabled: true,
+      execCommandAllowlist: ALLOWLIST,
     })
 
     expect(skip.decision).toBe('skip')
     expect(skip.reason).toBe('non_zero_exit')
+    expect(skip.errored).toBeUndefined()
   })
 })
 
@@ -89,6 +97,7 @@ describe('shouldRunScheduledTrigger', () => {
     for (const runKind of ['manual', 'webhook', 'event'] as const) {
       const outcome = await shouldRunScheduledTrigger(triggerWithSkipGate, runKind, {
         execGatesEnabled: true,
+        execCommandAllowlist: ALLOWLIST,
       })
 
       expect(outcome.run).toBe(true)
@@ -99,6 +108,7 @@ describe('shouldRunScheduledTrigger', () => {
   test('skips scheduled run when gate returns skip, runs when gate returns pass', async () => {
     const skipped = await shouldRunScheduledTrigger(triggerWithSkipGate, 'scheduled', {
       execGatesEnabled: true,
+      execCommandAllowlist: ALLOWLIST,
     })
 
     expect(skipped.run).toBe(false)
@@ -106,6 +116,7 @@ describe('shouldRunScheduledTrigger', () => {
 
     const passed = await shouldRunScheduledTrigger(triggerWithPassGate, 'scheduled', {
       execGatesEnabled: true,
+      execCommandAllowlist: ALLOWLIST,
     })
 
     expect(passed.run).toBe(true)

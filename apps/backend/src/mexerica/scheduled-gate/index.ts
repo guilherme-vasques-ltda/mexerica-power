@@ -3,6 +3,7 @@ export { runExecGate } from './exec-runner'
 export { runHttpGate } from './http-runner'
 export { skipLoopAlarmByGate } from './loop-hook'
 export { shouldRunScheduledTrigger } from './trigger-hook'
+export { isCommandInAllowlist, isPrivateOrLocalIp, sanitizeScheduledGateForRead } from './guards'
 export {
   clampGateTimeoutMs,
   FORBIDDEN_SHELL_BINARIES,

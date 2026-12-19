@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
+import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
 
 import { getConversationBySessionId } from '../db'
@@ -152,6 +153,9 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     id: _id?.toString(),
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
+    ...(rest.scheduledGate
+      ? { scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate) }
+      : {}),
     ...(composio ? { composio } : {}),
     // Mexerica: tells the apps the message carries no instruction of the owner's (MEP-1022).
     ...eventOnlyMessageField(rest.messageTemplate),

@@ -1,4 +1,5 @@
 import { db, withTransaction } from '@/lib/db'
+import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 
 import { assertTeamMember, readsTriggerConversation } from './trigger-access'
 
@@ -18,6 +19,7 @@ export const TRIGGER_CONFIG = [
   'expiresAt',
   'minIntervalSeconds',
   'payloadFilters',
+  'scheduledGate',
   'composio',
   'credentialMode',
   'executionCredentialAccess',
@@ -78,7 +80,16 @@ export const triggerHistory = (): Collection<TriggerChange> =>
 
 const config = (trigger: AgentTrigger): TriggerConfig =>
   Object.fromEntries(
-    TRIGGER_CONFIG.flatMap((key) => (trigger[key] === undefined ? [] : [[key, trigger[key]]])),
+    TRIGGER_CONFIG.flatMap((key) => {
+      const value = trigger[key]
+
+      if (value === undefined) return []
+      if (key === 'scheduledGate' && trigger.scheduledGate) {
+        return [[key, sanitizeScheduledGateForRead(trigger.scheduledGate)]]
+      }
+
+      return [[key, value]]
+    }),
   )
 
 /**

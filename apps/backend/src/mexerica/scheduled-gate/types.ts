@@ -61,6 +61,8 @@ export type GateEvaluationResult = {
   decision: GateDecision
   kind: ScheduledGate['kind']
   reason: string
+  /** True when the gate skipped due to an operational/config error rather than "nothing changed". */
+  errored?: boolean
   durationMs: number
   exitCode?: number | null
   statusCode?: number
@@ -68,15 +70,19 @@ export type GateEvaluationResult = {
   truncated?: boolean
 }
 
+export type GateDnsLookup = (hostname: string) => Promise<readonly string[]>
+
 export type GateActor = string | { userId: string; sessionId?: string; agentCaller?: boolean }
 
 export type GateEvaluationContext = {
   ownerUserId: string
   source: 'trigger' | 'loop'
   sourceId: string
-  /** Optional override for tests. */
+  /** Optional overrides for tests. */
   execGatesEnabled?: boolean
+  execCommandAllowlist?: readonly string[]
   maxConcurrent?: number
   allowPrivateHttpHosts?: boolean
   childEnv?: Record<string, string>
+  dnsLookup?: GateDnsLookup
 }

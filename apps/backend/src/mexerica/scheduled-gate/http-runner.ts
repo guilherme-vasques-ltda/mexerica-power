@@ -1,15 +1,48 @@
 // Mexerica (MEP-1207): structured read-only HTTP gate runner.
-// Enforces HTTPS, no embedded credentials, no private/loopback/link-local hosts (SSRF guard),
-// manual redirects (no SSRF bypass via 3xx), hard timeout, and a 16 KB response body cap.
-import { releaseGateSlot, tryAcquireGateSlot } from './concurrency'
-import { MAX_GATE_OUTPUT_BYTES } from './types'
-import { clampGateTimeoutMs, isPrivateOrLocalHostname } from './validate'
+// Enforces HTTPS, no embedded credentials, DNS-resolved SSRF guard (blocks private/loopback/
+// link-local/NAT64/6to4 IPs), manual redirects, hard timeout, and a 16 KB response body cap.
+import { lookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 
-import type { GateEvaluationResult, HttpGate } from './types'
+import { releaseGateSlot, tryAcquireGateSlot } from './concurrency'
+import { isPrivateOrLocalHostname, isPrivateOrLocalIp } from './guards'
+import { MAX_GATE_OUTPUT_BYTES } from './types'
+import { clampGateTimeoutMs } from './validate'
+
+import type { GateDnsLookup, GateEvaluationResult, HttpGate } from './types'
 
 export type RunHttpGateOptions = {
   maxConcurrent: number
   allowPrivateHttpHosts?: boolean
+  dnsLookup?: GateDnsLookup
+}
+
+async function defaultDnsLookup(hostname: string): Promise<readonly string[]> {
+  const entries = await lookup(hostname, { all: true, verbatim: true })
+
+  return entries.map((entry) => entry.address)
+}
+
+async function resolvesToPrivateAddress(
+  hostname: string,
+  dnsLookup: GateDnsLookup,
+): Promise<boolean> {
+  const bare = hostname
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.+$/g, '')
+
+  if (isIP(bare) !== 0) return isPrivateOrLocalIp(bare)
+  try {
+    const addresses = await dnsLookup(bare)
+
+    if (addresses.length === 0) return true
+
+    return addresses.some((address) => isPrivateOrLocalIp(address))
+  } catch {
+    return true
+  }
 }
 
 export async function runHttpGate(
@@ -22,19 +55,26 @@ export async function runHttpGate(
   try {
     parsed = new URL(gate.url)
   } catch {
-    return skipResult('invalid_url', startedAt)
+    return errorSkip('invalid_url', startedAt)
   }
   const protocolOk =
     parsed.protocol === 'https:' || (options.allowPrivateHttpHosts && parsed.protocol === 'http:')
 
   if (!protocolOk || parsed.username || parsed.password) {
-    return skipResult('invalid_url', startedAt)
+    return errorSkip('invalid_url', startedAt)
   }
-  if (!options.allowPrivateHttpHosts && isPrivateOrLocalHostname(parsed.hostname)) {
-    return skipResult('blocked_private_host', startedAt)
+  if (!options.allowPrivateHttpHosts) {
+    if (isPrivateOrLocalHostname(parsed.hostname)) {
+      return errorSkip('blocked_private_host', startedAt)
+    }
+    const resolveDns = options.dnsLookup ?? defaultDnsLookup
+
+    if (await resolvesToPrivateAddress(parsed.hostname, resolveDns)) {
+      return errorSkip('blocked_private_host', startedAt)
+    }
   }
   if (!tryAcquireGateSlot(options.maxConcurrent)) {
-    return skipResult('concurrency_limit', startedAt)
+    return errorSkip('concurrency_limit', startedAt)
   }
 
   const timeoutMs = clampGateTimeoutMs(gate.timeoutMs)
@@ -91,7 +131,7 @@ export async function runHttpGate(
   } catch (error) {
     const isAbort = (error as { name?: string })?.name === 'AbortError'
 
-    return skipResult(isAbort ? 'timeout' : 'http_error', startedAt)
+    return errorSkip(isAbort ? 'timeout' : 'http_error', startedAt)
   } finally {
     clearTimeout(timer)
     releaseGateSlot()
@@ -137,11 +177,12 @@ async function readBodyCapped(
   return { text: Buffer.concat(chunks).toString('utf8'), bytes, truncated }
 }
 
-function skipResult(reason: string, startedAt: number): GateEvaluationResult {
+function errorSkip(reason: string, startedAt: number): GateEvaluationResult {
   return {
     decision: 'skip',
     kind: 'http',
     reason,
+    errored: true,
     durationMs: Date.now() - startedAt,
   }
 }

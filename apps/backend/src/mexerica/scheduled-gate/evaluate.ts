@@ -19,12 +19,15 @@ export async function evaluateScheduledGate(
   try {
     if (gate.kind === 'exec') {
       const execEnabled = ctx.execGatesEnabled ?? config.mexericaScheduledGate.execGatesEnabled
+      const allowlist =
+        ctx.execCommandAllowlist ?? config.mexericaScheduledGate.execCommandAllowlist
 
       if (!execEnabled) {
         result = {
           decision: 'skip',
           kind: 'exec',
           reason: 'exec_gates_disabled',
+          errored: true,
           durationMs: Date.now() - startedAt,
         }
       } else if (
@@ -35,21 +38,24 @@ export async function evaluateScheduledGate(
           decision: 'skip',
           kind: 'exec',
           reason: 'owner_consent_missing',
+          errored: true,
           durationMs: Date.now() - startedAt,
         }
       } else {
-        result = await runExecGate(gate, { maxConcurrent, childEnv: ctx.childEnv })
+        result = await runExecGate(gate, { maxConcurrent, allowlist, childEnv: ctx.childEnv })
       }
     } else if (gate.kind === 'http') {
       result = await runHttpGate(gate, {
         maxConcurrent,
         allowPrivateHttpHosts: ctx.allowPrivateHttpHosts,
+        dnsLookup: ctx.dnsLookup,
       })
     } else {
       result = {
         decision: 'skip',
         kind: (gate as { kind?: string }).kind === 'exec' ? 'exec' : 'http',
         reason: 'unsupported_gate_kind',
+        errored: true,
         durationMs: Date.now() - startedAt,
       }
     }
@@ -58,6 +64,7 @@ export async function evaluateScheduledGate(
       decision: 'skip',
       kind: gate.kind === 'exec' ? 'exec' : 'http',
       reason: 'evaluation_error',
+      errored: true,
       durationMs: Date.now() - startedAt,
     }
   }
@@ -68,6 +75,7 @@ export async function evaluateScheduledGate(
     gate_kind: result.kind,
     decision: result.decision,
     reason: result.reason,
+    ...(result.errored ? { errored: true } : {}),
     duration_ms: result.durationMs,
     ...(result.exitCode !== undefined ? { exit_code: result.exitCode } : {}),
     ...(result.statusCode !== undefined ? { status_code: result.statusCode } : {}),
@@ -75,8 +83,10 @@ export async function evaluateScheduledGate(
     ...(result.truncated ? { truncated: true } : {}),
   }
 
-  if (result.decision === 'skip') {
-    logEvent('warn', 'mexerica.scheduled_gate.skipped_by_gate', fields)
+  if (result.errored) {
+    logEvent('warn', 'mexerica.scheduled_gate.error', fields)
+  } else if (result.decision === 'skip') {
+    logEvent('info', 'mexerica.scheduled_gate.skipped_by_gate', fields)
   } else {
     logEvent('info', 'mexerica.scheduled_gate.evaluated', fields)
   }

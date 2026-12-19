@@ -2,11 +2,14 @@ import { ObjectId } from 'mongodb'
 
 import { describe, expect, test } from 'bun:test'
 
+import { BACKOFF_MS, nextCheckAt } from '@/mexerica/loops/policy'
+
 import { skipLoopAlarmByGate } from './loop-hook'
 
 import type { ExecGate } from './types'
 
 const OWNER = 'owner-loop-1'
+const ALLOWLIST = [process.execPath]
 
 function makeExecGate(exitCode: number): ExecGate {
   return {
@@ -51,7 +54,7 @@ describe('skipLoopAlarmByGate', () => {
     const skipped = await skipLoopAlarmByGate(
       { _id: new ObjectId(), kind: 'alarm', dedupeKey: 'loop-abc-1' },
       new Date(),
-      { execGatesEnabled: true },
+      { execGatesEnabled: true, execCommandAllowlist: ALLOWLIST },
       { findLoop: async () => ({ _id: new ObjectId(), userId: OWNER }) },
     )
 
@@ -65,7 +68,7 @@ describe('skipLoopAlarmByGate', () => {
     const skipped = await skipLoopAlarmByGate(
       { _id: reminderId, kind: 'alarm', dedupeKey: 'loop-abc-1' },
       now,
-      { execGatesEnabled: true },
+      { execGatesEnabled: true, execCommandAllowlist: ALLOWLIST },
       {
         findLoop: async () => ({
           _id: new ObjectId(),
@@ -87,7 +90,7 @@ describe('skipLoopAlarmByGate', () => {
     const skipped = await skipLoopAlarmByGate(
       { _id: new ObjectId(), kind: 'alarm', dedupeKey: 'loop-abc-1' },
       new Date(),
-      { execGatesEnabled: true },
+      { execGatesEnabled: true, execCommandAllowlist: ALLOWLIST },
       {
         findLoop: async () => ({
           _id: new ObjectId(),
@@ -102,5 +105,13 @@ describe('skipLoopAlarmByGate', () => {
 
     expect(skipped).toBe(false)
     expect(marked).toBe(false)
+  })
+
+  test('loop nextCheckAt backs off as gateSkips accumulate even while checks stays 0', () => {
+    const now = new Date('2026-12-19T02:00:00Z')
+    const deadlineAt = new Date('2026-12-26T02:00:00Z')
+    const afterTwoSkips = nextCheckAt({ checks: 0, gateSkips: 2, maxChecks: 8, deadlineAt }, now)
+
+    expect(afterTwoSkips?.getTime()).toBe(now.getTime() + BACKOFF_MS[1]!)
   })
 })

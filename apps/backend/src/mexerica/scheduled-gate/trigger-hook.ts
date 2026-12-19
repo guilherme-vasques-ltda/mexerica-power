@@ -28,11 +28,15 @@ export async function shouldRunScheduledTrigger(
   })
 
   if (result.decision === 'skip') {
-    logEvent('info', 'agent.trigger.skipped_by_gate', {
-      trigger_id: sourceId,
-      gate_kind: result.kind,
-      reason: result.reason,
-    })
+    logEvent(
+      result.errored ? 'warn' : 'info',
+      result.errored ? 'agent.trigger.gate_error' : 'agent.trigger.skipped_by_gate',
+      {
+        trigger_id: sourceId,
+        gate_kind: result.kind,
+        reason: result.reason,
+      },
+    )
 
     return { run: false, result }
   }

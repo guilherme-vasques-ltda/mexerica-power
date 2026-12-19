@@ -60,12 +60,16 @@ export async function skipLoopAlarmByGate(
       },
     )
   }
-  logEvent('info', 'mexerica.loop.skipped_by_gate', {
-    loop_id: loopId,
-    reminder_id: reminderId,
-    gate_kind: result.kind,
-    reason: result.reason,
-  })
+  logEvent(
+    result.errored ? 'warn' : 'info',
+    result.errored ? 'mexerica.loop.gate_error' : 'mexerica.loop.skipped_by_gate',
+    {
+      loop_id: loopId,
+      reminder_id: reminderId,
+      gate_kind: result.kind,
+      reason: result.reason,
+    },
+  )
 
   return true
 }

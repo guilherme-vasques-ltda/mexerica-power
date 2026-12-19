@@ -1,8 +1,14 @@
 // Mexerica (MEP-1207): validation for scheduled gate definitions.
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { isAgentCaller } from '@/mexerica/trigger-guard'
 
-import { hasControlChars, isForbiddenShellCommand, isPrivateOrLocalHostname } from './guards'
+import {
+  hasControlChars,
+  isCommandInAllowlist,
+  isForbiddenShellCommand,
+  isPrivateOrLocalHostname,
+} from './guards'
 import {
   MAX_GATE_ARG_LENGTH,
   MAX_GATE_ARGS,
@@ -50,14 +56,15 @@ function parseExecGate(
   raw: Record<string, unknown>,
   actor: GateActor,
   ownerUserId: string,
+  options: ParseGateOptions,
 ): ExecGate {
   const actorUserId = typeof actor === 'string' ? actor : actor.userId
 
-  if (isAgentCaller(actor) || actorUserId !== ownerUserId || raw.ownerConsent === false) {
+  if (isAgentCaller(actor) || actorUserId !== ownerUserId || raw.ownerConsent !== true) {
     throw new AppError(
       403,
       'gate_owner_consent_required',
-      'Only the human owner can configure an exec gate and grant consent',
+      'Only the human owner can configure an exec gate with explicit ownerConsent: true',
     )
   }
   const { command } = raw
@@ -79,6 +86,16 @@ function parseExecGate(
       400,
       'invalid_scheduled_gate',
       'Shell binaries are forbidden for scheduled exec gates',
+    )
+  }
+  const allowlist =
+    options.execCommandAllowlist ?? config.mexericaScheduledGate.execCommandAllowlist
+
+  if (!isCommandInAllowlist(command, allowlist)) {
+    throw new AppError(
+      403,
+      'gate_command_not_allowed',
+      'scheduledGate.command is not in the operator allowlist (MEXERICA_SCHEDULED_EXEC_GATE_ALLOWLIST)',
     )
   }
 
@@ -136,6 +153,7 @@ function parseExecGate(
 export type ParseGateOptions = {
   allowPrivateHttpHosts?: boolean
   allowInsecureHttp?: boolean
+  execCommandAllowlist?: readonly string[]
 }
 
 function parseHttpHeaders(raw: unknown): Record<string, string> | undefined {
@@ -271,7 +289,7 @@ export function parseScheduledGate(
   }
   const record = raw as Record<string, unknown>
 
-  if (record.kind === 'exec') return parseExecGate(record, actor, ownerUserId)
+  if (record.kind === 'exec') return parseExecGate(record, actor, ownerUserId, options)
   if (record.kind === 'http') return parseHttpGate(record, options)
   throw new AppError(400, 'invalid_scheduled_gate', 'scheduledGate.kind must be "exec" or "http"')
 }

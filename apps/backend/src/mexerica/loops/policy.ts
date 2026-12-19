@@ -112,12 +112,13 @@ export function backoffAfter(checksDone: number): number {
  * spent, or the deadline already reached. A wait that would pass the deadline lands on it.
  */
 export function nextCheckAt(
-  loop: { checks: number; maxChecks: number; deadlineAt: Date },
+  loop: { checks: number; gateSkips?: number; maxChecks: number; deadlineAt: Date },
   now: Date,
 ): Date | null {
   if (loop.checks >= loop.maxChecks) return null
   if (now.getTime() >= loop.deadlineAt.getTime()) return null
-  const next = now.getTime() + backoffAfter(loop.checks)
+  const attempts = loop.checks + (loop.gateSkips ?? 0)
+  const next = now.getTime() + backoffAfter(attempts)
 
   return new Date(Math.min(next, loop.deadlineAt.getTime()))
 }
