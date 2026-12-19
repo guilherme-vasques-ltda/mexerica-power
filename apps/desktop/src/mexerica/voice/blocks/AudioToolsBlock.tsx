@@ -1,21 +1,63 @@
 import { t } from '../../../i18n'
 import { SettingsCard } from '../SettingsCard'
 
+import { AudioServiceCard } from './AudioServiceCard'
 import { VoiceTag } from './VoiceTag'
 
-/** Audio tools for Bots: shown ahead of time, with nothing to switch on yet. */
-export function AudioToolsBlock() {
+import type { AudioToolsOffer } from '../audio-tools'
+import type { VoiceKey } from '../contract'
+
+/**
+ * Audio tools for Bots: each service the server offers, switched on by the person, with the tools
+ * and the Bots that may use it. A server without the offer keeps it "coming soon".
+ */
+export function AudioToolsBlock({
+  userId,
+  teamId,
+  offer,
+  keys,
+}: {
+  userId: string
+  teamId: string | undefined
+  offer: AudioToolsOffer | undefined
+  keys: VoiceKey[] | undefined
+}) {
+  if (!offer || !teamId)
+    return (
+      <SettingsCard
+        title={t('Audio tools for Bots')}
+        tag={<VoiceTag tone="soon">{t('Coming soon')}</VoiceTag>}
+        description={t(
+          'Soon your Bots will be able to create audio, like narration and voices, with a service you connect.',
+        )}
+      >
+        <p className="px-4 py-3 text-[12px] text-tertiary">
+          {t('Nothing to set up yet. Nothing here is used or billed.')}
+        </p>
+      </SettingsCard>
+    )
+
   return (
     <SettingsCard
       title={t('Audio tools for Bots')}
-      tag={<VoiceTag tone="soon">{t('Coming soon')}</VoiceTag>}
       description={t(
-        'Soon your Bots will be able to create audio, like narration and voices, with a service you connect.',
+        'Turn a service on, choose what Bots may do with it and which Bots may use it. Nothing is used until you turn it on here.',
+      )}
+      footer={t(
+        "Each use is billed to the provider account of the key you connected, up to {count} uses per Bot each day. In a team Bot, the Bot's creator pays.",
+        { count: offer.dailyLimit },
       )}
     >
-      <p className="px-4 py-3 text-[12px] text-tertiary">
-        {t('Nothing to set up yet. Nothing here is used or billed.')}
-      </p>
+      {offer.services.map((service) => (
+        <AudioServiceCard
+          key={service}
+          userId={userId}
+          teamId={teamId}
+          service={service}
+          offer={offer}
+          keys={keys}
+        />
+      ))}
     </SettingsCard>
   )
 }

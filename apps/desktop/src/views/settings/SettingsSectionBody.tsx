@@ -54,7 +54,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
     <SecuritySection email={user.email} onSignOut={onSignOut} />
   ),
   'account.vault': ({ user }) => <VaultSection userId={user.id} />,
-  'account.voice': ({ user }) => <VoiceSettingsSection userId={user.id} />,
+  'account.voice': ({ user, team }) => <VoiceSettingsSection userId={user.id} teamId={team?.id} />,
   'device.appearance': ({ user, onUserUpdated }) => (
     <AppearanceSection user={user} onUserUpdated={onUserUpdated} />
   ),
