@@ -9,7 +9,7 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { Audio, OpenAudio } from './live-audio.ts'
 import { maxAudioBytes } from './live-transport.ts'
-import type { Connect, LiveTransport, ToolCall } from './live-transport.ts'
+import type { Connect, LiveTransport, Speaker, ToolCall } from './live-transport.ts'
 import { createLiveVideo } from './live-video.ts'
 import type { MaskedFrame } from './live-video.ts'
 
@@ -50,6 +50,7 @@ type Options = {
   interrupt: () => void
   pause: (reason: LivePauseReason) => void
   frameSent: () => void
+  caption: (speaker: Speaker, text: string) => void
   now: () => number
 }
 
@@ -83,6 +84,7 @@ export async function connectMedia(
     },
     disconnected: () => options.pause('provider_disconnected'),
     tool: options.tool,
+    caption: options.caption,
   })
 
   if (!options.check()) {

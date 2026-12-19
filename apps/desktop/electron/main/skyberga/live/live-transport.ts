@@ -11,12 +11,15 @@ export const maxAudioBytes = 32_000
 export const maxFrameBytes = 384 * 1024
 
 export type ToolCall = { id: string; tool: LiveTool; input: unknown }
+export type Speaker = 'user' | 'model'
 export type Events = {
   audio(bytes: Uint8Array): void
   done(): void
   voice(): void
   disconnected(): void
   tool(call: ToolCall): Promise<boolean>
+  /** The line so far of what the person said or what the model answered, when transcribed. */
+  caption?(speaker: Speaker, text: string): void
 }
 export type LiveTransport = {
   audio(bytes: Uint8Array): boolean
@@ -64,6 +67,33 @@ export function decodeAudio(value: unknown): Buffer | null {
   bytes.fill(0)
 
   return null
+}
+
+const captionChars = 1000
+
+/**
+ * Puts a provider's transcript pieces together into one line per speaker. A speaker's line
+ * starts over when the other one speaks or the turn ends.
+ */
+export function captionLines(events: Pick<Events, 'caption'>) {
+  const lines: Record<Speaker, string> = { user: '', model: '' }
+  let last: Speaker | null = null
+
+  return {
+    /** A piece of the line, or with `whole` the finished line, which leaves the turn as is. */
+    add(speaker: Speaker, piece: unknown, whole = false) {
+      if (typeof piece !== 'string' || !piece) return
+      if (whole) lines[speaker] = piece.slice(-captionChars)
+      else {
+        lines[speaker] = (last === speaker ? lines[speaker] + piece : piece).slice(-captionChars)
+        last = speaker
+      }
+      events.caption?.(speaker, lines[speaker])
+    },
+    end() {
+      last = null
+    },
+  }
 }
 
 type Protocol = {
