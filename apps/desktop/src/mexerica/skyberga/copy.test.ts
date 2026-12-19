@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { LOCALES } from '../../i18n/languages.ts'
 
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
+import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
 
@@ -67,6 +68,19 @@ test('the engine card strings exist in all 10 app locales with matching placehol
     }
   }
   assert.equal(sky('Skyberga engine', undefined, 'pt-BR'), 'Motor do Skyberga')
+})
+
+test('what Live and Act do on their own reads in all 10 app locales (MEP-1217)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = LIVE_ACT_LOCALES[code as keyof typeof LIVE_ACT_LOCALES]
+
+    assert.ok(table, `Missing Live act locale table for ${code}`)
+    for (const key of Object.keys(LIVE_ACT_PT_BR) as (keyof typeof LIVE_ACT_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+    }
+  }
 })
 
 // The app's own i18n test reads every source file for `t(`: a literal there must exist in all

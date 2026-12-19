@@ -791,7 +791,7 @@ test('with acting allowed, turning Live on moves the session to Act first and st
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  assert.match(hud.text(), /Live can also click and type for you here/)
+  assert.match(hud.text(), /Live acts here on its own/)
   assert.deepEqual(types(side), [])
   await hud.click('Turn Live on')
   const moved = side.bridge.current()!
@@ -819,7 +819,7 @@ test('with acting allowed and the session already in Act, Live starts with no mo
   const hud = await mount(side)
 
   await hud.later(() => hud.entry()?.click())
-  assert.match(hud.text(), /Live can also click and type for you here/)
+  assert.match(hud.text(), /Live acts here on its own/)
   await hud.click('Turn Live on')
   assert.deepEqual(side.bridge.commands, [])
   assert.deepEqual(side.sent, [{ ...SCOPE, type: 'startLive', config: configs.gemini }])
@@ -839,5 +839,17 @@ test('with acting off in Settings, the question says nothing about clicking', as
   const hud = await mount(main())
 
   await hud.later(() => hud.entry()?.click())
-  assert.doesNotMatch(hud.text(), /click and type/)
+  assert.doesNotMatch(hud.text(), /acts here on its own/)
+})
+
+test('with the screen going live, the question says a switched window is seen without asking again', async () => {
+  const hud = await mount(main())
+
+  await hud.later(() => hud.entry()?.click())
+  assert.match(hud.text(), /If you switch to another window or app, Live sees the new one/)
+  const voice = { ...configs.gemini, videoEnabled: false, maxFps: 0 }
+  const voiceOnly = await mount(main({ settings: { liveConfig: voice, liveConsent: true } }))
+
+  await voiceOnly.later(() => voiceOnly.entry()?.click())
+  assert.doesNotMatch(voiceOnly.text(), /If you switch to another window/)
 })

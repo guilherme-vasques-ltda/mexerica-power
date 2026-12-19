@@ -186,9 +186,19 @@ export function useHudLive(options: {
     entry: entryOf(off, scope, settings),
     question:
       config &&
-      (actFirst || (actsIn(config) && session?.mode === 'act')
-        ? `${liveQuestion(config, sky)} ${sky('With acting allowed in Settings, Live can also click and type for you here. You approve each action before it runs.')}`
-        : liveQuestion(config, sky)),
+      [
+        liveQuestion(config, sky),
+        (actFirst || (actsIn(config) && session?.mode === 'act')) &&
+          sky(
+            'Live acts here on its own: it clicks, types and switches apps for you. It stops and asks you only at password fields, the Vault and payments.',
+          ),
+        config.videoEnabled &&
+          sky(
+            'If you switch to another window or app, Live sees the new one and sends it to the provider, without asking again.',
+          ),
+      ]
+        .filter(Boolean)
+        .join(' '),
     setup: setupOf(kept),
     error: errorOf(live.refused),
     busy: live.pending,
