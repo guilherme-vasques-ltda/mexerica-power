@@ -1004,6 +1004,7 @@
   "Bot voice": "Voz dos Bots",
   "Bot voice (read aloud)": "Voz dos Bots (ler em voz alta)",
   "Bot you are setting up": "Bot que você está configurando",
+  "Bot {name}": "Bot {name}",
   "Bot · {name}": "Bot · {name}",
   "Bot: {text}": "Bot: {text}",
   "Both fields are required.": "Os dois campos são obrigatórios.",

@@ -1771,7 +1771,7 @@ test('a step outcome shows its label, plain-text details and a held reply notice
   assert.ok(view.container.querySelector('p.whitespace-pre-wrap'))
   assert.match(view.text(), /Ready for review/)
   assert.match(view.text(), /It finished without evidence\./)
-  assert.match(view.text(), /Incomplete · by Inbox/)
+  assert.match(view.text(), /Incomplete · Bot Inbox/)
 
   const icon = (label: string) => {
     const node = view.container.querySelector(`svg[aria-label="${label}"]`)
@@ -1783,14 +1783,27 @@ test('a step outcome shows its label, plain-text details and a held reply notice
 
   assert.match(icon('Incomplete'), /lucide-contrast/)
   assert.match(icon('Incomplete'), /text-status-warning/)
-  assert.match(icon('Blocked'), /lucide-octagon-alert/)
+  assert.match(icon('Blocked'), /lucide-triangle-alert/)
   assert.match(icon('Blocked'), /text-status-danger/)
   assert.match(icon('Needs handoff'), /lucide-forward/)
-  assert.match(icon('Needs handoff'), /text-action-primary/)
+  assert.match(icon('Needs handoff'), /text-secondary/)
   assert.match(icon('Completed'), /lucide-circle-check/)
   assert.match(icon('Completed'), /text-status-success/)
   assert.match(icon('Ready for review'), /lucide-clock-3/)
   assert.match(icon('Ready for review'), /text-status-warning/)
+  assert.equal(view.container.querySelector('svg.lucide-octagon-alert'), null)
+
+  const stepWord = (label: string) =>
+    [...view.container.querySelectorAll('section[aria-labelledby="berga-detail-steps"] ol span')]
+      .filter((node) => node.textContent === label)
+      .map((node) => node.getAttribute('class') ?? '')
+      .find((className) => className.includes('font-medium'))
+
+  assert.match(stepWord('Incomplete') ?? '', /text-status-warning/)
+  assert.match(stepWord('Blocked') ?? '', /text-status-danger/)
+  assert.match(stepWord('Needs handoff') ?? '', /text-secondary/)
+  assert.match(stepWord('Completed') ?? '', /text-status-success/)
+  assert.match(stepWord('Ready for review') ?? '', /text-status-warning/)
   await act(() => view.root.unmount())
 })
 
@@ -1827,10 +1840,18 @@ test('a failed request paused by outcomes shows needs you in the list and header
     op.kind === 'tower' ? { ok: true, value: { ...tower, requests: [paused] } } : serve(op)
   const view = await render()
 
-  assert.match(view.text(), /Needs you · 2 steps/)
+  const row = () =>
+    [...view.container.querySelectorAll<HTMLElement>('[data-tower-row]')].find((node) =>
+      node.textContent?.includes('Contrato da Aurora'),
+    )
+
+  assert.doesNotMatch(view.text(), /Needs you · 2 steps/)
   assert.doesNotMatch(view.text(), /Failed/)
+  assert.match(row()?.textContent ?? '', /1 of 3 steps/)
+  assert.match(row()?.textContent ?? '', /Needs you/)
   await view.click('Contrato da Aurora')
   assert.match(view.text(), /Needs you · 2 steps/)
+  assert.equal(row()?.textContent?.trim(), 'Contrato da Aurora')
   await act(() => view.root.unmount())
   queryClient.clear()
 
@@ -1843,6 +1864,9 @@ test('a failed request paused by outcomes shows needs you in the list and header
     op.kind === 'tower' ? { ok: true, value: { ...tower, requests: [realFailure] } } : serve(op)
   const failedView = await render()
 
+  assert.match(failedView.text(), /Failed/)
+  assert.doesNotMatch(failedView.text(), /Needs you · 2 steps/)
+  await failedView.click('Contrato da Aurora')
   assert.match(failedView.text(), /Failed/)
   assert.doesNotMatch(failedView.text(), /Needs you · 2 steps/)
   await act(() => failedView.root.unmount())

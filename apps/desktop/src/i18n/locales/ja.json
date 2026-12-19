@@ -1004,6 +1004,7 @@
   "Bot voice": "Botの声",
   "Bot voice (read aloud)": "Botの声（読み上げ）",
   "Bot you are setting up": "設定している Bot",
+  "Bot {name}": "Bot {name}",
   "Bot · {name}": "ボット · {name}",
   "Bot: {text}": "ボット: {text}",
   "Both fields are required.": "両方のフィールドが必須です。",

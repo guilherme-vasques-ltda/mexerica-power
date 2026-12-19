@@ -22,7 +22,12 @@ export function pauseLabel(request: BergaRequest) {
   return null
 }
 
-/** What a request's state says in the list and in the detail header. */
+/** The list row label: the step count is already beside it, so a paused request omits it here. */
+export function requestRowLabel(request: BergaRequest): string {
+  return requestNeedsYou(request) ? t('Needs you') : requestStatusLabel(request)
+}
+
+/** What a request's state says in the detail header. */
 export function requestStatusLabel(request: BergaRequest): string {
   if (requestNeedsYou(request)) {
     const count = pausedStepCount(request)
@@ -201,6 +206,41 @@ export function outcomeKindLabel(kind: BergaOutcomeKind): string {
 /** A step's state in words: its outcome when it closed with one, else the server status as before. */
 export function stepLabel(step: Pick<BergaStep, 'status' | 'outcome'>): string {
   return step.outcome ? outcomeKindLabel(step.outcome.kind) : anyStatusLabel(step.status)
+}
+
+const STATUS_TONE: Record<TowerStatus, string> = {
+  attention: 'text-status-attention',
+  working: 'text-status-success',
+  waiting: 'text-secondary',
+  blocked: 'text-status-danger',
+  failed: 'text-status-danger',
+  ready: 'text-status-warning',
+  done: 'text-status-success',
+  unknown: 'text-status-warning',
+}
+
+export function statusTone(status: TowerStatus): string {
+  return STATUS_TONE[status]
+}
+
+export function outcomeTone(kind: BergaOutcomeKind): string {
+  switch (kind) {
+    case 'done':
+      return 'text-status-success'
+    case 'blocked':
+      return 'text-status-danger'
+    case 'incomplete':
+      return 'text-status-warning'
+    case 'handoff_needed':
+      return 'text-secondary'
+  }
+}
+
+/** The color token that matches the step's icon, used on its state word. */
+export function stepTone(step: Pick<BergaStep, 'status' | 'outcome'>): string {
+  if (step.outcome) return outcomeTone(step.outcome.kind)
+
+  return KNOWN_STATUSES.has(step.status) ? statusTone(step.status as TowerStatus) : 'text-primary'
 }
 
 /** Why a step failed: said in the person's language when the server named the reason, else as it wrote it. */

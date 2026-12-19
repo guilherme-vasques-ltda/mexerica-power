@@ -1004,6 +1004,7 @@
   "Bot voice": "Bot 的声音",
   "Bot voice (read aloud)": "Bot 的声音（朗读）",
   "Bot you are setting up": "你正在设置的 Bot",
+  "Bot {name}": "Bot {name}",
   "Bot · {name}": "Bot · {name}",
   "Bot: {text}": "机器人：{text}",
   "Both fields are required.": "两个字段均为必填项。",

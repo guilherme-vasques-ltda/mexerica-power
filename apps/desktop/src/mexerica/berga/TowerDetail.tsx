@@ -11,6 +11,7 @@ import {
   statusLabel,
   stepLabel,
   stepReason,
+  stepTone,
 } from './labels'
 import { OutcomeDetails } from './OutcomeDetails'
 import { PauseStatus, RequestActions } from './RequestActions'
@@ -246,9 +247,9 @@ export function RequestDetail({
                 <div className="min-w-0 flex-1 text-[12.5px]">
                   <p className="font-medium text-primary">{step.title || t('Untitled')}</p>
                   <p className="mt-0.5 text-[12.5px]">
-                    <span className="font-medium text-primary">{stepLabel(step)}</span>
+                    <span className={`font-medium ${stepTone(step)}`}>{stepLabel(step)}</span>
                     {bot && (
-                      <span className="text-secondary"> · {t('by {name}', { name: bot })}</span>
+                      <span className="text-secondary"> · {t('Bot {name}', { name: bot })}</span>
                     )}
                   </p>
                   {step.routingReason && (
@@ -276,7 +277,12 @@ export function RequestDetail({
                   )}
                 </div>
                 {sessionId && (
-                  <Button size="xs" variant="ghost" onClick={() => common.onOpenSession(sessionId)}>
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    className="-mt-1"
+                    onClick={() => common.onOpenSession(sessionId)}
+                  >
                     {t('Open')}
                   </Button>
                 )}

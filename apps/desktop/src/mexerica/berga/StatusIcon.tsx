@@ -9,45 +9,27 @@ import {
   Clock3,
   Contrast,
   Forward,
-  OctagonAlert,
+  TriangleAlert,
 } from 'lucide-react'
 
-import { anyStatusLabel, KNOWN_STATUSES } from './labels'
+import { anyStatusLabel, KNOWN_STATUSES, outcomeTone, statusTone } from './labels'
 
 import type { BergaOutcomeKind, TowerStatus } from './types'
-
-const TONE: Record<TowerStatus, string> = {
-  attention: 'text-status-attention',
-  working: 'text-status-success',
-  waiting: 'text-secondary',
-  blocked: 'text-status-danger',
-  failed: 'text-status-danger',
-  ready: 'text-status-warning',
-  done: 'text-status-success',
-  unknown: 'text-status-warning',
-}
 
 const ICON = {
   attention: CircleAlert,
   working: CircleDot,
   waiting: Clock3,
-  blocked: OctagonAlert,
+  blocked: TriangleAlert,
   failed: CircleX,
   ready: Clock3,
   done: CircleCheck,
   unknown: CircleHelp,
 } as const
 
-const OUTCOME_TONE: Record<BergaOutcomeKind, string> = {
-  done: 'text-status-success',
-  blocked: 'text-status-danger',
-  incomplete: 'text-status-warning',
-  handoff_needed: 'text-action-primary',
-}
-
 const OUTCOME_ICON = {
   done: CircleCheck,
-  blocked: OctagonAlert,
+  blocked: TriangleAlert,
   incomplete: Contrast,
   handoff_needed: Forward,
 } as const
@@ -69,7 +51,7 @@ export function StatusIcon({
 }) {
   const known = KNOWN_STATUSES.has(status) ? (status as TowerStatus) : undefined
   const Icon = outcome ? OUTCOME_ICON[outcome] : known ? ICON[known] : CircleDashed
-  const tone = outcome ? OUTCOME_TONE[outcome] : known ? TONE[known] : 'text-tertiary'
+  const tone = outcome ? outcomeTone(outcome) : known ? statusTone(known) : 'text-tertiary'
 
   return (
     <Icon

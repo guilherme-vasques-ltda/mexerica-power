@@ -1004,6 +1004,7 @@
   "Bot voice": "Bot 음성",
   "Bot voice (read aloud)": "Bot 음성(소리 내어 읽기)",
   "Bot you are setting up": "설정 중인 Bot",
+  "Bot {name}": "Bot {name}",
   "Bot · {name}": "봇 · {name}",
   "Bot: {text}": "봇: {text}",
   "Both fields are required.": "두 필드 모두 필수입니다.",

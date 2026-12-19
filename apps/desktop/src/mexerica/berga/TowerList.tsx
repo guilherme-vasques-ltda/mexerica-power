@@ -6,11 +6,12 @@ import { t } from '../../i18n'
 
 import {
   pauseLabel,
-  requestStatusLabel,
+  requestRowLabel,
   shortTime,
   statusLabel,
   stepLabel,
   stepReason,
+  stepTone,
 } from './labels'
 import { StatusIcon } from './StatusIcon'
 import { requestDisplayStatus, stepProgress } from './tower-model'
@@ -76,7 +77,7 @@ function RequestRow({
   const { done, total } = stepProgress(request)
   const stepsId = `berga-request-steps-${request.id}`
   const display = requestDisplayStatus(request)
-  const label = requestStatusLabel(request)
+  const label = requestRowLabel(request)
   const expanded = open && !selected
 
   return (
@@ -111,23 +112,27 @@ function RequestRow({
           <span className="min-w-0 flex-1 truncate text-primary">
             {request.title || t('Untitled')}
           </span>
-          {pauseLabel(request) && (
-            <span className="shrink-0 rounded-md bg-surface-sunken px-1.5 py-0.5 text-[12px] font-medium text-secondary">
-              {pauseLabel(request)}
-            </span>
-          )}
-          <span className="shrink-0 text-[12px] tabular-nums text-secondary">
-            {t('{done} of {total} steps', { done, total })}
-          </span>
-          {(!pauseLabel(request) || display === 'attention') && (
-            <span
-              className={clsx(
-                'hidden shrink-0 truncate text-right text-[12px] text-secondary @[40rem]:inline',
-                display === 'attention' ? 'max-w-48' : 'w-24',
+          {!selected && (
+            <>
+              {pauseLabel(request) && (
+                <span className="shrink-0 rounded-md bg-surface-sunken px-1.5 py-0.5 text-[12px] font-medium text-secondary">
+                  {pauseLabel(request)}
+                </span>
               )}
-            >
-              {label}
-            </span>
+              <span className="shrink-0 text-[12px] tabular-nums text-secondary">
+                {t('{done} of {total} steps', { done, total })}
+              </span>
+              {(!pauseLabel(request) || display === 'attention') && (
+                <span
+                  className={clsx(
+                    'hidden shrink-0 truncate text-right text-[12px] text-secondary @[40rem]:inline',
+                    display === 'attention' ? 'max-w-48' : 'w-24',
+                  )}
+                >
+                  {label}
+                </span>
+              )}
+            </>
           )}
         </button>
       </div>
@@ -161,9 +166,9 @@ function RequestRow({
                   )}
                 </span>
                 <span className="max-w-64 shrink-0 truncate text-right text-[12px]">
-                  <span className="font-medium text-primary">{stepLabel(step)}</span>
+                  <span className={`font-medium ${stepTone(step)}`}>{stepLabel(step)}</span>
                   {bot && (
-                    <span className="text-secondary"> · {t('by {name}', { name: bot })}</span>
+                    <span className="text-secondary"> · {t('Bot {name}', { name: bot })}</span>
                   )}
                 </span>
                 {sessionId && (

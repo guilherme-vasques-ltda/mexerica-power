@@ -1004,6 +1004,7 @@
   "Bot voice": "เสียงของ Bot",
   "Bot voice (read aloud)": "เสียงของ Bot (อ่านออกเสียง)",
   "Bot you are setting up": "Bot ที่คุณกำลังตั้งค่า",
+  "Bot {name}": "Bot {name}",
   "Bot · {name}": "บอท · {name}",
   "Bot: {text}": "บอท: {text}",
   "Both fields are required.": "ต้องกรอกทั้งสองช่อง",

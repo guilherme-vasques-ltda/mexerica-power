@@ -7,11 +7,13 @@ import {
   anyStatusLabel,
   deliveryLabel,
   outcomeKindLabel,
+  requestRowLabel,
   requestStatusLabel,
   shortTime,
   statusLabel,
   stepLabel,
   stepReason,
+  stepTone,
   tabLabel,
 } from './labels.ts'
 import { draftOf, policyOf, runtimeName } from './route-model.ts'
@@ -114,6 +116,23 @@ test('step outcomes get clear labels and old requests fall back to the status', 
   assert.equal(stepLabel({ status: 'blocked' }), 'Blocked')
   assert.equal(stepLabel({ status: 'ready' }), 'Ready for review')
   assert.equal(stepReason({ reasonCode: 'missing_outcome' }), 'It finished without evidence.')
+  assert.equal(
+    stepTone({ status: 'blocked', outcome: { ...outcome, kind: 'done' } }),
+    'text-status-success',
+  )
+  assert.equal(
+    stepTone({ status: 'blocked', outcome: { ...outcome, kind: 'blocked' } }),
+    'text-status-danger',
+  )
+  assert.equal(
+    stepTone({ status: 'blocked', outcome: { ...outcome, kind: 'incomplete' } }),
+    'text-status-warning',
+  )
+  assert.equal(
+    stepTone({ status: 'blocked', outcome: { ...outcome, kind: 'handoff_needed' } }),
+    'text-secondary',
+  )
+  assert.equal(stepTone({ status: 'ready' }), 'text-status-warning')
 })
 
 test('a failed request paused by outcomes says needs you with its paused count', () => {
@@ -136,6 +155,12 @@ test('a failed request paused by outcomes says needs you with its paused count',
   assert.equal(requestStatusLabel(request([paused[0]!])), 'Needs you · 1 step')
   assert.equal(
     requestStatusLabel(request([...paused, { botId: 'b', title: 'F', status: 'failed' }])),
+    'Failed',
+  )
+  assert.equal(requestRowLabel(request(paused)), 'Needs you')
+  assert.equal(requestRowLabel(request([paused[0]!])), 'Needs you')
+  assert.equal(
+    requestRowLabel(request([...paused, { botId: 'b', title: 'F', status: 'failed' }])),
     'Failed',
   )
 })

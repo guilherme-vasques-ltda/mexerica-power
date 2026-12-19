@@ -1004,6 +1004,7 @@
   "Bot voice": "Bot 的聲音",
   "Bot voice (read aloud)": "Bot 的聲音（朗讀）",
   "Bot you are setting up": "你正在設定的 Bot",
+  "Bot {name}": "Bot {name}",
   "Bot · {name}": "Bot · {name}",
   "Bot: {text}": "機器人：{text}",
   "Both fields are required.": "兩個欄位皆為必填。",
