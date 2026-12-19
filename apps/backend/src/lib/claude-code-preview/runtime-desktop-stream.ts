@@ -18,6 +18,7 @@ import { markDesktopTakenOver } from '@/lib/agent/db/desktop-takeover'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
+import { RTC_READY_FRAME, asksForRtc, webrtcTally } from '@/mexerica/desktop-webrtc'
 
 /** A client-to-server RFB message in base64 (a few bytes; a clipboard paste at most), or a control frame. */
 const MAX_FRAME_CHARS = 64 * 1024
@@ -68,6 +69,7 @@ export function runtimeDesktopEvents(
   let signaling = false
   let asked = false
   let toViewer = (_data: string) => {}
+  const tally = webrtcTally()
   /** Answers a viewer's `hello` with the ICE servers for its stream, or that WebSocket is all there is. */
   const hello = async () => {
     if (asked) return
@@ -77,6 +79,12 @@ export function runtimeDesktopEvents(
 
     // Input over a peer connection skips this stream's checks, so an invitee stays on the stream.
     signaling = !tab && !invited && servers.length > 0 && status?.webrtc === true
+    tally.hello({
+      tab: !!tab,
+      invited: !!invited,
+      servers: servers.length,
+      webrtc: status?.webrtc === true,
+    })
     toViewer(
       JSON.stringify({
         rtc: signaling ? { kind: 'config', iceServers: servers } : { kind: 'unsupported' },
@@ -87,6 +95,7 @@ export function runtimeDesktopEvents(
     stream.send(JSON.stringify({ t: 'rtc', rtc: { kind: 'config', iceServers: servers } }))
   }
   const close = () => {
+    tally.end()
     stopRecheck()
     stream.close()
   }
@@ -100,6 +109,7 @@ export function runtimeDesktopEvents(
           void hello().catch(() => {
             toViewer('{"rtc":{"kind":"unsupported"}}')
           })
+        else if (signaling && frame.rtc.kind === 'live') tally.live()
         else if (signaling && isSignal(frame.rtc.kind))
           stream.send(JSON.stringify({ t: 'rtc', rtc: frame.rtc }))
 
@@ -126,6 +136,7 @@ export function runtimeDesktopEvents(
       toViewer = (data) => {
         ws.send(data)
       }
+      if (asksForRtc(ws.url)) toViewer(RTC_READY_FRAME)
 
       stream.addEventListener('open', () => {
         stream.send(
