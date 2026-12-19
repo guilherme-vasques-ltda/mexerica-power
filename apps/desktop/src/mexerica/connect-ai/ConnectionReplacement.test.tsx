@@ -368,6 +368,7 @@ test('only the Vercel card explains the Token Pass and how the key is billed', a
       }
       assert.ok(note)
       assert.match(note.textContent ?? '', /Vercel Token Pass/)
+      assert.match(note.textContent ?? '', /billed separately/)
       assert.match(note.textContent ?? '', /Restrict to Token Pass only/)
       const link = note.querySelector('a')
 
