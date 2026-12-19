@@ -33,7 +33,6 @@ const proposal = {
     description: 'The whole text of every part of the draft, exactly as otto_drafts returns it.',
   },
   linkedinPage: { type: ['string', 'null'], description: 'The LinkedIn page id, when it has one.' },
-  images: { type: 'integer', minimum: 0, description: 'How many images the draft carries.' },
 }
 const proposed = ['postId', 'account', 'network', 'items']
 const approval =

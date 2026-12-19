@@ -13,7 +13,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
  * The card showed exactly this post: the whole text of every part, the network, the account, the
- * LinkedIn page and the images. Anything else is refused before Otto is asked to act.
+ * LinkedIn page. Anything else is refused before Otto is asked to act. A post with images or an
+ * article goes public from Otto itself: the card cannot show which image would go out.
  */
 export async function checkProposal(
   row: OttoConnection,
@@ -25,20 +26,23 @@ export async function checkProposal(
   if (!draft) {
     throw new AppError(409, 'otto_not_a_draft', 'Only a draft can be published or scheduled')
   }
-  if (draft.kind === 'article') {
-    throw new AppError(409, 'otto_open_in_otto', 'Publish or schedule an article in Otto itself')
+  if (draft.kind === 'article' || draft.images > 0) {
+    throw new AppError(
+      409,
+      'otto_open_in_otto',
+      'Articles and posts with images are published or scheduled in Otto itself. Give the person the ottoUrl.',
+    )
   }
   if (
     args.account !== row.name ||
     args.network !== draft.network ||
     !same(args.items, draft.items) ||
-    (args.linkedinPage ?? null) !== draft.linkedinPage ||
-    (args.images ?? 0) !== draft.images
+    (args.linkedinPage ?? null) !== draft.linkedinPage
   ) {
     throw new AppError(
       409,
       'otto_proposal_changed',
-      'This is not the draft as it is in Otto. Read it again with otto_drafts and send the whole text, network, page and images exactly as returned.',
+      'This is not the draft as it is in Otto. Read it again with otto_drafts and send the whole text, network and page exactly as returned.',
     )
   }
 }

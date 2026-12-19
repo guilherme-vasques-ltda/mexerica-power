@@ -17,7 +17,7 @@ import { currentEntry } from '../official-mcp/membership'
 import { ottoAvailable } from './availability'
 import { OttoError } from './client'
 import { accountsForBot } from './connections'
-import { accountOut, drafts, findDraft, otto, postView, radarView, scheduled } from './posts'
+import { accountOut, findDraft, fullDrafts, otto, postView, radarView, scheduled } from './posts'
 import { picker } from './pick'
 import { checkProposal } from './proposal'
 import { ottoConnections, ready } from './store'
@@ -174,7 +174,7 @@ export function ottoHandlers(ctx: PreviewToolContext, deps: OttoToolDeps) {
     [OTTO_TOOLS.drafts]: tool(OTTO_TOOLS.drafts, async (call, raw) => {
       const args = draftsArgs.parse(raw)
 
-      return { drafts: await drafts(call.pick(args.accountId), args.limit ?? 10, o) }
+      return { drafts: await fullDrafts(call.pick(args.accountId), args.limit ?? 10, o) }
     }),
     [OTTO_TOOLS.deleteDraft]: tool(OTTO_TOOLS.deleteDraft, async (call, raw) => {
       const args = postArgs.parse(raw)

@@ -18,9 +18,10 @@ Otto writes the post in the person's own voice. You run the conversation and cal
    excerpts and offer the fix; the fix is `otto_edit_post` with that finding's instruction.
 4. Publishing and scheduling are public actions in the person's name. Read the draft with
    `otto_drafts` and call `otto_schedule` or `otto_publish_now` with its whole text (`items`),
-   the network, the account name, the page, the images and the time, exactly as returned. The
+   the network, the account name, the page and the time, exactly as returned. The
    person approves exactly that on a card; a "yes" in the chat is not the approval. A refusal
-   means nothing was done; a changed draft is refused: read it again.
+   means nothing was done; a changed draft is refused: read it again. A post with images or
+   an article is published or scheduled in Otto itself: give the person its `ottoUrl`.
 5. Generating and editing use the person's Otto credits. Do not create several versions
    unless asked, and never loop on an error.
 6. A scheduled post has no public link yet. The `ottoUrl` opens the draft in Otto and needs

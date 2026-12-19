@@ -261,13 +261,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Otto on MongoDB', () => {
     for (const wrong of [
       { ...proposal, items: ['Texto trocado'], network: 'threads' },
       { ...proposal, items: ['Texto trocado'], account: 'Outra' },
-      { ...proposal, items: ['Texto trocado'], images: 1 },
       { ...proposal, items: ['Texto trocado'], linkedinPage: '123456' },
     ]) {
       const refused = await ottoHandlers(ctx('turn-2'), toolDeps()).otto_publish_now!(wrong)
 
       expect(JSON.stringify(refused)).toContain('otto_proposal_changed')
     }
+    const withImage = otto.addDraft('Com foto')
+
+    ;(otto.posts.get(withImage) as unknown as { images: unknown[] }).images = [{ id: 'm1' }]
+    const imaged = data(await tools().otto_drafts({})).drafts.find(
+      (d: { postId: string }) => d.postId === withImage,
+    )
+
+    expect(imaged).toMatchObject({ items: ['Com foto'], images: 1, linkedinPage: null })
+    const inOtto = await approving(asked, () => answer).otto_publish_now!({
+      ...proposal,
+      postId: withImage,
+      items: ['Com foto'],
+    })
+
+    expect(JSON.stringify(inOtto)).toContain('otto_open_in_otto')
+    expect(otto.tools()).not.toContain('publish_post')
     const done = await approving(asked, () => answer).otto_publish_now!({
       ...proposal,
       items: ['Texto trocado'],

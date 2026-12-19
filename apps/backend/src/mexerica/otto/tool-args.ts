@@ -48,7 +48,6 @@ const proposal = {
   network: z.enum(['x', 'linkedin', 'threads']),
   items: z.array(z.string().min(1).max(40000)).min(1).max(30),
   linkedinPage: z.string().max(64).nullable().optional(),
-  images: z.number().int().min(0).max(30).optional(),
 }
 
 export const publishArgs = base.extend(proposal).strict()

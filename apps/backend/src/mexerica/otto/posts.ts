@@ -73,6 +73,20 @@ export async function drafts(row: OttoConnection, limit: number, deps?: OttoDeps
     .filter((post): post is OttoPostView => post !== null)
 }
 
+/** The drafts as the Bot reads them before asking: every word, the LinkedIn page and the images. */
+export async function fullDrafts(row: OttoConnection, limit: number, deps?: OttoDeps) {
+  const reply = await otto(row, 'list_drafts', { limit }, deps)
+
+  return list(reply.drafts).flatMap((raw) => {
+    const view = postView(raw)
+
+    if (!view) return []
+    const exact = exactOf(record(raw))
+
+    return [{ ...view, items: exact.items, linkedinPage: exact.linkedinPage, images: exact.images }]
+  })
+}
+
 const media = (value: Record<string, unknown>) =>
   ['images', 'media', 'mediaIds'].reduce((sum, key) => sum + list(value[key]).length, 0)
 
@@ -83,6 +97,19 @@ export type OttoExactDraft = {
   items: string[]
   linkedinPage: string | null
   images: number
+}
+
+function exactOf(post: Record<string, unknown>): OttoExactDraft {
+  const items = list(post.items).map(record)
+  const page = post.linkedinOrganizationId ?? post.organizationId ?? null
+
+  return {
+    network: typeof post.network === 'string' ? post.network : null,
+    kind: typeof post.kind === 'string' ? post.kind : null,
+    items: items.map((item) => (typeof item.text === 'string' ? item.text : '')),
+    linkedinPage: typeof page === 'string' || typeof page === 'number' ? String(page) : null,
+    images: media(post) + items.reduce((sum, item) => sum + media(item), 0),
+  }
 }
 
 /** The draft by id in full, never cut, or null when it is not a draft. */
@@ -96,17 +123,7 @@ export async function exactDraft(
     .map(record)
     .find((draft) => (draft.id ?? draft.postId) === postId)
 
-  if (!post) return null
-  const items = list(post.items).map(record)
-  const page = post.linkedinOrganizationId ?? post.organizationId ?? null
-
-  return {
-    network: typeof post.network === 'string' ? post.network : null,
-    kind: typeof post.kind === 'string' ? post.kind : null,
-    items: items.map((item) => (typeof item.text === 'string' ? item.text : '')),
-    linkedinPage: typeof page === 'string' || typeof page === 'number' ? String(page) : null,
-    images: media(post) + items.reduce((sum, item) => sum + media(item), 0),
-  }
+  return post ? exactOf(post) : null
 }
 
 /** A draft by id among the most recent ones, or null when it is not a draft. */
