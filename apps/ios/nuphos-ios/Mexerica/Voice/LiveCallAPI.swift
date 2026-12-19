@@ -75,10 +75,18 @@ enum LiveCallAPI {
         try bergaDrive(await checked("GET", "mexerica-voice/relay/berga-drive", token: token, teamId: teamId))
     }
 
-    /// Gives it for the next call; another version answers 409 `voice_berga_drive_changed`.
+    /// Gives it for the next call; another version answers 409 `voice_berga_drive_changed`. The server
+    /// wants a sign-in verified a moment ago: with two-factor on, the code is asked for here and the
+    /// request sent once more; without it, only signing in again will do (`signInRequired`).
     static func giveBergaDrive(_ body: [String: Any], teamId: String, token: String) async throws -> BergaDrive {
-        try bergaDrive(await checked("PUT", "mexerica-voice/relay/berga-drive", token: token, teamId: teamId,
-                                     body: try JSONSerialization.data(withJSONObject: body)))
+        let data = try JSONSerialization.data(withJSONObject: body)
+        return try await StepUp.retrying(token: token) {
+            do {
+                return try bergaDrive(await checked("PUT", "mexerica-voice/relay/berga-drive", token: token, teamId: teamId, body: data))
+            } catch let refusal as LiveCallRefusal where refusal.reauth != nil {
+                throw refusal.reauth == "mfa" ? NuphosAPI.Failure.reauthRequired : NuphosAPI.Failure.signInRequired
+            }
+        }
     }
 
     static func endBergaDrive(teamId: String, token: String) async throws -> BergaDrive {
