@@ -31,6 +31,7 @@ Triggers wake an existing Bot or Task conversation automatically without anyone 
   - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
   - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).
 - **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter.
+- **Warm compaction between runs:** when a scheduled trigger or a Loop keeps a long Claude conversation and the next run comes after the model's prompt cache expires, the server compacts the conversation while the cache is still warm, so the next run starts lighter and cheaper. It only runs when the conversation is idle and is skipped if someone writes in it. It is on by default; the server administrator can turn it off.
 
 ## Loops
 Loops let a Bot schedule a future check on itself when waiting for something external (a PR merge, an approval, a reply) so you do not have to ask again.
