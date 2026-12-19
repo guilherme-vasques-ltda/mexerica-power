@@ -45,9 +45,7 @@ export function CalendlyNotices({
   const set = useCalendlyNotices(teamId)
   const needsKey = account.missingScopes.includes('webhooks:write')
   const usable = account.status === 'active' && notices.state !== 'unavailable' && !needsKey
-  const note = needsKey
-    ? t('Notices start once you paste a new key with every permission ticked.')
-    : stateText(notices.state)
+  const note = needsKey ? t('Paused until you paste a new key.') : stateText(notices.state)
 
   return (
     <div className="space-y-1.5">
@@ -69,7 +67,7 @@ export function CalendlyNotices({
           <li key={kind} className="flex items-center justify-between gap-3 py-1.5">
             <span className="text-[13px] text-main">{kindLabel(kind)}</span>
             <Switch
-              checked={notices.switches[kind]}
+              checked={!needsKey && notices.switches[kind]}
               disabled={!usable || set.isPending}
               label={t('Notices for {kind} on {name}', {
                 kind: kindLabel(kind),

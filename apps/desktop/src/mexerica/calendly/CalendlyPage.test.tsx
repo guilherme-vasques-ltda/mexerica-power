@@ -338,14 +338,13 @@ test('a key without the notice permission keeps the notice switches off and says
     ],
   })
 
-  assert.ok(
-    view.text().includes('Notices start once you paste a new key with every permission ticked.'),
-  )
+  assert.ok(view.text().includes('Paused until you paste a new key.'))
   assert.ok(!view.text().includes('Mexerica tries again on its own'))
-  assert.ok(
-    view.dom.document
-      .querySelector('[aria-label="Notices for Cancellations on Calendly"]')
-      ?.hasAttribute('disabled'),
+  const canceled = view.dom.document.querySelector(
+    '[aria-label="Notices for Cancellations on Calendly"]',
   )
+
+  assert.ok(canceled?.hasAttribute('disabled'))
+  assert.equal(canceled?.getAttribute('aria-checked'), 'false')
   await view.unmount()
 })
