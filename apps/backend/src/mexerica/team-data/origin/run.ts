@@ -1,6 +1,6 @@
 // Finds the deleted teams past their 30 days and the due account deletions, and erases what the
-// inherited code keeps for them (MEP-183). Off unless MEXERICA_ORIGIN_ERASURE is set; until
-// MEXERICA_ORIGIN_ERASURE_APPLY is set too, a run only counts, per domain, what it would erase.
+// inherited code keeps for them (MEP-183). On by default: MEXERICA_ORIGIN_ERASURE=false turns it
+// off, and MEXERICA_ORIGIN_ERASURE_APPLY=false makes a run only count what it would erase.
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -11,6 +11,7 @@ import { TEAM_RETENTION_MS } from '../retention'
 
 import { accountIdentity, accountPersonal, accountVault } from './account-domains'
 import { accountTeams, deletionRequests } from './account-teams'
+import { accountOAuthPending, mexericaData, teamOAuthPending } from './before-parent'
 import { pendingCollections } from './catalog'
 import { runJob } from './executor'
 import { teamBoxes, teamRuntimes } from './machines'
@@ -29,11 +30,15 @@ export const ORIGIN_DOMAINS: Domain[] = [
   teamBoxes,
   teamPush,
   teamContent,
+  teamOAuthPending,
+  mexericaData('team'),
   // A transfer it waits for needs the owner still able to sign in.
   accountTeams,
   accountIdentity,
   accountPersonal,
   accountVault,
+  accountOAuthPending,
+  mexericaData('account'),
 ]
 
 export const planFor = (

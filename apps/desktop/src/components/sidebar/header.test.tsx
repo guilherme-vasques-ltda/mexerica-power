@@ -46,9 +46,9 @@ test('workspace menu opens computer management directly above the unchanged sett
 
     assert.deepEqual(
       items.map((item) =>
-        item.textContent?.trim().replace(/^(Computers & AIs|Team settings).*/, '$1'),
+        item.textContent?.trim().replace(/^(Engines & computers|Team settings).*/, '$1'),
       ),
-      ['Computers & AIs', 'Team settings', 'My preferences', 'Switch team'],
+      ['Engines & computers', 'Team settings', 'My preferences', 'Switch team'],
     )
     for (const item of items) assert.ok(item.querySelector('svg'))
     assert.ok(items[0]?.querySelector('kbd'))
