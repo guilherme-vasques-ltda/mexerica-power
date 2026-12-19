@@ -19,9 +19,12 @@ import {
   someonePays,
   transcriptionIntake,
 } from './media-sync'
-import { mongoJobQueue, mongoMinuteBook, startTranscriptionWorker } from './worker'
+import { mongoJobQueue, mongoMinuteBook } from './worker'
+import { startTranscriptionWorker } from './worker-loop'
+import { preferenceOf, TRANSCRIPTION_PROVIDERS } from './preferences'
 
 import type { MediaSyncDeps } from './media-sync'
+import type { TranscriptionProvider } from './preferences'
 import type { OwnerKey } from './worker'
 import type { AuthVariables } from '@/middleware/auth'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
@@ -41,8 +44,11 @@ type Wiring = {
 const settings = () => config.mexericaTranscription
 const keyStore = () => mongoTranscriptionKeyStore()
 
-async function ownerKey(userId: string): Promise<OwnerKey | null> {
-  const stored = await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)
+async function ownerKey(
+  userId: string,
+  provider: TranscriptionProvider = TRANSCRIPTION_KEY_PROVIDER,
+): Promise<OwnerKey | null> {
+  const stored = await keyStore().get(userId, provider)
 
   return stored ? { key: decryptLinearSecret(stored.secret), revision: stored.revision } : null
 }
@@ -50,8 +56,11 @@ async function ownerKey(userId: string): Promise<OwnerKey | null> {
 const syncDeps: MediaSyncDeps = {
   settings,
   // Whether a month's minutes are left is the worker's to check, before anything is downloaded.
+  // Any own key lets the media in: the worker then fails clearly if it is not the picked provider's.
   canPay: someonePays(settings, async (userId) =>
-    Boolean(await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)),
+    (
+      await Promise.all(TRANSCRIPTION_PROVIDERS.map((provider) => keyStore().get(userId, provider)))
+    ).some(Boolean),
   ),
   botSettings: botTranscriptionSettings,
   storesMedia: () => config.mexericaBotStorage.enabled,
@@ -107,6 +116,7 @@ export function startWhatsappTranscription(wiring: Wiring): void {
     numbers: wiring.numbers,
     choice: botChoice,
     ownerKey,
+    preference: preferenceOf,
     bridge: wiring.bridge,
     target: (botId, chat, waId) => findTranscriptTarget(wiring.keys(), botId, chat, waId),
     write: (target, media, transcript, options) =>

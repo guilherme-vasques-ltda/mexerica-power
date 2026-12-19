@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { LOCALES } from '../../i18n/languages.ts'
 
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
+import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
 
@@ -67,6 +68,21 @@ test('the engine card strings exist in all 10 app locales with matching placehol
     }
   }
   assert.equal(sky('Skyberga engine', undefined, 'pt-BR'), 'Motor do Skyberga')
+})
+
+test('the Live caption labels exist in all 10 app locales and name no internal part', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = LIVE_CAPTION_LOCALES[code as keyof typeof LIVE_CAPTION_LOCALES]
+
+    assert.ok(table, `Missing Live caption locale table for ${code}`)
+    for (const key of Object.keys(LIVE_CAPTION_PT_BR) as (keyof typeof LIVE_CAPTION_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+      assert.doesNotMatch(table[key], /engine|runtime|mcp__|composio|nuphos/i, `${code}: ${key}`)
+    }
+  }
+  assert.equal(sky('You|caption', undefined, 'en'), 'You')
+  assert.equal(sky('Now|caption', undefined, 'pt-BR'), 'Agora')
 })
 
 // The app's own i18n test reads every source file for `t(`: a literal there must exist in all
