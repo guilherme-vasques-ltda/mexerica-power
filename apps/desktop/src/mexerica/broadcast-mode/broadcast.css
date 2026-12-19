@@ -1,0 +1,54 @@
+/* Visual privacy masking for Broadcast Mode (MEP-1203).
+ * Uses exclusively semantic CSS tokens from DESIGN.md / index.css so dark,
+ * light, and Classic themes all work without hardcoded colors.
+ */
+
+::highlight(broadcast) {
+  background-color: rgb(var(--color-text-tertiary));
+  color: rgb(var(--color-text-tertiary));
+}
+
+[data-broadcast-highlight]::highlight(broadcast) {
+  background-color: rgb(var(--color-text-tertiary));
+  color: rgb(var(--color-text-tertiary));
+}
+
+::selection {
+  background-color: var(--color-state-selected);
+  color: rgb(var(--color-text-primary));
+}
+
+@media (forced-colors: active) {
+  ::highlight(broadcast),
+  [data-broadcast-highlight]::highlight(broadcast) {
+    background-color: CanvasText;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+input[data-broadcast-mask],
+textarea[data-broadcast-mask] {
+  -webkit-text-security: disc;
+  caret-color: rgb(var(--color-text-primary));
+}
+
+@supports not (-webkit-text-security: disc) {
+  input[data-broadcast-mask],
+  textarea[data-broadcast-mask] {
+    color: transparent;
+    text-shadow: 0 0 8px rgb(var(--color-text-tertiary));
+    caret-color: rgb(var(--color-text-primary));
+  }
+}
+
+[data-broadcast-private] {
+  filter: blur(8px);
+  user-select: none;
+}
+
+[data-broadcast-mask]:not(input, textarea) {
+  background-color: rgb(var(--color-text-tertiary));
+  color: rgb(var(--color-text-tertiary));
+  border-radius: 3px;
+}

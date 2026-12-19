@@ -60,6 +60,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       },
       { label: t('Computers & runtimes'), combos: ['mod+shift+e'] },
       { label: t('Toggle sidebar'), combos: ['mod+b'] },
+      { label: t('Toggle broadcast mode'), combos: ['mod+shift+b'] },
       { label: t('Toggle workspace panel'), combos: ['mod+j'] },
       { label: t('Next / previous area'), combos: ['F6', 'shift+F6'] },
       {

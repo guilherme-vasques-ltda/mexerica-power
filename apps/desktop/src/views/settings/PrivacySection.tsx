@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { BroadcastModeSetting } from '../../mexerica/broadcast-mode/BroadcastModeSetting'
 
 import { SectionHeader } from './shared'
 
@@ -46,6 +47,7 @@ export function PrivacySection() {
           onChange={(next) => void save(next)}
         />
       </div>
+      <BroadcastModeSetting />
     </div>
   )
 }

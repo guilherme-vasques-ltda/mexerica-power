@@ -1,0 +1,208 @@
+// Pure visual detection engine for Desktop Broadcast Mode (MEP-1203).
+// Returns sorted, non-overlapping character ranges to mask on screen.
+// This is a visual privacy layer only — it never alters underlying text,
+// clipboard contents, drafts, or messages sent to servers.
+
+export type BroadcastRange = {
+  start: number
+  end: number
+}
+
+// RFC-bounded email pattern to satisfy `sonarjs/super-linear-regex`,
+// matching the bounds documented in `src/lib/reportRedaction.ts`.
+const EMAIL_RE = /[A-Z0-9._%+-]{1,64}@[A-Z0-9-]{1,63}(?:\.[A-Z0-9-]{1,63}){1,127}/gi
+
+// Known API key / token / credential prefixes (reusing shapes from
+// `detectSecret.ts` and `reportRedaction.ts`), split into focused regexes.
+const KNOWN_SECRET_PATTERNS: readonly RegExp[] = [
+  /\bsk-ant-[\w-]{12,200}\b/g,
+  /\bsk-[\w-]{12,200}\b/g,
+  /\bgithub_pat_\w{20,120}\b/g,
+  /\bgh[pousr]_[A-Za-z0-9]{20,80}\b/g,
+  /\bglpat-[\w-]{12,80}\b/g,
+  /\bxox[abprs]-[A-Za-z0-9-]{10,200}\b/g,
+  /\bAIza[\w-]{35}\b/g,
+  /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g,
+  /\bnpm_[A-Za-z0-9]{16,80}\b/g,
+  /\bhf_[A-Za-z0-9]{20,80}\b/g,
+  /\bphc_[\w-]{12,120}\b/g,
+  /\b(?:nup|nus)[-_][\w-]{8,120}\b/g,
+]
+
+// JWT (3 base64url segments starting with eyJ).
+const JWT_RE = /\beyJ[\w-]{5,2048}\.eyJ[\w-]{5,4096}\.[\w-]{8,4096}\b/g
+
+// Authorization headers: Bearer <token> and Basic <token> (mask the token only).
+const AUTH_SCHEME_RE = /\b(Bearer|Basic)(\s+)([\w.~+/=-]{8,2048})/gi
+
+// Secret key=value or key: value assignments (mask the value only).
+const SECRET_FIELD_PREFIX_RE = /\b([a-z][a-z0-9_-]{0,63})(["']?\s*[:=]\s*)/gi
+const SECRET_FIELDS = new Set([
+  'access_token',
+  'api_key',
+  'apikey',
+  'aws_secret_access_key',
+  'client_secret',
+  'passphrase',
+  'passwd',
+  'password',
+  'private_key',
+  'refresh_token',
+  'secret',
+  'secret_key',
+  'token',
+])
+
+// IPv4 candidate: exactly 4 dotted 1-3 digit octets. Validated per octet below
+// and filtered to reject semver strings like `v1.2.3.4` or `1.2.3.4-beta`.
+const IPV4_RE = /(?<![\w.-])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\w.-])/g
+
+// IPv6 candidate (full or compressed forms). Filtered to avoid matching timestamps
+// like `12:34:56` or `09:15:00` or short colon-separated tokens.
+const IPV6_RE = /(?<![A-Za-z0-9:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![A-Za-z0-9:])/g
+
+// Monetary values: currency prefix (R$, US$, $, €, £, ¥) followed by digits,
+// or digits followed by a currency code/symbol (USD, BRL, EUR, GBP, US$, R$).
+// Avoids matching shell variables ($HOME, $PATH, ${VAR}, $1).
+const CURRENCY_NUMBER = String.raw`(?:\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)`
+const CURRENCY_PREFIX_RE = new RegExp(
+  String.raw`(?<!\w)(?:R\$|US\$|[$€£¥])[ \t]{0,2}${CURRENCY_NUMBER}(?!\w)`,
+  'g',
+)
+const CURRENCY_SUFFIX_RE = new RegExp(
+  String.raw`(?<!\w)${CURRENCY_NUMBER}[ \t]{1,2}(?:USD|BRL|EUR|GBP|US\$|R\$)\b`,
+  'gi',
+)
+
+function isValidIpv4Octet(part: string): boolean {
+  if (part.length > 1 && part.startsWith('0')) return false
+  const n = Number(part)
+
+  return Number.isInteger(n) && n >= 0 && n <= 255
+}
+
+function isPlausibleIpv6(candidate: string): boolean {
+  const hasDoubleColon = candidate.includes('::')
+  const parts = candidate.split(':')
+
+  if (candidate.startsWith(':::') || candidate.endsWith(':::')) return false
+  if (candidate.split('::').length > 2) return false
+  if (!hasDoubleColon) {
+    return parts.length === 8 && parts.every((p) => p.length >= 1 && p.length <= 4)
+  }
+  const nonEmpty = parts.filter((p) => p.length > 0)
+
+  if (nonEmpty.length === 0 || nonEmpty.length > 7) return false
+  if (!nonEmpty.every((p) => p.length <= 4)) return false
+  // Reject trivial `::` or port-like `::80` while keeping loopback `::1`.
+  if (candidate === '::') return false
+  if (candidate.startsWith('::') && nonEmpty.length === 1 && /^\d+$/.test(nonEmpty[0])) {
+    return nonEmpty[0] === '1'
+  }
+
+  return true
+}
+
+function pushRange(out: BroadcastRange[], start: number, end: number) {
+  if (end > start) out.push({ start, end })
+}
+
+function collectSecretAssignments(text: string, out: BroadcastRange[]) {
+  for (const match of text.matchAll(SECRET_FIELD_PREFIX_RE)) {
+    const normalized = match[1].toLowerCase().replaceAll('-', '_')
+
+    if (!SECRET_FIELDS.has(normalized)) continue
+    const valueStart = match.index + match[0].length
+    const quote = text[valueStart]
+    let valueEnd = valueStart
+
+    if (quote === '"' || quote === "'") {
+      let escaped = false
+
+      valueEnd += 1
+      const innerStart = valueEnd
+
+      while (valueEnd < text.length && text[valueEnd] !== '\n' && text[valueEnd] !== '\r') {
+        const ch = text[valueEnd]
+
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === quote) break
+        valueEnd += 1
+      }
+      pushRange(out, innerStart, valueEnd)
+    } else {
+      while (valueEnd < text.length && !/[\s"',;&}\]]/.test(text[valueEnd])) valueEnd += 1
+      pushRange(out, valueStart, valueEnd)
+    }
+  }
+}
+
+function mergeRanges(ranges: BroadcastRange[]): BroadcastRange[] {
+  if (ranges.length <= 1) return ranges
+  ranges.sort((a, b) => a.start - b.start || b.end - a.end)
+  const merged: BroadcastRange[] = [ranges[0]]
+
+  for (let i = 1; i < ranges.length; i += 1) {
+    const prev = merged[merged.length - 1]
+    const next = ranges[i]
+
+    if (next.start <= prev.end) {
+      if (next.end > prev.end) prev.end = next.end
+    } else {
+      merged.push(next)
+    }
+  }
+
+  return merged
+}
+
+/**
+ * Finds all visually sensitive ranges in `text` (emails, plausible IPv4/IPv6,
+ * API keys/tokens/JWTs/auth headers/secret assignments, and monetary values).
+ * Returned ranges are sorted by `start` and strictly non-overlapping.
+ */
+export function findBroadcastRanges(text: string): BroadcastRange[] {
+  if (!text) return []
+  const ranges: BroadcastRange[] = []
+
+  for (const m of text.matchAll(EMAIL_RE)) pushRange(ranges, m.index, m.index + m[0].length)
+  for (const re of KNOWN_SECRET_PATTERNS) {
+    for (const m of text.matchAll(re)) pushRange(ranges, m.index, m.index + m[0].length)
+  }
+  for (const m of text.matchAll(JWT_RE)) pushRange(ranges, m.index, m.index + m[0].length)
+  for (const m of text.matchAll(AUTH_SCHEME_RE)) {
+    const tokenStart = m.index + m[1].length + m[2].length
+
+    pushRange(ranges, tokenStart, tokenStart + m[3].length)
+  }
+  collectSecretAssignments(text, ranges)
+
+  for (const m of text.matchAll(IPV4_RE)) {
+    if (
+      isValidIpv4Octet(m[1]) &&
+      isValidIpv4Octet(m[2]) &&
+      isValidIpv4Octet(m[3]) &&
+      isValidIpv4Octet(m[4])
+    ) {
+      pushRange(ranges, m.index, m.index + m[0].length)
+    }
+  }
+  for (const m of text.matchAll(IPV6_RE)) {
+    if (isPlausibleIpv6(m[0])) pushRange(ranges, m.index, m.index + m[0].length)
+  }
+  for (const m of text.matchAll(CURRENCY_PREFIX_RE)) {
+    if (m[0].startsWith('$') && /^\$\d{1,2}$/.test(m[0])) continue
+    pushRange(ranges, m.index, m.index + m[0].length)
+  }
+  for (const m of text.matchAll(CURRENCY_SUFFIX_RE)) {
+    pushRange(ranges, m.index, m.index + m[0].length)
+  }
+
+  return mergeRanges(ranges)
+}
+
+/** Returns true if `text` contains at least one sensitive range. */
+export function hasBroadcastMatch(text: string): boolean {
+  return findBroadcastRanges(text).length > 0
+}

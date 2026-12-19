@@ -1,0 +1,177 @@
+// DOM helpers for Desktop Broadcast Mode (MEP-1203).
+
+import { findBroadcastRanges, hasBroadcastMatch } from './broadcastPatterns.ts'
+
+export const HIGHLIGHT_NAME = 'broadcast'
+export const STYLE_ATTR = 'data-broadcast-style'
+export const MODE_ATTR = 'data-broadcast-mode'
+export const MASK_ATTR = 'data-broadcast-mask'
+export const HIGHLIGHT_ATTR = 'data-broadcast-highlight'
+export const BLOCK_SELECTOR =
+  'p, .line, [data-line], li, td, th, h1, h2, h3, h4, h5, h6, blockquote, pre, code'
+
+const SKIP_TAG_NAMES = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG'])
+
+export type Segment = { node: Text; start: number; end: number }
+export type HighlightRegistryLike = {
+  set(name: string, highlight: unknown): void
+  delete(name: string): boolean
+}
+type HighlightCtor = new (...ranges: AbstractRange[]) => unknown
+type StaticRangeCtor = new (init: StaticRangeInit) => AbstractRange
+
+export function getHighlightRegistry(doc: Document): HighlightRegistryLike | null {
+  const win = doc.defaultView as (Window & { CSS?: { highlights?: HighlightRegistryLike } }) | null
+  const registry =
+    win?.CSS?.highlights ??
+    (globalThis as { CSS?: { highlights?: HighlightRegistryLike } }).CSS?.highlights
+
+  return registry && typeof registry.set === 'function' && typeof registry.delete === 'function'
+    ? registry
+    : null
+}
+
+export function getHighlightCtor(doc: Document): HighlightCtor | null {
+  const win = doc.defaultView as (Window & { Highlight?: HighlightCtor }) | null
+
+  return win?.Highlight ?? (globalThis as { Highlight?: HighlightCtor }).Highlight ?? null
+}
+
+function makeRange(
+  doc: Document,
+  startContainer: Text,
+  startOffset: number,
+  endContainer: Text,
+  endOffset: number,
+): AbstractRange | null {
+  const win = doc.defaultView as (Window & { StaticRange?: StaticRangeCtor }) | null
+  const Ctor = win?.StaticRange ?? (globalThis as { StaticRange?: StaticRangeCtor }).StaticRange
+
+  if (Ctor) {
+    try {
+      return new Ctor({ startContainer, startOffset, endContainer, endOffset })
+    } catch {
+      // Fall through to live Range fallback.
+    }
+  }
+  try {
+    const range = doc.createRange()
+
+    range.setStart(startContainer, startOffset)
+    range.setEnd(endContainer, endOffset)
+
+    return range
+  } catch {
+    return null
+  }
+}
+
+export function isSkippedElement(el: Element): boolean {
+  return SKIP_TAG_NAMES.has(el.tagName) || el.hasAttribute(STYLE_ATTR)
+}
+
+export function isFormField(node: Node): node is HTMLInputElement | HTMLTextAreaElement {
+  return (
+    node.nodeType === 1 &&
+    ((node as Element).tagName === 'INPUT' || (node as Element).tagName === 'TEXTAREA')
+  )
+}
+
+export function maskFieldIfSensitive(field: HTMLInputElement | HTMLTextAreaElement) {
+  if (field.tagName === 'INPUT') {
+    const type = (field as HTMLInputElement).type?.toLowerCase() ?? 'text'
+
+    if (type === 'password' || type === 'hidden' || type === 'checkbox' || type === 'radio') return
+  }
+  if (hasBroadcastMatch(field.value ?? '')) field.setAttribute(MASK_ATTR, '')
+  else field.removeAttribute(MASK_ATTR)
+}
+
+export function collectBlockTextNodes(container: Element): Text[] {
+  const nodes: Text[] = []
+  const walk = (current: Node) => {
+    for (let child = current.firstChild; child; child = child.nextSibling) {
+      if (child.nodeType === 3) {
+        const text = child as Text
+
+        if (text.nodeValue) nodes.push(text)
+      } else if (child.nodeType === 1) {
+        const el = child as Element
+
+        if (!isSkippedElement(el) && !el.matches(BLOCK_SELECTOR)) walk(el)
+      }
+    }
+  }
+
+  walk(container)
+
+  return nodes
+}
+
+export function mapRangesToDom(
+  doc: Document,
+  segments: Segment[],
+  joined: string,
+  rangesOut: AbstractRange[],
+  fallbackMaskElements: Set<Element>,
+  useHighlights: boolean,
+) {
+  for (const match of findBroadcastRanges(joined)) {
+    let startSeg: Segment | null = null
+    let endSeg: Segment | null = null
+
+    for (const seg of segments) {
+      if (!startSeg && match.start >= seg.start && match.start < seg.end) startSeg = seg
+      if (match.end > seg.start && match.end <= seg.end) {
+        endSeg = seg
+        break
+      }
+    }
+    if (!startSeg || !endSeg) continue
+    if (useHighlights) {
+      const range = makeRange(
+        doc,
+        startSeg.node,
+        match.start - startSeg.start,
+        endSeg.node,
+        match.end - endSeg.start,
+      )
+
+      if (range) rangesOut.push(range)
+    } else if (startSeg.node.parentElement) {
+      fallbackMaskElements.add(startSeg.node.parentElement)
+      if (endSeg.node.parentElement) fallbackMaskElements.add(endSeg.node.parentElement)
+    }
+  }
+}
+
+export function injectStyles(doc: Document, cssText: string): () => void {
+  const win = doc.defaultView as (Window & { CSSStyleSheet?: new () => CSSStyleSheet }) | null
+  const SheetCtor = win?.CSSStyleSheet
+
+  if (SheetCtor && Array.isArray(doc.adoptedStyleSheets)) {
+    try {
+      const sheet = new SheetCtor()
+
+      sheet.replaceSync(cssText)
+      doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
+
+      return () => {
+        try {
+          doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter((s) => s !== sheet)
+        } catch {
+          // Ignore teardown errors on detached documents.
+        }
+      }
+    } catch {
+      // Fall back to <style> tag below.
+    }
+  }
+  const style = doc.createElement('style')
+
+  style.setAttribute(STYLE_ATTR, '')
+  style.textContent = cssText
+  ;(doc.head ?? doc.documentElement).appendChild(style)
+
+  return () => style.remove()
+}

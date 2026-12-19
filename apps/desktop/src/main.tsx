@@ -17,6 +17,7 @@ import { locale } from './i18n'
 import { initAnalytics, track } from './lib/analytics'
 import { isMac } from './lib/platform'
 import { queryClient } from './lib/query/client'
+import { BroadcastModeHost } from './mexerica/broadcast-mode/BroadcastModeHost'
 import { EngineUpdateNotice } from './mexerica/engine-updates/EngineUpdateNotice'
 
 initAnalytics()
@@ -69,6 +70,7 @@ createRoot(document.getElementById('root')!).render(
           <ToastProvider>
             <App />
             <EngineUpdateNotice />
+            <BroadcastModeHost />
           </ToastProvider>
         </ThemeProvider>
       </QueryClientProvider>
