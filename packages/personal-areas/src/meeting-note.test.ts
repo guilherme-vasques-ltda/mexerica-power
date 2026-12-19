@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   buildMeetingNote,
+  readMeetingPreview,
   formatMeetingDuration,
   formatTranscriptOffset,
   MAX_MEETING_NOTE_BODY,
@@ -107,4 +108,59 @@ test('writes the note in the language the app passes', () => {
   assert.match(note.body, /\n\nTranscrição\n\[00:00\] Pessoa: Bom dia/)
   assert.doesNotMatch(note.body, /Transcript|Consent|Speaker|#/)
   assert.equal(parseMeetingDurationMinutes(note.body), 30)
+})
+
+test('a card reads duration, participants and the excerpt without its heading', () => {
+  const { body } = buildMeetingNote({
+    title: 'Pedido de janeiro',
+    startedAt: new Date(2026, 11, 19, 13, 0),
+    durationMs: 28 * 60_000,
+    consentConfirmed: true,
+    participants: ['Ana Souza', 'Marina Costa'],
+    transcriptExcerpt: 'Fechamos 200 pães por semana.',
+    transcript: [{ speaker: 'Áudio', text: 'Fechamos 200 pães por semana.' }],
+    labels: {
+      localSource: 'Gravada neste computador',
+      consent: 'Participantes avisados',
+      participants: 'Participantes',
+      excerpt: 'Trecho da transcrição',
+    },
+  })
+
+  assert.deepEqual(readMeetingPreview(body.slice(0, 240)), {
+    duration: '28 min',
+    participants: ['Ana Souza', 'Marina Costa'],
+    excerpt: 'Fechamos 200 pães por semana.',
+  })
+})
+
+test('a summary shows its points; a note typed by hand is not read as a meeting', () => {
+  assert.deepEqual(readMeetingPreview('1h 05 min · Local\n\nResumo\n- Prazo na sexta\n- Frete'), {
+    duration: '1h 05 min',
+    participants: [],
+    excerpt: 'Prazo na sexta · Frete',
+  })
+  assert.equal(readMeetingPreview('Comprar fermento e sal grosso'), null)
+})
+
+test('a preview cut by the list ends on a whole word with an ellipsis', () => {
+  const preview = '41 min · Local\n\nTrecho\nLucas confirma 40 sacos. Contato: luca'
+
+  assert.equal(readMeetingPreview(preview, true)?.excerpt, 'Lucas confirma 40 sacos. Contato…')
+  assert.equal(
+    readMeetingPreview(preview, false)?.excerpt,
+    'Lucas confirma 40 sacos. Contato: luca',
+  )
+})
+
+test('the note header carries the date as the app writes it', () => {
+  const { body } = buildMeetingNote({
+    title: 'x',
+    startedAt: new Date(2026, 11, 19, 13, 0),
+    dateLabel: '19 de dez. de 2026, 13:00',
+    durationMs: 60_000,
+    transcript: [],
+  })
+
+  assert.match(body, /^19 de dez\. de 2026, 13:00 · 1 min/)
 })

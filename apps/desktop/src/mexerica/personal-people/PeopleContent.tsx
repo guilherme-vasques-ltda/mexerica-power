@@ -162,7 +162,7 @@ export function PeopleContent({
         <InputGroup className="flex h-8 items-center gap-2 rounded-md border border-main bg-surface px-2.5">
           <Search className="size-3.5 text-tertiary" aria-hidden />
           <InputGroupInput
-            className="text-[12.5px]"
+            className="text-[12.5px] placeholder:text-tertiary"
             aria-label={t('Filter people')}
             placeholder={t('Filter people')}
             value={filter}

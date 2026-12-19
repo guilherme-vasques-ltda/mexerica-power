@@ -14,6 +14,8 @@ export type MeetingTranscriptLine = {
 export type MeetingNoteInput = {
   title: string
   startedAt: Date | string
+  /** The start as the app writes dates; a plain `YYYY-MM-DD HH:mm` when left out. */
+  dateLabel?: string
   durationMs: number
   source?: 'local' | 'bot'
   /** Writes a consent audit marker in the header when participants were confirmed notified. */
@@ -146,6 +148,52 @@ export function parseMeetingDurationMinutes(text: string): number | null {
   return null
 }
 
+export type MeetingCardPreview = {
+  duration: string
+  participants: string[]
+  excerpt: string
+}
+
+/**
+ * The parts of a saved meeting note a card shows: duration, who took part and the first
+ * section's text without its heading. Where and how it was recorded stays in the note itself.
+ * Null when the text does not open with a meeting header, such as a note typed by hand.
+ */
+export function readMeetingPreview(preview: string, cut = false): MeetingCardPreview | null {
+  const [header = '', first = ''] = preview.split(/\n\s*\n/)
+  const parts = header.split(' · ').map((part) => part.trim())
+  const at = parts.findIndex(
+    (part) => part.length <= 12 && parseMeetingDurationMinutes(part) !== null,
+  )
+
+  if (at < 0) return null
+  const named = parts.slice(at + 1).find((part) => part.includes(': '))
+  const participants = named
+    ? named
+        .slice(named.indexOf(': ') + 2)
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean)
+    : []
+  const lines = first
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  const text = lines.length > 1 ? lines.slice(1) : lines
+
+  const excerpt = text.map((line) => line.replace(/^[-*•]\s*/, '')).join(' · ')
+  const whole = !cut || preview.indexOf(first) + first.length < preview.length
+
+  return {
+    duration: parts[at] ?? '',
+    participants,
+    excerpt:
+      whole || !excerpt.includes(' ')
+        ? excerpt
+        : `${excerpt.replace(/\s+\S*$/, '').replace(/[\s,;:]+$/, '')}…`,
+  }
+}
+
 /**
  * Formats a completed meeting as a Personal Note under the built-in `meetings` category.
  * Uses local time in the header and always keeps metadata, summary/excerpt, and consent
@@ -155,7 +203,9 @@ export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
   const words = { ...DEFAULT_MEETING_NOTE_LABELS, ...input.labels }
   const title = input.title.trim().slice(0, 200) || 'Meeting'
   const started = input.startedAt instanceof Date ? input.startedAt : new Date(input.startedAt)
-  const dateLabel = Number.isFinite(started.getTime()) ? formatLocalDateTime(started) : ''
+  const dateLabel =
+    input.dateLabel?.trim() ||
+    (Number.isFinite(started.getTime()) ? formatLocalDateTime(started) : '')
   const sourceLabel = input.source === 'bot' ? words.botSource : words.localSource
   const participants = (input.participants ?? [])
     .map((name) => name.trim())

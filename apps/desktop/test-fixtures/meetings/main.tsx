@@ -1,6 +1,7 @@
 // Notes > Meetings, Insights, People > Complete details and dictation in other apps, with
 // made-up pt-BR data, for screenshots: vite --config vite.meetings-preview.config.mjs
-// ?page=notes (default) | people | dictation, and ?theme=dark. Nothing leaves this page.
+// ?page=notes (default) | people | dictation, ?theme=dark and ?style=classic. Nothing leaves
+// this page.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -31,6 +32,7 @@ const meeting = (
   const built = buildMeetingNote({
     title,
     startedAt: at,
+    dateLabel: at.toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }),
     durationMs: minutes * 60_000,
     consentConfirmed: true,
     participants,
@@ -124,7 +126,7 @@ const notes: Note[] = [
   ),
   plain('n3', 'Manutenção do forno', 'Ligar para a assistência técnica na segunda.', 'remember', 6),
 ]
-const summary = ({ body, ...note }: Note) => ({ ...note, preview: body.slice(0, 200) })
+const summary = ({ body, ...note }: Note) => ({ ...note, preview: body.slice(0, 240) })
 const ok = (value: unknown) => Promise.resolve({ ok: true as const, value })
 const routine = { unit: 'week' as const, every: 1, lastDone: null, paused: false }
 const people: Person[] = [
@@ -206,8 +208,10 @@ Object.assign(window, {
 })
 
 await import('../../src/index.css')
-await import('../../src/mexerica/theme/classic.css')
-document.documentElement.setAttribute('data-mexerica-style', 'classic')
+if (params.get('style') === 'classic') {
+  await import('../../src/mexerica/theme/classic.css')
+  document.documentElement.setAttribute('data-mexerica-style', 'classic')
+}
 const { queryClient } = await import('../../src/lib/query/client')
 const { setActiveTeam } = await import('../../src/lib/analytics')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')

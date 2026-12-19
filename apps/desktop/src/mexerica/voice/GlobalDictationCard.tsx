@@ -82,9 +82,7 @@ export function GlobalDictationCard() {
   return (
     <SettingsCard
       title={t('Dictate in other apps')}
-      description={t(
-        'Press the shortcut in any app, speak, and press it again. The text goes to your clipboard, ready to paste.',
-      )}
+      description={t('Press the shortcut in any app and speak. Press it again to copy the text.')}
       footer={t('Up to 5 minutes per dictation. Pauses while a meeting is being recorded.')}
     >
       <SettingsRow

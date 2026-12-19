@@ -192,7 +192,7 @@ const api = new Proxy(known, {
 
 Object.assign(window, { api })
 await import('../../src/index.css')
-if (!params.get('panel')) {
+if (params.get('style') === 'classic') {
   await import('../../src/mexerica/theme/classic.css')
   document.documentElement.setAttribute('data-mexerica-style', 'classic')
 }

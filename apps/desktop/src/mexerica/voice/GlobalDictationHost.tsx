@@ -123,7 +123,7 @@ export function GlobalDictationHost() {
         <Loader2 className="size-3.5 shrink-0 animate-spin text-secondary" aria-hidden />
       )}
       <span className="font-medium">
-        {phase === 'recording' ? t('Global dictation active…') : t('Copying dictation…')}
+        {phase === 'recording' ? t('Dictating…') : t('Copying dictation…')}
       </span>
       {phase === 'recording' && (
         <Button size="xs" variant="secondary" onClick={() => void globalDictation.stop()}>

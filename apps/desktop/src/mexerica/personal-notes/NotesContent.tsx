@@ -126,7 +126,7 @@ export function NotesContent({
             onClick={() => setLayout(layout === 'list' ? 'grid' : 'list')}
           />
           <IconButton
-            label={t('Insights')}
+            label={t('Summary')}
             icon={<BarChart3 aria-hidden />}
             aria-pressed={showInsights}
             onClick={() => setShowInsights((open) => !open)}
@@ -175,7 +175,7 @@ export function NotesContent({
             <InputGroup className="flex h-9 w-full max-w-[560px] items-center gap-2 self-center rounded-lg border border-main bg-surface px-3">
               <Search className="size-3.5 text-tertiary" aria-hidden />
               <InputGroupInput
-                className="text-[13px]"
+                className="text-[13px] placeholder:text-tertiary"
                 type="search"
                 aria-label={t('Search notes')}
                 placeholder={t('Search title and text')}

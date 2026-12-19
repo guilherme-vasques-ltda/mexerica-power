@@ -5,7 +5,7 @@ import {
 } from '../../../../../packages/personal-areas/src/meeting-note'
 
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { apply } from '../personal-notes/actions'
 
 import type { MeetingTranscriptLine } from '../../../../../packages/personal-areas/src/meeting-note'
@@ -147,6 +147,10 @@ export function buildMeetingRecovery(
   const built = buildMeetingNote({
     title: input.title || t('Local meeting'),
     startedAt: new Date(input.startedAt),
+    dateLabel: new Date(input.startedAt).toLocaleString(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }),
     durationMs: input.durationMs,
     source: 'local',
     consentConfirmed: true,

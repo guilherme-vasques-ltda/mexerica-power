@@ -51,7 +51,7 @@ export function NotesInsightsPanel({ notes }: { notes: readonly NoteSummary[] })
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="notes-insights-title" className="text-[14px] font-semibold text-main">
-          {t('Insights')}
+          {t('Summary')}
         </h2>
         <div className="flex gap-1" role="group" aria-label={t('Time range')}>
           {RANGES.map((entry) => (
