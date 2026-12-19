@@ -4,7 +4,9 @@ import { useCallback, useEffect } from 'react'
 import { api } from '../../../api'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n/index.ts'
+import { isMac } from '../../../lib/platform'
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
+import { trySendFirstQueued } from '../../../mexerica/queue/sendFirstQueued'
 import { toast } from '../../ui/toast'
 
 import {
@@ -37,6 +39,7 @@ export function useComposerActions(
     clearStoredDraft,
     streaming,
     onSend,
+    onSendFirstQueued,
     onSendWhenOnline,
     pendingSeed,
     onSeedConsumed,
@@ -49,6 +52,7 @@ export function useComposerActions(
     clearStoredDraft: () => void
     streaming: boolean
     onSend: ComposerSend
+    onSendFirstQueued?: () => void
     onSendWhenOnline?: (text: string) => Promise<boolean>
     pendingSeed?: AgentPromptSeed | null
     onSeedConsumed?: () => void
@@ -203,14 +207,18 @@ export function useComposerActions(
 
       return
     }
+    const composing =
+      state.composingRef.current || Boolean(native.isComposing) || native.keyCode === 229
+
     if (
-      e.key === 'Enter' &&
-      !e.shiftKey &&
-      !readOnly &&
-      !state.composingRef.current &&
-      !native.isComposing &&
-      native.keyCode !== 229
-    ) {
+      trySendFirstQueued(
+        e,
+        { isMac, isEmpty: state.isEmpty, hasFiles: state.filePaths.length > 0, readOnly, composing },
+        onSendFirstQueued,
+      )
+    )
+      return
+    if (e.key === 'Enter' && !e.shiftKey && !readOnly && !composing) {
       // Enter keeps the default send behavior; the send menu offers queueing.
       e.preventDefault()
       submit()
@@ -246,9 +254,7 @@ export function useComposerActions(
       : (dt: DataTransfer) => {
           void dropAttachmentPaths(dt)
             .then(attachPaths)
-            .catch((err: unknown) => {
-              toast.apiError(t('Could not attach files'), err)
-            })
+            .catch((err: unknown) => toast.apiError(t('Could not attach files'), err))
         }
 
     dropRegisterRef.current = handler
@@ -286,14 +292,7 @@ export function useComposerActions(
   }
 
   return {
-    submit,
-    submitOffline,
-    secretDialog: secretGuard.dialog,
-    selectAttachment,
-    selectFolderAttachment,
-    attachSession,
-    ensureLocalSessions,
-    onKeyDown,
-    onPaste,
+    submit, submitOffline, secretDialog: secretGuard.dialog, selectAttachment,
+    selectFolderAttachment, attachSession, ensureLocalSessions, onKeyDown, onPaste,
   }
 }
