@@ -54,9 +54,9 @@ export default {
     uninstallerSidebar: installerArt('lateral-windows.bmp'),
     include: installerArt('atualizacao.nsh'),
   },
-  // LZMA disk image (macOS 10.15+; the app needs 12): smaller download, same app once copied.
+  // LZFSE disk image (macOS 10.11+): smaller download, decompressed as fast as the default.
   dmg: {
-    format: 'ULMO',
+    format: 'ULFO',
     background: installerArt('dmg-fundo.png'),
     window: { width: 660, height: 400 },
     contents: [

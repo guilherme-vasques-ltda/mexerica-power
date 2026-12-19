@@ -83,8 +83,8 @@ test('the assisted installer keeps the install mode and restarts the app when it
 })
 
 test('installers use the stronger compression their oldest supported system opens', () => {
-  // ULMO (LZMA) disk images open on macOS 10.15 and later.
-  assert.equal(desktop.dmg.format, 'ULMO')
+  // LZFSE (ULFO) disk images open on macOS 10.11 and later.
+  assert.equal(desktop.dmg.format, 'ULFO')
   assert.ok(Number(build.mac.minimumSystemVersion.split('.')[0]) >= 11)
   assert.deepEqual(desktop.deb.fpm, ['--deb-compression-level', '9'])
 })
