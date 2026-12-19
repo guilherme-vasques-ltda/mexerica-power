@@ -1,5 +1,6 @@
 // A simulated Calendly API for tests: in memory, with fictitious data only.
 import { CALENDLY_API } from './api'
+import { actionResponse, actionState } from './calendly-actions.fixture'
 
 import type { CalendlyFetch } from './api'
 
@@ -38,6 +39,8 @@ export function fakeCalendly() {
     events: string[]
     state: 'active' | 'disabled'
   }[] = []
+  const state = actionState()
+  const { canceled, noShows } = state
   let seq = 0
 
   const addAccount = (
@@ -61,7 +64,7 @@ export function fakeCalendly() {
   const event = (owner: Account, id: string, start: string, end: string, status = 'active') => ({
     uri: `${CALENDLY_API}/scheduled_events/${id}`,
     name: 'Conversa de 30 min',
-    status,
+    status: canceled.has(id) ? 'canceled' : status,
     start_time: start,
     end_time: end,
     event_type: `${CALENDLY_API}/event_types/ET-${owner.uri.split('-').pop()}`,
@@ -194,12 +197,18 @@ export function fakeCalendly() {
             }),
       )
     }
+    const acted = actionResponse({ path, method, body, slug, respond, next: () => ++seq }, state)
+
+    if (acted) return acted
     if (/^\/scheduled_events\/[^/]+\/invitees$/u.test(path)) {
+      const invitee = `${CALENDLY_API}/scheduled_events/E1/invitees/I1`
+
       return respond('scheduled_events:read', () =>
         json(200, {
           collection: [
             {
-              uri: `${CALENDLY_API}/scheduled_events/E1/invitees/I1`,
+              no_show: noShows.has(invitee) ? { uri: noShows.get(invitee) } : null,
+              uri: invitee,
               name: 'Ana Exemplo',
               email: 'ana@example.com',
               status: 'active',
@@ -285,5 +294,5 @@ export function fakeCalendly() {
     return Promise.resolve(json(404, { title: 'Resource Not Found' }))
   }
 
-  return { addAccount, fetch: fetchImpl, calls, links, accounts, subscriptions }
+  return { addAccount, fetch: fetchImpl, calls, links, accounts, subscriptions, ...state }
 }
