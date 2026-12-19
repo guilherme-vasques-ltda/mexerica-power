@@ -109,6 +109,26 @@ nonisolated enum MexericaNoRedirect {
         }
     }
 
+    /// Sends `file` as the body of `request`, streamed from disk so a large file never sits in memory; a redirect
+    /// throws `Redirected` and is never followed.
+    static func upload(for request: URLRequest, fromFile file: URL, session: URLSession = session) async throws -> (Data, HTTPURLResponse) {
+        try await withCheckedThrowingContinuation { continuation in
+            session.uploadTask(with: request, fromFile: file) { data, response, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if let http = response as? HTTPURLResponse {
+                    if (300..<400).contains(http.statusCode) {
+                        continuation.resume(throwing: Redirected(status: http.statusCode))
+                    } else {
+                        continuation.resume(returning: (data ?? Data(), http))
+                    }
+                } else {
+                    continuation.resume(throwing: URLError(.badServerResponse))
+                }
+            }.resume()
+        }
+    }
+
     /// The answer to `request`; a redirect throws `Redirected` and is never followed.
     static func data(for request: URLRequest, session: URLSession = session) async throws -> (Data, HTTPURLResponse) {
         try await withCheckedThrowingContinuation { continuation in

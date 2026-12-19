@@ -2,10 +2,10 @@ import {
   AlertTriangle,
   Bell,
   GripVertical,
+  MessageSquare,
   MoreHorizontal,
   Pencil,
   RefreshCw,
-  Sparkles,
   Trash2,
 } from 'lucide-react'
 import { memo, useState } from 'react'
@@ -154,7 +154,7 @@ export const PanelCard = memo(
                 <AskBotMenuItems menu={askBots} onAsk={(bot) => onAskBot(panel, bot)} />
               )}
               <MenuItem
-                icon={<Sparkles className="h-3.5 w-3.5" />}
+                icon={<MessageSquare className="h-3.5 w-3.5" aria-hidden />}
                 onClick={() => onAskAgent(panel)}
               >
                 {t('Ask in a task')}
