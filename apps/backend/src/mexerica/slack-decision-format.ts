@@ -1,9 +1,14 @@
 import { escapeSlackMrkdwn } from '@/lib/slack/mrkdwn'
 import { brandPayload } from '@/mexerica/brand'
-import { truncatePlain } from '@/routes/slack/shared'
 
 import type { ClosedInputRequest, DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { InputRequest, SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
+
+export function truncatePlain(value: string, max: number): string {
+  const trimmed = value.trim()
+
+  return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed
+}
 
 export const DECISION_CHOICE_ACTION_PREFIX = 'mexerica_decision_choice:'
 export const DECISION_OPEN_ACTION = 'mexerica_decision_open'

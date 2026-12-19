@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { waitingNotes } from '@/lib/agent/waiting-answers'
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { withCostUsd } from '@/lib/agent/model-pricing'
+import { waitingNotes } from '@/lib/agent/waiting-answers'
+
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
 import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
@@ -34,6 +35,7 @@ export function serializeConversationDoc(
     waitingAnswers,
     ...rest
   } = conversation
+
   if (externalBotDirectLink) rest.externalBotDirect = true
   const open = openInputRequests(conversation as ConversationInputRequests, answering).map(
     ({

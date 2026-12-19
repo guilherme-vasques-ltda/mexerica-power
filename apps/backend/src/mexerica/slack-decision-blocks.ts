@@ -2,7 +2,6 @@ import { ownBody } from '@/lib/agent/tools-skilled/decision-tools'
 import { escapeSlackMrkdwn } from '@/lib/slack/mrkdwn'
 import { appLink } from '@/mexerica/app-link'
 import { brandPayload } from '@/mexerica/brand'
-import { truncatePlain } from '@/routes/slack/shared'
 
 import {
   DECISION_CHOICE_ACTION_PREFIX,
@@ -19,6 +18,7 @@ import {
   clampEscapedMrkdwn,
   encodeDecisionChoiceValue,
   isSensitiveSecretRequest,
+  truncatePlain,
 } from './slack-decision-format'
 
 import type { DecisionCardRequest } from './slack-decision-format'

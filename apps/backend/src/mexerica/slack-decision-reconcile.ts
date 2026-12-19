@@ -21,7 +21,7 @@ import type { ReconcileRetryArgs } from './slack-decision-retry-store'
 import type { CardLockOptions, ResolvedSlackBot } from './slack-decision-sync'
 import type { ClosedInputRequest, DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
-import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
+import type { InteractionRepliers } from '@/lib/slack/interaction-replies'
 
 export { isTransientSlackUpdateError } from './slack-decision-sync'
 export type { CardLockOptions } from './slack-decision-sync'

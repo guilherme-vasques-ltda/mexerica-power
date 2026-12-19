@@ -8,7 +8,7 @@ import {
   isConfirmedSlackUserMapping,
 } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
-import { resolveSlackUserMapping } from '@/routes/slack/identity'
+import { resolveSlackUserMapping } from '@/lib/slack/user-mapping'
 
 import {
   DECISION_CHOICE_ACTION_PREFIX,
@@ -20,7 +20,7 @@ import {
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { SlackAgentThread } from '@/lib/slack/agent-bot'
-import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
+import type { InteractionRepliers } from '@/lib/slack/interaction-replies'
 
 export type DecisionChoiceInteractionArgs = {
   slackWorkspaceId: string

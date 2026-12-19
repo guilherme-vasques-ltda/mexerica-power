@@ -8,7 +8,7 @@ import { isExplicitSlackAccessRefusal, isTransientSlackUpdateError } from './sla
 import { withDistributedSlackCardLock } from './slack-decision-lock'
 
 import type { SlackCardLeaseGuard } from './slack-decision-lock'
-import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
+import type { InteractionRepliers } from '@/lib/slack/interaction-replies'
 import type { ClientSession } from 'mongodb'
 
 export { collectUniqueSlackCardTargets } from './slack-decision-blocks'

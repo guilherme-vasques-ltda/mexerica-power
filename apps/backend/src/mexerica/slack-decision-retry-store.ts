@@ -16,7 +16,7 @@ import {
 import type { SlackCardLeaseGuard } from './slack-decision-sync'
 import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
-import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
+import type { InteractionRepliers } from '@/lib/slack/interaction-replies'
 import type { ClientSession } from 'mongodb'
 
 export type SlackDecisionReconcileJobKind =

@@ -3,7 +3,7 @@ import { answerWithSameScreen } from '@/lib/agent/decision-same-screen'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
-import { createInteractionRepliers } from '@/routes/slack/interaction-replies'
+import { createInteractionRepliers } from '@/lib/slack/interaction-replies'
 
 import {
   DECISION_REPLIER_EVENTS,
@@ -24,7 +24,7 @@ import {
 import type { AuthorizedDecisionClick, DecisionChoiceInteractionArgs } from './slack-decision-auth'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
-import type { InteractionRepliers } from '@/routes/slack/interaction-replies'
+import type { InteractionRepliers } from '@/lib/slack/interaction-replies'
 
 export type { DecisionChoiceInteractionArgs } from './slack-decision-auth'
 
