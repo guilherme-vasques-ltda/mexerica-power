@@ -3,6 +3,7 @@
 // ?eleven=1 (reading aloud with Google, Grok and ElevenLabs, with the account's own voices),
 // ?audio=on|off|some|connect (audio tools for Bots: in use for all, off, for some Bots, key missing).
 // ?dictation=1 (dictation also with Deepgram, ElevenLabs and Muse; ?muse=accepted after the notice).
+// ?panel=narrow|wide (a Bot's settings in the chat's side panel, 304 or 440 px wide).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -141,6 +142,8 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     limitMinutes: 600,
     exceeded: false,
   }),
+  mexericaBotToolsOffer: () => ({ translation: true }),
+  mexericaBotTools: () => ({ transcription: true, translation: false }),
   mexericaLiveCallOptions: (provider: unknown) => ({
     provider,
     models:
@@ -159,8 +162,10 @@ const api = new Proxy(known, {
 
 Object.assign(window, { api })
 await import('../../src/index.css')
-await import('../../src/mexerica/theme/classic.css')
-document.documentElement.setAttribute('data-mexerica-style', 'classic')
+if (!params.get('panel')) {
+  await import('../../src/mexerica/theme/classic.css')
+  document.documentElement.setAttribute('data-mexerica-style', 'classic')
+}
 const { queryClient } = await import('../../src/lib/query/client')
 const { queryKeys } = await import('../../src/lib/query/keys')
 
@@ -172,6 +177,12 @@ const { BotVoiceSection } = await import('../../src/mexerica/voice/BotVoiceSecti
 const { BotVoiceBadge } = await import('../../src/mexerica/voice/BotVoiceBadge')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
+const { SummaryMenuNote, SummaryRow, SummarySection } =
+  await import('../../src/components/agent/summary/ChatSummaryRows')
+const { BotToolsSection } = await import('../../src/mexerica/bot-tools/BotToolsSection')
+const { t } = await import('../../src/i18n')
+const { Cpu, FolderOpen } = await import('lucide-react')
+const panel = params.get('panel')
 
 const root = document.getElementById('root')
 
@@ -179,37 +190,65 @@ if (!root) throw new Error('Missing preview mount point')
 createRoot(root).render(
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
-      <div className="flex min-h-screen bg-appBg text-main">
-        <main className="m-2 flex-1 rounded-2xl border border-main bg-main">
-          <div className="mx-auto max-w-2xl px-8 py-10">
-            {params.get('bot') ? (
-              <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
-                <ul className="mb-6 space-y-2 text-[13px]">
-                  {(
-                    [
-                      ['Bot de Suporte', 'live'],
-                      ['Bot de Notas', 'read-aloud'],
-                      ['Bot de Relatórios', 'none'],
-                    ] as const
-                  ).map(([name, badge]) => (
-                    <li
-                      key={name}
-                      className="flex items-center justify-between rounded-xl border border-main px-4 py-3"
-                    >
-                      <span>{name}</span>
-                      <BotVoiceBadge badge={badge} />
-                    </li>
-                  ))}
-                </ul>
-                <BotVoiceSection teamId="t1" bot="b1" owned />
-                <BotAudioToolsSection teamId="t1" bot="b2" owned />
-              </CurrentUserContext.Provider>
-            ) : (
-              <VoiceSettingsSection userId="u1" teamId="t1" />
-            )}
+      {panel ? (
+        <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
+          <div className="flex min-h-screen justify-end bg-main text-main">
+            <aside
+              className={`flex flex-col gap-3 border-l border-main px-3.5 py-3 ${panel === 'wide' ? 'w-[440px]' : 'w-[304px]'}`}
+            >
+              <SummarySection title={t('Where it runs')}>
+                <SummaryRow
+                  icon={<Cpu className="size-3.5" strokeWidth={1.8} />}
+                  label={t('AI used')}
+                  note={<SummaryMenuNote>Gemini Neon · Alto</SummaryMenuNote>}
+                />
+              </SummarySection>
+              <SummarySection title={t('Files')}>
+                <SummaryRow
+                  icon={<FolderOpen className="size-3.5" strokeWidth={1.8} />}
+                  label={t('Files')}
+                  note="0 B"
+                />
+              </SummarySection>
+              <BotVoiceSection teamId="t1" bot="b1" owned />
+              <BotAudioToolsSection teamId="t1" bot="b2" owned />
+              <BotToolsSection teamId="t1" bot="b3" owned />
+            </aside>
           </div>
-        </main>
-      </div>
+        </CurrentUserContext.Provider>
+      ) : (
+        <div className="flex min-h-screen bg-appBg text-main">
+          <main className="m-2 flex-1 rounded-2xl border border-main bg-main">
+            <div className="mx-auto max-w-2xl px-8 py-10">
+              {params.get('bot') ? (
+                <CurrentUserContext.Provider value={{ id: 'u1' } as never}>
+                  <ul className="mb-6 space-y-2 text-[13px]">
+                    {(
+                      [
+                        ['Bot de Suporte', 'live'],
+                        ['Bot de Notas', 'read-aloud'],
+                        ['Bot de Relatórios', 'none'],
+                      ] as const
+                    ).map(([name, badge]) => (
+                      <li
+                        key={name}
+                        className="flex items-center justify-between rounded-xl border border-main px-4 py-3"
+                      >
+                        <span>{name}</span>
+                        <BotVoiceBadge badge={badge} />
+                      </li>
+                    ))}
+                  </ul>
+                  <BotVoiceSection teamId="t1" bot="b1" owned />
+                  <BotAudioToolsSection teamId="t1" bot="b2" owned />
+                </CurrentUserContext.Provider>
+              ) : (
+                <VoiceSettingsSection userId="u1" teamId="t1" />
+              )}
+            </div>
+          </main>
+        </div>
+      )}
     </ToastProvider>
   </QueryClientProvider>,
 )

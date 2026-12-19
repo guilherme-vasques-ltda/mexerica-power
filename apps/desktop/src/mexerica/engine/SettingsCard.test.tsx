@@ -87,7 +87,7 @@ for (const online of [true, false]) {
     assert.equal(details.match(/1\.8\.0/gu)?.length, 1)
     for (const html of [row, details]) {
       assert.ok(html.includes('My connection'))
-      assert.ok(html.includes('Mexerica Engine — included and tested'))
+      assert.ok(html.includes('Built-in engine — included and tested'))
       assert.ok(html.includes('Version 1.8.0'))
     }
   })
