@@ -2,23 +2,36 @@ import { CATALOG_IDS } from '@mexerica/chat-ui'
 
 import { normalizeLanguage } from '@/mexerica/error-copy'
 
+import type { SupportedLanguage } from '@/mexerica/error-copy'
+
 import { renderUiBlock } from './render-ui-tool'
 import { FENCE, isRenderUi, ownFallback, parseJson, record, toolName } from './stored-ui-blocks'
 
 /** A block's text in a chat app (WhatsApp, Telegram, Discord, LINE, Slack): short, with a pointer to the full block. */
 export const CHANNEL_BLOCK_MAX_CHARS = 1_000
-const SEE_IN_APP = {
+const SEE_IN_APP: Record<SupportedLanguage, string> = {
   en: '… (open the app to see all of it)',
   'pt-BR': '… (abra o app para ver tudo)',
+  'pt-PT': '… (abre a app para ver tudo)',
   es: '… (abre la app para verlo todo)',
+  'es-AR': '… (abrí la app para ver todo)',
   fr: '… (ouvrez l’app pour tout voir)',
+  it: '… (apri l’app per vedere tutto)',
+  de: '… (öffne die App, um alles zu sehen)',
+  pl: '… (otwórz aplikację, aby zobaczyć wszystko)',
+  ru: '… (открой приложение, чтобы увидеть всё)',
+  uk: '… (відкрий застосунок, щоб побачити все)',
+  hi: '… (सब कुछ देखने के लिए ऐप खोलें)',
+  bn: '… (সবকিছু দেখতে অ্যাপটি খুলুন)',
+  ur: '… (سب کچھ دیکھنے کے لیے ایپ کھولیں)',
+  gn: '… (eipe’a app ehecha hag̃ua opaite)',
   id: '… (buka aplikasinya untuk melihat semuanya)',
   ja: '…（すべてはアプリで確認できます）',
   ko: '… (전체 내용은 앱에서 확인하세요)',
   th: '… (เปิดแอปเพื่อดูทั้งหมด)',
   'zh-Hans': '…（在应用中查看全部内容）',
   'zh-Hant': '…（在應用程式中查看全部內容）',
-} as const
+}
 
 /** The pointer to the app in the person's language; Mexerica speaks pt-BR when none is known. */
 export const seeInApp = (language?: string | null): string =>

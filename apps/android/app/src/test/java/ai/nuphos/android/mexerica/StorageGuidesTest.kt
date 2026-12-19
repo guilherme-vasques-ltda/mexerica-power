@@ -58,7 +58,7 @@ class StorageGuidesTest {
         assertEquals("Access key", base["mexerica_my_storage_key_id"])
         assertEquals("Secret key", base["mexerica_my_storage_secret"])
         val dirs = res.listFiles()!!.filter { it.name.startsWith("values-") && File(it, "strings_mexerica_my_storage.xml").exists() }
-        assertEquals(10, dirs.size)
+        assertEquals(21, dirs.size)
         val internal = Regex("nuphos|engine|runtime|harness|composio|mcp__", RegexOption.IGNORE_CASE)
         (dirs + File(res, "values")).forEach { dir ->
             val translated = strings(dir)

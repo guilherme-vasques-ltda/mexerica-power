@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_turn_failed">Turno ndoikói.</string>
+    <string name="failed_turn_timed_out">Ojere tiempo oñemohu\'ãva.</string>
+    <string name="failed_turn_stopped">Ojejoko.</string>
+    <string name="failed_turn_retry">Eñeha’ã jey</string>
+    <string name="failed_turn_copy">Kopia rehegua</string>
+    <string name="failed_turn_copied">Ojekopia</string>
+    <string name="failed_message_not_sent">Noñemondói</string>
+    <string name="failed_message_edit">Omohenda</string>
+</resources>

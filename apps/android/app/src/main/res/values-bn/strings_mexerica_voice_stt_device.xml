@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_device">এই ফোন (অফলাইন, ফ্রি)</string>
+    <string name="mexerica_voice_stt_device_help">এই ফোন নিজেই কথাকে লেখায় রূপান্তর করে। রেকর্ডিং বাইরে যায় না।</string>
+    <string name="mexerica_voice_stt_device_language">অফলাইন শনাক্তকরণ নেই। Android সেটিংসে ভাষা ডাউনলোড করুন।</string>
+    <string name="mexerica_voice_stt_device_unavailable">অফলাইন ভয়েস শনাক্তকরণ নেই। অ্যাকাউন্ট &gt; ভয়েস-এ অন্যটি বাছুন।</string>
+    <string name="mexerica_voice_stt_device_failed">এই ফোন রেকর্ডিং লেখায় রূপান্তর করতে পারেনি।</string>
+</resources>

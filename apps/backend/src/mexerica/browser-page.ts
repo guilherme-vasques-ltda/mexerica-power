@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { isRtlLanguage } from './error-copy'
+
 /**
  * Shared shell for the HTML pages the backend serves in the browser during
  * sign-in (social login, link-code confirmation, OAuth consent and the
@@ -85,6 +87,7 @@ export function browserPage(opts: {
   favicon?: string
 }): string {
   const heading = opts.heading ? `<h1>${opts.heading}</h1>` : ''
+  const dir = isRtlLanguage(opts.lang) ? ' dir="rtl"' : ''
 
-  return `<!doctype html><html lang="${opts.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${opts.title}</title>${opts.favicon ?? ''}<style>${BROWSER_PAGE_STYLE}</style></head><body><main class="card">${SYMBOL}${heading}${opts.body}</main></body></html>`
+  return `<!doctype html><html lang="${opts.lang}"${dir}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${opts.title}</title>${opts.favicon ?? ''}<style>${BROWSER_PAGE_STYLE}</style></head><body><main class="card">${SYMBOL}${heading}${opts.body}</main></body></html>`
 }

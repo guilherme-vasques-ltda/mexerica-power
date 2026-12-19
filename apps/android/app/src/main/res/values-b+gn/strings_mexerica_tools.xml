@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">Embohéra jey ñomongeta</string>
+    <string name="mx_tool_list_recent_conversations">Emoĩ peteĩ lista umi ñemongeta nda’aréi ojejapóva</string>
+    <string name="mx_tool_read_conversation">Emoñe’ẽ ñomongeta</string>
+    <string name="mx_tool_update_self">Embopyahu ko Bot.</string>
+    <string name="mx_tool_create_bot">Ojapo peteĩ Bot.</string>
+    <string name="mx_tool_transcribe_media">Embohasa audio térã video</string>
+    <string name="mx_tool_translate_text">Ombohasa jehaipyre</string>
+    <string name="mx_tool_render_ui">Ohechauka peteĩ bloque ojehecháva</string>
+    <string name="mx_step_naming_this_task">Ombohéra ko tembiaporã</string>
+    <string name="mx_tool_failed">%1$s ndoikói</string>
+</resources>

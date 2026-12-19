@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">Неправильный адрес электронной почты или пароль</string>
+    <string name="mx_server_error_otp_invalid">Неверный или просроченный код</string>
+    <string name="mx_server_error_otp_cooldown">Запрошено слишком много кодов. Повторите попытку позже.</string>
+    <string name="mx_server_error_unauthorized">Недействительный или истекший сеанс. Войдите снова.</string>
+    <string name="mx_server_error_forbidden">Вы не являетесь членом этой команды</string>
+    <string name="mx_server_error_validation_error">Неверный ввод</string>
+    <string name="mx_server_error_internal_error">Внутренняя ошибка сервера</string>
+    <string name="mx_server_error_runtime_offline">Компьютер не в сети. Откройте его и попробуйте еще раз.</string>
+    <string name="mx_server_error_sign_in_failed">Не удалось войти в систему. Используйте существующий метод входа или повторите попытку.</string>
+    <string name="mx_server_error_account_exists">Используй привычный способ входа.</string>
+    <string name="mx_server_error_invalid_state">Срок действия входа истек. Пожалуйста, попробуйте еще раз.</string>
+    <string name="mx_server_error_invalid_handle">Начните вход снова из приложения.</string>
+    <string name="mx_server_error_invalid_mfa_code">Этот код недействителен</string>
+    <string name="mx_server_error_mfa_challenge_expired">Срок действия этого входа истек. Войдите снова.</string>
+    <string name="mx_server_error_rate_limited">Слишком много попыток; подожди несколько минут</string>
+    <string name="mx_server_error_user_not_found">Ваша учетная запись больше не существует</string>
+    <string name="mx_server_error_username_taken">Это имя пользователя уже используется</string>
+    <string name="mx_server_error_invalid_user_code">Этот код неверен или срок его действия истек</string>
+    <string name="mx_server_error_email_not_configured">Вход по электронной почте недоступен на этом сервере</string>
+    <string name="mx_server_error_session_required">Войдите еще раз, чтобы продолжить</string>
+    <string name="mx_server_error_ai_consent_required">Прежде чем использовать функции ИИ, просмотрите и примите текущее уведомление об обмене данными ИИ в приложении.</string>
+    <string name="mx_server_error_forbidden_roles">Требуется одна из ролей: %1$s.</string>
+    <string name="mx_server_error_bad_request">Проверьте данные и попробуйте снова.</string>
+    <string name="mx_server_error_unauthorized_status">Войдите снова.</string>
+    <string name="mx_server_error_forbidden_status">У вас нет на это прав.</string>
+    <string name="mx_server_error_not_found_status">Это больше не существует.</string>
+    <string name="mx_server_error_conflict">Что-то изменилось при редактировании. Обновите и попробуйте снова.</string>
+    <string name="mx_server_error_too_large">Слишком большой размер.</string>
+    <string name="mx_server_error_too_many_attempts">Слишком много попыток. Подождите немного.</string>
+    <string name="mx_server_error_server_problem">Проблема на сервере. Попробуйте снова.</string>
+    <string name="mx_server_error_offline">Нет сети. Проверьте подключение и попробуйте снова.</string>
+    <string name="mx_server_error_timeout">Сервер отвечал слишком долго. Попробуйте снова.</string>
+    <string name="mx_server_error_unreachable">Не удалось связаться с сервером. Попробуйте снова.</string>
+    <string name="mx_server_error_credential_key_unavailable">Безопасное хранилище недоступно на этом сервере. Сообщи администратору.</string>
+</resources>

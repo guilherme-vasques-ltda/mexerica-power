@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_dock_new_tab">Новая вкладка</string>
+    <string name="chat_dock_recent">Недавние</string>
+    <string name="chat_dock_workspace">Рабочая область</string>
+    <string name="chat_dock_browser">Браузер</string>
+    <string name="chat_dock_files">Файлы</string>
+    <string name="chat_dock_local_terminal">Местный терминал</string>
+    <string name="chat_dock_runtime_terminal">Инструментальный терминал с искусственным интеллектом</string>
+    <string name="chat_dock_architecture">Архитектура</string>
+    <string name="chat_dock_designs">Дизайны</string>
+    <string name="chat_dock_dashboards">Панели мониторинга</string>
+    <string name="chat_dock_monitoring">Мониторинг</string>
+    <string name="chat_dock_opened_on_mac">%1$s открыт на вашем Mac.</string>
+    <string name="chat_dock_favorites">Избранное</string>
+    <string name="chat_dock_search_destinations">Поиск направлений или истории</string>
+    <string name="chat_dock_search_for">Искать «%1$s»</string>
+</resources>

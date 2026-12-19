@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_title">Komputer Mexerica</string>
+    <string name="box_setup">Konfiguracja silnika AI</string>
+    <string name="box_connect">Podłącz komputer</string>
+    <string name="box_guide_body">Twoje Boty i zadania potrzebują silnika AI. Połącz komputer z Mexerica Desktop lub poproś administratora zespołu o udostępnienie.</string>
+    <string name="box_description">Komputer Linux uruchamiany przez Mexerica z Claude Code, Codex, Mexerica i innymi narzędziami AI. Zaloguj się na własne konto.</string>
+    <string name="box_description_opencode">Komputer Linux uruchamiany przez Mexerica z Claude Code, Codex, OpenCode i innymi narzędziami AI. Zaloguj się na własne konto.</string>
+    <string name="box_step1">1. Otwórz Mexerica na swoim komputerze.</string>
+    <string name="box_step2">2. Zaloguj się i wybierz ten zespół.</string>
+    <string name="box_step3">3. Połącz komputer i dodaj silnik AI.</string>
+    <string name="box_body">Komputer Linux z Claude Code, Codex, Mexerica i innymi narzędziami AI. Działające komputery liczą się do vCPU planu; wstrzymane nie.</string>
+    <string name="box_body_opencode">Komputer Linux z Claude Code, Codex, OpenCode i innymi narzędziami AI. Działające komputery liczą się do vCPU planu; wstrzymane nie.</string>
+    <string name="box_name_help">Pozostaw to pole puste, aby nazwać je %1$s.</string>
+    <string name="box_create">Utwórz komputer</string>
+    <string name="box_creating">Tworzenie…</string>
+    <string name="box_starting">Uruchamianie komputera i jego narzędzi AI, zwykle od 10 do 30 sekund…</string>
+    <string name="box_ready">Twój komputer działa. Wybierz narzędzie AI, aby się zalogować.</string>
+    <string name="box_failed">Nie udało się uruchomić komputera.</string>
+    <string name="box_timeout">Komputer nie uruchomił się po 5 minutach.</string>
+    <string name="box_plan">Wybierz plan w Mexerica na swoim komputerze.</string>
+    <string name="box_state_starting">Rozpoczęcie</string>
+    <string name="box_state_connecting">Łączenie</string>
+    <string name="box_state_paused">Wstrzymano</string>
+    <string name="box_state_error">Nie zaczęło się</string>
+    <string name="box_resume">Wznów</string>
+    <string name="box_create_failed">Nie można utworzyć komputera</string>
+    <string name="box_refresh_failed">Nie udało się odświeżyć komputerów. Spróbuj ponownie.</string>
+    <string name="box_resume_failed">Nie udało się wznowić komputera. Spróbuj ponownie.</string>
+    <string name="box_uncertain">Żądanie mogło się powieść. Sprawdź Komputery i silniki AI przed utworzeniem kolejnego.</string>
+    <string name="box_visit">Odwiedź Mexerica</string>
+    <string name="box_name">Imię</string>
+    <string name="box_not_available">Tworzenie komputera Mexerica nie jest już dostępne dla tego zespołu.</string>
+</resources>

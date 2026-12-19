@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">اس ڈیوائس پر تصدیق نہیں ہوئی</string>
+    <string name="vault_confirm">تصدیق کریں</string>
+    <string name="vault_confirm_title">%1$s کی تصدیق کریں</string>
+    <string name="vault_confirm_body">%1$s پر والٹ کھولیں اور یہ کوڈ چیک کریں:\n\n%2$s</string>
+    <string name="vault_confirm_match">وہ میچ کرتے ہیں</string>
+    <string name="vault_remove_elsewhere">جب آپ کے دیگر آلات Vault کھولتے ہیں تو وہ اس پر بھروسہ کرنا بند کر دیتے ہیں۔ اگر یہ گم ہو گئی ہے یا چوری ہو گئی ہے تو اسے بھی سائن آؤٹ کر دیں۔</string>
+    <string name="vault_removed_session_ended">%1$s نے والٹ چھوڑ دیا اور سیشن ختم ہو گیا۔</string>
+    <string name="vault_removed_session_kept">%1$s نے Vault چھوڑ دیا، لیکن اس کا سیشن ختم نہیں ہوا۔ اگر یہ گم ہو گیا تھا یا چوری ہو گیا تھا تو سائن ان کردہ آلات میں اس کا سیشن ختم کریں۔</string>
+    <string name="vault_removed_this_device">اس آلہ نے والٹ چھوڑ دیا۔ آپ اب بھی اس اکاؤنٹ میں سائن ان ہیں۔</string>
+    <string name="vault_error_approver_required">والٹ میں موجود دوسری ڈیوائس سے کریں۔</string>
+    <string name="vault_error_proof_failed">اس ڈیوائس کی تصدیق نہیں ہوئی۔</string>
+    <string name="vault_error_proof_limit">بہت سی کوششیں۔ کچھ منٹ بعد کوشش کریں۔</string>
+    <string name="vault_error_last_enrolled">یہ والٹ کی آخری ڈیوائس ہے؛ یہ رہے گی۔</string>
+    <string name="vault_error_session_required">اس ڈیوائس پر سائن ان کریں۔</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_service_with">%1$s के साथ %2$s</string>
+    <string name="mexerica_chat_connect_sign_in">%1$s में साइन इन करें</string>
+    <string name="mexerica_chat_connect_enter_key">%1$s के लिए कुंजी दर्ज करें</string>
+    <string name="mexerica_chat_connect_use">%1$s का प्रयोग करें</string>
+    <string name="mexerica_chat_connect_waiting">साइन इन करना समाप्त करें। जब आपका काम पूरा हो जाए तो यह कार्ड जारी रहता है।</string>
+    <string name="mexerica_chat_connect_other_account">एक अन्य खाता जुड़ा हुआ था</string>
+    <string name="mexerica_chat_connect_add_as_new">नए के रूप में जोड़ें</string>
+    <string name="mexerica_chat_connect_cancel">रद्द करें</string>
+    <string name="mexerica_chat_connect_name">कनेक्शन का नाम</string>
+    <string name="mexerica_chat_connect_which_bots">कौन सा Bots इसका उपयोग करता है?</string>
+    <string name="mexerica_chat_connect_no_bots">आपके पास सक्षम करने के लिए कोई Bots नहीं है।</string>
+    <string name="mexerica_chat_connect_this_chat">%1$s (यह चैट)</string>
+    <string name="mexerica_chat_connect_what_they_may_do">वे क्या कर सकते हैं</string>
+    <string name="mexerica_chat_connect_effect_read">पढ़ें</string>
+    <string name="mexerica_chat_connect_effect_create">बनाएँ</string>
+    <string name="mexerica_chat_connect_effect_edit">संपादित करें</string>
+    <string name="mexerica_chat_connect_effect_delete">हटाएँ</string>
+    <string name="mexerica_chat_connect_back">वापस</string>
+    <string name="mexerica_chat_connect_finish">हो गया</string>
+    <plurals name="mexerica_chat_connect_done_this">
+        <item quantity="one">जुड़ गया। %1$d Bot के लिए चालू: यही वाला।</item>
+        <item quantity="other">जुड़ गया। %1$d Bot के लिए चालू, यह भी शामिल है।</item>
+    </plurals>
+    <string name="mexerica_chat_connect_done_not_this">जुड़े हुए। यह Bot इसका उपयोग करने में सक्षम नहीं है।</string>
+    <string name="mexerica_chat_connect_finish_failed">कनेक्ट करना पूरा नहीं हो सका</string>
+    <string name="mexerica_chat_connect_refused">यह Bot आपके द्वारा चुनी गई चीज़ का उपयोग नहीं कर सकता।</string>
+    <plurals name="mexerica_chat_connect_partial">
+        <item quantity="one">विफल होने से पहले यह %1$d Bot के लिए चालू हो गया था। Bot विवरण में जाँचें।</item>
+        <item quantity="other">विफल होने से पहले यह %1$d Bot के लिए चालू हो गया था। Bot विवरण में जाँचें।</item>
+    </plurals>
+    <string name="mexerica_chat_connect_connect_failed">सेवा कनेक्ट नहीं हो सकी</string>
+    <string name="mexerica_chat_connect_error_limit">आप कैटलॉग कनेक्शन की सीमा तक पहुंच गए हैं.</string>
+    <string name="mexerica_chat_connect_error_pending_limit">बहुत सारे कनेक्शन प्रगति पर हैं. समाप्त करें या कुछ मिनट प्रतीक्षा करें.</string>
+    <string name="mexerica_chat_connect_error_needs_setup">इस सेवा को कनेक्ट करने से पहले सर्वर पर सेटअप की आवश्यकता होती है।</string>
+    <string name="mexerica_chat_connect_error_not_configured">इस सर्वर पर कनेक्टिंग कैटलॉग सेवाएँ सेट नहीं की गई हैं।</string>
+    <string name="mexerica_chat_connect_error_failed">कनेक्शन समाप्त नहीं किया जा सका. पुनः प्रयास करें।</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="one">अधिकतम %1$d Bot चुनें।</item>
+        <item quantity="other">अधिकतम %1$d Bot चुनें।</item>
+    </plurals>
+</resources>
