@@ -10,10 +10,9 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
-import { fields } from '../../mexerica/skyberga/settings-wire.ts'
 import { checkStepExpectation, evaluateGoalLocal } from '../../mexerica/skyberga/verify.ts'
 import type { VerificationEvidence } from '../../mexerica/skyberga/verify.ts'
-import { readTool } from './live-tools-schema.ts'
+import { readCall, readTool } from './live-tools-schema.ts'
 import { refused, toolDone } from './live-transport.ts'
 import type { ToolCall, ToolOutcome } from './live-transport.ts'
 
@@ -75,23 +74,14 @@ export function createLiveToolBridge(options: Options) {
       stream = signal
       seen.clear()
     }
-    const input = call.input
     const config = snapshot.config
 
     if (!config || signal.aborted) return refused('live_paused')
     if (seen.has(call.id)) return refused('already_handled')
-    if (
-      seen.size >= 256 ||
-      !fields(input, ['label', 'role']) ||
-      typeof input.role !== 'string' ||
-      !/^AX[A-Za-z]{1,60}$/.test(input.role) ||
-      typeof input.label !== 'string' ||
-      input.label.trim().length === 0 ||
-      input.label.length > 120 ||
-      Array.from(input.label).some((char) => char.charCodeAt(0) < 32)
-    )
-      return refused('invalid_request')
-    const selector = { role: input.role, redactedLabel: input.label }
+    const parsed = seen.size < 256 ? readCall(call.tool, call.input) : null
+
+    if (!parsed) return refused('invalid_request')
+    const { selector, step } = parsed
     const fresh = options.context(grant)
 
     if (!fresh) return refused('screen_unavailable')
@@ -166,8 +156,8 @@ export function createLiveToolBridge(options: Options) {
           grant: local.grant,
           requestId: randomUUID(),
           browser: null,
-          action: read ? 'show' : 'click',
-          args: read ? {} : { button: 'left' },
+          action: step?.action ?? 'show',
+          args: step?.args ?? {},
           target: { ...local.target, semantic: { ...local.target.semantic, ...selector } },
         }
 
