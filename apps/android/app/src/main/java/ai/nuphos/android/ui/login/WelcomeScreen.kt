@@ -226,10 +226,10 @@ private fun Actions(onSignIn: () -> Unit, onUseOwnServer: () -> Unit) {
 
 /** The ten languages the app ships, as iOS `OnboardingLanguage.options`, with the tag Android applies. */
 private val languages = listOf(
-    Triple("en", "English", "en"), Triple("zh-Hant", "繁體中文", "zh-TW"), Triple("zh-Hans", "简体中文", "zh-CN"),
-    Triple("ja", "日本語", "ja"), Triple("ko", "한국어", "ko"), Triple("th", "ไทย", "th"),
-    Triple("id", "Bahasa Indonesia", "id"), Triple("es", "Español", "es"), Triple("fr", "Français", "fr"),
-    Triple("pt-BR", "Português (Brasil)", "pt-BR"),
+    Triple("en", "English (United States)", "en"), Triple("zh-Hant", "繁體中文 (Taiwan)", "zh-TW"), Triple("zh-Hans", "简体中文 (China)", "zh-CN"),
+    Triple("ja", "日本語 (Japan)", "ja"), Triple("ko", "한국어 (South Korea)", "ko"), Triple("th", "ไทย (Thailand)", "th"),
+    Triple("id", "Bahasa Indonesia (Indonesia)", "id"), Triple("es", "Español (Spain)", "es"), Triple("fr", "Français (France)", "fr"),
+    Triple("pt-BR", "Português (Brazil)", "pt-BR"),
 )
 
 /** Picks the app's language before signing in; Android restarts the screen in it. */
