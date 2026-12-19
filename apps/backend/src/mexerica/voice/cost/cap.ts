@@ -1,5 +1,7 @@
 // Each person's optional monthly cap on the estimated voice cost, kept in their voice preferences.
 // Unset until they pick a value, so nothing is refused by default.
+import { createMiddleware } from 'hono/factory'
+
 import { AppError } from '@/lib/errors'
 
 import { accountDeletionRequested } from '../key-store'
@@ -9,6 +11,7 @@ import { capState, costSummary } from './estimate'
 import { monthUsage } from './usage'
 
 import type { CapState, CostSummary, UsageRow } from './estimate'
+import type { AuthVariables } from '@/middleware/auth'
 import type { Collection } from 'mongodb'
 
 /** The most a cap may be, in USD; a typo of a few more digits is refused. */
@@ -99,3 +102,13 @@ export async function refuseOverCap(deps: VoiceCostDeps, userId: string, now: Da
   if (capState(summary.estimateUsd, capUsd) === 'reached')
     throw new AppError(429, 'voice_cost_cap_reached', 'The monthly voice cap you set was reached')
 }
+
+/**
+ * Refuses a new spend (a POST) on the person's key once their cap is reached, while the cost screen
+ * is on. A call already running goes on.
+ */
+export const overCapGuard = (on: () => boolean, deps: VoiceCostDeps | undefined, now: () => Date) =>
+  createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+    if (c.req.method === 'POST' && on() && deps) await refuseOverCap(deps, c.get('userId'), now())
+    await next()
+  })

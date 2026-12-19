@@ -17,7 +17,7 @@ import { mongoBotVoiceStore } from './bot-voice-store'
 import { botVoiceRoutes, ownedBot } from './bot-voice-routes'
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { requireVoiceConsent, savedConsent } from './consent'
-import { mongoVoiceCostDeps, refuseOverCap } from './cost/cap'
+import { mongoVoiceCostDeps, overCapGuard } from './cost/cap'
 import { voiceCostRoutes } from './cost/routes'
 import { requireKeyOwner } from './key-owner'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
@@ -182,14 +182,9 @@ export function createMexericaVoiceRoutes(
   // Once the month's estimate reaches the cap the person set, a new spend on their key is refused;
   // a call already running goes on. Bots' audio tools and file transcription are not stopped here.
   const costOn = () => settings.enabled && settings.cost === true
-  const overCap = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
-    if (c.req.method === 'POST' && costOn() && deps.cost)
-      await refuseOverCap(deps.cost, c.get('userId'), deps.now())
-    await next()
-  })
 
   for (const path of ['/speech', '/transcription', '/relay/calls', '/realtime/*'])
-    app.use(path, overCap)
+    app.use(path, overCapGuard(costOn, deps.cost, deps.now))
 
   const offered = () => ({ ...settings, audioTools: settings.audioTools && deps.botStorage() })
   const offer = () =>
