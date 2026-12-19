@@ -201,6 +201,8 @@ export type PromptSessionContext = {
   instructionsUpdate?: string
   projectMemory?: ProjectMemoryGrant
   computerWaitDelivery?: { id: string; expiresAtMs: number }
+  /** Stable execution id (`activeTurnKey`) bound on OpenAB for execution-bound steering (MEP-900). */
+  executionId?: string
 }
 
 // Re-presents the turn's session context on every prompt. OpenAB stores it for
@@ -213,6 +215,7 @@ export function promptMeta(
     ...(acknowledge ? { 'ai.nuphos/acknowledgePrompt': true } : {}),
     ...(context
       ? {
+          ...(context.executionId ? { 'ai.mexerica/executionId': context.executionId } : {}),
           ...(context.projectMemory ? { 'ai.mexerica/projectMemory': context.projectMemory } : {}),
           ...(context.computerWaitDelivery
             ? {

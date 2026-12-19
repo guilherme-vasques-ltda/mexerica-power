@@ -53,6 +53,7 @@ export function BergaRail({
   return (
     <div className="flex flex-col items-center gap-1 pb-1" data-berga-rail="">
       <RailButton
+        data-tour-target="bots"
         label={t('Bots')}
         aria-pressed={botsActive}
         onClick={onOpenBots}

@@ -19,7 +19,7 @@ export type ChannelMappingAuthorizationDependencies = {
 const defaultDependencies: ChannelMappingAuthorizationDependencies = {
   getInstallationTeamId: async (slackWorkspaceId) =>
     (await getSlackBindingByWorkspaceId(slackWorkspaceId))?.nuphosTeamId.toHexString() ?? null,
-  resolveWorkspaceBot: resolveInstalledWorkspaceBot,
+  resolveWorkspaceBot: (slackWorkspaceId) => resolveInstalledWorkspaceBot(slackWorkspaceId),
   getMembership: async (userId, teamId) => {
     const { getTeamMembership } = await import('@/lib/identity')
 
@@ -31,8 +31,9 @@ const defaultDependencies: ChannelMappingAuthorizationDependencies = {
 
     return email ? await lookupSlackUserByEmail(botToken, email) : null
   },
-  assertBotInChannel: getJoinedSlackChannel,
-  isChannelMember: isSlackChannelMember,
+  assertBotInChannel: (botToken, channelId) => getJoinedSlackChannel(botToken, channelId),
+  isChannelMember: (botToken, channelId, slackUserId) =>
+    isSlackChannelMember(botToken, channelId, slackUserId),
   legacyBotConfigured: () => Boolean(config.slack.botToken),
 }
 

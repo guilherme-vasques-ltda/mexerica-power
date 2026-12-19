@@ -177,7 +177,7 @@ function clickRunner(f: ReturnType<typeof fixture>) {
         displayId: target.displayId,
         scale: target.scale,
         appName: 'Fixture',
-        windowTitle: 'Fixture',
+        windowTitle: 'PayPal Checkout',
         nodes: [
           {
             index: 0,

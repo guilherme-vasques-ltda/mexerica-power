@@ -172,6 +172,7 @@ export function AppRail({
       )}
       {connectors && (
         <RailButton
+          data-tour-target="connectors"
           label={t('Connectors')}
           icon={<Plug strokeWidth={1.8} />}
           aria-pressed={connectors.open}

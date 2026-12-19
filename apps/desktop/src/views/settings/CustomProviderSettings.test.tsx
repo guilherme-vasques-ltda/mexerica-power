@@ -265,7 +265,7 @@ test('a saved provider whose key cannot be read says so', async () => {
   const { container, unmount } = await render(codex({}))
 
   try {
-    assert.ok(container.querySelector('[role="alert"]')?.textContent?.includes('API key'))
+    assert.ok(container.querySelector('[role="alert"]')?.textContent?.includes('access key'))
   } finally {
     await unmount()
   }

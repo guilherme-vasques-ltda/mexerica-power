@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The shapes of a Gmail review (MEP-805), as the store keeps them.
 import type { GMAIL_SEND_KIND, MailContent } from './approval-edit'
 import type { ReviewSnapshot } from './gmail-review-snapshot'
@@ -49,6 +50,8 @@ export type GmailReview = ReviewScope & {
   content?: MailContent
   /** The content as stored: address, subject and text in one envelope. */
   sealed?: EncryptedSecret
+  /** Deterministic provenance footer bound at proposal time, preserved across edit_allow (MEP-900). */
+  provenanceStamp?: string
   createdAt: Date
   expiresAt: Date
   /** The receipt goes then, by TTL. */

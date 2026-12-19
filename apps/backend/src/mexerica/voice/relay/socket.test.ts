@@ -10,10 +10,17 @@ import { endLiveCallsOf } from '../live-calls'
 import { createMexericaVoiceRoutes } from '../routes'
 import { GEMINI_BOT_VERSION, GEMINI_TERMS_VERSION } from './protocol'
 import { RelaySlots } from './limits'
-import { fakeLiveSocket, geminiLiveSays, gptLiveEcho, memoryDeps } from '../test-doubles'
+import {
+  fakeLiveSocket,
+  geminiLiveSays,
+  gptLiveEcho,
+  memoryBergaDrive,
+  memoryDeps,
+} from '../test-doubles'
 
 import { sameTeam } from './requests'
 
+import type { BergaDriveStore } from './berga-drive'
 import type { ChatBridge } from './chat'
 import type { GeminiBotChoice } from './gemini-bot'
 import type { RelayDeps } from './socket'
@@ -64,7 +71,12 @@ function harness(
     signedIn: true,
   },
   answers = gptLiveEcho,
-  extra: { chat?: RelayDeps['chat']; upstream?: VoiceRouteDeps['upstream'] } = {},
+  extra: {
+    chat?: RelayDeps['chat']
+    upstream?: VoiceRouteDeps['upstream']
+    relay?: Partial<RelayDeps>
+    drive?: BergaDriveStore
+  } = {},
 ) {
   const provider = fakeLiveSocket(answers)
   const providerCloses: { count: number; seen?: () => void } = { count: 0 }
@@ -127,6 +139,7 @@ function harness(
     },
     slots,
     ...(extra.chat ? { chat: extra.chat } : {}),
+    ...extra.relay,
   }
   const deps = Object.assign(
     memoryDeps({
@@ -135,7 +148,7 @@ function harness(
       deletionPending: () => Promise.resolve(state.deleting),
       ...(extra.upstream ? { upstream: extra.upstream } : {}),
     }),
-    { relay },
+    { relay, ...(extra.drive ? { drive: extra.drive } : {}) },
   )
   const app = createMexericaVoiceRoutes(settings, deps).onError(errorHandler)
   const saveKey = (userId = person, provider: 'openai' | 'google' = 'openai') =>
@@ -268,6 +281,76 @@ describe('relay routes', () => {
 
     expect(bergaActs).toBe(1)
     expect(rest).toEqual(reads)
+  })
+
+  test('a call to the Berga takes the permission given before it as it opens, and it ends with the call, hung up or dropped', async () => {
+    for (const leave of ['hangup', 'dropped'] as const) {
+      const drive = memoryBergaDrive()
+      const h = harness({ ...on, berga: true, bergaActs: true }, undefined, undefined, {
+        drive,
+        relay: {
+          conversation: () => Promise.resolve('team-1'),
+          isBerga: () => Promise.resolve(true),
+        },
+      })
+
+      drive.kept.set(person, {
+        version: 1,
+        teamId: 'team-1',
+        bots: [],
+        actions: ['task'],
+        grantedAt: new Date(),
+        expiresAt: new Date(Date.now() + 15 * 60_000),
+      })
+      await h.saveKey()
+      const { id } = await h.openCall()
+
+      // Asking for the call takes nothing: only the call that really opens does.
+      expect(drive.kept.get(person)?.callId).toBeUndefined()
+      const { socket, got } = connect(h.serve().port ?? 0, id)
+
+      await until(() => got.texts.some((text) => text.type === 'ready'))
+      expect(drive.kept.get(person)?.callId).toBe(id)
+      if (leave === 'hangup') socket.send('{"type":"hangup"}')
+      else socket.close()
+      await until(() => h.logs.length === 1)
+      await until(() => !drive.kept.has(person))
+    }
+  })
+
+  test('a call to a Bot, or with the switch off, leaves the permission as it was', async () => {
+    for (const [settings, berga] of [
+      [{ ...on, berga: true, bergaActs: true }, false],
+      [{ ...on, berga: true, bergaActs: false }, true],
+    ] as const) {
+      const drive = memoryBergaDrive()
+      const h = harness(settings, undefined, undefined, {
+        drive,
+        relay: {
+          conversation: () => Promise.resolve('team-1'),
+          isBerga: () => Promise.resolve(berga),
+        },
+      })
+      const given = {
+        version: 1,
+        teamId: 'team-1',
+        bots: [],
+        actions: ['task' as const],
+        grantedAt: new Date(),
+        expiresAt: new Date(Date.now() + 15 * 60_000),
+      }
+
+      drive.kept.set(person, { ...given })
+      await h.saveKey()
+      const { id } = await h.openCall()
+      const { socket, got } = connect(h.serve().port ?? 0, id)
+
+      await until(() => got.texts.some((text) => text.type === 'ready'))
+      expect(drive.kept.get(person)).toEqual(given)
+      socket.send('{"type":"hangup"}')
+      await until(() => h.logs.length === 1)
+      expect(drive.kept.get(person)).toEqual(given)
+    }
   })
 
   test('OpenAI alone is offered by default, even with Gemini Bot on and a saved Gemini key', async () => {
@@ -475,7 +558,7 @@ describe('relay routes', () => {
     const { id } = await h.openCall()
     const { socket, got } = connect(h.serve().port ?? 0, id)
 
-    await until(() => h.provider.opened.sent.length === 1)
+    await until(() => h.provider.opened.sent.length === 1 && got.texts.length === 1)
     expect(got.texts).toEqual([{ type: 'phase', name: 'connecting' }])
     expect((await h.openCall()).res.status).toBe(409)
     let takenAtClose = 0

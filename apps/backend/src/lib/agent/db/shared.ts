@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the file was at the limit; uiCatalog adds its line */
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { db } from '@/lib/db'
 import { tokenTeamFilter } from '@/lib/identity/token-team-scope'
 
@@ -19,7 +19,9 @@ import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
+import type { PendingUnsignedSteer } from '@/mexerica/connector-provenance-steer'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
+import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
 import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -54,7 +56,16 @@ export type ConversationPreviewContext = {
   /** Exact active chat turn; MCP requests use it to durably join tool memory
    * activity back to the turn accumulator across backend replicas. */
   activeTurnKey?: string
+  /** Mexerica: turn key preserved across forced-pause/shutdown handoff until adoption or a newer turn. */
+  handedOffTurnKey?: string
+  /** Mexerica: atomic adoption lease stamped on acquisition and confirmed before loadSession. */
+  handoffAdoptionId?: string
+  /** Mexerica: expiry timestamp of the active handoff adoption lease. */
+  handoffAdoptionExpiresAt?: Date
+  /** Mexerica: monotonic epoch incremented on every authorized handoff adoption transfer. */
+  handoffEpoch?: number
   ownerRequestId?: string
+  directTurnNonce?: string
   /** Origin of that active turn; conversation-principal writes that must come
    * from a live user (e.g. Instructions) require `user`. */
   activeTurnOrigin?: AgentSessionOrigin
@@ -170,7 +181,15 @@ export type AgentConversation = ConversationTaskState & {
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
   mexericaTaskPlan?: TaskPlan
+  /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
+  checkpoint?: SessionCheckpoint
   claudeCodePreviewContext?: ConversationPreviewContext
+  /** Active or uncertain non-direct steer fences blocking owner_direct until cleared (MEP-900). */
+  pendingUnsignedSteers?: PendingUnsignedSteer[]
+  /** Set when a Bot mutated its own title via update_self; excluded from provenance labels (MEP-900). */
+  titleSetByAgent?: boolean
+  /** Mexerica (MEP-902): monotonic turn generation incremented on every new preview context write. */
+  claudeCodePreviewGeneration?: number
   // What became of whatever the inner agent process left running — background
   // tasks, monitors, watchers. `session_lost` is a resume answering that the
   // inner session is gone; `unreachable` is reattachment giving up without
@@ -182,6 +201,7 @@ export type AgentConversation = ConversationTaskState & {
   instructionsDigest?: string
   /** `started` is the legacy one-time introduction, not an active setup lifecycle. */
   botOnboarding?: 'pending' | 'active' | 'completed' | 'started'
+  webhookDispatched?: true
   metadata?: {
     locale?: string
     provider?: string

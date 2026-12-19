@@ -70,6 +70,13 @@ enum LiveCallModelTests {
               "a call without the terms accepted asks for them")
         check(LiveCallModel.asksForGeminiTerms(LiveCallRefusal(code: "voice_gemini_terms_changed", status: 409)), "changed terms ask again")
         check(!LiveCallModel.asksForGeminiTerms(LiveCallRefusal(code: "voice_key_missing", status: 409)), "another 409 does not")
+        // A sign-in that is not recent enough: what clears it is read, a code or signing in again, and only for that refusal.
+        let refusal = { (body: String) in LiveCallRefusal.parse(Data(body.utf8), status: 403) }
+        check(refusal(#"{"error":{"code":"reauth_required","details":{"method":"mfa"}}}"#).reauth == "mfa", "a code clears it")
+        check(refusal(#"{"error":{"code":"reauth_required","details":{"method":"sign_in"}}}"#).reauth == "sign_in", "signing in again clears it")
+        check(refusal(#"{"error":{"code":"reauth_required"}}"#).reauth == "sign_in" && refusal(#"{"error":{"code":"reauth_required","details":{"method":7}}}"#).reauth == "sign_in",
+              "without a method, signing in again")
+        check(refusal(#"{"error":{"code":"session_required","details":{"method":"mfa"}}}"#).reauth == nil && refusal("oops").reauth == nil, "another refusal asks for neither")
         check(LiveCallModel.geminiTerms(Data(#"{"version":1,"accepted":false}"#.utf8)).map { "\($0.version)\($0.accepted)" } == "1false",
               "the terms status is read")
         check(LiveCallModel.geminiTerms(Data(#"{"version":"1"}"#.utf8)) == nil, "a broken status is refused")

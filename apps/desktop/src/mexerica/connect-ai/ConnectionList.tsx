@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 import { quotaRows } from '../../lib/runtimeQuota'
 import { SectionHeader } from '../../views/settings/shared'
 
+import { DefaultModelPicker } from './DefaultModelPicker'
 import { useConnectionOrder } from './useConnectionOrder'
 
 import type { RuntimeQuota } from '../../types/runtime'
@@ -39,6 +40,50 @@ function Limits({ quota }: { quota?: RuntimeQuota }) {
   )
 }
 
+function Row({
+  row,
+  quota,
+  lead,
+  actions,
+}: {
+  row: ConnectionRow
+  quota?: RuntimeQuota
+  lead?: ReactNode
+  actions: ReactNode
+}) {
+  const body = (
+    <>
+      {row.logo}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-medium text-main">{row.label}</span>
+        {row.detail && <span className="block truncate text-xs text-tertiary">{row.detail}</span>}
+      </span>
+      <Limits quota={quota} />
+    </>
+  )
+
+  return (
+    <li className="flex items-center gap-1 pr-2">
+      <span className="w-7 shrink-0 text-right text-xs tabular-nums text-tertiary">{lead}</span>
+      {row.open ? (
+        <button
+          type="button"
+          onClick={row.open}
+          className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2.5 text-left hover:bg-state-hover"
+        >
+          {body}
+          <ChevronRight className="h-4 w-4 shrink-0 text-tertiary" aria-hidden />
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2.5">{body}</div>
+      )}
+      <span className="flex shrink-0 items-center">{actions}</span>
+    </li>
+  )
+}
+
+const LIST = 'divide-y divide-line-control overflow-hidden rounded-lg border border-line-control'
+
 /** The first page of Connect your AI: every connection, in the order conversations move along. */
 export function ConnectionList({
   rows,
@@ -62,17 +107,16 @@ export function ConnectionList({
   onAdd: () => void
 }) {
   const byId = new Map(rows.map((row) => [row.runtimeId, row]))
-  const {
-    order,
-    move,
-    ready,
-    saving: ordering,
-  } = useConnectionOrder(
+  const ids = rows.map((row) => row.runtimeId)
+  const { order, outside, move, leave, join, ready, linked, ...state } = useConnectionOrder(
     teamId,
-    rows.map((row) => row.runtimeId),
+    ids,
   )
-  const shown = order.map((id) => byId.get(id)).filter((row) => row !== undefined)
-  const canOrder = ready && shown.length > 1 && !saving && !ordering
+  const pick = (list: string[]) => list.flatMap((id) => byId.get(id) ?? [])
+  const shown = pick(order)
+  const left = pick(outside)
+  const idle = ready && !saving && !state.saving
+  const canOrder = idle && shown.length > 1
 
   return (
     <>
@@ -95,45 +139,28 @@ export function ConnectionList({
         </div>
         {notice}
         {shown.length > 0 && (
-          <ol
-            aria-label={t('Connections')}
-            className="divide-y divide-line-control overflow-hidden rounded-lg border border-line-control"
-          >
-            {shown.map((row, index) => {
-              const body = (
-                <>
-                  {row.logo}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium text-main">
-                      {row.label}
-                    </span>
-                    {row.detail && (
-                      <span className="block truncate text-xs text-tertiary">{row.detail}</span>
-                    )}
-                  </span>
-                  <Limits quota={quotas.get(row.runtimeId)} />
-                </>
-              )
-
-              return (
-                <li key={row.runtimeId} className="flex items-center gap-1 pr-2">
-                  <span className="w-7 shrink-0 text-right text-xs tabular-nums text-tertiary">
-                    {index + 1}
-                  </span>
-                  {row.open ? (
-                    <button
-                      type="button"
-                      onClick={row.open}
-                      className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2.5 text-left hover:bg-state-hover"
-                    >
-                      {body}
-                      <ChevronRight className="h-4 w-4 shrink-0 text-tertiary" aria-hidden />
-                    </button>
-                  ) : (
-                    <div className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2.5">{body}</div>
-                  )}
-                  {shown.length > 1 && (
-                    <span className="flex shrink-0">
+          <ol aria-label={t('Connections')} className={LIST}>
+            {shown.map((row, index) => (
+              <Row
+                key={row.runtimeId}
+                row={row}
+                quota={quotas.get(row.runtimeId)}
+                lead={index + 1}
+                actions={
+                  shown.length > 1 && (
+                    <>
+                      {linked && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          type="button"
+                          aria-label={t('Remove {name} from the order', { name: row.label })}
+                          disabled={!idle}
+                          onClick={() => void leave(row.runtimeId)}
+                        >
+                          {t('Remove from order')}
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant="ghost"
@@ -154,11 +181,11 @@ export function ConnectionList({
                       >
                         <ArrowDown className="h-3.5 w-3.5" aria-hidden />
                       </Button>
-                    </span>
-                  )}
-                </li>
-              )
-            })}
+                    </>
+                  )
+                }
+              />
+            ))}
           </ol>
         )}
         {shown.length > 1 && (
@@ -168,7 +195,37 @@ export function ConnectionList({
             )}
           </p>
         )}
+        {left.length > 0 && (
+          <section className="space-y-2" aria-label={t('Not in the order')}>
+            <h3 className="text-[13px] font-medium text-main">{t('Not in the order')}</h3>
+            <p className="text-xs text-secondary">
+              {t('A conversation does not move to these when another connection runs out.')}
+            </p>
+            <ul className={LIST}>
+              {left.map((row) => (
+                <Row
+                  key={row.runtimeId}
+                  row={row}
+                  quota={quotas.get(row.runtimeId)}
+                  actions={
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      aria-label={t('Add {name} to the order', { name: row.label })}
+                      disabled={!idle}
+                      onClick={() => void join(row.runtimeId)}
+                    >
+                      {t('Add to order')}
+                    </Button>
+                  }
+                />
+              ))}
+            </ul>
+          </section>
+        )}
         {empty && <p className="text-xs text-secondary">{t('No AI connected yet.')}</p>}
+        {teamId && rows.length > 0 && <DefaultModelPicker teamId={teamId} rows={rows} />}
       </div>
     </>
   )

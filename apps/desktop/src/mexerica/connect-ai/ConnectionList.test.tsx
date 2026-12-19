@@ -32,6 +32,9 @@ Object.assign(dom, {
   api: {
     atlasGetRuntimeFallback: async () => ({ fallbacks: { ...fallbacks } }),
     atlasPutRuntimeFallback: puts,
+    // A server from before the default model: the list shows no picker.
+    mexericaTeamDefaultModel: async () => null,
+    atlasListTeamMembers: async () => [],
   },
 })
 
@@ -52,11 +55,19 @@ const quota: RuntimeQuota = {
   ],
 }
 
-test('the list follows the team fallback chain, shows what is left, and a move saves the new chain', async () => {
+test('the list follows the team fallback chain, shows what is left, and moving, adding or removing saves the chain', async () => {
   const node = dom.document.createElement('div')
   const root = createRoot(node as unknown as HTMLElement)
   const names = () =>
     [...node.querySelectorAll('ol > li')].map((li) => li.querySelector('span span')?.textContent)
+  const outside = () =>
+    [...node.querySelectorAll('ul > li')].map((li) => li.querySelector('span span')?.textContent)
+  const calls = () => puts.mock.calls.map(([, id, next]) => [id, next])
+  const settle = async (run: () => void) => {
+    await act(async () => run())
+    await act(async () => queryClient.refetchQueries())
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  }
   const button = (label: string) =>
     node.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
 
@@ -79,22 +90,26 @@ test('the list follows the team fallback chain, shows what is left, and a move s
     )
     await act(async () => queryClient.refetchQueries())
     await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
-    assert.deepEqual(names(), ['AI c', 'AI a', 'AI b'])
+    assert.deepEqual(names(), ['AI c', 'AI a'])
+    assert.deepEqual(outside(), ['AI b'])
     assert.match(node.textContent ?? '', /5h: 57% left/)
     assert.match(node.textContent ?? '', /Week: 19% left/)
     assert.match(node.textContent ?? '', /applies to the whole team/)
     assert.equal(button('Move AI c up')?.disabled, true)
-    assert.equal(button('Move AI b down')?.disabled, true)
-    await act(async () => button('Move AI b up')?.click())
-    await act(async () => queryClient.refetchQueries())
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
-    assert.deepEqual(
-      puts.mock.calls.map(([, id, next]) => [id, next]),
-      [
-        ['c', 'b'],
-        ['b', 'a'],
-      ],
-    )
+    assert.equal(button('Move AI a down')?.disabled, true)
+
+    await settle(() => button('Add AI b to the order')?.click())
+    assert.deepEqual(calls(), [['a', 'b']])
+    assert.deepEqual(names(), ['AI c', 'AI a', 'AI b'])
+    assert.deepEqual(outside(), [])
+
+    puts.mockClear()
+    await settle(() => button('Move AI b up')?.click())
+    assert.deepEqual(calls(), [
+      ['c', 'b'],
+      ['b', 'a'],
+      ['a', null],
+    ])
     assert.deepEqual(fallbacks, { c: 'b', b: 'a' })
     // Agents › Fallback reads this same team query, so both show the new chain.
     assert.deepEqual(queryClient.getQueryData(runtimeFallbackQuery('team').queryKey), {
@@ -102,6 +117,16 @@ test('the list follows the team fallback chain, shows what is left, and a move s
       b: 'a',
     })
     assert.deepEqual(names(), ['AI c', 'AI b', 'AI a'])
+
+    puts.mockClear()
+    await settle(() => button('Remove AI b from the order')?.click())
+    assert.deepEqual(calls(), [
+      ['c', 'a'],
+      ['b', null],
+    ])
+    assert.deepEqual(fallbacks, { c: 'a' })
+    assert.deepEqual(names(), ['AI c', 'AI a'])
+    assert.deepEqual(outside(), ['AI b'])
   } finally {
     await act(async () => root.unmount())
     node.remove()

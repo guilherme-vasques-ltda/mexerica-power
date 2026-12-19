@@ -2,8 +2,18 @@ import { TRANSCRIPTION_PATH, voiceOriginIsSafe } from './contract.ts'
 
 export { TRANSCRIPTION_PATH }
 
-export const TRANSCRIPTION_PROVIDERS = ['mamute'] as const
+export const TRANSCRIPTION_PROVIDERS = ['mamute', 'deepgram'] as const
 export type TranscriptionProvider = (typeof TRANSCRIPTION_PROVIDERS)[number]
+
+/** Where media comes from: WhatsApp messages, files in a chat, and meetings. */
+export const TRANSCRIPTION_SOURCES = ['whatsapp', 'files', 'meetings'] as const
+export type TranscriptionSource = (typeof TRANSCRIPTION_SOURCES)[number]
+
+/** The providers a person may pick and the sources each switch covers. */
+export type TranscriptionChoiceOffer = {
+  providers: TranscriptionProvider[]
+  sources: TranscriptionSource[]
+}
 
 /** What the server offers for audio and video transcription. Null hides the whole section. */
 export type TranscriptionCapabilities = {
@@ -14,6 +24,8 @@ export type TranscriptionCapabilities = {
   managed: boolean
   /** More than the allowance can be bought. */
   overage: boolean
+  /** Absent on an older server: the app shows today's settings, with no provider to pick. */
+  choice?: TranscriptionChoiceOffer
 }
 
 export type TranslationUsage = {
@@ -51,7 +63,39 @@ export function parseTranscriptionCapabilities(
 
   if (!personalKey && !managed) return null
 
-  return { version: 1, personalKey, managed, overage: managed && offer.overage === true }
+  const choice = parseChoice(offer.choice, personalKey, managed)
+
+  return {
+    version: 1,
+    personalKey,
+    managed,
+    overage: managed && offer.overage === true,
+    ...(choice && { choice }),
+  }
+}
+
+const listOf = (value: unknown) => (Array.isArray(value) ? (value as unknown[]) : [])
+
+/**
+ * The provider choice, version 1 only. Names this app does not know are left out, and Deepgram,
+ * which works only with the person's own key, only where that key can be saved.
+ */
+function parseChoice(
+  value: unknown,
+  personalKey: boolean,
+  managed: boolean,
+): TranscriptionChoiceOffer | undefined {
+  const choice = value as { version?: unknown; providers?: unknown; sources?: unknown } | null
+
+  if (!choice || typeof choice !== 'object' || choice.version !== 1) return undefined
+  const offered = listOf(choice.providers)
+  const providers = TRANSCRIPTION_PROVIDERS.filter(
+    (name) =>
+      offered.includes(name) && (name === 'deepgram' ? personalKey : personalKey || managed),
+  )
+  const sources = TRANSCRIPTION_SOURCES.filter((name) => listOf(choice.sources).includes(name))
+
+  return providers.length > 0 ? { providers, sources } : undefined
 }
 
 /**
@@ -129,4 +173,85 @@ function parseTranslationUsage(value: unknown): TranslationUsage | null {
     limitChars,
     exceeded: chars.code === 'translation_quota_exceeded',
   }
+}
+
+/** A person's transcription choice, as the server keeps it (MEP-944). */
+export type TranscriptionPreference = {
+  /** As saved: a provider this app does not know is shown as no pick, never swapped. */
+  provider: string
+  sources: Record<TranscriptionSource, boolean>
+}
+
+export type TranscriptionChoiceState = {
+  preference: TranscriptionPreference
+  /** The providers this server lets the person pick. */
+  providers: TranscriptionProvider[]
+}
+
+/** One change: a provider, some sources, or both. */
+export type TranscriptionPreferenceChange = {
+  provider?: TranscriptionProvider
+  sources?: Partial<Record<TranscriptionSource, boolean>>
+}
+
+const isProvider = (value: unknown): value is TranscriptionProvider =>
+  (TRANSCRIPTION_PROVIDERS as readonly unknown[]).includes(value)
+
+/** The server's answer; anything malformed is null, so nothing is shown as saved. */
+export function parseTranscriptionPreference(value: unknown): TranscriptionChoiceState | null {
+  const answer = value as { preference?: Record<string, unknown>; providers?: unknown } | null
+  const preference = answer?.preference
+  const sources = preference?.sources as Record<string, unknown> | undefined
+
+  if (!preference || typeof preference.provider !== 'string' || !sources) return null
+  if (TRANSCRIPTION_SOURCES.some((name) => typeof sources[name] !== 'boolean')) return null
+
+  return {
+    preference: {
+      provider: preference.provider,
+      sources: {
+        whatsapp: sources.whatsapp as boolean,
+        files: sources.files as boolean,
+        meetings: sources.meetings as boolean,
+      },
+    },
+    providers: Array.isArray(answer.providers)
+      ? TRANSCRIPTION_PROVIDERS.filter((name) => (answer.providers as unknown[]).includes(name))
+      : [],
+  }
+}
+
+/** Only a known provider and known sources with true or false leave the window; else null. */
+export function transcriptionPreferenceChange(
+  value: unknown,
+): TranscriptionPreferenceChange | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const { provider, sources, ...rest } = value as Record<string, unknown>
+
+  if (Object.keys(rest).length > 0) return null
+  if (provider !== undefined && !isProvider(provider)) return null
+  if (sources === undefined) return provider === undefined ? null : { provider }
+  if (!sources || typeof sources !== 'object' || Array.isArray(sources)) return null
+  const entries = Object.entries(sources)
+
+  if (
+    entries.some(
+      ([name, on]) =>
+        !(TRANSCRIPTION_SOURCES as readonly string[]).includes(name) || typeof on !== 'boolean',
+    )
+  )
+    return null
+
+  return {
+    ...(provider !== undefined && { provider }),
+    sources: Object.fromEntries(entries) as Partial<Record<TranscriptionSource, boolean>>,
+  }
+}
+
+/** The provider a key or save goes to; none named is Mamute, as an older window sends. */
+export function transcriptionProviderOf(value: unknown): TranscriptionProvider {
+  if (value === undefined) return 'mamute'
+  if (!isProvider(value)) throw new Error('Unknown transcription provider')
+
+  return value
 }

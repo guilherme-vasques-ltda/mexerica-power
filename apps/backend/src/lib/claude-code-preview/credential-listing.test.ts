@@ -173,7 +173,8 @@ describe('usage notes', () => {
       id: 'github',
       credentialPath: 'personal-credentials/github/token',
     })
-    expect(entry?.hint).toContain('skills/github/scripts/setup-credentials.sh $TEAM personal')
+    expect(entry?.hint).toContain('/personal-credentials/github/read')
+    expect(entry?.hint).toContain('/personal-credentials/github/write')
   })
 
   test('a selected Google Personal Credential names the google-workspace setup', () => {
@@ -191,9 +192,8 @@ describe('usage notes', () => {
       label: 'me@example.com (your own Google Calendar)',
       credentialPath: 'personal-credentials/google-calendar/token',
     })
-    expect(entry?.hint).toContain(
-      'skills/google-workspace/scripts/setup-credentials.sh $TEAM google-calendar',
-    )
+    expect(entry?.hint).toContain('/personal-credentials/google/read')
+    expect(entry?.hint).toContain('google-calendar')
   })
 
   test('an unset Personal Credential selection lists every own credential, like a connector', () => {

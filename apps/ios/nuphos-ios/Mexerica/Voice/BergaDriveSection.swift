@@ -93,6 +93,11 @@ struct BergaDriveSection: View {
             do {
                 self.drive = try await LiveCallAPI.giveBergaDrive(body, teamId: teamId, token: token)
                 understood = false
+            } catch NuphosAPI.Failure.signInRequired {
+                // Nothing was saved and nothing changed: only say what to do, in plain words.
+                failure = NuphosAPI.Failure.signInRequired.errorDescription
+            } catch NuphosAPI.Failure.reauthRequired {
+                failure = NuphosAPI.Failure.reauthRequired.errorDescription
             } catch {
                 failure = String(localized: "Could not save your choice")
                 await load()

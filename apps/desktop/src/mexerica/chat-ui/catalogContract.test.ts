@@ -13,6 +13,7 @@ describe('@mexerica/chat-ui desktop contract', () => {
       'data-table@1',
       'sources@1',
       'link-preview@1',
+      'map@1',
     ])
 
     const res = parseBlock({

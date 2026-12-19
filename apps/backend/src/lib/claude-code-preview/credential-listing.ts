@@ -284,7 +284,7 @@ export function gmailEntries(gmail: GmailAccess): ClaudeCodeCredentialEntry[] {
     id: accounts.length === 1 ? 'gmail' : `gmail:${account.id}`,
     credentialPath: `personal-credentials/gmail/token?connectionId=${account.id}`,
     label: `${account.displayName} (${account.login})`,
-    hint: `${gmail.hint} ${setupHint('google-workspace', 'gmail', { after: 'source ~/.google/gmail.env' })}`,
+    hint: `${gmail.hint} Raw OAuth tokens stay server-side; call POST /teams/$TEAM/personal-credentials/google/read (direct reads), POST /teams/$TEAM/personal-credentials/gmail/send (direct send), or \`bash skills/google-workspace/scripts/composio.sh $TEAM <TOOL> '<arguments JSON>'\`; see skills/google-workspace/SKILL.md.`,
   }))
 }
 

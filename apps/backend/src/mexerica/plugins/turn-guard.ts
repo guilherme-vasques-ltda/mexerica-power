@@ -147,6 +147,31 @@ export async function pluginTurnRead(conversationId: string, store: Reads = mong
   return readSinceOwnerTyped(scope, conversationId, store)
 }
 
+/**
+ * Whether this turn is one that may only read and reply (the two reasons of `guardProjectReads`),
+ * for a tool that is decided before that guard is reached. What cannot be told counts as read.
+ */
+export async function turnOnlyReads(
+  ctx: Pick<PreviewToolContext, 'sessionId' | 'userId'> & Partial<PreviewToolContext>,
+): Promise<boolean> {
+  const external =
+    config.localStack &&
+    (!ctx.turnKey ||
+      !ctx.teamId ||
+      Boolean(
+        await externalReadRevision(
+          {
+            teamId: ctx.teamId,
+            actorId: ctx.conversationOwnerUserId ?? ctx.userId,
+            sessionId: ctx.sessionId,
+          },
+          ctx.turnKey,
+        ).catch(() => 'unavailable'),
+      ))
+
+  return external || pluginTurnRead(ctx.sessionId).catch(() => true)
+}
+
 /** Whether the conversation read plugin data in a turn that is over, and its owner has not typed since. */
 async function readSinceOwnerTyped(
   scope: Scope,

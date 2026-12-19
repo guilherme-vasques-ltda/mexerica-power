@@ -14,6 +14,8 @@ import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
 import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
 import { clearCitations, useDraftCitations } from '../../../mexerica/citations/citationStore'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
+import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
+import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
 
 import { AttachmentChips } from './composerAttachments'
@@ -51,6 +53,7 @@ export function Composer({
   variant = 'compact',
   newChat = false,
   onSend,
+  onSendFirstQueued,
   outbox,
   onStop,
   canStop,
@@ -85,6 +88,8 @@ export function Composer({
   variant?: 'compact' | 'hero'
   newChat?: boolean // a new chat fixes an unusable agent by picking another
   onSend: ComposerSend
+  /** Sends the first eligible queued message when Cmd/Ctrl+Enter is pressed on an empty composer. */
+  onSendFirstQueued?: () => void
   outbox?: OfflineComposer
   onStop: () => void
   /** Something is ahead of this person (canStopTurn); without it, what the runtime can cancel. */
@@ -139,6 +144,8 @@ export function Composer({
   const hero = variant === 'hero'
   const agentSendBlock = runtimeControlSendBlock(runtimeControl)
   const steersOnSend = useSteersOnSend(runtimeState)
+  const canSendNow = runtimeAllows(runtimeState, 'steer') && !runtimeAllows(runtimeState, 'reply')
+  const hasNextPending = useHasNextPendingConversation()
   const ownAgentMenu = useState(false)
   const [agentMenuOpen, setAgentMenuOpen] = agentMenu ?? ownAgentMenu
   const switchAgent =
@@ -185,6 +192,8 @@ export function Composer({
   const actions = useComposerActions(state, {
     draftKey: activeDraftKey,
     sendBlocked,
+    canSendNow,
+    hasNextPending,
     readOnly,
     streaming,
     composeOutgoing:
@@ -192,6 +201,7 @@ export function Composer({
     onClearExtra: citations.length > 0 ? (key) => clearCitations(key ?? activeDraftKey) : undefined,
     clearStoredDraft,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
+    onSendFirstQueued,
     onSendWhenOnline: outbox?.queue,
     pendingSeed,
     onSeedConsumed,
@@ -237,6 +247,7 @@ export function Composer({
           {slash.ui}
           {sources.dialog}
           {!readOnly && <CitationChipsList draftKey={activeDraftKey} citations={citations} />}
+          {actions.secretChips}
           {filePaths.length > 0 && (
             <AttachmentChips
               filePaths={filePaths}
@@ -315,15 +326,27 @@ export function Composer({
               <ComposerSendControls
                 runtimeCanCancel={runtimeCanCancel}
                 canSteer={steersOnSend}
+                canSendNow={canSendNow}
                 {...{ executing, hero, readOnly, slackThread }}
                 hasQueueablePayload={hasPayload}
                 sendDisabled={sendDisabled}
                 sendBlockedReason={agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason}
                 onConnectAgent={runtimeControl?.onConnectAgent}
                 onSubmit={() => actions.submit()}
+                onSendNow={actions.submitNow}
                 onQueue={() => actions.submit('queue')}
                 onStop={onStop}
                 voice={{ editor: state.ref, teamId: mentionScope?.teamId }}
+                quickSend={
+                  <QuickSendKeycaps
+                    canSendNow={canSendNow}
+                    hasNextPending={hasNextPending}
+                    sendDisabled={sendDisabled}
+                    hasPayload={!(isEmpty && filePaths.length === 0)}
+                    onSendNow={actions.submitNow}
+                    onSendAndNext={actions.submitAndNext}
+                  />
+                }
               />
             }
           />

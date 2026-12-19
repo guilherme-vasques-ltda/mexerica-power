@@ -1,12 +1,14 @@
 import { Hono } from 'hono'
 
 import { AppError } from '@/lib/errors'
+import { requireRecentVerification } from '@/lib/identity/step-up'
 
 import { accountDeletionRequested } from '../key-store'
 import { voicePreferenceCollection } from '../speech-voices'
 
 import { requestTeam } from './relay-deps'
 
+import type { DelegateWait } from './berga-delegate-store'
 import type { AuthedEnv, OwnedBot } from '@/mexerica/bot-storage/access'
 import type { Context } from 'hono'
 
@@ -24,6 +26,8 @@ import type { Context } from 'hono'
 export const BERGA_DRIVE_VERSION = 1
 /** The kinds of action that can be allowed: a private task, and a simple event of the person's own. */
 export const BERGA_DRIVE_ACTIONS = ['task', 'event'] as const
+/** The kinds offered and taken today. A private task has no voice path yet, so it is not offered. */
+export const BERGA_DRIVE_OFFERED: readonly BergaDriveAction[] = ['event']
 /** How long it may last, in minutes. */
 export const BERGA_DRIVE_MINUTES = [15, 30, 60] as const
 /** Bots one permission may name. */
@@ -40,6 +44,9 @@ export type BergaDrive = {
   expiresAt: Date
   /** The one call it serves, once a call took it. */
   callId?: string
+  /** The request waiting for that call's yes, and how many it confirmed (berga-delegate-store.ts). */
+  waiting?: DelegateWait
+  confirmed?: number
 }
 
 export type BergaDriveStore = {
@@ -105,15 +112,25 @@ export const bergaDriveLive = (drive: BergaDrive | null, now: Date) =>
 
 type Ctx = Context<AuthedEnv>
 
+/**
+ * Refuses unless this sign-in was verified a moment ago: signed in to, or a code from the second
+ * factor entered, within the server's own window. Being signed in is not that.
+ */
+export type RecentSignIn = (userId: string, signInId: string | undefined) => Promise<void>
+
+/** What the routes and a call share, each replaced by a test. */
+export type BergaDriveOptions = { drive?: BergaDriveStore; recentSignIn?: RecentSignIn }
+
 export type BergaDriveDeps = {
   drive: BergaDriveStore
+  recentSignIn?: RecentSignIn
   ownedBot: (c: Ctx, botId: string) => Promise<OwnedBot | null>
   now: () => Date
 }
 
 const view = (drive: BergaDrive | null) => ({
   version: BERGA_DRIVE_VERSION,
-  actions: BERGA_DRIVE_ACTIONS,
+  actions: BERGA_DRIVE_OFFERED,
   minutes: BERGA_DRIVE_MINUTES,
   ...(drive
     ? {
@@ -136,8 +153,8 @@ const strings = (value: unknown): string[] | null =>
 /**
  * Reads, gives and takes back the permission, by the person signed in to an app (routes.ts): never
  * a CLI token, a Bot or a run. With the server switch off the routes answer as on a server without
- * them, and keep nothing. Giving it needs the current version and the person saying they know
- * that anyone heard in the car may confirm; the team is the one the request is made in, and every
+ * them, and keep nothing. Giving it needs the current version, the person saying they know
+ * that anyone heard in the car may confirm, and a sign-in verified a moment ago; the team is the one the request is made in, and every
  * Bot named has to be the person's own there.
  */
 export function bergaDriveRoutes(released: () => boolean, deps: BergaDriveDeps) {
@@ -164,7 +181,7 @@ export function bergaDriveRoutes(released: () => boolean, deps: BergaDriveDeps) 
       !actions?.length ||
       !bots ||
       bots.length > BERGA_DRIVE_BOTS_MAX ||
-      !actions.every((action) => (BERGA_DRIVE_ACTIONS as readonly string[]).includes(action))
+      !actions.every((action) => (BERGA_DRIVE_OFFERED as readonly string[]).includes(action))
     )
       throw new AppError(
         400,
@@ -178,6 +195,10 @@ export function bergaDriveRoutes(released: () => boolean, deps: BergaDriveDeps) 
 
     if (owned.some((bot) => bot?.teamId !== teamId))
       throw new AppError(404, 'not_found', 'Bot not found')
+    // Asked of every account, with or without a second factor, and last: only a whole choice asks.
+    await (
+      deps.recentSignIn ?? ((userId, signInId) => requireRecentVerification(userId, signInId, true))
+    )(c.get('userId'), c.get('sessionId'))
     const now = deps.now()
     const drive: BergaDrive = {
       version: BERGA_DRIVE_VERSION,
@@ -205,7 +226,7 @@ export function bergaDriveRoutes(released: () => boolean, deps: BergaDriveDeps) 
 export function mountBergaDrive(
   app: { route: (path: string, routes: Hono<AuthedEnv>) => unknown },
   released: () => boolean,
-  deps: Omit<BergaDriveDeps, 'drive'> & { drive?: BergaDriveStore },
+  deps: Omit<BergaDriveDeps, 'drive'> & BergaDriveOptions,
 ) {
   app.route(
     '/relay/berga-drive',
