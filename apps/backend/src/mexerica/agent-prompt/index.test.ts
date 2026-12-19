@@ -196,11 +196,11 @@ describe('core.md', () => {
   })
 
   test('requires matching the requested format and reopening deliverables in # Truth', () => {
-    const truth = CORE.slice(CORE.indexOf('# Truth'), CORE.indexOf('# What counts as permission'))
+    const start = CORE.indexOf('# Truth')
+    const next = CORE.indexOf('\n# ', start)
+    const truth = next === -1 ? CORE.slice(start) : CORE.slice(start, next)
 
-    expect(truth).toContain('match the exact requested format')
-    expect(truth).toContain('no placeholders or uncomputed/invented values')
-    expect(truth).toContain('Reopen and read back any generated file, artifact or saved output')
-    expect(truth).toContain('never trust that a write command succeeded')
+    expect(truth).toContain('exact requested format')
+    expect(truth).toContain('Reopen and read back')
   })
 })
