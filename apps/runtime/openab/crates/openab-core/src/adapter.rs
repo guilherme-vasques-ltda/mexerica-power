@@ -799,14 +799,21 @@ impl AdapterRouter {
                 .unwrap_or(&ctx.thread_channel.channel_id)
         );
 
-        if let Err(e) = self.pool.get_or_create(&thread_key, None, &[], None).await {
-            let msg = format_user_error(&e);
-            let _ = adapter
-                .send_message(&ctx.thread_channel, &format!("⚠️ {msg}"))
-                .await;
-            error!("pool error: {e}");
-            return Err(e.into());
-        }
+        let session_guard = match self
+            .pool
+            .acquire_session(&thread_key, None, &[], None)
+            .await
+        {
+            Ok(guard) => guard,
+            Err(e) => {
+                let msg = format_user_error(&e);
+                let _ = adapter
+                    .send_message(&ctx.thread_channel, &format!("⚠️ {msg}"))
+                    .await;
+                error!("pool error: {e}");
+                return Err(e.into());
+            }
+        };
 
         // In assistant-status mode (e.g. Slack assistant_mode), status is conveyed
         // via assistant.threads.setStatus, so the emoji-reaction lifecycle is skipped
@@ -825,13 +832,17 @@ impl AdapterRouter {
         }
 
         let result = self
-            .stream_prompt(
+            .stream_prompt_blocks_with_guard(
                 adapter,
                 &thread_key,
                 content_blocks,
                 &ctx.thread_channel,
                 reactions.clone(),
                 ctx.other_bot_present,
+                // handle_message path (e.g. cron) is never Slack assistant-mode native
+                // streaming, so no per-turn recipient — degrades to post+edit if it were.
+                None,
+                Some(session_guard),
             )
             .await;
 
@@ -864,29 +875,6 @@ impl AdapterRouter {
         result
     }
 
-    async fn stream_prompt(
-        &self,
-        adapter: &Arc<dyn ChatAdapter>,
-        thread_key: &str,
-        content_blocks: Vec<ContentBlock>,
-        thread_channel: &ChannelRef,
-        reactions: Arc<StatusReactionController>,
-        other_bot_present: bool,
-    ) -> Result<()> {
-        self.stream_prompt_blocks(
-            adapter,
-            thread_key,
-            content_blocks,
-            thread_channel,
-            reactions,
-            other_bot_present,
-            // handle_message path (e.g. cron) is never Slack assistant-mode native
-            // streaming, so no per-turn recipient — degrades to post+edit if it were.
-            None,
-        )
-        .await
-    }
-
     /// Drive one ACP turn with the given pre-packed ContentBlocks.
     /// Called by both `handle_message` (per-message mode) and `dispatch::dispatch_batch`
     /// (batched mode).
@@ -901,6 +889,39 @@ impl AdapterRouter {
         other_bot_present: bool,
         recipient: Option<(String, String)>,
     ) -> Result<()> {
+        self.stream_prompt_blocks_with_guard(
+            adapter,
+            thread_key,
+            content_blocks,
+            thread_channel,
+            reactions,
+            other_bot_present,
+            recipient,
+            None,
+        )
+        .await
+    }
+
+    /// Drive one ACP turn using an optional [`crate::acp::pool::SessionGuard`]
+    /// acquired by the caller so background idle cleanup or proactive
+    /// hibernation cannot evict the connection between `acquire_session` and
+    /// `session_prompt`.
+    ///
+    /// Takes the guard by value so that on a `SessionGone` retry, the old guard
+    /// and its connection reference are explicitly released and torn down before
+    /// spawning the replacement process for `session/load`.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn stream_prompt_blocks_with_guard(
+        &self,
+        adapter: &Arc<dyn ChatAdapter>,
+        thread_key: &str,
+        content_blocks: Vec<ContentBlock>,
+        thread_channel: &ChannelRef,
+        reactions: Arc<StatusReactionController>,
+        other_bot_present: bool,
+        recipient: Option<(String, String)>,
+        mut session_guard: Option<crate::acp::pool::SessionGuard>,
+    ) -> Result<()> {
         let result = self
             .run_prompt(
                 adapter,
@@ -910,17 +931,24 @@ impl AdapterRouter {
                 reactions.clone(),
                 other_bot_present,
                 recipient.clone(),
+                session_guard.as_ref(),
                 true,
             )
             .await;
         if !result.as_ref().is_err_and(|e| e.is::<SessionGone>()) {
             return result;
         }
-        // The agent lost the session before showing anything. Restore it the way a dead
-        // connection is restored (session/load, or a new session where that is gone too)
-        // and run the prompt once more; a second loss fails the turn as usual.
-        self.pool.suspend_session(thread_key).await;
-        self.pool.get_or_create(thread_key, None, &[], None).await?;
+        // The agent lost the session before showing anything. Release the old
+        // guard and wait for the previous child process group to exit before
+        // running `session/load` so the retry never races an exiting process
+        // still holding session locks.
+        self.pool
+            .suspend_session_with_guard(thread_key, session_guard.take())
+            .await?;
+        let retry_guard = self
+            .pool
+            .acquire_session(thread_key, None, &[], None)
+            .await?;
         self.run_prompt(
             adapter,
             thread_key,
@@ -929,6 +957,7 @@ impl AdapterRouter {
             reactions,
             other_bot_present,
             recipient,
+            Some(&retry_guard),
             false,
         )
         .await
@@ -944,6 +973,7 @@ impl AdapterRouter {
         reactions: Arc<StatusReactionController>,
         other_bot_present: bool,
         recipient: Option<(String, String)>,
+        session_guard: Option<&crate::acp::pool::SessionGuard>,
         retry_lost_session: bool,
     ) -> Result<()> {
         let adapter = adapter.clone();
@@ -996,14 +1026,15 @@ impl AdapterRouter {
         let (idle_tx, mut idle_rx) = tokio::sync::mpsc::channel(ACP_NOTIFICATION_CAPACITY);
         let idle_adapter = adapter.clone();
         let idle_channel = thread_channel.clone();
-        let instructions_update = self.pool.take_instructions_update(thread_key).await;
-        let result = self.pool
-            .with_connection(thread_key, |conn| {
+        let pool = Arc::clone(&self.pool);
+        let owned_thread_key = thread_key.to_string();
+        let result = self
+            .pool
+            .with_optional_leased_connection(thread_key, session_guard, |conn| {
                 let content_blocks = content_blocks.clone();
-                let instructions_update = instructions_update.clone();
                 // Redacted out here, not in the async block: `with_connection` returns a future
                 // that outlives any borrow of `thread_key`, so it may only capture owned values.
-                let redacted_thread_key = crate::redact::redact_session_ids(thread_key);
+                let redacted_thread_key = crate::redact::redact_session_ids(&owned_thread_key);
                 Box::pin(async move {
                     let reset = conn.session_reset;
                     conn.session_reset = false;
@@ -1015,9 +1046,24 @@ impl AdapterRouter {
                         .acp_session_id
                         .clone()
                         .ok_or_else(|| anyhow::anyhow!("no session"))?;
-                    let (mut rx, request_id) = conn
-                        .session_prompt(content_blocks, instructions_update)
-                        .await?;
+                    // Consume `instructionsUpdate` only after locking the protected
+                    // connection and confirming the session is ready; restore it on
+                    // failure so a pre-delivery error never loses standing instructions.
+                    let instructions_update =
+                        pool.take_instructions_update(&owned_thread_key).await;
+                    let (mut rx, request_id) = match conn
+                        .session_prompt(content_blocks, instructions_update.clone())
+                        .await
+                    {
+                        Ok(pair) => pair,
+                        Err(e) => {
+                            if let Some(update) = instructions_update {
+                                pool.restore_instructions_update(&owned_thread_key, update)
+                                    .await;
+                            }
+                            return Err(e);
+                        }
+                    };
                     // The settings the session reported when it opened (or last changed) go
                     // up with every turn, so a client shows what this session runs while
                     // the turn is still going, not only once it ends (#3789).
@@ -1182,7 +1228,7 @@ impl AdapterRouter {
                     let mut stall_last_logged_phase: Option<String> = None;
                     let mut stall_ticks_past_threshold: u64 = 0;
                     loop {
-                        let notification = tokio::select! {
+                        let mut notification = tokio::select! {
                             msg = rx.recv() => match msg {
                                 Some(n) => {
                                     if is_current_prompt_activity(
@@ -1329,6 +1375,7 @@ impl AdapterRouter {
                         )
                         .await;
                         if awaiting_permission {
+                            notification.release_approval_token();
                             prompt_activity.end_prompt_permission_wait();
                             // Human approval time is not agent inactivity.
                             last_activity = tokio::time::Instant::now();
@@ -1556,6 +1603,10 @@ impl AdapterRouter {
                         && placeholder_msg.is_none()
                         && native_msg.is_none()
                     {
+                        if let Some(update) = instructions_update {
+                            pool.restore_instructions_update(&owned_thread_key, update)
+                                .await;
+                        }
                         conn.prompt_done(None).await;
                         return Err(SessionGone.into());
                     }
@@ -1591,7 +1642,7 @@ impl AdapterRouter {
                                         }
                                     }
                                 };
-                                let Some(notification) = notification else { break };
+                                let Some(mut notification) = notification else { break };
                                 let permission_route = route_idle_permission(
                                     &notification,
                                     &prompt_session_id,
@@ -1629,6 +1680,7 @@ impl AdapterRouter {
                                 )
                                 .await;
                                 if awaiting_permission {
+                                    notification.release_approval_token();
                                     idle_activity.end_agent_permission_wait();
                                     idle_activity.mark_agent_relay();
                                 }
@@ -3428,5 +3480,324 @@ mod directive_tests {
         };
         let result = classify_empty_turn(None, &tr);
         assert_eq!(result, "_(no response)_");
+    }
+
+    #[tokio::test]
+    async fn instructions_update_is_not_lost_when_prompt_fails_before_locking_connection() {
+        use crate::acp::ContentBlock;
+        use crate::acp::SessionPool;
+        use crate::adapter::{AdapterRouter, ChannelRef, ChatAdapter, MessageRef};
+        use crate::config::ReactionsConfig;
+        use crate::markdown::TableMode;
+        use crate::reactions::StatusReactionController;
+        use anyhow::Result;
+        use async_trait::async_trait;
+        use std::sync::Arc;
+
+        struct NoopAdapter;
+
+        #[async_trait]
+        impl ChatAdapter for NoopAdapter {
+            fn platform(&self) -> &'static str {
+                "acp"
+            }
+            fn message_limit(&self) -> usize {
+                4000
+            }
+            async fn send_message(&self, ch: &ChannelRef, _: &str) -> Result<MessageRef> {
+                Ok(MessageRef {
+                    message_id: "m1".into(),
+                    channel: ch.clone(),
+                })
+            }
+            async fn create_thread(
+                &self,
+                ch: &ChannelRef,
+                _: &MessageRef,
+                _: &str,
+            ) -> Result<ChannelRef> {
+                Ok(ch.clone())
+            }
+            async fn add_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+                Ok(())
+            }
+            async fn remove_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+                Ok(())
+            }
+            fn use_streaming(&self, _other_bot_present: bool) -> bool {
+                false
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let config = crate::config::AgentConfig {
+            working_dir: dir.path().to_string_lossy().into_owned(),
+            ..Default::default()
+        };
+        let pool = Arc::new(SessionPool::new(
+            config,
+            2,
+            60,
+            std::collections::HashMap::new(),
+        ));
+        let key = "acp:missing_conn_instructions";
+        pool.restore_instructions_update(key, "updated standing instructions".into())
+            .await;
+        // Restoring an older update must never overwrite a newer one already present.
+        pool.restore_instructions_update(key, "stale older instructions".into())
+            .await;
+
+        let router = AdapterRouter::new(
+            Arc::clone(&pool),
+            ReactionsConfig::default(),
+            TableMode::Off,
+            60,
+            10,
+            std::collections::HashMap::new(),
+            dir.path().to_path_buf(),
+        );
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(NoopAdapter);
+        let channel = ChannelRef {
+            platform: "acp".into(),
+            channel_id: "missing_conn_instructions".into(),
+            thread_id: None,
+            parent_id: None,
+            origin_event_id: None,
+        };
+        let reactions = Arc::new(StatusReactionController::new(
+            false,
+            Arc::clone(&adapter),
+            MessageRef {
+                message_id: "trigger".into(),
+                channel: channel.clone(),
+            },
+            crate::config::ReactionEmojis::default(),
+            crate::config::ReactionTiming::default(),
+        ));
+
+        let err = router
+            .stream_prompt_blocks(
+                &adapter,
+                key,
+                vec![ContentBlock::Text {
+                    text: "hello".into(),
+                }],
+                &channel,
+                reactions,
+                false,
+                None,
+            )
+            .await
+            .expect_err("prompt without active connection must fail");
+        assert!(
+            err.to_string().contains("no connection for thread"),
+            "unexpected error: {err}"
+        );
+
+        assert_eq!(
+            pool.take_instructions_update(key).await.as_deref(),
+            Some("updated standing instructions"),
+            "instructionsUpdate must remain queued when prompt fails before acquiring connection"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn session_gone_retry_drops_old_guard_and_waits_for_lock_release() {
+        use crate::acp::ContentBlock;
+        use crate::acp::SessionPool;
+        use crate::adapter::{AdapterRouter, ChannelRef, ChatAdapter, MessageRef};
+        use crate::config::ReactionsConfig;
+        use crate::markdown::TableMode;
+        use crate::reactions::StatusReactionController;
+        use anyhow::Result;
+        use async_trait::async_trait;
+        use std::sync::Arc;
+
+        struct NoopAdapter;
+
+        #[async_trait]
+        impl ChatAdapter for NoopAdapter {
+            fn platform(&self) -> &'static str {
+                "acp"
+            }
+            fn message_limit(&self) -> usize {
+                4000
+            }
+            async fn send_message(&self, ch: &ChannelRef, _: &str) -> Result<MessageRef> {
+                Ok(MessageRef {
+                    message_id: "m1".into(),
+                    channel: ch.clone(),
+                })
+            }
+            async fn create_thread(
+                &self,
+                ch: &ChannelRef,
+                _: &MessageRef,
+                _: &str,
+            ) -> Result<ChannelRef> {
+                Ok(ch.clone())
+            }
+            async fn add_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+                Ok(())
+            }
+            async fn remove_reaction(&self, _: &MessageRef, _: &str) -> Result<()> {
+                Ok(())
+            }
+            fn use_streaming(&self, _other_bot_present: bool) -> bool {
+                false
+            }
+        }
+
+        const RETRY_LOCK_AGENT: &str = r#"#!/usr/bin/env python3
+import json, os, signal, sys, time
+from pathlib import Path
+
+sid = None
+lock_path = None
+exiting = False
+
+def send(**fields):
+    print(json.dumps({"jsonrpc": "2.0", **fields}), flush=True)
+
+def handle_sigterm(signum, frame):
+    global exiting
+    if exiting:
+        return
+    exiting = True
+    time.sleep(0.35)
+    if lock_path is not None and lock_path.exists():
+        lock_path.unlink()
+    sys.exit(0)
+
+signal.signal(signal.SIGTERM, handle_sigterm)
+
+for line in sys.stdin:
+    req = json.loads(line)
+    method = req.get("method")
+    if method == "initialize":
+        send(id=req["id"], result={"agentCapabilities": {"loadSession": True}})
+    elif method == "session/new":
+        sid = "sess_" + str(os.getpid())
+        Path(sid).write_text("[]")
+        lock_path = Path(sid + ".lock")
+        lock_path.write_text(str(os.getpid()))
+        send(id=req["id"], result={"sessionId": sid})
+    elif method == "session/load":
+        req_sid = req["params"]["sessionId"]
+        candidate_lock = Path(req_sid + ".lock")
+        if candidate_lock.exists():
+            send(id=req["id"], error={"code": -32603, "message": "Internal error", "data": {"details": "old process still holds session lock"}})
+            continue
+        sid = req_sid
+        lock_path = candidate_lock
+        lock_path.write_text(str(os.getpid()))
+        send(id=req["id"], result={})
+    elif method == "session/prompt":
+        gone_once = Path("prompt_once_gone")
+        if gone_once.exists():
+            gone_once.unlink()
+            send(id=req["id"], error={"code": -32002, "message": "Resource not found: " + sid})
+            continue
+        send(method="session/update", params={"sessionId": sid, "update": {
+            "sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "recovered"}}})
+        send(id=req["id"], result={"stopReason": "end_turn"})
+"#;
+
+        let dir = tempfile::tempdir().unwrap();
+        let script = dir.path().join("retry_lock_agent.py");
+        std::fs::write(&script, RETRY_LOCK_AGENT).unwrap();
+        std::fs::write(dir.path().join("prompt_once_gone"), "1").unwrap();
+
+        let config = crate::config::AgentConfig {
+            command: "python3".into(),
+            args: vec![script.to_string_lossy().into_owned()],
+            working_dir: dir.path().to_string_lossy().into_owned(),
+            env: std::collections::HashMap::new(),
+            inherit_env: vec![],
+            command_explicit: true,
+        };
+        let pool = Arc::new(SessionPool::new(
+            config,
+            2,
+            60,
+            std::collections::HashMap::new(),
+        ));
+        let router = AdapterRouter::new(
+            Arc::clone(&pool),
+            ReactionsConfig::default(),
+            TableMode::Off,
+            60,
+            10,
+            std::collections::HashMap::new(),
+            dir.path().to_path_buf(),
+        );
+        let key = "acp:retry_guard_lock";
+        let guard = pool.acquire_session(key, None, &[], None).await.unwrap();
+        let (original_sid, original_pgid) = pool
+            .with_leased_connection(&guard, |conn| {
+                Box::pin(async move {
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(NoopAdapter);
+        let channel = ChannelRef {
+            platform: "acp".into(),
+            channel_id: "retry_guard_lock".into(),
+            thread_id: None,
+            parent_id: None,
+            origin_event_id: None,
+        };
+        let reactions = Arc::new(StatusReactionController::new(
+            false,
+            Arc::clone(&adapter),
+            MessageRef {
+                message_id: "trigger".into(),
+                channel: channel.clone(),
+            },
+            crate::config::ReactionEmojis::default(),
+            crate::config::ReactionTiming::default(),
+        ));
+
+        router
+            .stream_prompt_blocks_with_guard(
+                &adapter,
+                key,
+                vec![ContentBlock::Text {
+                    text: "hello".into(),
+                }],
+                &channel,
+                reactions,
+                false,
+                None,
+                Some(guard),
+            )
+            .await
+            .expect("SessionGone retry must tear down old guard/process and resume same SID");
+
+        let (resumed_sid, resumed_pgid, was_reset) = pool
+            .with_connection(key, |conn| {
+                Box::pin(async move {
+                    Ok((
+                        conn.acp_session_id.clone().unwrap(),
+                        conn.child_pgid().unwrap(),
+                        conn.session_reset,
+                    ))
+                })
+            })
+            .await
+            .unwrap();
+        assert_eq!(resumed_sid, original_sid, "same_sid must be true");
+        assert!(!was_reset, "session_reset must be false");
+        assert_ne!(resumed_pgid, original_pgid);
+
+        let _ = pool.reset_session(key).await;
+        pool.shutdown().await;
     }
 }

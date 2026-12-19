@@ -269,7 +269,7 @@ async fn cursor_conversations_take_warmed_agents() {
         })
         .await
         .unwrap();
-    pool.suspend_session(&a.key).await;
+    pool.suspend_session(&a.key).await.expect("suspend session");
     tokio::time::sleep(SPARE_READY).await;
     a.open(&pool, &tmp.path().join("a2.env"), &runtime_home, port)
         .await;
