@@ -111,10 +111,8 @@ fun PieChartBody(
         if (dark) ai.nuphos.android.ui.theme.BrandTextDark else ai.nuphos.android.ui.theme.BrandTextLight,
         MaterialTheme.colorScheme.primary,
         if (dark) ai.nuphos.android.ui.theme.SuccessDark else ai.nuphos.android.ui.theme.SuccessLight,
-        if (dark) ai.nuphos.android.ui.theme.WarningDark else ai.nuphos.android.ui.theme.WarningLight,
         if (dark) ai.nuphos.android.ui.theme.DangerDark else ai.nuphos.android.ui.theme.DangerLight,
-        MaterialTheme.colorScheme.secondary,
-    ) + IosColor.chartSeries
+    ) + IosColor.chartSeries.drop(3)
     val muted = LocalMuted.current
     val surfaceColor = MaterialTheme.colorScheme.surface
 
