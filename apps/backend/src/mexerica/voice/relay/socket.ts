@@ -1,4 +1,3 @@
-import { bodyLimit } from 'hono/body-limit'
 import { upgradeWebSocket } from 'hono/bun'
 import { createMiddleware } from 'hono/factory'
 
@@ -8,6 +7,7 @@ import { voiceCapabilities } from '../capabilities'
 import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
 
+import { bergaDriveOfCall } from './berga-drive-call'
 import { RelayCall } from './call'
 import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
 import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
@@ -18,6 +18,7 @@ import { guarded } from './chat'
 import { LiveOperator } from './operator'
 import { defaultRelayDeps, watchSignIn } from './relay-deps'
 import {
+  callBodyLimit,
   callRequest,
   endReasonOf,
   geminiOperatorInstructions,
@@ -44,16 +45,8 @@ import type { WSContext } from 'hono/ws'
 /** Live calls one person may open per hour, each billed to their own key. */
 export const VOICE_RELAY_CALLS_PER_HOUR = 60
 const HOUR_MS = 60 * 60 * 1000
-const CALL_REQUEST_MAX_BYTES = 4 * 1024
 
 export type { RelayDeps } from './relay-deps'
-
-const callBodyLimit = bodyLimit({
-  maxSize: CALL_REQUEST_MAX_BYTES,
-  onError: () => {
-    throw new AppError(413, 'payload_too_large', 'The call request is too large')
-  },
-})
 
 /** Reserves calls and upgrades sockets behind sign-in, consent and deletion checks. */
 export function mountRelayRoutes(
@@ -192,6 +185,7 @@ export function mountRelayRoutes(
     let releaseLive = () => {}
     let over = false
     const gemini = ticket.provider === 'google'
+    const drive = bergaDriveOfCall(ticket, settings, { ...relay, store: deps.drive, now: deps.now })
     const operator =
       !gemini || ticket.bot
         ? new LiveOperator({
@@ -261,6 +255,7 @@ export function mountRelayRoutes(
             releaseSignIn()
             releaseLive()
             operator?.close()
+            void drive.end()
             slots.release(ticket.id)
             relay.log({
               ...summary,
@@ -280,7 +275,7 @@ export function mountRelayRoutes(
         void allowed().then(
           (ok) => {
             if (!ok) call?.end('consent')
-            else if (!over) void call?.open()
+            else if (!over) void drive.take().then(() => (over ? undefined : call?.open()))
           },
           () => call?.end('consent'),
         )
