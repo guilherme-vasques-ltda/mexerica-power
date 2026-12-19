@@ -18,6 +18,8 @@ Open **Settings → Voice** (availability of BYOK voice features depends on serv
   - **ElevenLabs:** `eleven_v4_turbo` / `eleven_v4`
   - **OpenAI TTS (`gpt-4o-mini-tts`):** currently **disabled** in Mexerica.
 
+- **Per-Bot voice (Bot panel → Voice, for the Bot's maker):** "This Bot can speak" lets people hear its replies (off = text only). "Which voice" uses the account's choices in Settings → Voice or a voice just for this Bot. With its own voice, "Takes calls (costs more)" lets people call the Bot and talk to it out loud. The tag next to the title says "Reads aloud and takes calls", "Reads aloud, no calls" or "No voice". Reading aloud plays a reply the Bot already wrote; a call is a live spoken conversation. Whoever listens or calls uses their own voice key.
+
 ## Live Voice Calls & Berga by Voice
 - **Live calls (BYOK relay):** real-time voice conversations over **OpenAI** (`gpt-live-1.2` default) or **Google** (`gemini-live-1` default; requires accepting Gemini terms and disconnects after ~10 min). Costs more than text.
 - **Limits:** requires **HTTPS** (or loopback), default **30 min** max duration (1–120 min), **60 s** silence timeout, 1 live call per person (20 per server).

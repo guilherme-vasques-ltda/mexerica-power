@@ -8,7 +8,7 @@ import { queryClient } from '../../lib/query/client'
 import { botCallProviders } from './bot-voice'
 import { VOICE_PROVIDER_INFO } from './providers'
 import { liveCallKeyRevision, liveCallOptionsKey } from './realtime-contract'
-import { SettingsRow } from './SettingsCard'
+import { SettingsRow, SettingsSubRow } from './SettingsCard'
 import { voiceKey } from './use-voice'
 
 import type { BotLive } from './bot-voice'
@@ -44,7 +44,7 @@ export function BotLiveRows({
   if (!provider)
     return (
       <SettingsRow
-        label={t('Live conversation (costs more)')}
+        label={t('Takes calls (costs more)')}
         description={t('Live conversation is not available on this server right now.')}
         muted
       />
@@ -52,23 +52,22 @@ export function BotLiveRows({
 
   return (
     <SettingsRow
-      label={t('Live conversation (costs more)')}
+      label={t('Takes calls (costs more)')}
       description={t('People can call this Bot and it answers out loud right away.')}
       control={
         <Switch
           checked={live.enabled}
-          label={t('Live conversation (costs more)')}
+          label={t('Takes calls (costs more)')}
           onChange={(enabled) => onChange(enabled ? { enabled, provider } : { enabled })}
         />
       }
     >
       {live.enabled && (
         <>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[12px] text-secondary">{t('Who answers the call')}</span>
+          <SettingsSubRow label={t('Who answers the call')}>
             <AppSelect
               size="sm"
-              className="w-44"
+              className="w-52"
               value={provider}
               options={offered.map((p) => ({ value: p, label: VOICE_PROVIDER_INFO[p].name }))}
               onValueChange={(value) =>
@@ -76,13 +75,12 @@ export function BotLiveRows({
               }
               ariaLabel={t('Who answers the call')}
             />
-          </div>
+          </SettingsSubRow>
           {options && options.voices.length > 0 && (
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[12px] text-secondary">{t('Call voice')}</span>
+            <SettingsSubRow label={t('Call voice')}>
               <AppSelect
                 size="sm"
-                className="w-44"
+                className="w-52"
                 value={
                   live.voice && options.voices.includes(live.voice)
                     ? live.voice
@@ -92,7 +90,7 @@ export function BotLiveRows({
                 onValueChange={(name) => onChange({ ...live, provider, voice: name })}
                 ariaLabel={t('Call voice')}
               />
-            </div>
+            </SettingsSubRow>
           )}
         </>
       )}
