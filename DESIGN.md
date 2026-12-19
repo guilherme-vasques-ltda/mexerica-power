@@ -263,6 +263,7 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Nat
 - Duas ações: aprovar (primária) e negar (`secondary` ou `ghost`). Se houver "aprovar sempre", ele é a terceira e menos destacada.
 - Enter só confirma depois que o cartão recebeu o foco de propósito; um Enter que já vinha da digitação não aprova nada.
 - O cartão sai da lista quando o pedido acaba, e a pessoa vê o resultado em palavras.
+- Cartões de pergunta e decisão (`DecisionOptions`, `DecisionTitle`): opções em linhas verticais compactas de largura total (`OPTION_ROW`), alinhadas à esquerda, numeradas de `1` a `9` (índice `aria-hidden` em `tabular-nums`, sem número a partir da 10ª) com atalhos reais preservados (`⌥⌘1–9` / `Ctrl+Alt+1–9` no chat com `aria-keyshortcuts` em formato WAI-ARIA `Meta+Alt+N` / `Control+Alt+N`, e `1–9` na Caixa de entrada enquanto os atalhos estiverem ativos) e ações secundárias (`Other…`, `Snooze`, `Dismiss`) em linha própria abaixo com `PILL` (`rounded-[10px]`). Na seleção múltipla ou em várias perguntas, a opção marcada usa `state.selected` com ícone de check. Quando há origem ou assunto (quem perguntou em outra conversa ou a tarefa sob um Bot), ele vai acima do título em 12 px `text.tertiary`, sem caixa alta.
 
 ### 5.7 Popover, menu e select
 
