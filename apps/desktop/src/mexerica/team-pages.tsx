@@ -1,17 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { t } from '../i18n'
+import { isTeamIntegrationsActive } from '../lib/connectorScopeCrumb'
+
+import { AreaGate } from './areas/AreaOff'
+import { ConnectorsPage } from './connectors/ConnectorsPage'
 import { notesScope } from './personal-notes/client'
 import { PERSONAL_NOTES_PAGE } from './personal-notes/contract'
 import { PersonalNotesPage } from './personal-notes/PersonalNotesPage'
 import { peopleScope } from './personal-people/client'
 import { PERSONAL_PEOPLE_PAGE } from './personal-people/contract'
 import { PersonalPeoplePage } from './personal-people/PersonalPeoplePage'
-import { t } from '../i18n'
-import { isTeamIntegrationsActive } from '../lib/connectorScopeCrumb'
-
-import { AreaGate } from './areas/AreaOff'
-import { ConnectorsPage } from './connectors/ConnectorsPage'
-import { PluginsPage } from './plugins/PluginsPage'
 import { PERSONAL_TASKS_PAGE } from './personal-tasks/contract'
+import { PluginsPage } from './plugins/PluginsPage'
+import { projectPageOf } from './projects/project-page'
+import { ProjectPage } from './projects/ProjectPage'
 import { ProjectsPage } from './projects-area/ProjectsPage'
 import { SHARED_TASKS_PAGE } from './shared-tasks/contract'
 import { TasksHub } from './tasks-hub/TasksHub'
@@ -67,6 +69,16 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
       />
     )
   if (isTeamIntegrationsActive(active)) return <ConnectorsPage key={scope.teamId} />
+  const projectPage = active === 'team.projects' ? projectPageOf(ctx.filter) : null
+
+  if (projectPage)
+    return (
+      <ProjectPage
+        key={`${scope.teamId}:${projectPage.projectId ?? 'new'}`}
+        teamId={scope.teamId}
+        projectId={projectPage.projectId}
+      />
+    )
   if (active === 'team.projects')
     return (
       <ProjectsPage
