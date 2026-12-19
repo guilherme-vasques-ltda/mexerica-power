@@ -32,11 +32,9 @@ export function stateText(state: BridgeState, now: number) {
     case 'waiting':
       return t('Connected — waiting for Grok to fetch your message')
     case 'rung':
-      return t('Grok was notified {time} — waiting for it to come', {
-        time: ago(state.at, now, locale),
-      })
+      return t('Waiting for Grok (notified {time})', { time: ago(state.at, now, locale) })
     case 'missed':
-      return t('We notified Grok and it did not come')
+      return t('Grok did not answer the notice')
     case 'seen':
       return t('Last contact from Grok: {time}', { time: ago(state.at, now, locale) })
     case 'unknown':

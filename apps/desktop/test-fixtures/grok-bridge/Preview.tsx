@@ -15,7 +15,7 @@ export function Preview({
   link: BridgeLink
   state: string
 }) {
-  const [page, setPage] = useState(state !== 'waiting' && state !== 'rung')
+  const [page, setPage] = useState(!['waiting', 'rung', 'missed-chat'].includes(state))
 
   return (
     <div className="fixed inset-0 flex bg-appBg text-main">
@@ -41,7 +41,7 @@ export function Preview({
             <div className="rounded-2xl border border-line-control bg-surface-raised p-3 text-tertiary">
               …
             </div>
-            <ExternalBotHint bots={[link]} />
+            <ExternalBotHint bots={[link]} channel={channel} />
           </div>
         )}
       </main>

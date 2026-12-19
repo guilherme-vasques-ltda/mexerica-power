@@ -27,6 +27,7 @@ const shortDate = (at: string) =>
 /** The steps in Grok, each with what to copy. The value is offered only right after connecting. */
 function ConnectSteps({ credential, legacy }: { credential?: string; legacy: boolean }) {
   const url = connectorUrl(window.api.apiUrlSync())
+
   const phrase = t('check my messages on Mexerica')
 
   return (
@@ -34,7 +35,7 @@ function ConnectSteps({ credential, legacy }: { credential?: string; legacy: boo
       <h2 className="text-[16px] font-semibold text-main">{t('How to connect')}</h2>
       <ol className="space-y-4 text-[13px] text-main">
         <Step n={1}>
-          <p>{t('Open Grok and go to Connect apps → Add a custom connector.')}</p>
+          <p>{t('Open Grok and go to “Connect apps” → “Add a custom connector”.')}</p>
           <p>{t('Name it “{name}”.', { name: CONNECTOR_NAME })}</p>
           <div className="flex flex-wrap items-center gap-3">
             {window.api.mexericaOpenBotSetup && (
@@ -63,18 +64,13 @@ function ConnectSteps({ credential, legacy }: { credential?: string; legacy: boo
           </div>
         </Step>
         <Step n={2}>
-          <p>{t('Choose Remote HTTPS and paste this address:')}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-md bg-surface-muted px-2 py-1.5 text-[12px]">
-              {url}
-            </code>
-            <CopyButton value={url} label={t('Copy address')} />
-          </div>
+          <p>{t('Choose “Remote HTTPS” and paste the address of your Mexerica:')}</p>
+          <CopyButton value={url} label={t('Copy address')} />
         </Step>
         <Step n={3}>
-          <p>{t('Under Headers, type Authorization as the name and paste this value:')}</p>
           {credential ? (
             <div className="space-y-1">
+              <p>{t('Under Headers, type Authorization as the name and paste this value:')}</p>
               <CopyButton value={`Bearer ${credential}`} label={t('Copy value')} />
               <p className="text-[12px] text-tertiary">
                 {t('It is shown only now. Paste it only in Grok, never in a chat.')}
@@ -141,6 +137,17 @@ export function ExternalBotPage({
         {entries.map(({ bot, grant }) => {
           const state = bridgeState(bot, channel, now)
           const text = stateText(state, now)
+          const ready = Boolean(bot.bell?.configured && typeof bot.seenAt === 'string')
+          const bell = bot.bell && (
+            <GrokBell
+              bell={bot.bell}
+              ready={ready}
+              missed={state.kind === 'missed'}
+              teamId={teamId}
+              id={bot.id}
+              refresh={refresh}
+            />
+          )
 
           return (
             <section key={bot.id} className="space-y-6">
@@ -159,12 +166,26 @@ export function ExternalBotPage({
                   )}
                 </p>
                 <p className="text-[12px] text-tertiary">
-                  {t('Grok Bot needs a paid Grok plan; a free trial works too.')}
+                  {t('Grok needs a paid plan; a free trial works too.')}
                 </p>
               </header>
-              <ConnectSteps credential={credential} legacy={!bot.bell} />
-              {bot.bell && (
-                <GrokBell bell={bot.bell} teamId={teamId} id={bot.id} refresh={refresh} />
+              {ready ? (
+                <>
+                  {bell}
+                  <details className="text-[13px]">
+                    <summary className="cursor-pointer text-main">
+                      {t('See the connection steps')}
+                    </summary>
+                    <div className="mt-3">
+                      <ConnectSteps credential={credential} legacy={false} />
+                    </div>
+                  </details>
+                </>
+              ) : (
+                <>
+                  <ConnectSteps credential={credential} legacy={!bot.bell} />
+                  {bell}
+                </>
               )}
               <div className="space-y-2 border-t border-line-control/60 pt-4">
                 {bot.expiresAt && (
