@@ -58,15 +58,20 @@ export async function resolvePreviewToolContext(args: {
 }
 
 /**
- * True when a turn-bound MCP token (`tky`/`tor`) no longer matches the session's
- * current active turn (`turnKey`/`turnOrigin`), so stale tool calls are rejected
- * before reaching any tool handler or guard.
+ * True when a turn-bound MCP token (`tky`/`tor`) was superseded by another active
+ * turn (`turnKey`/`turnOrigin`), or when no active turn is present and the caller
+ * explicitly requires one (e.g. `update_session_checkpoint`). Autonomous turns
+ * reuse the session's MCP token after `clearActiveTurn`, so general tools remain
+ * callable when `turnKey` is absent.
  */
 export function isStaleTurnBoundContext(
   ctx: Pick<PreviewToolContext, 'callerTurnKey' | 'callerTurnOrigin' | 'turnKey' | 'turnOrigin'>,
+  options?: { requireActiveTurn?: boolean },
 ): boolean {
   if (ctx.callerTurnKey === undefined && ctx.callerTurnOrigin === undefined) return false
-  if (!ctx.callerTurnKey || !ctx.turnKey || ctx.callerTurnKey !== ctx.turnKey) return true
+  if (!ctx.callerTurnKey) return true
+  if (!ctx.turnKey) return Boolean(options?.requireActiveTurn)
+  if (ctx.callerTurnKey !== ctx.turnKey) return true
   if (ctx.callerTurnOrigin !== undefined && ctx.callerTurnOrigin !== ctx.turnOrigin) return true
 
   return false

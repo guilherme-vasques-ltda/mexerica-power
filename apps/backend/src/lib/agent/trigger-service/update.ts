@@ -144,7 +144,7 @@ export async function updateTrigger(
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
 
   if (!nameChanged && !enabledChanged && !substantiveChanged) {
-    return serializeTrigger(trigger)
+    return serializeTrigger(trigger, { exposePrecheckUrl: true })
   }
 
   const currentConfigRevision = trigger.configRevision ?? 0
@@ -294,5 +294,5 @@ export async function updateTrigger(
     throw err
   }
 
-  return serializeTrigger(updated)
+  return serializeTrigger(updated, { exposePrecheckUrl: true })
 }

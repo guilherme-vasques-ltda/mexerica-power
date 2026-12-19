@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Hono } from 'hono'
 
 import { agentSubjectId, verifyAgentForActor } from '@/lib/agents/identity'
@@ -21,7 +22,13 @@ import {
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { answerMcp } from '@/lib/mcp/http-answer'
-import { calledToolName, callsTools, fail, handleMcpHttpPayload } from '@/lib/mcp/protocol'
+import {
+  calledToolName,
+  callsToolNamed,
+  callsTools,
+  fail,
+  handleMcpHttpPayload,
+} from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { chatTools } from '@/mexerica/engine/chat'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -185,7 +192,9 @@ teamScoped.post('/mcp-tools', (c) =>
       tokenTurnOrigin: c.get('previewTurnOrigin'),
     })
 
-    if (callsTools(payload) && isStaleTurnBoundContext(ctx))
+    const requireActiveTurn = callsToolNamed(payload, 'update_session_checkpoint')
+
+    if (callsTools(payload) && isStaleTurnBoundContext(ctx, { requireActiveTurn }))
       throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
     return chatTools(

@@ -105,31 +105,93 @@ export async function withHandoffAdoptionRenewal<TInput, TResult>(
   }
 }
 
-const sessionResumeRanks = new Map<string, { generation: number; handoffEpoch: number }>()
+export const MAX_SESSION_RESUME_RANKS = 4_096
+export const SESSION_RESUME_RANK_TTL_MS = 6 * 60 * 60 * 1000
+
+type SessionResumeRankEntry = {
+  generation: number
+  handoffEpoch: number
+  touchedAt: number
+}
+
+const sessionResumeRanks = new Map<string, SessionResumeRankEntry>()
 const sessionResumeFences = new WeakMap<object, SessionResumeFence>()
+
+function pruneSessionResumeRanks(now: number, maxEntries: number): void {
+  for (const [key, entry] of sessionResumeRanks) {
+    if (now - entry.touchedAt > SESSION_RESUME_RANK_TTL_MS) sessionResumeRanks.delete(key)
+    else break
+  }
+  while (sessionResumeRanks.size >= maxEntries) {
+    const oldest = sessionResumeRanks.keys().next().value
+
+    if (oldest === undefined) break
+    sessionResumeRanks.delete(oldest)
+  }
+}
+
+function compareResumeRank(
+  generation: number,
+  handoffEpoch: number,
+  cur: SessionResumeRankEntry,
+): number {
+  return generation !== cur.generation
+    ? generation - cur.generation
+    : handoffEpoch - cur.handoffEpoch
+}
+
+function getLiveResumeRank(scopeKey: string, now: number): SessionResumeRankEntry | undefined {
+  const cur = sessionResumeRanks.get(scopeKey)
+
+  if (cur !== undefined && now - cur.touchedAt > SESSION_RESUME_RANK_TTL_MS) {
+    sessionResumeRanks.delete(scopeKey)
+
+    return undefined
+  }
+
+  return cur
+}
 
 /** Enforces monotonic `(generation, handoffEpoch)` admission per conversation/session on this replica. */
 export function admitSessionResumeGeneration(
   scopeKey: string,
   generation: number,
   handoffEpoch = 0,
+  options?: { now?: number; maxEntries?: number },
 ): boolean {
-  const cur = sessionResumeRanks.get(scopeKey)
+  const now = options?.now ?? Date.now()
+  const maxEntries = Math.max(1, options?.maxEntries ?? MAX_SESSION_RESUME_RANKS)
+  const cur = getLiveResumeRank(scopeKey, now)
 
-  if (
-    cur !== undefined &&
-    (generation < cur.generation ||
-      (generation === cur.generation && handoffEpoch < cur.handoffEpoch))
-  )
-    return false
-  if (
-    cur === undefined ||
-    generation > cur.generation ||
-    (generation === cur.generation && handoffEpoch > cur.handoffEpoch)
-  )
-    sessionResumeRanks.set(scopeKey, { generation, handoffEpoch })
+  if (cur !== undefined) {
+    const cmp = compareResumeRank(generation, handoffEpoch, cur)
+
+    sessionResumeRanks.delete(scopeKey)
+    if (cmp < 0) {
+      sessionResumeRanks.set(scopeKey, { ...cur, touchedAt: now })
+
+      return false
+    }
+    const next = cmp > 0 ? { generation, handoffEpoch, touchedAt: now } : { ...cur, touchedAt: now }
+
+    sessionResumeRanks.set(scopeKey, next)
+
+    return true
+  }
+  pruneSessionResumeRanks(now, maxEntries)
+  sessionResumeRanks.set(scopeKey, { generation, handoffEpoch, touchedAt: now })
 
   return true
+}
+
+/** Removes a single session's cached resume rank (e.g. when the session closes). */
+export function evictSessionResumeGeneration(scopeKey: string): void {
+  sessionResumeRanks.delete(scopeKey)
+}
+
+/** Current number of tracked session/resume rank entries (for tests/diagnostics). */
+export function sessionResumeRankCount(): number {
+  return sessionResumeRanks.size
 }
 
 /** Clears in-process session/resume rank high-water marks (for test isolation). */

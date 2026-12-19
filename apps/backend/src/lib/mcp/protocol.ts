@@ -73,6 +73,13 @@ export function callsTools(payload: unknown): boolean {
   )
 }
 
+/** Whether a single JSON-RPC message or batch invokes the named tool. */
+export function callsToolNamed(payload: unknown, name: string): boolean {
+  return (Array.isArray(payload) ? payload : [payload]).some(
+    (message) => calledToolName(message) === name,
+  )
+}
+
 /**
  * Whether a payload lists or calls tools. The handshake (initialize, its
  * notification, ping) never reads the tool definitions or handlers.

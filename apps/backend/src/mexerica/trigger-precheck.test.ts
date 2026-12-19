@@ -1138,4 +1138,33 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
     })
     expect('inFlight' in (serialized.precheckState ?? {})).toBe(false)
   })
+
+  test('serializeTrigger redacts precheck.url to origin by default and exposes full URL only when authorized', () => {
+    const trigger = makeCronTrigger({
+      precheck: {
+        kind: 'http',
+        url: 'https://status.example.com/secret-path?api_key=leak-me',
+      },
+    })
+
+    const redacted = serializeTrigger(trigger)
+
+    expect(redacted.precheck).toEqual({ kind: 'http', origin: 'https://status.example.com' })
+    expect(JSON.stringify(redacted)).not.toContain('leak-me')
+    expect(JSON.stringify(redacted)).not.toContain('secret-path')
+
+    const forManager = serializeTrigger(trigger, { exposePrecheckUrl: true })
+
+    expect(forManager.precheck).toEqual({
+      kind: 'http',
+      url: 'https://status.example.com/secret-path?api_key=leak-me',
+    })
+
+    const onCreate = serializeTrigger(trigger, true)
+
+    expect(onCreate.precheck).toEqual({
+      kind: 'http',
+      url: 'https://status.example.com/secret-path?api_key=leak-me',
+    })
+  })
 })

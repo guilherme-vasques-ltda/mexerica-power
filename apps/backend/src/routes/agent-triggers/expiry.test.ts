@@ -121,8 +121,11 @@ describe('PATCH persists precheck', () => {
     })
 
     expect(saved.status).toBe(200)
-    expect(await readBack()).toMatchObject({
+    expect(await saved.json()).toMatchObject({
       precheck: { kind: 'http', url: 'https://status.example.com/health' },
+    })
+    expect(await readBack()).toMatchObject({
+      precheck: { kind: 'http', origin: 'https://status.example.com' },
     })
 
     row.precheckState = {
@@ -143,11 +146,14 @@ describe('PATCH persists precheck', () => {
     })
 
     expect(changedUrl.status).toBe(200)
+    expect(await changedUrl.json()).toMatchObject({
+      precheck: { kind: 'http', url: 'https://status.example.com/v2/health' },
+    })
     const afterChange = await readBack()
 
     expect(afterChange.precheck).toEqual({
       kind: 'http',
-      url: 'https://status.example.com/v2/health',
+      origin: 'https://status.example.com',
     })
     expect(afterChange).not.toHaveProperty('precheckState')
 

@@ -23,6 +23,11 @@ import {
   setSessionResumeFence,
   withHandoffAdoptionRenewal,
 } from './handoff-turn-fence'
+import {
+  SESSION_RESUME_RANK_TTL_MS,
+  evictSessionResumeGeneration,
+  sessionResumeRankCount,
+} from './resume-fence'
 
 import type { AgentConversation, ConversationPreviewContext } from '@/lib/agent/db/shared'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
@@ -853,5 +858,30 @@ describe('handoff-turn-fence atomic lease lifecycle', () => {
       ),
     ).rejects.toBeInstanceOf(HandoffContentionError)
     expect(loadCalls3).toBe(0)
+  })
+
+  test('sessionResumeRanks enforces LRU cap and TTL expiry while protecting active sessions', () => {
+    resetSessionResumeGenerations()
+    const t0 = 1_000_000
+
+    expect(admitSessionResumeGeneration('s-1', 2, 1, { now: t0, maxEntries: 2 })).toBe(true)
+    expect(admitSessionResumeGeneration('s-2', 1, 0, { now: t0 + 1, maxEntries: 2 })).toBe(true)
+    expect(sessionResumeRankCount()).toBe(2)
+
+    // Defending s-1 against a stale retry refreshes its LRU recency so s-2 is evicted instead of s-1.
+    expect(admitSessionResumeGeneration('s-1', 1, 0, { now: t0 + 2, maxEntries: 2 })).toBe(false)
+    expect(admitSessionResumeGeneration('s-3', 1, 0, { now: t0 + 3, maxEntries: 2 })).toBe(true)
+    expect(sessionResumeRankCount()).toBe(2)
+    expect(admitSessionResumeGeneration('s-1', 1, 9, { now: t0 + 4, maxEntries: 2 })).toBe(false)
+
+    // Explicit eviction removes a closed session immediately.
+    evictSessionResumeGeneration('s-3')
+    expect(sessionResumeRankCount()).toBe(1)
+
+    // Entries idle past SESSION_RESUME_RANK_TTL_MS expire on the next admission.
+    const expiredAt = t0 + SESSION_RESUME_RANK_TTL_MS + 100
+
+    expect(admitSessionResumeGeneration('s-4', 1, 0, { now: expiredAt, maxEntries: 2 })).toBe(true)
+    expect(sessionResumeRankCount()).toBe(1)
   })
 })

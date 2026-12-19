@@ -62,12 +62,20 @@ usePreviewTools({
 
     return [
       {
-        definitions: [{ name: 'probe', inputSchema: { type: 'object' } }],
+        definitions: [
+          { name: 'probe', inputSchema: { type: 'object' } },
+          { name: 'update_session_checkpoint', inputSchema: { type: 'object' } },
+        ],
         handlers: () => ({
           probe: async () => {
             probeCalls++
 
             return { content: [{ type: 'text', text: 'pong' }] }
+          },
+          update_session_checkpoint: async () => {
+            probeCalls++
+
+            return { content: [{ type: 'text', text: 'checkpoint' }] }
           },
         }),
       },
@@ -113,7 +121,10 @@ test('/mcp-tools answers the handshake without building tools, then lists and ca
 
   const list = await rpc('tools/list')
 
-  expect(list.body.result.tools.map((tool: { name: string }) => tool.name)).toEqual(['probe'])
+  expect(list.body.result.tools.map((tool: { name: string }) => tool.name)).toEqual([
+    'probe',
+    'update_session_checkpoint',
+  ])
 
   const call = await rpc('tools/call', { name: 'probe', arguments: {} })
 
@@ -223,4 +234,85 @@ test('/mcp-tools forwards immutable token turnKey and turnOrigin and rejects sta
 
   await guarded[0]!.handlers(staleCtx).mutating_tool!({})
   expect(seenTurnKeys.every((key) => key === 'turn-2-active')).toBe(true)
+})
+
+test('/mcp-tools allows general tools on autonomous turns after clearActiveTurn while still rejecting update_session_checkpoint', async () => {
+  probeCalls = 0
+  builtContexts.length = 0
+  activeSessionTurn.key = undefined
+  activeSessionTurn.origin = undefined
+
+  // Autonomous turn reusing the previous turn's token after clearActiveTurn succeeds for normal tools.
+  const autonomousCall = await rpc(
+    'tools/call',
+    { name: 'probe', arguments: {} },
+    { turnKey: 'turn-1-completed', turnOrigin: 'user' },
+  )
+
+  expect(autonomousCall.status).toBe(200)
+  expect(autonomousCall.body.result.content[0].text).toBe('pong')
+  expect(probeCalls).toBe(1)
+  expect(builtContexts.at(-1)?.turnKey).toBeUndefined()
+  expect(builtContexts.at(-1)?.callerTurnKey).toBe('turn-1-completed')
+
+  // Batch with normal tools also succeeds when no interactive turn is active.
+  const autonomousBatch = await postMcp(
+    [{ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'probe', arguments: {} } }],
+    { turnKey: 'turn-1-completed', turnOrigin: 'user' },
+  )
+
+  expect(autonomousBatch.status).toBe(200)
+  expect(probeCalls).toBe(2)
+
+  // update_session_checkpoint still requires an active turn (single and batch both rejected with 403).
+  const builtBeforeCheckpoint = built
+  const checkpointCall = await rpc(
+    'tools/call',
+    { name: 'update_session_checkpoint', arguments: { status: 'working', summary: 'x' } },
+    { turnKey: 'turn-1-completed', turnOrigin: 'user' },
+  )
+
+  expect(checkpointCall.status).toBe(403)
+  expect(probeCalls).toBe(2)
+  expect(built).toBe(builtBeforeCheckpoint)
+
+  const checkpointBatch = await postMcp(
+    [
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'probe', arguments: {} } },
+      {
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: {
+          name: 'update_session_checkpoint',
+          arguments: { status: 'working', summary: 'x' },
+        },
+      },
+    ],
+    { turnKey: 'turn-1-completed', turnOrigin: 'user' },
+  )
+
+  expect(checkpointBatch.status).toBe(403)
+  expect(probeCalls).toBe(2)
+  expect(built).toBe(builtBeforeCheckpoint)
+
+  expect(
+    isStaleTurnBoundContext({
+      callerTurnKey: 'turn-1-completed',
+      callerTurnOrigin: 'user',
+      turnKey: undefined,
+      turnOrigin: undefined,
+    }),
+  ).toBe(false)
+  expect(
+    isStaleTurnBoundContext(
+      {
+        callerTurnKey: 'turn-1-completed',
+        callerTurnOrigin: 'user',
+        turnKey: undefined,
+        turnOrigin: undefined,
+      },
+      { requireActiveTurn: true },
+    ),
+  ).toBe(true)
 })
