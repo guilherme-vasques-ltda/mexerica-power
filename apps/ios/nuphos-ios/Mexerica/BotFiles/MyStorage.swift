@@ -66,6 +66,80 @@ nonisolated enum StorageService: String, CaseIterable, Sendable {
     var warning: String? {
         self == .bunny ? String(localized: "Bunny still lists its S3 access as a preview. Keep a copy of important files elsewhere.") : nil
     }
+
+    /// The service's logo, drawn on a white tile with a border.
+    var asset: String { "connect-storage-\(rawValue)" }
+
+    /// Who the service is good for, in one short line under its name.
+    var summary: String {
+        switch self {
+        case .r2: String(localized: "No fee when your files are downloaded. Good for many files that are opened often.")
+        case .aws: String(localized: "The most used. Good if your company already uses Amazon.")
+        case .b2: String(localized: "Low price per GB. Good for backups and large files.")
+        case .bunny: String(localized: "Simple and cheap, with servers around the world.")
+        case .mamute: String(localized: "Cheap delivery of files anywhere, on AWS infrastructure.")
+        }
+    }
+
+    /// The three steps that get a bucket and its keys ready in the service's panel.
+    var steps: [String] {
+        switch self {
+        case .r2: [String(localized: "Create a bucket in R2 Object Storage."),
+                   String(localized: "Create an API token with Object Read & Write for that bucket only."),
+                   String(localized: "Copy the bucket name, the S3 address and the two keys here.")]
+        case .aws: [String(localized: "Create a bucket in S3 and note its region."),
+                    String(localized: "In IAM, create a user that can use only that bucket, and an access key for it."),
+                    String(localized: "Copy the bucket name, the region and the two keys here.")]
+        case .b2: [String(localized: "Create a private bucket in B2 Cloud Storage."),
+                   String(localized: "In Application Keys, create a key with Read and Write for that bucket only."),
+                   String(localized: "Copy the bucket name, the Endpoint and the two keys here.")]
+        case .bunny: [String(localized: "Create a storage zone with S3 compatibility turned on."),
+                      String(localized: "In the zone, open Access to see its password."),
+                      String(localized: "Copy the zone name, the S3 address of its region and the password here.")]
+        case .mamute: [String(localized: "Create a bucket in Object Storage."),
+                       String(localized: "Create an access key for that bucket."),
+                       String(localized: "Copy the bucket name, the S3 address of its region and the two keys here.")]
+        }
+    }
+
+    /// The guide that shows how to get the keys, in Portuguese when the app is in Portuguese and in English otherwise.
+    func guide(language: String) -> URL {
+        let slug = switch self {
+        case .r2: "r2"
+        case .aws: "aws-s3"
+        case .b2: "backblaze-b2"
+        case .bunny: "bunny"
+        case .mamute: "mamute"
+        }
+        let lang = language.lowercased().hasPrefix("pt") ? "pt-br" : "en"
+        return URL(string: "https://docs.mexerica.app/\(lang)/storage/\(slug)")!
+    }
+
+    /// A short made-up example for the access key field: Bunny's is the zone's name.
+    var keyIdExample: String {
+        switch self {
+        case .r2: "a1b2c3…"
+        case .aws: "AKIA…"
+        case .b2: "004a1b2c…"
+        case .bunny: "team-files"
+        case .mamute: "MAMU…"
+        }
+    }
+
+    /// A made-up example for the address, or for the region on Amazon S3.
+    var placeExample: String {
+        switch self {
+        case .r2: "https://…r2.cloudflarestorage.com"
+        case .aws: "sa-east-1"
+        case .b2: "https://s3.us-west-004.backblazeb2.com"
+        case .bunny: "https://de-s3.storage.bunnycdn.com"
+        case .mamute: "https://s3-us-east-1.mamutecloud.com"
+        }
+    }
+
+    static let bucketExample = "team-files"
+
+    static func example(_ text: String) -> String { String(localized: "Example: \(text)") }
 }
 
 /// A service as the server offers it: its name and whether it is still being tested.
@@ -195,6 +269,21 @@ nonisolated func botUploadFolderAllowed(_ folder: String?) -> Bool {
     let parts = folder.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
     guard let root = parts.first, botFolders.contains(root), parts.dropFirst().allSatisfy({ !$0.isEmpty }) else { return false }
     return parts.count == 1 || root == "gerados"
+}
+
+/// Copies a picked photo or video into a folder of its own under [base], so it is sent from disk.
+/// When the copy fails, the folder is removed too.
+nonisolated func botUploadCopy(_ file: URL, into base: URL = FileManager.default.temporaryDirectory) throws -> URL {
+    let folder = base.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let target = folder.appendingPathComponent(botSavedName(file.lastPathComponent))
+    do {
+        try FileManager.default.copyItem(at: file, to: target)
+    } catch {
+        try? FileManager.default.removeItem(at: folder)
+        throw error
+    }
+    return target
 }
 
 /// The answer to asking for an upload: the new file and the short link its bytes are sent to, on this app's own server only.
