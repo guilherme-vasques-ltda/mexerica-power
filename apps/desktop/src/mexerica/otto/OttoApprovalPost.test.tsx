@@ -37,3 +37,13 @@ test('publishing now says so, and a LinkedIn page is named', () => {
   assert.match(html, /Publish now/u)
   assert.match(html, /LinkedIn page · 42/u)
 })
+
+test('a time without a zone is the Otto account time as written, whatever the device zone', () => {
+  const html = renderToStaticMarkup(
+    createElement(OttoApprovalPost, {
+      input: { account: 'Ana', network: 'x', items: ['Oi'], at: '2027-03-14T02:30' },
+    }),
+  )
+
+  assert.match(html, /02:30/u)
+})

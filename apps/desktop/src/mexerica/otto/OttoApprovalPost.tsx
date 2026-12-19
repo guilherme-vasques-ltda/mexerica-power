@@ -15,17 +15,29 @@ type Proposal = {
   at?: unknown
 }
 
+const wallDay = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' })
+const wallTime = new Intl.DateTimeFormat(locale, {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'UTC',
+})
+
+/** A time with a zone is shown in this device's zone; one without is the Otto account's wall time, as written. */
 function when(at: string): string {
-  const zoned = /(?:Z|[+-]\d{2}:?\d{2})$/u.test(at)
+  const wall = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2})?$/u.exec(at)
+
+  if (wall) {
+    const [, y, mo, d, h, mi] = wall.map(Number)
+    const date = new Date(Date.UTC(y!, mo! - 1, d!, h!, mi!))
+
+    return `${wallDay.format(date)} · ${wallTime.format(date)} · ${t('Time in your Otto account')}`
+  }
   const date = new Date(at)
 
   if (Number.isNaN(date.getTime())) return at
-  const text = `${dayFormat.format(date)} · ${timeFormat.format(date)}`
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-  return zoned
-    ? `${text} · ${zoneLabel(zone, date)}`
-    : `${text} · ${t('Time in your Otto account')}`
+  return `${dayFormat.format(date)} · ${timeFormat.format(date)} · ${zoneLabel(zone, date)}`
 }
 
 export function OttoApprovalPost({ input }: { input: unknown }) {
