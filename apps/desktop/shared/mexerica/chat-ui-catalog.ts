@@ -7,6 +7,7 @@ import type { ChatUiCatalogId } from '@mexerica/chat-ui'
  */
 export const DESKTOP_UI_CATALOG: readonly ChatUiCatalogId[] = [
   'info-card@1',
+  'sources@1',
   'link-preview@1',
   'map@1',
 ]
