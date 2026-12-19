@@ -1,11 +1,12 @@
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server (a replica set).
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import * as composioClient from '@/lib/composio'
 import * as dbModule from '@/lib/db'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -13,28 +14,30 @@ import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 import { composioToolProvider } from '@/lib/personal-credentials/composio'
 import { personalCredentials } from '@/models'
-import * as personalCredentialModel from '@/models/personal-credentials'
 
 import { catalogConnectionKey } from './composio-action-parts'
 import { createComposioActionRoutes } from './composio-action-routes'
 import { createCatalogActions } from './composio-actions'
-import { createComposioConnectionRoutes } from './composio-connection-routes'
 import { createComposioConnectionStore } from './composio-connection-flow'
+import { createComposioConnectionRoutes } from './composio-connection-routes'
 import * as connectionsModule from './composio-connections'
 import { composioConnections } from './composio-connections'
+import { createComposioDepartures } from './composio-departures'
 import { forgetCanonicalIds } from './composio-id-case'
 import { composioNameSource } from './composio-name-source'
-import { createComposioDepartures } from './composio-departures'
 import { departureRevoker, revocations } from './composio-revocation-queue'
 import * as policyStore from './connection-policy-store'
 import {
   enforcePersonalConnectionPolicy,
   mongoConnectionPolicyStore,
 } from './connection-policy-store'
-
 import { closeRequestedDeletions } from './team-data/sign-in-erasure'
 
 import type { CatalogBot } from './composio-action-parts'
+import type {
+  createConnectionPolicyRoutes,
+  defaultConnectionPolicyDeps,
+} from './connection-policy-routes'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { PersonalCredential } from '@/models'
@@ -112,14 +115,23 @@ const bot = (botId: string): CatalogBot => ({
   teamId: team,
   ownerUserId: alice,
   botId,
+  claims: {
+    sub: alice,
+    own: alice,
+    sid: botId,
+    tid: team,
+    hum: true,
+    prv: 'owner_direct',
+    req: 'direct-nonce-1',
+  },
   stillAllowed: () => Promise.resolve(true),
 })
 
 type Routes = {
   personalCredentialRoutes: Hono
   composioRoutes: Hono
-  createConnectionPolicyRoutes: typeof import('./connection-policy-routes').createConnectionPolicyRoutes
-  defaultConnectionPolicyDeps: typeof import('./connection-policy-routes').defaultConnectionPolicyDeps
+  createConnectionPolicyRoutes: typeof createConnectionPolicyRoutes
+  defaultConnectionPolicyDeps: typeof defaultConnectionPolicyDeps
 }
 let routes: Routes
 
@@ -133,14 +145,13 @@ if (mongoEnabled) {
           ? { user: { id: alice, email: 'fixture@example.com', name: 'Fixture' }, sessionId: 's' }
           : null,
       ),
-  } as never)
+  })
   const policyRoutes = await import('./connection-policy-routes')
 
   routes = {
     personalCredentialRoutes: (await import('@/routes/personal-credentials'))
       .personalCredentialRoutes as unknown as Hono,
-    composioRoutes: (await import('@/routes/personal-credential-handouts'))
-      .composioRoutes as unknown as Hono,
+    composioRoutes: (await import('@/routes/personal-credential-handouts')).composioRoutes,
     createConnectionPolicyRoutes: policyRoutes.createConnectionPolicyRoutes,
     defaultConnectionPolicyDeps: policyRoutes.defaultConnectionPolicyDeps,
   }
@@ -178,7 +189,7 @@ function appFor(actionStore: ConnectionPolicyStore = store) {
       routeFlags,
       createComposioConnectionStore({
         request,
-        catalog: { findService: () => Promise.reject(new Error('not used')) } as never,
+        catalog: { findService: () => Promise.reject(new Error('not used')) },
         authConfigId: (slug: string) => Promise.resolve(`ac_${slug}`),
       }),
     ).team,
@@ -188,7 +199,7 @@ function appFor(actionStore: ConnectionPolicyStore = store) {
     createComposioActionRoutes(routeFlags, {
       resolveBot: (authorization) => Promise.resolve(bot(authorization.replace('Bearer ', ''))),
       actions: createCatalogActions({ request, store: actionStore }),
-      catalog: { listActions: () => Promise.reject(new Error('not used')) } as never,
+      catalog: { listActions: () => Promise.reject(new Error('not used')) },
     }),
   )
   app.route('/catalog', catalog)
@@ -333,6 +344,16 @@ const modes = async (doc: PersonalCredential, botId = 'bot-a') => {
   }
 }
 
+const chooseForBotZ = (connection: string) =>
+  store.save({ teamId: team, botId: 'bot-z', connection }, { mode: 'all', effects: [] }, 0, alice)
+const modeForBotZ = async (connection: string) =>
+  (await store.read({ teamId: team, botId: 'bot-z', connection }))?.mode
+const driveCatalogNames = async () => {
+  const source = await composioNameSource('composio-googledrive', alice)
+
+  return (await source!.load()).map((each) => each.id)
+}
+
 async function seatAlice(entries: { deletedAt?: Date }[]) {
   await teams().deleteOne({ _id: new ObjectId(team) })
   await teams().insertOne({
@@ -360,7 +381,7 @@ describe.skipIf(!mongoEnabled)(
     beforeAll(async () => {
       await connectDb()
       spies.push(
-        spyOn(composioClient, 'composioRequest').mockImplementation(request as never),
+        spyOn(composioClient, 'composioRequest').mockImplementation(request),
         spyOn(composioClient, 'composioAuthConfigId').mockImplementation((slug: string) =>
           Promise.resolve(`ac_${slug}`),
         ),
@@ -383,6 +404,27 @@ describe.skipIf(!mongoEnabled)(
       await db()
         .collection('mexerica_connection_names')
         .deleteMany({ _id: { $regex: `^personal:${alice}:` } } as never)
+      for (const sid of ['bot-a', 'bot-b']) {
+        await agentConversations().updateOne(
+          { sessionId: sid },
+          {
+            $set: {
+              sessionId: sid,
+              userId: alice,
+              teamId: team,
+              metadata: { source: 'app' },
+              claudeCodePreviewContext: {
+                activeTurnKey: 'turn-1',
+                directTurnNonce: 'direct-nonce-1',
+                activeTurnOrigin: 'user',
+                activeTurnHuman: true,
+                ownerRequestId: 'msg-1',
+              },
+            } as never,
+          },
+          { upsert: true },
+        )
+      }
     })
 
     afterAll(async () => {
@@ -393,7 +435,10 @@ describe.skipIf(!mongoEnabled)(
       await composioConnections().deleteMany({ teamId: team })
       await revocations().deleteMany({ teamId: team })
       await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
-      await agentConversations().deleteMany({ sessionId: LEGACY_SESSION })
+      await agentConversations().deleteMany({
+        sessionId: { $in: [LEGACY_SESSION, 'bot-a', 'bot-b'] },
+        teamId: team,
+      })
       await closeDb()
     })
 
@@ -775,21 +820,12 @@ describe.skipIf(!mongoEnabled)(
       await app.screen()
       const removed = (await migratedRow(drive._id))!
       const swept = (await migratedRow(calendar._id))!
-      const choose = (connection: string) =>
-        store.save(
-          { teamId: team, botId: 'bot-z', connection },
-          { mode: 'all', effects: [] },
-          0,
-          alice,
-        )
-      const mode = async (connection: string) =>
-        (await store.read({ teamId: team, botId: 'bot-z', connection }))?.mode
 
       for (const doc of [drive, calendar]) {
         const row = (await migratedRow(doc._id))!
 
-        await choose(catalogConnectionKey(row._id))
-        await choose(olderKey(doc))
+        await chooseForBotZ(catalogConnectionKey(row._id))
+        await chooseForBotZ(olderKey(doc))
         // The older route reconnected it in place: same record, another account.
         await personalCredentials().updateOne(
           { _id: doc._id },
@@ -804,9 +840,9 @@ describe.skipIf(!mongoEnabled)(
         [calendar, swept],
       ] as const) {
         expect(await composioConnections().countDocuments({ _id: row._id })).toBe(0)
-        expect(await mode(catalogConnectionKey(row._id))).toBe('none')
+        expect(await modeForBotZ(catalogConnectionKey(row._id))).toBe('none')
         expect(await personalCredentials().countDocuments({ _id: doc._id })).toBe(1)
-        expect(await mode(olderKey(doc))).toBe('all')
+        expect(await modeForBotZ(olderKey(doc))).toBe('all')
       }
     })
 
@@ -839,7 +875,7 @@ describe.skipIf(!mongoEnabled)(
             toolkit: 'github',
             serviceName: 'GitHub',
             composioUserId: `${team}:${alice}`,
-            composioAccountId: `ca_fill_${index}_${new ObjectId().toHexString()}`,
+            composioAccountId: `ca_fill_${String(index)}_${new ObjectId().toHexString()}`,
             authConfigId: 'ac_github',
             identity: null,
             status: 'active' as const,
@@ -874,11 +910,7 @@ describe.skipIf(!mongoEnabled)(
     test('the names route lists and renames only the copies the catalog shows', async () => {
       const drive = await credential('google-drive')
       const app = appFor()
-      const names = async () => {
-        const source = await composioNameSource('composio-googledrive', alice)
-
-        return (await source!.load()).map((each) => each.id)
-      }
+      const names = driveCatalogNames
 
       switches('mexericaComposioCatalogGoogledrive')
       await app.screen()
@@ -968,7 +1000,7 @@ describe.skipIf(!mongoEnabled)(
       }
 
       expect((await app.choose(olderKey(drive), 'all')).status).toBe(200)
-      const spies = [
+      const localSpies = [
         spyOn(dbModule, 'withTransaction').mockImplementation((body) => {
           const first = transactions++ === 0
 
@@ -997,7 +1029,7 @@ describe.skipIf(!mongoEnabled)(
               const value = Reflect.get(target, key, target) as unknown
 
               if (typeof value !== 'function') return value
-              if (key !== 'findOne') return value.bind(target)
+              if (key !== 'findOne') return (value as (...a: unknown[]) => unknown).bind(target)
 
               return async (...args: unknown[]) => {
                 const result = await (value as (...a: unknown[]) => Promise<unknown>).apply(
@@ -1022,7 +1054,7 @@ describe.skipIf(!mongoEnabled)(
       try {
         expect((await app.choose(olderKey(drive), 'none')).status).toBe(200)
       } finally {
-        for (const spy of spies) spy.mockRestore()
+        for (const spy of localSpies) spy.mockRestore()
       }
       expect(barrier).toBeUndefined()
       // The twin read and the save ran in the session that took the lock.
