@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; citations add hasExtraContent */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
@@ -20,8 +21,7 @@ import { useComposerSeed } from './useComposerSeed'
 import { useComposerSubmit } from './useComposerSubmit.ts'
 import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
-import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
-import type { AgentMessageMention } from '../../../api/agent-types'
+import type { LocalAgentSessionInfo, LocalSessionSource, AgentMessageMention } from '../../../api'
 import type { ComposerSend } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
@@ -34,6 +34,7 @@ export function useComposerActions(
     draftKey,
     readOnly,
     sendBlocked = false,
+    hasExtraContent = false,
     clearStoredDraft,
     streaming,
     onSend,
@@ -46,6 +47,7 @@ export function useComposerActions(
     draftKey?: string
     readOnly: boolean
     sendBlocked?: boolean
+    hasExtraContent?: boolean
     clearStoredDraft: () => void
     streaming: boolean
     onSend: ComposerSend
@@ -117,6 +119,7 @@ export function useComposerActions(
     draftKey,
     readOnly,
     sendBlocked,
+    hasExtraContent,
     onSend,
     hold: secretGuard.hold,
     clearDraft,

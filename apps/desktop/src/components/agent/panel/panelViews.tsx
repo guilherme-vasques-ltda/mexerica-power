@@ -7,6 +7,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
+import { CitationDraftKeyContext } from '../../../mexerica/citations/citationContext'
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
@@ -311,26 +312,34 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   >
                     <VisualizePromptContext.Provider value={prompt.actions}>
                       <ChatUiTeamContext.Provider value={teamId}>
-                        <RetainedConversations
-                          tabs={c.tabs}
-                          shown={shown}
-                          visible={c.visible && c.showingConversationPage}
-                          teamId={teamId}
-                          isTeamAdmin={isTeamAdmin}
-                          currentUrl={url}
-                          sidebar={isSidebarMode}
-                          composer={composer}
-                          onLoadEarlier={handleLoadEarlier}
-                          onMessageFeedback={handleMessageFeedback}
-                          // Only show docking where a sidebar host exists.
-                          onDockToSidebar={
-                            variant === 'page' && onDockToSidebar ? dockCurrentSession : undefined
+                        <CitationDraftKeyContext.Provider
+                          value={
+                            shown
+                              ? composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)
+                              : undefined
                           }
-                          activePlanCanAct={activePlanCanAct}
-                          onOpenNuphosLink={onOpenNuphosLink}
-                          onOpenAgentSettings={onOpenAgentSettings}
-                          onEditMessage={editMessage}
-                        />
+                        >
+                          <RetainedConversations
+                            tabs={c.tabs}
+                            shown={shown}
+                            visible={c.visible && c.showingConversationPage}
+                            teamId={teamId}
+                            isTeamAdmin={isTeamAdmin}
+                            currentUrl={url}
+                            sidebar={isSidebarMode}
+                            composer={composer}
+                            onLoadEarlier={handleLoadEarlier}
+                            onMessageFeedback={handleMessageFeedback}
+                            // Only show docking where a sidebar host exists.
+                            onDockToSidebar={
+                              variant === 'page' && onDockToSidebar ? dockCurrentSession : undefined
+                            }
+                            activePlanCanAct={activePlanCanAct}
+                            onOpenNuphosLink={onOpenNuphosLink}
+                            onOpenAgentSettings={onOpenAgentSettings}
+                            onEditMessage={editMessage}
+                          />
+                        </CitationDraftKeyContext.Provider>
                       </ChatUiTeamContext.Provider>
                     </VisualizePromptContext.Provider>
                   </TurnRetryContext.Provider>

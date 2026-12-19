@@ -1,7 +1,11 @@
+import { useRef } from 'react'
+
 import { ARTIFACT_DOCUMENT_TYPE } from '../components/agent/artifacts/artifactTypography'
 import { FilePreviewFrame } from '../components/agent/artifacts/FilePreviewFrame'
 import { MessageResponse } from '../components/agent/MessageResponse'
+import { composerDraftKey } from '../components/agent/panel/composerDrafts'
 import { filePreviewKind, filePreviewTitle } from '../lib/filePreviews'
+import { SelectionCiteToolbar } from '../mexerica/citations/SelectionCiteToolbar'
 
 import type { ArtifactViewMode } from '../components/agent/artifacts/ArtifactToolbar'
 import type { useRuntimeFiles } from '../hooks/useRuntimeFiles'
@@ -18,14 +22,21 @@ type Media = NonNullable<ReturnType<typeof useRuntimeFiles>['media']>
 export function RuntimeContentPreview({
   preview,
   fileName,
+  filePath,
+  conversationId,
   teamId,
   view,
 }: {
   preview: Preview
   fileName: string
+  filePath?: string
+  conversationId?: string | null
   teamId: string
   view: ArtifactViewMode
 }) {
+  const citeRef = useRef<HTMLElement | null>(null)
+  const draftKey = conversationId ? composerDraftKey(teamId, conversationId) : undefined
+
   if ('image' in preview) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-state-selected p-6">
@@ -53,20 +64,40 @@ export function RuntimeContentPreview({
   if (kind === 'markdown') {
     return (
       <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
-        <article className="mx-auto w-full max-w-[72ch] px-4 pb-12 pt-6">
+        <article
+          ref={(el) => {
+            citeRef.current = el
+          }}
+          className="mx-auto w-full max-w-[72ch] px-4 pb-12 pt-6"
+        >
           <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId}>
             {preview.text}
           </MessageResponse>
         </article>
+        <SelectionCiteToolbar
+          rootRef={citeRef}
+          draftKey={draftKey}
+          target={{ kind: 'file', filePath: filePath ?? fileName, sourceText: preview.text }}
+        />
       </div>
     )
   }
 
   return (
     <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
-      <pre className="min-h-full p-4 font-mono text-[12px] leading-6 text-secondary">
+      <pre
+        ref={(el) => {
+          citeRef.current = el
+        }}
+        className="min-h-full p-4 font-mono text-[12px] leading-6 text-secondary"
+      >
         <code>{preview.text}</code>
       </pre>
+      <SelectionCiteToolbar
+        rootRef={citeRef}
+        draftKey={draftKey}
+        target={{ kind: 'file', filePath: filePath ?? fileName, sourceText: preview.text }}
+      />
     </div>
   )
 }

@@ -77,6 +77,7 @@ export function useComposerSubmit({
   draftKey,
   readOnly,
   sendBlocked,
+  hasExtraContent = false,
   onSend,
   hold,
   clearDraft,
@@ -85,6 +86,7 @@ export function useComposerSubmit({
   draftKey?: string
   readOnly: boolean
   sendBlocked: boolean
+  hasExtraContent?: boolean
   onSend: ComposerSend
   hold: (text: string, send: () => void) => boolean
   clearDraft: () => void
@@ -185,7 +187,7 @@ export function useComposerSubmit({
     if (state.composingRef.current) return
     const v = state.readText().trim()
 
-    if (!v && state.filePaths.length === 0) return
+    if (!v && state.filePaths.length === 0 && !hasExtraContent) return
     // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
     if (!anyway && hold(v, () => submit(mode, true))) return
     if (mode === 'computerWait') {

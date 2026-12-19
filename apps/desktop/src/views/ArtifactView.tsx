@@ -1,5 +1,5 @@
 import { AppWindow, ChartColumn, FileCode2, FileText, Image, Shapes } from 'lucide-react'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { PageMeta } from '../app/pageMeta'
 import { api } from '../api'
@@ -18,7 +18,9 @@ import {
 } from '../components/agent/artifacts/useSessionArtifacts'
 import { tryParseChartPayload } from '../components/agent/chartPayload'
 import { MessageResponse } from '../components/agent/MessageResponse'
+import { composerDraftKey } from '../components/agent/panel/composerDrafts'
 import { agentArtifactUrl } from '../components/agent/sessionUrl'
+import { SelectionCiteToolbar } from '../mexerica/citations/SelectionCiteToolbar'
 import { ChartPlot } from '../components/ChartPlot'
 import { EmptyState } from '../components/EmptyState'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
@@ -149,6 +151,7 @@ export function ArtifactView({
           )}
           <ArtifactBody
             teamId={teamId}
+            draftKey={conversationId ? composerDraftKey(teamId, conversationId) : undefined}
             version={current}
             view={current.kind === 'code' ? 'source' : view}
             locked={Boolean(file)}
@@ -174,6 +177,7 @@ export function ArtifactView({
 
 function ArtifactBody({
   teamId,
+  draftKey,
   version,
   view,
   locked,
@@ -181,18 +185,31 @@ function ArtifactBody({
 }: {
   /** Resolves the files a document shows (`_reply-images` links) with the viewer's credentials. */
   teamId: string
+  draftKey?: string
   version: ArtifactVersion
   view: ArtifactViewMode
   /** A file, not an artifact: drawn in the locked frame, never run. */
   locked: boolean
   onError: (message: string) => void
 }) {
+  const citeRef = useRef<HTMLElement | null>(null)
+
   if (view === 'source') {
     return (
-      <div className="min-h-0 flex-1 overflow-auto scrollbar-thin px-2 py-2 @[480px]:px-4 @[480px]:py-3">
+      <div
+        ref={(el) => {
+          citeRef.current = el
+        }}
+        className="min-h-0 flex-1 overflow-auto scrollbar-thin px-2 py-2 @[480px]:px-4 @[480px]:py-3"
+      >
         <MessageResponse>
           {fencedSource(version.content, artifactSourceLanguage(version))}
         </MessageResponse>
+        <SelectionCiteToolbar
+          rootRef={citeRef}
+          draftKey={draftKey}
+          target={{ kind: 'file', filePath: version.title, sourceText: version.content }}
+        />
       </div>
     )
   }
@@ -242,11 +259,21 @@ function ArtifactBody({
 
   return (
     <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
-      <article className="mx-auto w-full max-w-[72ch] px-4 pb-12 pt-6 @[480px]:px-8 @[480px]:pb-16 @[480px]:pt-10">
+      <article
+        ref={(el) => {
+          citeRef.current = el
+        }}
+        className="mx-auto w-full max-w-[72ch] px-4 pb-12 pt-6 @[480px]:px-8 @[480px]:pb-16 @[480px]:pt-10"
+      >
         <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId}>
           {version.content}
         </MessageResponse>
       </article>
+      <SelectionCiteToolbar
+        rootRef={citeRef}
+        draftKey={draftKey}
+        target={{ kind: 'file', filePath: version.title, sourceText: version.content }}
+      />
     </div>
   )
 }
