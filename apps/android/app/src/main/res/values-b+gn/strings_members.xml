@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="members_title">Aty miembros</string>
+    <string name="members_entry">Miembro-kuéra</string>
+    <string name="members_section_members">Miembro-kuéra</string>
+    <string name="members_section_invitations">Ñehenói oha’ãrõva</string>
+    <string name="members_invite_title">Ehenói correo rupi</string>
+    <string name="members_email">Correo dirección</string>
+    <string name="members_role">Papel rehegua</string>
+    <string name="members_invite">Peinvita</string>
+    <string name="members_owner">Ijára</string>
+    <string name="members_actions">Tembiaporã %1$s-pe guarã.</string>
+    <string name="members_resend">Emondo jey</string>
+    <string name="members_cancel_invite">Ejoko ñehenói</string>
+    <string name="members_remove">Ojepe’a equipo-gui</string>
+    <string name="members_remove_confirm">¿Eipe’a %1$s atýgui? Operde jeike pya’e.</string>
+    <string name="members_cancel_confirm">¿Ejoko ñehenói %1$s-pe?</string>
+    <string name="members_leave">Oheja equipo</string>
+    <string name="members_leave_confirm">¿Resẽta ko atýgui? Reperde jeike oĩva nerenói jey peve.</string>
+    <string name="members_invited">Ñehenói oñemondo %1$s-pe.</string>
+    <string name="members_invited_no_email">Ñehenói %1$s-pe ojejapo, pero correo noñemondói.</string>
+    <string name="members_resent">Ñehenói oñemondo jey %1$s-pe.</string>
+    <string name="members_resent_no_email">Ñehenói %1$s-pe ojepe’a gueteri, pero correo noñemondói.</string>
+    <string name="members_cancelled">Ñehenói %1$s-pe ojejoko.</string>
+    <string name="members_role_changed">%1$s ko’ág̃a %2$s.</string>
+    <string name="members_removed">%1$s ojepe’a atýgui.</string>
+    <string name="members_load_failed">Ndaikatúi ojehupi aty miembros.</string>
+    <string name="members_err_invalid_email">Emoinge peteĩ dirección de correo electrónico añetegua.</string>
+    <string name="members_err_invite">Ndaikatúi oñemondo ñehenói.</string>
+    <string name="members_err_member">Ndaikatúi oñembopyahu miembro.</string>
+    <string name="members_err_leave">Ndaikatúi osẽ atýgui.</string>
+    <string name="members_err_owner_role">Ijára rol ndaikatúi oñemoambue.</string>
+    <string name="members_err_self_role">Ndaikatúi remoambue nde rol.</string>
+    <string name="members_err_owner_remove">Ijára ndaikatúi ojepe’a.</string>
+    <string name="members_err_self_remove">Ndaikatúi reipe’a ndejehegui. Eiporu Esẽ atýgui.</string>
+    <string name="members_err_last_admin">Aty oikotevẽ peteĩ administrador jepe.</string>
+    <string name="members_err_owner_leave">Ijára ndaikatúi osẽ. Embohasa térã embogue aty raẽ.</string>
+    <string name="members_err_last_admin_leave">Nde ha’e ipaháva administrador. Emoĩ raẽ ambue.</string>
+    <string name="members_err_member_gone">Pe miembro ndaiporivéima.</string>
+    <string name="members_err_invite_gone">Pe ñehenói ndaiporivéima.</string>
+    <string name="members_err_already_invited">Ko correo oñehenóima.</string>
+    <string name="members_err_resend_too_soon">Ko ñehenói oñemondo ko’ág̃aite. Eha’ã jey sapy’ami rire.</string>
+    <string name="members_err_forbidden">Aty administradores añónte ikatu ojapo kóva.</string>
+</resources>

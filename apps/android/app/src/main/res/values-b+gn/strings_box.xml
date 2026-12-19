@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_title">Computadora Mexerica</string>
+    <string name="box_setup">Motor IA ñemboheko</string>
+    <string name="box_connect">Embojoaju peteĩ komputadóra</string>
+    <string name="box_guide_body">Ne Bots ha tembiapokuéra oikotevẽ peteĩ motor IA. Embojoaju ne computadora Mexerica Desktop ndive térã ejerure aty administrador-pe.</string>
+    <string name="box_description">Computadora Linux Mexerica omongu’éva ndéve g̃uarã, Claude Code, Codex, Mexerica ha ambue tembiporu IA ndive. Eike ne cuenta teete ndive.</string>
+    <string name="box_description_opencode">Computadora Linux Mexerica omongu’éva ndéve g̃uarã, Claude Code, Codex, OpenCode ha ambue tembiporu IA ndive. Eike ne cuenta teete ndive.</string>
+    <string name="box_step1">1. Eipe’a Mexerica ne computadora-pe.</string>
+    <string name="box_step2">2. Eike ha eiporavo ko aty.</string>
+    <string name="box_step3">3. Embojoaju ne computadora ha emoĩ peteĩ motor IA.</string>
+    <string name="box_body">Computadora Linux oguerekóva Claude Code, Codex, Mexerica ha ambue tembiporu IA. Computadora omba’apóva ojeipapa ne plan vCPU-pe; opytáva nahániri.</string>
+    <string name="box_body_opencode">Computadora Linux oguerekóva Claude Code, Codex, OpenCode ha ambue tembiporu IA. Computadora omba’apóva ojeipapa ne plan vCPU-pe; opytáva nahániri.</string>
+    <string name="box_name_help">Eheja nandi ehenói haguã %1$s.</string>
+    <string name="box_create">Ojapo computadora</string>
+    <string name="box_creating">Omoheñóivo...</string>
+    <string name="box_starting">Oñepyrũvo komputadóra ha hembipurukuéra AI, jepivegua 10 ha 30 segundo...</string>
+    <string name="box_ready">Nde komputadóra omba’apo hína. Eiporavo peteĩ tembipuru AI eike hag̃ua.</string>
+    <string name="box_failed">Ndaikatúi oñepyrũ computadora.</string>
+    <string name="box_timeout">Computadora noñepyrũri 5 aravo’i rire.</string>
+    <string name="box_plan">Eiporavo peteĩ plan Mexerica-pe ne computadora-pe.</string>
+    <string name="box_state_starting">Oñepyrũvo</string>
+    <string name="box_state_connecting">Oñembojoajúvo</string>
+    <string name="box_state_paused">Opytu’u’imi</string>
+    <string name="box_state_error">Noñepyrũi</string>
+    <string name="box_resume">Currículum rehegua</string>
+    <string name="box_create_failed">Ndaikatúi ojejapo komputadóra</string>
+    <string name="box_refresh_failed">Ndaikatúi oñembopyahu computadoras. Eha’ã jey.</string>
+    <string name="box_resume_failed">Ndaikatúi oñepyrũ jey computadora. Eha’ã jey.</string>
+    <string name="box_uncertain">Jerure ikatu osẽ porã. Ehecha Computadoras ha motores IA rejapo mboyve ambue.</string>
+    <string name="box_visit">Eike Mexerica-pe</string>
+    <string name="box_name">Téra</string>
+    <string name="box_not_available">Computadora Mexerica jejapo ndaiporivéima ko atýpe g̃uarã.</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invitations_title">Zaproszenia drużynowe</string>
+    <string name="invitations_banner_one">%1$s zaprosił Cię</string>
+    <plurals name="invitations_count">
+        <item quantity="one">%1$d zaproszenie do zespołu</item>
+        <item quantity="few">%1$d zaproszenia do zespołu</item>
+        <item quantity="many">%1$d zaproszeń do zespołu</item>
+        <item quantity="other">%1$d zaproszenia do zespołu</item>
+    </plurals>
+    <string name="invitations_review">Recenzja</string>
+    <string name="invitations_retry">Spróbuj ponownie</string>
+    <string name="invitations_empty_hint">Nowe zaproszenia pojawią się tutaj.</string>
+    <string name="invitations_accept">Zaakceptuj</string>
+    <string name="invitations_reject">Odrzuć</string>
+    <string name="invitations_none">Brak oczekujących zaproszeń.</string>
+    <string name="invitations_gone">To zaproszenie zostało już obsłużone lub wycofane.</string>
+    <string name="invitations_team_gone">Ten zespół już nie istnieje.</string>
+    <string name="invitations_forbidden">Nie możesz odpowiedzieć na to zaproszenie.</string>
+    <string name="invitations_failed">Nie udało się odpowiedzieć na zaproszenie. Spróbuj ponownie.</string>
+</resources>

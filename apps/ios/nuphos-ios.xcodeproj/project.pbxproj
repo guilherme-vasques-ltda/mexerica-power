@@ -520,8 +520,19 @@
 				th,
 				id,
 				es,
+				"es-AR",
 				"pt-BR",
+				"pt-PT",
 				fr,
+				de,
+				it,
+				pl,
+				ru,
+				uk,
+				hi,
+				bn,
+				ur,
+				gn,
 			);
 			mainGroup = 000000000000000000000001;
 			minimizedProjectReferenceProxies = 1;

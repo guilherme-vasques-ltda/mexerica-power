@@ -8,15 +8,28 @@ enum OnboardingLanguage {
     static let options = [
         ("en", "English (United States)"), ("zh-Hant", "繁體中文 (Taiwan)"), ("zh-Hans", "简体中文 (China)"),
         ("ja", "日本語 (Japan)"), ("ko", "한국어 (South Korea)"), ("th", "ไทย (Thailand)"),
-        ("id", "Bahasa Indonesia (Indonesia)"), ("es", "Español (Spain)"), ("fr", "Français (France)"),
-        ("pt-BR", "Português (Brazil)"),
+        ("id", "Bahasa Indonesia (Indonesia)"), ("es", "Español (Spain)"), ("es-AR", "Español (Argentina)"),
+        ("pt-BR", "Português (Brazil)"), ("pt-PT", "Português (Portugal)"), ("fr", "Français (France)"),
+        ("hi", "हिन्दी (India)"), ("it", "Italiano (Italy)"), ("bn", "বাংলা (Bangladesh)"),
+        ("ru", "Русский (Russia)"), ("ur", "اردو (Pakistan)"), ("gn", "Avañe'ẽ (Paraguay)"),
+        ("de", "Deutsch (Germany)"), ("pl", "Polski (Poland)"), ("uk", "Українська (Ukraine)"),
     ]
 
     static func effectiveCode(_ selection: String) -> String {
         if !selection.isEmpty { return selection }
         for preferred in Locale.preferredLanguages {
-            if preferred == "pt" || preferred.hasPrefix("pt-") { return "pt-BR" }
-            if let match = options.first(where: { preferred == $0.0 || preferred.hasPrefix($0.0 + "-") }) {
+            let lower = preferred.lowercased()
+            if lower == "pt-pt" || lower.hasPrefix("pt-pt-") { return "pt-PT" }
+            if lower == "pt" || lower.hasPrefix("pt-") { return "pt-BR" }
+            if lower == "es-ar" || lower.hasPrefix("es-ar-") { return "es-AR" }
+            if lower == "es" || lower.hasPrefix("es-") { return "es" }
+            if lower == "zh-hant" || lower.hasPrefix("zh-hant-") || lower == "zh-tw" || lower == "zh-hk" || lower == "zh-mo" {
+                return "zh-Hant"
+            }
+            if lower == "zh-hans" || lower.hasPrefix("zh-hans-") || lower == "zh" || lower.hasPrefix("zh-") {
+                return "zh-Hans"
+            }
+            if let match = options.first(where: { lower == $0.0.lowercased() || lower.hasPrefix($0.0.lowercased() + "-") }) {
                 return match.0
             }
         }

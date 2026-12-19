@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">Prywatna rozmowa</string>
+    <string name="mexerica_private_warning">Zanim zaczniesz: ta rozmowa jest tylko na Twoich urządzeniach i komputerze Bota.</string>
+    <string name="mexerica_private_warning_body">Jeśli stracisz wszystkie urządzenia i komputer Bota, historia przepadnie. Tylko tekst — bez zdjęć, plików i reakcji.</string>
+    <string name="mexerica_private_understand">Rozumiem</string>
+    <string name="mexerica_private_new">Nowa prywatna rozmowa</string>
+    <string name="mexerica_private_no_bot">Brak dostępnego Bota.</string>
+    <string name="mexerica_private_no_bot_device">Komputera Bota nie ma jeszcze w sejfie. Otwórz tam Mexerica i zatwierdź go.</string>
+    <string name="mexerica_private_approve_first">Najpierw zatwierdź to urządzenie w Mexerica Desktop (urządzenia sejfu).</string>
+    <string name="mexerica_private_failed">Nie udało się tego zrobić. Spróbuj ponownie.</string>
+    <string name="mexerica_private_message_hint">Wiadomość</string>
+    <string name="mexerica_private_notification">Nowa wiadomość</string>
+    <string name="mexerica_private_host_confirm_title">Potwierdź komputer Bota</string>
+    <string name="mexerica_private_host_confirm_body">Nazwa: %1$s\nID: %2$s\nOdcisk: %3$s\n\nSprawdź, czy odcisk pasuje do komputera Bota.</string>
+    <string name="mexerica_private_host_confirm_use">Użyj tego komputera</string>
+    <string name="mexerica_private_host_pin_changed">Klucz komputera Bota się zmienił. Nic nie wysłano. Sprawdź urządzenia sejfu.</string>
+    <string name="mexerica_private_host_ambiguous">Nie można bezpiecznie zidentyfikować komputera Bota. Nic nie wysłano.</string>
+</resources>

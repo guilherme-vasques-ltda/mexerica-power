@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">আপনার নিজস্ব সংযোগকারী (MCP)</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">টিম অ্যাডমিন সেটিংসে MCP সার্ভার যোগ করেন।</string>
+    <string name="mexerica_chat_connect_mcp_add">নিজস্ব সংযোগকারী যোগ করুন</string>
+    <string name="mexerica_chat_connect_mcp_blocked">এই সার্ভারটি চ্যাট থেকে Bots এর জন্য সক্ষম করা যাবে না৷</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">নতুন সহ এই সার্ভারের সমস্ত ক্রিয়াকলাপ</string>
+    <string name="mexerica_chat_connect_mcp_new">নতুন MCP সার্ভার</string>
+    <string name="mexerica_chat_connect_mcp_name">নাম</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">হেডার</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">প্রতিটি অনুরোধের সাথে পাঠানো, যেমন অনুমোদন: বহনকারী &lt;key&gt;। মান এনক্রিপ্ট করা সংরক্ষিত হয় এবং আবার দেখানো হয় না।</string>
+    <string name="mexerica_chat_connect_mcp_header_name">হেডারের নাম</string>
+    <string name="mexerica_chat_connect_mcp_header_value">হেডার মান</string>
+    <string name="mexerica_chat_connect_mcp_add_header">হেডার যোগ করুন</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">হেডার সরান</string>
+    <string name="mexerica_chat_connect_mcp_save">সংরক্ষণ করুন</string>
+    <string name="mexerica_chat_connect_mcp_missing">MCP সার্ভারে একটি নাম ও বৈধ URL দিন।</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">MCP সার্ভার সংরক্ষণ করা যায়নি</string>
+</resources>

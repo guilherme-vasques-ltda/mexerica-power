@@ -26,7 +26,8 @@ export function credentialTitle(slot: CredentialSlot) {
   return t('OpenAI key')
 }
 
-const tokenVars = (theme: Theme) =>
+/** A design-token theme as CSS custom properties, for pages built in the main process. */
+export const tokenVars = (theme: Theme) =>
   Object.entries(theme)
     .map(([name, value]) => {
       if (typeof value === 'string') return `--${name.replace('.', '-')}:${value}`

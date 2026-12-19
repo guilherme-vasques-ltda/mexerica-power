@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Nome Bot</string>
+    <string name="mexerica_chat_settings_bot_avatar">Foto del Bot</string>
+    <string name="mexerica_chat_settings_bot_model_config">Impostazioni del modello</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">Prima</string>
+    <string name="mexerica_chat_settings_after">Dopo</string>
+    <string name="mexerica_chat_settings_empty">(vuoto)</string>
+    <string name="mexerica_chat_settings_expires">Valido fino al %1$s</string>
+    <string name="mexerica_chat_settings_authorize">Autorizza</string>
+    <string name="mexerica_chat_settings_keep">Lascia com’è</string>
+    <string name="mexerica_chat_settings_executing">Applicazione della modifica…</string>
+    <string name="mexerica_chat_settings_done">Fatto. L’impostazione è stata cambiata.</string>
+    <string name="mexerica_chat_settings_failed">Modifica non eseguita. Non è cambiato nulla.</string>
+    <string name="mexerica_chat_settings_refused">Lasciato com’era. Non è cambiato nulla.</string>
+    <string name="mexerica_chat_settings_expired">Questa proposta è scaduta. Non è cambiato nulla.</string>
+    <string name="mexerica_chat_settings_load_failed">Impossibile caricare questa modifica.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">Decisione non salvata: solo tu nell’app puoi decidere questa modifica.</string>
+    <string name="mexerica_chat_settings_error_not_found">Decisione non salvata: questa proposta non esiste più.</string>
+    <string name="mexerica_chat_settings_error_decided">Decisione non salvata: questa proposta era già stata decisa.</string>
+    <string name="mexerica_chat_settings_error_busy">Decisione non salvata: è in corso un’altra modifica. Riprova tra un momento.</string>
+    <string name="mexerica_chat_settings_error_not_open">Decisione non salvata: questa scheda non è più aperta.</string>
+    <string name="mexerica_chat_settings_error_changed">Decisione non salvata: l’impostazione è cambiata dalla proposta. Non è cambiato nulla.</string>
+    <string name="mexerica_chat_settings_error_failed">Decisione non salvata. Riprova tra un momento.</string>
+    <string name="mexerica_chat_settings_tool_read">Lettura impostazioni</string>
+    <string name="mexerica_chat_settings_tool_propose">Proposta modifica impostazioni</string>
+    <string name="mexerica_chat_settings_unknown">Non siamo riusciti a confermare cosa sia successo.</string>
+    <string name="mexerica_chat_settings_other_team">Apri il team di questa conversazione per vedere la modifica.</string>
+    <string name="mexerica_chat_settings_detail_read">Impostazioni lette.</string>
+    <string name="mexerica_chat_settings_detail_proposed">Modifica proposta. Vedi la scheda per autorizzarla.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">Impossibile leggere le impostazioni.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">Impossibile proporre la modifica.</string>
+    <string name="mexerica_chat_settings_check_again">Controlla di nuovo</string>
+</resources>

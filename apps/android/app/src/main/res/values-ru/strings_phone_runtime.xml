@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_runtime_channel">Движок ИИ этого телефона</string>
+    <string name="phone_runtime_notification_title">Nuphos работает на этом телефоне</string>
+    <string name="phone_runtime_notification_text">Bot могут работать, пока Nuphos в фоне.</string>
+    <string name="phone_runtime_this_phone">Этот телефон</string>
+    <string name="phone_runtime_off">Выкл.</string>
+    <string name="phone_runtime_starting">Начало</string>
+    <string name="phone_runtime_connecting">Подключение</string>
+    <string name="phone_runtime_online">Онлайн</string>
+    <string name="phone_runtime_online_sign_in">Онлайн · войдите в Codex ниже</string>
+    <string name="phone_runtime_paused">На паузе до открытия Nuphos</string>
+    <string name="phone_runtime_unavailable">Недоступно</string>
+    <string name="phone_runtime_unavailable_body">В этой сборке Nuphos нет движка ИИ телефона.</string>
+    <string name="phone_runtime_failed">Не удалось запустить</string>
+    <string name="phone_runtime_failed_body">Движок ИИ телефона остановился сразу после запуска. Попробуйте снова.</string>
+    <string name="phone_runtime_use">Использовать этот телефон</string>
+    <string name="phone_runtime_use_body">Запускайте Bot на этом телефоне. Он остаётся подключённым, пока вы его не остановите.</string>
+    <string name="phone_runtime_stop">Останавливаться</string>
+</resources>

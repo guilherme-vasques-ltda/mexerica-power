@@ -2,14 +2,15 @@
 // to get them there with the github skill, and the project's own instructions.
 import { config } from '@/config'
 import { generalAccessOf } from '@/lib/agent/db/access'
+import { getTeamMembers } from '@/lib/identity/teams'
 import { logEvent } from '@/lib/observability'
 import { externalLinks } from '@/mexerica/internal-audience'
 import { entries } from '@/mexerica/notebooks/store'
 
-import { canSeeProject } from './access'
+import { canEditProject, canSeeProject } from './access'
 import { othersTalkTo } from './conversation'
 import { noteTarget } from './notes'
-import { homeFolder, repoFolder } from './schema'
+import { homeFolder, repoFolder, reposForBots } from './schema'
 import { mongoProjectStore } from './store'
 
 import type { Sharing } from './conversation'
@@ -34,7 +35,7 @@ export type ProjectNote = { kind: 'note' | 'decision'; text: string }
 export const NOTES_BUDGET = 6_000
 
 /** Team-written text cannot open or close the project block. */
-const inert = (text: string) => text.replace(/<(\/?\s*mexerica_project)/giu, '&lt;$1')
+export const inert = (text: string) => text.replace(/<(\/?\s*mexerica_project)/giu, '&lt;$1')
 
 export function renderProjectBlock(
   project: ProjectDoc,
@@ -42,7 +43,7 @@ export function renderProjectBlock(
   notes: ProjectNote[] = [],
 ): string {
   const root = workspacePath ?? `~/${homeFolder(project.folder)}`
-  const repos = project.repos.map(
+  const repos = reposForBots(project.repos).map(
     (repo) =>
       `- ${repo.fullName}, branch \`${repo.branch}\` → \`${root}/${repoFolder(repo.fullName)}\``,
   )
@@ -109,6 +110,20 @@ export function notesReachEveryReader(
   )
 }
 
+/**
+ * Who may put text in this turn (MEP-532): its own readers and whoever may edit the project now.
+ * A colleague who only writes notes must not reach someone else's private task.
+ */
+async function trustedWriters(conversation: Placed, project: ProjectDoc, writers: string[]) {
+  const readers = new Set([conversation.userId, ...(conversation.participantIds ?? [])])
+
+  if (writers.every((id) => readers.has(id))) return readers
+  for (const member of await getTeamMembers(project.teamId))
+    if (canEditProject(project, member.id, member.role)) readers.add(member.id)
+
+  return readers
+}
+
 async function readNotes(conversation: Placed, project: ProjectDoc): Promise<ProjectNote[]> {
   if (!config.projectNotes || !conversation.sessionId) return []
   const links = await externalLinks([conversation.sessionId])
@@ -123,17 +138,23 @@ async function readNotes(conversation: Placed, project: ProjectDoc): Promise<Pro
         purged: { $ne: true },
         forgottenAt: null,
       },
-      { projection: { kind: 1, text: 1 } },
+      { projection: { kind: 1, text: 1, authorId: 1, editorId: 1 } },
     )
     .sort({ kind: 1, updatedAt: -1 })
     .limit(48)
     .toArray()
-
-  return rows.flatMap((row) =>
+  const notes = rows.flatMap((row) =>
     (row.kind === 'note' || row.kind === 'decision') && row.text
-      ? [{ kind: row.kind, text: row.text }]
+      ? [{ kind: row.kind, text: row.text, writer: row.editorId ?? row.authorId }]
       : [],
   )
+  const trusted = await trustedWriters(
+    conversation,
+    project,
+    notes.map((note) => note.writer),
+  )
+
+  return notes.flatMap(({ kind, text, writer }) => (trusted.has(writer) ? [{ kind, text }] : []))
 }
 
 /** The project block for a conversation, or '' when it has none or its owner cannot see it. */

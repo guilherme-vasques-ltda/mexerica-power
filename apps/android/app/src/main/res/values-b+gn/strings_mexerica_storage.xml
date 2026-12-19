@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">Moõpa oñeñongatu marandurenda</string>
+    <string name="mexerica_storage_place_bucket">Marandurenda pyahu oho nde bucket “%1$s”-pe.</string>
+    <string name="mexerica_storage_place_none">Ndaipóri bucket teete oñembojoajúva ko atýpe.</string>
+    <string name="mexerica_storage_move_start">Emongu’e che marandurenda</string>
+    <string name="mexerica_storage_move_start_note">Okopia marandurenda tenda pyahúpe. Copia tuja opyta emoneĩ peve.</string>
+    <string name="mexerica_storage_move_progress">Oñemongu’e hína… %1$d %2$d-gui</string>
+    <string name="mexerica_storage_move_to_bucket">Nde bucket “%1$s”-pe</string>
+    <string name="mexerica_storage_move_to_device">Ne computadora-pe</string>
+    <string name="mexerica_storage_move_to_server">Ko servidor espacio-pe</string>
+    <string name="mexerica_storage_move_cancel">Ejoko ñemongu’e</string>
+    <string name="mexerica_storage_move_copied">Marandurenda ojekopia. Copia tuja oiporu espacio: %1$s.</string>
+    <string name="mexerica_storage_move_cancelled">Ñemongu’e ojejoko. Copia tuja opyta: %1$s.</string>
+    <string name="mexerica_storage_move_destination_changed">Pe movimiento ojejoko oñemoambuégui moõpa oho umi archivo pyahu.</string>
+    <string name="mexerica_storage_move_cleaning">Ojepe’a hína copia tuja…</string>
+    <string name="mexerica_storage_move_done">Ñemongu’e opa.</string>
+    <string name="mexerica_storage_move_remove_old">Eipe’a copia tuja</string>
+    <string name="mexerica_storage_move_confirm_title">¿Eipe’a copia tuja?</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s oguerekóma copia pyahu. Copia tuja oñemboguéta opa árape.</string>
+    <string name="mexerica_storage_move_confirm_yes">Héẽ, eipe’a</string>
+    <string name="mexerica_storage_move_failed">Noñemongu’éi:</string>
+    <string name="mexerica_storage_move_unnamed">Peteĩ archivo</string>
+    <string name="mexerica_storage_move_retrying">oha’ã jeýta</string>
+    <string name="mexerica_storage_move_running">Ñemongu’e oiko hína. Eha’ãrõ.</string>
+    <string name="mexerica_storage_backup_title">Copia ha exportación</string>
+    <string name="mexerica_storage_backup_note">Oñongatu Bot copia térã ñemongeta.</string>
+    <string name="mexerica_storage_backup_make">Ejapo Bot copia</string>
+    <string name="mexerica_storage_export_make">Ñe’ẽñemi ñemondo tetã ambuére</string>
+    <string name="mexerica_storage_backup_done">Copia oñeñongatu Backups-pe.</string>
+    <string name="mexerica_storage_backup_left">Oĩ elementos ndoikéiva: %1$d.</string>
+    <string name="mexerica_storage_open_folder">Eipe’a carpeta</string>
+    <string name="mexerica_storage_busy">Ambue copia ojejapo hína. Eha’ã sapy’ami rire.</string>
+    <string name="mexerica_storage_device_off">Kóva oĩ ne computadora oguevape. Emyendy Mexerica upépe.</string>
+    <string name="mexerica_storage_failed">Ndaikatúi ojejapo. Eha’ã jey.</string>
+    <string name="mexerica_storage_cancel">Ombogue</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="one">%1$d ñemongeta oñeñongatu Ñemongetakuérape.</item>
+        <item quantity="other">%1$d ñemongeta oñeñongatu Ñemongetakuérape.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$d ñemongeta ndoikéi ha opyta okápe.</item>
+        <item quantity="other">%1$d ñemongeta ndoikéi ha opyta okápe.</item>
+    </plurals>
+</resources>

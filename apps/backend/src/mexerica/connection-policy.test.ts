@@ -434,3 +434,69 @@ test('older choices are brought over before a bot permission is read or saved, o
   await call(`/${teamId}/bots/${strangerBot}/connections`)
   expect(prepared).toEqual([botId, botId])
 })
+
+test('a Google Calendar account listed for a Bot is saved through the route by the same key', async () => {
+  const store = memoryStore()
+  const calendar = (id: string, email: string): ManagedConnection => ({
+    connection: `google-calendar:${id}`,
+    source: 'personal',
+    service: 'google-calendar',
+    name: email,
+    account: email,
+    reach: 'dispatch',
+    classified: true,
+  })
+  const mine = [
+    calendar('64b5f1c2e4b0a1d2c3e4f5d1', 'ana@example.com'),
+    calendar('64b5f1c2e4b0a1d2c3e4f5d2', 'ana@work.example'),
+  ]
+  const app = new Hono()
+
+  app.onError(errorHandler)
+  app.notFound(notFoundHandler)
+  app.route(
+    '/connection-policies',
+    createConnectionPolicyRoutes({
+      store,
+      role: () => Promise.resolve('MEMBER'),
+      ownBot: () => Promise.resolve(true),
+      managedConnections: () => Promise.resolve(mine),
+    }),
+  )
+  const call = (path: string, body?: object) =>
+    app.request(`/connection-policies/${teamId}/bots/${botId}/connections${path}`, {
+      method: body ? 'PUT' : 'GET',
+      headers: { Authorization: 'Bearer policy-session', 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
+    })
+  const list = async () =>
+    ((await (await call('')).json()) as { connections: { connection: string; policy: object }[] })
+      .connections
+  const [first, second] = await list()
+
+  expect(first?.policy).toEqual({ mode: 'unset', effects: [], revision: 0 })
+  const closed = await call(`/${encodeURIComponent(first?.connection ?? '')}`, {
+    mode: 'none',
+    revision: 0,
+  })
+
+  expect(closed.status).toBe(200)
+  const after = await list()
+
+  expect(after[0]?.policy).toMatchObject({ mode: 'none', revision: 1 })
+  expect(after[1]).toEqual(second)
+  const custom = await call(`/${encodeURIComponent(second?.connection ?? '')}`, {
+    mode: 'selected',
+    effects: ['read', 'create'],
+    revision: 0,
+  })
+
+  expect(custom.status).toBe(200)
+  expect(
+    (await call('/google-calendar%3A64b5f1c2e4b0a1d2c3e4f5ff', { mode: 'none', revision: 0 }))
+      .status,
+  ).toBe(404)
+  expect((await call('/google-calendar%3Anot-an-id', { mode: 'none', revision: 0 })).status).toBe(
+    404,
+  )
+})

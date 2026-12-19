@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_name">Bot</string>
+    <string name="widget_bots_name">Bots</string>
+    <string name="widget_bot_description">Bot की स्थिति। जो Bot आपको चाहता है उसे दिखाता है, या कोई चुनें।</string>
+    <string name="widget_bots_description">आपके Bots की स्थिति, सबसे पहले वे जिन्हें आपकी ज़रूरत है।</string>
+    <string name="widget_bot_pick_hint">जरूरी Bot दिखाने के लिए खाली छोड़ें।</string>
+    <string name="widget_bots_pick_hint">महत्वपूर्ण Bots पहले दिखाने के लिए खाली छोड़ें।</string>
+    <string name="widget_caught_up">सब देख लिया</string>
+    <string name="widget_bot_not_found">Bot नहीं मिला</string>
+    <string name="widget_pick_another">दूसरा Bot चुनने के लिए दबाकर रखें।</string>
+    <string name="widget_no_bots">अभी तक कोई Bots नहीं</string>
+    <string name="widget_create_bot">पोस्ट देखने के लिए Mexerica में एक Bot बनाएँ।</string>
+    <string name="widget_sign_in">Mexerica में साइन इन करें</string>
+    <string name="widget_signed_out_message">आपके Bots और उनकी स्थिति यहाँ दिखेगी।</string>
+    <string name="widget_working">काम कर रहा हूँ...</string>
+    <string name="widget_new_post">नई पोस्ट</string>
+    <string name="widget_no_new_posts">कोई नई पोस्ट नहीं</string>
+</resources>

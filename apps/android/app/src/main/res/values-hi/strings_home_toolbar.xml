@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_toolbar_runtimes">इंजन और कंप्यूटर</string>
+    <string name="home_toolbar_switch_team">टीम बदलें</string>
+    <string name="home_toolbar_choose_team">टीम चुनें</string>
+    <string name="home_toolbar_create">बनाएँ</string>
+    <string name="home_toolbar_new_bot">नया Bot</string>
+    <string name="home_toolbar_new_task">नया कार्य</string>
+    <string name="home_toolbar_account">खाता</string>
+    <string name="home_toolbar_close_workspace">बंद करें</string>
+    <string name="home_toolbar_add_computer">कंप्यूटर जोड़ें</string>
+</resources>
