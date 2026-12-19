@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
 import { createQuickApps } from './quick-app.ts'
+import { isQuickShortcut, quickScrollInput } from './quick-input.ts'
 import { createQuickRunner } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
@@ -8,7 +9,10 @@ import { effectiveQuickSettings } from './settings-wire.ts'
 import type { CuaGateResult } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { PanelHostHooks } from './host-ipc.ts'
+import type { QuickInput } from './quick-input.ts'
 import type { QuickRunError } from './quick-runner-types.ts'
+import type { Surface } from './safety-gate.ts'
+import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { Shell } from 'electron'
 
 function refusal(kind: CuaGateResult['kind']): QuickRunError {
@@ -29,16 +33,56 @@ export function createQuickHostHooks(
   apps: Pick<ReturnType<typeof createQuickApps>, 'resolve' | 'open'> = createQuickApps({
     protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
   }),
+  platform: NodeJS.Platform = process.platform,
 ): PanelHostHooks {
   const quick = () => effectiveQuickSettings(core.values())
   let pendingUrl: AbortController | undefined
+  const unsupported = { ok: false, error: 'quick_unsupported' } as const
+
+  /** Rechecks grant, mode, preferences and the admitted window, then sends one closed input. */
+  async function sendInput(
+    inputs: readonly QuickInput[],
+    surface: Surface,
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+  ): Promise<{ ok: boolean; error?: QuickRunError }> {
+    if (platform !== 'darwin') return unsupported
+    if (grant.mode !== 'act') return { ok: false, error: 'quick_not_allowed' }
+    for (const input of inputs) {
+      const flags = quick()
+
+      if (signal.aborted || !core.current(grant) || !flags.enabled || !flags.instant)
+        return { ok: false, error: 'quick_stale_target' }
+      const admitted = core.runtime.checkCapture(grant)
+
+      if (admitted.kind !== 'allowed') return { ok: false, error: refusal(admitted.kind) }
+      if (!sameSurface(surface, admitted.surface)) return { ok: false, error: 'quick_stale_target' }
+      const outcome = await core.runtime.quickInput(
+        grant,
+        input,
+        { appPid: surface.appPid, windowId: surface.windowId, surfaceIdentity: surface.identity },
+        signal,
+      )
+
+      if (outcome === 'refused') return { ok: false, error: 'quick_stale_target' }
+      if (outcome !== 'sent') return unsupported
+    }
+
+    return { ok: true }
+  }
   const runner = createQuickRunner({
+    platform,
     supports: (kind) =>
       kind === 'clear' ||
       kind === 'control' ||
       kind === 'open_url' ||
       kind === 'invalid_url' ||
-      kind === 'open_app',
+      kind === 'open_app' ||
+      kind === 'scroll' ||
+      kind === 'tab' ||
+      kind === 'zoom' ||
+      kind === 'history' ||
+      kind === 'find',
     flags: () => {
       const eff = quick()
 
@@ -59,7 +103,11 @@ export function createQuickHostHooks(
 
       return { grant, paused: snap.state === 'paused_human', screenLocked: false }
     },
-    inspectSurface: () => ({ kind: 'unavailable' }),
+    inspectSurface: () => {
+      const sample = core.driver.surface()
+
+      return sample ? { kind: 'allowed', surface: sample } : { kind: 'unavailable' }
+    },
     safetyCheck: (_intent, grant) => core.runtime.checkCapture(grant),
     clearInk: () => core.ink.clear('user'),
     pauseSession: () => {
@@ -76,9 +124,27 @@ export function createQuickHostHooks(
     cancelPending: () => {
       pendingUrl?.abort()
     },
-    scroll: async () => ({ ok: false, error: 'quick_unsupported' }),
-    pressKeys: async () => ({ ok: false, error: 'quick_unsupported' }),
-    findInPage: async () => ({ ok: false, error: 'quick_unsupported' }),
+    scroll: async ({ surface, grant, signal, ...scroll }) => {
+      const input = quickScrollInput(scroll)
+
+      return input ? sendInput([input], surface, grant, signal) : unsupported
+    },
+    pressKeys: async ({ shortcut, surface, grant, signal }) =>
+      isQuickShortcut(shortcut)
+        ? sendInput([{ action: 'keys', keys: shortcut }], surface, grant, signal)
+        : unsupported,
+    findInPage: async ({ query, surface, grant, signal }) =>
+      sendInput(
+        query
+          ? [
+              { action: 'keys', keys: 'cmd+f' },
+              { action: 'paste', text: query },
+            ]
+          : [{ action: 'keys', keys: 'cmd+f' }],
+        surface,
+        grant,
+        signal,
+      ),
     resolveApp: (name) => apps.resolve(name),
     openApp: async (app, grant, signal) => {
       const admitted = core.runtime.checkCapture(grant)

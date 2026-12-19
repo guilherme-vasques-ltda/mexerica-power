@@ -17,6 +17,7 @@ import { createBrowserHost } from './browser-host.ts'
 import { prepareNativeExecution, verifyNativeAction } from './execution-adapter.ts'
 import type { DriverResult } from './session-controller.ts'
 import type { PointWindow } from './point-reply.ts'
+import type { QuickInput } from './quick-input.ts'
 import type { createActionRunner } from './action-runner.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
@@ -152,6 +153,11 @@ export function desktopDriver(
   }
 
   function preparePaste(text: string, target: PointWindow, signal: AbortSignal) {
+    return prepareQuickInput({ action: 'paste', text }, target, signal)
+  }
+
+  /** One executor request for the exact front window the caller admitted, in Act only. */
+  function prepareQuickInput(input: QuickInput, target: PointWindow, signal: AbortSignal) {
     const active = grant()
     const sample = surface()
 
@@ -173,10 +179,9 @@ export function desktopDriver(
         startTime: sample.startTime,
         windowId: sample.windowId,
         mode: active.mode,
-        role: 'AXTextField',
+        role: input.action === 'paste' ? 'AXTextField' : 'AXWindow',
         bounds: sample.windowFrame,
-        action: 'paste',
-        text,
+        ...input,
       },
       performance.now() + 450,
       signal,
@@ -201,6 +206,7 @@ export function desktopDriver(
     metadata,
     prepare,
     preparePaste,
+    prepareQuickInput,
     browser,
     prepareBrowserAction: isolated.prepare,
     prepareBrowser: async (request: SkybergaGrant, origin: string, signal: AbortSignal) => {

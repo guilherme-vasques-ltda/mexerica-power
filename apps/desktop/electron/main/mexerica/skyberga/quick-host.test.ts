@@ -6,7 +6,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 
 const coreType = (value: unknown) => value as Parameters<typeof createQuickHostHooks>[0]
 
-test('production host passes unimplemented label clicks and navigation to the model before any session or screen read', async () => {
+test('production host passes unimplemented label clicks to the model before any session or screen read', async () => {
   const forbidden = () => assert.fail('an unavailable command touched the desktop')
   const hooks = createQuickHostHooks(
     coreType({
@@ -22,9 +22,7 @@ test('production host passes unimplemented label clicks and navigation to the mo
     forbidden,
   )
 
-  for (const text of ['clica em Salvar', 'rola para baixo', 'próxima aba', 'procura na página']) {
-    assert.deepEqual(await hooks.onQuickText?.(text), { handled: false }, text)
-  }
+  assert.deepEqual(await hooks.onQuickText?.('clica em Salvar'), { handled: false })
   assert.deepEqual(await hooks.onQuickText?.('explique esta página'), { handled: false })
 })
 
@@ -192,5 +190,131 @@ test('open app refuses without a session, in Show me mode or when the app is not
     assert.ok(result?.handled && !result.ok)
     assert.equal(result.error, error)
     assert.deepEqual(calls.opened, [])
+  }
+})
+
+type InputFixture = {
+  mode?: 'act' | 'show'
+  instantInShow?: boolean
+  session?: boolean
+  gate?: string
+  outcome?: 'sent' | 'refused' | 'unknown'
+  platform?: NodeJS.Platform
+}
+
+function inputHost(fixture: InputFixture = {}) {
+  const grant = {
+    userId: 'fixture-owner',
+    conversationId: 'fixture-chat',
+    deviceId: 'fixture-mac',
+    sessionId: 'fixture-session',
+    generation: 1,
+    mode: fixture.mode ?? 'act',
+  }
+  const window = { windowId: 1, appPid: 7, identity: 'fixture-window' }
+  const sent: unknown[] = []
+  const hooks = createQuickHostHooks(
+    coreType({
+      values: () => ({
+        enabled: true,
+        quick: { enabled: true, instant: true, instantInShow: fixture.instantInShow ?? false },
+        userApps: [],
+      }),
+      active: () => grant,
+      current: () => true,
+      controller: {
+        grant: () => (fixture.session === false ? null : grant),
+        snapshot: () => ({ state: 'idle' }),
+      },
+      driver: {
+        surface: () => ({
+          ...window,
+          bundleId: 'com.apple.Safari',
+          appName: 'Safari',
+          windowTitle: 'Fixture',
+          focused: true,
+          category: 'ordinary',
+        }),
+      },
+      runtime: {
+        checkCapture: () =>
+          fixture.gate ? { kind: fixture.gate } : { kind: 'allowed', surface: window },
+        quickInput: async (_grant: unknown, input: unknown, target: unknown) => {
+          sent.push({ input, target })
+
+          return fixture.outcome ?? 'sent'
+        },
+      },
+    }),
+    () => assert.fail('keys never load the link opener'),
+    { resolve: async () => null, open: async () => {} },
+    fixture.platform ?? 'darwin',
+  )
+
+  return { hooks, sent }
+}
+
+const fixtureTarget = { appPid: 7, windowId: 1, surfaceIdentity: 'fixture-window' }
+
+test('navigation commands send closed shortcuts and window scrolls to the admitted front window', async () => {
+  for (const [text, intent, inputs] of [
+    ['próxima aba', 'tab', [{ action: 'keys', keys: 'ctrl+tab' }]],
+    ['volta', 'history', [{ action: 'keys', keys: 'cmd+[' }]],
+    ['aumenta o zoom', 'zoom', [{ action: 'keys', keys: 'cmd+=' }]],
+    ['rola para baixo', 'scroll', [{ action: 'window_scroll', direction: 'down', amount: 3 }]],
+    ['scroll up a page.', 'scroll', [{ action: 'keys', keys: 'pageup' }]],
+    ['busca na página', 'find', [{ action: 'keys', keys: 'cmd+f' }]],
+    [
+      'busca por fatura',
+      'find',
+      [
+        { action: 'keys', keys: 'cmd+f' },
+        { action: 'paste', text: 'fatura' },
+      ],
+    ],
+  ] as const) {
+    const { hooks, sent } = inputHost()
+
+    assert.deepEqual(await hooks.onQuickText?.(text), { handled: true, ok: true, intent }, text)
+    assert.deepEqual(
+      sent,
+      inputs.map((input) => ({ input, target: fixtureTarget })),
+      text,
+    )
+  }
+})
+
+test('navigation input refuses a protected app, secure input, the person typing and an uncertain send', async () => {
+  for (const [fixture, error] of [
+    [{ gate: 'policy_denied' }, 'quick_protected_app'],
+    [{ gate: 'comm_error' }, 'quick_unsupported'],
+    [{ gate: 'busy_human' }, 'quick_paused'],
+    [{ outcome: 'refused' }, 'quick_stale_target'],
+    [{ outcome: 'unknown' }, 'quick_unsupported'],
+  ] as const) {
+    const { hooks } = inputHost(fixture)
+    const result = await hooks.onQuickText?.('próxima aba')
+
+    assert.ok(result?.handled && !result.ok, JSON.stringify(fixture))
+    assert.equal(result.error, error, JSON.stringify(fixture))
+  }
+})
+
+test('navigation input refuses without a session, in Show me mode, off macOS and beyond 10 lines', async () => {
+  const cases: [InputFixture, string, string][] = [
+    [{ session: false }, 'próxima aba', 'quick_not_allowed'],
+    [{ mode: 'show' }, 'próxima aba', 'quick_not_allowed'],
+    [{ mode: 'show', instantInShow: true }, 'próxima aba', 'quick_not_allowed'],
+    [{ platform: 'linux' }, 'próxima aba', 'quick_unsupported'],
+    [{}, 'rola para baixo 15', 'quick_unsupported'],
+  ]
+
+  for (const [fixture, text, error] of cases) {
+    const { hooks, sent } = inputHost(fixture)
+    const result = await hooks.onQuickText?.(text)
+
+    assert.ok(result?.handled && !result.ok, JSON.stringify(fixture))
+    assert.equal(result.error, error, JSON.stringify(fixture))
+    assert.deepEqual(sent, [])
   }
 })
