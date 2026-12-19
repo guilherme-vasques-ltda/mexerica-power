@@ -6,7 +6,7 @@ import { createQuickHostHooks } from './quick-host.ts'
 
 const coreType = (value: unknown) => value as Parameters<typeof createQuickHostHooks>[0]
 
-test('production host refuses unimplemented label clicks and navigation before any session or screen read', async () => {
+test('production host passes unimplemented label clicks and navigation to the model before any session or screen read', async () => {
   const forbidden = () => assert.fail('an unavailable command touched the desktop')
   const hooks = createQuickHostHooks(
     coreType({
@@ -23,10 +23,7 @@ test('production host refuses unimplemented label clicks and navigation before a
   )
 
   for (const text of ['clica em Salvar', 'rola para baixo', 'próxima aba', 'procura na página']) {
-    const result = await hooks.onQuickText?.(text)
-
-    assert.ok(result?.handled && !result.ok, text)
-    assert.equal(result.error, 'quick_unsupported')
+    assert.deepEqual(await hooks.onQuickText?.(text), { handled: false }, text)
   }
   assert.deepEqual(await hooks.onQuickText?.('explique esta página'), { handled: false })
 })
