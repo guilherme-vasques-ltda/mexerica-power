@@ -168,8 +168,10 @@ export const toolInstructions =
   'approval_expired means nobody approved it in time; not_found means that control is not ' +
   'visible; screen_unavailable means you cannot see the current window; busy means another ' +
   'action is still running; live_paused means Live is paused; act_only means keys and ' +
-  'window scrolling need the session in Act; locked means it is a password, Vault or payment ' +
-  'place, so the user has to do it. ' +
+  'window scrolling need the session in Act, so say "I can only press keys or scroll in Act; ' +
+  'switch this session to Act." in the language the user speaks; locked means it is a ' +
+  'password, Vault or payment place, so say "I stopped: this is a payment (or Vault) screen. ' +
+  'This part is yours." in the language the user speaks. ' +
   'Never retry the same action on your own.'
 
 export function toolCall(id: unknown, tool: unknown, input: unknown) {

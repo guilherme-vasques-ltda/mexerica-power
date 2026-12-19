@@ -5,7 +5,8 @@ import { LIVE_TOOLS } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { makeLiveSnapshot } from './live-snapshot.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
-import { toolSchema } from './live-tools-schema.ts'
+import { toolInstructions, toolSchema } from './live-tools-schema.ts'
+import { TOOL_REFUSALS } from './live-transport.ts'
 
 for (const tool of LIVE_TOOLS) {
   test(
@@ -520,4 +521,19 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
   })
   assert.equal(steps.length, valid.length)
   assert.equal(submits, 0)
+})
+
+test('the model hears what every refusal means, and locked and act_only come with a sentence to say', () => {
+  for (const reason of TOOL_REFUSALS.filter(
+    (r) => !['invalid_request', 'already_handled', 'target_changed', 'failed'].includes(r),
+  ))
+    assert.match(toolInstructions, new RegExp(`\\b${reason} means`), reason)
+  assert.match(
+    toolInstructions,
+    /locked means [^;]*"I stopped: this is a payment \(or Vault\) screen\. This part is yours\." in the language the user speaks/,
+  )
+  assert.match(
+    toolInstructions,
+    /act_only means [^;]*"I can only press keys or scroll in Act; switch this session to Act\." in the language the user speaks/,
+  )
 })
