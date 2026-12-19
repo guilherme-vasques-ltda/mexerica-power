@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { EventEmitter, once } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { test } from 'node:test'
@@ -12,6 +13,7 @@ import { InputGuard } from './input-guard.ts'
 import type { InputGuardOptions } from './input-guard.ts'
 import { createSkybergaRuntime } from './runtime.ts'
 import type { LivePointPaste } from './point-reply.ts'
+import type { DriverResult } from './session-controller.ts'
 
 const owner = { deviceId: 'desk', conversationId: 'chat', userId: 'member' }
 const surface = {
@@ -634,5 +636,155 @@ test('lazy watchdog starts once and shutdown waits for browser cleanup even whil
   } finally {
     release()
     runtime.dispose()
+  }
+})
+
+function quickFixture(result: unknown) {
+  const calls = { prepared: [] as unknown[], ops: [] as Record<string, unknown>[], discarded: 0 }
+  const child = {
+    pid: 4242,
+    exitCode: null,
+    signalCode: null,
+    kill: () => true,
+    once: () => child,
+  } as unknown as ChildProcess
+  const f = runtimeFixture({
+    prepareQuickInput: async (input, target) => {
+      calls.prepared.push({ input, target })
+
+      return {
+        child,
+        eventTag: 77,
+        send: async () => result as DriverResult,
+        discard: () => {
+          calls.discarded++
+        },
+      }
+    },
+  })
+
+  ;(f.watchdogs[0] as unknown as { stdin: PassThrough }).stdin.on('data', (data) => {
+    for (const line of String(data).split('\n').filter(Boolean)) calls.ops.push(JSON.parse(line))
+  })
+
+  return { ...f, calls }
+}
+
+const quickTarget = {
+  appPid: surface.appPid,
+  windowId: surface.windowId,
+  surfaceIdentity: surface.identity,
+}
+
+test('Quick keys arm the watchdog for the executor tag, send once and disarm', async () => {
+  const f = quickFixture({
+    verification: 'unknown',
+    evidence: { verified: false, via: 'pid-events', observedSummary: 'unconfirmed' },
+  })
+
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const outcome = await f.runtime.quickInput(
+      f.runtime.controller.grant()!,
+      { action: 'keys', keys: 'ctrl+tab' },
+      quickTarget,
+      new AbortController().signal,
+    )
+
+    assert.equal(outcome, 'sent')
+    assert.deepEqual(f.calls.prepared, [
+      { input: { action: 'keys', keys: 'ctrl+tab' }, target: quickTarget },
+    ])
+    const arm = f.calls.ops.find((op) => op.op === 'arm')
+
+    assert.equal(arm?.eventTag, 77)
+    assert.equal(arm?.pid, 4242)
+    assert.equal(arm?.protectedPaste, true)
+    assert.equal(f.calls.ops.find((op) => op.op === 'disarm')?.eventTag, 77)
+    assert.equal(f.calls.discarded, 1)
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('Quick input refuses keys outside the closed list, text input, bad scroll amounts and Show me mode before preparing', async () => {
+  const f = quickFixture('not_dispatched')
+
+  try {
+    await f.start()
+    const show = f.runtime.controller.grant()!
+    const signal = new AbortController().signal
+
+    assert.equal(
+      await f.runtime.quickInput(show, { action: 'keys', keys: 'cmd+f' }, quickTarget, signal),
+      'refused',
+    )
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const act = f.runtime.controller.grant()!
+
+    for (const keys of ['cmd+q', 'cmd+w', 'delete', 'return', 'cmd+backspace']) {
+      const input = { action: 'keys', keys } as unknown as Parameters<
+        typeof f.runtime.quickInput
+      >[1]
+
+      assert.equal(await f.runtime.quickInput(act, input, quickTarget, signal), 'refused', keys)
+    }
+    for (const action of ['paste', 'type_text']) {
+      const input = { action, text: 'fatura' } as unknown as Parameters<
+        typeof f.runtime.quickInput
+      >[1]
+
+      assert.equal(await f.runtime.quickInput(act, input, quickTarget, signal), 'refused', action)
+    }
+    for (const amount of [0, 11, 2.5]) {
+      assert.equal(
+        await f.runtime.quickInput(
+          act,
+          { action: 'window_scroll', direction: 'down', amount },
+          quickTarget,
+          signal,
+        ),
+        'refused',
+      )
+    }
+    assert.equal(
+      await f.runtime.quickInput(show, { action: 'keys', keys: 'cmd+f' }, quickTarget, signal),
+      'refused',
+    )
+    assert.deepEqual(f.calls.prepared, [])
+    assert.equal(
+      f.calls.ops.some((op) => op.op === 'arm'),
+      false,
+    )
+  } finally {
+    f.runtime.dispose()
+  }
+})
+
+test('Quick input with an uncertain executor outcome interrupts the driver instead of disarming', async () => {
+  const f = quickFixture('unknown')
+
+  try {
+    await f.start()
+    await f.command('setMode', { mode: 'act' })
+    await tick()
+    const outcome = await f.runtime.quickInput(
+      f.runtime.controller.grant()!,
+      { action: 'window_scroll', direction: 'down', amount: 3 },
+      quickTarget,
+      new AbortController().signal,
+    )
+
+    assert.equal(outcome, 'unknown')
+    assert.ok(f.calls.ops.some((op) => op.op === 'revoke'))
+    assert.equal(
+      f.calls.ops.some((op) => op.op === 'disarm'),
+      false,
+    )
+  } finally {
+    f.runtime.dispose()
   }
 })

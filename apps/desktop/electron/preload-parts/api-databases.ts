@@ -94,6 +94,8 @@ export const databasesApi = {
   fileTransferRevealInFolder: (path: string) =>
     ipcRenderer.invoke('fileTransfer:revealInFolder', path),
   readImageAttachment: (path: string) => ipcRenderer.invoke('attachment:readImage', path),
+  readOriginalImageAttachment: (path: string) =>
+    ipcRenderer.invoke('attachment:readOriginalImage', path),
   attachmentDirectoryPaths: (paths: string[]) =>
     ipcRenderer.invoke('attachment:directoryPaths', paths),
   fileTransferDownloadOne: (args: {

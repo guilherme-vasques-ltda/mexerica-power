@@ -35,6 +35,7 @@ mock.module('../../../hooks/useRuntimeInstances', () => ({
 }))
 mock.module('../../../mexerica/connect-ai/state', () => ({
   useConnectAiLinks: () => [],
+  useLegacyAiLinks: () => ({ data: [], isLoading: false }),
   useConnectAiCard: () => undefined,
   setConnectAiLinks: () => {},
 }))

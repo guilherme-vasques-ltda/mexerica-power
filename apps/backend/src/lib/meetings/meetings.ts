@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { config } from '@/config'
 import { meetingJoinsPausedError } from '@/mexerica/meeting-maintenance'
 import { withOutsideSpans } from '@/mexerica/outside-content'
+import { assertMeetingTranscription } from '@/mexerica/transcription/meeting-gate'
 import {
   buildRecallTranscriptProvider,
   DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM,
@@ -244,6 +245,7 @@ export async function joinMeeting(
   options?: { language?: string; voiceMode?: boolean },
 ) {
   if (config.meetings.newJoinsPaused) throw meetingJoinsPausedError(actor.locale)
+  await assertMeetingTranscription(actor.userId)
   const url = new URL(meetingUrl)
 
   if (url.protocol !== 'https:') throw new Error('A meeting link starts with https://')

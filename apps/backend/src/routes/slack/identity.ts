@@ -1,24 +1,8 @@
-import { getTeamMembers } from '@/lib/identity'
-import { logError, logEvent } from '@/lib/observability'
-import { getSlackUserMapping, upsertSlackUserMapping } from '@/lib/slack/agent-bot'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { logError } from '@/lib/observability'
 import { slackApiGet } from '@/lib/slack/api'
 
-import type { SlackUserMapping } from '@/lib/slack/agent-bot'
-
-async function fetchSlackUserEmail(botToken: string, slackUserId: string): Promise<string | null> {
-  try {
-    const json = await slackApiGet(botToken, 'users.info', { user: slackUserId })
-    const user = json.user
-    const email =
-      user && typeof user === 'object' && user.profile?.email ? user.profile.email : undefined
-
-    return email ? email.trim().toLowerCase() : null
-  } catch (err) {
-    logError('slack.agent.users_info.error', err, { slack_user_id: slackUserId })
-
-    return null
-  }
-}
+export { resolveSlackUserMapping } from '@/lib/slack/user-mapping'
 
 // In-memory display-name caches for rendering human-readable transcripts —
 // raw <@U…>/<#C…> ids only render as names inside Slack itself, so the
@@ -80,41 +64,4 @@ export async function fetchSlackChannelName(
   })
 
   return name
-}
-
-export async function resolveSlackUserMapping(
-  slackWorkspaceId: string,
-  teamId: string,
-  slackUserId: string,
-  botToken: string,
-): Promise<{ mapping: SlackUserMapping | null; email: string | null }> {
-  const existing = await getSlackUserMapping(slackWorkspaceId, teamId, slackUserId)
-
-  if (existing) return { mapping: existing, email: null }
-
-  const email = await fetchSlackUserEmail(botToken, slackUserId)
-
-  if (!email) return { mapping: null, email: null }
-
-  const members = await getTeamMembers(teamId)
-  const match = members.find((member) => member.email.trim().toLowerCase() === email)
-
-  if (!match) return { mapping: null, email }
-
-  const mapping = await upsertSlackUserMapping({
-    slackWorkspaceId,
-    slackUserId,
-    teamId,
-    nuphosUserId: match.id,
-    createdBy: 'auto:slack-email',
-  })
-
-  logEvent('info', 'slack.agent.user_mapping.auto_link', {
-    team_id: teamId,
-    slack_workspace_id: slackWorkspaceId,
-    slack_user_id: slackUserId,
-    nuphos_user_id: match.id,
-  })
-
-  return { mapping, email }
 }

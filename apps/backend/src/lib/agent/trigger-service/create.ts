@@ -10,6 +10,7 @@ import { logError } from '@/lib/observability'
 
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
+import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
 import { agentConversations } from '../db/shared'
 import { assertCanCreateTrigger } from '../trigger-access'
@@ -84,6 +85,10 @@ export async function createTrigger(
     input.minIntervalSeconds ??
     (input.triggerType === 'composio' ? COMPOSIO_DEFAULT_MIN_INTERVAL_SECONDS : undefined)
 
+  const precheck =
+    input.precheck === undefined
+      ? undefined
+      : parseTriggerPrecheck(input.triggerType, input.precheck)
   const payloadFilters =
     input.payloadFilters === undefined
       ? []
@@ -139,6 +144,7 @@ export async function createTrigger(
       triggerType: input.triggerType,
       ...(cronExpression ? { cronExpression } : {}),
       ...(input.timeZone ? { timeZone: input.timeZone } : {}),
+      ...(precheck ? { precheck, precheckRevision: 1 } : {}),
       ...(webhookSecret ? { webhookSecret } : {}),
       ...(composio ? { composio } : {}),
       targetSessionId: input.targetSessionId,

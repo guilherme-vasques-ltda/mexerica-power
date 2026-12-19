@@ -7,16 +7,17 @@ import type { Message } from './model'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
 
 /** Only a card's answer names a question; it waits for its own turn rather than
- * steering, as do queued sends and special turn kinds. */
+ * steering, as do queued sends and special turn kinds. An explicit `steer` mode
+ * bypasses queue-first when the runtime accepts steering. */
 export function routeSend(
   runtimeState: RuntimeExecution | undefined,
   turnKind: Message['turnKind'] | undefined,
   questionId: string | undefined,
-  mode?: 'queue',
+  mode?: 'queue' | 'steer',
 ): { steer: boolean; decisionReplyTo?: string } {
   const steer =
     mode !== 'queue' &&
-    !queuesFirst() &&
+    (mode === 'steer' || !queuesFirst()) &&
     runtimeAllows(runtimeState, 'steer') &&
     !runtimeAllows(runtimeState, 'reply') &&
     !turnKind &&

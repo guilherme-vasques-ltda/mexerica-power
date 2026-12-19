@@ -60,6 +60,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     startingAt?: Date
     startedAt?: Date
     finishedAt?: Date
+    /** The one event this step had confirmed in its call, once it set out to create it (voice/relay/event-by-voice.ts). */
+    voiceEvent?: string
   }
 
 export type BergaRequestDoc = {
@@ -73,6 +75,8 @@ export type BergaRequestDoc = {
    * request and never changed: every step of it is born held too (voice/relay/origin.ts).
    */
   voice?: true
+  /** The call it was confirmed in: its steps start only while that call's permission holds. */
+  voiceCallId?: string
   slot?: number
   parkedSlot?: number
   turnKey: string

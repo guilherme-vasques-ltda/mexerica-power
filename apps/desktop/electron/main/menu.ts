@@ -116,6 +116,11 @@ export function installApplicationMenu() {
           accelerator: 'CommandOrControl+B',
           click: () => dispatchAppShortcut('toggle-sidebar'),
         },
+        {
+          label: t('Toggle Broadcast Mode'),
+          accelerator: 'CommandOrControl+Shift+B',
+          click: () => dispatchAppShortcut('toggle-broadcast-mode'),
+        },
         { type: 'separator' },
         { role: 'togglefullscreen', label: t('Toggle Full Screen') },
       ],

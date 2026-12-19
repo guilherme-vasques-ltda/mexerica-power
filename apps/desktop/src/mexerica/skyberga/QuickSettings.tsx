@@ -25,7 +25,7 @@ const CHILD_TOGGLES: readonly {
     key: 'instant',
     label: 'Instant commands',
     description:
-      'Clear drawings, pause, stop or cancel without a model. Open a web address only in Act mode. Other quick commands are not available yet.',
+      'Clear drawings, pause, stop or cancel without a model. In Act mode, open a web address or an app. Other commands go to the AI model you chose, so they are not handled only on this computer.',
   },
   {
     key: 'voiceLocalOnly',

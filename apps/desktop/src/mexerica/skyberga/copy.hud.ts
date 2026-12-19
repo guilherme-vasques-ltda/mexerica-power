@@ -105,11 +105,12 @@ export const HUD_PT_BR = {
   'Mexerica Cloud is not responding': 'Mexerica Cloud sem resposta',
   'I did not use your own key: that choice is yours alone.':
     'Não usei a sua chave própria: essa escolha é só sua.',
-  'I carry on without Jev and stop when in doubt.': 'Sigo sem o Jev e paro se ficar em dúvida.',
+  'I carry on without Jev and stop when in doubt.':
+    'Sigo sem essa ajuda e paro se ficar em dúvida.',
   'Monthly limit reached': 'Teto do mês atingido',
   'Your permission is missing': 'Falta a sua permissão',
   'To choose between similar targets I need to send screen labels to Jev. Without it, I decide only with what this Mac resolves.':
-    'Para desempatar entre alvos parecidos eu preciso enviar rótulos da tela ao Jev. Sem isso, decido só com o que resolve neste Mac.',
+    'Para escolher entre botões parecidos, preciso enviar os nomes dos botões da tela. Sem isso, decido só com o que este Mac resolve.',
   'The approval expired': 'A aprovação expirou',
   'Nothing was done. Ask again.': 'Nada foi feito. Peça de novo.',
   'The approval is no longer valid': 'A aprovação não vale mais',
@@ -145,10 +146,10 @@ export const HUD_PT_BR = {
 
   'Mexerica Cloud': 'Mexerica Cloud',
   'Only on this Mac': 'Só neste Mac',
-  'Jev source: {source}': 'Origem do Jev: {source}',
-  'Jev source: {source}, not responding': 'Origem do Jev: {source}, sem resposta',
+  'Jev source: {source}': 'Decisões rápidas: {source}',
+  'Jev source: {source}, not responding': 'Decisões rápidas: {source}, sem resposta',
   'Jev source: {source}, off. Only on this Mac.':
-    'Origem do Jev: {source}, desligada. Só neste Mac.',
+    'Decisões rápidas: {source}, desligadas. Só neste Mac.',
   'Hold to talk': 'Segure para falar',
   'Turn voice on in Settings › Voice': 'Ligue a voz em Configurações › Voz',
   'Turn it on in Settings › Skyberga': 'Ligue em Configurações › Skyberga',

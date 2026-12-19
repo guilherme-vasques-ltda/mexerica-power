@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable sonarjs/no-os-command-from-path -- Runs real git and the setup script against fixture-owned CLI shims. */
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,87 +9,95 @@ import { expect, test } from 'bun:test'
 
 const setup = join(import.meta.dir, 'skills/github/scripts/setup-credentials.sh')
 
-test('commit setup reports the current participant without changing Git authors', () => {
+test('github setup-credentials stores downscoped team installation tokens, purges personal tokens, and leaves Git authors untouched (MEP-900)', () => {
   const root = mkdtempSync(join(tmpdir(), 'github-identity-'))
   const bin = join(root, 'bin')
   const repo = join(root, 'repo')
   const other = join(root, 'other')
+  const ghDir = join(root, 'gh')
+  const ghCalls = join(root, 'gh-calls')
   const globalConfig = join(root, 'gitconfig')
   const env = {
     PATH: `${bin}:${process.env.PATH ?? ''}`,
     HOME: root,
-    GH_CONFIG_DIR: join(root, 'gh'),
+    GH_CONFIG_DIR: ghDir,
+    GH_CALLS: ghCalls,
     GIT_CONFIG_GLOBAL: globalConfig,
     GIT_CONFIG_NOSYSTEM: '1',
     NUPHOS_TOKEN: 'fixture',
     NUPHOS_BACKEND_URL: 'https://fixture.invalid',
-    TEST_AUTHOR_NAME: 'Current Teammate',
-    TEST_AUTHOR_EMAIL: 'teammate@example.invalid',
   }
   const git = (cwd: string, ...args: string[]) =>
     execFileSync('git', ['-C', cwd, ...args], { env, encoding: 'utf8', stdio: 'pipe' }).trim()
-  const run = () =>
-    execFileSync('bash', [setup, '0123456789abcdef01234567', '123', '--for-commit'], {
-      env,
-      encoding: 'utf8',
-      stdio: 'pipe',
-    })
 
   try {
     mkdirSync(bin)
     mkdirSync(repo)
     mkdirSync(other)
-    writeFileSync(globalConfig, '[user]\n\tname = Human\n\temail = human@example.invalid\n')
-    const original = readFileSync(globalConfig, 'utf8')
-
+    mkdirSync(ghDir)
     writeFileSync(
       join(bin, 'curl'),
-      `#!/usr/bin/env python3
-import json, os
-print(json.dumps(dict(token='fixture', accountLogin='different-org', installationId=123, accountType='Organization', permissions=dict(issues='write', contents='read'), commitCoAuthor=dict(name=os.environ['TEST_AUTHOR_NAME'], email=os.environ['TEST_AUTHOR_EMAIL']))))
+      `#!/usr/bin/env bash
+printf '%s' '{"token":"ghs_downscoped_team","expiresAt":"2099-01-01T00:00:00Z","accountLogin":"acme","actor":{"kind":"team"},"downscoped":true,"permissions":{"contents":"write","issues":"read","pull_requests":"read"},"commitCoAuthor":{"name":"Human","email":"human@example.invalid"}}'
 `,
       { mode: 0o755 },
     )
     writeFileSync(
       join(bin, 'gh'),
-      `#!/usr/bin/env python3
-import json, os, sys
-if sys.argv[1:] == ['--version']:
-    print('gh version 0.0.0')
-elif sys.argv[1:] == ['auth', 'setup-git', '--hostname', 'github.com']:
-    pass
-else:
-    raise AssertionError(sys.argv)
+      `#!/usr/bin/env bash
+if [ "$1" = "--version" ]; then echo "gh version 2.50.0"; exit 0; fi
+echo "$*" >> "$GH_CALLS"
 `,
       { mode: 0o755 },
     )
+    writeFileSync(
+      join(ghDir, 'hosts.yml'),
+      'ghe.example:\n    oauth_token: keep-other-host\ngithub.com:\n    oauth_token: old-token\n',
+    )
+    writeFileSync(globalConfig, '[user]\n\tname = Human\n\temail = human@example.invalid\n')
+    const original = readFileSync(globalConfig, 'utf8')
+
     git(repo, 'init')
     git(other, 'init')
-    const output = run()
 
-    expect(output).toContain('Co-authored-by: Current Teammate <teammate@example.invalid>')
-    // The installation's permissions and where its owner changes them.
-    expect(output).toContain('App permissions on different-org: contents=read, issues=write')
-    expect(output).toContain('https://github.com/organizations/different-org/settings/installations/123')
+    // 1. Team installation flow: writes downscoped token to hosts.yml, runs gh auth setup-git, prints Co-authored-by, preserves other hosts & Git authors.
+    const teamResult = spawnSync('bash', [setup, '0123456789abcdef01234567', '123', '--for-commit'], {
+      env,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    })
+
+    expect(teamResult.status).toBe(0)
+    expect(teamResult.stdout).toContain('Co-authored-by: Human <human@example.invalid>')
+    expect(teamResult.stdout).toContain('contents=write, issues=read, pull_requests=read')
+    const afterTeamHosts = readFileSync(join(ghDir, 'hosts.yml'), 'utf8')
+
+    expect(afterTeamHosts).toContain('keep-other-host')
+    expect(afterTeamHosts).toContain('ghs_downscoped_team')
+    expect(afterTeamHosts).toContain('x-access-token')
+    expect(afterTeamHosts).not.toContain('old-token')
+    expect(readFileSync(ghCalls, 'utf8')).toContain('auth setup-git --hostname github.com')
     expect(git(repo, 'config', 'user.email')).toBe('human@example.invalid')
     expect(git(other, 'config', 'user.email')).toBe('human@example.invalid')
     expect(readFileSync(globalConfig, 'utf8')).toBe(original)
 
-    env.TEST_AUTHOR_NAME = 'Next Teammate'
-    env.TEST_AUTHOR_EMAIL = 'next@example.invalid'
-    expect(run()).toContain('Co-authored-by: Next Teammate <next@example.invalid>')
-    const beforeFailure = readFileSync(join(repo, '.git/config'), 'utf8')
+    // 2. Personal flow: exits non-zero, purges github.com entry without touching other hosts, and directs to server-side proxies.
+    const personalResult = spawnSync(
+      'bash',
+      [setup, '0123456789abcdef01234567', 'personal', '--for-commit'],
+      { env, encoding: 'utf8', stdio: 'pipe' },
+    )
 
-    env.TEST_AUTHOR_EMAIL = ''
-    expect(run).toThrow()
-    expect(readFileSync(join(repo, '.git/config'), 'utf8')).toBe(beforeFailure)
-    env.TEST_AUTHOR_EMAIL = 'next@example.invalid\nInjected'
-    expect(run).toThrow()
-    expect(readFileSync(join(repo, '.git/config'), 'utf8')).toBe(beforeFailure)
-    env.TEST_AUTHOR_EMAIL = 'next@example.invalid'
-    env.TEST_AUTHOR_NAME = 'Name\nInjected'
-    expect(run).toThrow()
-    expect(readFileSync(join(repo, '.git/config'), 'utf8')).toBe(beforeFailure)
+    expect(personalResult.status).not.toBe(0)
+    expect(personalResult.stderr).toContain('personal-credentials/github/read')
+    expect(personalResult.stderr).toContain('personal-credentials/github/write')
+    const afterPersonalHosts = readFileSync(join(ghDir, 'hosts.yml'), 'utf8')
+
+    expect(afterPersonalHosts).toContain('keep-other-host')
+    expect(afterPersonalHosts).not.toContain('ghs_downscoped_team')
+    expect(afterPersonalHosts).not.toContain('old-token')
+    expect(git(repo, 'config', 'user.email')).toBe('human@example.invalid')
+    expect(readFileSync(globalConfig, 'utf8')).toBe(original)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

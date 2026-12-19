@@ -175,3 +175,23 @@ test('session consent cannot cross OpenRouter models', () => {
   assert.equal(withSessionConsent(saved, { ...saved, model: 'typesafe/jev-1.14' }).consent, false)
   assert.equal(withSessionConsent(saved, { ...saved, consent: false }).consent, false)
 })
+
+test('the Connect your AI key is offered only from a first-party saved provider, and read after a recheck', async () => {
+  let baseUrl = 'https://api.openai.com'
+  let allowed = true
+  const keys = createDecisionCredentials(
+    { has: async () => false, get: async () => assert.fail('never the dedicated store') },
+    {
+      at: () => ({ account: 'saved-openai', saved: { baseUrl }, oauth: false }),
+      store: { has: async () => true, get: async () => 'connect-ai-key' },
+    },
+  )
+
+  assert.equal(await keys.hasExisting('openai'), true)
+  assert.equal(await keys.existingKey('openai', () => allowed), 'connect-ai-key')
+  allowed = false
+  assert.equal(await keys.existingKey('openai', () => allowed), null)
+  baseUrl = 'https://third-party.test'
+  assert.equal(await keys.hasExisting('openai'), false)
+  assert.equal(await keys.existingKey('openai', () => true), null)
+})

@@ -37,14 +37,14 @@ mock.module('../../api', () => ({
   },
 }))
 mock.module('../../app/accounts', () => ({ requestAddAccount: () => {} }))
-mock.module('./tour/CloudTour', () => ({
-  CloudTour: () => createElement('div', null, 'Tour for Richard Hendricks'),
+mock.module('./WakeBergaStep', () => ({
+  WakeBergaStep: () => createElement('div', null, 'Wake Berga for Richard Hendricks'),
 }))
 
 const { OnboardingFlow } = await import('./OnboardingFlow')
 const { createRoot } = await import('react-dom/client')
 
-const TOUR = /Tour for Richard Hendricks/
+const TOUR = /Wake Berga for Richard Hendricks/
 const NOTICE = /Before you use AI agents/
 
 async function render() {
@@ -56,6 +56,7 @@ async function render() {
   await act(async () =>
     root.render(
       createElement(OnboardingFlow, {
+        user: { id: 'user-1', name: 'Richard' } as never,
         dismissable: false,
         onClose: () => {},
         onCreateWorkspace: async () => ({ id: 'team-pied-piper' }) as never,

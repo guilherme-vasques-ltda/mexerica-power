@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
+
 export function conversationSummary(
   c: {
     sessionId: string
@@ -9,10 +12,13 @@ export function conversationSummary(
     userId: string
     parentSessionId?: string
     avatar?: string
+    checkpoint?: unknown
   },
   viewerUserId: string,
   currentSessionId: string,
 ) {
+  const checkpoint = serializeSessionCheckpoint(c.checkpoint)
+
   return {
     session_id: c.sessionId,
     title: c.title,
@@ -20,6 +26,7 @@ export function conversationSummary(
     last_active_at: c.lastActiveAt.toISOString(),
     message_count: c.messageCount,
     is_bot: Boolean(c.avatar),
+    ...(checkpoint ? { checkpoint } : {}),
     ...(c.parentSessionId ? { parent_session_id: c.parentSessionId } : {}),
     ...(c.archivedAt ? { archived: true } : {}),
     ...(c.userId === viewerUserId ? {} : { owner: 'teammate' }),
