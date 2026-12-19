@@ -9,9 +9,9 @@ freshly observed editable control and a single-use approval. The HUD receives on
 The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
 the feature operationally. The per-account `enabled` switch starts off on a new profile and survives
 app restarts once the person sets it; a profile saved before that choice was recorded starts off. A new session
-still requires an explicit user action and starts in Show me. Execution modes
-are available by default on a new profile but require an explicit mode change and
-the action's own approval. Live has no default provider, media or consent.
+still requires an explicit user action. It starts in Act when the account allows the modes
+that act (on by default on a new profile) and in Show me otherwise. Every action still
+needs its own approval. Live has no default provider, media or consent.
 This release offers Jev through a dedicated per-account TypeSafe key, validated in a
 separate connection test before storage. Cloud decisions are not offered.
 
@@ -64,7 +64,7 @@ recovery once a second. Recovery never sends a command or starts another generat
 ## Screen annotations (`ink`, contract 1.5 — Phase 1)
 
 - `packages/skyberga/src/v1.5.ts` and `ink.ts` add contract version `1.5` additively without altering `1.1–1.4`, defining `INK_LIMITS`, `validateInkRequest`, `parseInkLines`, `checkInkBudget`, `LIVE_TOOLS_V15` (`draw`), and `supportsContractVersion`.
-- Bot drawings use `skyberga_ink` on a user-started Show me session. A `frame: true` request grants only short-lived window coordinates, not a screenshot or accessibility content. The drawing must send the exact returned frame, window and dimensions in the same turn.
+- Bot drawings use `skyberga_ink` on a user-started Show me or Act session, never in Background. A `frame: true` request grants only short-lived window coordinates, not a screenshot or accessibility content. The drawing must send the exact returned frame, window and dimensions in the same turn.
 - The Bot path is available by default. It uses coordinates only: named targets and persistent `keep` annotations are not offered here. Main rechecks window ownership and bounds, and the native overlay clips to the same foreground window. Clearing, changing the window or stopping revokes the coordinates. Live does not advertise `draw` yet.
 - `skyberga-overlay.swift` renders ink ops on a dedicated `inkLayer` keeping `ignoresMouseEvents = true`, `sharingType = .none`, `reduce motion` support, and TTL/`keep` limits.
 
@@ -74,7 +74,8 @@ recovery once a second. Recovery never sends a command or starts another generat
 - `label-match.ts` validates helper payloads (<= 200 labels, NFKC normalization, bounded rects) and performs collision-aware exact matching with a single-observation cache invalidated on every interaction.
 - The Desktop host enables clear drawings through the Phase 1 controller, pause, stop, cancel opening validated web addresses and opening installed apps in Act mode. The web address path rechecks the original grant, window and preferences immediately before opening.
 - `quick-app.ts` (macOS only) finds an app by its exact `.app` name in the Applications folders, reads its bundle id with `plutil` and launches it with `open -b`, both through `execFile` without a shell. Password managers, banks, system settings, the person's protected apps and Mexerica itself are refused, as are a protected front window, secure input and human input.
-- Other recognized commands go to the model unchanged, without requesting OCR or pixels locally. The OCR helper and exact-label matching have isolated tests but are not connected to the production HUD.
+- Tabs, zoom, back/forward/reload/undo, find and scroll run in Act mode through `quick-input.ts`. Main sends one closed shortcut (`QUICK_SHORTCUTS`, mirrored by `Shortcut.allowed` in `skyberga-executor.swift`; no quit, close, delete or confirm keys) or a 1–10 line window scroll to the admitted front window. `runtime.quickInput` arms the watchdog for the executor's event tag, as the protected paste does, and disarms it after the reply. An uncertain outcome interrupts the executor instead. The executor checks the process, the frontmost app, its focused window and Secure Input again before posting. Quick never types or pastes: find with a query only presses ⌘F and tells the person that the term was not written, because the find field may not have focus yet. Show me refuses these commands even when light navigation is enabled.
+- Label clicks go to the model unchanged, without requesting OCR or pixels locally. The OCR helper and exact-label matching have isolated tests but are not connected to the production HUD.
 - Instant commands are on by default once the owner turns Skyberga on, and Quick settings can turn them off. When `quick.enabled` or `quick.instant` is off, HUD text passes through untouched. Quick telemetry never logs user text, queries or addresses.
 
 ## Live veto and local voice groundwork (Phase 3)

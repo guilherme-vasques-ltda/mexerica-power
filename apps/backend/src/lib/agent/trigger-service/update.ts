@@ -4,6 +4,7 @@ import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cr
 import { AppError } from '@/lib/errors'
 
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
+import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
 import { assertTriggerAccess } from '../trigger-access'
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
@@ -84,6 +85,16 @@ export async function updateTrigger(
   if (patch.minIntervalSeconds !== undefined) {
     validateMinInterval(trigger.triggerType, patch.minIntervalSeconds)
   }
+  let nextPrecheck = trigger.precheck
+
+  if (patch.precheck !== undefined) {
+    if (trigger.triggerType !== 'cron')
+      throw new AppError(400, 'invalid_request', 'precheck is only valid for cron triggers')
+    nextPrecheck =
+      patch.precheck === null ? undefined : parseTriggerPrecheck('cron', patch.precheck)
+  }
+  const precheckChanged =
+    JSON.stringify(nextPrecheck ?? null) !== JSON.stringify(trigger.precheck ?? null)
   const nextFilters =
     patch.payloadFilters === undefined
       ? trigger.payloadFilters
@@ -127,15 +138,17 @@ export async function updateTrigger(
     minIntervalChanged ||
     expiresAtChanged ||
     filtersChanged ||
-    composioConfigChanged
+    composioConfigChanged ||
+    precheckChanged
 
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
 
   if (!nameChanged && !enabledChanged && !substantiveChanged) {
-    return serializeTrigger(trigger)
+    return serializeTrigger(trigger, { exposePrecheckUrl: true })
   }
 
   const currentConfigRevision = trigger.configRevision ?? 0
+  const currentPrecheckRevision = trigger.precheckRevision ?? 0
   const previousInstanceId = trigger.composio?.triggerInstanceId
   const startsInstance =
     trigger.composio !== undefined &&
@@ -164,6 +177,7 @@ export async function updateTrigger(
       ...(enabledChanged ? { enabled: nextEnabled } : {}),
       ...(cronChanged && nextCronExpression ? { cronExpression: nextCronExpression } : {}),
       ...(timeZoneChanged ? { timeZone: nextTimeZone } : {}),
+      ...(precheckChanged && nextPrecheck ? { precheck: nextPrecheck } : {}),
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
@@ -173,9 +187,12 @@ export async function updateTrigger(
       ...trigger,
       ...$set,
       configRevision: currentConfigRevision + 1,
+      ...(precheckChanged ? { precheckRevision: currentPrecheckRevision + 1 } : {}),
     }
 
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
+    if (precheckChanged && !nextPrecheck) delete updated.precheck
+    if (precheckChanged) delete updated.precheckState
 
     // Re-assert the revision in the same write, so an update that raced another
     // edit or a deletion cannot apply on top of it.
@@ -191,11 +208,15 @@ export async function updateTrigger(
     Object.assign($set, armed.$set)
     Object.assign($unset, armed.$unset)
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
+    if (precheckChanged && !nextPrecheck) $unset.precheck = true
+    if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
     if (Object.keys($unset).length > 0) {
       update.$unset = $unset
     }
-    update.$inc = { configRevision: 1 }
+    update.$inc = precheckChanged
+      ? { configRevision: 1, precheckRevision: 1 }
+      : { configRevision: 1 }
     const written = await writeTrigger(
       { before: trigger, after: updated, by: changedBy(actor) },
       async (session) =>
@@ -273,5 +294,5 @@ export async function updateTrigger(
     throw err
   }
 
-  return serializeTrigger(updated)
+  return serializeTrigger(updated, { exposePrecheckUrl: true })
 }

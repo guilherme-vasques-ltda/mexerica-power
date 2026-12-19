@@ -1244,3 +1244,20 @@ test('a blocker that appears while a step is under way keeps its own cause', asy
     assert.equal(result.status === 'failed' ? result.error : result.status, error, reason)
   }
 })
+
+test('a session opens in the start mode main allows: Act when acting is allowed, else Show me', async () => {
+  const acting = rig({ startMode: () => 'act' })
+  const opened = await acting.start()
+
+  assert.ok(opened.ok)
+  assert.equal(opened.snapshot.mode, 'act')
+  assert.equal(acting.controller.grant()?.mode, 'act')
+
+  for (const startMode of [undefined, () => 'show' as const, () => 'background' as const]) {
+    const showing = rig(startMode ? { startMode } : {})
+    const shown = await showing.start()
+
+    assert.ok(shown.ok)
+    assert.equal(shown.snapshot.mode, 'show')
+  }
+})

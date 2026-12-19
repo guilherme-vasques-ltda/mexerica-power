@@ -13,6 +13,12 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/me
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import {
+  canWriteClipboardItems,
+  serializeTableElementForChat,
+  serializeTableElementToHtml,
+  writeRichTableToClipboard,
+} from './tableClipboard'
 import { nextSortState, safeTableDataToCsv } from './tableSort'
 import { enhanceTableChildren } from './tableTransform'
 
@@ -20,7 +26,7 @@ import type { SortState } from './tableSort'
 import type { ReactNode } from 'react'
 import type { ControlsConfig, CSVSeparator, TableData } from 'streamdown'
 
-type CopyFormat = 'md' | 'tsv' | 'csv'
+type CopyFormat = 'md' | 'tsv' | 'csv' | 'html' | 'chat' | 'png'
 
 function resolveTableControls(controls: ControlsConfig | undefined): {
   showCopy: boolean
@@ -96,6 +102,8 @@ function TableToolbar({
   onDownloadCsv,
   onFullscreen,
 }: ToolbarProps) {
+  const showPng = canWriteClipboardItems()
+
   return (
     <div className="flex items-center gap-0.5">
       {showCopy && (
@@ -110,16 +118,13 @@ function TableToolbar({
               />
             }
           />
-          <MenuContent align="end" className="min-w-[140px]">
-            <MenuItem title={t('Copy as Markdown')} onClick={() => onCopy('md')}>
-              {t('Markdown')}
-            </MenuItem>
-            <MenuItem title={t('Copy as TSV')} onClick={() => onCopy('tsv')}>
-              {t('TSV')}
-            </MenuItem>
-            <MenuItem title={t('Copy as CSV')} onClick={() => onCopy('csv')}>
-              {t('CSV')}
-            </MenuItem>
+          <MenuContent align="end" className="min-w-[180px]">
+            <MenuItem onClick={() => onCopy('md')}>{t('Copy as Markdown')}</MenuItem>
+            <MenuItem onClick={() => onCopy('tsv')}>{t('Copy as TSV')}</MenuItem>
+            <MenuItem onClick={() => onCopy('csv')}>{t('Copy as CSV')}</MenuItem>
+            <MenuItem onClick={() => onCopy('html')}>{t('Copy as HTML')}</MenuItem>
+            <MenuItem onClick={() => onCopy('chat')}>{t('Copy for chat')}</MenuItem>
+            {showPng && <MenuItem onClick={() => onCopy('png')}>{t('Copy as PNG')}</MenuItem>}
           </MenuContent>
         </Menu>
       )}
@@ -174,11 +179,31 @@ export function SortableTable({ children }: { children?: ReactNode }) {
       const table = tableRef.current
 
       if (!table) return
-      const data = extractTableDataFromElement(table)
-      const text = serializeTableData(data, format, csvSeparator)
 
       try {
-        await navigator.clipboard.writeText(text)
+        if (format === 'png') {
+          if (!canWriteClipboardItems()) throw new Error('Image clipboard unavailable')
+          // Start the clipboard write synchronously inside the click handler to keep user activation.
+          const pngPromise = import('./tablePng').then((module) => module.renderTablePng(table))
+
+          await Promise.all([
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': pngPromise })]),
+            pngPromise,
+          ])
+        } else if (format === 'html') {
+          const html = serializeTableElementToHtml(table)
+
+          await writeRichTableToClipboard(html, `<meta charset="utf-8">${html}`)
+        } else if (format === 'chat') {
+          const { text, html } = serializeTableElementForChat(table)
+
+          await writeRichTableToClipboard(text, html)
+        } else {
+          const data = extractTableDataFromElement(table)
+          const text = serializeTableData(data, format, csvSeparator)
+
+          await navigator.clipboard.writeText(text)
+        }
         setCopied(true)
         if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
         copyTimerRef.current = setTimeout(() => setCopied(false), 2000)
