@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },
@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },
@@ -67,7 +67,7 @@
       "statement": "The image contains no credentials or prompts; system prompt, MCP servers, skills and per-turn credentials are delivered at runtime, so one image serves every workspace.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/README.md#L191-L195",
+          "resource": "repo://apps/runtime/README.md#L192-L196",
           "version": "repo-lines-v1:sha256:f3a10027cdbec6491a1e7416cebdc09c1da853a39e93f7b57128aeca2bbd8b18:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZiMTBjYjhlN2EyODYxMGZhMjU2NzgwNzNmYjA1MjAyZjRlMTE4Yjg1NDIwMTA4NzhjMDBlODRiYmM0Nzk5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmIzZGI1ZjEzNjA4YTFhMmM0MjEyZDhkZWIyZjQyNmIwNTMxYjgwMjc3MWFlYzZiMzNhMTE4NWU5ZmYyYWY2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzE2OWFmZmM3MDdlNDFhNDA5YzVhOTMwOTkwZjlmZjZlNzNlOTYzMjQzZGZmZmRiOTZlNmFjYjU1ZWI2ZmZjNiJ9"
         }
       ]
@@ -78,7 +78,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },
@@ -206,7 +206,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },
@@ -216,7 +216,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },
@@ -226,7 +226,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },
@@ -235,7 +235,7 @@
       "statement": "The image contains no credentials or prompts; system prompt, MCP servers, skills and per-turn credentials are delivered at runtime, so one image serves every workspace.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/README.md#L191-L195",
+          "resource": "repo://apps/runtime/README.md#L192-L196",
           "version": "repo-lines-v1:sha256:f3a10027cdbec6491a1e7416cebdc09c1da853a39e93f7b57128aeca2bbd8b18:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZiMTBjYjhlN2EyODYxMGZhMjU2NzgwNzNmYjA1MjAyZjRlMTE4Yjg1NDIwMTA4NzhjMDBlODRiYmM0Nzk5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmIzZGI1ZjEzNjA4YTFhMmM0MjEyZDhkZWIyZjQyNmIwNTMxYjgwMjc3MWFlYzZiMzNhMTE4NWU5ZmYyYWY2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzE2OWFmZmM3MDdlNDFhNDA5YzVhOTMwOTkwZjlmZjZlNzNlOTYzMjQzZGZmZmRiOTZlNmFjYjU1ZWI2ZmZjNiJ9"
         }
       ]
@@ -246,7 +246,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },

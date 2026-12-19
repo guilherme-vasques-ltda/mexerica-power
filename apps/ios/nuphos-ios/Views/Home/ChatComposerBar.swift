@@ -401,7 +401,7 @@ struct ChatComposerBar<Controls: View>: View {
             Button(action: startDictation) {
                 LucideIcon("mic")
                     .font(.system(size: 17, weight: .medium))
-                    .frame(width: 34, height: 34)
+                    .frame(width: 44, height: 44)
                     .foregroundStyle(Theme.body)
                     .contentShape(Rectangle())
             }
@@ -418,13 +418,15 @@ struct ChatComposerBar<Controls: View>: View {
     /// ✕ discards the take; ■ transcribes it into the input; ↑ transcribes
     /// it and sends.
     private func dictationBar(_ dictation: VoiceDictation) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             Button(action: cancelDictation) {
                 LucideIcon("x")
                     .font(Theme.Text.secondary.weight(.bold))
                     .frame(width: 34, height: 34)
                     .foregroundStyle(Theme.heading)
                     .background(Theme.muted.opacity(0.25), in: Circle())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Cancel voice input")
@@ -449,6 +451,8 @@ struct ChatComposerBar<Controls: View>: View {
                     .frame(width: 34, height: 34)
                     .foregroundStyle(Theme.heading)
                     .background(Theme.muted.opacity(0.25), in: Circle())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(dictation.phase != .recording)
@@ -460,6 +464,8 @@ struct ChatComposerBar<Controls: View>: View {
                     .frame(width: 34, height: 34)
                     .foregroundStyle(Theme.chatCanvas)
                     .background(Theme.heading, in: Circle())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(dictation.phase != .recording || !canSend)

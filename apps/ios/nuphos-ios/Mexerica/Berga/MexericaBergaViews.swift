@@ -4,11 +4,6 @@ import SwiftUI
 let bergaName = "Berga"
 private let bergaFace = "mexeriquinha-berga"
 
-/// The brand Orange Desktop's Berga row sits on, as the Android app's primary.
-private let bergaTint = Color(UIColor { $0.userInterfaceStyle == .dark
-    ? UIColor(red: 0xF5 / 255, green: 0x8A / 255, blue: 0x1F / 255, alpha: 1)
-    : UIColor(red: 0xB4 / 255, green: 0x53 / 255, blue: 0x0A / 255, alpha: 1) })
-
 private func waitingText(_ count: Int) -> String {
     count == 1
         ? String(localized: "1 request waiting for your decision")
@@ -76,8 +71,8 @@ struct MexericaBergaRow: View {
             }
         }
         .frame(minHeight: 76)
-        .background(RoundedRectangle(cornerRadius: 14).fill(bergaTint.opacity(0.14)))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(bergaTint.opacity(0.32), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.actionPrimary.opacity(0.14)))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.actionPrimary.opacity(0.32), lineWidth: 1))
     }
 }
 

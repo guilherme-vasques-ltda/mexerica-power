@@ -133,6 +133,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/Mexeri
   nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift tests/StoragePlacesTests.swift \
   -o "$test_dir/storage-places-tests"
 "$test_dir/storage-places-tests"
+# Connecting a bucket of the person's own and sending a file to a Bot's folder, both ways (MEP-1270).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift nuphos-ios/Mexerica/BotFiles/StoragePlaces.swift nuphos-ios/Mexerica/BotFiles/MyStorage.swift \
+  tests/MyStorageTests.swift -o "$test_dir/my-storage-tests"
+"$test_dir/my-storage-tests"
 # The iPhone's side of the device apps contract, both ways (MEP-194).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsWire.swift \
   nuphos-ios/Mexerica/DeviceApps/MexericaDeviceAppsModel.swift \

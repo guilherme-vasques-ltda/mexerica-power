@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
+          "version": "repo-file-v1:sha256:bea885461291d30b1a9a175b2043a359b6d44d9f4d330d9ba7e6539bfda1edd2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:c36862c6ee9008c0b7794d826d0e4f8fb2354a6c22b1e5d8916bd551c6e7a8ed"
+          "version": "repo-file-v1:sha256:595b294d4e45d2dbaf7c12ee9ace788b6fedc168355328d5e8e5257177603059"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:d8622185c13035c789647e09376d2785521751543f43374ac864ccb3194d89dc"
+          "version": "repo-file-v1:sha256:f1a83f572418fe767ef6c53ab824d2e9318236e2be603e56248a146e8b6c2feb"
         }
       ]
     },
