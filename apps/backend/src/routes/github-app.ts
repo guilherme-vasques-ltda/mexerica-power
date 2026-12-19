@@ -30,7 +30,7 @@ import { initialBindingAccess } from '@/lib/byos/initial-access'
 import { desktopCallbackPage, githubInstallConfirmPage } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { logEvent } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 import {
   exchangeGithubCode,
   githubAuthorizeUrl,
@@ -44,6 +44,7 @@ import { BotDispatchTransientError } from '@/mexerica/bot-dispatch/idempotency'
 import { requireInstallationAdmin } from '@/mexerica/github-installation-admin'
 
 import type { InstallFlowState } from '@/lib/byos/github-install-flow'
+import type { ResourceWakeOptions } from '@/mexerica/bot-dispatch/resource-guard'
 import type { Context } from 'hono'
 
 export const githubAppRoutes = new Hono()
@@ -310,6 +311,47 @@ async function handleInstallationEvent(
   })
 }
 
+async function dispatchAndRouteGithubWebhook(
+  event: string,
+  payload: InstallationEvent,
+  delivery: string,
+  deliveryId: string,
+): Promise<void> {
+  let wakeOptions: ResourceWakeOptions | undefined
+  let dispatchError: Error | null = null
+
+  try {
+    const dispatched = await dispatchGithubBotWebhook(event, payload, deliveryId)
+
+    wakeOptions = {
+      skipAll: Boolean(dispatched.skipAllResourceWakes),
+      skipSessionIds: dispatched.handledSessionIds,
+    }
+  } catch (error) {
+    dispatchError = error instanceof Error ? error : new Error(String(error))
+    if (error instanceof BotDispatchTransientError) {
+      wakeOptions = {
+        skipAll: Boolean(error.skipAllResourceWakes),
+        skipSessionIds: error.handledSessionIds,
+      }
+      logError('mexerica.bot_dispatch.github.transient_error', error, {
+        github_event: event,
+        delivery,
+      })
+    } else {
+      logError('mexerica.bot_dispatch.github.failed', error, { github_event: event, delivery })
+    }
+  }
+
+  // Always run routeResourceWebhook (even if bot-dispatch failed); preserve skipAll/skipSessionIds.
+  await routeResourceWebhook(event, payload, deliveryId, wakeOptions)
+
+  if (dispatchError instanceof BotDispatchTransientError) {
+    throw new AppError(503, 'bot_dispatch_unavailable', dispatchError.message)
+  }
+  if (dispatchError) throw dispatchError
+}
+
 githubAppRoutes.post('/webhook', async (c) => {
   if (!config.byos.github.webhookSecret) {
     throw new AppError(503, 'webhook_not_configured', 'GITHUB_APP_WEBHOOK_SECRET is not set')
@@ -337,21 +379,7 @@ githubAppRoutes.post('/webhook', async (c) => {
 
   const deliveryId = delivery === '?' ? '' : delivery
 
-  try {
-    const dispatched = await dispatchGithubBotWebhook(event, payload, deliveryId)
-    const wakeOptions = {
-      skipAll: Boolean(dispatched.skipAllResourceWakes),
-      skipSessionIds: dispatched.handledSessionIds,
-    }
-
-    // Preserve installation cleanup even if resource delivery fails; skip sessions already handled or denied above.
-    await routeResourceWebhook(event, payload, deliveryId, wakeOptions)
-  } catch (error) {
-    if (error instanceof BotDispatchTransientError) {
-      throw new AppError(503, 'bot_dispatch_unavailable', error.message)
-    }
-    throw error
-  }
+  await dispatchAndRouteGithubWebhook(event, payload, delivery, deliveryId)
 
   return c.body(null, 204)
 })

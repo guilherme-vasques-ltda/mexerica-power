@@ -77,9 +77,17 @@ export type BotDispatchDeliveryDoc = BotDispatchDeliveryKey & {
 }
 
 export class BotDispatchTransientError extends Error {
-  constructor(message: string) {
+  readonly handledSessionIds?: ReadonlySet<string>
+  readonly skipAllResourceWakes?: boolean
+
+  constructor(
+    message: string,
+    context?: { handledSessionIds?: ReadonlySet<string>; skipAllResourceWakes?: boolean },
+  ) {
     super(message)
     this.name = 'BotDispatchTransientError'
+    this.handledSessionIds = context?.handledSessionIds
+    this.skipAllResourceWakes = context?.skipAllResourceWakes
   }
 }
 

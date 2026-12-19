@@ -811,4 +811,60 @@ describe('GitHub bot dispatch — lease idempotency, retries, and anti-loop', ()
     expect(state.postedComments).toHaveLength(1)
     expect(state.postedComments[0]!.body).toContain('mexerica://thread/work-1')
   })
+
+  test('does not abort remaining bots in the same comment when the first bot confirmation comment hits a transient error', async () => {
+    const devBot: AgentConversation = {
+      ...PUBLIC_BOT,
+      sessionId: 'bot-dev-2',
+      title: 'Dev Bot',
+    }
+    const payload = {
+      ...baseRepo,
+      action: 'created',
+      issue: { number: 42, title: 'Multi-bot comment' },
+      comment: { id: 305, body: '@mexerica qa-bot e @mexerica dev-bot analisem' },
+    }
+    let commentCalls = 0
+    const base = makeDeps([PUBLIC_BOT, devBot])
+    let caughtError: unknown
+
+    try {
+      await dispatchGithubBotWebhook('issue_comment', payload, 'del-multi-comment-fail', {
+        ...base,
+        postComment: (installationId, repository, issueNumber, body) => {
+          commentCalls += 1
+          if (commentCalls === 1) {
+            return Promise.reject(new BotDispatchTransientError('GitHub 429 rate limit'))
+          }
+
+          return base.postComment!(installationId, repository, issueNumber, body)
+        },
+      })
+    } catch (error) {
+      caughtError = error
+    }
+
+    expect(caughtError).toBeInstanceOf(BotDispatchTransientError)
+    const transient = caughtError as BotDispatchTransientError
+
+    expect(state.startedTurns.map((t) => t.sessionId)).toEqual(['work-1', 'work-2'])
+    expect(state.postedComments).toHaveLength(1)
+    expect(state.postedComments[0]!.body).toContain('Dev Bot')
+    expect(transient.handledSessionIds?.has('work-1')).toBe(true)
+    expect(transient.handledSessionIds?.has('work-2')).toBe(true)
+
+    // Manual redelivery recovers ONLY Bot 1's confirmation comment with zero duplicate turns/comments.
+    const redelivery = await dispatchGithubBotWebhook(
+      'issue_comment',
+      payload,
+      'del-multi-comment-fail',
+      makeDeps([PUBLIC_BOT, devBot]),
+    )
+
+    expect(redelivery.handledSessionIds.has('work-1')).toBe(true)
+    expect(redelivery.handledSessionIds.has('work-2')).toBe(true)
+    expect(state.startedTurns).toHaveLength(2)
+    expect(state.postedComments).toHaveLength(2)
+    expect(state.postedComments[1]!.body).toContain('QA Bot')
+  })
 })

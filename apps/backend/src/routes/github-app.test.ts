@@ -33,6 +33,8 @@ let startedTurns: { sessionId: string; messageId: string }[] = []
 let queuedResourceTurns: { sessionId: string; resourceId: string }[] = []
 let permissionStatus = 200
 let permissionHeaders: Record<string, string> = {}
+let commentPostResponses: (() => Response) | null = null
+let postedComments: string[] = []
 let linkedActorUserId: string | null = ADMIN
 const webhookDeliveries = new Map<string, Record<string, unknown>>()
 const webhookReservations = new Map<string, Record<string, unknown>>()
@@ -311,7 +313,20 @@ globalThis.fetch = ((input: string | URL, init?: RequestInit) => {
     return Promise.resolve(new Response(JSON.stringify({ permission: 'write' })))
   }
   if (pathname === '/repos/acme/app/issues/56/comments' && init?.method === 'POST') {
-    return Promise.resolve(new Response(JSON.stringify({ id: 777 }), { status: 201 }))
+    const bodyText = typeof init.body === 'string' ? init.body : ''
+
+    if (commentPostResponses) {
+      const custom = commentPostResponses()
+
+      if (custom.ok) postedComments.push(bodyText)
+
+      return Promise.resolve(custom)
+    }
+    postedComments.push(bodyText)
+
+    return Promise.resolve(
+      new Response(JSON.stringify({ id: 777 + postedComments.length }), { status: 201 }),
+    )
   }
 
   return Promise.resolve(new Response('{}', { status: 404 }))
@@ -362,6 +377,8 @@ beforeEach(() => {
   queuedResourceTurns = []
   permissionStatus = 200
   permissionHeaders = {}
+  commentPostResponses = null
+  postedComments = []
   linkedActorUserId = ADMIN
   webhookDeliveries.clear()
   webhookReservations.clear()
@@ -819,21 +836,49 @@ describe('POST /github-app/webhook bot-dispatch coordination', () => {
     expect(queuedResourceTurns).toEqual([])
   })
 
-  test('returns 503 on transient 5xx and 403 rate-limit GitHub permission errors so GitHub retries', async () => {
+  test('surfaces 503 on transient 5xx and 403 rate-limit GitHub permission errors without blocking routeResourceWebhook', async () => {
+    const teamHex = TEAM.toHexString()
+    const resourceKey = `github/${String(OWN_INSTALLATION)}/99/56`
+
     bindings = { _id: TEAM, githubInstallations: [{ installationId: OWN_INSTALLATION }] }
+    webhookConversations = [
+      {
+        sessionId: 'ordinary-session',
+        userId: ADMIN,
+        teamId: teamHex,
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+        linkedResources: [
+          {
+            id: 'res-ordinary',
+            key: resourceKey,
+            provider: 'github',
+            integrationId: String(OWN_INSTALLATION),
+            state: 'open',
+          },
+        ],
+      },
+    ]
     permissionStatus = 502
 
-    const res502 = await signedWebhook('issue_comment', 'del-503', {
-      action: 'created',
+    // GitHub does not automatically retry 503 webhooks; we still return 503 to surface the
+    // transient dispatch failure in GitHub's delivery log while letting routeResourceWebhook run.
+    const res502 = await signedWebhook('pull_request', 'del-503-pr', {
+      action: 'opened',
       installation: { id: OWN_INSTALLATION },
       repository: { id: 99, full_name: 'acme/app' },
       sender: { id: 5001, type: 'User', login: 'alice' },
-      issue: { number: 56, title: 'Fix bug', state: 'open' },
-      comment: { id: 402, body: '@mexerica qa-bot verifique' },
+      pull_request: {
+        number: 56,
+        title: 'Fix bug',
+        body: '@mexerica qa-bot verifique',
+        state: 'open',
+      },
     })
 
     expect(res502.status).toBe(503)
+    expect(queuedResourceTurns.map((t) => t.sessionId)).toEqual(['ordinary-session'])
 
+    queuedResourceTurns = []
     permissionStatus = 403
     permissionHeaders = { 'x-ratelimit-remaining': '0' }
     const resRateLimit = await signedWebhook('issue_comment', 'del-403-rl', {
@@ -846,5 +891,117 @@ describe('POST /github-app/webhook bot-dispatch coordination', () => {
     })
 
     expect(resRateLimit.status).toBe(503)
+  })
+
+  test('continues to the second bot AND still runs routeResourceWebhook when the first bot confirmation comment fails transiently', async () => {
+    const teamHex = TEAM.toHexString()
+    const resourceKey = `github/${String(OWN_INSTALLATION)}/99/56`
+
+    bindings = { _id: TEAM, githubInstallations: [{ installationId: OWN_INSTALLATION }] }
+    webhookConversations = [
+      {
+        sessionId: 'bot-qa',
+        userId: ADMIN,
+        teamId: teamHex,
+        title: 'QA Bot',
+        avatar: '05-rembrandt',
+        agentRuntime: 'claude-code',
+        public: true,
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+      },
+      {
+        sessionId: 'bot-dev',
+        userId: ADMIN,
+        teamId: teamHex,
+        title: 'Dev Bot',
+        avatar: '06-vermeer',
+        agentRuntime: 'claude-code',
+        public: true,
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+      },
+      {
+        sessionId: 'work-qa',
+        userId: ADMIN,
+        teamId: teamHex,
+        parentSessionId: 'bot-qa',
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+        linkedResources: [
+          {
+            id: 'res-qa',
+            key: resourceKey,
+            provider: 'github',
+            integrationId: String(OWN_INSTALLATION),
+            state: 'open',
+          },
+        ],
+      },
+      {
+        sessionId: 'work-dev',
+        userId: ADMIN,
+        teamId: teamHex,
+        parentSessionId: 'bot-dev',
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+        linkedResources: [
+          {
+            id: 'res-dev',
+            key: resourceKey,
+            provider: 'github',
+            integrationId: String(OWN_INSTALLATION),
+            state: 'open',
+          },
+        ],
+      },
+      {
+        sessionId: 'other-session',
+        userId: ADMIN,
+        teamId: teamHex,
+        credentialAccess: { githubInstallationIds: [String(OWN_INSTALLATION)] },
+        linkedResources: [
+          {
+            id: 'res-other',
+            key: resourceKey,
+            provider: 'github',
+            integrationId: String(OWN_INSTALLATION),
+            state: 'open',
+          },
+        ],
+      },
+    ]
+    webhookReservations.set(buildSessionReservationKey(teamHex, 'bot-qa', resourceKey), {
+      _id: buildSessionReservationKey(teamHex, 'bot-qa', resourceKey),
+      sessionId: 'work-qa',
+    })
+    webhookReservations.set(buildSessionReservationKey(teamHex, 'bot-dev', resourceKey), {
+      _id: buildSessionReservationKey(teamHex, 'bot-dev', resourceKey),
+      sessionId: 'work-dev',
+    })
+
+    // First bot confirmation comment POST hits transient 503; second bot comment succeeds.
+    let commentAttempts = 0
+
+    commentPostResponses = () => {
+      commentAttempts += 1
+      if (commentAttempts === 1) {
+        return new Response('Service Unavailable', { status: 503 })
+      }
+
+      return new Response(JSON.stringify({ id: 901 }), { status: 201 })
+    }
+
+    const res = await signedWebhook('issue_comment', 'del-2bots-comment-503', {
+      action: 'created',
+      installation: { id: OWN_INSTALLATION },
+      repository: { id: 99, full_name: 'acme/app' },
+      sender: { id: 5001, type: 'User', login: 'alice' },
+      issue: { number: 56, title: 'Two bots', state: 'open' },
+      comment: { id: 410, body: '@mexerica qa-bot e @mexerica dev-bot revisem' },
+    })
+
+    expect(res.status).toBe(503)
+    expect(startedTurns.map((t) => t.sessionId)).toEqual(['work-qa', 'work-dev'])
+    expect(postedComments).toHaveLength(1)
+    expect(postedComments[0]).toContain('Dev Bot')
+    // routeResourceWebhook still woke other-session while skipping BOTH handled bot sessions.
+    expect(queuedResourceTurns.map((t) => t.sessionId)).toEqual(['other-session'])
   })
 })

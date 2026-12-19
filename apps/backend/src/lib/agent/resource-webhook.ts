@@ -104,11 +104,7 @@ export function githubResourceEvents(event: string, payload: unknown, commitPull
     event === 'pull_request' &&
     ['opened', 'reopened', 'closed', 'synchronize', 'ready_for_review'].includes(action)
   ) {
-    if (body.pull_request) {
-      numbers = [body.pull_request.number]
-      if (body.sender && body.sender.type !== 'Bot' && body.repository.full_name)
-        actor = { login: body.sender.login, repository: body.repository.full_name }
-    }
+    if (body.pull_request) numbers = [body.pull_request.number]
   } else if (event === 'pull_request_review' && ['submitted', 'dismissed'].includes(action)) {
     if (body.pull_request && body.sender?.type === 'Bot') {
       // Review Apps (council bots, Copilot) have no repository permission to check.
@@ -278,7 +274,7 @@ async function wakeLinkedSessions(
 
       if (pushActor) {
         actorAllowed ??= canPush(routed.installationId, pushActor.repository, pushActor.login)
-        if (!(await actorAllowed)) return
+        if (!(await actorAllowed)) continue
       }
       const meta = { deliveryId, ci, summary: routed.summary, decision }
 

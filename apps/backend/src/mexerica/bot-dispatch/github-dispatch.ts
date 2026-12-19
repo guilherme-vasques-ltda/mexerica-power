@@ -1,53 +1,19 @@
-import { getGithubAppSlug } from '@/lib/byos/github-app-auth'
 import { logEvent } from '@/lib/observability'
 
-import { resolveVerifiedActorUserId } from './auth'
-import {
-  checkGithubWritePermission,
-  findGithubConfirmationComment,
-  findTeamsForGithubInstallation,
-  postGithubConfirmationComment,
-} from './github-api'
+import { postGithubConfirmationOnce, resolveGithubDeps } from './github-dispatch-deps'
 import { parseGithubDispatchEvent } from './github-parse'
-import {
-  claimBotDispatchConfirmation,
-  isOwnDispatchedComment,
-  markBotDispatchConfirmed,
-  releaseBotDispatchConfirmation,
-  runConfirmationOnce,
-} from './idempotency'
+import { BotDispatchTransientError } from './idempotency'
 import { resolveBotByHandle } from './parser'
-import {
-  buildExternalWebhookPrompt,
-  dispatchTurnToBot,
-  findBotResourceSessionIds,
-  listTeamBots,
-} from './session'
+import { buildExternalWebhookPrompt, dispatchTurnToBot } from './session'
 
+import type { GithubDispatchDeps } from './github-dispatch-deps'
 import type { ParsedGithubDispatchEvent } from './github-parse'
-import type { BotDispatchDeliveryKey } from './idempotency'
-import type { BotTurnDeps } from './session'
 import type { AgentConversation } from '@/lib/agent/db'
 
 export { parseGithubDispatchEvent } from './github-parse'
 export type { GithubPermissionVerdict } from './github-api'
+export type { GithubDispatchDeps } from './github-dispatch-deps'
 export type { ParsedGithubDispatchEvent } from './github-parse'
-
-export type GithubDispatchDeps = Pick<
-  BotTurnDeps,
-  'claimConfirmation' | 'markConfirmed' | 'releaseConfirmation'
-> & {
-  appSlug?: string
-  findTeamsForInstallation: typeof findTeamsForGithubInstallation
-  checkWritePermission: typeof checkGithubWritePermission
-  isOwnComment: (commentId: string | undefined) => Promise<boolean>
-  resolveVerifiedActor: (providerUserId: string, teamId: string) => Promise<string | null>
-  listTeamBots: (teamId: string) => Promise<AgentConversation[]>
-  findBotResourceSessionIds: typeof findBotResourceSessionIds
-  findExistingComment: typeof findGithubConfirmationComment
-  postComment: typeof postGithubConfirmationComment
-  turnDeps?: Partial<BotTurnDeps>
-}
 
 export type GithubDispatchedEntry = {
   teamId: string
@@ -70,69 +36,6 @@ export type GithubDispatchResult = {
 }
 
 const EMPTY_SESSIONS: ReadonlySet<string> = new Set()
-
-function defaultGithubDeps(): GithubDispatchDeps {
-  return {
-    appSlug: getGithubAppSlug(),
-    findTeamsForInstallation: (id) => findTeamsForGithubInstallation(id),
-    checkWritePermission: (id, repo, login) => checkGithubWritePermission(id, repo, login),
-    isOwnComment: (id) => isOwnDispatchedComment('github', id),
-    resolveVerifiedActor: (providerUserId, teamId) =>
-      resolveVerifiedActorUserId({ provider: 'github', providerUserId, teamId }),
-    listTeamBots: (teamId) => listTeamBots(teamId),
-    findBotResourceSessionIds: (teamId, bot, resourceKey) =>
-      findBotResourceSessionIds(teamId, bot, resourceKey),
-    findExistingComment: (id, repo, num, marker, opts) =>
-      findGithubConfirmationComment(id, repo, num, marker, opts),
-    postComment: (id, repo, num, body) => postGithubConfirmationComment(id, repo, num, body),
-    claimConfirmation: (key) => claimBotDispatchConfirmation(key),
-    markConfirmed: (key, leaseToken, commentId) =>
-      markBotDispatchConfirmed(key, leaseToken, commentId),
-    releaseConfirmation: (key, leaseToken) => releaseBotDispatchConfirmation(key, leaseToken),
-  }
-}
-
-function resolveGithubDeps(deps?: Partial<GithubDispatchDeps>): GithubDispatchDeps {
-  const base = defaultGithubDeps()
-  const turn = deps?.turnDeps
-
-  return {
-    ...base,
-    ...deps,
-    claimConfirmation: deps?.claimConfirmation ?? turn?.claimConfirmation ?? base.claimConfirmation,
-    markConfirmed: deps?.markConfirmed ?? turn?.markConfirmed ?? base.markConfirmed,
-    releaseConfirmation:
-      deps?.releaseConfirmation ?? turn?.releaseConfirmation ?? base.releaseConfirmation,
-  }
-}
-
-async function postGithubConfirmationOnce(
-  deps: GithubDispatchDeps,
-  parsed: ParsedGithubDispatchEvent,
-  deliveryKey: BotDispatchDeliveryKey,
-  botTitle: string,
-  sessionId: string,
-): Promise<void> {
-  const { installationId, repository, issueNumber } = parsed
-
-  await runConfirmationOnce({
-    deliveryKey,
-    botTitle,
-    sessionId,
-    claimConfirmation: deps.claimConfirmation,
-    markConfirmed: deps.markConfirmed,
-    releaseConfirmation: deps.releaseConfirmation,
-    findExisting: (marker, since) =>
-      deps.findExistingComment(installationId, repository, issueNumber, marker, {
-        appSlug: deps.appSlug,
-        since,
-      }),
-    postNew: (body) => deps.postComment(installationId, repository, issueNumber, body),
-    logEventName: 'mexerica.bot_dispatch.github.comment_failed',
-    logFields: { installation_id: installationId, repository, issue_number: issueNumber },
-  })
-}
-
 const BLOCK_FALLBACK_REASONS = new Set(['actor_denied', 'credential_denied', 'ambiguous_session'])
 
 async function recordBlockedSessions(
@@ -160,6 +63,66 @@ function buildGithubExternalActor(parsed: ParsedGithubDispatchEvent) {
     : undefined
 }
 
+async function dispatchSingleGithubTarget(args: {
+  teamId: string
+  parsed: ParsedGithubDispatchEvent
+  deliveryId: string
+  deps: GithubDispatchDeps
+  target: ParsedGithubDispatchEvent['targets'][number]
+  bot: AgentConversation
+  verifiedActorUserId: string | null
+  externalActor: ReturnType<typeof buildGithubExternalActor>
+  dispatched: GithubDispatchedEntry[]
+  handledSessionIds: Set<string>
+}): Promise<void> {
+  const { teamId, parsed, deliveryId, deps, target, bot, verifiedActorUserId, externalActor } = args
+  const promptText = buildExternalWebhookPrompt({
+    provider: 'github',
+    eventLabel: `${parsed.event}.${parsed.action}`,
+    trigger: target,
+    resourceTitle: parsed.resource.title,
+    resourceUrl: parsed.resource.url,
+    authorLabel: parsed.senderLogin,
+    externalTag: 'github-webhook-data',
+    externalDetails: parsed.externalDetails,
+  })
+  const outcome = await dispatchTurnToBot({
+    provider: 'github',
+    deliveryId,
+    resourceKey: parsed.resource.key,
+    resource: parsed.resource,
+    bot,
+    verifiedActorUserId,
+    ...(externalActor ? { externalActor } : {}),
+    sessionTitle: parsed.sessionTitle,
+    promptText,
+    deps: deps.turnDeps,
+  })
+
+  await recordBlockedSessions(
+    outcome,
+    { teamId, bot, resourceKey: parsed.resource.key, deps },
+    args.handledSessionIds,
+  )
+  if (outcome.dispatched && outcome.sessionId) {
+    args.dispatched.push({
+      teamId,
+      botId: bot.sessionId,
+      sessionId: outcome.sessionId,
+      handle: target.handle,
+    })
+  }
+  if (!outcome.commentNeeded || !outcome.sessionId) return
+  const key = {
+    provider: 'github' as const,
+    deliveryId,
+    resourceKey: parsed.resource.key,
+    botId: bot.sessionId,
+  }
+
+  await postGithubConfirmationOnce(deps, parsed, key, bot.title, outcome.sessionId)
+}
+
 async function dispatchGithubTeamTargets(
   teamId: string,
   parsed: ParsedGithubDispatchEvent,
@@ -173,6 +136,7 @@ async function dispatchGithubTeamTargets(
   const bots = await deps.listTeamBots(teamId)
   const dispatched: GithubDispatchedEntry[] = []
   const handledSessionIds = new Set<string>()
+  let firstTransientError: BotDispatchTransientError | null = null
 
   for (const target of parsed.targets) {
     const resolution = resolveBotByHandle(bots, target.handle)
@@ -187,48 +151,29 @@ async function dispatchGithubTeamTargets(
       })
       continue
     }
-    const bot = resolution.bot
-    const promptText = buildExternalWebhookPrompt({
-      provider: 'github',
-      eventLabel: `${parsed.event}.${parsed.action}`,
-      trigger: target,
-      resourceTitle: parsed.resource.title,
-      resourceUrl: parsed.resource.url,
-      authorLabel: parsed.senderLogin,
-      externalTag: 'github-webhook-data',
-      externalDetails: parsed.externalDetails,
-    })
-    const outcome = await dispatchTurnToBot({
-      provider: 'github',
-      deliveryId,
-      resourceKey: parsed.resource.key,
-      resource: parsed.resource,
-      bot,
-      verifiedActorUserId,
-      ...(externalActor ? { externalActor } : {}),
-      sessionTitle: parsed.sessionTitle,
-      promptText,
-      deps: deps.turnDeps,
-    })
-    const ctx = { teamId, bot, resourceKey: parsed.resource.key, deps }
-
-    await recordBlockedSessions(outcome, ctx, handledSessionIds)
-    if (outcome.dispatched && outcome.sessionId) {
-      dispatched.push({
+    try {
+      await dispatchSingleGithubTarget({
         teamId,
-        botId: bot.sessionId,
-        sessionId: outcome.sessionId,
-        handle: target.handle,
+        parsed,
+        deliveryId,
+        deps,
+        target,
+        bot: resolution.bot,
+        verifiedActorUserId,
+        externalActor,
+        dispatched,
+        handledSessionIds,
       })
+    } catch (error) {
+      if (error instanceof BotDispatchTransientError) {
+        firstTransientError ??= error
+        continue
+      }
+      throw error
     }
-    if (!outcome.commentNeeded || !outcome.sessionId) continue
-    await postGithubConfirmationOnce(
-      deps,
-      parsed,
-      { provider: 'github', deliveryId, resourceKey: parsed.resource.key, botId: bot.sessionId },
-      bot.title,
-      outcome.sessionId,
-    )
+  }
+  if (firstTransientError) {
+    throw new BotDispatchTransientError(firstTransientError.message, { handledSessionIds })
   }
 
   return { dispatched, handledSessionIds }

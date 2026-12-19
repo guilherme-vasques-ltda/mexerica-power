@@ -417,7 +417,7 @@ beforeEach(() => {
 })
 
 describe('resource-guard ancestry, human PR actions + canPush, worker revalidation & early reservation', () => {
-  test('populates routed.actor and enforces canPush for PR opened and synchronize', async () => {
+  test('enforces canPush on Bot sessions for PR opened and synchronize without setting routed.actor for ordinary sessions', async () => {
     const prPayload = {
       action: 'opened',
       installation: { id: 77 },
@@ -426,15 +426,14 @@ describe('resource-guard ancestry, human PR actions + canPush, worker revalidati
       pull_request: { number: 56 },
     }
 
-    expect(githubResourceEvents('pull_request', prPayload)[0]?.actor).toEqual({
-      login: 'alice',
-      repository: 'acme/app',
-    })
+    // Ordinary sessions keep upstream PR behavior (routed.actor stays undefined); Bot sessions
+    // still resolve the GitHub actor via authorizeGithubResourceWake + resolvePushActor.
+    expect(githubResourceEvents('pull_request', prPayload)[0]?.actor).toBeUndefined()
     expect(
       githubResourceEvents('pull_request', { ...prPayload, action: 'synchronize' })[0]?.actor,
-    ).toEqual({ login: 'alice', repository: 'acme/app' })
+    ).toBeUndefined()
 
-    // Human sender WITHOUT push permission is blocked on PR opened and synchronize.
+    // Human sender WITHOUT push permission is blocked on PR opened and synchronize for Bot sessions.
     githubRepoPermission = { status: 200, permission: 'read' }
     await routeResourceWebhook('pull_request', prPayload, 'del-open-no-push')
     await routeResourceWebhook(
