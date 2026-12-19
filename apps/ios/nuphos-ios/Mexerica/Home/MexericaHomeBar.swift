@@ -27,9 +27,8 @@ struct MexericaHomeBar: View {
         }
         .padding(6)
         .frame(height: height)
-        .background(Theme.raised, in: Capsule())
-        .overlay(Capsule().strokeBorder(Theme.outline, lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.12), radius: 18, y: 6)
+        .glass(interactive: true, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.5))
         .padding(.horizontal, 20)
         .padding(.bottom, 6)
         .frame(maxWidth: 520)
@@ -43,20 +42,20 @@ struct MexericaHomeBar: View {
     private func item(_ icon: String, _ title: LocalizedStringKey, selected: Bool, badge: Int = 0, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             MexericaIcon(icon, size: 24)
-                .foregroundStyle(selected ? Theme.heading : Theme.body)
+                .foregroundStyle(selected ? Theme.actionPrimary : Theme.body)
                 .overlay(alignment: .topTrailing) {
                     if badge > 0 {
                         Text(badge, format: .number)
                             .font(.caption2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(Theme.canvas)
+                            .foregroundStyle(Theme.textInverse)
                             .padding(.horizontal, 5)
                             .frame(minWidth: 18, minHeight: 18)
-                            .background(Theme.heading, in: Capsule())
+                            .background(Theme.attention, in: Capsule())
                             .offset(x: 10, y: -8)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background { if selected { Capsule().fill(Theme.sunken) } }
+                .background { if selected { Capsule().fill(Theme.sunken.opacity(0.85)) } }
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
