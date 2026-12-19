@@ -185,6 +185,7 @@ pub struct AppState {
     pub acp_session_states: adapters::session_snapshot::SessionSnapshots,
     pub acp_session_requests: adapters::session_requests::SessionRequests,
     pub acp_wait_deliveries: Arc<adapters::acp_server::PendingDeliveries>,
+    pub acp_resume_fences: adapters::acp_server::ResumeFences,
     pub acp_reply_registry: Option<adapters::acp_server::AcpReplyRegistry>,
     pub acp_tunnel_registry: Option<adapters::acp_server::AcpTunnelRegistry>,
     #[cfg(feature = "lineworks")]
@@ -213,9 +214,17 @@ pub struct AppState {
     pub acp_pool_liveness: Option<AcpPoolLivenessTx>,
     pub acp_pool_config: Option<tokio::sync::mpsc::Sender<AcpPoolConfigRequest>>,
     /// Ends a session for good (`session/close`): the pool resets the thread key it is sent.
-    pub acp_pool_close: Option<tokio::sync::mpsc::Sender<String>>,
+    pub acp_pool_close: Option<tokio::sync::mpsc::Sender<AcpPoolCloseRequest>>,
     /// Reads what a new session of the agent offers: `(model, reply)`.
     pub acp_fresh_config: Option<AcpFreshConfigTx>,
+}
+
+/// Queued pool-side close/reset request carrying the fence seal that authorized the close.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AcpPoolCloseRequest {
+    pub thread_key: String,
+    pub channel_id: String,
+    pub close_seal: Option<u64>,
 }
 pub type AcpFreshConfigTx = tokio::sync::mpsc::Sender<(
     Option<String>,
@@ -270,6 +279,7 @@ impl AppState {
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
             acp_wait_deliveries: Default::default(),
+            acp_resume_fences: Default::default(),
             acp_reply_registry: None,
             acp_tunnel_registry: None,
             acp_pool_cancel: None,
@@ -414,6 +424,7 @@ impl AppState {
             acp_session_states: Default::default(),
             acp_session_requests: Default::default(),
             acp_wait_deliveries: Default::default(),
+            acp_resume_fences: adapters::acp_server::ResumeFences::from_env(),
             acp_reply_registry,
             acp_tunnel_registry,
             acp_pool_cancel: None,
@@ -1050,6 +1061,7 @@ pub async fn serve(config: ServeConfig) -> anyhow::Result<()> {
         acp_session_states: Default::default(),
         acp_session_requests: Default::default(),
         acp_wait_deliveries: Default::default(),
+        acp_resume_fences: adapters::acp_server::ResumeFences::from_env(),
         acp_reply_registry,
         acp_tunnel_registry,
         acp_pool_cancel: None,
