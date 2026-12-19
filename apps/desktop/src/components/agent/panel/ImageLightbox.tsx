@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import clsx from 'clsx'
 import { useContext, useState } from 'react'
@@ -138,6 +139,7 @@ export function ImageLightbox({
   onDownload,
   onCopy,
   onAnnotateImage,
+  loadOriginalImage,
   initialAnnotating = false,
 }: {
   images: readonly LightboxImage[]
@@ -146,6 +148,7 @@ export function ImageLightbox({
   onDownload?: (index: number) => void
   onCopy?: (index: number) => void
   onAnnotateImage?: (index: number, file: File) => Promise<void>
+  loadOriginalImage?: (index: number) => Promise<Blob | null>
   initialAnnotating?: boolean
 }) {
   const { shown, visit } = useViewerVisit(index)
@@ -166,6 +169,7 @@ export function ImageLightbox({
     naturalSize: zoom.size,
     initialAnnotating,
     onAnnotateImage,
+    loadOriginalImage,
     resetZoom: () => zoom.changeZoom(null),
   })
   const close = () => {
@@ -238,55 +242,55 @@ export function ImageLightbox({
           // image area drop its focus ring for that time.
           className="group/viewer titlebar-no-drag fixed inset-0 z-lightbox flex flex-col outline-none transition-opacity duration-[50ms] ease-[cubic-bezier(0.25,1,0.5,1)] data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 data-[ending-style]:duration-[220ms] data-[ending-style]:ease-in motion-reduce:transition-none"
         >
-          {image && (
-            <>
-              <div className="flex min-h-0 flex-1">
-                <div
-                  className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 pt-10"
-                  onClick={dismissOnEmpty}
-                  onContextMenu={imageMenu.onContextMenu}
-                >
-                  <ViewerMedia
-                    {...{ image, zoom, visit, enter: growing, onLanded: land, onClose: close }}
-                    annotating={annotation.active}
-                    overlay={annotation.overlay}
-                  />
-                  <SideArrows
-                    count={count}
-                    hidden={growing || !visit.open || annotation.active}
-                    onStep={(delta) => onIndexChange((i + delta + count) % count)}
-                  />
+          {image &&
+            annotation.render(({ overlay, toolbar }) => (
+              <>
+                <div className="flex min-h-0 flex-1">
+                  <div
+                    className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center px-4 pt-10"
+                    onClick={dismissOnEmpty}
+                    onContextMenu={imageMenu.onContextMenu}
+                  >
+                    <ViewerMedia
+                      {...{ image, zoom, visit, enter: growing, onLanded: land, onClose: close }}
+                      annotating={annotation.active}
+                      overlay={overlay}
+                    />
+                    <SideArrows
+                      count={count}
+                      hidden={growing || !visit.open || annotation.active}
+                      onStep={(delta) => onIndexChange((i + delta + count) % count)}
+                    />
+                  </div>
+                  {details && !annotation.active && (
+                    <ViewerDetails
+                      items={items}
+                      index={i}
+                      size={still ? zoom.size : undefined}
+                      onSelect={onIndexChange}
+                    />
+                  )}
                 </div>
-                {details && !annotation.active && (
-                  <ViewerDetails
-                    items={items}
-                    index={i}
-                    size={still ? zoom.size : undefined}
-                    onSelect={onIndexChange}
-                  />
-                )}
-              </div>
-              <BarDock
-                hidden={growing || !visit.open || annotation.active}
-                onClick={dismissOnEmpty}
-              >
-                <ViewerBar
-                  {...{
-                    items,
-                    index: i,
-                    onSelect: onIndexChange,
-                    details,
-                    onDetailsChange: setDetails,
-                    onClose: close,
-                  }}
-                  zoom={still ? zoom : undefined}
-                  onAnnotate={annotation.canAnnotate ? annotation.start : undefined}
-                  onCopy={still && onCopy ? () => onCopy(i) : undefined}
-                  onDownload={onDownload && (() => onDownload(i))}
-                />
-              </BarDock>
-            </>
-          )}
+                <BarDock hidden={growing || !visit.open} onClick={dismissOnEmpty}>
+                  {toolbar ?? (
+                    <ViewerBar
+                      {...{
+                        items,
+                        index: i,
+                        onSelect: onIndexChange,
+                        details,
+                        onDetailsChange: setDetails,
+                        onClose: close,
+                      }}
+                      zoom={still ? zoom : undefined}
+                      onAnnotate={annotation.canAnnotate ? annotation.start : undefined}
+                      onCopy={still && onCopy ? () => onCopy(i) : undefined}
+                      onDownload={onDownload && (() => onDownload(i))}
+                    />
+                  )}
+                </BarDock>
+              </>
+            ))}
           {imageMenu.menu}
         </Dialog.Popup>
       </Dialog.Portal>

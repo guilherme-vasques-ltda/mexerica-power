@@ -200,8 +200,16 @@ export type TextMeasure = {
 }
 
 function defaultMeasure(text: string, size: number): TextMeasure {
+  let width = 0
+
+  for (const ch of text) {
+    const code = ch.codePointAt(0) ?? 0
+
+    width += code > 0x1100 ? size : size * 0.6
+  }
+
   return {
-    width: Math.max(size * 0.6, text.length * size * 0.58),
+    width: Math.max(size * 0.6, width),
     ascent: size * 0.85,
     descent: size * 0.22,
   }

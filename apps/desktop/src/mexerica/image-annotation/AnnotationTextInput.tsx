@@ -53,6 +53,7 @@ export function AnnotationTextInput({
       <input
         ref={inputRef}
         type="text"
+        maxLength={120}
         aria-label={t('Annotation text')}
         placeholder={t('Short label')}
         value={draft.input}

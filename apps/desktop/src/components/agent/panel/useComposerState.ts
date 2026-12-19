@@ -55,6 +55,7 @@ export function useComposerState({
   // instead of a generic chip. Keyed by path; loaded lazily.
   const [imageThumbs, setImageThumbs] = useState<Record<string, string>>({})
   const { revokeThumb, replaceImageAttachment } = useImageThumbUrls({
+    filePaths,
     setFilePaths,
     setImageThumbs,
   })

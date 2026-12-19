@@ -33,6 +33,7 @@ export function useAnnotationController({
   imageUrl,
   fileName,
   naturalSize,
+  loadOriginalImage,
   onSave,
   onCancel,
   svgRef,
@@ -42,6 +43,7 @@ export function useAnnotationController({
   imageUrl: string
   fileName: string
   naturalSize: Size
+  loadOriginalImage?: () => Promise<Blob | null>
   onSave: (file: File) => Promise<void>
   onCancel: () => void
   svgRef: RefObject<SVGSVGElement | null>
@@ -106,10 +108,11 @@ export function useAnnotationController({
     setSaving(true)
 
     try {
+      const original = loadOriginalImage ? await loadOriginalImage().catch(() => null) : null
       const file = await flattenAnnotatedImage({
-        source: imageUrl,
+        source: original ?? imageUrl,
         fileName,
-        mimeType: mimeTypeFromName(fileName),
+        mimeType: original?.type || mimeTypeFromName(fileName),
         marks: nextMarks,
         naturalSize,
       })
@@ -123,7 +126,17 @@ export function useAnnotationController({
       }
       setSaving(false)
     }
-  }, [fileName, finishLabel, hasActiveStroke, imageUrl, naturalSize, onCancel, onSave, saving])
+  }, [
+    fileName,
+    finishLabel,
+    hasActiveStroke,
+    imageUrl,
+    loadOriginalImage,
+    naturalSize,
+    onCancel,
+    onSave,
+    saving,
+  ])
 
   const selectTool = useCallback(
     (next: AnnotationTool) => {
@@ -154,6 +167,7 @@ export function useAnnotationController({
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
+        if (saving) return
         if (labelDraft) {
           setLabelDraft(null)
           doneButtonRef.current?.focus({ preventScroll: true })
@@ -193,7 +207,7 @@ export function useAnnotationController({
     document.addEventListener('keydown', onKeyDown, true)
 
     return () => document.removeEventListener('keydown', onKeyDown, true)
-  }, [doneButtonRef, labelDraft, onCancel, selectTool, undo])
+  }, [doneButtonRef, labelDraft, onCancel, saving, selectTool, undo])
 
   return {
     tool,

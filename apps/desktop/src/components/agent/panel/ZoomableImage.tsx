@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
 
@@ -47,8 +47,22 @@ export function ZoomableImage({
   const flight = useRef<Animation | null>(null)
   const entered = useRef(false)
   const leaving = useRef(false)
-  const { image, size, view, scale, enlarged, changeZoom, viewport, attachViewport } = zoom
+  const {
+    image,
+    size,
+    view,
+    scale,
+    enlarged,
+    changeZoom,
+    viewport,
+    attachViewport,
+    wheelDisabledRef,
+  } = zoom
   const ready = size.width > 0 && view.width > 0
+
+  useEffect(() => {
+    wheelDisabledRef.current = disableInteractions
+  }, [disableInteractions, wheelDisabledRef])
 
   useLayoutEffect(() => {
     const img = image.current

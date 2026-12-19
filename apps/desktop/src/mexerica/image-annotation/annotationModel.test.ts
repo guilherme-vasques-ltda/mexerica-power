@@ -16,8 +16,8 @@ import {
   strokePath,
   undoMarks,
 } from './annotationModel.ts'
-import { rgbChannelsToCss } from './palette.ts'
 import { createObjectUrlTracker } from './objectUrlTracker.ts'
+import { rgbChannelsToCss } from './palette.ts'
 
 import type { ArrowMark, DrawnStroke } from './annotationModel.ts'
 
@@ -218,4 +218,21 @@ test('object URL tracker revokes replaced, removed, and all blob URLs', () => {
   tracker.track('/c.png', 'blob:three')
   tracker.revokeAll()
   assert.deepEqual(revoked, ['blob:one', 'blob:two', 'blob:three'])
+})
+
+test('positionTextLabel accounts for wide CJK characters when clamping bounds', () => {
+  const image = { width: 120, height: 100 }
+  const label = positionTextLabel({
+    anchor: { x: 100, y: 10 },
+    text: '漢字テスト',
+    size: 20,
+    color: 'rgb(245, 138, 31)',
+    outline: 'rgb(255, 255, 255)',
+    naturalSize: image,
+    id: 1,
+  })
+
+  assert.ok(label)
+  assert.ok(label.x < 25, `expected CJK label pulled left, got x=${label.x}`)
+  assert.ok(label.bounds.x + label.bounds.width <= image.width + 0.01)
 })

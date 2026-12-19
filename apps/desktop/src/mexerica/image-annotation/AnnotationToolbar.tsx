@@ -12,8 +12,8 @@ import type { RefObject } from 'react'
 
 function swatchLabel(labelKey: (typeof ANNOTATION_PALETTE)[number]['labelKey']): string {
   switch (labelKey) {
-    case 'Brand orange':
-      return t('Brand orange')
+    case 'Accent':
+      return t('Accent')
     case 'Red':
       return t('Red')
     case 'Amber':
@@ -78,7 +78,7 @@ export function AnnotationToolbar({
     <div
       role="toolbar"
       aria-label={t('Annotation tools')}
-      className="theme-dark absolute bottom-full left-1/2 z-10 mb-2 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-[10px] border border-line-control bg-elevated p-1 text-secondary shadow-2xl"
+      className="theme-dark flex w-max max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-1 rounded-[10px] border border-line-control bg-elevated p-1 text-secondary shadow-2xl"
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
     >

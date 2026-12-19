@@ -17,5 +17,13 @@ export async function saveAnnotatedAttachment(
 
   if (!filePath) throw new Error('Could not save annotated image')
 
+  try {
+    const thumb = await api.readImageAttachment?.(filePath)
+
+    if (thumb?.url) return { filePath, previewUrl: thumb.url }
+  } catch {
+    // Fall back to an ObjectURL if thumbnail generation fails.
+  }
+
   return { filePath, previewUrl: URL.createObjectURL(file) }
 }

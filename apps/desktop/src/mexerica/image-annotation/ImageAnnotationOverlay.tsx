@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { t } from '../../i18n'
 
+import { ActiveAnnotationSession } from './ActiveAnnotationSession'
 import {
   arrowGeometry,
   displayToNatural,
@@ -17,20 +18,21 @@ import {
   strokePath,
 } from './annotationModel'
 import { AnnotationTextInput } from './AnnotationTextInput'
-import { AnnotationToolbar } from './AnnotationToolbar'
 import { resolveSwatchColors } from './palette'
-import { useAnnotationController } from './useAnnotationController'
 
 import type { Mark, Point, Size, TextMark } from './annotationModel'
-import type { PointerEvent } from 'react'
+import type { useAnnotationController } from './useAnnotationController'
+import type { PointerEvent, RefObject } from 'react'
 
-type ActiveStroke = {
+export type ActiveStroke = {
   kind: 'draw' | 'arrow'
   pointerId: number
   color: string
   width: number
   points: Point[]
 }
+
+export type AnnotationController = ReturnType<typeof useAnnotationController>
 
 function TextMarkSvg({ mark }: { mark: TextMark }) {
   return (
@@ -51,33 +53,22 @@ function TextMarkSvg({ mark }: { mark: TextMark }) {
   )
 }
 
-export function ImageAnnotationOverlay({
-  imageUrl,
+export function AnnotationLayer({
+  ctrl,
   fileName,
   naturalSize,
-  onSave,
-  onCancel,
+  svgRef,
+  activeStrokeRef,
+  doneButtonRef,
 }: {
-  imageUrl: string
+  ctrl: AnnotationController
   fileName: string
   naturalSize: Size
-  onSave: (file: File) => Promise<void>
-  onCancel: () => void
+  svgRef: RefObject<SVGSVGElement | null>
+  activeStrokeRef: RefObject<ActiveStroke | null>
+  doneButtonRef: RefObject<HTMLButtonElement | null>
 }) {
   const [liveMark, setLiveMark] = useState<Mark | null>(null)
-  const svgRef = useRef<SVGSVGElement>(null)
-  const activeStrokeRef = useRef<ActiveStroke | null>(null)
-  const doneButtonRef = useRef<HTMLButtonElement>(null)
-  const ctrl = useAnnotationController({
-    imageUrl,
-    fileName,
-    naturalSize,
-    onSave,
-    onCancel,
-    svgRef,
-    doneButtonRef,
-    hasActiveStroke: () => activeStrokeRef.current !== null,
-  })
 
   const pointFromEvent = (event: PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -219,7 +210,7 @@ export function ImageAnnotationOverlay({
     )
 
   return (
-    <>
+    <div className="theme-dark absolute inset-0">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${naturalSize.width} ${naturalSize.height}`}
@@ -230,7 +221,7 @@ export function ImageAnnotationOverlay({
         role="img"
         aria-label={t('Annotate {name}', { name: fileName })}
         className={clsx(
-          'absolute inset-0 h-full w-full touch-none rounded-lg',
+          'h-full w-full touch-none rounded-lg',
           ctrl.tool === 'draw' || ctrl.tool === 'arrow'
             ? 'cursor-crosshair'
             : ctrl.tool === 'text'
@@ -265,21 +256,26 @@ export function ImageAnnotationOverlay({
           }}
         />
       )}
+    </div>
+  )
+}
 
-      <AnnotationToolbar
-        tool={ctrl.tool}
-        swatchId={ctrl.swatchId}
-        canUndo={Boolean(ctrl.labelDraft) || ctrl.history.past.length > 0}
-        canClear={ctrl.history.marks.length > 0}
-        saving={ctrl.saving}
-        doneButtonRef={doneButtonRef}
-        onSelectTool={ctrl.selectTool}
-        onSelectSwatch={ctrl.updateSwatch}
-        onUndo={ctrl.undo}
-        onClear={ctrl.clearAll}
-        onCancel={onCancel}
-        onSave={() => void ctrl.handleSave()}
-      />
-    </>
+export function ImageAnnotationOverlay(props: {
+  imageUrl: string
+  fileName: string
+  naturalSize: Size
+  loadOriginalImage?: () => Promise<Blob | null>
+  onSave: (file: File) => Promise<void>
+  onCancel: () => void
+}) {
+  return (
+    <ActiveAnnotationSession {...props}>
+      {({ overlay, toolbar }) => (
+        <>
+          {overlay}
+          {toolbar}
+        </>
+      )}
+    </ActiveAnnotationSession>
   )
 }

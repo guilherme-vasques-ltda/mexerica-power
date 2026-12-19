@@ -28,7 +28,10 @@ afterEach(async () => {
   dom.document.body.innerHTML = ''
 })
 
-async function renderOverlay() {
+async function renderOverlay(opts?: {
+  onSave?: (file: File) => Promise<void>
+  loadOriginalImage?: () => Promise<Blob | null>
+}) {
   let canceled = 0
   const saved: File[] = []
   const container = dom.document.createElement('div')
@@ -42,9 +45,12 @@ async function renderOverlay() {
         imageUrl: 'data:image/png;base64,iVBORw0KGgo=',
         fileName: 'sample.png',
         naturalSize: { width: 400, height: 300 },
-        onSave: async (file) => {
-          saved.push(file)
-        },
+        loadOriginalImage: opts?.loadOriginalImage,
+        onSave:
+          opts?.onSave ??
+          (async (file) => {
+            saved.push(file)
+          }),
         onCancel: () => {
           canceled += 1
         },
@@ -113,36 +119,22 @@ test('Escape cancels annotation without saving when no text draft is active', as
 
 test('creates arrow mark, supports undo and clear all', async () => {
   const { svg, button } = await renderOverlay()
+  const fire = (type: string, x: number, y: number) =>
+    svg.dispatchEvent(
+      new dom.PointerEvent(type, {
+        button: 0,
+        pointerId: 1,
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+      }) as never,
+    )
 
   await act(async () => button('Draw arrow (A)')?.click())
   await act(async () => {
-    svg.dispatchEvent(
-      new dom.PointerEvent('pointerdown', {
-        button: 0,
-        pointerId: 1,
-        clientX: 20,
-        clientY: 20,
-        bubbles: true,
-      }) as never,
-    )
-    svg.dispatchEvent(
-      new dom.PointerEvent('pointermove', {
-        button: 0,
-        pointerId: 1,
-        clientX: 160,
-        clientY: 120,
-        bubbles: true,
-      }) as never,
-    )
-    svg.dispatchEvent(
-      new dom.PointerEvent('pointerup', {
-        button: 0,
-        pointerId: 1,
-        clientX: 160,
-        clientY: 120,
-        bubbles: true,
-      }) as never,
-    )
+    fire('pointerdown', 20, 20)
+    fire('pointermove', 160, 120)
+    fire('pointerup', 160, 120)
   })
 
   assert.equal(svg.querySelectorAll('path').length, 1)
@@ -193,4 +185,110 @@ test('text tool creates short label, ignores IME Enter, and commits on normal En
   })
   assert.equal(container.querySelector('input[aria-label="Annotation text"]'), null)
   assert.equal(getCanceled(), 0)
+})
+
+test('overlay wraps SVG in .theme-dark and text input enforces maxLength=120', async () => {
+  const { container, svg, button } = await renderOverlay()
+
+  assert.ok(svg.closest('.theme-dark'), 'SVG must live inside .theme-dark')
+  await act(async () => button('Add text (T)')?.click())
+  await act(async () => {
+    svg.dispatchEvent(
+      new dom.PointerEvent('pointerdown', {
+        button: 0,
+        pointerId: 10,
+        clientX: 40,
+        clientY: 40,
+        bubbles: true,
+      }) as never,
+    )
+  })
+  const input = container.querySelector('input[aria-label="Annotation text"]') as HTMLInputElement
+
+  assert.equal(input.getAttribute('maxlength'), '120')
+})
+
+test('ignores pointercancel, lostpointercapture, and second multitouch pointer', async () => {
+  const { svg } = await renderOverlay()
+  const fire = (type: string, pointerId: number, x: number, y: number) =>
+    svg.dispatchEvent(
+      new dom.PointerEvent(type, {
+        button: 0,
+        pointerId,
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+      }) as never,
+    )
+
+  await act(async () => {
+    fire('pointerdown', 1, 20, 20)
+    fire('pointermove', 1, 80, 80)
+    fire('pointercancel', 1, 80, 80)
+  })
+  assert.equal(svg.querySelectorAll('path').length, 0, 'pointercancel discards active stroke')
+
+  await act(async () => {
+    fire('pointerdown', 2, 20, 20)
+    fire('pointermove', 2, 80, 80)
+    fire('lostpointercapture', 2, 80, 80)
+  })
+  assert.equal(svg.querySelectorAll('path').length, 0, 'lostpointercapture discards active stroke')
+
+  await act(async () => {
+    fire('pointerdown', 3, 20, 20)
+    fire('pointerdown', 4, 200, 200)
+    fire('pointermove', 4, 250, 250)
+    fire('pointerup', 4, 250, 250)
+    fire('pointermove', 3, 90, 90)
+    fire('pointerup', 3, 90, 90)
+  })
+  assert.equal(svg.querySelectorAll('path').length, 1, 'second finger does not commit extra mark')
+})
+
+test('Escape is ignored while saving is in progress', async () => {
+  let resolveOriginal!: (blob: Blob | null) => void
+  const { svg, button, getCanceled } = await renderOverlay({
+    loadOriginalImage: () =>
+      new Promise((resolve) => {
+        resolveOriginal = resolve
+      }),
+  })
+
+  await act(async () => button('Draw arrow (A)')?.click())
+  await act(async () => {
+    const fire = (type: string, x: number, y: number) =>
+      svg.dispatchEvent(
+        new dom.PointerEvent(type, {
+          button: 0,
+          pointerId: 5,
+          clientX: x,
+          clientY: y,
+          bubbles: true,
+        }) as never,
+      )
+
+    fire('pointerdown', 10, 10)
+    fire('pointerup', 120, 80)
+  })
+
+  const doneBtn = [...dom.document.querySelectorAll('button')].find((b) =>
+    b.textContent?.includes('Done'),
+  ) as HTMLButtonElement
+
+  await act(async () => doneBtn.click())
+  assert.ok(
+    [...dom.document.querySelectorAll('button')].some((b) => b.textContent?.includes('Saving')),
+    'enters saving state',
+  )
+
+  await act(async () => {
+    dom.document.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }) as never,
+    )
+  })
+  assert.equal(getCanceled(), 0, 'Escape must be ignored while saving')
+
+  // Reject cleanly so unmount finishes without hanging timers
+  await act(async () => resolveOriginal(null))
 })

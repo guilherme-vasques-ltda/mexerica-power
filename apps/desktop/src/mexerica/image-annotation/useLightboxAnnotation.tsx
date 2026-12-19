@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
-import { ImageAnnotationOverlay } from './ImageAnnotationOverlay'
+import { ActiveAnnotationSession } from './ActiveAnnotationSession'
 
 import type { Size } from './annotationModel'
 import type { ReactNode } from 'react'
@@ -14,6 +14,7 @@ export function useLightboxAnnotation({
   naturalSize,
   initialAnnotating,
   onAnnotateImage,
+  loadOriginalImage,
   resetZoom,
 }: {
   index: number | null
@@ -23,18 +24,23 @@ export function useLightboxAnnotation({
   naturalSize: Size
   initialAnnotating: boolean
   onAnnotateImage?: (index: number, file: File) => Promise<void>
+  loadOriginalImage?: (index: number) => Promise<Blob | null>
   resetZoom: () => void
 }): {
   canAnnotate: boolean
   active: boolean
   start: () => void
   exit: () => void
-  overlay: ReactNode
+  render: (
+    children: (parts: { overlay?: ReactNode; toolbar?: ReactNode }) => ReactNode,
+  ) => ReactNode
 } {
   const [annotatingKey, setAnnotatingKey] = useState<string | null>(null)
   const [dismissedInitKey, setDismissedInitKey] = useState<string | null>(null)
   const viewKey = index !== null && still ? `${String(visitId)}:${String(i)}:${still.url}` : null
-  const canAnnotate = Boolean(still && onAnnotateImage)
+  const canAnnotate = Boolean(
+    still && onAnnotateImage && naturalSize.width > 0 && naturalSize.height > 0,
+  )
   const active =
     canAnnotate &&
     viewKey !== null &&
@@ -51,19 +57,27 @@ export function useLightboxAnnotation({
     setAnnotatingKey(viewKey)
   }
 
-  const overlay =
+  const render = (
+    children: (parts: { overlay?: ReactNode; toolbar?: ReactNode }) => ReactNode,
+  ): ReactNode =>
     active && still && onAnnotateImage ? (
-      <ImageAnnotationOverlay
+      <ActiveAnnotationSession
+        key={viewKey}
         imageUrl={still.url}
         fileName={still.fileName}
-        naturalSize={naturalSize.width > 0 ? naturalSize : { width: 1, height: 1 }}
+        naturalSize={naturalSize}
+        loadOriginalImage={loadOriginalImage ? () => loadOriginalImage(i) : undefined}
         onCancel={exit}
         onSave={async (file) => {
           await onAnnotateImage(i, file)
           exit()
         }}
-      />
-    ) : undefined
+      >
+        {children}
+      </ActiveAnnotationSession>
+    ) : (
+      children({})
+    )
 
-  return { canAnnotate, active, start, exit, overlay }
+  return { canAnnotate, active, start, exit, render }
 }

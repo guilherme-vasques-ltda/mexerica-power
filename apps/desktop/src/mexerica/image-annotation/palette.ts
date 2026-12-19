@@ -4,11 +4,11 @@ export type AnnotationSwatch = {
   readonly id: string
   readonly cssVar: string
   readonly lightOutline: boolean
-  readonly labelKey: 'Brand orange' | 'Red' | 'Amber' | 'Green' | 'Blue' | 'White' | 'Primary ink'
+  readonly labelKey: 'Accent' | 'Red' | 'Amber' | 'Green' | 'Blue' | 'White' | 'Primary ink'
 }
 
 export const ANNOTATION_PALETTE: readonly AnnotationSwatch[] = [
-  { id: 'brand', cssVar: '--color-line-brand', lightOutline: true, labelKey: 'Brand orange' },
+  { id: 'brand', cssVar: '--color-line-brand', lightOutline: true, labelKey: 'Accent' },
   { id: 'danger', cssVar: '--color-status-danger', lightOutline: true, labelKey: 'Red' },
   { id: 'warning', cssVar: '--color-status-warning', lightOutline: false, labelKey: 'Amber' },
   { id: 'success', cssVar: '--color-status-success', lightOutline: true, labelKey: 'Green' },
