@@ -2,7 +2,6 @@
 // request is the person's own message typed in the app, in their direct chat with that Bot.
 // Groups, channels, rooms, other people's messages, other agents, bridges, automations and tokens
 // never reach it.
-import { requestOwner } from '@/lib/claude-code-preview/preview-tools/decision-requests'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { getTeamMembership } from '@/lib/identity'
@@ -67,7 +66,7 @@ export async function directChat(
   deps: DirectChatDeps,
 ): Promise<{ botId: string } | { problem: string }> {
   if (ctx.turnOrigin !== 'user' || !ctx.turnKey || ctx.bergaRole) return { problem: NOT_DIRECT }
-  if (requestOwner(ctx) !== ctx.userId) return { problem: NOT_DIRECT }
+  if ((ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId) return { problem: NOT_DIRECT }
   const chat = await deps.conversation(ctx)
 
   if (

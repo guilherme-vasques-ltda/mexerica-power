@@ -3,6 +3,8 @@
 // listed only when the conversation selected a credential for that provider, so the
 // runtime leaves the rest out of the session's plugin. The files stay on disk: a
 // credential selected later names its skill's path in its setup hint.
+import { config } from '@/config'
+
 const codingSkills = ['plugin-capy', 'plugin-devin', 'plugin-cursor', 'plugin-paradev', 'plugin-t3']
 const SKILL_PROVIDERS: Record<string, string[]> = {
   aws: ['aws'],
@@ -53,6 +55,8 @@ export function hiddenSkills(
 ): string[] {
   // A Personal Credential's id is its provider: github, linear, gmail, …
   const providers = new Set(selected.map((c) => (c.provider === 'personal' ? c.id : c.provider)))
+
+  if (config.mexericaLinear.enabled) providers.delete('linear')
 
   const hidden = Object.entries(SKILL_PROVIDERS)
     .filter(([, needs]) => !needs.some((provider) => providers.has(provider)))

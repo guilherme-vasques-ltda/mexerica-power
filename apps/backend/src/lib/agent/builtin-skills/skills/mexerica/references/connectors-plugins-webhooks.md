@@ -12,6 +12,9 @@ Open **Connectors** from the bottom of the sidebar. In Desktop it opens as its o
 ### Per-Bot Connection Policies
 Connections are **never** blindly shared with every Bot. For each Bot you control access per connection: **Nothing**, **Custom** (`read`, `create`, `edit`, `delete` where actions are classified), or **Everything** (requires explicit confirmation). Unclassified connections use all-or-nothing. MCP approval cards offer `Approve once` / `Deny`.
 
+### Linear for Bots
+Native Linear is on by default; a server administrator can turn it off, and while it is off the older Linear integration keeps working. With native Linear on, each allowed Bot can read issues, comments, teams, projects and cycles, and create issues, labels, comments and project updates. It can also change issue title, description, status, labels, assignee, priority, estimate, due date, parent, cycle or project, relate issues, and link a pull request or the conversation to an issue. Nothing in Linear is deleted. Editing an existing issue, relating issues, linking a pull request or linking the conversation works only in a direct chat with the Bot; creating issues, labels, comments and project updates also works in group chats and automations, marked with who or what asked. A personal Linear account is used only in the direct chat with its owner. A team Linear account needs a turn whose sender can be verified. Per-Bot Linear permissions are **Read**, **Create**, **Comment** and **Edit**; a Bot without a permission does not see the matching actions. The conversation and the issue are linked both ways, and the link opens the Mexerica conversation inside the app.
+
 ## Sidebar Plugins Page
 The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 1. **Personal areas:** toggle My tasks, People, Notes, and Automation calendar.
