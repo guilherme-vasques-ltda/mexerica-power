@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -51,6 +52,7 @@ app.use('*', async (c, next) => {
   c.set('teamId', TEAM_ID.toHexString())
   c.set('userId', 'admin-user')
   c.set('teamRole', 'ADMINISTRATOR')
+  c.set('sessionId', 'test-human-session')
   await next()
 })
 app.route('/', linearWorkspacesRoutes)

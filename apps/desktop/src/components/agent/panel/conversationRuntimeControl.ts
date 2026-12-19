@@ -88,6 +88,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     Boolean(tab?.runtimeId?.includes('_mexerica-engine_'))
   const moving = Boolean(tab?.movingTo)
   const moveInFlight = useRef(false)
+  const checkInFlight = useRef(false)
 
   const move = useCallback(
     async (runtimeId: string, grantComputerUse?: boolean) => {
@@ -185,39 +186,56 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
         (instance) => instance.provider !== ENGINE || instance === current,
       ),
       ...(canMove && {
-        onSelect: (runtimeId: string, access) => {
+        onSelect: async (runtimeId: string, access) => {
           const target = runtimeInstances.find((instance) => instance.id === runtimeId)
 
-          if (target?.provider === ENGINE) return
-          if (!target) return void move(runtimeId)
+          if (
+            target?.provider === ENGINE ||
+            checkInFlight.current ||
+            moving ||
+            moveInFlight.current
+          )
+            return
+          if (!target) {
+            await move(runtimeId)
+
+            return
+          }
           const hostTrust = localAgentMoveWarning(target, access, c.currentUser?.id)
 
-          void api
-            .agentCheckConversationMove(sessionId, teamId, runtimeId)
-            // A backend without the check: nobody to list, as before.
-            .catch(() => null)
-            .then((check) => {
-              // Mexerica (MEP-1018): the destination's RAM limit and the project folder.
-              const refusal = destinationRefusal(target, check)
+          checkInFlight.current = true
+          try {
+            const check = await api
+              .agentCheckConversationMove(sessionId, teamId, runtimeId)
+              // A backend without the check: nobody to list, as before.
+              .catch(() => null)
+            // Mexerica (MEP-1018): the destination's RAM limit and the project folder.
+            const refusal = destinationRefusal(target, check)
 
-              if (refusal) {
-                toast.error(t('Could not move this task'), refusal)
+            if (refusal) {
+              toast.error(t('Could not move this task'), refusal)
 
-                return
-              }
-              const notice =
-                [moveNotice(target, hostTrust, check), destinationNotice(target, check)]
-                  .filter(Boolean)
-                  .join(' ') || undefined
+              return
+            }
+            const notice =
+              [moveNotice(target, hostTrust, check), destinationNotice(target, check)]
+                .filter(Boolean)
+                .join(' ') || undefined
 
-              if (!notice) return void move(runtimeId)
-              setPendingMove({
-                target,
-                notice,
-                docs: hostTrust !== undefined,
-                grant: Boolean(check?.canGrant && check.losing.length > 0),
-              })
+            if (!notice) {
+              await move(runtimeId)
+
+              return
+            }
+            setPendingMove({
+              target,
+              notice,
+              docs: hostTrust !== undefined,
+              grant: Boolean(check?.canGrant && check.losing.length > 0),
             })
+          } finally {
+            checkInFlight.current = false
+          }
         },
       }),
       selectDisabled: moving,

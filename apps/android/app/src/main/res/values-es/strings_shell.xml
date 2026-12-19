@@ -21,7 +21,7 @@
     <string name="shell_link_retry">No pudimos abrir este agente. Vuelve a probar el enlace.</string>
     <string name="shell_link_offline">No pudimos abrir este agente. Comprueba tu conexión y vuelve a probar el enlace.</string>
     <string name="shell_server_settings">Ajustes del servidor</string>
-    <string name="shell_server_body">Usa Nuphos Cloud o introduce la dirección HTTPS de tu backend autoalojado.</string>
+    <string name="shell_server_body">Usa Mexerica Cloud o introduce la dirección HTTPS de tu propio servidor.</string>
     <string name="shell_server_address">Dirección del servidor</string>
     <string name="shell_use_nuphos_cloud">Usar Nuphos Cloud</string>
     <string name="shell_server_save_failed">No se pudo guardar el servidor. Inténtalo de nuevo.</string>
@@ -65,7 +65,7 @@
     <string name="shell_auth_username_taken">Ese nombre de usuario ya está en uso. Elige otro.</string>
     <string name="shell_auth_profile_failed">No pudimos guardar tu perfil.</string>
     <string name="shell_auth_unreachable">No pudimos conectar con Nuphos. Comprueba tu conexión e inténtalo de nuevo.</string>
-    <string name="shell_auth_account_expired">La sesión de esta cuenta caducó. Vuelve a iniciar sesión.</string>
+    <string name="shell_auth_account_expired">Se cerró la sesión de esta cuenta. Vuelve a iniciar sesión.</string>
     <string name="shell_auth_window_failed">No pudimos abrir la ventana de inicio de sesión. Inténtalo de nuevo.</string>
     <string name="shell_auth_secure_incomplete">El inicio de sesión seguro no se completó. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="shell_auth_wrong_password">El correo o la contraseña no son correctos.</string>
@@ -100,7 +100,7 @@
     <string name="shell_workspace_rejected">Se rechazó la solicitud del equipo. Revisa el nombre o actualiza la lista.</string>
     <string name="shell_workspace_conflict">La solicitud del equipo entra en conflicto con el estado guardado. Actualiza tus equipos.</string>
     <string name="shell_workspace_unconfirmed">No pudimos confirmar el resultado. Actualiza tus equipos guardados.</string>
-    <string name="shell_bot_no_runtime">Este equipo aún no tiene entorno de ejecución. Añade uno en la página Entornos de ejecución y luego crea tu bot.</string>
+    <string name="shell_bot_no_runtime">Este equipo aún no tiene IA. Añade una en la página IAs y luego crea tu bot.</string>
     <string name="shell_bot_chat_failed">Se creó el bot, pero su chat no se abrió. Inténtalo de nuevo.</string>
     <string name="shell_bot_create_failed">No se pudo crear este bot. Inténtalo de nuevo.</string>
     <string name="shell_chat_fallback_title">Chat</string>
@@ -110,7 +110,7 @@
     <string name="shell_watch_refresh_failed">No se pudo actualizar el estado de vigilancia. Inténtalo de nuevo.</string>
     <string name="shell_watch_saved_refresh_failed">Se guardó el cambio de vigilancia, pero no se pudo actualizar el estado. Actualiza e inténtalo de nuevo.</string>
     <string name="shell_watch_update_failed">No se pudo cambiar el estado de vigilancia. Actualiza e inténtalo de nuevo.</string>
-    <string name="shell_session_expired">Tu sesión caducó. Vuelve a iniciar sesión.</string>
+    <string name="shell_session_expired">Se cerró tu sesión. Vuelve a iniciar sesión.</string>
     <string name="shell_unlink_forbidden">Esta tarea no está disponible o ya no tienes permiso para desvincularla.</string>
     <string name="shell_unlink_failed">No se pudo desvincular el agente. Inténtalo de nuevo.</string>
     <string name="shell_task_list_interrupted">Se interrumpió la actualización de la lista de tareas. Inténtalo de nuevo.</string>
@@ -147,9 +147,9 @@
     <string name="shell_voice_transcribe_edit">Transcribir y editar</string>
     <string name="shell_voice_transcribe_send">Transcribir y enviar</string>
     <string name="shell_voice_subscription">La entrada de voz está incluida en la suscripción de Nuphos.</string>
-    <string name="shell_voice_prompt_save_failed">No se pudo guardar el prompt.</string>
-    <string name="shell_voice_prompt">Prompt de transcripción</string>
-    <string name="shell_voice_reset_prompt">Restablecer prompt</string>
+    <string name="shell_voice_prompt_save_failed">No se pudieron guardar las instrucciones. Inténtalo de nuevo.</string>
+    <string name="shell_voice_prompt">Instrucciones de transcripción</string>
+    <string name="shell_voice_reset_prompt">Restablecer instrucciones</string>
     <string name="shell_desktop">Escritorio</string>
     <string name="shell_desktop_decode_failed">No se pudo decodificar este escritorio. Reintenta para iniciar una conexión nueva.</string>
     <string name="shell_desktop_failed">Falló la conexión con el escritorio.</string>

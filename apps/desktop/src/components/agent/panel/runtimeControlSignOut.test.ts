@@ -51,7 +51,7 @@ test('yellow: a signed-out agent on an online Box cannot send', () => {
   const signedOut = control({ online: true, signedIn: false })
 
   assert.equal(selectedAgentReachability(signedOut), 'signIn')
-  assert.equal(runtimeControlSendBlock(signedOut), 'The runtime needs to sign in')
+  assert.equal(runtimeControlSendBlock(signedOut), 'The AI needs to sign in')
 })
 
 test('red: an agent on a computer that is away cannot send, whatever its sign-in', () => {
@@ -103,7 +103,7 @@ test('a signed-out agent is named with its computer, not as the computer', () =>
     'Reviewer on Box 1',
   )
   assert.equal(selectedAgentName(control(undefined)), 'Claude Code')
-  assert.equal(selectedAgentName({ value: null }), 'The runtime')
+  assert.equal(selectedAgentName({ value: null }), 'The AI')
   // On a computer with two accounts the account is shown, unless a person named the agent.
   const account = { accountLabel: 'Claude Code · sam@example.com' }
 
@@ -164,7 +164,7 @@ test("a conversation whose agent is gone can't send, and says why", () => {
 
   assert.equal(runtimeGone(gone), true)
   // Moving it is the fix, so its manager is asked to pick; anyone else is told what happened.
-  assert.equal(runtimeControlSendBlock({ ...gone, onSelect: noop }), 'Choose a runtime to send')
+  assert.equal(runtimeControlSendBlock({ ...gone, onSelect: noop }), 'Choose an AI to send')
   assert.equal(runtimeControlSendBlock(gone), 'Build agent is no longer available.')
   // Not known yet, or no agent named at all: nothing to say.
   assert.equal(runtimeGone({ ...gone, unavailable: false }), false)

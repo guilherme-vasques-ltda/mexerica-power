@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:5aee0d06606676f060e3878bb19564916fa38d37b5e710a4ab86a9363237b794"
+          "version": "repo-file-v1:sha256:de52fef1b22da32c4e7c4879402259aea5bedbb96810a6cd257bc69bc5f4d900"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:279d2a4b87a3e6ebbbcb9ac065ebb33d0642ccbc396ebc0f11514abbe673b007"
+          "version": "repo-file-v1:sha256:24f0cf58e59e8d9a0368c5d30279602a455962856a43d06b5a5dcbe2fdd72cfd"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:7fe488af6e8cdcd0ef64e73a36eda1d3b527296d1a14644fc98c3a6718056369"
+          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:41e1ba9d38f6d8ef82a8078f0d41855285890084166bb532e2dc27d6427a84e3"
+          "version": "repo-file-v1:sha256:9809d2fc3db0ccdc66caf5d8b698a60ec3887d3173553c94c87f326ffb0f364f"
         }
       ]
     },
@@ -196,7 +196,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts",
-          "version": "repo-file-v1:sha256:41e1ba9d38f6d8ef82a8078f0d41855285890084166bb532e2dc27d6427a84e3"
+          "version": "repo-file-v1:sha256:9809d2fc3db0ccdc66caf5d8b698a60ec3887d3173553c94c87f326ffb0f364f"
         }
       ]
     },
@@ -206,11 +206,21 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:5aee0d06606676f060e3878bb19564916fa38d37b5e710a4ab86a9363237b794"
+          "version": "repo-file-v1:sha256:de52fef1b22da32c4e7c4879402259aea5bedbb96810a6cd257bc69bc5f4d900"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:279d2a4b87a3e6ebbbcb9ac065ebb33d0642ccbc396ebc0f11514abbe673b007"
+          "version": "repo-file-v1:sha256:24f0cf58e59e8d9a0368c5d30279602a455962856a43d06b5a5dcbe2fdd72cfd"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a0fca3964704fbfa63df1087c5b32f5",
+      "statement": "The trigger scheduler runs a BullMQ queue and worker on Redis, is skipped with a warning when Redis is disabled, and the same worker also runs task-report delivery, resource-session turns, answer delivery and held-delivery flushes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
+          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
         }
       ]
     }

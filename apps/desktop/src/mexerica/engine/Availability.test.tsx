@@ -49,7 +49,7 @@ test('a server without the capability ignores even a cached local offer', () => 
   try {
     const html = renderToStaticMarkup(<Trial />)
 
-    assert.match(html, /This server is not offering Mexerica Engine for this computer/)
+    assert.match(html, /This computer can’t connect an AI with a key right now/)
     assert.doesNotMatch(
       html,
       /Available|Analyze an image|Quote a Wiki page|Test key|Protocol|radiogroup/,

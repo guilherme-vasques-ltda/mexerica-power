@@ -70,6 +70,13 @@ enum LiveCallModelTests {
               "a call without the terms accepted asks for them")
         check(LiveCallModel.asksForGeminiTerms(LiveCallRefusal(code: "voice_gemini_terms_changed", status: 409)), "changed terms ask again")
         check(!LiveCallModel.asksForGeminiTerms(LiveCallRefusal(code: "voice_key_missing", status: 409)), "another 409 does not")
+        // A sign-in that is not recent enough: what clears it is read, a code or signing in again, and only for that refusal.
+        let refusal = { (body: String) in LiveCallRefusal.parse(Data(body.utf8), status: 403) }
+        check(refusal(#"{"error":{"code":"reauth_required","details":{"method":"mfa"}}}"#).reauth == "mfa", "a code clears it")
+        check(refusal(#"{"error":{"code":"reauth_required","details":{"method":"sign_in"}}}"#).reauth == "sign_in", "signing in again clears it")
+        check(refusal(#"{"error":{"code":"reauth_required"}}"#).reauth == "sign_in" && refusal(#"{"error":{"code":"reauth_required","details":{"method":7}}}"#).reauth == "sign_in",
+              "without a method, signing in again")
+        check(refusal(#"{"error":{"code":"session_required","details":{"method":"mfa"}}}"#).reauth == nil && refusal("oops").reauth == nil, "another refusal asks for neither")
         check(LiveCallModel.geminiTerms(Data(#"{"version":1,"accepted":false}"#.utf8)).map { "\($0.version)\($0.accepted)" } == "1false",
               "the terms status is read")
         check(LiveCallModel.geminiTerms(Data(#"{"version":"1"}"#.utf8)) == nil, "a broken status is refused")
@@ -85,8 +92,24 @@ enum LiveCallModelTests {
               "a server before the choice still offers Gemini")
         check(!LiveCallModel.readsGeminiBot(provider: "google", offer: offer?.relay) && !LiveCallModel.readsGeminiBot(provider: "google", offer: nil),
               "a server before the choice is never asked for it: its Gemini calls open as before")
+        // What a person may let Berga do by voice in one call: read only as a whole number, absent on servers before it.
+        let actsOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"bergaActs":1"#).utf8))
+        check(actsOffer?.relay?.bergaActs == 1 && offer?.relay?.bergaActs == nil, "bergaActs is read when announced, and absent on a server before it")
+        for wrong in ["true", #""1""#, "1.5"] {
+            let read = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"bergaActs":"# + wrong).utf8))
+            check(read?.relay != nil && read?.relay?.bergaActs == nil, "bergaActs that is not a whole number is not an offer: \(wrong)")
+        }
         let botOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"geminiBot":1"#).utf8))
         check(botOffer?.relay?.geminiBot == 1 && botOffer?.relay?.geminiTerms == 1, "the choice's version is read beside the terms'")
+        let bergaOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"berga":1"#).utf8))
+        check(bergaOffer?.relay?.berga == VoiceRelayOffer.bergaVersion && offer?.relay?.berga == nil,
+              "a call with the Berga is offered only by a server that says so")
+        for wrong in ["true", "1.5", "\"1\"", "[1]", "null"] {
+            let parsed = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"berga":\#(wrong)"#).utf8))
+            check(parsed?.relay != nil && parsed?.relay?.berga == nil, "berga sent as \(wrong) is not version 1")
+        }
+        let two = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"berga":2"#).utf8))
+        check(two?.relay?.berga == 2 && two?.relay?.berga != VoiceRelayOffer.bergaVersion, "another version is read as itself, and is not this one")
         check(LiveCallModel.readsGeminiBot(provider: "google", offer: botOffer?.relay), "a Gemini call reads the choice where it is announced")
         check(!LiveCallModel.readsGeminiBot(provider: "openai", offer: botOffer?.relay), "an OpenAI call never reads it")
         func bot(_ json: String) -> GeminiBotChoice? { LiveCallModel.geminiBot(Data(json.utf8)) }

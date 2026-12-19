@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:b023951c477258a1f3ca55085471d6891cc57c475307a2f64f6775025ccb3a24"
+          "version": "repo-file-v1:sha256:2e6c867c65fe7435fd141ce687b938e922f4de293f2ec33396a46e1f1b1af650"
         }
       ]
     },
@@ -158,7 +158,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:b023951c477258a1f3ca55085471d6891cc57c475307a2f64f6775025ccb3a24"
+          "version": "repo-file-v1:sha256:2e6c867c65fe7435fd141ce687b938e922f4de293f2ec33396a46e1f1b1af650"
         }
       ]
     }

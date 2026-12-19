@@ -33,7 +33,7 @@ test('removing an online computer’s agent keeps the immediate wording', () => 
   for (const online of [true, undefined]) {
     assert.equal(
       runtimeRemovalDescription(added(online)),
-      'This removes the runtime and its sign-in from MacBook Air. Your conversation history stays in Mexerica.',
+      'This removes the AI and its sign-in from MacBook Air. Your conversation history stays in Mexerica.',
     )
   }
 })
@@ -54,6 +54,6 @@ test("removing a person's own agent keeps the computer's CLI sign-in only where 
   // Grok Build keeps its sign-in in its own home, which goes with it.
   assert.equal(
     runtimeRemovalDescription(own('grok')),
-    'This removes the runtime and its sign-in from MacBook Air. Your conversation history stays in Mexerica.',
+    'This removes the AI and its sign-in from MacBook Air. Your conversation history stays in Mexerica.',
   )
 })

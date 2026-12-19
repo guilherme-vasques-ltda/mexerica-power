@@ -113,9 +113,9 @@
     <string name="onboarding_claim_nubie_failed">Não foi possível preparar o Nubie. Tente de novo.</string>
     <string name="onboarding_connector_connect">Conectar %1$s</string>
     <string name="onboarding_connector_try">Experimentar %1$s</string>
-    <string name="onboarding_connector_choose">Escolher credenciais</string>
+    <string name="onboarding_connector_choose">Escolher contas</string>
     <string name="onboarding_connector_cancel">Cancelar</string>
     <string name="onboarding_connector_failed">Não foi possível conectar</string>
     <string name="onboarding_connector_ok">OK</string>
-    <string name="onboarding_connector_no_credentials">Não foi possível carregar suas credenciais. Tente de novo.</string>
+    <string name="onboarding_connector_no_credentials">Não foi possível carregar suas contas. Tente de novo.</string>
 </resources>

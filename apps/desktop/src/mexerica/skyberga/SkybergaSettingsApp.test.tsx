@@ -512,7 +512,7 @@ test('OpenRouter as main sends it: chosen, its model, its key by name, and in us
   )
   assert.match(
     container.querySelector('[data-jev-key="openrouter"]')?.textContent ?? '',
-    /^OpenRouter keyModel typesafe\/jev-1\.14Saved in the macOS Keychain\. It is never shown again\./,
+    /^OpenRouter keySaved in the macOS Keychain\. It is never shown again\.[^]*Model typesafe\/jev-1\.14/,
   )
   await click(button('Replace the OpenRouter key'))
   assert.deepEqual(side.called('openKeyPrompt').at(-1)?.args, ['openrouter'])
@@ -630,11 +630,8 @@ test('Gemini and OpenAI as main sends them: chosen, their model, their key by na
         each === source ? 'In use now' : null,
       ]),
     )
-    assert.ok(
-      key?.textContent.startsWith(
-        `${DIRECT_KEY[source]} keyModel ${DIRECT_MODEL[source]}Saved in the macOS Keychain.`,
-      ),
-    )
+    assert.ok(key?.textContent.startsWith(`${DIRECT_KEY[source]} keySaved in the macOS Keychain.`))
+    assert.ok(key?.textContent.includes(`Model ${DIRECT_MODEL[source]}`))
     await click(button(`Replace the ${DIRECT_KEY[source]} key`))
     assert.deepEqual(
       side.called('openKeyPrompt').map((call) => call.args),

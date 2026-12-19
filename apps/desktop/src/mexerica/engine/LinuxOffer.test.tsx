@@ -83,9 +83,9 @@ for (const supported of [undefined, false]) {
         html,
         supported === undefined
           ? /Checking connection…/
-          : /This server is not offering Mexerica Engine for this computer/,
+          : /This computer can’t connect an AI with a key right now/,
       )
-      assert.doesNotMatch(html, /API key|Protocol|Test key|Connect Mexerica AI|Install OpenCode/)
+      assert.doesNotMatch(html, /Access key|Protocol|Test key|Connect Mexerica AI|Install OpenCode/)
     } finally {
       queryClient.clear()
       dropDraft()

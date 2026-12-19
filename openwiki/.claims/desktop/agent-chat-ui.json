@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/i18n/languages.ts",
-          "version": "repo-file-v1:sha256:287e0d3051f5c3e8b586cb1f217d05711cde02e9e505859bcb437968ddf7c85c"
+          "version": "repo-file-v1:sha256:3b8f7a798ab74f34d627aaae03bf72751aac4e1cafb09d68841deb1df6e395f2"
         }
       ]
     },
@@ -146,7 +146,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts",
-          "version": "repo-file-v1:sha256:a71a62c1fa2cbb56417ac196234abde3839e8541fe64796aa8ffd75503ce525c"
+          "version": "repo-file-v1:sha256:56ac6bb0c0142d4737858859857960f7f85b39578b45c84b274482a8f95b498d"
         }
       ]
     },
@@ -420,7 +420,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:99c67918d6822c0ef02be2531157d2b3608ff55349c64ea7be7f0c7629c881bb"
+          "version": "repo-file-v1:sha256:442c1da8868a31acccb5276cc247878aff2463c8bd0d0c92bfb3de852fa9dc76"
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
@@ -428,7 +428,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
-          "version": "repo-file-v1:sha256:c3c01559475b26682152f4cbde04776a9feee55ce5ea3c717bb42d10a0061844"
+          "version": "repo-file-v1:sha256:d600011ad65939ab38276375882d6c7a6ace49d2d0fb5db60f6dc198952a567a"
         }
       ]
     },
@@ -522,7 +522,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
-          "version": "repo-file-v1:sha256:1d921f633429f86a93951d6ffffbab9c371fcd36a1fcd894b13351ec22b6c6ac"
+          "version": "repo-file-v1:sha256:19ac4663a7e9ec2884b7382238ef241bafac4a1037edb2efe1fe03332f990b4b"
         }
       ]
     },
@@ -540,7 +540,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/status.test.ts",
-          "version": "repo-file-v1:sha256:43980d43cb0faea760ac479628526c1802b2e9e7883a8e28558ccb62710718e2"
+          "version": "repo-file-v1:sha256:9a859ac139635182fdd826bfbb8cd4acc295d324595527d1d86f04ae40ab8103"
         }
       ]
     },
@@ -550,11 +550,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:3ae6385cb6c838d9025b043c37192a89f71982f3455f07d01bfa96cc21eb88a3"
+          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:c8b382d989be8a26a7ea1a0b764555dcf6f0b01bf32ec58aa04d88904b9cbe53"
+          "version": "repo-file-v1:sha256:5fa1ace95b7d391994dc853e7ff52a4ed216cbaa6e86c306a08242588fec550d"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -610,7 +610,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx",
-          "version": "repo-file-v1:sha256:691d718b50273b5b4cb6a8a17a57ce422027b444d9dd028e8d802e0742850ea2"
+          "version": "repo-file-v1:sha256:f7a6a44c5dbf2092480175f2354603cb4d01f5cea79c04decfcd3c03d47e7b18"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx",
@@ -632,7 +632,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeSelector.test.tsx",
-          "version": "repo-file-v1:sha256:ba39ee7c5f50a934c6e2be316b274a5ce3e19e1f8c1133e15b7af342b09b80e3"
+          "version": "repo-file-v1:sha256:2fa5ef789a8ee9f89aa6c61c8bee416ac09d14b03461cd13cb6139d410b817d0"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/project-workspaces/WorktreeActions.test.tsx",
@@ -660,7 +660,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/gmail-review/GmailReviewCard.test.tsx",
-          "version": "repo-file-v1:sha256:aef68624c77b9cdc824723ef044c477adc5844b0101e52f963b3c2a238aed333"
+          "version": "repo-file-v1:sha256:42a41c86b776f83758d0e71a8fa4f048a172032f8de497724ab6cefde9abeab1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/approval-edit.test.ts",
@@ -754,11 +754,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
-          "version": "repo-file-v1:sha256:589a278002e14e0c238ed3bc74ad1ff3842a8af344ca5696688f71dcf3bf6732"
+          "version": "repo-file-v1:sha256:858491b598605e847a149748ddf52928c4b6e94fcb10064a4143f6093ee40322"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:f53b05bbfb882749c7fa59442b2e8f69b19bae04325cafcf5b8cf7efe2f4ae7e"
+          "version": "repo-file-v1:sha256:1621fc06cc15f95d77b6756d3d1b0b79881db2fad24fb827ee0fa53856b4f935"
         }
       ]
     },
@@ -772,7 +772,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
-          "version": "repo-file-v1:sha256:99c67918d6822c0ef02be2531157d2b3608ff55349c64ea7be7f0c7629c881bb"
+          "version": "repo-file-v1:sha256:442c1da8868a31acccb5276cc247878aff2463c8bd0d0c92bfb3de852fa9dc76"
         }
       ]
     },
@@ -804,11 +804,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:3ae6385cb6c838d9025b043c37192a89f71982f3455f07d01bfa96cc21eb88a3"
+          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:c8b382d989be8a26a7ea1a0b764555dcf6f0b01bf32ec58aa04d88904b9cbe53"
+          "version": "repo-file-v1:sha256:5fa1ace95b7d391994dc853e7ff52a4ed216cbaa6e86c306a08242588fec550d"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -857,6 +857,16 @@
         {
           "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L75-L85",
           "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmVjMDk4ZTdlYzcxODg4MDdhNTQ3MzUzY2ViNDJmMDNkYjMwZGVmOGRlMGIyZmZlZThkMWRmZTU1ZTBiYjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bace10df1571f2f42fb8f90c78ca447f",
+      "statement": "Desktop language options include Brazilian Portuguese and French.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/i18n/languages.ts",
+          "version": "repo-file-v1:sha256:3b8f7a798ab74f34d627aaae03bf72751aac4e1cafb09d68841deb1df6e395f2"
         }
       ]
     }

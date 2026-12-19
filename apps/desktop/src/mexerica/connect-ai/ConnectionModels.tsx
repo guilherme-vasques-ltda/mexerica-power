@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
+import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
@@ -9,6 +10,16 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { inputClasses } from '../../views/settings/styles'
+
+import {
+  DEFAULT_MODEL_FILTERS,
+  hiddenByFilters,
+  isBatch,
+  isFreeOrTee,
+  kindsIn,
+} from './modelFilters'
+
+import type { ModelKind } from './modelFilters'
 
 import type { EngineApi } from '../engine/contract'
 
@@ -25,6 +36,8 @@ export function ConnectionModels({ instanceId, teamId }: { instanceId: string; t
   const [saved, setSaved] = useState<Settings>()
   const [draft, setDraft] = useState<Settings>()
   const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState(DEFAULT_MODEL_FILTERS)
+  const [kind, setKind] = useState<ModelKind>('text')
   const [busy, setBusy] = useState(true)
   const value = draft ?? saved
   const edit = (patch: (state: Settings) => Settings) => {
@@ -75,9 +88,27 @@ export function ConnectionModels({ instanceId, teamId }: { instanceId: string; t
     }
   }
 
-  const shown = value?.models.filter(({ id }) =>
-    id.toLowerCase().includes(search.trim().toLowerCase()),
+  const kinds = kindsIn(value?.models ?? [])
+  const shown = value?.models.filter(
+    (row) =>
+      (kinds.length < 2 || (row.kind ?? 'text') === kind) &&
+      !hiddenByFilters(row.id, filters) &&
+      row.id.toLowerCase().includes(search.trim().toLowerCase()),
   )
+  const kindLabel = {
+    text: t('Text'),
+    image: t('Image'),
+    video: t('Video'),
+    audio: t('Audio'),
+  }
+  const shownIds = new Set(shown?.map(({ id }) => id))
+  const setShown = (visible: boolean) =>
+    edit((state) => ({
+      ...state,
+      models: state.models.map((row) => (shownIds.has(row.id) ? { ...row, visible } : row)),
+    }))
+  const hasBatch = value?.models.some(({ id }) => isBatch(id))
+  const hasFreeOrTee = value?.models.some(({ id }) => isFreeOrTee(id))
 
   return (
     <section className="space-y-2 border-t border-line-control pt-3" aria-label={t('Models')}>
@@ -97,18 +128,51 @@ export function ConnectionModels({ instanceId, teamId }: { instanceId: string; t
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
+      {kinds.length > 1 && (
+        <div role="group" aria-label={t('Type')} className="flex flex-wrap gap-1">
+          {kinds.map((item) => (
+            <Button
+              key={item}
+              size="sm"
+              type="button"
+              variant={kind === item ? 'secondary' : 'ghost'}
+              aria-pressed={kind === item}
+              onClick={() => setKind(item)}
+            >
+              {kindLabel[item]}
+            </Button>
+          ))}
+        </div>
+      )}
+      {(hasBatch || hasFreeOrTee) && (
+        <div className="flex flex-wrap gap-4 text-xs text-main">
+          {hasBatch && (
+            <label className="flex items-center gap-2">
+              <Switch
+                checked={filters.batch}
+                onChange={(batch) => setFilters({ ...filters, batch })}
+              />
+              {t('Hide :batch')}
+            </label>
+          )}
+          {hasFreeOrTee && (
+            <label className="flex items-center gap-2">
+              <Switch
+                checked={filters.freeTee}
+                onChange={(freeTee) => setFilters({ ...filters, freeTee })}
+              />
+              {t('Hide :free and :tee')}
+            </label>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5">
         <Button
           size="sm"
           variant="ghost"
           type="button"
           disabled={!value || busy}
-          onClick={() =>
-            edit((state) => ({
-              ...state,
-              models: state.models.map((row) => ({ ...row, visible: true })),
-            }))
-          }
+          onClick={() => setShown(true)}
         >
           {t('Select all')}
         </Button>
@@ -117,12 +181,7 @@ export function ConnectionModels({ instanceId, teamId }: { instanceId: string; t
           variant="ghost"
           type="button"
           disabled={!value || busy}
-          onClick={() =>
-            edit((state) => ({
-              ...state,
-              models: state.models.map((row) => ({ ...row, visible: false })),
-            }))
-          }
+          onClick={() => setShown(false)}
         >
           {t('Clear selection')}
         </Button>

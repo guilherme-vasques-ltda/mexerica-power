@@ -188,7 +188,7 @@ export function LambdaFunctionsView({
           },
           {
             key: 'runtime',
-            header: t('Runtime'),
+            header: t('Runtime|cloud'),
             width: 130,
             sortAccessor: (r) => r.runtime ?? r.packageType ?? '',
             render: (r) => (

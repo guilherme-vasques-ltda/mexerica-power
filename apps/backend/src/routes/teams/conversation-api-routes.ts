@@ -70,6 +70,11 @@ const CANONICAL_ROUTES: { method: string; path: RegExp }[] = [
   { method: 'DELETE', path: /^\/slack\/mappings\/[^/]+\/[^/]+(?:\/bots\/[^/]+)?$/u },
   { method: 'GET', path: /^\/members(?:\/[^/]+)?$/u },
   { method: 'GET', path: /^\/personal-credentials\/[^/]+\/token$/u },
+  { method: 'POST', path: /^\/personal-credentials\/gmail\/send$/u },
+  { method: 'POST', path: /^\/personal-credentials\/linear\/graphql$/u },
+  { method: 'POST', path: /^\/personal-credentials\/github\/write$/u },
+  { method: 'POST', path: /^\/personal-credentials\/github\/read$/u },
+  { method: 'POST', path: /^\/personal-credentials\/google\/read$/u },
   { method: 'POST', path: /^\/composio\/execute$/u },
   // A Gmail message proposed for the owner's review (MEP-805); it sends nothing.
   { method: 'POST', path: /^\/composio\/gmail-reviews$/u },
@@ -111,6 +116,23 @@ const CANONICAL_ROUTES: { method: string; path: RegExp }[] = [
   },
 ]
 
+const GITHUB_READ_ROUTES = [
+  /^\/github-installations$/u,
+  /^\/github-installations\/\d+$/u,
+  /^\/github-installations\/\d+\/repositories$/u,
+  /^\/github-installations\/\d+\/repositories\/[^/]+\/[^/]+\/pulls$/u,
+  /^\/github-installations\/\d+\/repositories\/[^/]+\/[^/]+\/actions\/runs$/u,
+]
+
+// Conversation runtimes may also request a downscoped GitHub App token (git/read-only,
+// never issues/pull_requests write or personal fallback) and commit trailers; dashboard
+// panels remain restricted to GITHUB_READ_ROUTES, and /install-url stays denied (MEP-900).
+const GITHUB_CONVERSATION_ROUTES = [
+  ...GITHUB_READ_ROUTES,
+  /^\/github-installations\/\d+\/token$/u,
+  /^\/github-installations\/session-trailer$/u,
+]
+
 // Connector discovery and read/proxy surfaces stay on their canonical
 // handlers so they retain the same team-role, member allow-list, audit, and
 // response behavior as Desktop. Raw credential paths that participate in a
@@ -122,6 +144,9 @@ function conversationConnectorApiPathAllowed(method: string, path: string): bool
   // denied; only the already-bound instance's proxy subtree is exposed.
   if (/^\/grafana-instances\/[^/]+\/proxy\//u.test(path)) return true
   if (method !== 'GET') return false
+  if (/^\/github-installations(?:\/|$)/u.test(path)) {
+    return GITHUB_CONVERSATION_ROUTES.some((pattern) => pattern.test(path))
+  }
   if (/^\/connectors\/?$/u.test(path)) return true
   const match = /^\/([^/]+)(?:\/(.*))?$/u.exec(path)
   const collection = match?.[1]
@@ -174,13 +199,16 @@ const PANEL_READS = [/^\/(?:billing\/)?usage$/u, /^\/(?:cost-)?dashboards(?:\/|$
 /**
  * A dashboard panel script only reads: its selected credentials (enforced by the
  * session handlers), connector metadata, and the billing and dashboard data a
- * panel summarizes.
+ * panel summarizes. Raw GitHub installation tokens stay off-limits (MEP-900).
  */
 export function dashboardPanelTeamApiRoute(
   method: string,
   path: string,
 ): 'session' | 'canonical' | null {
   if (method.toUpperCase() !== 'GET') return null
+  if (/^\/github-installations(?:\/|$)/u.test(path)) {
+    return GITHUB_READ_ROUTES.some((pattern) => pattern.test(path)) ? 'canonical' : null
+  }
   if (conversationTeamApiPathAllowed('GET', path)) return 'session'
   if (conversationConnectorApiPathAllowed('GET', path)) return 'canonical'
 

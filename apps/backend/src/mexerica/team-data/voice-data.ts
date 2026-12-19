@@ -1,6 +1,11 @@
 // What voice keeps for each person, for the registry: keys, read-aloud choices and counters.
 import { db } from '@/lib/db'
 
+import {
+  audioChoiceCollection,
+  audioUsageCollection,
+  eraseAccountAudioTools,
+} from '../voice/audio-tools/store'
 import { botVoiceCollection, eraseAccountBotVoices } from '../voice/bot-voice-store'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 import { voicePreferenceCollection } from '../voice/speech-voices'
@@ -21,6 +26,7 @@ export async function sweepErasedVoicePreferences() {
   const takeBack = async () => {
     await voicePreferenceCollection().deleteMany({ _id: { $in: erased } })
     await botVoiceCollection().deleteMany({ userId: { $in: erased } })
+    await audioChoiceCollection().deleteMany({ userId: { $in: erased } })
     erased = []
   }
 
@@ -50,7 +56,7 @@ export const VOICE_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_voice_preferences',
     holds:
-      "Each person's read-aloud model and voice per provider, and their acceptance of Google's terms for Gemini calls",
+      "Each person's read-aloud model and voice per provider, their acceptance of Google's terms for Gemini calls, and what they let the Berga do by voice in one call",
     exported: false,
     why: 'A preference of the account, not of the team',
     eraseAccount: (userId) => voicePreferenceCollection().deleteOne({ _id: userId }),
@@ -63,6 +69,23 @@ export const VOICE_TEAM_DATA: TeamDataEntry[] = [
     why: "A setting of the Bot's maker, kept apart from the Bot's own record",
     eraseTeam: (teamId) => botVoiceCollection().deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: eraseAccountBotVoices,
+  },
+  {
+    collection: 'mexerica_voice_audio_tools',
+    holds: "Each person's audio tools per service: which tools, the usage guide and which Bots",
+    exported: false,
+    why: "A choice of the Bots' maker, made with their own provider key",
+    eraseAccount: eraseAccountAudioTools,
+    sweep: sweepErasedVoicePreferences,
+  },
+  {
+    collection: 'mexerica_voice_audio_usage',
+    holds: "Each Bot's audio tool calls per day, paid by its maker's key",
+    exported: false,
+    why: 'Usage counters that hold the daily limit',
+    eraseTeam: (teamId) => audioUsageCollection().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => audioUsageCollection().deleteMany({ payerUserId: userId }),
+    expiresWithin: '90 days',
   },
   {
     collection: 'mexerica_voice_counters',

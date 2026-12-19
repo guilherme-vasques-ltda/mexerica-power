@@ -62,6 +62,8 @@ export type CatalogCapabilities = {
   index?: true
   /** The server sends the catalog a page at a time by category, and every category's count. */
   pages?: true
+  /** With `pages`, the first few services of every category in one answer (`per`). */
+  preview?: true
 }
 
 export const queryCatalogCards = [
@@ -139,6 +141,9 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
     ...(teamConnections ? { teamConnections: true } : {}),
     ...(catalog && body?.composioCatalogIndex === 1 ? { index: true } : {}),
     ...(connections && body?.composioCatalogPages === 1 ? { pages: true } : {}),
+    ...(connections && body?.composioCatalogPages === 1 && body?.composioCatalogPreview === 1
+      ? { preview: true }
+      : {}),
     ...(teamConnections && body?.composioShareRequests === 1 ? { shareRequests: true } : {}),
     ...(teamConnections && body?.composioTeamOwnership === 1 ? { teamOwnership: true } : {}),
     ...(teamConnections && body?.composioTeamReconnect === 1 ? { teamReconnect: true } : {}),

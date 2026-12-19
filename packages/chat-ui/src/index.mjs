@@ -29,6 +29,25 @@ import {
   infoCardToMarkdown,
 } from './blocks/info-card.mjs'
 import {
+  LINK_PREVIEW_LIMITS,
+  linkPreviewBlockSpec,
+  linkPreviewPropsSchema,
+  linkPreviewToMarkdown,
+} from './blocks/link-preview.mjs'
+import {
+  fitMapView,
+  MAP_LIMITS,
+  MAP_MAX_ZOOM,
+  MAP_MIN_ZOOM,
+  MAP_SIZE,
+  mapBlockSpec,
+  mapPinSchema,
+  mapPropsSchema,
+  mapToMarkdown,
+  openStreetMapUrl,
+  projectToWorld,
+} from './blocks/map.mjs'
+import {
   SOURCES_LIMITS,
   sourceFileRefSchema,
   sourceItemSchema,
@@ -65,6 +84,21 @@ export {
   infoCardPropsSchema,
   infoCardStatSchema,
   infoCardToMarkdown,
+  LINK_PREVIEW_LIMITS,
+  linkPreviewBlockSpec,
+  linkPreviewPropsSchema,
+  linkPreviewToMarkdown,
+  fitMapView,
+  MAP_LIMITS,
+  MAP_MAX_ZOOM,
+  MAP_MIN_ZOOM,
+  MAP_SIZE,
+  mapBlockSpec,
+  mapPinSchema,
+  mapPropsSchema,
+  mapToMarkdown,
+  openStreetMapUrl,
+  projectToWorld,
   SOURCES_LIMITS,
   sourceFileRefSchema,
   sourceItemSchema,
@@ -82,6 +116,8 @@ export const BUILTIN_BLOCK_SPECS = Object.freeze([
   infoCardBlockSpec,
   dataTableBlockSpec,
   sourcesBlockSpec,
+  linkPreviewBlockSpec,
+  mapBlockSpec,
 ])
 
 export const CATALOG = createCatalog(BUILTIN_BLOCK_SPECS)

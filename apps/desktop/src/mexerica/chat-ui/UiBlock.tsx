@@ -4,6 +4,8 @@ import { t } from '../../i18n'
 
 import { CalloutBlock } from './CalloutBlock'
 import { InfoCard } from './InfoCard'
+import { LinkPreview } from './LinkPreview'
+import { MapBlock } from './MapBlock'
 
 import type { ChatUiBlock } from '@mexerica/chat-ui'
 import type { ComponentType, ReactNode } from 'react'
@@ -18,6 +20,8 @@ export function UiBlockView({
 }): ReactNode {
   if (block.type === 'callout') return <CalloutBlock block={block} Markdown={Markdown} />
   if (block.type === 'info-card') return <InfoCard block={block} />
+  if (block.type === 'link-preview') return <LinkPreview block={block} />
+  if (block.type === 'map') return <MapBlock block={block} />
 
   return null
 }

@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:ca35cf7c753ab5464778970d1b4d8532c6a20f625af4e7c6e96091aed9e7891e"
+          "version": "repo-file-v1:sha256:9b4d6207ee5deb8efeca4282b4963ac291fb5275cdc1191f8b9f1ec8ba7cc061"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:ca35cf7c753ab5464778970d1b4d8532c6a20f625af4e7c6e96091aed9e7891e"
+          "version": "repo-file-v1:sha256:9b4d6207ee5deb8efeca4282b4963ac291fb5275cdc1191f8b9f1ec8ba7cc061"
         }
       ]
     },
@@ -32,7 +32,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
+          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts",
@@ -60,7 +60,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts",
-          "version": "repo-file-v1:sha256:a7b23b16e8582e246f779881176b3e0281303e7319c377272d76874d76342384"
+          "version": "repo-file-v1:sha256:f6c4e2fe0fb20035586639c57635a38263ca25fb55f8e3801a88ff7cbd06ee72"
         }
       ]
     },
@@ -80,7 +80,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
+          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         }
       ]
     },
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
+          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:ca35cf7c753ab5464778970d1b4d8532c6a20f625af4e7c6e96091aed9e7891e"
+          "version": "repo-file-v1:sha256:9b4d6207ee5deb8efeca4282b4963ac291fb5275cdc1191f8b9f1ec8ba7cc061"
         }
       ]
     },
@@ -184,7 +184,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:ca35cf7c753ab5464778970d1b4d8532c6a20f625af4e7c6e96091aed9e7891e"
+          "version": "repo-file-v1:sha256:9b4d6207ee5deb8efeca4282b4963ac291fb5275cdc1191f8b9f1ec8ba7cc061"
         }
       ]
     },

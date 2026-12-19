@@ -43,7 +43,7 @@ export async function listTriggers(
     const owns = canManageTrigger(trigger, scope.userId)
 
     return {
-      ...serializeTrigger(trigger),
+      ...serializeTrigger(trigger, { exposePrecheckUrl: owns }),
       scheduleDescription: triggerScheduleDescription(trigger),
       canManage: owns,
       canDelete: owns,

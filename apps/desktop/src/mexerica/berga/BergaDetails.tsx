@@ -1,4 +1,4 @@
-import { FolderOpen, Lock, Monitor, X } from 'lucide-react'
+import { Compass, FolderOpen, Monitor, X } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
 import { api } from '../../api'
@@ -23,13 +23,12 @@ import { showDesktopOpenError } from '../desktop-permission-toast'
 import { BotFilesSection } from '../files/BotFiles'
 import { useStorageCapabilities } from '../files/use-bot-files'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
-import { PrivateConversationSection } from '../private-room/PrivateConversation'
-import { usePrivateCapabilities } from '../private-room/use-private-room'
 import { SwitchRow } from '../whatsapp/WhatsappTranscription'
 
 import { DirectorEntry } from './director/DirectorEntry'
 import { BERGA_NAME } from './name'
 import { useBergaBotSections } from './queries'
+import { reopenVisualGuide } from './visualGuideStore'
 
 import type { UserInfo } from '../../types'
 import type { AgentProvider } from '../../types/runtime'
@@ -52,8 +51,8 @@ function Why({ children }: { children: ReactNode }) {
 }
 
 /**
- * BERGA's details beside its chat, as a Bot's are: its card, Runtime, Files, Bot tools and
- * Private conversation. Where the server lets BERGA use them, they work as a Bot's; an older
+ * BERGA's details beside its chat, as a Bot's are: its card, Runtime, Files and Bot tools
+ * (Incognito is in the chat's header). Where the server lets BERGA use them, they work as a Bot's; an older
  * server keeps them off, with the reason. Each appears where the server offers it to Bots.
  */
 export function BergaDetails({
@@ -93,6 +92,15 @@ export function BergaDetails({
         {onOpenSession && (
           <DirectorEntry teamId={teamId} className="mt-2" onOpenSession={onOpenSession} />
         )}
+        <Button
+          variant="ghost"
+          size="xs"
+          className="mt-2 text-secondary hover:text-primary"
+          onClick={() => reopenVisualGuide(teamId, user.id)}
+        >
+          <Compass className="size-3.5" strokeWidth={1.8} aria-hidden />
+          {t('Replay guide')}
+        </Button>
         {sections ? (
           <BergaCardActions
             {...{ teamId, sessionId, onOpenSession }}
@@ -128,7 +136,6 @@ export function BergaDetails({
         <>
           <BotFilesSection teamId={teamId} bot={sessionId} owned />
           <BotToolsSection teamId={teamId} bot={sessionId} owned />
-          <PrivateConversationSection botSessionId={sessionId} botRuntimeId={opened?.runtimeId} />
         </>
       ) : (
         <BergaSectionsOff />
@@ -137,11 +144,10 @@ export function BergaDetails({
   )
 }
 
-/** An older server keeps BERGA out of a Bot's Files, tools and rooms: shown off, with why. */
+/** An older server keeps BERGA out of a Bot's Files and tools: shown off, with why. */
 function BergaSectionsOff() {
   const storage = useStorageCapabilities()
   const tools = useBotToolsOffer(true)
-  const rooms = usePrivateCapabilities()
 
   return (
     <>
@@ -167,17 +173,6 @@ function BergaSectionsOff() {
             />
           </Off>
           <Why>{t('Berga runs no tools: the bots it hands work to use theirs.')}</Why>
-        </SummarySection>
-      )}
-      {rooms.privateRooms && (
-        <SummarySection title={t('Private conversation')}>
-          <Off>
-            <SummaryRow
-              icon={<Lock className="size-3.5" strokeWidth={1.8} />}
-              label={t('New private conversation')}
-            />
-          </Off>
-          <Why>{t('This chat with Berga is already yours alone.')}</Why>
         </SummarySection>
       )}
     </>
