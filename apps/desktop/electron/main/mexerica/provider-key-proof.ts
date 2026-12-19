@@ -51,8 +51,8 @@ export async function provedKeyFailure(
   const provider = connectAiProviderFor(baseUrl)
 
   if (status === 403 && provider?.keyProofScoped) {
-    // A key restricted to Token Pass gets 403 on the proof route; it is valid while no key is refused.
-    if (refused(await ask(anonymousHeaders()))) return
+    // A key restricted to Token Pass gets 403 where a wrong key and no key get 401: only that difference proves it.
+    if ((await ask(anonymousHeaders())) === 401) return
 
     return { failure: { reason: 'api', request } }
   }
