@@ -1,4 +1,4 @@
-import { Network, Palette, Sparkles } from 'lucide-react'
+import { MessageSquare, Network, Palette } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../components/ui/button'
@@ -64,7 +64,7 @@ export function VisualStart({ map, empty, busy, create, ask }: Props) {
             onChange={(e) => setRequest(e.target.value)}
           />
           <Button type="submit" disabled={!request.trim()} size="sm">
-            <Sparkles size={15} />
+            <MessageSquare size={15} aria-hidden />
             {t('Ask Mexerica')}
           </Button>
         </form>

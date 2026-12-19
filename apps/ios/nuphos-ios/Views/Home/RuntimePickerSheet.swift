@@ -191,11 +191,6 @@ struct SelectorBoxHeader: View {
                         accessory
                     }
                 }
-                Group {
-                    if offline { Text("Offline · open Mexerica on that computer") }
-                    else { Text("\(box.agents.count) \(box.agents.count == 1 ? "runtime" : "runtimes")") }
-                }
-                .font(.system(size: 12)).foregroundStyle(Theme.muted)
                 if let metrics {
                     // A split view's sidebar, such as iPhone Duo's inner display,
                     // is too narrow for three side by side: stack them instead.

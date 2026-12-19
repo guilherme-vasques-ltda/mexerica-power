@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 
 import { Button } from './ui/button'
 
@@ -56,7 +56,7 @@ export function EmptyState({
               variant="secondary"
               onClick={() => onOpenAgentChat(agentAction.prompt, { send: true })}
             >
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} />
+              <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
               {agentAction.label}
             </Button>
           )}

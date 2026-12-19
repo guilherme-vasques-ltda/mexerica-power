@@ -58,18 +58,17 @@ struct MexericaSheetButtons: View {
     var body: some View {
         HStack(spacing: 12) {
             Button(action: onCancel) {
-                Text(cancel).frame(maxWidth: .infinity, minHeight: 50)
+                Text(cancel).frame(maxWidth: .infinity, minHeight: 48)
                     .foregroundStyle(Theme.heading)
-                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.outline))
+                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: Theme.Radius.button))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.button).strokeBorder(Theme.outline))
             }
             Button(action: onConfirm) {
-                Text(confirm).frame(maxWidth: .infinity, minHeight: 50)
-                    .foregroundStyle(Theme.canvas)
-                    .background(Theme.heading, in: RoundedRectangle(cornerRadius: 14))
+                Text(confirm).frame(maxWidth: .infinity, minHeight: 48)
+                    .foregroundStyle(confirmDisabled ? Theme.muted : Theme.textInverse)
+                    .background(confirmDisabled ? Theme.sunken : Theme.actionPrimary, in: RoundedRectangle(cornerRadius: Theme.Radius.button))
             }
             .disabled(confirmDisabled)
-            .opacity(confirmDisabled ? 0.5 : 1)
         }
         .font(.body.weight(.medium))
         .buttonStyle(.plain)
@@ -86,14 +85,14 @@ struct MexericaActionRow<Trailing: View>: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                MexericaIcon(icon, size: 22)
-                title.font(.body).multilineTextAlignment(.leading)
+            HStack(spacing: 12) {
+                MexericaIcon(icon, size: 19)
+                title.font(.subheadline).multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
-                trailing.font(.subheadline).foregroundStyle(Theme.muted)
+                trailing.font(.footnote).foregroundStyle(Theme.muted)
             }
-            .foregroundStyle(destructive ? Theme.attention : Theme.heading)
-            .frame(minHeight: 52)
+            .foregroundStyle(destructive ? Theme.danger : Theme.heading)
+            .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -118,8 +117,8 @@ struct MexericaChip: View {
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
-                .foregroundStyle(selected ? Theme.canvas : Theme.heading)
-                .background(selected ? Theme.heading : Theme.raised, in: Capsule())
+                .foregroundStyle(selected ? Theme.textInverse : Theme.heading)
+                .background(selected ? Theme.actionPrimary : Theme.raised, in: Capsule())
                 .overlay(Capsule().strokeBorder(selected ? Color.clear : Theme.outline))
         }
         .buttonStyle(.plain)

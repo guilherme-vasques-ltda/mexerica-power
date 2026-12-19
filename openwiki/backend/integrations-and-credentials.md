@@ -129,8 +129,6 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/plugin-components.ts
   - id: openwiki-source-474be2efcda39f51064f98a0
     resource: repo://apps/desktop/shared/mexerica/plugin-components.ts
-  - id: openwiki-source-a2cab3e9cbc5ed67a7f2bf3e
-    resource: repo://apps/desktop/src/app/workspace/ConnectorsDialog.tsx
   - id: openwiki-source-b78eb51927461706d72972ff
     resource: repo://apps/desktop/src/components/agent/panel/allSelection.ts
   - id: openwiki-source-d43d0a55319081301228bfcb
@@ -151,6 +149,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/composio/catalog-index-store.test.ts
   - id: openwiki-source-1ad01053325537ce844452a1
     resource: repo://apps/desktop/src/mexerica/composio/service-cards.tsx
+  - id: openwiki-source-cecee051299d21bf8a98ed0c
+    resource: repo://apps/desktop/src/mexerica/composio/use-catalog-grid.tsx
   - id: openwiki-source-18c2f19e7b263ace81ae6a03
     resource: repo://apps/desktop/src/mexerica/composio/use-catalog-source.ts
   - id: openwiki-source-fd9fc9a32496cdbf0cac6a1b
