@@ -5,16 +5,16 @@
 import plainEnglish from '../mexerica/plain-text/en.json' with { type: 'json' }
 
 export const LOCALES = [
-  { code: 'en', name: 'English' },
-  { code: 'zh-TW', name: '繁體中文' },
-  { code: 'zh-CN', name: '简体中文' },
-  { code: 'ja', name: '日本語' },
-  { code: 'ko', name: '한국어' },
-  { code: 'th', name: 'ไทย' },
-  { code: 'id', name: 'Bahasa Indonesia' },
-  { code: 'es', name: 'Español' },
-  { code: 'pt-BR', name: 'Português (Brasil)' },
-  { code: 'fr', name: 'Français' },
+  { code: 'en', name: 'English (United States)' },
+  { code: 'zh-TW', name: '繁體中文 (Taiwan)' },
+  { code: 'zh-CN', name: '简体中文 (China)' },
+  { code: 'ja', name: '日本語 (Japan)' },
+  { code: 'ko', name: '한국어 (South Korea)' },
+  { code: 'th', name: 'ไทย (Thailand)' },
+  { code: 'id', name: 'Bahasa Indonesia (Indonesia)' },
+  { code: 'es', name: 'Español (Spain)' },
+  { code: 'pt-BR', name: 'Português (Brazil)' },
+  { code: 'fr', name: 'Français (France)' },
 ] as const
 
 export type Locale = (typeof LOCALES)[number]['code']

@@ -274,8 +274,8 @@ async function render(): Promise<void> {
   langSel.className = 'opts-select'
   for (const [val, label] of [
     ['auto', 'Auto'],
-    ['pt-BR', 'Português (Brasil)'],
-    ['en', 'English'],
+    ['pt-BR', 'Português (Brazil)'],
+    ['en', 'English (United States)'],
   ] as const) {
     const opt = document.createElement('option')
 
