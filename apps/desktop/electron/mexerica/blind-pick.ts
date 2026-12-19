@@ -2,8 +2,18 @@ import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 
 import { appWindow } from './app-window.ts'
 
-import type { BlindPickOp, BlindPickRequest } from '../../src/mexerica/blind-pick/contract.ts'
 import type { IpcMainInvokeEvent } from 'electron'
+
+type BlindPickAccountScope = { teamId: string; userId: string }
+type BlindPickOp =
+  | { kind: 'list'; sourceSessionId?: string; limit?: number }
+  | { kind: 'get'; id: string }
+  | { kind: 'create'; input: unknown }
+  | { kind: 'pick'; id: string; input: unknown }
+type BlindPickResponse =
+  { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }
+export type BlindPickArgs = [scope: BlindPickAccountScope, op: BlindPickOp]
+type BlindPickRequest = (...args: BlindPickArgs) => Promise<BlindPickResponse>
 
 const safeSegment = (id: string, pattern: RegExp, label: string) => {
   if (typeof id !== 'string' || !pattern.test(id)) throw new Error(`Invalid ${label}`)

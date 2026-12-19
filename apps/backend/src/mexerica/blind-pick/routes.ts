@@ -20,9 +20,17 @@ import { commitBlindPick, findBlindPickById, insertBlindPick, listBlindPicks } f
 
 import type { BlindPickActor, BlindPickDoc } from './blind-pick'
 import type { AgentConversation } from '@/lib/agent/db/shared'
-import type { TeamAuthVariables } from '@/middleware/auth'
 
-type Env = { Variables: TeamAuthVariables }
+type Env = {
+  Variables: {
+    userId: string
+    teamId: string
+    sessionId?: string
+    agentRun?: unknown
+    cliToken?: unknown
+    previewConversationOwnerUserId?: string
+  }
+}
 type ReadableTask = Pick<
   AgentConversation,
   'sessionId' | 'userId' | 'teamId' | 'title' | 'kind' | 'external' | 'avatar' | 'archivedAt'
