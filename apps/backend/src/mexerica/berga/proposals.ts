@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 
+import { isBotAvatar } from '@/lib/agent/bot-avatars'
 import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
@@ -12,6 +13,8 @@ import { proposals } from './proposal-store'
 import type { Action, Proposal, Receipt, Scope } from './proposal-store'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
 
+export const MAX_BOT_PROPOSALS_PER_TURN = 4
+
 function card(proposal: Proposal) {
   const { action } = proposal
 
@@ -22,7 +25,11 @@ function card(proposal: Proposal) {
     originSessionId: proposal.originSessionId,
     ...(action.kind === 'handoff'
       ? { botId: action.botId, role: [action.title, action.prompt].join('\n\n') }
-      : { role: action.role }),
+      : {
+          role: action.role,
+          ...(action.avatar ? { avatar: action.avatar } : {}),
+          ...(action.summary ? { summary: action.summary } : {}),
+        }),
     createdAt: proposal.createdAt.toISOString(),
   }
 }
@@ -43,6 +50,42 @@ async function target(scope: Scope, sessionId: string) {
   return row.title
 }
 
+async function assertBotProposalAllowed(
+  filter: { teamId: string; userId: string; originSessionId: string },
+  _id: string,
+  turnKey: string,
+) {
+  if (await proposals().findOne({ _id, ...filter })) return
+  const turnCount = await proposals().countDocuments({
+    ...filter,
+    turnKey,
+    'action.kind': 'bot',
+  })
+
+  if (turnCount >= MAX_BOT_PROPOSALS_PER_TURN) {
+    throw new AppError(
+      409,
+      'berga_proposal_limit',
+      `You can propose at most ${String(MAX_BOT_PROPOSALS_PER_TURN)} Bots per turn.`,
+    )
+  }
+}
+
+function proposalIdFor(
+  scope: Scope,
+  sessionId: string,
+  key: string | [string, string],
+  action: Action,
+  name: string,
+): string {
+  const parts =
+    action.kind === 'bot'
+      ? [scope.teamId, scope.userId, sessionId, key, action.kind, name.trim().toLowerCase()]
+      : [scope.teamId, scope.userId, sessionId, key, action.kind]
+
+  return createHash('sha256').update(JSON.stringify(parts)).digest('hex')
+}
+
 export async function proposeBerga(
   actor: ThreadActor & { originChannelId?: string; ownerRequestId?: string },
   turnKey: string,
@@ -54,18 +97,24 @@ export async function proposeBerga(
   if (action.kind === 'handoff' && sessionId === action.botId) {
     throw new AppError(409, 'berga_self', 'Choose another bot.')
   }
+  if (action.kind === 'bot' && action.avatar !== undefined && !isBotAvatar(action.avatar)) {
+    throw new AppError(400, 'berga_invalid_avatar', 'Choose a valid avatar.')
+  }
   const name = action.kind === 'bot' ? action.name : await target(actor, action.botId)
   const ownerEvent =
     action.kind === 'handoff' ? await freshHandoff(actor, turnKey).catch(() => null) : null
-  const key = actor.originChannelId && ownerEvent ? ['post', ownerEvent] : turnKey
-  const _id = createHash('sha256')
-    .update(JSON.stringify([teamId, userId, sessionId, key, action.kind]))
-    .digest('hex')
+  const key: string | [string, string] =
+    actor.originChannelId && ownerEvent ? ['post', ownerEvent] : turnKey
+  const _id = proposalIdFor({ teamId, userId }, sessionId, key, action, name)
+
+  if (action.kind === 'bot') await assertBotProposalAllowed(filter, _id, turnKey)
+
   const proposal = await proposals().findOneAndUpdate(
     { _id, ...filter },
     {
       $setOnInsert: {
         ...filter,
+        turnKey,
         ...(ownerEvent ? { ownerEvent } : {}),
         ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
         locale,
@@ -164,6 +213,7 @@ async function fulfill({
         locale,
         source: { via: 'new_bot' },
         instructions: action.role,
+        ...(action.avatar ? { avatar: action.avatar } : {}),
         credentialAccess: emptyBergaCredentials(userId),
       },
       newBotId,

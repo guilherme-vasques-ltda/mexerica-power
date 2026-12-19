@@ -41,7 +41,12 @@ const delegation = step.extend({
     .describe('Zero-based indices of earlier steps whose result is needed.'),
 })
 const request = noEdit.extend({ steps: z.array(delegation).min(1).max(6) })
-const proposedBot = noEdit.extend({ name: text(80), role: text(1500) })
+const proposedBot = noEdit.extend({
+  name: text(80),
+  role: text(1500),
+  avatar: text(80).optional(),
+  summary: text(160).optional(),
+})
 const consult = noEdit.extend(step.shape)
 const stop = noEdit.extend({ requestId: text(128) })
 const LEADER_READS = new Set(['berga_overview', TOWER_TOOL.name])
@@ -211,31 +216,26 @@ export function leaderTools() {
       'berga_delegate',
       'Start one durable request per user turn. Group up to six independent or dependent steps. Use only owned bots. The combined result returns here in the background. Never infer approval.',
       request,
-      async ({ actor, turnKey }, { steps }) => {
-        const { dispatchBerga } = berga()
-
-        return dispatchBerga(actor, turnKey, steps)
-      },
+      ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
     ),
     tool(
       'berga_propose_bot',
-      'Propose a new private specialist. Include the exact standing instructions in role. Only the owner can approve creation in the control tower. No connections granted.',
+      'Propose a new private specialist (up to 4 per turn) with role instructions, optional summary, and optional Mexeriquinha avatar id. Approved by the owner in this chat or the Tower. No connections granted.',
       proposedBot,
-      async ({ actor, turnKey }, { name, role }) => {
-        const { proposeBerga } = berga()
-
-        return proposeBerga(actor, turnKey, { kind: 'bot', name, role })
-      },
+      ({ actor, turnKey }, { name, role, avatar, summary }) =>
+        berga().proposeBerga(actor, turnKey, {
+          kind: 'bot',
+          name,
+          role,
+          ...(avatar ? { avatar } : {}),
+          ...(summary ? { summary } : {}),
+        }),
     ),
     tool(
       'berga_stop',
       'Stop a request after the owner asks. Does not undo completed work.',
       stop,
-      async ({ scope }, { requestId }) => {
-        const { stopBerga } = berga()
-
-        return stopBerga(scope, requestId)
-      },
+      ({ scope }, { requestId }) => berga().stopBerga(scope, requestId),
     ),
     ...directorTools(tool),
   ]

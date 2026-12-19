@@ -6,9 +6,9 @@ import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
-import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
-
+import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
+import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 
 import { ChatColumn } from './ChatColumn'
 import { useComposerOverlay } from './composerOverlay'
@@ -189,6 +189,29 @@ export function Conversation({
             onMessageFeedback={onMessageFeedback}
             onRequestFeedbackComment={setFeedbackCommentFor}
           />
+          {tab.berga &&
+            teamId &&
+            currentUserId &&
+            visible &&
+            !tab.foreign &&
+            !tab.readOnly &&
+            !tab.unsaved && (
+              <BergaInlineProposals
+                key={`proposals:${teamId}:${tab.sessionId}`}
+                teamId={teamId}
+                userId={currentUserId}
+                sessionId={tab.sessionId}
+                visible={visible}
+                responseRevision={`${String(tab.messages.length)}:${lastMsg?.id ?? ''}:${String(tab.streaming)}`}
+                onOpenSession={
+                  onOpenNuphosLink
+                    ? (id) => {
+                        onOpenNuphosLink(`mexerica://thread/${id}`)
+                      }
+                    : undefined
+                }
+              />
+            )}
           {teamId &&
             visible &&
             !tab.foreign &&
@@ -200,7 +223,7 @@ export function Conversation({
                 teamId={teamId}
                 sessionId={tab.sessionId}
                 visible={visible}
-                responseRevision={`${tab.messages.length}:${lastMsg?.id ?? ''}:${tab.streaming}`}
+                responseRevision={`${String(tab.messages.length)}:${lastMsg?.id ?? ''}:${String(tab.streaming)}`}
               />
             )}
         </ChatColumn>

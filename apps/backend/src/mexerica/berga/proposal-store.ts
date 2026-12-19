@@ -4,7 +4,7 @@ import type { ThreadActor } from '@/lib/agent/thread-bridge'
 
 export type Scope = Pick<ThreadActor, 'teamId' | 'userId'>
 export type Action =
-  | { kind: 'bot'; name: string; role: string }
+  | { kind: 'bot'; name: string; role: string; avatar?: string; summary?: string }
   | { kind: 'handoff'; botId: string; title: string; prompt: string }
 export type Receipt = { sessionId?: string; requestId?: string }
 export type Proposal = Scope & {
@@ -12,6 +12,7 @@ export type Proposal = Scope & {
   locale: string
   originSessionId: string
   originChannelId?: string
+  turnKey?: string
   ownerEvent?: string
   automatic?: boolean
   action: Action
