@@ -603,6 +603,8 @@ const {
   publishDecisionToSlack,
 } = await import('./slack-decision-cards')
 const { handleDecisionChoiceInteraction } = await import('./slack-decision-decide')
+const { registerSlackDecisionCardHooks } = await import('./slack-decision-wiring')
+registerSlackDecisionCardHooks()
 const { isDefinitiveSlackApiRefusal } = await import('./slack-decision-errors')
 const { isTransientSlackUpdateError, reconcileSlackDecisionCards } =
   await import('./slack-decision-reconcile')
