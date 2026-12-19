@@ -80,6 +80,7 @@ export function runtimeDesktopEvents(
     // An invitee too: the computer takes input over the peer connection only while it holds the
     // control this stream hands it, which a view-only invitee never gets and the card's end takes back.
     const keptOff = !!invited && !webrtcInvitees()
+
     signaling = !tab && !keptOff && servers.length > 0 && status?.webrtc === true
     tally.hello({
       tab: !!tab,
