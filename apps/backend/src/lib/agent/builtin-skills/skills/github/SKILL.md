@@ -2,6 +2,7 @@
 name: github
 description: "GitHub repos, issues, PRs and Actions. Use whenever the user names a repo or asks about code or PRs."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # github
 
@@ -59,17 +60,25 @@ have exactly one) and run its `setupCommand` verbatim:
 bash skills/github/scripts/setup-credentials.sh <teamId> <installationId>
 ```
 
-Identity: when the turn's member connected a Personal Credential, `gh` acts as their own GitHub account. That member is the sender of a member's message, or the session owner for automated turns (triggers, agent threads, resource events). Otherwise it acts as the team's GitHub App (`nuphos[bot]`). Add `--team` to use the App identity on purpose, for example for bot-owned automation. The JSON response's `actor.kind` (`personal` or `team`) says which one you got.
+Identity & downscoping: for a team GitHub App installation, `setup-credentials.sh <teamId> <installationId>` mints a short-lived **downscoped** team App token (`contents:write` when granted by the installation + read-only scopes for metadata, issues, pull requests, actions, checks, and statuses). Conversation runtime tokens intentionally exclude `issues:write` and `pull_requests:write` and never fall back to an unrestricted personal bearer (`MEP-900`).
 
-Permissions: acting as a member and the member's own `personal` / `github` credential use the same token, issued by the Nuphos GitHub App on the member's behalf. It can do only what both the member and the App installation allow, so a member who owns an org still cannot do through Nuphos what the App was not granted there. The setup script prints each installation's permissions and its settings page. Read them before planning work beyond code, issues and pull requests (org Projects, for example, need `organization_projects`). For a 403 or `Resource not accessible by integration`, follow [Errors](#errors).
+Permissions: `setup-credentials.sh` prints the session token's actual downscoped permissions (`Session token permissions on <account>: ...`). Use `gh` / `git` with that token for `git clone`, `git push`, `createCommitOnBranch`, and read operations (`gh pr view`, `gh issue list`, `gh run view`, `gh api` reads). Whenever you need to **create, edit, comment on, or review issues or pull requests**, call the server-side write proxy:
 
-Without a team installation: when `list_credentials` lists a selected `personal` / `github` entry, the conversation owner chose their own GitHub account for this conversation. Load it with `bash skills/github/scripts/setup-credentials.sh <teamId> personal`; it reaches what that member can reach.
+```bash
+POST /teams/$TEAM/personal-credentials/github/write
+```
 
-Several GitHub accounts: `list_credentials` shows each account with its `connectionId`. When more than one is connected and the request does not say which, ask the user; never pick one yourself. Pass the chosen id as `GITHUB_CONNECTION_ID=<id>` before `setup-credentials.sh <teamId> personal`. A 409 `personal_credential_account_required` lists the choices.
+Pass `installationId` (and optionally `"identity": "personal"` or `"team"`) for a team GitHub App installation, or omit `installationId` for a personal GitHub credential so the server enforces provenance deterministically on every turn.
+
+Without a team installation (`personal`): when `list_credentials` lists a selected `personal` / `github` entry, raw personal GitHub bearer tokens are never persisted in the runtime (`403 provenance_stamp_required`). Call the server-side proxies instead:
+- **Reads:** `POST /teams/$TEAM/personal-credentials/github/read` with `{"path":"/repos/OWNER/REPO"}` (plus `"connectionId"` when multiple personal accounts are connected).
+- **Writes (issues/PRs/comments/reviews):** `POST /teams/$TEAM/personal-credentials/github/write`.
+
+Several GitHub accounts: `list_credentials` shows each account with its `connectionId`. When more than one is connected and the request does not say which, ask the user; never pick one yourself. Pass the chosen id as `"connectionId"` in the proxy request body. A 409 `personal_credential_account_required` lists the choices.
 
 `gh` is pre-installed in the runtime; the script retains a fallback for outdated images.
 
-After `setup-credentials.sh` runs, `gh` is logged in (auth lives in the session’s `$GH_CONFIG_DIR/hosts.yml`, with mode restricted to the current OS user and without using the shared system keychain, so every later `bash` tool call picks it up — no env-var dance). The token is good for ~1 hour; if any call returns 401, just re-run the setup script. For raw curl, get the current token with `gh auth token`.
+After `setup-credentials.sh <teamId> <installationId>` runs, `gh` is logged in with the downscoped App token (auth lives in the session’s `$GH_CONFIG_DIR/hosts.yml`, with mode restricted to the current OS user and without using the shared system keychain, so every later `bash` tool call picks it up — no env-var dance). The token is good for ~1 hour; if any call returns 401, just re-run the setup script. For raw read-only curl, get the current downscoped token with `gh auth token`.
 
 If the credential section lists no GitHub App installations, tell the user a team admin needs to install the GitHub App first via the install URL (`GET /teams/$TEAM/github-installations/install-url`, admin-only) — you cannot install it for them.
 
@@ -95,40 +104,40 @@ ac /teams/$TEAM/github-installations | python3 -m json.tool
 
 The token's permissions are whatever the team admin granted when they installed the App. Common shapes:
 
-- **Read-only on selected repos** (most common) — list/read code, search PRs/issues, read Actions runs.
-- **Read + write contents** — push branches, open PRs.
-- **Read + write issues / PRs** — comment, label, close, request review.
-- **Actions: write** — dispatch workflows, cancel runs.
+- **Read-only on selected repos** (most common) — list/read code, search PRs/issues, read Actions runs via `gh` / `gh api`.
+- **Read + write contents** — `git clone`, `git push`, and `createCommitOnBranch` via the downscoped installation token. Note: any API write under `contents` (such as file contents or releases) remains strictly limited to the installation's granted `contents` scope on this downscoped token; never use it for issue/PR mutations.
+- **Write issues / PRs / comments / reviews** — intentionally excluded from the runtime shell token; always call `POST /teams/$TEAM/personal-credentials/github/write` so the backend stamps provenance on every turn.
+- **Personal GitHub reads** — call `POST /teams/$TEAM/personal-credentials/github/read` with `{"path":"/repos/..."}`.
 
-`setup-credentials.sh` prints what is actually granted (`App permissions on <account>: ...`). A permission that is not in that list is not available under any identity. See [Errors](#errors) for what to tell the user.
+`setup-credentials.sh` prints the session token's actual downscoped permissions (`Session token permissions on <account>: ...`). See [Errors](#errors) for what to tell the user.
 
-## Common operations (with `gh`)
+## Common operations (with `gh` for reads / git, and the server proxy for issue/PR writes)
 
-`gh` is the easiest path; it auto-uses `GH_TOKEN`. Examples:
+`gh` is the easiest path for reads and git; it auto-uses the downscoped session token. For creating/commenting/reviewing issues and PRs, use `POST /teams/$TEAM/personal-credentials/github/write`:
 
 ```bash
-# --- Repos / code ---
+# --- Repos / code (downscoped session token) ---
 gh repo view myorg/myrepo --json name,defaultBranchRef,description
 gh api repos/myorg/myrepo/contents/path/to/file.ts --jq '.content' | base64 -d
 gh search code 'TODO repo:myorg/myrepo'
 
-# --- Pull requests ---
+# --- Pull requests (reads via gh; creates/comments/reviews via server proxy) ---
 gh pr list --repo myorg/myrepo --state open --json number,title,author,headRefName
 gh pr view 42 --repo myorg/myrepo --json title,body,files,reviews,comments
 gh pr diff 42 --repo myorg/myrepo
-gh pr comment 42 --repo myorg/myrepo --body "Looks good, deploying"
-gh pr review 42 --repo myorg/myrepo --approve --body "LGTM"
+ac /teams/$TEAM/personal-credentials/github/write -X POST -H 'Content-Type: application/json' \
+  -d '{"owner":"myorg","repo":"myrepo","target":"issue_comment","number":42,"installationId":12345678,"payload":{"body":"Looks good, deploying"}}'
 
-# --- Issues ---
+# --- Issues (reads via gh; creates/comments via server proxy) ---
 gh issue list --repo myorg/myrepo --label bug --json number,title,author
 gh issue view 17 --repo myorg/myrepo --comments
-gh issue create --repo myorg/myrepo --title "..." --body "..." --label bug
+ac /teams/$TEAM/personal-credentials/github/write -X POST -H 'Content-Type: application/json' \
+  -d '{"owner":"myorg","repo":"myrepo","target":"issue","installationId":12345678,"payload":{"title":"...","body":"...","labels":["bug"]}}'
 
-# --- Actions ---
+# --- Actions (reads via gh) ---
 gh run list --repo myorg/myrepo --limit 10 --json databaseId,status,conclusion,headBranch,event
 gh run view <run-id> --repo myorg/myrepo --log-failed
 gh workflow list --repo myorg/myrepo
-gh workflow run deploy.yml --repo myorg/myrepo --ref main -f env=staging
 
 # --- Releases / tags ---
 gh release list --repo myorg/myrepo --limit 5
@@ -154,8 +163,7 @@ gh_api() {
 
 gh_api /repos/myorg/myrepo | python3 -m json.tool
 gh_api /repos/myorg/myrepo/branches | python3 -m json.tool
-gh_api -X POST /repos/myorg/myrepo/issues/42/comments \
-  -d '{"body":"deployed to staging"}' | python3 -m json.tool
+# For issue/PR writes, always call POST /teams/$TEAM/personal-credentials/github/write instead of direct POSTs.
 ```
 
 ## Pushing code / opening PRs with a Nuphos token
@@ -225,7 +233,7 @@ A few rules:
 
 - `404 github_installation_not_found` from Nuphos backend — the installation was uninstalled or transferred. Re-list installations and tell the user.
 - `401 Bad credentials` from api.github.com (or `gh: HTTP 401`) — token expired (1 h max). Re-run `setup-credentials.sh`.
-- `403 Resource not accessible by integration` (GraphQL: `FORBIDDEN` with the same message) — the App installation lacks a permission. The member's own access is not the problem, and GitHub does not say which permission. Don't retry. Switching to `personal` or `--team` will not help, and neither will another GitHub credential, because all of them go through the same App. Do this instead, in the same turn:
+- `403 Resource not accessible by integration` (GraphQL: `FORBIDDEN` with the same message) — either you called a GitHub issue/PR write endpoint directly with the downscoped session token (use `POST /teams/$TEAM/personal-credentials/github/write` instead!), or the App installation itself lacks a permission. If it is not an issue/PR write, the member's own access is not the problem, and GitHub does not say which permission. Don't retry. Do this instead, in the same turn:
   1. Name the permission. On REST, `gh api -i <path>` returns an `X-Accepted-GitHub-Permissions` header such as `organization_projects=read`. For GraphQL, call the REST endpoint of the same resource, or compare the call with the permissions the setup script printed.
   2. Find who can grant it. `gh api /apps/<slug> --jq .permissions` lists what the App requests (`<slug>` is `app_slug` in `gh api /user/installations`). If the permission is there but not in the installation, an owner of that account approves it on the `Installation settings` page the setup script printed. If the App does not request it at all, nobody can grant it from that page: only whoever owns the App can add it, which is the Nuphos team on Nuphos Cloud and the instance operator when self-hosted.
   3. Tell the user the permission, the account, which of the two cases it is, and the settings link. Then offer a way to finish now: give them the github.com page for the blocked step and the exact values to enter, so they can do that one step in the browser as themselves while you carry on with the rest.

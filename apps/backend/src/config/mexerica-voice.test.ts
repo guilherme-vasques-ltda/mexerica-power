@@ -7,14 +7,19 @@ const keys = [
   'MEXERICA_VOICE_REALTIME',
   'MEXERICA_VOICE_REALTIME_PROVIDERS',
   'MEXERICA_VOICE_READ_ALOUD_PROVIDERS',
+  'MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS',
   'MEXERICA_VOICE_TTS',
   'MEXERICA_VOICE_STT',
   'MEXERICA_VOICE_MAX_CALL_SECONDS',
   'MEXERICA_VOICE_SILENCE_SECONDS',
   'MEXERICA_VOICE_SILENCE_MAX_SECONDS',
   'MEXERICA_VOICE_GEMINI_BOT',
+  'MEXERICA_VOICE_BERGA',
+  'MEXERICA_VOICE_BERGA_ACTS',
   'MEXERICA_VOICE_SETTINGS_V2',
   'MEXERICA_VOICE_BOT_VOICE',
+  'MEXERICA_VOICE_AUDIO_TOOLS',
+  'MEXERICA_VOICE_AUDIO_TOOLS_DAILY_LIMIT',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -34,6 +39,7 @@ describe('mexericaVoiceConfig', () => {
       realtime: false,
       realtimeProviders: ['openai'],
       readAloudProviders: ['google', 'xai', 'elevenlabs'],
+      transcriptionProviders: ['mamute', 'deepgram'],
       tts: false,
       stt: false,
       maxCallSeconds: 1800,
@@ -44,7 +50,44 @@ describe('mexericaVoiceConfig', () => {
       geminiBot: false,
       settingsV2: true,
       botVoice: true,
+      audioTools: false,
+      audioToolsDailyLimit: 20,
+      berga: false,
+      bergaActs: false,
     })
+  })
+
+  test('the audio tools for Bots are on with voice by default, with a daily limit per Bot', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_AUDIO_TOOLS
+    delete process.env.MEXERICA_VOICE_AUDIO_TOOLS_DAILY_LIMIT
+    expect(mexericaVoiceConfig()).toMatchObject({ audioTools: true, audioToolsDailyLimit: 20 })
+    process.env.MEXERICA_VOICE_AUDIO_TOOLS = 'false'
+    process.env.MEXERICA_VOICE_AUDIO_TOOLS_DAILY_LIMIT = '5'
+    expect(mexericaVoiceConfig()).toMatchObject({ audioTools: false, audioToolsDailyLimit: 5 })
+  })
+
+  test('a call reaches the Berga by default, has a switch to turn it off, and never does with the area off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_BERGA
+    expect(mexericaVoiceConfig().berga).toBe(true)
+    process.env.MEXERICA_VOICE_BERGA = 'false'
+    expect(mexericaVoiceConfig().berga).toBe(false)
+    process.env.MEXERICA_VOICE_BERGA = 'true'
+    expect(mexericaVoiceConfig().berga).toBe(true)
+    process.env.MEXERICA_VOICE = 'false'
+    expect(mexericaVoiceConfig().berga).toBe(false)
+  })
+
+  test('what the Berga may do by voice has a switch of its own, off by default, which needs the call to reach it', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_BERGA
+    delete process.env.MEXERICA_VOICE_BERGA_ACTS
+    expect(mexericaVoiceConfig().bergaActs).toBe(false)
+    process.env.MEXERICA_VOICE_BERGA_ACTS = 'true'
+    expect(mexericaVoiceConfig().bergaActs).toBe(true)
+    process.env.MEXERICA_VOICE_BERGA = 'false'
+    expect(mexericaVoiceConfig().bergaActs).toBe(false)
   })
 
   test('the voice per Bot is on by default and has a switch to turn it off', () => {
@@ -71,6 +114,15 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig().readAloudProviders).toEqual(['xai', 'google'])
     process.env.MEXERICA_VOICE_READ_ALOUD_PROVIDERS = 'none'
     expect(mexericaVoiceConfig().readAloudProviders).toEqual(['none'])
+  })
+
+  test('Mamute and Deepgram may both be picked for transcription by default, and one list narrows it', () => {
+    delete process.env.MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS
+    expect(mexericaVoiceConfig().transcriptionProviders).toEqual(['mamute', 'deepgram'])
+    process.env.MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS = 'mamute, mamute'
+    expect(mexericaVoiceConfig().transcriptionProviders).toEqual(['mamute'])
+    process.env.MEXERICA_VOICE_TRANSCRIPTION_PROVIDERS = 'none'
+    expect(mexericaVoiceConfig().transcriptionProviders).toEqual(['none'])
   })
 
   test('the Voice screen in blocks is on by default and has a switch to turn it off', () => {

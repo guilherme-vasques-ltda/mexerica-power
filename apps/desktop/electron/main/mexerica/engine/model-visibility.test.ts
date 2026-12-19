@@ -68,3 +68,38 @@ test('the selection is a local file per connection and rejects an aliased file',
   symlinkSync(join(first, 'fixture-other.json'), join(second, 'model-visibility.json'))
   assert.throws(() => readModelVisibility(second, initial))
 })
+
+test('output types survive a save and only listed models with a known type keep one', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'model-kinds-'))
+
+  try {
+    const listed = observeModels({ showNew: true, seen: [], available: [] }, ['lab/a', 'lab/b'], {
+      'lab/b': 'image',
+      'lab/gone': 'video',
+      'lab/a': 'smell' as never,
+    })
+
+    assert.deepEqual(listed.kinds, { 'lab/b': 'image' })
+    writeModelVisibility(folder, chooseVisibility(listed, { visible: ['lab/a'], showNew: true }))
+    assert.deepEqual(readModelVisibility(folder, []).kinds, { 'lab/b': 'image' })
+    assert.equal(observeModels(listed, ['lab/a']).kinds, undefined)
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test('batch, free and TEE copies and non-text models arrive hidden but can be chosen', () => {
+  const listed = observeModels(
+    { showNew: true, seen: [], available: [] },
+    ['lab/a', 'lab/a:batch', 'lab/a:free', 'lab/a:tee', 'lab/picture'],
+    { 'lab/picture': 'image' },
+  )
+
+  assert.deepEqual(visibleModels(listed), ['lab/a'])
+  const chosen = chooseVisibility(listed, { visible: ['lab/a', 'lab/a:free'], showNew: true })
+
+  assert.deepEqual(visibleModels(observeModels(chosen, chosen.available, chosen.kinds)), [
+    'lab/a',
+    'lab/a:free',
+  ])
+})

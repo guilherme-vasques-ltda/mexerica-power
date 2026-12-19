@@ -7,7 +7,7 @@ import { brandText } from '../brand.ts'
 const KEYS = [
   'Restart Nuphos, then check again.',
   'Mexerica AI needs no key: it uses your account.',
-  'This server is not offering Mexerica Engine for this computer. Ask your server administrator to check that it is enabled and supports your system.',
+  'This computer can’t connect an AI with a key right now. Ask your server administrator to check that it is turned on for your system.',
   'Your Bot needs an AI to think with before it can be created.',
 ]
 const LOCALES = Object.entries(loadAllLocalesForTest())

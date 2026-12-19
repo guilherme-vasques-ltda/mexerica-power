@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { ENDED_RETENTION_MS } from './policy'
 
 import type { LoopStatus } from './policy'
+import type { ScheduledGate } from '@/mexerica/scheduled-gate'
 import type { ObjectId } from 'mongodb'
 
 export type LoopWake = {
@@ -16,6 +17,8 @@ export type LoopWake = {
   tokens?: number
   /** Set once the turn's usage was looked for, found or not, so it is looked for once. */
   counted?: boolean
+  /** Mexerica (MEP-1207): true when a scheduled gate skipped this check (0 tokens). */
+  skippedByGate?: boolean
 }
 
 export type Loop = {
@@ -31,6 +34,10 @@ export type Loop = {
   maxChecks: number
   /** Checks already handed to the conversation. */
   checks: number
+  /** Mexerica (MEP-1207): checks skipped by `scheduledGate` without waking the LLM. */
+  gateSkips?: number
+  /** Mexerica (MEP-1207): optional zero-token gate evaluated before waking the Bot. */
+  scheduledGate?: ScheduledGate
   deadlineAt: Date
   /** The pending reminder of the next check; absent while none is scheduled. */
   reminderId?: string

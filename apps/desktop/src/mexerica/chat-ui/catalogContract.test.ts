@@ -7,7 +7,14 @@ const SCRIPT_URL = ['javascript', 'alert(1)'].join(':')
 
 describe('@mexerica/chat-ui desktop contract', () => {
   test('parses a valid info-card block and generates deterministic markdown fallback', () => {
-    assert.deepEqual(CATALOG_IDS, ['callout@1', 'info-card@1', 'data-table@1', 'sources@1'])
+    assert.deepEqual(CATALOG_IDS, [
+      'callout@1',
+      'info-card@1',
+      'data-table@1',
+      'sources@1',
+      'link-preview@1',
+      'map@1',
+    ])
 
     const res = parseBlock({
       v: 1,

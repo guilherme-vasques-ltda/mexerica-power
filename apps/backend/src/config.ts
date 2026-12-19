@@ -28,7 +28,9 @@ import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
+import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
+import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
@@ -47,6 +49,7 @@ import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-release
 import { mexericaSkillLinksConfig } from './config/mexerica-skill-links'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
+import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
@@ -98,7 +101,9 @@ export const config = {
   mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
+  mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaLoops: mexericaLoopsEnabled(),
+  mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
@@ -118,6 +123,7 @@ export const config = {
   mexericaSkillPacks: mexericaSkillPacksConfig(),
   mexericaSkillLinks: mexericaSkillLinksConfig(),
   mexericaSkillsDiscover: mexericaSkillsDiscoverConfig(),
+  mexericaChatMaps: mexericaChatMapsConfig(),
   mexericaMetering: mexericaMeteringConfig(),
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),

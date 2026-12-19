@@ -1,7 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { duplexInstructions, guardedTool } from './live-deadline.ts'
 import { liveInstructions, readTool, toolCall, toolSchema } from './live-tools-schema.ts'
-import { asObject, connectSocket, decodeAudio, openSocket, pcmRate } from './live-transport.ts'
+import {
+  asObject,
+  captionLines,
+  connectSocket,
+  decodeAudio,
+  openSocket,
+  pcmRate,
+} from './live-transport.ts'
 
 import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { Events, SocketFactory } from './live-transport.ts'
@@ -106,6 +113,8 @@ export async function connectGeminiDuplex(
   let epoch = 0
   let hushUntil = 0
   let lastAudio = 0
+  const captions = captionLines(events)
+  const speakers = new Map<unknown, 'user' | 'model'>()
   const active = () => !ended && !signal.aborted
   const send = (value: unknown) => channel?.send(value) ?? false
   const answer = guardedTool(
@@ -191,6 +200,18 @@ export async function connectGeminiDuplex(
               wire.done()
             }
           }
+          if (type === 'output.transcript.start' && speakers.size < 16)
+            speakers.set(message.transcript_id, message.source === 'user' ? 'user' : 'model')
+          if (type === 'output.transcript.stop') speakers.delete(message.transcript_id)
+          const speaker = speakers.get(message.transcript_id)
+
+          if (
+            type === 'output.transcript.delta' &&
+            speaker &&
+            message.transcription_type !== 'interim' &&
+            (speaker === 'user' || Date.now() >= hushUntil)
+          )
+            captions.add(speaker, message.text)
           if (type !== 'function_call') return
           const call = toolCall(message.call_id, message.name, message.arguments ?? {})
 

@@ -24,7 +24,7 @@ const relationGroups = ['Configuration', 'Storage', 'Runtime'] as const
 const relationGroupLabels: Record<(typeof relationGroups)[number], string> = {
   Configuration: t('Configuration'),
   Storage: t('Storage'),
-  Runtime: t('Runtime'),
+  Runtime: t('Runtime|cloud'),
 }
 
 function ResourceKindIcon({ kind }: { kind: NavigableResourceKind }) {

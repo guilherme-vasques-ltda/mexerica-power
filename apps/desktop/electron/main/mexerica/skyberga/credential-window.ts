@@ -4,7 +4,7 @@ import { BrowserWindow } from 'electron'
 import { secureStorageEnabled } from '../../../auth/token-store.ts'
 import { holdCapture } from '../../../mexerica/vault-totp/capture-guard.ts'
 import { createCredentialFlow } from './credential-flow.ts'
-import { CREDENTIAL_ACTION, credentialNames, credentialPage } from './credential-page.ts'
+import { CREDENTIAL_ACTION, credentialPage, credentialTitle } from './credential-page.ts'
 import type { Event, WebContents, WebContentsDidStartNavigationEventParams } from 'electron'
 import type { CredentialActions } from './credential-flow.ts'
 import type { CredentialSlot } from './credential-page.ts'
@@ -37,13 +37,13 @@ export function credentialDialogs(stop: () => Promise<void>) {
         window = new BrowserWindow({
           parent,
           modal: true,
-          width: 490,
-          height: 375,
+          width: 460,
+          height: 226 + (actions.ending ? 30 : 0) + (actions.reuse ? 76 : 0),
           show: false,
           resizable: false,
           minimizable: false,
           fullscreenable: false,
-          title: `Skyberga · ${credentialNames[actions.slot]}`,
+          title: credentialTitle(actions.slot),
           webPreferences: {
             preload: fileURLToPath(new URL('./skyberga-credential-preload.cjs', import.meta.url)),
             partition: 'skyberga-credential-dialog',
@@ -85,7 +85,12 @@ export function credentialDialogs(stop: () => Promise<void>) {
         contents.on('will-navigate', (event) => event.preventDefault())
         contents.on('will-redirect', (event) => event.preventDefault())
         contents.on('render-process-gone', dismiss)
-        const url = credentialPage(actions.slot, Boolean(actions.ending), Boolean(actions.remove))
+        const url = credentialPage(
+          actions.slot,
+          Boolean(actions.ending),
+          Boolean(actions.remove),
+          Boolean(actions.reuse),
+        )
 
         contents.ipc.handle(CREDENTIAL_ACTION, async (event, ...args: unknown[]) => {
           if (
@@ -108,7 +113,7 @@ export function credentialDialogs(stop: () => Promise<void>) {
           if (args.length === 1 && args[0] === 'ending') {
             return flow.current() && actions.ending ? actions.ending : null
           }
-          const arity = args[0] === 'remove' ? 1 : 2
+          const arity = args[0] === 'remove' || args[0] === 'reuse' ? 1 : 2
 
           if (args.length !== arity || pending) return 'denied'
           pending = flow.run(args[0], args[1])

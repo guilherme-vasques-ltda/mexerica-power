@@ -26,6 +26,9 @@ import {
   parseBlockId,
   parseBlocks,
   toMarkdown,
+  fitMapView,
+  MAP_SIZE,
+  projectToWorld,
 } from './index.mjs'
 import { SCHEMA_OUTPUT_PATH, generateCatalogJsonSchema } from '../scripts/build-schema.mjs'
 
@@ -139,7 +142,14 @@ describe('@mexerica/chat-ui catalog metadata and registry', () => {
     assert.equal(CATALOG_VERSION, 1)
     assert.equal(MAX_BLOCK_BYTES, 65536)
     assert.equal(MAX_BLOCKS_PER_MESSAGE, 10)
-    assert.deepEqual(CATALOG_IDS, ['callout@1', 'info-card@1', 'data-table@1', 'sources@1'])
+    assert.deepEqual(CATALOG_IDS, [
+      'callout@1',
+      'info-card@1',
+      'data-table@1',
+      'sources@1',
+      'link-preview@1',
+      'map@1',
+    ])
     assert.equal(formatBlockId('info-card', 1), 'info-card@1')
     assert.deepEqual(parseBlockId('data-table@1'), { type: 'data-table', version: 1 })
     assert.equal(parseBlockId('bad_id'), null)
@@ -583,6 +593,113 @@ describe('toMarkdown snapshots and fallbackOf', () => {
         '- [3] Canal de suporte — exemplo.com (mailto:suporte@exemplo.com)',
       ].join('\n'),
     )
+  })
+
+  test('link-preview toMarkdown is the link with its title, or the bare link', () => {
+    const titled = parseBlock({
+      v: 1,
+      type: 'link-preview',
+      props: { url: 'https://exemplo.com/a?b=1', title: ' Guia [beta] ' },
+    })
+    assert.equal(titled.ok, true)
+    assert.equal(toMarkdown(titled.block), '[Guia \\[beta\\]](<https://exemplo.com/a?b=1>)')
+    const bare = parseBlock({ v: 1, type: 'link-preview', props: { url: 'https://exemplo.com/' } })
+    assert.equal(bare.ok, true)
+    assert.equal(toMarkdown(bare.block), '<https://exemplo.com/>')
+  })
+
+  test('link-preview accepts only an https link without credentials', () => {
+    const block = (props) => ({ v: 1, type: 'link-preview', props })
+    for (const url of [
+      'http://exemplo.com/',
+      'javascript:alert(1)',
+      'mailto:a@exemplo.com',
+      'https://user:pass@exemplo.com/',
+      'file:///etc/passwd',
+    ]) {
+      assert.equal(parseBlock(block({ url })).ok, false, url)
+    }
+    assert.equal(parseBlock(block({ url: 'https://exemplo.com/', image: 'x' })).ok, false)
+    assert.equal(parseBlock(block({ url: 'https://exemplo.com/', title: '  ' })).ok, false)
+    assert.equal(
+      parseBlock(block({ url: 'https://exemplo.com/', description: 'x'.repeat(501) })).ok,
+      false,
+    )
+  })
+
+  test('map toMarkdown lists each place with its coordinates and an OpenStreetMap link', () => {
+    const parsed = parseBlock({
+      v: 1,
+      type: 'map',
+      props: {
+        title: 'Lojas *centro*',
+        pins: [
+          { lat: -23.5505199, lng: -46.6333094, label: ' Loja [A] ' },
+          { lat: -22.9068, lng: -43.1729, label: 'Loja B' },
+        ],
+      },
+    })
+    assert.equal(parsed.ok, true)
+    assert.equal(
+      toMarkdown(parsed.block),
+      [
+        '**Lojas \\*centro\\***',
+        '',
+        '- 📍 Loja \\[A\\] — -23.55052, -46.63331 ([OpenStreetMap](<https://www.openstreetmap.org/?mlat=-23.55052&mlon=-46.63331#map=15/-23.55052/-46.63331>))',
+        '- 📍 Loja B — -22.9068, -43.1729 ([OpenStreetMap](<https://www.openstreetmap.org/?mlat=-22.9068&mlon=-43.1729#map=15/-22.9068/-43.1729>))',
+      ].join('\n'),
+    )
+  })
+
+  test('map refuses coordinates out of range, too many pins and unknown fields', () => {
+    const block = (props) => ({ v: 1, type: 'map', props })
+    const pin = { lat: 0, lng: 0, label: 'Ponto' }
+    assert.equal(parseBlock(block({ pins: [pin] })).ok, true)
+    for (const bad of [
+      { ...pin, lat: 90.0001 },
+      { ...pin, lat: -91 },
+      { ...pin, lng: 180.5 },
+      { ...pin, lng: -181 },
+      { ...pin, lat: Number.NaN },
+      { ...pin, lat: '10' },
+      { ...pin, label: '  ' },
+      { ...pin, label: 'x'.repeat(61) },
+      { ...pin, color: 'red' },
+    ]) {
+      assert.equal(parseBlock(block({ pins: [bad] })).ok, false, JSON.stringify(bad))
+    }
+    assert.equal(parseBlock(block({ pins: [] })).ok, false)
+    assert.equal(parseBlock(block({ pins: Array.from({ length: 50 }, () => pin) })).ok, true)
+    assert.equal(parseBlock(block({ pins: Array.from({ length: 51 }, () => pin) })).ok, false)
+    assert.equal(parseBlock(block({ pins: [pin], zoom: 0 })).ok, false)
+    assert.equal(parseBlock(block({ pins: [pin], zoom: 19 })).ok, false)
+    assert.equal(parseBlock(block({ pins: [pin], zoom: 2.5 })).ok, false)
+    assert.equal(parseBlock(block({ pins: [pin], url: 'https://exemplo.com/' })).ok, false)
+  })
+
+  test('fitMapView keeps the Bot zoom, or the closest zoom that shows every pin', () => {
+    const kept = fitMapView([{ lat: 10, lng: 20, label: 'A' }], 7)
+    assert.equal(kept.zoom, 7)
+    assert.ok(Math.abs(kept.lat - 10) < 1e-9 && Math.abs(kept.lng - 20) < 1e-9)
+    assert.equal(fitMapView([{ lat: 10, lng: 20, label: 'A' }]).zoom, 15)
+    const pins = [
+      { lat: -23.55, lng: -46.63, label: 'São Paulo' },
+      { lat: -22.91, lng: -43.17, label: 'Rio' },
+    ]
+    const view = fitMapView(pins)
+    assert.ok(view.zoom >= 5 && view.zoom <= 7, String(view.zoom))
+    const { width, height, padding } = MAP_SIZE
+    const a = projectToWorld(pins[0].lat, pins[0].lng, view.zoom)
+    const b = projectToWorld(pins[1].lat, pins[1].lng, view.zoom)
+    assert.ok(Math.abs(a.x - b.x) <= width - 2 * padding)
+    assert.ok(Math.abs(a.y - b.y) <= height - 2 * padding)
+    const wider = projectToWorld(pins[0].lat, pins[0].lng, view.zoom + 1)
+    const widerB = projectToWorld(pins[1].lat, pins[1].lng, view.zoom + 1)
+    assert.ok(
+      Math.abs(wider.x - widerB.x) > width - 2 * padding ||
+        Math.abs(wider.y - widerB.y) > height - 2 * padding,
+    )
+    assert.equal(fitMapView(pins.concat({ lat: 85, lng: 179, label: 'Polo' })).zoom, 1)
   })
 
   test('fallbackOf falls back to toMarkdown when fallback is blank', () => {

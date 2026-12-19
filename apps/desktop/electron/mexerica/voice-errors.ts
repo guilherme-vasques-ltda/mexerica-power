@@ -37,6 +37,9 @@ export const VOICE_ERRORS: Record<string, string> = {
   transcription_key_checks_limited: 'Too many key checks; try again later',
   transcription_provider_limited: 'The transcription provider is limiting requests',
   transcription_provider_unreachable: 'Could not reach the transcription provider',
+  transcription_provider_unavailable: 'This transcription provider is not offered on this server',
+  transcription_preference_invalid: 'This transcription choice is not valid',
+  transcription_no_balance: 'The provider account has no credit left',
   voice_calls_limited: 'Too many calls in the last hour; try again later',
   voice_call_active: 'End your current call before starting another.',
   voice_model_unavailable: 'This model is not available for calls with your key',
@@ -47,4 +50,5 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_relay_busy: 'The server has no room for another call; try again in a moment',
   voice_call_not_found: 'This call is no longer open',
   voice_relay_upgrade: 'Update the app to call your Bot',
+  voice_audio_tools_off: 'Turn the service on in Settings > Voice first',
 }

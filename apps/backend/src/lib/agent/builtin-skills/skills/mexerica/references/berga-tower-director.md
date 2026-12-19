@@ -1,0 +1,41 @@
+# Berga, Control Tower, Automatic Approvals, Autopilot, Director & Notices
+
+## Berga (CEO & Coordinator)
+- **Private per person and team:** Every team member gets their own private conversation with **Berga**, pinned at the top of the Bots list. Switching teams switches history, specialists, and permissions.
+- **Safety guarantee:** Berga **never runs in Full Access** — even when the server sets `MEXERICA_BERGA_FULL_ACCESS=true` (which gives Berga Bot-like tools and approval cards), external or destructive actions still wait for your approval card.
+- **What Berga does directly vs delegates:** Berga handles simple personal requests right away (My tasks, People, Notes, personal memories) when enabled. For specialized or long work, Berga delegates steps to your own specialist Bots and returns the consolidated result. Berga never reaches a teammate's Bot directly (use a group chat for that).
+- **Proposing new Bots:** When no suitable specialist exists, Berga proposes new Bots (up to **4 distinct Bots per turn**). You approve them right in Berga's chat or in the **Control tower**. Approved Bots start with **no external connections** and **no Full Access**.
+- **Dispatch limits:** up to **5 simultaneous open requests** (and 5 parked), up to **6 steps** per request, **2-hour** deadline per request (renewed by open questions), 5-minute stall check. **Stop request** halts pending/running steps without undoing already finished work.
+
+## Control Tower
+Open from Berga's chat header. Shows **Overview** and **Work** with status filters (`Waiting on you`, `Blocked`, `In progress`, `Ready for review`), executor/origin filters, and search. Works **even without AI connected** to follow existing work.
+- Lists **Requests**, **Tasks**, **Bot chats**, **Proposals** (new Bots and Bot-to-Bot handoffs), **Specialists**, **Automatic approvals**, **Stalled tasks**, and **Director mode**.
+- **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD).
+
+## Automatic Approvals (the exact 5-approval rule)
+- **Trigger:** After **5 consecutive manual approvals** within **30 days** of the **exact same request**, Berga suggests an automatic rule in **Automatic approvals** — it never activates on its own.
+- **Allowed scope only:** an identical Bot-to-Bot **handoff** (same origin chat, target Bot, title, and prompt) or **3 parameter-free internal reads** (team overview, directory, and runtime list — only on providers that identify calls verifiably, not Codex).
+- **Rule limits:** valid for **10 uses** or **30 days**, whichever comes first. Never grants Full Access, payments, publishing, or external messaging.
+- **Revocation:** Turn off anytime. Declining a matching request automatically revokes the rule, and any context/permission change pauses it immediately. Dismissing or revoking resets the 5-approval counter.
+
+## Stalled Tasks (Autopilot)
+Opt-in per person (off by default even when server switches are on). Inspects **only private tasks** stalled between **3 minutes and 7 days** with no active run, pending queue, or open/snoozed question. Shared, delegated, and Full Access tasks are always excluded.
+- **Diagnose & Assisted mode:** creates proposals (**Suggested reply** or **Needs your decision**) in the Tower; in assisted mode you can edit and send from the Tower.
+- **Automatic checks (Schedule):** intervals **15, 30 (default), 60, or 120 min**; daily check limit **1–24 (default 8)**; classifies up to **3** stalled private tasks per check; respects Quiet hours and Focus mode.
+- **Limited automatic replies:** requires explicit consent after enabling scheduled checks. **Never sends AI-written text** — sends only **2 server-written fixed safe templates** (continue after `awaiting_confirmation` or retry `transient_failure`, max **280 chars**). Limits: **1–10/day (default 3)**, per-task cooldown **15/30/60 (default)/120/360 min**, **anti-loop stop after 3 consecutive nudges** without a human reply, single-use authorization TTL **2 min**. Full log in **Activity**.
+- **Operational rules:** generated from your private tasks (**Learn from my tasks**), up to **12 active rules** and **8 suggested** (30-day TTL). Paused automatically if personal memory learning is paused. Rules can only narrow judgment — never override privacy or safety locks.
+
+## Director Mode
+Extends Stalled Tasks. Modes: **Off**, **Just tell me** (`learning`, **default**), and **Handle when safe** (`autonomous`).
+- **Schedule & pre-filter:** runs every **5 to 1,440 min (default 60 min)**. First filters stalled tasks (≥ 3 min, ≤ 7 days) in code with zero model calls if nothing changed.
+- **Limits:** **1–48** model wakes/day (**default 12**), **0–10** notices/day (**default 3**), up to **4 models** (Primary + up to 3 fallbacks; default `Same as Berga`), plan **Limit guard** (`auto`, `80%`, `90%`, `off`), memory compaction threshold **30%–95% (default 50%)**, Role up to **4,000 chars**, Wake message up to **500 chars**.
+- **Lessons:** up to **30 lessons** scoped to Task, Project, or General. You can view/edit Director settings and lessons by chatting privately with Berga; removing a lesson is done in the Director window.
+- **Advanced actions:** **Check all tasks again** (*Olhar todas as tarefas de novo*), **Manage lessons**, **Reset conversation**, **Usage this week**. Note: **Offer to look after open conversation** saves your preference, with the live open-chat offer arriving in a future release.
+- **Safety:** Director never archives, stops, deletes, or starts tasks on its own, and never approves permission cards.
+
+## Notices (Briefing) & Focus Mode
+Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
+- **Sources:** Calendar, E-mail, and Git — **all off by default**. Without active sources, zero notices does not mean nothing is pending.
+- **Quiet hours:** default **22:00 to 08:00** (`America/Sao_Paulo`). Setting start = end disables quiet hours.
+- **Daily summary:** on by default, **uses no AI**, backs off automatically when unread (`1, 1, 2, 4, 7` days).
+- **Focus mode:** off by default; holds non-urgent notices until turned off. Imminent meetings (**≤ 4 minutes**) may still interrupt.

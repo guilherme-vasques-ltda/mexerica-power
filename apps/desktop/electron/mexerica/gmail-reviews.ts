@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Gmail review (MEP-805) for the renderer: list, read and decide the reviews of
 // one conversation, as the signed-in account. Only these three routes, with checked
 // ids and a decision rebuilt field by field; a decision is never retried.
@@ -21,7 +22,7 @@ function base(sessionId: unknown, teamId: unknown): string {
   return `/agent/conversations/${encodeURIComponent(sessionId)}/gmail-reviews`
 }
 
-const team = (teamId: string) => `?teamId=${encodeURIComponent(teamId)}`
+const team = (teamId: string) => `?teamId=${encodeURIComponent(teamId)}&provenanceFooter=1`
 
 /** The pending reviews and recent receipts, or null when this server has no review. */
 export async function listGmailReviews(sessionId: string, teamId: string) {

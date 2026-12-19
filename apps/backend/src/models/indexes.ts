@@ -57,8 +57,10 @@ import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
-import { setupLoopIndexes } from '@/mexerica/loops/store'
+import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
+import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
+import { setupLoopIndexes } from '@/mexerica/loops/store'
 import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
 import { setupPersonalNotesIndexes } from '@/mexerica/personal-notes/store'
 import { setupPersonalPeopleIndexes } from '@/mexerica/personal-people/store'
@@ -112,6 +114,8 @@ export async function setupIndexes(): Promise<void> {
     ['vault restart', setupVaultRestartIndexes],
     ['vault generations', setupVaultGenerationIndexes],
     ['berga', setupBergaIndexes],
+    ['bot-dispatch', setupBotDispatchIndexes],
+    ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-loops', setupLoopIndexes],
     ['personal-tasks', setupPersonalTasksIndexes],
     ['personal-people', setupPersonalPeopleIndexes],

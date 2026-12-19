@@ -39,6 +39,7 @@ import { real as shipped, useVoiceEngineList } from '@/lib/test/doubles/voice-en
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { bergaRequests } from '@/mexerica/berga/dispatch-store'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
 import {
@@ -54,9 +55,11 @@ import { turnInputMessages } from '@/routes/agent/turn-start-frame'
 
 import { conversationBridge } from './chat'
 import { startHeldTurn } from './held-delivery'
-import { passVoiceMark, voiceOriginOf } from './origin'
+import { passVoiceMark, voiceMarked, voiceOriginOf } from './origin'
 import { voiceSuspension } from './suspension'
 import { settleVoiceTurn } from './voice-turn'
+import { BERGA_CALL_INSTRUCTIONS } from './berga-call'
+import { voiceCard } from './engines'
 import { SAID, sentNote } from './words'
 
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
@@ -873,6 +876,139 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       ).toBe(0)
     }, 30_000)
 
+    test('a step of a request the Berga made while held is born held and starts as a voice turn, though the Bot above it and its sender are free', async () => {
+      runtime()
+      const key = (n: number) => `berga:${'c'.repeat(16)}:${'d'.repeat(24)}:${String(n)}`
+      const task = new ObjectId().toHexString()
+      const plainTask = new ObjectId().toHexString()
+      const request = (id: string, steps: string[], voice?: true) =>
+        bergaRequests().insertOne({
+          _id: id,
+          ...scope,
+          originSessionId: OTHER,
+          ...(voice ? { voice } : {}),
+          steps: steps.map((sessionId, index) => ({ sessionId, key: key(index), botId: BOT })),
+        } as never)
+      const step = (sessionId: string, n: number) =>
+        upsertConversationShell({
+          sessionId,
+          ...scope,
+          title: 'Step',
+          firstMessage: 'work',
+          source: 'agent.thread',
+          parentSessionId: BOT,
+          delegation: { requestId: key(n), promptHash: 'h' },
+          agentRuntime: 'claude-code',
+          runtimeId: 'rt_test',
+          runtimeLabel: 'Test',
+        })
+
+      /** The read of the Berga's request fails, and no other. */
+      const requestUnreadable = () => {
+        const proto = Collection.prototype as unknown as {
+          findOne: (this: unknown, ...args: unknown[]) => Promise<unknown>
+        }
+        const read = proto.findOne
+
+        proto.findOne = function (...args) {
+          return Object.hasOwn((args[0] ?? {}) as object, 'steps.sessionId')
+            ? Promise.reject(new Error('database unavailable'))
+            : read.apply(this, args)
+        }
+
+        return () => {
+          proto.findOne = read
+        }
+      }
+
+      try {
+        // The Bot the steps run under is on no voice turn, and neither is the chat that asked by now.
+        expect(await voiceMarked(BOT)).toBe(false)
+        await request('held-request', [task, BOT], true)
+        await request('plain-request', [plainTask])
+        const writes = spyOn(Collection.prototype, 'updateOne')
+
+        await step(task, 0)
+        const first = writes.mock.calls.find(
+          ([filter]) => (filter as { sessionId?: string }).sessionId === task,
+        )
+
+        writes.mockRestore()
+        // The very write that creates the step carries the mark, and it never runs in Full Access.
+        expect(first?.[1]).toMatchObject({ $setOnInsert: { voiceBorn: true } })
+        expect(await held(task)).toBe(1)
+        expect(await getSessionBypass(task, OWNER)).toBe(false)
+        // A step of a request made by a typed turn is opened as it always was.
+        await step(plainTask, 0)
+        expect(await held(plainTask)).toBe(0)
+        // A key that only looks like a step of a held request names no step of it: no mark.
+        const stray = new ObjectId().toHexString()
+
+        await step(stray, 0)
+        expect(await held(stray)).toBe(0)
+        // The request cannot be read: the step is not created.
+        const lost = new ObjectId().toHexString()
+        const failing = requestUnreadable()
+
+        try {
+          await expect(step(lost, 0)).rejects.toThrow('database unavailable')
+        } finally {
+          failing()
+        }
+        expect(await agentConversations().countDocuments({ sessionId: lost })).toBe(0)
+        // Its launch, sent by the free Bot: the message is marked and the turn that runs it is a voice turn.
+        const target = await agentConversations().findOne({ sessionId: BOT })
+        const launch = (messageId: string) =>
+          startHeldTurn(
+            { userId: OWNER, teamId: TEAM, targetSessionId: BOT, messageId, locale: 'pt-BR' },
+            target as never,
+            'do the step',
+            'agent.thread',
+            {
+              version: 1,
+              sender: { type: 'agent', id: OTHER, displayName: 'Other' },
+              source: 'agent.thread',
+              sourceSessionId: OTHER,
+              sentAt: new Date().toISOString(),
+            },
+          )
+
+        expect(await voiceMarked(OTHER)).toBe(false)
+        await (
+          await launch('step-launch')
+        ).run
+        expect(during.at(-1)?.here).toBe(false)
+        expect(during.at(-1)?.inputs).toContain('step-launch')
+        const kept = await agentMessages().findOne({ sessionId: BOT, messageId: 'step-launch' })
+
+        expect(voiceOriginOf(kept?.metadata)).toEqual(MARK)
+        expect(await held(BOT)).toBe(1)
+        // A retry is launched the same way, and is marked again.
+        await (
+          await launch('step-retry')
+        ).run
+        expect(
+          voiceOriginOf(
+            (await agentMessages().findOne({ sessionId: BOT, messageId: 'step-retry' }))?.metadata,
+          ),
+        ).toEqual(MARK)
+        // Whether it is such a step cannot be read: it does not start, and nothing is kept.
+        const unreadable = requestUnreadable()
+
+        try {
+          await expect(launch('step-unreadable')).rejects.toThrow('database unavailable')
+        } finally {
+          unreadable()
+        }
+        expect(
+          await agentMessages().countDocuments({ sessionId: BOT, messageId: 'step-unreadable' }),
+        ).toBe(0)
+      } finally {
+        await bergaRequests().deleteMany({ _id: { $in: ['held-request', 'plain-request'] } })
+        await agentConversations().deleteMany({ teamId: TEAM, parentSessionId: BOT, title: 'Step' })
+      }
+    }, 30_000)
+
     test('a report from a Task a live call started is held in the conversation above it, even once that one’s mark was lifted; a plain report is not', async () => {
       runtime()
       const member = spyOn(identity, 'getTeamMembership').mockResolvedValue({
@@ -1243,7 +1379,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       ).toBeNull()
     })
 
-    test('Berga only takes typed requests, even on an engine allowed for voice', async () => {
+    test('with its switch off, Berga only takes typed requests, even on an engine allowed for voice', async () => {
+      const was = config.mexericaVoice.berga
+
+      config.mexericaVoice.berga = false
       runtime()
       await agentConversations().updateOne(
         { sessionId: BOT },
@@ -1268,12 +1407,133 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           ),
         ).resolves.toBe(false)
       } finally {
+        config.mexericaVoice.berga = was
         await agentConversations().updateOne(
           { sessionId: BOT },
           { $unset: { 'metadata.source': '' } },
         )
       }
     })
+
+    test('with its switch on the Berga takes the request just said, alone, and nothing else from a call', async () => {
+      const was = config.mexericaVoice.berga
+      const said = { metadata: { voice: MARK } }
+      const settle = (
+        change: Partial<Parameters<typeof settleVoiceTurn>[0]> = {},
+        inputs: { metadata?: unknown }[] = [said],
+        sessionId = BOT,
+      ) =>
+        settleVoiceTurn(
+          { sessionId, userId: OWNER, typedByOwner: false, engine: 'claude-code', ...change },
+          inputs,
+        )
+      const refused = { code: 'voice_engine_closed' }
+      const STEP = new ObjectId().toHexString()
+
+      runtime()
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $set: { 'metadata.source': 'agent.berga' } },
+      )
+      config.mexericaVoice.berga = true
+      try {
+        // Said in the call and sent at once: the turn runs, held as any voice turn.
+        const sent = await call('openai').send('quem está trabalhando?')
+
+        await sent?.done
+        expect(sent?.closed).toBeUndefined()
+        expect(during.at(-1)).toMatchObject({ here: false })
+        expect(
+          await agentConversations().countDocuments({
+            sessionId: BOT,
+            voiceTurn: { proven: true },
+          }),
+        ).toBe(1)
+        // Its turn runs in a session of its own, with the Berga's instructions for a call.
+        const spoken: UIMessage = {
+          id: 'berga-spoken',
+          role: 'user',
+          metadata: { voice: MARK },
+          parts: [{ type: 'text', text: 'quem está trabalhando?' }],
+        }
+
+        const earlier: UIMessage = {
+          id: 'berga-earlier',
+          role: 'assistant',
+          parts: [{ type: 'text', text: 'SECRET earlier answer' }],
+        }
+        const heard = (await turn([earlier, spoken])).voice
+
+        expect(heard).toMatchObject({
+          instructions: BERGA_CALL_INSTRUCTIONS,
+          prompt: { text: expect.stringContaining('quem está trabalhando?') },
+        })
+        // Nothing of the chat's history goes with it: only what was just said.
+        expect(heard?.prompt.history).toBe('')
+        expect(JSON.stringify(heard)).not.toContain('SECRET')
+        // A card that waits in the Berga's chat is never offered to a call: the app answers it.
+        expect(await voiceCard(BOT, 'any-wait')).toBeUndefined()
+        // While the Berga is busy, here or on another replica, the request is not sent and never
+        // enters the queue: the conversation is claimed without it, and nothing is stored.
+        let enqueued = 0
+        const stored = await agentMessages().countDocuments({ sessionId: BOT })
+
+        installTurnRunner({
+          claimAgentRunForSession: async () => null,
+          hasActiveAgentRunForSession: async () => true,
+          claimAgentRunOrEnqueue: async () => {
+            enqueued += 1
+
+            return { mode: 'queued' }
+          },
+        })
+        expect(await call('openai').send('e o que parou?')).toEqual({ id: '', closed: true })
+        expect(enqueued).toBe(0)
+        expect(await listPendingUserMessages(OWNER, BOT)).toEqual([])
+        expect(await agentMessages().countDocuments({ sessionId: BOT })).toBe(stored)
+        runtime()
+        // One that did wait in a queue, however it got there, is stopped as it is prepared.
+        await expect(settle({ queued: true })).rejects.toMatchObject(refused)
+        // A resumed turn, one that carries another input, and what nobody typed while it is held.
+        await expect(settle({ resumed: true })).rejects.toMatchObject(refused)
+        await expect(settle({}, [said, said])).rejects.toMatchObject(refused)
+        await expect(settle({}, [said, {}])).rejects.toMatchObject(refused)
+        await expect(settle({}, [])).rejects.toMatchObject(refused)
+        // An engine outside the list, as for any Bot.
+        await expect(settle({ engine: 'codex' })).rejects.toMatchObject(refused)
+        // A step under the Berga never takes anything from a call.
+        await agentConversations().insertOne({
+          sessionId: STEP,
+          ...scope,
+          title: 'Step',
+          parentSessionId: BOT,
+          agentRuntime: 'claude-code',
+          firstMessage: '',
+          messageCount: 0,
+          createdAt: new Date(),
+          lastActiveAt: new Date(),
+        } as never)
+        await expect(settle({}, [said], STEP)).rejects.toMatchObject(refused)
+        // What the owner types alone runs, and lifts the mark.
+        await agentMessages().deleteMany({ sessionId: BOT })
+        await expect(settle({ typedByOwner: true }, [])).resolves.toBe(false)
+        // The switch off again: closed as before, whatever was said.
+        config.mexericaVoice.berga = false
+        expect(await call('openai').send('quem está trabalhando?')).toEqual({
+          id: '',
+          closed: true,
+        })
+        await expect(settle()).rejects.toMatchObject(refused)
+      } finally {
+        config.mexericaVoice.berga = was
+        await agentConversations().updateOne(
+          { sessionId: BOT },
+          { $unset: { 'metadata.source': '' } },
+        )
+        await agentConversations().deleteOne({ sessionId: STEP })
+        await agentMessages().deleteMany({ sessionId: STEP })
+      }
+    }, 20_000)
 
     test('a request that waited from before, work handed to a conversation on another engine and a held conversation’s own turns do not run on an engine outside the list', async () => {
       runtime()

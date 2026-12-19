@@ -37,12 +37,3 @@ export const accountsLines = (
     attention: status === 'needs_reconnect',
     ...(shared ? { shared } : {}),
   }))
-
-/** A steady colour per service name, so services without a logo still tell apart at a glance. */
-export function initialHue(name: string) {
-  let hash = 0
-
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) % 360
-
-  return hash
-}

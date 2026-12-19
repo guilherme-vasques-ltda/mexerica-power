@@ -3,6 +3,12 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { noteBergaResourceEvent } from '@/mexerica/berga/brief-signals'
+import {
+  claimResourceBatchEvents,
+  formatFencedResourceBatch,
+  isBotResourceBatch,
+  recordResourceBatchReceipts,
+} from '@/mexerica/bot-dispatch/resource-guard'
 
 import { executeConversationTurn } from './conversation-turn'
 import { relatedQuestionsNote } from './db/pending-decision'
@@ -20,33 +26,44 @@ export async function executeResourceTurn(data: ResourceTurn, notify = notifyNud
 }
 
 /** The webhook stored the state and health. Recheck each binding and its access at delivery. */
-export async function executeResourceBatch(batch: ResourceTurn[], notify = notifyNudge) {
+export async function executeResourceBatch(
+  batch: ResourceTurn[],
+  notify = notifyNudge,
+): Promise<boolean> {
   const owner = batch[0]
 
-  if (!owner) return
+  if (!owner) return false
   const events: Event[] = []
   const checked = new Map<string, Authorized | null>()
 
   for (const data of batch) {
     if (data.sessionId !== owner.sessionId) throw new Error('Mixed resource sessions')
-    if (!checked.has(data.resourceId))
-      checked.set(data.resourceId, await authorizedResourceTurn(data))
-    const authorized = checked.get(data.resourceId)
+    const cacheKey = `${data.resourceId}:${data.actorUserId ?? ''}:${data.githubActorLogin ?? ''}:${data.githubSenderId ?? ''}:${data.botSessionId ?? ''}:${data.automated ? '1' : '0'}`
+
+    if (!checked.has(cacheKey)) checked.set(cacheKey, await authorizedResourceTurn(data))
+    const authorized = checked.get(cacheKey)
 
     if (authorized) events.push({ ...authorized, data })
   }
-  const first = events[0]
+  const initial = events[0]
 
-  if (!first) return
+  if (!initial) return false
+  const admitted = await claimResourceBatchEvents(initial.conversation, events)
+  const first = admitted[0]
+
+  if (!first) return false
   const { conversation, resource } = first
-  const single = events.length === 1
-  const summary = events
-    .map(
-      ({ data, resource: link }) =>
-        (single ? data.summary : link.url + ' — ' + data.summary) +
-        relatedQuestionsNote(conversation, link.id, 'resource'),
-    )
-    .join('\n')
+  const single = admitted.length === 1
+  const botBatch = isBotResourceBatch(conversation, admitted)
+  const summary = botBatch
+    ? formatFencedResourceBatch(conversation, admitted)
+    : admitted
+        .map(
+          ({ data, resource: link }) =>
+            (single ? data.summary : link.url + ' — ' + data.summary) +
+            relatedQuestionsNote(conversation, link.id, 'resource'),
+        )
+        .join('\n')
 
   // Mexerica: the owner's private brief groups this authorized change into one card per PR.
   await noteBergaResourceEvent(conversation, resource)
@@ -59,18 +76,24 @@ export async function executeResourceBatch(batch: ResourceTurn[], notify = notif
         // Keep the id stable even if the first binding is no longer authorized on retry.
         messageId: owner.messageId,
         locale: conversation.metadata?.locale ?? 'en-US',
+        ...(botBatch ? { deferRequeue: true as const } : {}),
       },
       conversation,
       summary,
       'agent.resource',
-      systemSender('github', 'GitHub', single ? resource.url : undefined),
+      systemSender('github', 'GitHub', !botBatch && single ? resource.url : undefined),
     )
+    await recordResourceBatchReceipts(conversation, admitted)
+
+    return true
   } catch (error) {
     if (!(error instanceof AppError && error.code === 'runtime_not_found')) throw error
 
     for (const entry of checked.values()) {
       if (entry) await unlinkGone(entry, error, notify)
     }
+
+    return false
   }
 }
 

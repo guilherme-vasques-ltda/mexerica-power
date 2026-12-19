@@ -483,7 +483,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ salió de la Bóveda y su sesión se cerró. Si tenía la sesión iniciada de otra forma, ciérrala en Dispositivos con sesión iniciada."
+            "value" : "%@ salió de la Bóveda y de tu cuenta. Si sigue conectado de otra forma, desconéctalo en Dispositivos con sesión iniciada."
           }
         },
         "fr" : {
@@ -513,7 +513,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ saiu do Cofre e a sessão dele foi encerrada. Se ele estava conectado de outro jeito, encerre essas sessões em Dispositivos conectados."
+            "value" : "%@ saiu do Cofre e da sua conta. Se ainda estiver conectado de outro jeito, desconecte em Dispositivos conectados."
           }
         },
         "th" : {
@@ -541,7 +541,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ salió de la Bóveda, pero su sesión no se cerró. Si se perdió o lo robaron, cierra su sesión en Dispositivos con sesión iniciada."
+            "value" : "%@ salió de la Bóveda, pero sigue en tu cuenta. Si se perdió o lo robaron, desconéctalo en Dispositivos con sesión iniciada."
           }
         },
         "fr" : {
@@ -571,7 +571,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ saiu do Cofre, mas a sessão dele não foi encerrada. Se ele foi perdido ou roubado, encerre a sessão em Dispositivos conectados."
+            "value" : "%@ saiu do Cofre, mas continua na sua conta. Se foi perdido ou roubado, desconecte em Dispositivos conectados."
           }
         },
         "th" : {
@@ -1250,7 +1250,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ pertenece a un compañero, así que solo esa persona puede iniciar sesión. Pídele que abra Mexerica en ese equipo y elija Iniciar sesión en la página Entornos de ejecución."
+            "value" : "%@ es de un compañero, así que solo esa persona puede iniciar sesión. Pídele que abra Mexerica en ese equipo y toque Iniciar sesión en la página IAs."
           }
         },
         "fr" : {
@@ -1280,7 +1280,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ pertence a um colega, então só essa pessoa pode entrar com ele. Peça para ela abrir o Mexerica nesse computador e escolher Entrar na página Runtimes."
+            "value" : "%@ é de um colega, então só ele pode entrar. Peça para ele abrir o Mexerica nesse computador e tocar em Entrar na página IAs."
           }
         },
         "th" : {
@@ -1842,7 +1842,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ se guardó en el entorno de ejecución de la tarea."
+            "value" : "%@ se guardó en la computadora de la tarea."
           }
         },
         "fr" : {
@@ -1872,7 +1872,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ salvo no runtime da tarefa."
+            "value" : "%@ salvo no computador da tarefa."
           }
         },
         "th" : {
@@ -4349,6 +4349,64 @@
         }
       }
     },
+    "%lld waiting for you" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld esperándote"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld en attente de vous"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld menunggu Anda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件があなたを待っています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개가 기다리는 중"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld esperando você"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld รายการรอคุณอยู่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项在等你"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 項在等你"
+          }
+        }
+      }
+    },
     "%lld%%" : {
       "shouldTranslate" : false
     },
@@ -5237,6 +5295,64 @@
         }
       }
     },
+    "1 waiting for you" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 esperándote"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 en attente de vous"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 menunggu Anda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 件があなたを待っています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1개가 기다리는 중"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 esperando você"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 รายการรอคุณอยู่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 项在等你"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 項在等你"
+          }
+        }
+      }
+    },
     "1. Add Mexerica to your authenticator app" : {
       "localizations" : {
         "es" : {
@@ -5649,7 +5765,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. Conecta tu ordenador y añade un entorno de ejecución."
+            "value" : "3. Conecta tu ordenador y añade una IA."
           }
         },
         "fr" : {
@@ -5679,7 +5795,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. Conecte seu computador e adicione um runtime."
+            "value" : "3. Conecte seu computador e adicione uma IA."
           }
         },
         "th" : {
@@ -5940,6 +6056,64 @@
         }
       }
     },
+    "A call is already open." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya hay una llamada abierta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un appel est déjà en cours."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sudah ada panggilan yang terbuka."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでに通話中です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 통화가 열려 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe uma chamada aberta."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีสายที่เปิดอยู่แล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有通话正在进行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有通話正在進行。"
+          }
+        }
+      }
+    },
     "A call with the Bot: you talk and it answers out loud right away." : {
       "localizations" : {
         "es" : {
@@ -6061,7 +6235,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una computadora Linux que ejecuta Mexerica, con Claude Code, Codex, Mexerica Engine y más. Las computadoras en ejecución cuentan para los vCPU de tu plan; las pausadas no."
+            "value" : "Una computadora en la nube de Mexerica, con Claude Code, Codex y otras IA. Solo las computadoras encendidas cuentan en el límite de tu plan."
           }
         },
         "fr" : {
@@ -6091,7 +6265,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um computador Linux que o Mexerica executa, com Claude Code, Codex, Mexerica Engine e mais. Computadores em execução contam nas vCPUs do seu plano; os pausados não."
+            "value" : "Um computador na nuvem do Mexerica, com Claude Code, Codex e outras IAs. Só os computadores ligados contam no limite do seu plano."
           }
         },
         "th" : {
@@ -6119,7 +6293,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una computadora Linux que ejecuta Mexerica, con Claude Code, Codex, OpenCode y más. Las computadoras en ejecución cuentan para los vCPU de tu plan; las pausadas no."
+            "value" : "Una computadora en la nube de Mexerica, con Claude Code, Codex y otras IA. Solo las computadoras encendidas cuentan en el límite de tu plan."
           }
         },
         "fr" : {
@@ -6149,7 +6323,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um computador Linux que o Mexerica executa, com Claude Code, Codex, OpenCode e mais. Computadores em execução contam nas vCPUs do seu plano; os pausados não."
+            "value" : "Um computador na nuvem do Mexerica, com Claude Code, Codex e outras IAs. Só os computadores ligados contam no limite do seu plano."
           }
         },
         "th" : {
@@ -6641,7 +6815,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ya existe una sesión con ese nombre"
+            "value" : "Ya existe un grupo con ese nombre"
           }
         },
         "fr" : {
@@ -6671,7 +6845,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Já existe uma sessão com esse nome"
+            "value" : "Já existe um grupo com esse nome"
           }
         },
         "th" : {
@@ -6815,7 +6989,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un administrador del equipo agrega servidores MCP en Configuración."
+            "value" : "Un administrador del equipo agrega conectores propios (MCP) en Configuración."
           }
         },
         "fr" : {
@@ -6845,7 +7019,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um administrador da equipe adiciona servidores MCP nas Configurações."
+            "value" : "Um administrador da equipe adiciona conectores próprios (MCP) nas Configurações."
           }
         },
         "th" : {
@@ -6931,7 +7105,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un administrador del equipo puede iniciar sesión desde la página Entornos de ejecución de Mexerica en su computadora."
+            "value" : "Un administrador del equipo puede iniciar sesión desde la página IAs de Mexerica en su computadora."
           }
         },
         "fr" : {
@@ -6961,7 +7135,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um administrador da equipe pode fazer o login na página Runtimes do Mexerica no computador dele."
+            "value" : "Um administrador da equipe pode entrar pela página IAs do Mexerica no computador dele."
           }
         },
         "th" : {
@@ -10063,7 +10237,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agregar un servidor MCP"
+            "value" : "Agregar conector (MCP)"
           }
         },
         "fr" : {
@@ -10093,7 +10267,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar um servidor MCP"
+            "value" : "Adicionar conector (MCP)"
           }
         },
         "th" : {
@@ -11223,7 +11397,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todas las credenciales"
+            "value" : "Todas las cuentas"
           }
         },
         "fr" : {
@@ -11253,7 +11427,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todas as credenciais"
+            "value" : "Todas as contas"
           }
         },
         "th" : {
@@ -12907,7 +13081,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pide aquí que se cambie este disparador."
+            "value" : "Pide aquí que se cambie cuándo empieza."
           }
         },
         "fr" : {
@@ -12937,7 +13111,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peça aqui para alterar este gatilho."
+            "value" : "Peça aqui para mudar quando isto começa."
           }
         },
         "th" : {
@@ -14439,6 +14613,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 AI Agent 之前"
+          }
+        }
+      }
+    },
+    "Berga is not available now." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga no está disponible ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga n’est pas disponible pour le moment."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga tidak tersedia saat ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga は現在利用できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 Berga를 사용할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Berga não está disponível agora."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga ไม่พร้อมใช้งานในขณะนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga 目前不可用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga 目前無法使用。"
           }
         }
       }
@@ -17959,7 +18191,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegir credenciales"
+            "value" : "Elegir cuentas"
           }
         },
         "fr" : {
@@ -17989,7 +18221,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolher credenciais"
+            "value" : "Escolher contas"
           }
         },
         "th" : {
@@ -18423,7 +18655,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegir credenciales"
+            "value" : "Elegir cuentas"
           }
         },
         "fr" : {
@@ -18453,7 +18685,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolher credenciais"
+            "value" : "Escolher contas"
           }
         },
         "th" : {
@@ -18830,7 +19062,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegir entorno de ejecución"
+            "value" : "Elegir IA"
           }
         },
         "fr" : {
@@ -18860,7 +19092,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolher runtime"
+            "value" : "Escolher IA"
           }
         },
         "th" : {
@@ -18888,7 +19120,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegir entorno de ejecución: %@"
+            "value" : "Elegir IA: %@"
           }
         },
         "fr" : {
@@ -18918,7 +19150,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolher runtime: %@"
+            "value" : "Escolher IA: %@"
           }
         },
         "th" : {
@@ -21575,7 +21807,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Equipos y entornos de ejecución"
+            "value" : "Equipos e IA"
           }
         },
         "fr" : {
@@ -21605,7 +21837,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computadores e runtimes"
+            "value" : "Computadores e IAs"
           }
         },
         "th" : {
@@ -23607,7 +23839,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecta tu primer entorno de ejecución"
+            "value" : "Conecta tu primera IA"
           }
         },
         "fr" : {
@@ -23637,7 +23869,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecte seu primeiro runtime"
+            "value" : "Conecte sua primeira IA"
           }
         },
         "th" : {
@@ -24245,7 +24477,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conexión perdida: estado del entorno de ejecución no disponible"
+            "value" : "Conexión perdida. No se puede ver el estado de la IA ahora."
           }
         },
         "fr" : {
@@ -24275,7 +24507,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conexão perdida: status do runtime indisponível"
+            "value" : "Conexão perdida. Não dá para ver o estado da IA agora."
           }
         },
         "th" : {
@@ -25349,7 +25581,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copiar ID del bot"
+            "value" : "Copiar código del Bot"
           }
         },
         "fr" : {
@@ -25379,7 +25611,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copiar ID do Bot"
+            "value" : "Copiar código do Bot"
           }
         },
         "th" : {
@@ -25523,7 +25755,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copiar ID de la tarea"
+            "value" : "Copiar código de la tarea"
           }
         },
         "fr" : {
@@ -25553,7 +25785,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copiar ID da tarefa"
+            "value" : "Copiar código da tarefa"
           }
         },
         "th" : {
@@ -26156,6 +26388,65 @@
         }
       }
     },
+    "Down" : {
+      "comment" : "A headline number fell",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En baisse"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turun"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下落"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하락"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caiu"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลดลง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下降"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下降"
+          }
+        }
+      }
+    },
     "Free" : {
       "localizations" : {
         "es" : {
@@ -26388,6 +26679,180 @@
         }
       }
     },
+    "Live voice is not available." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voz en vivo no está disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voix en direct n’est pas disponible."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara langsung tidak tersedia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ音声は利用できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간 음성을 사용할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A voz ao vivo não está disponível."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียงสดไม่พร้อมใช้งาน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时语音不可用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時語音無法使用。"
+          }
+        }
+      }
+    },
+    "Main" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utama"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メイン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หลัก"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主要"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主要"
+          }
+        }
+      }
+    },
+    "Microphone unavailable." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono no disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro indisponible."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon tidak tersedia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクを使用できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마이크를 사용할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microfone indisponível."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไมโครโฟนไม่พร้อมใช้งาน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风不可用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麥克風無法使用。"
+          }
+        }
+      }
+    },
     "Needs connecting" : {
       "localizations" : {
         "es" : {
@@ -26442,6 +26907,123 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要連接"
+          }
+        }
+      }
+    },
+    "No connection. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de connexion. Réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak ada koneksi. Coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続できません。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결되지 않았습니다. 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem conexão. Tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีการเชื่อมต่อ ลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有连接。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有連線。請再試一次。"
+          }
+        }
+      }
+    },
+    "No change" : {
+      "comment" : "A headline number stayed the same",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin cambios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stable"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak berubah"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変化なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변화 없음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem mudança"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่เปลี่ยนแปลง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无变化"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無變化"
           }
         }
       }
@@ -26736,6 +27318,64 @@
         }
       }
     },
+    "Server busy. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor ocupado. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveur occupé. Réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server sibuk. Coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーが混み合っています。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 혼잡합니다. 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor ocupado. Tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซิร์ฟเวอร์ไม่ว่าง ลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器繁忙。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器忙碌中。請再試一次。"
+          }
+        }
+      }
+    },
     "Sign in on this device to do this" : {
       "localizations" : {
         "es" : {
@@ -26790,6 +27430,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在此裝置上登入後再操作"
+          }
+        }
+      }
+    },
+    "Sign in to Mexerica to talk." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en Mexerica para hablar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous à Mexerica pour parler."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masuk ke Mexerica untuk berbicara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話すには Mexerica にサインインしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화하려면 Mexerica에 로그인하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre no Mexerica para conversar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลงชื่อเข้าใช้ Mexerica เพื่อพูดคุย"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录 Mexerica 后即可对话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入 Mexerica 後即可對話。"
           }
         }
       }
@@ -27960,7 +28658,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo conectar con la terminal del entorno de ejecución."
+            "value" : "No se pudo abrir la terminal de la computadora. Inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -27990,7 +28688,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível conectar ao terminal do runtime."
+            "value" : "Não foi possível abrir o terminal do computador. Tente de novo."
           }
         },
         "th" : {
@@ -28192,7 +28890,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo eliminar el proyecto: %@"
+            "value" : "No se pudo eliminar el proyecto. Inténtalo de nuevo. Detalles: %@"
           }
         },
         "fr" : {
@@ -28222,7 +28920,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível apagar o projeto: %@"
+            "value" : "Não foi possível apagar o projeto. Tente de novo. Detalhes: %@"
           }
         },
         "th" : {
@@ -28714,7 +29412,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo mover el Bot: %@"
+            "value" : "No se pudo mover el Bot. Inténtalo de nuevo. Detalles: %@"
           }
         },
         "fr" : {
@@ -28744,7 +29442,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível mover o Bot: %@"
+            "value" : "Não foi possível mover o Bot. Tente de novo. Detalhes: %@"
           }
         },
         "th" : {
@@ -29410,7 +30108,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar en el entorno de ejecución de la tarea: %@"
+            "value" : "No se pudo guardar en la computadora de la tarea. Inténtalo de nuevo. Detalles: %@"
           }
         },
         "fr" : {
@@ -29440,7 +30138,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível salvar no runtime da tarefa: %@"
+            "value" : "Não foi possível salvar no computador da tarefa. Tente de novo. Detalhes: %@"
           }
         },
         "th" : {
@@ -29468,7 +30166,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar en la Bóveda: %@"
+            "value" : "No se pudo guardar en la Bóveda. Inténtalo de nuevo. Detalles: %@"
           }
         },
         "fr" : {
@@ -29498,7 +30196,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível salvar no Cofre: %@"
+            "value" : "Não foi possível salvar no Cofre. Tente de novo. Detalhes: %@"
           }
         },
         "th" : {
@@ -29642,7 +30340,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar el proyecto: %@"
+            "value" : "No se pudo guardar el proyecto. Inténtalo de nuevo. Detalles: %@"
           }
         },
         "fr" : {
@@ -29672,7 +30370,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível salvar o projeto: %@"
+            "value" : "Não foi possível salvar o projeto. Tente de novo. Detalhes: %@"
           }
         },
         "th" : {
@@ -29990,7 +30688,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo detener el turno en el servidor"
+            "value" : "No se pudo detener la respuesta. Inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -30020,7 +30718,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível parar o turno no servidor"
+            "value" : "Não foi possível parar a resposta. Tente de novo."
           }
         },
         "th" : {
@@ -30860,7 +31558,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron cargar los entornos de ejecución"
+            "value" : "No se pudieron cargar las IA"
           }
         },
         "fr" : {
@@ -30890,7 +31588,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível carregar os runtimes"
+            "value" : "Não foi possível carregar as IAs"
           }
         },
         "th" : {
@@ -31498,7 +32196,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron cargar tus credenciales. Inténtalo de nuevo."
+            "value" : "No se pudieron cargar tus cuentas. Inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -31528,7 +32226,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível carregar suas credenciais. Tente de novo."
+            "value" : "Não foi possível carregar suas contas. Tente de novo."
           }
         },
         "th" : {
@@ -31788,7 +32486,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron guardar tus sesiones. Revisa la conexión e inténtalo de nuevo."
+            "value" : "No se pudieron guardar tus grupos. Revisa la conexión e inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -31818,7 +32516,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não deu para salvar suas sessões. Confira a conexão e tente de novo."
+            "value" : "Não deu para salvar seus grupos. Confira a conexão e tente de novo."
           }
         },
         "th" : {
@@ -32658,7 +33356,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo cambiar el entorno de ejecución"
+            "value" : "No se pudo cambiar la IA"
           }
         },
         "fr" : {
@@ -32688,7 +33386,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível trocar o runtime"
+            "value" : "Não foi possível trocar a IA"
           }
         },
         "th" : {
@@ -33470,7 +34168,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar el servidor MCP"
+            "value" : "No se pudo guardar el conector"
           }
         },
         "fr" : {
@@ -33500,7 +34198,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível salvar o servidor MCP"
+            "value" : "Não foi possível salvar o conector"
           }
         },
         "th" : {
@@ -34108,7 +34806,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un equipo para tus Bots y entornos de ejecución, o únete a uno que tu organización haya habilitado."
+            "value" : "Crea un equipo para tus Bots e IA, o únete a uno que tu organización haya habilitado."
           }
         },
         "fr" : {
@@ -34138,7 +34836,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie uma equipe para seus Bots e runtimes, ou entre em uma que sua organização disponibilizou."
+            "value" : "Crie uma equipe para seus Bots e IAs, ou entre em uma que sua organização liberou."
           }
         },
         "th" : {
@@ -34804,7 +35502,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Credenciales"
+            "value" : "Cuentas"
           }
         },
         "fr" : {
@@ -34834,7 +35532,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Credenciais"
+            "value" : "Contas"
           }
         },
         "th" : {
@@ -34862,7 +35560,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Credenciales · %lld"
+            "value" : "Cuentas · %lld"
           }
         },
         "fr" : {
@@ -34892,7 +35590,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Credenciais · %lld"
+            "value" : "Contas · %lld"
           }
         },
         "th" : {
@@ -36081,7 +36779,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar mis otras sesiones"
+            "value" : "Cerrar sesión en otros dispositivos"
           }
         },
         "fr" : {
@@ -36111,7 +36809,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encerrar minhas outras sessões"
+            "value" : "Sair da conta nos outros aparelhos"
           }
         },
         "th" : {
@@ -37709,7 +38407,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se cerró ninguna otra sesión."
+            "value" : "Ningún otro dispositivo cerró sesión."
           }
         },
         "fr" : {
@@ -37739,7 +38437,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhuma outra sessão foi encerrada."
+            "value" : "Nenhum outro aparelho saiu da conta."
           }
         },
         "th" : {
@@ -38292,7 +38990,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otras sesiones cerradas: %lld."
+            "value" : "Dispositivos que cerraron sesión: %lld."
           }
         },
         "fr" : {
@@ -38322,7 +39020,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Outras sessões encerradas: %lld."
+            "value" : "Aparelhos que saíram da conta: %lld."
           }
         },
         "th" : {
@@ -41607,6 +42305,65 @@
         }
       }
     },
+    "Up" : {
+      "comment" : "A headline number rose",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sube"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En hausse"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naik"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上昇"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상승"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subiu"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มขึ้น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上升"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上升"
+          }
+        }
+      }
+    },
     "Use up to 20 repositories" : {
       "localizations" : {
         "es" : {
@@ -42366,7 +43123,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eliminar sesión"
+            "value" : "Eliminar grupo"
           }
         },
         "fr" : {
@@ -42396,7 +43153,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apagar sessão"
+            "value" : "Apagar grupo"
           }
         },
         "th" : {
@@ -42482,7 +43239,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Eliminar la sesión %@?"
+            "value" : "¿Eliminar el grupo %@?"
           }
         },
         "fr" : {
@@ -42512,7 +43269,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apagar a sessão %@?"
+            "value" : "Apagar o grupo %@?"
           }
         },
         "th" : {
@@ -44686,7 +45443,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edita tu disparador “%@”: "
+            "value" : "Cambia cuándo empieza “%@”: "
           }
         },
         "fr" : {
@@ -44716,7 +45473,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edite seu gatilho “%@”: "
+            "value" : "Mude quando “%@” começa: "
           }
         },
         "th" : {
@@ -48997,7 +49754,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra un avatar de personaje para los Bots. Desactívalo para mostrar los iconos del entorno de ejecución."
+            "value" : "Muestra un avatar de personaje para los Bots. Desactívalo para mostrar el icono de la IA."
           }
         },
         "fr" : {
@@ -49027,7 +49784,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dê um avatar de personagem aos Bots. Desative para mostrar os ícones de runtime."
+            "value" : "Dê um avatar de personagem aos Bots. Desative para mostrar o ícone da IA."
           }
         },
         "th" : {
@@ -49055,7 +49812,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ponle un nombre a la sesión"
+            "value" : "Ponle un nombre al grupo"
           }
         },
         "fr" : {
@@ -49085,7 +49842,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dê um nome para a sessão"
+            "value" : "Dê um nome ao grupo"
           }
         },
         "th" : {
@@ -49172,7 +49929,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entra en el turno en curso y puede interrumpir la herramienta que se está ejecutando."
+            "value" : "Entra en la respuesta en curso y puede interrumpir lo que el Bot está haciendo."
           }
         },
         "fr" : {
@@ -49202,7 +49959,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entra no turno em andamento e pode interromper a ferramenta que está rodando."
+            "value" : "Entra na resposta em andamento e pode interromper o que o Bot está fazendo."
           }
         },
         "th" : {
@@ -50114,7 +50871,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantén pulsado un Bot y arrástralo a una sesión. Toca el nombre de una sesión para abrirla o cerrarla"
+            "value" : "Mantén pulsado un Bot y arrástralo a un grupo. Toca el nombre de un grupo para abrirlo o cerrarlo"
           }
         },
         "fr" : {
@@ -50144,7 +50901,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Segure um bot e arraste para uma sessão. Toque no nome da sessão para abrir ou fechar"
+            "value" : "Segure um Bot e arraste para um grupo. Toque no nome do grupo para abrir ou fechar"
           }
         },
         "th" : {
@@ -51100,7 +51857,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Incluye las credenciales que se añadan después."
+            "value" : "Incluye las cuentas que se conecten después."
           }
         },
         "fr" : {
@@ -51130,7 +51887,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inclui as credenciais adicionadas depois."
+            "value" : "Inclui as contas conectadas depois."
           }
         },
         "th" : {
@@ -55805,6 +56562,64 @@
         }
       }
     },
+    "Meet Berga and your team of Bots.\nSign in with your account to stay in sync." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conoce a Berga y tu equipo de Bots.\nInicia sesión con tu cuenta para mantener todo sincronizado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Découvrez Berga et votre équipe de Bots.\nConnectez-vous avec votre compte pour tout synchroniser."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenali Berga dan tim Bot Anda.\nMasuk dengan akun Anda agar semuanya tetap tersinkron."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga とあなたの Bot チームをご紹介。\n同じアカウントでサインインして同期を保ちましょう。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga와 나만의 Bot 팀을 만나보세요.\n같은 계정으로 로그인해 모든 기기를 동기화하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conheça o Berga e sua equipe de Bots.\nEntre com sua conta para manter tudo sincronizado."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พบกับ Berga และทีม Bot ของคุณ\nลงชื่อเข้าใช้ด้วยบัญชีของคุณเพื่อซิงก์ทุกอย่าง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "认识 Berga 和你的 Bot 团队。\n使用你的账号登录以保持同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "認識 Berga 與你的 Bot 團隊。\n使用你的帳號登入以保持同步。"
+          }
+        }
+      }
+    },
     "Members" : {
       "localizations" : {
         "es" : {
@@ -56869,7 +57684,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica devolvió el estado %lld."
+            "value" : "No se pudo conectar con Mexerica. Inténtalo de nuevo. (error %lld)"
           }
         },
         "fr" : {
@@ -56899,7 +57714,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica retornou o status %lld."
+            "value" : "Não foi possível falar com o Mexerica. Tente de novo. (erro %lld)"
           }
         },
         "th" : {
@@ -56927,7 +57742,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica la ejecuta por ti, con Claude Code, Codex, Mexerica Engine y más."
+            "value" : "Mexerica se encarga de ella por ti, con Claude Code, Codex y otras IA."
           }
         },
         "fr" : {
@@ -56957,7 +57772,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica executa para você, com Claude Code, Codex, Mexerica Engine e mais."
+            "value" : "O Mexerica cuida dele para você, com Claude Code, Codex e outras IAs."
           }
         },
         "th" : {
@@ -59596,7 +60411,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Introduce la URL HTTPS del MCP, no la página de inicio de sesión. Guardar no inicia sesión con OAuth."
+            "value" : "Introduce la dirección HTTPS del conector, no la página de inicio de sesión. Guardar no inicia sesión."
           }
         },
         "fr" : {
@@ -59626,7 +60441,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Informe a URL HTTPS do MCP, não a página de login. Salvar não faz login via OAuth."
+            "value" : "Informe o endereço HTTPS do conector, não a página de login. Salvar não faz o login."
           }
         },
         "th" : {
@@ -59770,7 +60585,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa la URL HTTPS del MCP, no la página de inicio de sesión. Quita las credenciales, los parámetros y los fragmentos."
+            "value" : "Usa la dirección HTTPS del conector, sin contraseña ni nada después del “?”, y no la página de inicio de sesión."
           }
         },
         "fr" : {
@@ -59800,7 +60615,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use a URL HTTPS do servidor MCP, não a página de login. Remova credenciais, parâmetros e fragmentos."
+            "value" : "Use o endereço HTTPS do conector, sem senha nem nada depois do “?”, e não a página de login."
           }
         },
         "th" : {
@@ -59828,7 +60643,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuevo servidor MCP"
+            "value" : "Nuevo conector (MCP)"
           }
         },
         "fr" : {
@@ -59858,7 +60673,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Novo servidor MCP"
+            "value" : "Novo conector (MCP)"
           }
         },
         "th" : {
@@ -59886,7 +60701,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nueva sesión"
+            "value" : "Nuevo grupo"
           }
         },
         "fr" : {
@@ -59916,7 +60731,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nova sessão"
+            "value" : "Novo grupo"
           }
         },
         "th" : {
@@ -59944,7 +60759,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nueva sesión…"
+            "value" : "Nuevo grupo…"
           }
         },
         "fr" : {
@@ -59974,7 +60789,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nova sessão…"
+            "value" : "Novo grupo…"
           }
         },
         "th" : {
@@ -60292,7 +61107,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuevo entorno de ejecución"
+            "value" : "Nueva IA"
           }
         },
         "fr" : {
@@ -60322,7 +61137,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Novo runtime"
+            "value" : "Nova IA"
           }
         },
         "th" : {
@@ -61569,7 +62384,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay credenciales conectadas"
+            "value" : "No hay cuentas conectadas"
           }
         },
         "fr" : {
@@ -61599,7 +62414,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhuma credencial conectada"
+            "value" : "Nenhuma conta conectada"
           }
         },
         "th" : {
@@ -62265,7 +63080,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aún no hay entorno de ejecución. Pide a su propietario que añada uno."
+            "value" : "Aún no hay IA. Pide a su propietario que añada una."
           }
         },
         "fr" : {
@@ -62295,7 +63110,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum runtime ainda. Peça ao proprietário para adicionar um."
+            "value" : "Ainda não há IA. Peça ao dono para adicionar uma."
           }
         },
         "th" : {
@@ -62323,7 +63138,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aún no hay entorno de ejecución. Instala Claude Code o Codex en %@ e inicia sesión."
+            "value" : "Aún no hay IA. Instala Claude Code o Codex en %@ e inicia sesión."
           }
         },
         "fr" : {
@@ -62353,7 +63168,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum runtime ainda. Instale o Claude Code ou o Codex em %@ e entre."
+            "value" : "Ainda não há IA. Instale o Claude Code ou o Codex em %@ e entre."
           }
         },
         "th" : {
@@ -64798,7 +65613,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En %@, abre Mexerica, ve a la página Entornos de ejecución y elige Iniciar sesión para este entorno."
+            "value" : "En %@, abre Mexerica, ve a la página IAs y toca Iniciar sesión en esta IA."
           }
         },
         "fr" : {
@@ -64828,7 +65643,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em %@, abra o Mexerica, vá à página Runtimes e escolha Entrar para este runtime."
+            "value" : "Em %@, abra o Mexerica, vá à página IAs e toque em Entrar nesta IA."
           }
         },
         "th" : {
@@ -66568,7 +67383,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Mexerica en tu computadora para conectarla y añadir un entorno de ejecución."
+            "value" : "Abre Mexerica en tu computadora para conectarla y añadir una IA."
           }
         },
         "fr" : {
@@ -66598,7 +67413,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o Mexerica no seu computador para conectá-lo e adicionar um runtime."
+            "value" : "Abra o Mexerica no seu computador para conectá-lo e adicionar uma IA."
           }
         },
         "th" : {
@@ -67670,7 +68485,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre o cierra la sesión"
+            "value" : "Abre o cierra el grupo"
           }
         },
         "fr" : {
@@ -67700,7 +68515,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre ou fecha a sessão"
+            "value" : "Abre ou fecha o grupo"
           }
         },
         "th" : {
@@ -71738,7 +72553,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mensajes en cola · se ejecutan después del turno anterior"
+            "value" : "Mensajes en cola · se envían después de la respuesta actual"
           }
         },
         "fr" : {
@@ -71768,7 +72583,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mensagens na fila · executam após o turno anterior"
+            "value" : "Mensagens na fila · enviadas depois da resposta atual"
           }
         },
         "th" : {
@@ -73605,7 +74420,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quitar entorno de ejecución"
+            "value" : "Quitar IA"
           }
         },
         "fr" : {
@@ -73635,7 +74450,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remover runtime"
+            "value" : "Remover IA"
           }
         },
         "th" : {
@@ -74359,7 +75174,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambiar nombre de la sesión"
+            "value" : "Cambiar nombre del grupo"
           }
         },
         "fr" : {
@@ -74389,7 +75204,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renomear sessão"
+            "value" : "Renomear grupo"
           }
         },
         "th" : {
@@ -75931,7 +76746,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restablecer la instrucción"
+            "value" : "Restablecer instrucciones"
           }
         },
         "fr" : {
@@ -75961,7 +76776,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Redefinir prompt"
+            "value" : "Restaurar instruções"
           }
         },
         "th" : {
@@ -77323,7 +78138,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entorno de ejecución"
+            "value" : "IA"
           }
         },
         "fr" : {
@@ -77353,7 +78168,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runtime"
+            "value" : "IA"
           }
         },
         "th" : {
@@ -77381,7 +78196,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nombre del entorno de ejecución"
+            "value" : "Nombre de la IA"
           }
         },
         "fr" : {
@@ -77411,7 +78226,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome do runtime"
+            "value" : "Nome da IA"
           }
         },
         "th" : {
@@ -77439,7 +78254,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configuración del entorno de ejecución"
+            "value" : "Configurar la IA"
           }
         },
         "fr" : {
@@ -77469,7 +78284,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configuração do runtime"
+            "value" : "Configurar a IA"
           }
         },
         "th" : {
@@ -77497,7 +78312,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Estado del entorno de ejecución no disponible"
+            "value" : "No se puede ver el estado de la IA ahora"
           }
         },
         "fr" : {
@@ -77527,7 +78342,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Status do runtime indisponível"
+            "value" : "Não dá para ver o estado da IA agora"
           }
         },
         "th" : {
@@ -77555,7 +78370,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entorno de ejecución: %@"
+            "value" : "IA: %@"
           }
         },
         "fr" : {
@@ -77585,7 +78400,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runtime: %@"
+            "value" : "IA: %@"
           }
         },
         "th" : {
@@ -77613,7 +78428,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entornos de ejecución"
+            "value" : "IA"
           }
         },
         "fr" : {
@@ -77643,7 +78458,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runtimes"
+            "value" : "IAs"
           }
         },
         "th" : {
@@ -77671,7 +78486,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entorno de ejecución…"
+            "value" : "IA…"
           }
         },
         "fr" : {
@@ -77701,7 +78516,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runtime…"
+            "value" : "IA…"
           }
         },
         "th" : {
@@ -80051,7 +80866,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enviar al turno en curso"
+            "value" : "Enviar a la respuesta en curso"
           }
         },
         "fr" : {
@@ -80081,7 +80896,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enviar para o turno em andamento"
+            "value" : "Enviar para a resposta em andamento"
           }
         },
         "th" : {
@@ -81038,7 +81853,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión %@ creada"
+            "value" : "Grupo %@ creado"
           }
         },
         "fr" : {
@@ -81068,7 +81883,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão %@ criada"
+            "value" : "Grupo %@ criado"
           }
         },
         "th" : {
@@ -81096,7 +81911,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión %@ creada. Arrastra Bots a ella"
+            "value" : "Grupo %@ creado. Arrastra Bots a él"
           }
         },
         "fr" : {
@@ -81126,7 +81941,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão %@ criada. Arraste bots para ela"
+            "value" : "Grupo %@ criado. Arraste Bots para ele"
           }
         },
         "th" : {
@@ -81154,7 +81969,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión %@ eliminada"
+            "value" : "Grupo %@ eliminado"
           }
         },
         "fr" : {
@@ -81184,7 +81999,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão %@ apagada"
+            "value" : "Grupo %@ apagado"
           }
         },
         "th" : {
@@ -81212,7 +82027,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opciones de la sesión"
+            "value" : "Opciones del grupo"
           }
         },
         "fr" : {
@@ -81242,7 +82057,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opções da sessão"
+            "value" : "Opções do grupo"
           }
         },
         "th" : {
@@ -81270,7 +82085,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión renombrada"
+            "value" : "Grupo renombrado"
           }
         },
         "fr" : {
@@ -81300,7 +82115,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão renomeada"
+            "value" : "Grupo renomeado"
           }
         },
         "th" : {
@@ -82604,7 +83419,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar los activadores de la tarea"
+            "value" : "Mostrar cuándo empieza la tarea"
           }
         },
         "fr" : {
@@ -82634,7 +83449,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar os gatilhos da tarefa"
+            "value" : "Mostrar quando a tarefa começa"
           }
         },
         "th" : {
@@ -84259,7 +85074,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão encerrada"
+            "value" : "Saiu da conta"
           }
         },
         "th" : {
@@ -84318,7 +85133,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão encerrada · entre naquele computador"
+            "value" : "Saiu da conta · entre naquele computador"
           }
         },
         "th" : {
@@ -84376,7 +85191,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão encerrada · entre em %@ naquele computador"
+            "value" : "Saiu da conta · entre em %@ naquele computador"
           }
         },
         "th" : {
@@ -86028,7 +86843,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iniciando la computadora y sus entornos de ejecución; suele tardar entre 10 y 30 segundos…"
+            "value" : "Encendiendo la computadora y sus IA; suele tardar entre 10 y 30 segundos…"
           }
         },
         "fr" : {
@@ -86058,7 +86873,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iniciando o computador e os runtimes, normalmente leva de 10 a 30 segundos…"
+            "value" : "Ligando o computador e as IAs, costuma levar de 10 a 30 segundos…"
           }
         },
         "th" : {
@@ -86144,7 +86959,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iniciando tu entorno de ejecución…"
+            "value" : "Preparando tu IA…"
           }
         },
         "fr" : {
@@ -86174,7 +86989,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Iniciando seu runtime…"
+            "value" : "Preparando sua IA…"
           }
         },
         "th" : {
@@ -86376,7 +87191,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sigue trabajando. Puedes enviarlo cuando termine el turno."
+            "value" : "Sigue trabajando. Puedes enviarlo cuando termine la respuesta."
           }
         },
         "fr" : {
@@ -86406,7 +87221,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ainda trabalhando. Você pode enviar isto quando o turno terminar."
+            "value" : "Ainda trabalhando. Você pode enviar isto quando a resposta terminar."
           }
         },
         "th" : {
@@ -87488,7 +88303,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambiar de entorno de ejecución"
+            "value" : "Cambiar de IA"
           }
         },
         "fr" : {
@@ -87518,7 +88333,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trocar de runtime"
+            "value" : "Trocar de IA"
           }
         },
         "th" : {
@@ -87546,7 +88361,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cambiar entorno de ejecución, %@"
+            "value" : "Cambiar de IA, %@"
           }
         },
         "fr" : {
@@ -87576,7 +88391,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trocar de runtime, %@"
+            "value" : "Trocar de IA, %@"
           }
         },
         "th" : {
@@ -89583,7 +90398,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esa transmisión pertenece a otra tarea."
+            "value" : "Esa transmisión es de otra tarea."
           }
         },
         "fr" : {
@@ -89613,7 +90428,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esse stream pertence a outra tarefa."
+            "value" : "Essa transmissão é de outra tarefa."
           }
         },
         "th" : {
@@ -90743,7 +91558,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo iniciar la computadora. Elimínala en la página Entornos de ejecución y vuelve a intentarlo."
+            "value" : "No se pudo encender la computadora. Elimínala en la página IAs y vuelve a intentarlo."
           }
         },
         "fr" : {
@@ -90773,7 +91588,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível iniciar o computador. Exclua-o na página Runtimes e tente de novo."
+            "value" : "Não foi possível ligar o computador. Apague-o na página IAs e tente de novo."
           }
         },
         "th" : {
@@ -90859,7 +91674,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La computadora no se inició tras 5 minutos. Elimínala en la página Entornos de ejecución y vuelve a intentarlo."
+            "value" : "La computadora no se encendió en 5 minutos. Elimínala en la página IAs y vuelve a intentarlo."
           }
         },
         "fr" : {
@@ -90889,7 +91704,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O computador não iniciou após 5 minutos. Exclua-o na página Runtimes e tente de novo."
+            "value" : "O computador não ligou em 5 minutos. Apague-o na página IAs e tente de novo."
           }
         },
         "th" : {
@@ -90917,7 +91732,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La computadora que ejecuta este entorno está sin conexión. Abre Mexerica en ella o cambia a otro entorno de ejecución."
+            "value" : "La computadora de esta IA está sin conexión. Abre Mexerica en ella o cambia de IA."
           }
         },
         "fr" : {
@@ -90947,7 +91762,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O computador que executa este runtime está offline. Abra o Mexerica nele ou troque para outro runtime."
+            "value" : "O computador desta IA está offline. Abra o Mexerica nele ou troque de IA."
           }
         },
         "th" : {
@@ -91149,7 +91964,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La transmisión del escritorio se interrumpió (%@)."
+            "value" : "La transmisión de la pantalla se cortó. Inténtalo de nuevo. Detalles: %@"
           }
         },
         "fr" : {
@@ -91179,7 +91994,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O stream da área de trabalho foi interrompido (%@)."
+            "value" : "A transmissão da tela caiu. Tente de novo. Detalhes: %@"
           }
         },
         "th" : {
@@ -91788,13 +92603,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La instrucción define el estilo de escritura y cómo se escriben los nombres que Whisper no conoce, como productos y servicios. La entrada de voz está incluida en la suscripción de Mexerica; OpenAI Whisper transcribe las grabaciones."
+            "value" : "Las instrucciones enseñan el estilo y cómo se escriben nombres, como productos y servicios; la voz viene con la suscripción de Mexerica y la transcribe OpenAI."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O prompt define o estilo da escrita e a grafia de nomes que o Whisper não conhece, como produtos e serviços. A entrada por voz está incluída na assinatura do Mexerica; as gravações são transcritas pelo OpenAI Whisper."
+            "value" : "As instruções ensinam o estilo e a grafia de nomes, como produtos e serviços; a voz vem na assinatura do Mexerica e é transcrita pela OpenAI."
           }
         },
         "zh-Hans" : {
@@ -92222,7 +93037,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El entorno de ejecución no respondió; el turno se detuvo aquí."
+            "value" : "La IA del Bot no respondió y la respuesta se detuvo aquí. Inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -92252,7 +93067,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O runtime não respondeu; o turno foi interrompido aqui."
+            "value" : "A IA do Bot não respondeu e a resposta parou aqui. Tente de novo."
           }
         },
         "th" : {
@@ -92280,7 +93095,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El entorno de ejecución aún no está listo para un mensaje nuevo. Inténtalo de nuevo en un momento."
+            "value" : "La IA del Bot aún no está lista para un mensaje nuevo. Inténtalo de nuevo en un momento."
           }
         },
         "fr" : {
@@ -92310,7 +93125,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O runtime ainda não está pronto para uma nova mensagem. Tente de novo em instantes."
+            "value" : "A IA do Bot ainda não está pronta para uma nova mensagem. Tente de novo em instantes."
           }
         },
         "th" : {
@@ -92338,7 +93153,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El entorno de ejecución dejó de responder; se cerró la respuesta."
+            "value" : "La IA del Bot dejó de responder y se cerró la respuesta."
           }
         },
         "fr" : {
@@ -92368,7 +93183,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O runtime parou de responder; a resposta foi encerrada."
+            "value" : "A IA do Bot parou de responder e a resposta foi encerrada."
           }
         },
         "th" : {
@@ -92396,7 +93211,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La selección no añade ninguna credencial de las que pide esta pregunta."
+            "value" : "Ninguna cuenta elegida es la que pide esta pregunta."
           }
         },
         "fr" : {
@@ -92426,7 +93241,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A seleção não adiciona nenhuma credencial que esta pergunta pede."
+            "value" : "Nenhuma conta escolhida é a que esta pergunta pede."
           }
         },
         "th" : {
@@ -92802,7 +93617,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El propietario de la tarea puede elegir las credenciales de esta tarea."
+            "value" : "El propietario de la tarea puede elegir las cuentas de esta tarea."
           }
         },
         "fr" : {
@@ -92832,7 +93647,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O dono da tarefa pode escolher as credenciais desta tarefa."
+            "value" : "O dono da tarefa pode escolher as contas desta tarefa."
           }
         },
         "th" : {
@@ -93034,7 +93849,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El valor se escribe en un archivo del entorno de ejecución de la tarea y nunca aparece en esta tarea."
+            "value" : "El valor se guarda en la computadora de la tarea y nunca aparece en la conversación."
           }
         },
         "fr" : {
@@ -93064,7 +93879,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O valor é gravado em um arquivo no runtime da tarefa e nunca aparece nesta tarefa."
+            "value" : "O valor fica guardado no computador da tarefa e nunca aparece na conversa."
           }
         },
         "th" : {
@@ -93092,7 +93907,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los valores se escriben en archivos del entorno de ejecución de la tarea y se introducen en %@ sin pasar por esta tarea."
+            "value" : "Los valores se guardan en la computadora de la tarea y van a %@ sin pasar por la conversación."
           }
         },
         "fr" : {
@@ -93122,7 +93937,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os valores são gravados em arquivos no runtime da tarefa e inseridos em %@ sem passar por esta tarefa."
+            "value" : "Os valores ficam guardados no computador da tarefa e vão para %@ sem passar pela conversa."
           }
         },
         "th" : {
@@ -93846,7 +94661,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La sesión de esta cuenta caducó. Vuelve a iniciar sesión."
+            "value" : "Se cerró la sesión de esta cuenta. Vuelve a iniciar sesión."
           }
         },
         "fr" : {
@@ -93876,7 +94691,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A sessão desta conta expirou. Entre de novo."
+            "value" : "Você saiu desta conta. Entre de novo."
           }
         },
         "th" : {
@@ -94658,7 +95473,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto desconecta el entorno de ejecución. Tus tareas se quedan en Mexerica."
+            "value" : "Esto desconecta la IA. Tus tareas se quedan en Mexerica."
           }
         },
         "fr" : {
@@ -94688,7 +95503,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isso desconecta o runtime. Suas tarefas continuam no Mexerica."
+            "value" : "Isso desconecta a IA. Suas tarefas continuam no Mexerica."
           }
         },
         "th" : {
@@ -94716,7 +95531,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto no parece una clave de API."
+            "value" : "Esto no parece una clave de acceso."
           }
         },
         "fr" : {
@@ -94746,7 +95561,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isto não parece uma chave de API."
+            "value" : "Isto não parece uma chave de acesso."
           }
         },
         "th" : {
@@ -96244,7 +97059,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto elimina de forma permanente la computadora, sus archivos y los inicios de sesión de sus entornos de ejecución, y detiene las tareas que se ejecutan en ella. Tu historial de tareas se conserva en Mexerica."
+            "value" : "Esto elimina para siempre la computadora, sus archivos y los inicios de sesión de sus IA, y detiene las tareas en curso. El historial de tareas se conserva en Mexerica."
           }
         },
         "fr" : {
@@ -96274,7 +97089,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isso exclui de forma permanente o computador, seus arquivos e os logins dos runtimes dele, e interrompe as tarefas que rodam nele. Seu histórico de tarefas continua no Mexerica."
+            "value" : "Isso apaga de vez o computador, os arquivos e os logins das IAs dele, e para as tarefas em andamento. O histórico das tarefas continua no Mexerica."
           }
         },
         "th" : {
@@ -96650,7 +97465,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este entorno de ejecución ya no está disponible en este equipo. Cambia a otro para continuar."
+            "value" : "Esta IA ya no está en este equipo. Cambia de IA para continuar."
           }
         },
         "fr" : {
@@ -96680,7 +97495,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este runtime não está mais disponível nesta equipe. Troque para outro runtime para continuar."
+            "value" : "Esta IA não está mais nesta equipe. Troque de IA para continuar."
           }
         },
         "th" : {
@@ -96708,7 +97523,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este entorno de ejecución cerró sesión. Inicia sesión desde Mexerica en la computadora donde se ejecuta o cambia a otro entorno."
+            "value" : "Esta IA cerró sesión. Inicia sesión desde Mexerica en su computadora o cambia de IA."
           }
         },
         "fr" : {
@@ -96738,7 +97553,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este runtime está desconectado da conta. Entre pelo Mexerica no computador em que ele roda ou troque para outro runtime."
+            "value" : "Esta IA saiu da conta. Entre de novo pelo Mexerica no computador dela ou troque de IA."
           }
         },
         "th" : {
@@ -96940,7 +97755,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta sesión está guardada para más de un servidor. Inicia sesión con una sesión nueva."
+            "value" : "Este inicio de sesión está guardado para más de un servidor. Vuelve a iniciar sesión."
           }
         },
         "fr" : {
@@ -96970,7 +97785,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta sessão está salva para mais de um servidor. Entre com uma sessão nova."
+            "value" : "Este login está salvo para mais de um servidor. Entre de novo."
           }
         },
         "th" : {
@@ -97868,7 +98683,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto detiene el entorno de ejecución y elimina de forma permanente sus archivos y su inicio de sesión. El historial de tus tareas se queda en Mexerica."
+            "value" : "Esto detiene la IA y elimina para siempre sus archivos y su inicio de sesión. El historial de tareas se queda en Mexerica."
           }
         },
         "fr" : {
@@ -97898,7 +98713,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isso para o runtime e exclui permanentemente seus arquivos e o login. O histórico das suas tarefas continua no Mexerica."
+            "value" : "Isso para a IA e apaga de vez os arquivos e o login dela. O histórico das tarefas continua no Mexerica."
           }
         },
         "th" : {
@@ -98013,7 +98828,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El entorno de ejecución de esta tarea está desactivado. Cambia a otro para continuar."
+            "value" : "La IA de esta tarea está desactivada. Cambia de IA para continuar."
           }
         },
         "fr" : {
@@ -98043,7 +98858,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O runtime desta tarefa está desativado. Troque para outro runtime para continuar."
+            "value" : "A IA desta tarefa está desativada. Troque de IA para continuar."
           }
         },
         "th" : {
@@ -99184,7 +99999,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instrucción de transcripción"
+            "value" : "Instrucciones de transcripción"
           }
         },
         "fr" : {
@@ -99214,7 +100029,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prompt de transcrição"
+            "value" : "Instruções da transcrição"
           }
         },
         "th" : {
@@ -99417,7 +100232,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disparadores"
+            "value" : "Inicios automáticos"
           }
         },
         "fr" : {
@@ -99447,7 +100262,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gatilhos"
+            "value" : "Inícios automáticos"
           }
         },
         "th" : {
@@ -99823,7 +100638,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El turno falló."
+            "value" : "La respuesta falló. Inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -99853,7 +100668,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O turno falhou."
+            "value" : "A resposta não deu certo. Tente de novo."
           }
         },
         "th" : {
@@ -100171,7 +100986,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se agotó el tiempo del turno."
+            "value" : "La respuesta tardó demasiado. Inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -100201,7 +101016,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O turno expirou."
+            "value" : "A resposta demorou demais. Tente de novo."
           }
         },
         "th" : {
@@ -100693,7 +101508,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acción de configuración de GitHub inesperada: %@."
+            "value" : "GitHub devolvió una respuesta inesperada. Inténtalo de nuevo. Detalles: %@"
           }
         },
         "fr" : {
@@ -100723,7 +101538,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ação de configuração do GitHub inesperada: %@."
+            "value" : "O GitHub devolveu uma resposta inesperada. Tente de novo. Detalhes: %@"
           }
         },
         "th" : {
@@ -100925,7 +101740,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entorno de ejecución desconocido"
+            "value" : "IA desconocida"
           }
         },
         "fr" : {
@@ -100955,7 +101770,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runtime desconhecido"
+            "value" : "IA desconhecida"
           }
         },
         "th" : {
@@ -103656,6 +104471,64 @@
         }
       }
     },
+    "Use the same account from Desktop to sync Berga, your Bots, and your computers." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa la misma cuenta del Desktop para sincronizar a Berga, tus Bots y tus ordenadores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez le même compte que sur Desktop pour synchroniser Berga, vos Bots et vos ordinateurs."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan akun yang sama dari Desktop untuk menyinkronkan Berga, Bot, dan komputer Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop と同じアカウントでサインインすると、Berga・Bot・パソコンが自動同期されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop과 같은 계정으로 로그인하면 Berga, Bot, 컴퓨터가 자동으로 동기화됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a mesma conta do Desktop para sincronizar o Berga, seus Bots e seus computadores."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้บัญชีเดียวกับบน Desktop เพื่อซิงก์ Berga, Bot และคอมพิวเตอร์ของคุณ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用与 Desktop 相同的账号登录，即可同步 Berga、你的 Bot 和电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用與 Desktop 相同的帳號登入，即可同步 Berga、你的 Bot 與電腦。"
+          }
+        }
+      }
+    },
     "Use your own server" : {
       "localizations" : {
         "es" : {
@@ -103952,7 +104825,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ID de usuario"
+            "value" : "Código de usuario"
           }
         },
         "fr" : {
@@ -103982,7 +104855,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ID do usuário"
+            "value" : "Código do usuário"
           }
         },
         "th" : {
@@ -105078,6 +105951,64 @@
         }
       }
     },
+    "Voice is not set up." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voz no está configurada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voix n’est pas configurée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara belum disiapkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声が設定されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성이 설정되지 않았습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A voz não está configurada."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้ตั้งค่าเสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未设置语音。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未設定語音。"
+          }
+        }
+      }
+    },
     "Voice is off for this account now." : {
       "localizations" : {
         "es" : {
@@ -106008,7 +106939,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esperando webhook"
+            "value" : "Esperando el aviso por el enlace"
           }
         },
         "fr" : {
@@ -106038,7 +106969,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aguardando o webhook"
+            "value" : "Esperando o aviso pelo link"
           }
         },
         "th" : {
@@ -106531,7 +107462,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No pudimos quitar la sesión caducada. Inténtalo de nuevo."
+            "value" : "No pudimos quitar el inicio de sesión caducado. Inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -106561,7 +107492,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível remover a sessão expirada. Tente de novo."
+            "value" : "Não foi possível remover o login expirado. Tente de novo."
           }
         },
         "th" : {
@@ -107605,7 +108536,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando llega un webhook"
+            "value" : "Cuando llega un aviso por el enlace"
           }
         },
         "fr" : {
@@ -107635,7 +108566,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando um webhook chegar"
+            "value" : "Quando chegar um aviso pelo link"
           }
         },
         "th" : {
@@ -108611,6 +109542,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "處理了 %@"
+          }
+        }
+      }
+    },
+    "Working" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabajando"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au travail"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekerja"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作業中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업 중"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trabalhando"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังทำงาน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作中"
           }
         }
       }
@@ -110832,6 +111821,64 @@
         }
       }
     },
+    "Your account is missing an agreement." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta una aceptación en tu cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il manque un accord sur votre compte."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akun Anda belum menyetujui satu persetujuan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントで同意が必要な項目があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정에 필요한 동의가 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta um aceite na sua conta."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บัญชีของคุณยังขาดการยอมรับข้อตกลง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的账户还缺少一项同意。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的帳號還缺少一項同意。"
+          }
+        }
+      }
+    },
     "Your account password" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -111012,7 +112059,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus Bots y tareas necesitan un entorno de ejecución. Conecta tu ordenador con Mexerica Desktop o pide a un administrador del equipo que comparta uno."
+            "value" : "Tus Bots y tareas necesitan una IA para trabajar: conecta tu ordenador con Mexerica Desktop o pide una a un administrador del equipo."
           }
         },
         "fr" : {
@@ -111042,7 +112089,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seus Bots e tarefas precisam de um runtime para trabalhar. Conecte seu computador com o Mexerica Desktop ou peça a um administrador da equipe para compartilhar um."
+            "value" : "Seus Bots e tarefas precisam de uma IA para trabalhar: conecte seu computador com o Mexerica Desktop ou peça uma a um administrador da equipe."
           }
         },
         "th" : {
@@ -112087,7 +113134,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu computadora está en ejecución. Elige un entorno de ejecución para iniciar sesión."
+            "value" : "Tu computadora está encendida. Elige una IA para iniciar sesión."
           }
         },
         "fr" : {
@@ -112117,7 +113164,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu computador está em execução. Escolha um runtime para entrar."
+            "value" : "Seu computador está ligado. Escolha uma IA para entrar."
           }
         },
         "th" : {
@@ -112435,7 +113482,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus otros dispositivos dejan de confiar en él cuando abran la Bóveda. Si se perdió o lo robaron, cierra también sus sesiones."
+            "value" : "Tus otros dispositivos dejan de confiar en él al abrir la Bóveda. Si se perdió o lo robaron, sácalo también de tu cuenta."
           }
         },
         "fr" : {
@@ -112465,7 +113512,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seus outros aparelhos deixam de confiar nele quando abrirem o Cofre. Se ele foi perdido ou roubado, encerre também as sessões dele."
+            "value" : "Seus outros aparelhos deixam de confiar nele ao abrir o Cofre. Se foi perdido ou roubado, tire-o também da sua conta."
           }
         },
         "th" : {
@@ -112494,7 +113541,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus otras sesiones se cerrarán, salvo que desmarques la opción de abajo."
+            "value" : "Tus otros dispositivos cerrarán sesión, salvo que desmarques la opción de abajo."
           }
         },
         "fr" : {
@@ -112524,7 +113571,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As suas outras sessões serão encerradas, a não ser que você desmarque a opção abaixo."
+            "value" : "Seus outros aparelhos vão sair da conta, a não ser que você desmarque a opção abaixo."
           }
         },
         "th" : {
@@ -112552,7 +113599,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu propio servidor MCP"
+            "value" : "Tu conector propio (MCP)"
           }
         },
         "fr" : {
@@ -112582,7 +113629,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu próprio servidor MCP"
+            "value" : "Seu conector próprio (MCP)"
           }
         },
         "th" : {
@@ -112639,7 +113686,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu sesión caducó. Vuelve a iniciar sesión."
+            "value" : "Se cerró tu sesión. Vuelve a iniciar sesión."
           }
         },
         "fr" : {
@@ -112669,7 +113716,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sua sessão expirou. Entre de novo."
+            "value" : "Você saiu da conta. Entre de novo."
           }
         },
         "th" : {
@@ -112697,7 +113744,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus sesiones cambiaron en otro dispositivo. Se muestran las más recientes."
+            "value" : "Tus grupos cambiaron en otro dispositivo. Se muestran los más recientes."
           }
         },
         "fr" : {
@@ -112727,7 +113774,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suas sessões mudaram em outro aparelho. Mostrando as mais recentes."
+            "value" : "Seus grupos mudaram em outro aparelho. Mostrando os mais recentes."
           }
         },
         "th" : {
@@ -120524,7 +121571,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ pertenece a un compañero, así que solo esa persona puede iniciar sesión. Pídele que elija Iniciar sesión para este entorno en la página Entornos de ejecución."
+            "value" : "%@ es de un compañero, así que solo esa persona puede iniciar sesión. Pídele que toque Iniciar sesión en esta IA, en la página IAs."
           }
         },
         "fr" : {
@@ -120554,7 +121601,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ pertence a um colega, então só essa pessoa pode entrar nele. Peça que escolha Entrar para este runtime na página Runtimes."
+            "value" : "%@ é de um colega, então só ele pode entrar. Peça para ele tocar em Entrar nesta IA, na página IAs."
           }
         },
         "th" : {
@@ -120582,7 +121629,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un administrador del equipo puede iniciar sesión desde la página Entornos de ejecución."
+            "value" : "Un administrador del equipo puede iniciar sesión desde la página IAs."
           }
         },
         "fr" : {
@@ -120612,7 +121659,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um administrador da equipe pode entrar nele pela página Runtimes."
+            "value" : "Um administrador da equipe pode entrar pela página IAs."
           }
         },
         "th" : {
@@ -121452,7 +122499,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este entorno de ejecución cerró sesión. Inicia sesión desde la página Entornos de ejecución o cambia a otro entorno."
+            "value" : "Esta IA cerró sesión. Inicia sesión desde la página IAs o cambia de IA."
           }
         },
         "fr" : {
@@ -121482,7 +122529,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este runtime está desconectado. Entre nele pela página Runtimes ou troque para outro runtime."
+            "value" : "Esta IA saiu da conta. Entre de novo pela página IAs ou troque de IA."
           }
         },
         "th" : {
@@ -122952,7 +123999,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesión inválida o caducada. Vuelve a iniciar sesión."
+            "value" : "Se cerró tu sesión. Vuelve a iniciar sesión."
           }
         },
         "fr" : {
@@ -122982,7 +124029,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão inválida ou expirada. Entre de novo."
+            "value" : "Você saiu da conta. Entre de novo."
           }
         },
         "th" : {
@@ -124402,7 +125449,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cargando credenciales…"
+            "value" : "Cargando cuentas…"
           }
         },
         "fr" : {
@@ -124432,7 +125479,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carregando credenciais…"
+            "value" : "Carregando contas…"
           }
         },
         "th" : {
@@ -124692,7 +125739,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esperando que el entorno esté listo…"
+            "value" : "Esperando a que la IA esté lista…"
           }
         },
         "fr" : {
@@ -124722,7 +125769,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esperando o runtime ficar pronto…"
+            "value" : "Esperando a IA ficar pronta…"
           }
         },
         "th" : {
@@ -125388,7 +126435,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El entorno se quedó en silencio y la respuesta se cerró. Envía un mensaje para continuar."
+            "value" : "La IA del Bot dejó de responder y se cerró la respuesta. Envía un mensaje para continuar."
           }
         },
         "fr" : {
@@ -125418,7 +126465,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O runtime silenciou e a resposta foi encerrada. Mande uma mensagem para continuar."
+            "value" : "A IA do Bot parou de responder e a resposta foi encerrada. Mande uma mensagem para continuar."
           }
         },
         "th" : {
@@ -125562,7 +126609,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía los archivos después de este turno; el ajuste por ahora solo acepta texto."
+            "value" : "Envía los archivos después de esta respuesta; ahora solo se puede enviar texto."
           }
         },
         "fr" : {
@@ -125592,7 +126639,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mande os anexos depois deste turno; o ajuste por enquanto só aceita texto."
+            "value" : "Mande os anexos depois desta resposta; agora só dá para mandar texto."
           }
         },
         "th" : {
@@ -126316,7 +127363,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El entorno de ejecución encontró un error."
+            "value" : "La IA del Bot falló. Inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -126346,7 +127393,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O runtime encontrou um erro."
+            "value" : "A IA do Bot falhou. Tente de novo."
           }
         },
         "th" : {
@@ -126374,7 +127421,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El entorno de ejecución devolvió una respuesta vacía."
+            "value" : "La IA del Bot respondió en blanco. Inténtalo de nuevo."
           }
         },
         "fr" : {
@@ -126404,7 +127451,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O runtime devolveu uma resposta vazia."
+            "value" : "A IA do Bot respondeu em branco. Tente de novo."
           }
         },
         "th" : {
@@ -126432,7 +127479,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La respuesta terminó antes de que el entorno de ejecución acabara. Envía un mensaje para continuar."
+            "value" : "La respuesta se detuvo antes de terminar. Envía un mensaje para continuar."
           }
         },
         "fr" : {
@@ -126462,7 +127509,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A resposta terminou antes de o runtime concluir. Envie uma mensagem para continuar."
+            "value" : "A resposta parou antes do fim. Mande uma mensagem para continuar."
           }
         },
         "th" : {
@@ -126490,7 +127537,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige Iniciar sesión para este entorno en la página Entornos de ejecución, aquí o en Mexerica en %@."
+            "value" : "Toca Iniciar sesión en esta IA, en la página IAs, aquí o en Mexerica en %@."
           }
         },
         "fr" : {
@@ -126520,7 +127567,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha Entrar para este runtime na página Runtimes, aqui ou no Mexerica em %@."
+            "value" : "Toque em Entrar nesta IA, na página IAs, aqui ou no Mexerica em %@."
           }
         },
         "th" : {
@@ -127882,7 +128929,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clave de API"
+            "value" : "Clave de acceso"
           }
         },
         "fr" : {
@@ -127912,7 +128959,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chave de API"
+            "value" : "Chave de acesso"
           }
         },
         "th" : {
@@ -133672,7 +134719,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A sessão deste Bot foi encerrada no computador em que ele roda."
+            "value" : "Este Bot saiu da conta no computador dele."
           }
         }
       }
@@ -135023,7 +136070,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instala todas las actualizaciones de CLI y reinicia Mexerica en %@ ahora. Todas las tareas en ejecución en este Box se detienen donde están. Envía un mensaje para continuar una tarea detenida."
+            "value" : "Instala todas las actualizaciones de los programas y reinicia Mexerica en %@ ahora. Las tareas en curso se detienen, y las retomas con un mensaje nuevo."
           }
         },
         "fr" : {
@@ -135071,7 +136118,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instala todas as atualizações de CLI e reinicia o Mexerica em %@ agora. As tarefas neste Box param no ponto atual. Envie uma mensagem para retomar uma tarefa interrompida."
+            "value" : "Instala todas as atualizações dos programas e reinicia o Mexerica em %@ agora. As tarefas em andamento param, e você retoma com uma nova mensagem."
           }
         }
       }
@@ -135081,7 +136128,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instala Mexerica %1$@ y todas las actualizaciones de CLI, y reinicia Mexerica en %2$@ ahora. Todas las tareas en ejecución en este Box se detienen donde están. Envía un mensaje para continuar una tarea detenida."
+            "value" : "Instala Mexerica %1$@ y todas las actualizaciones de los programas y reinicia Mexerica en %2$@ ahora. Las tareas en curso se detienen, y las retomas con un mensaje nuevo."
           }
         },
         "fr" : {
@@ -135129,7 +136176,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instala o Mexerica %@ e todas as atualizações de CLI, e reinicia o Mexerica em %@ agora. As tarefas neste Box param no ponto atual. Envie uma mensagem para retomar uma tarefa interrompida."
+            "value" : "Instala o Mexerica %1$@ e todas as atualizações dos programas e reinicia o Mexerica em %2$@ agora. As tarefas em andamento param, e você retoma com uma nova mensagem."
           }
         }
       }
@@ -135255,7 +136302,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entorno de ejecución de Mexerica"
+            "value" : "Programa de Mexerica"
           }
         },
         "fr" : {
@@ -135303,7 +136350,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ambiente de execução do Mexerica"
+            "value" : "Programa do Mexerica"
           }
         }
       }
@@ -135951,7 +136998,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Actualizar el entorno de ejecución de Mexerica?"
+            "value" : "¿Actualizar el programa de Mexerica?"
           }
         },
         "fr" : {
@@ -135999,7 +137046,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizar o ambiente de execução do Mexerica?"
+            "value" : "Atualizar o programa do Mexerica?"
           }
         }
       }
@@ -136241,7 +137288,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actualizar una CLI solo reinicia esa CLI: solo se detienen sus tareas en ejecución. Entorno de ejecución de Mexerica y Actualizar todo reinician Mexerica y detienen todas las tareas en ejecución en %@."
+            "value" : "Actualizar un programa detiene solo sus tareas; actualizar Mexerica o todo detiene todas las tareas en %@."
           }
         },
         "fr" : {
@@ -136289,7 +137336,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizar uma CLI reinicia apenas aquela CLI e interrompe só as tarefas dela. Atualizar o ambiente do Mexerica ou atualizar tudo reinicia o Mexerica e interrompe todas as tarefas em %@."
+            "value" : "Atualizar um programa para só as tarefas dele; atualizar o Mexerica ou tudo para todas as tarefas em %@."
           }
         }
       }
@@ -136937,7 +137984,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crear Disparadores que inician trabajo según un horario o un evento"
+            "value" : "Crear inicios automáticos, por horario o por evento"
           }
         },
         "fr" : {
@@ -136967,7 +138014,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Criar gatilhos que iniciam trabalhos em um horário ou evento"
+            "value" : "Criar inícios automáticos, por horário ou por evento"
           }
         },
         "th" : {
@@ -137227,7 +138274,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edita el trabajo compartido del equipo y usa sus credenciales, pero no puede conectar integraciones ni gestionar miembros."
+            "value" : "Edita el trabajo compartido del equipo y usa sus accesos, pero no puede conectar integraciones ni gestionar miembros."
           }
         },
         "fr" : {
@@ -137257,7 +138304,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edita o trabalho compartilhado e usa as credenciais da equipe, mas não conecta integrações nem gerencia membros."
+            "value" : "Edita o trabalho compartilhado e usa os acessos da equipe, mas não conecta integrações nem gerencia membros."
           }
         },
         "th" : {
@@ -137575,7 +138622,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestionar webhooks, servidores MCP, entornos de ejecución y dominios de correo permitidos"
+            "value" : "Gestionar enlaces de aviso, conectores propios (MCP), IA y dominios de correo permitidos"
           }
         },
         "fr" : {
@@ -137605,7 +138652,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerenciar webhooks, servidores MCP, ambientes de execução e domínios de e-mail permitidos"
+            "value" : "Gerenciar links de aviso, conectores próprios (MCP), IAs e domínios de e-mail permitidos"
           }
         },
         "th" : {
@@ -137981,7 +139028,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ve el trabajo del equipo, chatea con los Bots y ejecuta consultas de solo lectura en bases de datos, pero no puede editar el trabajo compartido ni usar credenciales de nube, Kubernetes o Git."
+            "value" : "Ve el trabajo del equipo, chatea con los Bots y consulta bases de datos sin cambiar nada, pero no puede editar el trabajo compartido ni usar los accesos de nube, Kubernetes o Git."
           }
         },
         "fr" : {
@@ -138011,7 +139058,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vê o trabalho da equipe, conversa com Bots e faz consultas de leitura em bancos de dados. Não edita o trabalho compartilhado nem usa credenciais de nuvem, Kubernetes ou Git."
+            "value" : "Vê o trabalho da equipe, conversa com Bots e consulta bancos de dados sem alterar nada, mas não edita o trabalho compartilhado nem usa os acessos de nuvem, Kubernetes ou Git."
           }
         },
         "th" : {
@@ -139083,7 +140130,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar las credenciales de nube, Kubernetes y Git del equipo"
+            "value" : "Usar los accesos de nube, Kubernetes y Git del equipo"
           }
         },
         "fr" : {
@@ -139113,7 +140160,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar as credenciais de nuvem, Kubernetes e Git da equipe"
+            "value" : "Usar os acessos de nuvem, Kubernetes e Git da equipe"
           }
         },
         "th" : {
@@ -141400,6 +142447,702 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld / %lld"
+          }
+        }
+      }
+    },
+    "Before you drive" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de conducir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant de conduire"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebelum mengemudi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "運転の前に"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "운전하기 전에"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de dirigir"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ก่อนขับรถ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开车之前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開車之前"
+          }
+        }
+      }
+    },
+    "Private tasks" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tareas privadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tâches privées"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tugas pribadi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分だけのタスク"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비공개 작업"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarefas privadas"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "งานส่วนตัว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私人任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私人任務"
+          }
+        }
+      }
+    },
+    "Simple events on your own calendar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventos simples en tu propia agenda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Événements simples dans votre propre agenda"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acara sederhana di kalender Anda sendiri"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分のカレンダーのシンプルな予定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 캘린더의 간단한 일정"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventos simples na sua própria agenda"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กิจกรรมง่าย ๆ ในปฏิทินของคุณเอง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你自己日历上的简单日程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你自己行事曆上的簡單活動"
+          }
+        }
+      }
+    },
+    "Bots that may help" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots que pueden ayudar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots qui peuvent aider"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot yang boleh membantu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手伝ってよい Bot"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도울 수 있는 Bot"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bots que podem ajudar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot ที่ช่วยได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以帮忙的 Bot"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以幫忙的 Bot"
+          }
+        }
+      }
+    },
+    "For how long" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por cuánto tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant combien de temps"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berapa lama"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効な時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용 시간"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por quanto tempo"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นานเท่าใด"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有效多久"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有效多久"
+          }
+        }
+      }
+    },
+    "Anyone heard in the car can confirm an action. I understand." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier persona que se oiga en el coche puede confirmar una acción. Lo entiendo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toute personne entendue dans la voiture peut confirmer une action. J’ai compris."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siapa pun yang terdengar di mobil dapat mengonfirmasi tindakan. Saya mengerti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "車内で聞こえた声なら誰でも操作を確定できます。理解しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "차 안에서 들리는 누구든 작업을 확인할 수 있습니다. 이해했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualquer pessoa ouvida no carro pode confirmar uma ação. Eu entendi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใครก็ตามที่ได้ยินเสียงในรถสามารถยืนยันการกระทำได้ ฉันเข้าใจแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "车里被听到的任何人都可以确认操作。我明白。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "車內被聽到的任何人都可以確認操作。我明白。"
+          }
+        }
+      }
+    },
+    "Allow for the next call" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir en la próxima llamada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser pour le prochain appel"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan untuk panggilan berikutnya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の通話で許可"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 통화에 허용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir na próxima ligação"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตสำหรับสายถัดไป"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许用于下一次通话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許用於下一次通話"
+          }
+        }
+      }
+    },
+    "A call is using it. It ends with that call." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una llamada lo está usando. Termina con esa llamada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un appel l’utilise. Elle prend fin avec cet appel."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebuah panggilan sedang memakainya. Izin berakhir bersama panggilan itu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話で使用中です。その通話が終わると無効になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통화에서 사용 중입니다. 그 통화가 끝나면 함께 끝납니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma ligação está usando. Ela termina junto com essa ligação."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีสายกำลังใช้อยู่ และจะสิ้นสุดพร้อมสายนั้น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一次通话正在使用。通话结束时它也结束。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一通通話正在使用。通話結束時它也結束。"
+          }
+        }
+      }
+    },
+    "This iPhone could not confirm it is you." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone no pudo confirmar que eres tú."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone n’a pas pu confirmer que c’est vous."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone ini tidak dapat memastikan bahwa ini Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この iPhone で本人確認ができませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 iPhone에서 본인 확인을 하지 못했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone não conseguiu confirmar que é você."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone เครื่องนี้ยืนยันไม่ได้ว่าเป็นคุณ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这部 iPhone 无法确认是你本人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這部 iPhone 無法確認是你本人。"
+          }
+        }
+      }
+    },
+    "Unlock to let Berga act by voice in your next call" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquea para que Berga actúe por voz en tu próxima llamada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouillez pour laisser Berga agir à la voix lors de votre prochain appel"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka kunci agar Berga boleh bertindak lewat suara di panggilan berikutnya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロックを解除して、次の通話で Berga が音声で操作できるようにします"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잠금을 해제하면 다음 통화에서 Berga가 음성으로 작업할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloqueie para o Berga agir por voz na sua próxima ligação"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปลดล็อกเพื่อให้ Berga ทำงานด้วยเสียงในสายถัดไปของคุณ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁后，Berga 可在你的下一次通话中通过语音操作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解鎖後，Berga 可在你的下一次通話中透過語音操作"
+          }
+        }
+      }
+    },
+    "Let Berga act by voice in your next call from the car, and ask you to confirm each action out loud. Without this, Berga only tells you how the work is going. Messages and anything sensitive are still confirmed in the app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite que Berga actúe por voz en tu próxima llamada desde el coche y te pida confirmar cada acción en voz alta. Sin esto, Berga solo te cuenta cómo va el trabajo. Los mensajes y todo lo sensible se siguen confirmando en la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laissez Berga agir à la voix lors de votre prochain appel depuis la voiture, en vous demandant de confirmer chaque action à voix haute. Sans cela, Berga vous dit seulement où en est le travail. Les messages et tout ce qui est sensible restent confirmés dans l’app."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan Berga bertindak lewat suara di panggilan berikutnya dari mobil, dan meminta Anda mengonfirmasi setiap tindakan dengan suara. Tanpa ini, Berga hanya memberi tahu perkembangan pekerjaan. Pesan dan hal sensitif tetap dikonfirmasi di aplikasi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "車からの次の通話で、Berga が音声で操作し、操作ごとに声での確認を求められるようにします。これがない場合、Berga は作業の状況を伝えるだけです。メッセージや機密性の高い操作は、引き続きアプリで確認します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "차에서 거는 다음 통화에서 Berga가 음성으로 작업하고, 작업마다 소리 내어 확인을 요청하도록 허용합니다. 허용하지 않으면 Berga는 작업 상황만 알려 줍니다. 메시지와 민감한 작업은 계속 앱에서 확인합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixe o Berga agir por voz na sua próxima ligação do carro, pedindo que você confirme cada ação em voz alta. Sem isso, o Berga só conta como o trabalho está indo. Mensagens e tudo o que é sensível continuam sendo confirmados no app."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ให้ Berga ทำงานด้วยเสียงในสายถัดไปจากรถของคุณ และขอให้คุณยืนยันแต่ละการกระทำด้วยเสียง หากไม่อนุญาต Berga จะบอกเพียงว่างานคืบหน้าอย่างไร ข้อความและเรื่องที่ละเอียดอ่อนยังคงยืนยันในแอป"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 Berga 在你下一次车内通话中通过语音操作，并请你口头确认每一步。不允许时，Berga 只会告诉你工作进展。消息和敏感操作仍在 App 中确认。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 Berga 在你下一次車內通話中透過語音操作，並請你口頭確認每一步。不允許時，Berga 只會告訴你工作進度。訊息和敏感操作仍在 App 中確認。"
+          }
+        }
+      }
+    },
+    "Allowed until %@, for one call." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitido hasta las %@, para una llamada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisé jusqu’à %@, pour un appel."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diizinkan sampai %@, untuk satu panggilan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ まで、1 回の通話で許可されています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@까지, 통화 한 번에 허용됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitido até %@, para uma ligação."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตถึง %@ สำหรับหนึ่งสาย"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已允许到 %@，仅限一次通话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已允許到 %@，僅限一次通話。"
           }
         }
       }

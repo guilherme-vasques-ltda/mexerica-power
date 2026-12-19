@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The owner's side of the Gmail review (MEP-805), under /agent: list and read the
 // proposals of their own live conversation, and decide one. Only a person signed in
 // with a session may call these: no CLI token (personal ones included), agent token,
@@ -64,6 +65,8 @@ const OUTCOME_TEXT = {
   stale: 'The account or the action changed. Nothing was sent. Ask for a new review.',
   failed_before_send: 'The account could not be checked. Nothing was sent.',
   decision_unconfirmed: 'The decision could not be confirmed. Nothing was sent by this request.',
+  client_upgrade_required:
+    'Update Mexerica Desktop to review messages with a provenance footer. Nothing was sent.',
 } satisfies Record<string, string>
 const outcomeText = (code: string) =>
   Object.hasOwn(OUTCOME_TEXT, code)
@@ -79,6 +82,7 @@ const pendingView = (review: GmailReview) => ({
   to: review.content?.to ?? '',
   subject: review.content?.subject ?? '',
   body: review.content?.body ?? '',
+  ...(review.provenanceStamp ? { provenanceStamp: review.provenanceStamp } : {}),
   status: 'pending' as const,
 })
 
@@ -97,6 +101,7 @@ function receiptView(review: GmailReview, nowMs: number) {
 
 const showable = (review: GmailReview, nowMs: number) =>
   review.status === 'pending' && review.expiresAt.getTime() > nowMs && review.content
+const supportsProvenanceFooter = (c: Ctx) => c.req.query('provenanceFooter') === '1'
 
 export function createGmailReviewRoutes(deps: ReviewRouteDeps = liveDeps) {
   const routes = new Hono<{ Variables: AuthVariables }>()
@@ -127,11 +132,13 @@ export function createGmailReviewRoutes(deps: ReviewRouteDeps = liveDeps) {
       ? await deps.store.listPending(scope, { limit: 20, ...(cursor ? { cursor } : {}) })
       : { items: [], nextCursor: null }
     const receipts = await deps.store.listReceipts(scope, 20)
+    const pending = page.items.filter((review) => showable(review, now))
+    const hasStamped = pending.some((review) => Boolean(review.provenanceStamp))
 
     return c.json({
-      version: 1,
+      version: hasStamped ? 2 : 1,
       enabled,
-      pending: page.items.filter((review) => showable(review, now)).map(pendingView),
+      pending: pending.map(pendingView),
       nextCursor: page.nextCursor,
       receipts: receipts.map((review) => receiptView(review, now)),
     })
@@ -145,9 +152,15 @@ export function createGmailReviewRoutes(deps: ReviewRouteDeps = liveDeps) {
     if (!review) throw new AppError(404, 'not_found', 'Not found')
     const now = deps.now()
 
-    return c.json(
-      deps.enabled() && showable(review, now) ? pendingView(review) : receiptView(review, now),
-    )
+    if (deps.enabled() && showable(review, now)) {
+      if (review.provenanceStamp && !supportsProvenanceFooter(c)) {
+        throw new AppError(409, 'client_upgrade_required', OUTCOME_TEXT.client_upgrade_required)
+      }
+
+      return c.json(pendingView(review))
+    }
+
+    return c.json(receiptView(review, now))
   })
 
   routes.post('/conversations/:sessionId/gmail-reviews/:approvalId/decision', async (c) => {
@@ -165,7 +178,9 @@ export function createGmailReviewRoutes(deps: ReviewRouteDeps = liveDeps) {
     const raw = await readCappedBody(c.req.raw, LIMITS.decisionBytes)
 
     if (!raw) throw new AppError(413, 'payload_too_large', OUTCOME_TEXT.payload_too_large)
-    const result = await deps.service.decide(scope, id, raw)
+    const result = await deps.service.decide(scope, id, raw, {
+      supportsProvenanceFooter: supportsProvenanceFooter(c),
+    })
 
     if (result.status === 200) return c.json(result.body)
     const { code, ...details } = result.body as { code: string } & Record<string, unknown>

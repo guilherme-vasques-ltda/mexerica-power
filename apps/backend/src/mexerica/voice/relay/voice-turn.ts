@@ -31,6 +31,10 @@ export async function settleVoiceTurn(
     typedByOwner: boolean
     /** The engine this turn really runs on. */
     engine?: string
+    /** The turn takes up one that stopped: it starts no new request. */
+    resumed?: boolean
+    /** The turn starts a request that waited in the queue. */
+    queued?: boolean
   },
   inputs: readonly { metadata?: unknown }[],
 ) {
@@ -38,7 +42,11 @@ export async function settleVoiceTurn(
   const { sessionId } = turn
 
   // Before any mark is written: a turn that does not run leaves nothing behind.
-  await refuseClosedEngine(turn, said.length > 0)
+  await refuseClosedEngine(
+    turn,
+    said.length > 0,
+    !turn.resumed && !turn.queued && inputs.length === 1,
+  )
 
   if (said.length > 0) {
     const voiceTurn = { proven: said.every((origin) => origin.proven) }

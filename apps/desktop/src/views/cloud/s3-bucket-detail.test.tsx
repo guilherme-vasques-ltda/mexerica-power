@@ -139,7 +139,7 @@ test('a failed download, page or refresh keeps the listing and reports the error
     await act(async () => pending.reject(new Error('refresh unavailable')))
     await settle()
     assert.ok(!more().disabled)
-    assert.equal(toasts.at(-1), 'Could not refresh — showing cached data')
+    assert.equal(toasts.at(-1), 'Could not refresh — showing the last saved data')
     assert.deepEqual(listed(), ['a.txt'])
   } finally {
     await act(() => root.unmount())

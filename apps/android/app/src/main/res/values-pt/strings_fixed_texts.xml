@@ -26,7 +26,7 @@
     <string name="fixed_continue_in_agent">Continuar no agente</string>
     <string name="fixed_open_agent">Abrir agente</string>
     <string name="fixed_schedule">Agenda: %1$s (UTC)</string>
-    <string name="fixed_webhook_when">Quando chegar um webhook</string>
+    <string name="fixed_webhook_when">Quando chegar um aviso pelo link</string>
     <string name="fixed_starting_computer">Ligando o computador…</string>
     <string name="fixed_you">Você</string>
     <string name="fixed_for_ios">Mexerica para iOS</string>
@@ -44,7 +44,7 @@
     <string name="fixed_wake_computer_failed">Não deu para ligar o computador.</string>
     <string name="fixed_team_name_length">O nome do time precisa ter de 1 a 80 caracteres.</string>
     <string name="fixed_signin_in_progress_none">Não há login em andamento para esta conta.</string>
-    <string name="fixed_runtime_rejected">O runtime recusou o pedido (%1$d).</string>
+    <string name="fixed_runtime_rejected">A IA do Bot recusou o pedido. Tente de novo. (erro %1$d)</string>
     <string name="fixed_voice_choose_team">Escolha um time e entre para usar a voz.</string>
     <string name="fixed_voice_expired">Entre de novo para usar a voz.</string>
     <string name="fixed_voice_subscription">A entrada de voz está incluída numa assinatura Mexerica. Escolha um time com assinatura para continuar.</string>

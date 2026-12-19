@@ -40,11 +40,6 @@ mock.module('../bot-tools/BotToolsSection', () => ({
     <section data-tools={bot} data-owned={String(owned)} />
   ),
 }))
-mock.module('../private-room/PrivateConversation', () => ({
-  PrivateConversationSection: ({ botSessionId }: { botSessionId: string }) => (
-    <section data-private={botSessionId} />
-  ),
-}))
 mock.module('../MexeriquinhaImage', () => ({ MexeriquinhaImage: () => <img alt="" /> }))
 
 const { BergaDetails } = await import('./BergaDetails')
@@ -59,8 +54,10 @@ test("BERGA's details show a Bot's sections, with Runtime live for its owner", (
   offers = { botStorage: true, tools: true, privateRooms: true }
   const html = render()
 
-  for (const title of ['Berga', 'Task', 'Desktop', 'Files', 'Bot tools', 'Private conversation'])
+  for (const title of ['Berga', 'Task', 'Desktop', 'Files', 'Bot tools'])
     assert.ok(html.includes(title), `${title} is shown`)
+  // Incognito opens from the chat's header, not from a card here.
+  assert.ok(!html.includes('Private conversation'))
   assert.match(html, /data-runtime="berga-1" data-owned="true"/)
 })
 
@@ -74,27 +71,25 @@ test('what BERGA cannot do is shown off, with the reason, and opens nothing', ()
   assert.ok(
     off.some((button) => /role="switch"/.test(button) && /aria-checked="false"/.test(button)),
   )
-  for (const why of [
-    'it never uses a computer',
-    'Berga keeps no files',
-    'Berga runs no tools',
-    'already yours alone',
-  ])
+  for (const why of ['it never uses a computer', 'Berga keeps no files', 'Berga runs no tools'])
     assert.ok(html.includes(why), `explains: ${why}`)
-  // Files and Private conversation are plain rows, not buttons that open their screens.
-  assert.equal(html.match(/<button/g)?.length, 4, 'only Close, Task, Desktop and the switch')
+  // Files is a plain row, not a button that opens its screen.
+  assert.equal(
+    html.match(/<button/g)?.length,
+    5,
+    'only Close, Replay guide, Task, Desktop and the switch',
+  )
 })
 
 test('a section the server does not offer Bots stays out for BERGA too', () => {
   offers = { botStorage: false, tools: false, privateRooms: false }
   const html = render()
 
-  for (const title of ['Files', 'Bot tools', 'Private conversation'])
-    assert.ok(!html.includes(title), `${title} is hidden`)
+  for (const title of ['Files', 'Bot tools']) assert.ok(!html.includes(title), `${title} is hidden`)
   assert.ok(html.includes('Runtime'))
 })
 
-test('where the server lets BERGA use them, its Files, Bot tools and Private conversation work', () => {
+test('where the server lets BERGA use them, its Files and Bot tools work', () => {
   offers = { botStorage: true, tools: true, privateRooms: true }
   bergaSections = true
   const html = render()
@@ -102,8 +97,7 @@ test('where the server lets BERGA use them, its Files, Bot tools and Private con
   bergaSections = false
   assert.match(html, /data-files="berga-1" data-owned="true"/)
   assert.match(html, /data-tools="berga-1" data-owned="true"/)
-  assert.match(html, /data-private="berga-1"/)
-  for (const why of ['Berga keeps no files', 'Berga runs no tools', 'already yours alone'])
+  for (const why of ['Berga keeps no files', 'Berga runs no tools'])
     assert.ok(!html.includes(why), `no longer says: ${why}`)
 })
 
@@ -113,7 +107,7 @@ test('where the server lets BERGA work as a Bot, its card offers its Task and sa
   const html = render(() => {})
 
   bergaSections = false
-  assert.match(html, /<button[^>]*title="Open session"[^>]*>/)
+  assert.match(html, /<button[^>]*title="Open conversation"[^>]*>/)
   assert.doesNotMatch(html, /<button[^>]*disabled=""/, 'nothing on the card is off')
   assert.ok(!html.includes('Berga only coordinates'))
 })

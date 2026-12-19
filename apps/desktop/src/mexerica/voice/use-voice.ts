@@ -13,7 +13,12 @@ import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
 import type { SavedKey } from './saved-keys'
-import type { TranscriptionCapabilities, TranscriptionProvider } from './transcription'
+import type {
+  TranscriptionCapabilities,
+  TranscriptionChoiceState,
+  TranscriptionPreferenceChange,
+  TranscriptionProvider,
+} from './transcription'
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
 
 export const voiceKey = (userId: string) => ['user', userId, 'mexerica-voice'] as const
@@ -118,9 +123,9 @@ export const VOICE_KEY_VAULT: KeyVault<VoiceProvider> = {
 export const TRANSCRIPTION_KEY_VAULT: KeyVault<TranscriptionProvider> = {
   queryKey: (userId) => [...voiceKey(userId), 'transcription', 'keys'],
   list: () => window.api.mexericaTranscriptionKeys(),
-  save: (_provider, key) => window.api.mexericaSaveTranscriptionKey(key),
-  test: () => window.api.mexericaTestTranscriptionKey(),
-  remove: () => window.api.mexericaRemoveTranscriptionKey(),
+  save: (provider, key) => window.api.mexericaSaveTranscriptionKey(key, provider),
+  test: (provider) => window.api.mexericaTestTranscriptionKey(provider),
+  remove: (provider) => window.api.mexericaRemoveTranscriptionKey(provider),
   failed: () => t('Could not update the transcription key'),
   dependents: refreshBotTranscriptions,
 }
@@ -214,4 +219,40 @@ export function useTranscriptionUsage(userId: string, enabled: boolean) {
     },
     queryClient,
   ).data
+}
+
+const choiceKey = (userId: string) => [...voiceKey(userId), 'transcription', 'preference']
+
+/** The person's provider and sources; read only where the server offers the choice. */
+export function useTranscriptionPreference(userId: string, enabled: boolean) {
+  return useQuery(
+    {
+      queryKey: choiceKey(userId),
+      queryFn: () => window.api.mexericaTranscriptionPreference(),
+      enabled,
+      retry: false,
+    },
+    queryClient,
+  )
+}
+
+/** Saves one change; the confirmed answer shows at once, and a refusal says why. */
+export function useTranscriptionPreferenceChange(userId: string) {
+  return useMutation(
+    {
+      mutationFn: (change: TranscriptionPreferenceChange) =>
+        window.api.mexericaSaveTranscriptionPreference(change),
+      networkMode: 'always',
+      onError: (err) => {
+        toast.apiError(t('Could not save your transcription choice'), err, {
+          fallback: t('Something went wrong'),
+        })
+      },
+      onSuccess: (state: TranscriptionChoiceState | null) => {
+        if (state) queryClient.setQueryData(choiceKey(userId), state)
+      },
+      onSettled: () => queryClient.invalidateQueries({ queryKey: choiceKey(userId) }),
+    },
+    queryClient,
+  )
 }
