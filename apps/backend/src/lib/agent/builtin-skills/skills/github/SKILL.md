@@ -105,7 +105,7 @@ ac /teams/$TEAM/github-installations | python3 -m json.tool
 The token's permissions are whatever the team admin granted when they installed the App. Common shapes:
 
 - **Read-only on selected repos** (most common) — list/read code, search PRs/issues, read Actions runs via `gh` / `gh api`.
-- **Read + write contents** — `git clone`, `git push`, and `createCommitOnBranch` via the downscoped installation token.
+- **Read + write contents** — `git clone`, `git push`, and `createCommitOnBranch` via the downscoped installation token. Note: any API write under `contents` (such as file contents or releases) remains strictly limited to the installation's granted `contents` scope on this downscoped token; never use it for issue/PR mutations.
 - **Write issues / PRs / comments / reviews** — intentionally excluded from the runtime shell token; always call `POST /teams/$TEAM/personal-credentials/github/write` so the backend stamps provenance on every turn.
 - **Personal GitHub reads** — call `POST /teams/$TEAM/personal-credentials/github/read` with `{"path":"/repos/..."}`.
 

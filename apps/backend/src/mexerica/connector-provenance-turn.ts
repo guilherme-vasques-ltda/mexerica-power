@@ -20,6 +20,7 @@ export type ProvenanceConversationSnapshot = Pick<
   | 'archivedAt'
   | 'kind'
   | 'title'
+  | 'titleSetByAgent'
   | 'avatar'
   | 'external'
   | 'delegation'

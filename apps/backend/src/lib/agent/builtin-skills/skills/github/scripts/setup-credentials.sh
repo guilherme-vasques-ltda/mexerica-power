@@ -150,8 +150,9 @@ import json, sys
 data = json.load(sys.stdin)
 perms = data.get("permissions") or {}
 if perms:
+    account = data.get("accountLogin", "")
     granted = ", ".join(f"{k}={v}" for k, v in sorted(perms.items()))
-    print(f"Session token permissions on {data.get(\"accountLogin\", \"\")}: {granted}")
+    print(f"Session token permissions on {account}: {granted}")
 ' 2>/dev/null || true
 echo
 echo "Use \`gh ...\` / \`gh api /repos/...\` for read operations, \`gh repo clone\`, and \`git push\`."

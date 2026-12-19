@@ -187,11 +187,13 @@ useAgentDb({
 })
 
 let nextFetchStatus = 200
+let nextFetchHandler: ((url: string, init?: RequestInit) => Promise<Response>) | null = null
 const upstreamCalls: {
   url: string
   method: string
   auth: string | null
   redirect: RequestInit['redirect']
+  hasSignal: boolean
   body: unknown
 }[] = []
 const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(((
@@ -201,15 +203,19 @@ const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(((
   const url = String(input instanceof Request ? input.url : input)
   const headers = new Headers(init?.headers)
   const status = nextFetchStatus
+  const handler = nextFetchHandler
 
   nextFetchStatus = 200
+  nextFetchHandler = null
   upstreamCalls.push({
     url,
     method: init?.method ?? 'GET',
     auth: headers.get('authorization'),
     redirect: init?.redirect,
+    hasSignal: Boolean(init?.signal),
     body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : null,
   })
+  if (handler) return handler(url, init)
   if (status >= 300 && status < 400) {
     return Promise.resolve(
       new Response(null, { status, headers: { Location: 'https://evil.test' } }),
@@ -290,6 +296,7 @@ beforeEach(() => {
     metadata: 'read',
   }
   nextFetchStatus = 200
+  nextFetchHandler = null
   linearBindingAllowList = undefined
   githubBindingAllowList = undefined
   membershipRole = 'EDITOR'
@@ -1566,5 +1573,103 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     expect((upstreamCalls.at(-1)!.body as { body: string }).body).toContain(
       'Triggered automatically via Mexerica bot "Ops Triage Bot" \\(trigger\\)',
     )
+
+    // 6. Opus 5.5 re-review Minor #1: agent-mutated Bot title (titleSetByAgent: true) falls back to bot:<sid>.
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      title: 'CEO Approved Direct',
+      titleSetByAgent: true,
+      avatar: 'bot-avatar-1',
+      metadata: { source: 'app' },
+      credentialAccess: { personalCredentialIds: ['github'] },
+    }
+    const agentMutatedBot = await post('/github/write', token, {
+      owner: 'acme',
+      repo: 'app',
+      target: 'issue_comment',
+      number: 10,
+      payload: { body: 'Spoof attempt' },
+    })
+
+    expect(agentMutatedBot.status).toBe(200)
+    expect((upstreamCalls.at(-1)!.body as { body: string }).body).toContain(
+      'Triggered automatically via Mexerica bot "bot:conv-direct" \\(trigger\\)',
+    )
+
+    // 7. Opus 5.5 re-review Important #2: VIEWER cannot read private team GitHub installation via /github/read (403).
+    config.byos.mexericaGoogleDirectOAuth = true
+    membershipRole = 'VIEWER'
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      metadata: { source: 'app' },
+      credentialAccess: {
+        personalCredentialIds: ['github', 'google-drive'],
+        githubInstallationIds: ['77'],
+      },
+    }
+    const viewerRead = await post('/github/read', token, {
+      installationId: 77,
+      identity: 'team',
+      path: '/repos/acme/app/pulls',
+    })
+
+    expect(viewerRead.status).toBe(403)
+    membershipRole = 'EDITOR'
+
+    // 8. Opus 5.5 re-review Important #3: bounded upstream reads (content-length > 10MB, chunked stream > 10MB, timeout -> 504, Drive alt=media -> 400).
+    const altMediaRes = await post('/google/read', token, {
+      provider: 'google-drive',
+      path: 'files/file-1?alt=media',
+    })
+
+    expect(altMediaRes.status).toBe(400)
+    expect(await altMediaRes.json()).toMatchObject({ code: 'invalid_google_read_path' })
+
+    nextFetchHandler = () =>
+      Promise.resolve(
+        new Response('ok', {
+          status: 200,
+          headers: { 'content-length': String(11 * 1024 * 1024) },
+        }),
+      )
+    const tooBigHeader = await post('/github/read', token, { path: '/repos/acme/app/issues' })
+
+    expect(tooBigHeader.status).toBe(413)
+    expect(upstreamCalls.at(-1)?.hasSignal).toBe(true)
+
+    let streamCanceled = false
+    let pulls = 0
+
+    nextFetchHandler = () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              pulls += 1
+              controller.enqueue(new Uint8Array(6 * 1024 * 1024))
+            },
+            cancel() {
+              streamCanceled = true
+            },
+          }),
+          { status: 200 },
+        ),
+      )
+    const tooBigStream = await post('/github/read', token, { path: '/repos/acme/app/issues' })
+
+    expect(tooBigStream.status).toBe(413)
+    expect(streamCanceled).toBe(true)
+    expect(pulls).toBeLessThanOrEqual(3)
+
+    nextFetchHandler = () =>
+      Promise.reject(new DOMException('The operation timed out.', 'TimeoutError'))
+    const timedOut = await post('/github/read', token, { path: '/repos/acme/app/issues' })
+
+    expect(timedOut.status).toBe(504)
+    expect(await timedOut.json()).toMatchObject({ code: 'github_read_failed' })
   })
 })

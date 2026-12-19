@@ -98,7 +98,7 @@ else:
         stdio: 'pipe',
       })
 
-      // Seed a stale github.com token and verify github setup-credentials purges it and refuses persisting raw write tokens (MEP-900).
+      // Seed a stale github.com token and verify team setup replaces it with the session's downscoped token (never using the shared keychain).
       mkdirSync(env.GH_CONFIG_DIR, { recursive: true })
       writeFileSync(
         join(env.GH_CONFIG_DIR, 'hosts.yml'),
@@ -110,10 +110,26 @@ else:
         { env: effectiveEnv, encoding: 'utf8', stdio: 'pipe' },
       )
 
-      expect(ghResult.status).not.toBe(0)
-      expect(ghResult.stderr).toContain('personal-credentials/github/write')
-      expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).not.toContain('stale-token')
-      expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).not.toContain('github-')
+      expect(ghResult.status).toBe(0)
+      expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).not.toContain(
+        'stale-token',
+      )
+      expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).toContain(
+        `github-${env.TEST_ACCOUNT}`,
+      )
+
+      // Personal flow purges github.com without touching session isolation and points to server-side proxies (MEP-900).
+      const personalResult = spawnSync(
+        'bash',
+        [join(skills, 'github/scripts/setup-credentials.sh'), team, 'personal'],
+        { env: effectiveEnv, encoding: 'utf8', stdio: 'pipe' },
+      )
+
+      expect(personalResult.status).not.toBe(0)
+      expect(personalResult.stderr).toContain('personal-credentials/github/write')
+      expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).not.toContain(
+        `github-${env.TEST_ACCOUNT}`,
+      )
     }
     for (const env of [b, a, legacy]) {
       const active = readFileSync(join(env.CLOUDSDK_CONFIG, 'active_config'), 'utf8')
@@ -131,16 +147,16 @@ else:
   }
 })
 
-test('GitHub write-auth.py purges github.com while preserving other hosts and refuses persisting raw write tokens (MEP-900)', () => {
+test('GitHub write-auth.py writes downscoped team tokens, purges github.com preserving other hosts, and refuses personal tokens (MEP-900)', () => {
   const root = mkdtempSync(join(tmpdir(), 'nuphos-gh-auth-'))
   const target = join(root, 'hosts.yml')
   const purge = () =>
     execFileSync('python3', [join(skills, 'github/scripts/write-auth.py'), '--purge', root], {
       stdio: ['pipe', 'pipe', 'pipe'],
     })
-  const attemptWrite = (token: string) =>
+  const attemptWrite = (payload: Record<string, unknown>) =>
     spawnSync('python3', [join(skills, 'github/scripts/write-auth.py'), root], {
-      input: JSON.stringify({ token }),
+      input: JSON.stringify(payload),
       encoding: 'utf8',
       stdio: ['pipe', 'pipe', 'pipe'],
     })
@@ -150,15 +166,26 @@ test('GitHub write-auth.py purges github.com while preserving other hosts and re
       'enterprise.example.invalid:\n    user: enterprise-bot\n    oauth_token: enterprise-synthetic\n'
 
     writeFileSync(target, `github.com:\n    oauth_token: old\n${other}`)
-    purge()
+    const ok = attemptWrite({ token: 'ghs_downscoped_team', actor: { kind: 'team' } })
+
+    expect(ok.status).toBe(0)
     expect(readFileSync(target, 'utf8')).toContain(other)
+    expect(readFileSync(target, 'utf8')).toContain('ghs_downscoped_team')
     expect(readFileSync(target, 'utf8')).not.toContain('old')
     expect(statSync(target).mode & 0o777).toBe(0o600)
 
-    const blocked = attemptWrite('synthetic-should-never-persist')
+    purge()
+    expect(readFileSync(target, 'utf8')).toContain(other)
+    expect(readFileSync(target, 'utf8')).not.toContain('ghs_downscoped_team')
+    expect(statSync(target).mode & 0o777).toBe(0o600)
+
+    const blocked = attemptWrite({
+      token: 'ghu_personal_should_never_persist',
+      actor: { kind: 'personal' },
+    })
 
     expect(blocked.status).not.toBe(0)
-    expect(readFileSync(target, 'utf8')).not.toContain('synthetic-should-never-persist')
+    expect(readFileSync(target, 'utf8')).not.toContain('ghu_personal_should_never_persist')
     expect(readFileSync(target, 'utf8')).toContain(other)
 
     writeFileSync(

@@ -10,7 +10,7 @@ description: "The sender's own Gmail, Drive and Calendar: search, draft and send
 
 Keep CLI credentials and settings inside the current session's `HOME` (`NUPHOS_SESSION_HOME`) and respect the supplied CLI config environment variables. Do not copy another session's or the runtime owner's credentials. Without `NUPHOS_SESSION_HOME`, CLI defaults may use shared runtime configuration; be aware of the affected scope.
 
-Gmail, Drive and Calendar are a member's private data, not team resources. The token is
+Gmail, Drive and Calendar are a member's private data, not team resources. The credential is
 always the session owner's, and only in their own conversations: when a
 teammate sends the message in someone else's session, the handout answers 403
 `personal_credential_owner_only`; tell them to ask from a conversation they own. Read only what the request needs, and never copy mail or file
@@ -25,17 +25,17 @@ actions and wait for them to confirm, even when they asked for a filter.
 
 Raw Google Workspace OAuth bearer tokens are never written to `~/.google/*.env` or handed out to conversation runtimes (`403 provenance_stamp_required`, MEP-900). Use the server-side proxies directly with `$NUPHOS_TOKEN` and `$NUPHOS_BACKEND_URL` (already exported in the sandbox):
 
-- **Mexerica Plugins (Composio, default):** `bash skills/google-workspace/scripts/composio.sh <teamId> <TOOL> '<arguments JSON>'` (calls `POST /teams/$TEAM/composio/execute`).
+- **Mexerica Plugins (default):** run the managed Google Workspace tools through the plugin runner below.
 - **Direct Google OAuth reads (Gmail, Drive, Calendar):** `POST /teams/$TEAM/personal-credentials/google/read` with `{"provider":"gmail"|"google-drive"|"google-calendar","path":"..."}`.
 - **Direct Gmail send (provenance-stamped):** `POST /teams/$TEAM/personal-credentials/gmail/send` with `{"to":"...","subject":"...","body":"..."}` (or `rawMime`).
 
-Several Google accounts: `list_credentials` shows each account with its `connectionId`. When more than one is authorized and the request does not say which, ask the user; never pick one yourself. Pass the chosen id as `"connectionId"` in proxy requests (or `GOOGLE_CONNECTION_ID=<id>` before `composio.sh` / `gmail-review.sh`). A 409 `personal_credential_account_required` can list choices for legacy connections. If it does not, ask the owner to choose in Bot details. Do not try another identity.
+Several Google accounts: `list_credentials` shows each account with its `connectionId`. When more than one is authorized and the request does not say which, ask the user; never pick one yourself. Pass the chosen id as `"connectionId"` in proxy requests (or via `GOOGLE_CONNECTION_ID=<id>` before running the plugin or review scripts). A 409 `personal_credential_account_required` can list choices for legacy connections. If it does not, ask the owner to choose in Bot details. Do not try another identity.
 
 When Gmail is pinned in Bot details, use only the account shown as selected. Say which account you are using. If the request names a different sender or its sender is unclear, ask the owner to choose in Bot details before acting. Do not retry using another account.
 
 A 404 `personal_credential_not_connected` means this member has not connected that provider through this team, and a 403 `personal_credential_not_selected` means it is connected but not selected for this conversation. For either, ask with `request_user_decision` (category `integration`, `credentials` `[{provider: "personal", id: "gmail"}]`, or `google-drive` / `google-calendar`), then retry: the card connects or selects it. For a Gmail account that is connected but not selected, ask the owner to choose it in Bot details instead. Never ask with `providers` (`gcp` is a Google Cloud project, not their Google account), and do not tell them to reconnect a connected one. If the backend reports `google_direct_oauth_disabled` or `google_oauth_client_not_configured`, do not suggest configuring a Google OAuth client. Ask the user to connect through Mexerica Plugins in Connectors. There is no team credential fallback.
 
-If `/personal-credentials/google/read` or `/gmail/send` returns `409 personal_credential_via_composio`, the account is connected through Mexerica Plugins — use `composio.sh` (`POST /teams/$TEAM/composio/execute`):
+When the account is connected through Mexerica Plugins, no token is available directly (direct OAuth read/send endpoints return 409); call the hosted plugin tools below instead:
 
 ```bash
 bash skills/google-workspace/scripts/composio.sh <teamId> GMAIL_FETCH_EMAILS '{"query":"is:unread newer_than:2d","max_results":20}'
@@ -99,7 +99,7 @@ printf '%s' '{"recipient_email":"…","subject":"…","body":"…"}' | bash skil
 
 ## Direct OAuth server-side proxies (Gmail, Drive, Calendar)
 
-When a team has direct Google OAuth enabled (not Composio), call the backend proxies directly with `$NUPHOS_TOKEN` (the OAuth bearer stays on the server; never look for `~/.google/*.env`):
+When a team has direct Google OAuth enabled (not managed through Mexerica Plugins), call the backend proxies directly with `$NUPHOS_TOKEN` (the OAuth bearer stays on the server; never look for `~/.google/*.env`). Percent-encode `@` as `%40` in query strings and calendar IDs (for example `from:alice%40example.com` or `calendars/team%40group.calendar.google.com/events`) because raw `@` is rejected by the read path validator:
 
 ```bash
 google_read() {
@@ -111,7 +111,7 @@ google_read() {
 }
 
 # Gmail reads (base: https://gmail.googleapis.com/gmail/v1/)
-google_read gmail 'users/me/messages?q=is:unread%20newer_than:2d&maxResults=20'
+google_read gmail 'users/me/messages?q=from:alice%40example.com%20is:unread&maxResults=20'
 google_read gmail 'users/me/messages/<id>?format=full'
 google_read gmail 'users/me/threads/<threadId>?format=metadata&metadataHeaders=Subject&metadataHeaders=From'
 
@@ -130,4 +130,4 @@ google_read google-drive 'files/<id>/export?mimeType=text/plain'
 google_read google-calendar "calendars/primary/events?singleEvents=true&orderBy=startTime&timeMin=$(date -u +%Y-%m-%dT%H:%M:%SZ)&maxResults=20"
 ```
 
-Use the member's time zone for times. For Drive/Calendar mutations or Gmail drafts/labels, use Mexerica Plugins (`composio.sh` / `POST /teams/$TEAM/composio/execute`). Propose events (title, time, guests) and create them only when the member asked; add `attendees` only for people they named.
+Use the member's time zone for times. For Drive/Calendar mutations or Gmail drafts/labels, use the Mexerica Plugins commands above. Propose events (title, time, guests) and create them only when the member asked; add `attendees` only for people they named.

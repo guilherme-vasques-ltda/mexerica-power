@@ -186,6 +186,8 @@ export type AgentConversation = ConversationTaskState & {
   claudeCodePreviewContext?: ConversationPreviewContext
   /** Active or uncertain non-direct steer fences blocking owner_direct until cleared (MEP-900). */
   pendingUnsignedSteers?: PendingUnsignedSteer[]
+  /** Set when a Bot mutated its own title via update_self; excluded from provenance labels (MEP-900). */
+  titleSetByAgent?: boolean
   /** Mexerica (MEP-902): monotonic turn generation incremented on every new preview context write. */
   claudeCodePreviewGeneration?: number
   // What became of whatever the inner agent process left running — background

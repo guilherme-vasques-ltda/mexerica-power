@@ -13,6 +13,7 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { zv } from '@/lib/validate'
 
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
+import { fetchBoundedReadJson } from './direct-connector-read-http'
 import { resolveTeamGithubReadProxyToken } from './direct-connector-team-bindings'
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
 import { ownerClaims } from './personal-owner-access'
@@ -166,36 +167,18 @@ export function resolveSafeGoogleReadUrl(provider: GoogleReadProvider, rawPath: 
       `Google read path escapes ${provider} API base`,
     )
   }
+  if (
+    provider === 'google-drive' &&
+    parsed.searchParams.getAll('alt').some((v) => v.trim().toLowerCase() === 'media')
+  ) {
+    throw new AppError(
+      400,
+      'invalid_google_read_path',
+      'Binary downloads via alt=media are not supported on the Drive read proxy',
+    )
+  }
 
   return parsed.toString()
-}
-
-async function fetchReadJson(
-  url: string,
-  headers: Record<string, string>,
-  errorCode: string,
-): Promise<unknown> {
-  const res = await fetch(url, { method: 'GET', headers, redirect: 'manual' })
-
-  if (res.status >= 300 && res.status < 400) {
-    throw new AppError(502, errorCode, `Upstream redirect (${String(res.status)}) is not followed`)
-  }
-  const text = await res.text()
-  let data: unknown = text
-
-  try {
-    data = text ? (JSON.parse(text) as unknown) : null
-  } catch {
-    // Preserve non-JSON bodies (e.g. Drive plain-text/CSV exports).
-  }
-  if (!res.ok) {
-    throw new AppError(502, errorCode, `Upstream provider returned ${String(res.status)}`, {
-      upstreamStatus: res.status,
-      data,
-    })
-  }
-
-  return data
 }
 
 const notConnected = (name: string) =>
@@ -239,7 +222,7 @@ export function registerDirectConnectorReadRoutes(
 
             return personal.token
           })()
-    const data = await fetchReadJson(
+    const data = await fetchBoundedReadJson(
       url,
       {
         Authorization: `Bearer ${token}`,
@@ -283,7 +266,7 @@ export function registerDirectConnectorReadRoutes(
     const personal = await personalGoogleTokenOf(credential)
 
     if (!personal) throw notConnected(NAMES[input.provider])
-    const data = await fetchReadJson(
+    const data = await fetchBoundedReadJson(
       url,
       { Authorization: `Bearer ${personal.token}`, Accept: 'application/json' },
       'google_read_failed',

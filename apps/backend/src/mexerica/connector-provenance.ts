@@ -246,7 +246,7 @@ export function resolveConnectorProvenance(input: ResolveProvenanceInput): Resol
 function trustedBotTitleFor(
   conv: ProvenanceConversationSnapshot | null | undefined,
 ): string | null {
-  if (!conv || conv.kind === 'channel' || conv.avatar == null) return null
+  if (!conv || conv.kind === 'channel' || conv.avatar == null || conv.titleSetByAgent) return null
 
   return typeof conv.title === 'string' && conv.title.trim() ? conv.title : null
 }

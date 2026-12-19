@@ -224,7 +224,7 @@ type TeamGithubBaseParams = {
 }
 
 async function resolveGithubProxyTokenBase(
-  params: TeamGithubBaseParams & { requireWriteRole: boolean },
+  params: TeamGithubBaseParams,
 ): Promise<{ claims: PreviewMcpClaims; personal: string | null }> {
   const { claims, role, effectiveAccess } = await authenticateBindingProxyCaller(
     params.authorization,
@@ -232,11 +232,8 @@ async function resolveGithubProxyTokenBase(
     params.expectedTeamId,
   )
 
-  if (
-    params.requireWriteRole &&
-    !(await canMintCredentials(claims.tid, [claims.sub, claims.own]))
-  ) {
-    throw new AppError(403, 'forbidden', 'GitHub writes require editor or administrator role')
+  if (!(await canMintCredentials(claims.tid, [claims.sub, claims.own]))) {
+    throw new AppError(403, 'forbidden', 'GitHub proxy requires editor or administrator role')
   }
   const binding = await resolveSelectedGithubBinding({
     claims,
@@ -245,13 +242,7 @@ async function resolveGithubProxyTokenBase(
     repo: params.repo,
   })
 
-  if (params.requireWriteRole) {
-    assertBindingAccess(claims, role, binding.access, 'github_access_denied')
-  } else if (
-    !canPrincipalsUseAllowList(binding.access?.memberAllowList, [claims.sub, claims.own])
-  ) {
-    throw new AppError(403, 'github_access_denied', 'Connector restricted to specific team members')
-  }
+  assertBindingAccess(claims, role, binding.access, 'github_access_denied')
   const personal = await resolveOptionalPersonalToken({
     provider: 'github',
     authorization: params.authorization,
@@ -268,7 +259,6 @@ export async function resolveTeamGithubProxyToken(
   const { claims, personal } = await resolveGithubProxyTokenBase({
     ...params,
     repo: { owner: params.owner, repo: params.repo },
-    requireWriteRole: true,
   })
 
   if (personal) return { claims, token: personal }
@@ -279,7 +269,7 @@ export async function resolveTeamGithubProxyToken(
 export async function resolveTeamGithubReadProxyToken(
   params: TeamGithubBaseParams,
 ): Promise<string> {
-  const { personal } = await resolveGithubProxyTokenBase({ ...params, requireWriteRole: false })
+  const { personal } = await resolveGithubProxyTokenBase(params)
 
   if (personal) return personal
   const live = await getInstallation(params.installationId)
