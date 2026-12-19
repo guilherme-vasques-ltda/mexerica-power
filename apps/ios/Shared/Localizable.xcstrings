@@ -88541,7 +88541,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reprendre"
+            "value" : "Retirer"
           }
         },
         "id" : {
@@ -88565,7 +88565,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retomar"
+            "value" : "Desfazer"
           }
         },
         "th" : {
