@@ -133,7 +133,7 @@ export function WakeBergaStep({
         const sessionId = await Promise.race([
           openBergaChat(resolvedTeamId, locale),
           new Promise<never>((_, reject) => {
-            timeoutId = setTimeout(() => reject(new Error('timeout')), 8_000)
+            timeoutId = setTimeout(() => reject(new Error('timeout')), 15_000)
           }),
         ])
 

@@ -82,13 +82,12 @@ export function LoginLanguageMenu() {
           {LOCALES.map((option) => (
             <MenuItem
               key={option.code}
-              lang={option.code}
               hint={option.code === locale ? <Check className="size-3.5" /> : undefined}
               onClick={() => {
                 if (option.code !== locale) setLocale(option.code)
               }}
             >
-              {option.name}
+              <span lang={option.code}>{option.name}</span>
             </MenuItem>
           ))}
         </MenuContent>
