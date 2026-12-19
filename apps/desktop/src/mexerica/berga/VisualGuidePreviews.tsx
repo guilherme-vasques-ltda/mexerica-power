@@ -33,7 +33,7 @@ function InboxPreview() {
             {t('“Hi! Your order is ready for pickup today until 6 PM.”')}
           </p>
           <div className="flex items-center gap-1.5 pt-1">
-            <span className="inline-flex items-center gap-1 rounded-md bg-action-primary px-2 py-0.5 text-[12px] font-medium text-white">
+            <span className="inline-flex items-center gap-1 rounded-md bg-action-primary px-2 py-0.5 text-[12px] font-medium text-inverse">
               <Check className="size-3" strokeWidth={2.2} aria-hidden />
               {t('Approve')}
             </span>

@@ -38,9 +38,21 @@ function readRect(target: TourTargetId): Rect | null {
   return { top: r.top, left: r.left, width: r.width, height: r.height }
 }
 
+function shouldHandleEscape(event: KeyboardEvent): boolean {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return false
+  if (document.querySelector('[aria-modal="true"]')) return false
+  const active = document.activeElement as HTMLElement | null
+
+  if (!active || active === document.body) return true
+  if (active.closest('[data-berga-visual-guide]')) return true
+  const tag = active.tagName.toLowerCase()
+
+  return tag !== 'input' && tag !== 'textarea' && !active.isContentEditable
+}
+
 /**
- * Highlights a real desktop UI control with a two-pulse ring (reduced-motion safe) and a small
- * non-overlapping callout label positioned beside the target.
+ * Highlights a real desktop UI control with a two-pulse theme-token ring (reduced-motion safe)
+ * and a small non-overlapping callout label positioned beside the target.
  */
 export function UiSpotlight({
   target,
@@ -59,15 +71,22 @@ export function UiSpotlight({
     const update = () => setRect(readRect(target))
     const frame = window.requestAnimationFrame(update)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onDismiss()
+      if (!shouldHandleEscape(event)) return
+      event.preventDefault()
+      onDismiss()
     }
 
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : undefined
+    const targetEl = findTargetElement(target)
+
+    if (observer && targetEl) observer.observe(targetEl)
     window.addEventListener('resize', update)
     window.addEventListener('scroll', update, true)
     window.addEventListener('keydown', onKey)
 
     return () => {
       window.cancelAnimationFrame(frame)
+      observer?.disconnect()
       window.removeEventListener('resize', update)
       window.removeEventListener('scroll', update, true)
       window.removeEventListener('keydown', onKey)
@@ -86,7 +105,7 @@ export function UiSpotlight({
     <div
       aria-hidden="true"
       data-ui-spotlight={target}
-      className="pointer-events-none fixed inset-0 z-[70]"
+      className="pointer-events-none fixed inset-0 z-screen"
     >
       <div
         key={target}
@@ -99,7 +118,7 @@ export function UiSpotlight({
         }}
       />
       <div
-        className="fixed flex items-center gap-2 rounded-lg border border-line-control bg-surface-raised px-2.5 py-1 text-[12px] font-medium text-primary shadow-md"
+        className="fixed flex items-center gap-2 rounded-lg border border-line-control bg-surface-raised px-2.5 py-1 text-[12px] font-medium text-primary shadow-[var(--surface-shadow)]"
         style={{ top: tagTop, left: tagLeft }}
       >
         <span>{label}</span>

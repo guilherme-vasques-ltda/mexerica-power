@@ -171,20 +171,6 @@ export function Conversation({
       >
         <ChatColumn sidebar={sidebar}>
           {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
-          {tab.berga &&
-            teamId &&
-            currentUserId &&
-            visible &&
-            !tab.foreign &&
-            !tab.readOnly &&
-            !tab.unsaved && (
-              <BergaVisualGuide
-                teamId={teamId}
-                userId={currentUserId}
-                visible={visible}
-                onAskBerga={onSendPrompt}
-              />
-            )}
           <ConversationMessageList
             tab={tab}
             teamId={teamId}
@@ -204,6 +190,20 @@ export function Conversation({
             onMessageFeedback={onMessageFeedback}
             onRequestFeedbackComment={setFeedbackCommentFor}
           />
+          {tab.berga &&
+            teamId &&
+            currentUserId &&
+            visible &&
+            !tab.foreign &&
+            !tab.readOnly &&
+            !tab.unsaved && (
+              <BergaVisualGuide
+                teamId={teamId}
+                userId={currentUserId}
+                visible={visible}
+                onAskBerga={onSendPrompt}
+              />
+            )}
           {teamId &&
             visible &&
             !tab.foreign &&

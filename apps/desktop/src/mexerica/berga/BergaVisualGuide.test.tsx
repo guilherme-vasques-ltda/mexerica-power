@@ -139,10 +139,30 @@ test('Escape dismisses the guide and quick-ask chips send prompts to Berga', asy
   })
   assert.ok(view.host.querySelector('[data-berga-visual-guide]'))
 
+  // An Escape already handled by a modal, composer, or popover must NOT dismiss the guide.
   await act(async () => {
-    dom.window.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Escape' }))
+    const handled = new dom.KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+
+    handled.preventDefault()
+    dom.window.dispatchEvent(handled)
+  })
+  assert.equal(isVisualGuideCompleted('team-1', 'user-1'), false)
+  assert.ok(view.host.querySelector('[data-berga-visual-guide]'))
+
+  // Reopening mid-tour resets back to stop 1.
+  await view.click('Next')
+  assert.match(view.host.textContent ?? '', /My Bots and your team/)
+  await act(async () => {
+    reopenVisualGuide('team-1', 'user-1')
+  })
+  assert.match(view.host.textContent ?? '', /Your Inbox for approvals/)
+
+  // Unhandled Escape dismisses the guide cleanly.
+  await act(async () => {
+    dom.window.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
   })
   assert.equal(isVisualGuideCompleted('team-1', 'user-1'), true)
+  assert.equal(isVisualGuideCompleted('team-2', 'user-1'), false)
   assert.equal(view.host.querySelector('[data-berga-visual-guide]'), null)
   await view.unmount()
 })

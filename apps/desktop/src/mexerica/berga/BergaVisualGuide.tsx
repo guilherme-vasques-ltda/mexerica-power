@@ -7,7 +7,7 @@ import { t } from '../../i18n'
 
 import { UiSpotlight } from './UiSpotlight'
 import { VisualGuidePreview } from './VisualGuidePreviews'
-import { completeVisualGuide, useVisualGuideOpen } from './visualGuideStore'
+import { completeVisualGuide, useVisualGuideState } from './visualGuideStore'
 
 import type { TourTargetId } from './UiSpotlight'
 
@@ -75,17 +75,23 @@ export function BergaVisualGuide({
   teamId: string
   userId: string
   visible: boolean
-  onAskBerga?: (prompt: string) => void
+  onAskBerga?: (prompt: string) => unknown
 }) {
-  const open = useVisualGuideOpen(teamId, userId)
-  const [index, setIndex] = useState(0)
+  const { open, epoch } = useVisualGuideState(teamId, userId)
+  const [stepState, setStepState] = useState<{ epoch: number; index: number }>({ epoch, index: 0 })
+  const index = stepState.epoch === epoch ? stepState.index : 0
+  const setIndex = (updater: (current: number) => number) =>
+    setStepState((prev) => ({
+      epoch,
+      index: updater(prev.epoch === epoch ? prev.index : 0),
+    }))
   const stops = guideStops()
   const step = stops[Math.min(index, stops.length - 1)]
 
   const finish = useCallback(() => {
     completeVisualGuide(teamId, userId)
-    setIndex(0)
-  }, [teamId, userId])
+    setStepState({ epoch, index: 0 })
+  }, [epoch, teamId, userId])
 
   if (!open || !visible) return null
 
@@ -115,7 +121,7 @@ export function BergaVisualGuide({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <Compass className="size-4 shrink-0 text-secondary" strokeWidth={1.8} aria-hidden />
-            <span className="text-[12px] font-medium text-tertiary">
+            <span aria-live="polite" className="text-[12px] font-medium text-tertiary">
               {t('Quick guide · {current} of {total}', { current: index + 1, total })}
             </span>
           </div>
