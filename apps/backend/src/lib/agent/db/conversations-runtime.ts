@@ -37,9 +37,12 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.activeTurnKey': '',
         'claudeCodePreviewContext.activeTurnOrigin': '',
         'claudeCodePreviewContext.activeTurnHuman': '',
+        'claudeCodePreviewContext.ownerRequestId': '',
+        'claudeCodePreviewContext.directTurnNonce': '',
         'claudeCodePreviewContext.notebookSource': '',
         'claudeCodePreviewContext.pluginWake': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
+        pendingUnsignedSteers: '',
         ...(options?.preserveHandoff
           ? {
               'claudeCodePreviewContext.handoffAdoptionId': '',
@@ -214,7 +217,10 @@ export async function forgetConversationPreviewSession(
 
   await updateConversationSettings(
     { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
-    { $unset: { claudeCodePreview: '' }, ...(pick ? { $set: { initialSessionConfig } } : {}) },
+    {
+      $unset: { claudeCodePreview: '', pendingUnsignedSteers: '' },
+      ...(pick ? { $set: { initialSessionConfig } } : {}),
+    },
     { actorId: 'system', via: 'session_lost' },
   )
 }

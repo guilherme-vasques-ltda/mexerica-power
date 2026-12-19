@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:484ec4f058d2056c0cd694145bc878cff5868118267876c587f7bf93bea5fd87"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
@@ -424,7 +424,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.v13.test.tsx",
-          "version": "repo-file-v1:sha256:4324f06bd19e89a1982a5e4578871a8d430278e496750146b4d202a81a975337"
+          "version": "repo-file-v1:sha256:7cbb92a8a6bcb98d5acebd062b3806308a67baf8bf3df42f6923211f51f18ae9"
         }
       ]
     },
@@ -434,15 +434,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts",
-          "version": "repo-file-v1:sha256:83da050427ff8524a156501087d9c5ada325a072399dceef1174c159a4c11c38"
+          "version": "repo-file-v1:sha256:9a84be1687ac36becd8f27d07407510378a922b645bbba5036cc7912cf7297f7"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
-          "version": "repo-file-v1:sha256:d8dfba792bce1105ccc2dc4e4067aba28d067fbd2fa0c2f12b38da35c0b7e13d"
+          "version": "repo-file-v1:sha256:6229ea3b7a11dd6aeb9a96e6943366b4a771dea1dc7d2889fa0227c8a69c5478"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaSettings.test.tsx",
-          "version": "repo-file-v1:sha256:1f8f27cd0802b0cb98f65e092e5ee29296b19c05c478ae224d4160200b6655ba"
+          "version": "repo-file-v1:sha256:3c453b02136ba0680b3ccb5d57755d4b62c6420e84bfcb8ee664810990f7c6e6"
         },
         {
           "resource": "repo://packages/skyberga/src/providers.test.ts",

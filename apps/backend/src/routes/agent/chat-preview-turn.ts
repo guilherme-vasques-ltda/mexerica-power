@@ -74,6 +74,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const { run, sessionId, teamId, userId } = args
   const actorUserId = args.actorUserId ?? userId
   const requestId = run.trace?.requestId ?? randomUUID()
+  // Cryptographic server-generated execution id per turn (never derived from X-Request-Id; MEP-900).
+  const executionId = randomUUID()
   const startedAt = Date.now()
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
@@ -109,7 +111,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   appendAgentRunPhase(run, 'connecting-model')
   const [prepared, desktops] = await Promise.all([
-    preparePreviewTurn(args, requestId).then(brandPreparedTurn),
+    preparePreviewTurn(args, executionId).then(brandPreparedTurn),
     tracking,
   ])
   const clearActiveTurn = (options?: { preserveHandoff?: boolean }) =>
@@ -120,7 +122,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
 
-  const access = await previewTurnAccess(args, prepared, () => state.unbind(), requestId)
+  const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
 
   if (args.endpoint.local)
     void recordLocalRuntimeTurn({
@@ -180,8 +182,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,
+      executionId,
       personalMemory: prepared.personalMemory,
-      projectMemory: projectGrantForTurn(args, requestId, prepared.carried.length),
+      projectMemory: projectGrantForTurn(args, executionId, prepared.carried.length),
       attachments: prepared.attachments,
       freshSessionMessage: prepared.freshSessionMessage,
       endpoint: args.endpoint,

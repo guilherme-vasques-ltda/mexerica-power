@@ -1,13 +1,24 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
 
-import { db } from '@/lib/db'
-
+import { botDispatchDeliveries, buildDeliveryKey } from './delivery-store'
 import { setupBotDispatchSessionIndexes } from './session-reservation'
 
-import type { Collection } from 'mongodb'
+import type { BotDispatchDeliveryKey, BotDispatchProvider } from './delivery-store'
 
+export {
+  BotDispatchTransientError,
+  botDispatchDeliveries,
+  buildDeliveryKey,
+} from './delivery-store'
+export type {
+  BotDispatchConfirmationState,
+  BotDispatchDeliveryDoc,
+  BotDispatchDeliveryKey,
+  BotDispatchDeliveryStatus,
+  BotDispatchProvider,
+} from './delivery-store'
 export {
   buildConfirmationTag,
   claimBotDispatchConfirmation,
@@ -45,58 +56,8 @@ export {
 } from './session-reservation'
 export type { BotDispatchSessionDoc } from './session-reservation'
 
-export type BotDispatchProvider = 'github' | 'linear'
-export type BotDispatchDeliveryStatus = 'pending' | 'dispatched' | 'confirmed'
-export type BotDispatchConfirmationState = 'none' | 'claiming' | 'posted'
-
-export type BotDispatchDeliveryKey = {
-  provider: BotDispatchProvider
-  deliveryId: string
-  resourceKey: string
-  botId: string
-}
-
-export type BotDispatchDeliveryDoc = BotDispatchDeliveryKey & {
-  _id: string
-  teamId: string
-  ownerId: string
-  status: BotDispatchDeliveryStatus
-  admittedBy?: 'bot_dispatch' | 'resource_webhook'
-  jobId?: string
-  leaseToken?: string
-  leaseExpiresAt?: Date
-  sessionId?: string
-  confirmationState?: BotDispatchConfirmationState
-  confirmationLeaseToken?: string
-  confirmationLeaseExpiresAt?: Date
-  confirmationAttempted?: true
-  confirmationAttemptedAt?: Date
-  commentId?: string
-  createdAt: Date
-  updatedAt: Date
-}
-
-export class BotDispatchTransientError extends Error {
-  readonly handledSessionIds?: ReadonlySet<string>
-  readonly skipAllResourceWakes?: boolean
-
-  constructor(
-    message: string,
-    context?: { handledSessionIds?: ReadonlySet<string>; skipAllResourceWakes?: boolean },
-  ) {
-    super(message)
-    this.name = 'BotDispatchTransientError'
-    this.handledSessionIds = context?.handledSessionIds
-    this.skipAllResourceWakes = context?.skipAllResourceWakes
-  }
-}
-
 const RETENTION_SECONDS = 30 * 86_400
 const LEASE_MS = 2 * 60_000
-
-// Literal collection name so MEP-183 registry.test.ts tracks it.
-export const botDispatchDeliveries = (): Collection<BotDispatchDeliveryDoc> =>
-  db().collection<BotDispatchDeliveryDoc>('mexerica_bot_dispatch_deliveries')
 
 export async function setupBotDispatchIndexes(): Promise<void> {
   await botDispatchDeliveries().createIndexes([
@@ -124,12 +85,6 @@ export async function setupBotDispatchIndexes(): Promise<void> {
     },
   ])
   await setupBotDispatchSessionIndexes()
-}
-
-export function buildDeliveryKey(input: BotDispatchDeliveryKey): string {
-  return createHash('sha256')
-    .update(JSON.stringify([input.provider, input.deliveryId, input.resourceKey, input.botId]))
-    .digest('hex')
 }
 
 export type ClaimDeliveryOutcome =

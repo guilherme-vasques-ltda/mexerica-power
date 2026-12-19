@@ -6,6 +6,7 @@ import { dropGoneBotTools } from '../transcription/bot-tools'
 import { deletePreference } from '../transcription/preferences'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
+import { DEFAULT_MODEL_TEAM_DATA } from './default-model-data'
 import { DRIVE_TEAM_DATA } from './drive-data'
 import { HOME_TEAM_DATA } from './home-data'
 import { METERING_TEAM_DATA } from './metering-data'
@@ -233,6 +234,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     },
   },
   ...SKILLS_TEAM_DATA,
+  ...DEFAULT_MODEL_TEAM_DATA,
   {
     collection: 'mexerica_connection_share_requests',
     holds: "A member's own connection offered to the team, until an administrator decides",

@@ -8,6 +8,7 @@ import {
   CONTENTION_MAX_DELAY_MS,
   HandoffContentionError,
   admitSessionResumeGeneration,
+  confirmHandoffBeforeLoad,
   requeueContendedHandoff,
   resetSessionResumeGenerations,
 } from './handoff-admission'
@@ -16,7 +17,6 @@ import {
   acquireConversationHandoffAdoption,
   clearConversationHandedOffTurn,
   confirmConversationHandoffAdoption,
-  confirmHandoffBeforeLoad,
   releaseConversationHandoffAdoption,
   releasePublishedHandoffAdoptions,
   resolveRefreshResumeFence,

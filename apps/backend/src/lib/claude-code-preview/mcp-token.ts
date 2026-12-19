@@ -1,15 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Scoped bearer for the Claude Code runtime's MCP calls. The runtime endpoint
-// a conversation lands on is team-admin-configurable, so it must never see the
-// user's general session token: this HS256 JWT is accepted only by the
-// conversation-aware API middleware. It is accepted only when the requested
-// operation matches the (session, team) and explicit capability it was minted
-// for; it never becomes a general Nuphos session token.
-//
-// With an internal-token signer configured, conversation tokens are ES256 JWTs
-// from the dedicated internal issuer (`@/lib/internal-token`) and carry `jti`
-// and, when delegated, `act`. Both formats verify, so a rolling deploy does not
-// strand HS256 tokens that are still live.
+// Scoped bearer for the Claude Code runtime's MCP calls (HS256 or ES256 via internal-token).
+// Accepted only by conversation-aware API middleware for its bound (session, team) & capability.
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 
 import { config } from '@/config'
@@ -20,8 +11,10 @@ import {
   verifiedInternalPayload,
 } from '@/lib/internal-token'
 import { logEvent } from '@/lib/observability'
+import { isTokenProvenance } from '@/mexerica/connector-provenance-format'
 
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
+import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
 import type { ChatGrant } from '@/mexerica/engine/actions'
 
 const AUDIENCE = 'nuphos-preview-mcp'
@@ -61,6 +54,10 @@ export type PreviewMcpClaims = {
   act?: TokenActor
   /** Set on exchanged tokens: the only credentials they may vend. */
   lim?: CredentialLimit
+  /** Immutable server-resolved turn provenance (MEP-900). */
+  prv?: TokenProvenance
+  /** Live ownerRequestId bound at turn start; invalidated on unsigned steer (MEP-900). */
+  req?: string
   iat: number
   exp: number
 }
@@ -102,6 +99,8 @@ export async function mintPreviewMcpToken(args: {
   /** Exchanged tokens: the credentials they may vend, and the matching resources. */
   credentialLimit?: CredentialLimit
   resources?: string[]
+  provenance?: TokenProvenance
+  ownerRequestId?: string
 }): Promise<string> {
   if (args.engine && !config.mexericaEngineEnabled) throw new Error('Engine unavailable')
   const origin = args.apiOrigin && args.apiOrigin.trim().replace(/\/$/u, '')
@@ -129,6 +128,8 @@ export async function mintPreviewMcpToken(args: {
     jti: randomUUID(),
     ...(actor ? { act: actor } : {}),
     ...(args.credentialLimit ? { lim: args.credentialLimit } : {}),
+    ...(args.provenance ? { prv: args.provenance } : {}),
+    ...(args.ownerRequestId ? { req: args.ownerRequestId } : {}),
     iat: now,
     exp: args.expiresAt === undefined ? ttlExpiry : Math.min(ttlExpiry, args.expiresAt),
   }
@@ -220,12 +221,7 @@ export function scopedPathAllowed(
 const SIGNED_TOKEN = /\beyJ[\w-]*\.[\w-]+\.[\w-]+/gu
 const SKILLS_TOKEN = /\bnuphos-runtime-skills-v1\.[^\s"'\\]+/gu
 
-/**
- * Replaces every token this backend signed (conversation, plan, skills) in
- * runtime output with a marker, so a token an agent prints never reaches the
- * transcript. Other JWTs are left alone. Safe on raw JSON: token characters
- * are never escaped.
- */
+/** Replaces every token this backend signed in runtime output so tokens never reach transcripts. */
 export function redactSignedTokens(text: string): string {
   return text
     .replace(SIGNED_TOKEN, (token) => (signedPayload(token) ? '[redacted]' : token))
@@ -249,6 +245,8 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
   } else if (Array.isArray(claims.aud) ? claims.aud[0] !== AUDIENCE : claims.aud !== AUDIENCE)
     return null
   if (claims.lim !== undefined && !validLimit(claims.lim)) return null
+  if (claims.prv !== undefined && !isTokenProvenance(claims.prv)) return null
+  if (claims.req !== undefined && (typeof claims.req !== 'string' || !claims.req)) return null
   if (typeof claims.sub !== 'string' || !claims.sub) return null
   // Tokens minted before the owner/actor split are same-principal tokens.
   // Normalize them here so a rolling deploy does not strand active turns.
