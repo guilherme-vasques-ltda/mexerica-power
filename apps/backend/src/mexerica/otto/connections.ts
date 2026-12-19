@@ -157,6 +157,9 @@ export async function connectAccount(
   if (!identity.scopes.includes('content:read')) {
     throw new AppError(400, 'otto_key_scope', 'The key needs at least the read permission')
   }
+  if (await ottoConnections().countDocuments({ ...own(owner), accountId: identity.accountId })) {
+    throw new AppError(409, 'otto_account_exists', 'This Otto account is already connected')
+  }
   const now = new Date()
   const name = text(input.name, NAME_MAX) ?? (await nextName(owner))
 
