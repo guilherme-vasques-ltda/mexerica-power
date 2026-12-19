@@ -7,7 +7,7 @@ export function mexericaMemoryConfig() {
     memoryEncoderDir: optional('MEXERICA_MEMORY_ENCODER_DIR'),
     // Project notes on the server (MEP-501). Off until every app speaks them.
     projectNotes: bool('MEXERICA_PROJECT_NOTES', false),
-    // Each person's groups inside a project, and Capy linked to one (MEP-620). Off until the apps ship it.
-    projectsArea: bool('MEXERICA_PROJECTS_AREA', false),
+    // Each person's groups inside a project, and Capy linked to one (MEP-620). On unless the operator turns it off.
+    projectsArea: bool('MEXERICA_PROJECTS_AREA', true),
   }
 }

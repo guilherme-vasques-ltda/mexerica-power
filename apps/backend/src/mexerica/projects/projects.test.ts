@@ -77,6 +77,7 @@ function harness(notes = false) {
       memberIds: async () => [ANA, BIA, CAIO],
       now: () => NOW,
       notes: () => notes,
+      area: () => false,
       removeNotes: async () => {},
       move: async (move) => {
         moves.push(move)
