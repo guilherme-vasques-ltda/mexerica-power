@@ -128,8 +128,8 @@ async function connect(status: Partial<LocalRuntimeStatus>, url: string) {
   return { send, end, toHost, toViewer }
 }
 
-function outcomes(spy: { mock: { calls: unknown[][] } }) {
-  return spy.mock.calls
+function outcomes(calls: unknown[][]) {
+  return calls
     .filter((call) => call[1] === 'desktop_webrtc_outcome')
     .map((call) => call[2] as WebrtcOutcome)
 }
@@ -153,7 +153,7 @@ test('the viewer’s live is counted, not passed to the computer, and the stream
     expect(toHost.some((frame) => frame.includes('"live"'))).toBe(false)
     end()
     end()
-    expect(outcomes(spy)).toEqual([{ outcome: 'live' }])
+    expect(outcomes(spy.mock.calls)).toEqual([{ outcome: 'live' }])
   } finally {
     spy.mockRestore()
   }
@@ -167,7 +167,7 @@ test('a stream offered WebRTC whose picture never played counts as a fallback', 
 
     await send('{"rtc":{"kind":"hello"}}')
     end()
-    expect(outcomes(spy)).toEqual([{ outcome: 'fallback' }])
+    expect(outcomes(spy.mock.calls)).toEqual([{ outcome: 'fallback' }])
   } finally {
     spy.mockRestore()
   }
@@ -182,7 +182,7 @@ test('a computer without WebRTC counts the reason, and a live from it is ignored
     await send('{"rtc":{"kind":"hello"}}')
     await send('{"rtc":{"kind":"live"}}')
     end()
-    expect(outcomes(spy)).toEqual([{ outcome: 'unsupported', reason: 'computer' }])
+    expect(outcomes(spy.mock.calls)).toEqual([{ outcome: 'unsupported', reason: 'computer' }])
   } finally {
     spy.mockRestore()
   }
