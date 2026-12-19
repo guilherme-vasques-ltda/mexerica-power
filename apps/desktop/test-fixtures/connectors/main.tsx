@@ -216,13 +216,13 @@ const known: Record<string, (...args: never[]) => unknown> = {
       params.get('official') === 'accounts'
         ? officialAccounts()
         : params.get('official') === 'off'
-        ? ['titanos', 'helium10', 'junglescout'].map((id) => ({
-            id,
-            name: { titanos: 'Titanos', helium10: 'Helium 10', junglescout: 'Jungle Scout' }[id],
-            available: false,
-            broadOnly: id !== 'titanos',
-          }))
-        : null,
+          ? ['titanos', 'helium10', 'junglescout'].map((id) => ({
+              id,
+              name: { titanos: 'Titanos', helium10: 'Helium 10', junglescout: 'Jungle Scout' }[id],
+              available: false,
+              broadOnly: id !== 'titanos',
+            }))
+          : null,
     ),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),

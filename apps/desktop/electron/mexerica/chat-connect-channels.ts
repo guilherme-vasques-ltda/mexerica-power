@@ -13,7 +13,6 @@ import { googleCalendarChannels, startGoogleCalendar } from './google-calendar'
 import { googleCalendarDataChannels } from './google-calendar-data'
 import { officialMcpChannels, startOfficialMcp } from './official-mcp'
 
-
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 import type { OfficialMcpSignInTarget } from './official-mcp'
