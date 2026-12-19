@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { keepDesktopConnected, refusalMessage } from '../lib/desktopConnection'
 import { DesktopRtc, listenInput } from '../lib/desktopRtc'
 import { IpcVncChannel } from '../lib/ipcVncChannel'
+import { helloWhenReady, reportLive } from '../mexerica/desktop-rtc-ready'
 
 import type { DesktopAttach, DesktopPhase } from '../lib/desktopConnection'
 import type RFB from '@novnc/novnc'
@@ -104,6 +105,7 @@ export function useLiveDesktop(
               liveRef.current = true
               rfb.viewOnly = true
               picture.style.visibility = 'visible'
+              reportLive(channel)
             },
             () => {
               noRtcRef.current = true
@@ -111,7 +113,7 @@ export function useLiveDesktop(
             },
           )
           releaseRef.current = listenInput(picture, rtc, () => holdingRef.current)
-          channel.opened = () => rtc?.hello()
+          helloWhenReady(channel, rtc)
         }
         rfbRef.current = rfb
         channelRef.current = channel

@@ -1,3 +1,5 @@
+import { desktopWebrtcEnabled } from '../mexerica/desktop-webrtc.ts'
+
 import { findBrowser } from './cli-chromium.ts'
 import { desktopStatus, openDesktop, withDesktopRequests } from './desktop-pool.ts'
 import { rtcPeers } from './rtc-peer.ts'
@@ -14,7 +16,7 @@ export function poolDesktops(
   status: () => LocalRuntimeTunnelStatus,
   instances?: Instances,
 ) {
-  const rtc = rtcPeers(dataDir, findBrowser())
+  const rtc = desktopWebrtcEnabled() ? rtcPeers(dataDir, findBrowser()) : undefined
 
   return {
     instances: withDesktopRequests((sessionId) => openDesktop(wrapper, pool, sessionId), instances),
