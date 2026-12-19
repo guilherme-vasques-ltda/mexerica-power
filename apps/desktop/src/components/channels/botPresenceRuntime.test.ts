@@ -61,9 +61,9 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
     ['turn failed: Insufficient Balance Check Failed', 'Something went wrong'],
     [
       '**Internal Error** (code: -32603) Internal error > unexpected status 401 Unauthorized: Incorrect API key provided: sk-inval***-key., url: https://api.openai.com/v1/responses',
-      'The API key or sign-in was rejected',
+      'The provider rejected the access key or the sign-in',
     ],
-    ['Authentication required', 'The API key or sign-in was rejected'],
+    ['Authentication required', 'The provider rejected the access key or the sign-in'],
     // Anything else is not guessed at, and its text stays out of the chat.
     ['upstream request req_123 failed at https://proxy.internal', 'Something went wrong'],
     ['model gpt-x: tool use not supported', 'Something went wrong'],

@@ -103,6 +103,9 @@ struct LiveCallSettingsSection: View {
                 GeminiTermsSheet(accept: acceptTerms, decline: { showingTerms = false })
             }
             .onDisappear { stopPreview() }
+            if voice.relay?.bergaActs == BergaDriveModel.version {
+                BergaDriveSection()
+            }
         }
     }
 

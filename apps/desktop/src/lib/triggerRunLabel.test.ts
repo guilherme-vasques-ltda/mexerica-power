@@ -25,7 +25,7 @@ test('a manual run says a person pressed Run now', () => {
 })
 
 test('a webhook run says an external system called in', () => {
-  assert.equal(triggerRunLabel({ id: 't1', kind: 'webhook' })?.label, 'Webhook')
+  assert.equal(triggerRunLabel({ id: 't1', kind: 'webhook' })?.label, 'Notice link')
 })
 
 test('an email or calendar run says an account event woke it, not a webhook', () => {

@@ -1,6 +1,8 @@
 import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
+import { bergaVoiceStep } from '@/mexerica/berga/dispatch-store'
+import { isBergaStep } from '@/mexerica/berga/step-key'
 
 import { saidByVoice } from './voice-mark'
 
@@ -70,10 +72,20 @@ export async function bornOfVoice(sessionId: string) {
 
 /**
  * The mark a conversation is created with, in the same write as the rest of it: one opened under a
- * marked conversation, and a Bot a marked one makes. There is no moment at which it exists without
+ * marked conversation, a Bot a marked one makes, and a step of a request the Berga made while it
+ * was held. There is no moment at which it exists without
  * the mark, and when its origin cannot be read it is not created.
  */
-export async function bornMark(opened: { parentSessionId?: string; bot?: { change: object } }) {
+export async function bornMark(opened: {
+  sessionId?: string
+  parentSessionId?: string
+  bot?: { change: object }
+  delegation?: { requestId?: string }
+}) {
+  // A step of a request the Berga made while held: it is opened under the Bot that runs it, which
+  // may be free, so it takes the mark from the request and not from the conversation above it.
+  if (isBergaStep(opened.delegation?.requestId) && opened.sessionId)
+    if (await bergaVoiceStep(opened.sessionId)) return { voiceBorn: true as const }
   const from = opened.parentSessionId ?? (opened.bot?.change as { sessionId?: unknown })?.sessionId
 
   return typeof from === 'string' && (await voiceMarked(from)) ? { voiceBorn: true as const } : {}
@@ -107,7 +119,7 @@ export async function holdAsVoiceBorn(sessionId: string) {
  * What it was when the work was done is what counts.
  */
 export async function workMark(sessionId: string) {
-  return (await heldByVoice(sessionId)) ? saidByVoice({}, DELEGATED) : {}
+  return (await heldByVoice(sessionId)) ? delegatedMark() : {}
 }
 
 /**
@@ -138,10 +150,13 @@ export const markedAgain = (mark: Pick<Marked, 'voiceTurn'> | Pick<Marked, 'voic
 export async function passVoiceMark<T extends { source: Link; target: Link }>(delivery: T) {
   const marked = await bornUnder(delivery.source.sessionId, delivery.target.sessionId)
 
-  return { ...delivery, voice: marked ? saidByVoice({}, DELEGATED) : {} }
+  return { ...delivery, voice: marked ? delegatedMark() : {} }
 }
 
 /** Work a voice turn handed on: nobody said it, and it is held as if said. */
 const DELEGATED: VoiceOrigin = { provider: 'delegated', proven: false }
+
+/** The mark of a message that carries such work. */
+export const delegatedMark = () => saidByVoice({}, DELEGATED)
 
 type Link = { sessionId: string }
