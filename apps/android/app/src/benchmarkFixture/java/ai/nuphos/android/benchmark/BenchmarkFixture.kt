@@ -11,6 +11,16 @@ import ai.nuphos.android.model.Team
 import ai.nuphos.android.session.AgentStore
 import ai.nuphos.android.session.AiAccess
 import ai.nuphos.android.session.AuthSession
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -41,6 +51,8 @@ internal object BenchmarkFixture {
     const val TITLE = "Benchmark fixture"
     const val SCENARIO_SCROLL = "scroll"
     const val SCENARIO_STREAM = "stream"
+    /** Mexerica (MEP-1285): a photo the person sent and the Bot's answer, in Brazilian Portuguese, for screenshots. */
+    const val SCENARIO_PHOTO = "photo"
     const val PROMPT = "Summarise the deployment and list every follow-up."
 
     /** Not a credential: the fixture backend accepts anything and the real backend is never called. */
@@ -73,7 +85,11 @@ internal object BenchmarkFixture {
 
 private class FixtureBackend(private val scenario: String) : Interceptor {
     private val detail: String by lazy {
-        val messages = if (scenario == BenchmarkFixture.SCENARIO_SCROLL) FixtureTranscript.long() else FixtureTranscript.short()
+        val messages = when (scenario) {
+            BenchmarkFixture.SCENARIO_SCROLL -> FixtureTranscript.long()
+            BenchmarkFixture.SCENARIO_PHOTO -> FixtureTranscript.photo()
+            else -> FixtureTranscript.short()
+        }
         Http.json.encodeToString(
             AgentConversationDetail.serializer(),
             AgentConversationDetail(messages = messages, title = BenchmarkFixture.TITLE, isOwner = true, canManage = true),
@@ -144,6 +160,58 @@ internal object FixtureTranscript {
         ChatMessage.user("Which pods restarted overnight?"),
         assistant(0, "Two pods restarted: `api-7c9d` at 02:14 and `worker-4f1a` at 03:40. Both came back within a minute."),
     )
+
+    /** A made-up supplement bottle, drawn here so no picture is stored or fetched. */
+    fun photo(): List<ChatMessage> = listOf(
+        ChatMessage(
+            id = "photo-question",
+            role = ChatMessage.Role.User,
+            parts = listOf(
+                ChatPart.File(mediaType = "image/jpeg", filename = "Foto.jpg", url = bottlePhoto()),
+                ChatPart.Text(text = "Quantos mg tem cada comprimido?", state = ChatPart.StreamState.Done),
+            ),
+        ),
+        ChatMessage(
+            id = "photo-answer",
+            role = ChatMessage.Role.Assistant,
+            parts = listOf(ChatPart.Text(
+                id = "photo-answer-text",
+                text = "Cada comprimido tem **10 mg** de biotina (10.000 mcg). O frasco vem com 60 comprimidos.",
+                state = ChatPart.StreamState.Done,
+            )),
+        ),
+    )
+
+    private fun bottlePhoto(): String {
+        val bitmap = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(0f, 0f, 0f, 800f, Color.rgb(150, 120, 90), Color.rgb(210, 168, 126), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, 600f, 800f, paint)
+        paint.shader = null
+        paint.color = Color.rgb(235, 235, 230)
+        canvas.drawRoundRect(RectF(215f, 90f, 385f, 190f), 14f, 14f, paint)
+        paint.color = Color.rgb(245, 245, 240)
+        canvas.drawRoundRect(RectF(170f, 170f, 430f, 720f), 40f, 40f, paint)
+        paint.color = Color.WHITE
+        canvas.drawRect(170f, 300f, 430f, 620f, paint)
+        paint.color = Color.rgb(232, 120, 30)
+        canvas.drawRect(170f, 300f, 430f, 390f, paint)
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.DEFAULT_BOLD
+        fun label(text: String, y: Float, size: Float, color: Int) {
+            paint.textSize = size
+            paint.color = color
+            canvas.drawText(text, 300f, y, paint)
+        }
+        label("VITA+", 362f, 46f, Color.WHITE)
+        label("Biotina", 455f, 44f, Color.rgb(40, 40, 40))
+        label("10 mg", 515f, 40f, Color.rgb(232, 120, 30))
+        label("60 comprimidos", 585f, 24f, Color.rgb(90, 90, 90))
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
 
     fun long(): List<ChatMessage> = buildList {
         repeat(LONG_TURNS) { turn ->
