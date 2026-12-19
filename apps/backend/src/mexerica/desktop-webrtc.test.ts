@@ -10,6 +10,7 @@ import type { WSContext, WSEvents } from 'hono/ws'
 import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { holderChannel, streamChannel } from '@/lib/agent/devices/local-runtime/protocol'
+import { config } from '@/config'
 import { runtimeDesktopEvents } from '@/lib/claude-code-preview/runtime-desktop-stream'
 import * as observability from '@/lib/observability'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -88,7 +89,11 @@ afterEach(() => {
   while (closers.length > 0) closers.pop()?.()
 })
 
-async function connect(status: Partial<LocalRuntimeStatus>, url: string) {
+async function connect(
+  status: Partial<LocalRuntimeStatus>,
+  url: string,
+  extra: Record<string, unknown> = {},
+) {
   const presence = createMemoryPresenceStore()
   const bus = createLocalTunnelBus()
   const toHost: string[] = []
@@ -112,7 +117,10 @@ async function connect(status: Partial<LocalRuntimeStatus>, url: string) {
       void bus.publish(streamChannel(message.s), JSON.stringify({ t: 'opened', s: message.s }))
     if (message.t === 'data') toHost.push(message.d)
   })
-  const events = runtimeDesktopEvents(target, { bus, presence, webrtc }) as Required<WSEvents>
+  const events = runtimeDesktopEvents(
+    { ...target, ...extra },
+    { bus, presence, webrtc, invitedNow: async () => extra.invited as never },
+  ) as Required<WSEvents>
   const send = async (data: string) => {
     events.onMessage(new MessageEvent('message', { data }), ws)
     await Bun.sleep(20)
@@ -186,4 +194,44 @@ test('a computer without WebRTC counts the reason, and a live from it is ignored
   } finally {
     spy.mockRestore()
   }
+})
+
+test('MEXERICA_WEBRTC_INVITEES=false keeps an invitee on the WebSocket stream; the owner still gets WebRTC', async () => {
+  const spy = spyOn(observability, 'logEvent')
+  const before = config.mexericaWebrtc.invitees
+
+  config.mexericaWebrtc.invitees = false
+  try {
+    for (const invited of ['view', 'control']) {
+      const guest = await connect({ webrtc: true }, 'wss://api.example.test/d?rtc=1', { invited })
+
+      await guest.send('{"rtc":{"kind":"hello"}}')
+      expect(guest.toViewer.at(-1)).toBe('{"rtc":{"kind":"unsupported"}}')
+      expect(guest.toHost.some((frame) => frame.includes('"rtc"'))).toBe(false)
+      guest.end()
+    }
+    const owner = await connect({ webrtc: true }, 'wss://api.example.test/d?rtc=1')
+
+    await owner.send('{"rtc":{"kind":"hello"}}')
+    expect(String(owner.toViewer.at(-1))).toContain('"config"')
+    owner.end()
+    expect(outcomes(spy.mock.calls)).toEqual([
+      { outcome: 'unsupported', reason: 'invitee' },
+      { outcome: 'unsupported', reason: 'invitee' },
+      { outcome: 'fallback' },
+    ])
+  } finally {
+    config.mexericaWebrtc.invitees = before
+    spy.mockRestore()
+  }
+})
+
+test('by default an invitee gets WebRTC like the owner', async () => {
+  expect(config.mexericaWebrtc.invitees).toBe(true)
+  const guest = await connect({ webrtc: true }, 'wss://api.example.test/d?rtc=1', {
+    invited: 'view',
+  })
+
+  await guest.send('{"rtc":{"kind":"hello"}}')
+  expect(String(guest.toViewer.at(-1))).toContain('"config"')
 })

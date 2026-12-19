@@ -24,6 +24,7 @@ import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
 import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
+import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
@@ -90,6 +91,7 @@ export const config = {
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
+  mexericaWebrtc: mexericaWebrtcConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
   mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
   mexericaOutsideContentNotes: bool('MEXERICA_OUTSIDE_CONTENT_NOTES', true),
