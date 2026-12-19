@@ -16,10 +16,11 @@ import { PageCrumbs } from '../shell/PageCrumbs'
 
 import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
-import { leaveProjectPage } from './project-page'
+import { leaveProjectPage, openProjectPage } from './project-page'
 import { ProjectNotes } from './ProjectNotes'
 import {
   refreshProjects,
+  useProjectManagementEnabled,
   useProjectNotesEnabled,
   useProjectsAreaEnabled,
   useServerProject,
@@ -40,10 +41,13 @@ const blank: ProjectDraft = {
 
 /** The page Projects shows for settings/new or settings/<id>: a new project, or one to change. */
 export function ProjectPage({ teamId, projectId }: { teamId: string; projectId?: string }) {
-  const area = useProjectsAreaEnabled(teamId)
-  const onClose = () => leaveProjectPage(teamId, area)
+  const listed = useProjectManagementEnabled(teamId)
+  const area = useProjectsAreaEnabled(teamId) || listed
+  const onClose = () => leaveProjectPage(teamId, area, listed)
 
-  if (!projectId) return <ProjectForm teamId={teamId} area={area} onClose={onClose} />
+  const created = listed ? (id: string) => openProjectPage(teamId, id) : onClose
+
+  if (!projectId) return <ProjectForm {...{ teamId, area, onClose }} onCreated={created} />
 
   return <SavedProject teamId={teamId} projectId={projectId} area={area} onClose={onClose} />
 }
@@ -111,11 +115,13 @@ function ProjectForm({
   project,
   area,
   onClose,
+  onCreated = onClose,
 }: {
   teamId: string
   project?: ServerProject
   area: boolean
   onClose: () => void
+  onCreated?: (id: string) => void
 }) {
   const userId = useCurrentUser()?.id ?? ''
   const editable = !project || project.canEdit
@@ -141,10 +147,11 @@ function ProjectForm({
         project
           ? updateProject(teamId, project.id, project.revision, draft)
           : createProject(teamId, draft),
-      onSuccess: async () => {
+      onSuccess: async (saved) => {
         await refreshProjects(teamId, userId)
         toast.success(project ? t('Project saved') : t('Project created'))
-        onClose()
+        if (project) onClose()
+        else onCreated(saved.id)
       },
       onError: (error: unknown) => toast.apiError(t('Could not save the project'), error),
     },

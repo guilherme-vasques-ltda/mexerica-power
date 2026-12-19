@@ -136,3 +136,30 @@ export function useProjectsAreaEnabled(teamId: string | undefined): boolean {
 
   return Boolean(teamId && userId) && check.data?.area === true
 }
+
+/** Whether this server has the page that manages projects (MEP-1293); an older one says no. */
+export function useProjectManagementEnabled(teamId: string | undefined): boolean {
+  const userId = useCurrentUser()?.id ?? ''
+  const check = useQuery(
+    { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && check.data?.management === true
+}
+
+/** The team's projects for the management page, with its own loading and failure. */
+export function useManagedProjects(teamId: string) {
+  const userId = useCurrentUser()?.id ?? ''
+  const list = useQuery(
+    { ...projectListQuery(teamId, userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return {
+    projects: list.data ?? [],
+    loading: list.isPending,
+    failed: list.isError,
+    retry: () => void list.refetch(),
+  }
+}

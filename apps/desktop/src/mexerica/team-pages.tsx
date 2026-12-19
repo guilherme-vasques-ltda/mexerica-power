@@ -12,7 +12,8 @@ import { PERSONAL_PEOPLE_PAGE } from './personal-people/contract'
 import { PersonalPeoplePage } from './personal-people/PersonalPeoplePage'
 import { PERSONAL_TASKS_PAGE } from './personal-tasks/contract'
 import { PluginsPage } from './plugins/PluginsPage'
-import { projectPageOf } from './projects/project-page'
+import { isProjectListPage, projectPageOf } from './projects/project-page'
+import { ProjectManagement } from './projects/ProjectManagement'
 import { ProjectPage } from './projects/ProjectPage'
 import { ProjectsPage } from './projects-area/ProjectsPage'
 import { SHARED_TASKS_PAGE } from './shared-tasks/contract'
@@ -71,6 +72,8 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
   if (isTeamIntegrationsActive(active)) return <ConnectorsPage key={scope.teamId} />
   const projectPage = active === 'team.projects' ? projectPageOf(ctx.filter) : null
 
+  if (active === 'team.projects' && isProjectListPage(ctx.filter))
+    return <ProjectManagement key={scope.teamId} teamId={scope.teamId} />
   if (projectPage)
     return (
       <ProjectPage
