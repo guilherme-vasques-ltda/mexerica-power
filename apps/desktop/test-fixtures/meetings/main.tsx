@@ -20,6 +20,14 @@ document.documentElement.classList.add(theme)
 
 const DAY = 86_400_000
 const now = Date.now()
+/** A day in the past at an hour that reads like real use, never in the future. */
+const dayAt = (daysAgo: number, seed: number) => {
+  const at = new Date(now - daysAgo * DAY)
+
+  at.setHours(8 + (seed % 10), (seed * 17) % 60, 0, 0)
+
+  return at.getTime() > now ? new Date(now - 20 * 60_000) : at
+}
 const meeting = (
   id: string,
   title: string,
@@ -28,7 +36,7 @@ const meeting = (
   participants: string[],
   excerpt: string,
 ): Note => {
-  const at = new Date(now - daysAgo * DAY)
+  const at = dayAt(daysAgo, title.length)
   const built = buildMeetingNote({
     title,
     startedAt: at,
@@ -41,6 +49,7 @@ const meeting = (
     labels: {
       localSource: 'Gravada neste computador',
       consent: 'Participantes avisados',
+      duration: 'Duração',
       participants: 'Participantes',
       excerpt: 'Trecho da transcrição',
     },
@@ -57,7 +66,7 @@ const meeting = (
   }
 }
 const plain = (id: string, title: string, body: string, category: string, daysAgo: number) => {
-  const at = new Date(now - daysAgo * DAY).toISOString()
+  const at = dayAt(daysAgo, title.length + body.length).toISOString()
 
   return { id, rev: 1, title, body, category, createdAt: at, updatedAt: at }
 }
@@ -122,7 +131,7 @@ const notes: Note[] = [
     'Lista de compras da semana',
     'Fermento, sal grosso, sementes de girassol.',
     'personal',
-    3,
+    5,
   ),
   plain('n3', 'Manutenção do forno', 'Ligar para a assistência técnica na segunda.', 'remember', 6),
 ]

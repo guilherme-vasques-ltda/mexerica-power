@@ -1,4 +1,4 @@
-import { Loader2, Mic, Square } from 'lucide-react'
+import { Loader2, Square } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -115,10 +115,10 @@ export function GlobalDictationHost() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-16 left-1/2 z-floating flex -translate-x-1/2 items-center gap-2 rounded-full border border-line-control bg-surface-raised py-1.5 pl-3.5 pr-2 text-[12.5px] text-main shadow-[var(--surface-shadow)]"
+      className="fixed bottom-4 left-1/2 z-floating flex -translate-x-1/2 items-center gap-2 rounded-full border border-line-control bg-surface-raised py-1.5 pl-4 pr-2 text-[12.5px] text-main shadow-[var(--surface-shadow)]"
     >
       {phase === 'recording' ? (
-        <Mic className="size-3.5 shrink-0 text-status-danger" aria-hidden />
+        <span className="size-2.5 shrink-0 rounded-full bg-status-danger" aria-hidden />
       ) : (
         <Loader2 className="size-3.5 shrink-0 animate-spin text-secondary" aria-hidden />
       )}
@@ -126,7 +126,7 @@ export function GlobalDictationHost() {
         {phase === 'recording' ? t('Dictating…') : t('Copying dictation…')}
       </span>
       {phase === 'recording' && (
-        <Button size="xs" variant="secondary" onClick={() => void globalDictation.stop()}>
+        <Button size="xs" variant="destructive" onClick={() => void globalDictation.stop()}>
           <Square className="size-3" aria-hidden />
           {t('Stop & copy')}
         </Button>

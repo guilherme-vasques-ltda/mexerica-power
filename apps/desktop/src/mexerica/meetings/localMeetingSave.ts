@@ -162,6 +162,7 @@ export function buildMeetingRecovery(
     labels: {
       localSource: t('Recorded on this computer'),
       consent: t('Participants notified'),
+      duration: t('Duration'),
       participants: t('Participants'),
       summary: t('Summary'),
       excerpt: t('Transcript excerpt'),

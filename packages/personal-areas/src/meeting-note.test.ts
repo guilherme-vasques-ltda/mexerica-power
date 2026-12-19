@@ -96,6 +96,7 @@ test('writes the note in the language the app passes', () => {
     labels: {
       localSource: 'Gravada neste computador',
       consent: 'Participantes avisados',
+      duration: 'Duração',
       participants: 'Participantes',
       excerpt: 'Trecho da transcrição',
       transcript: 'Transcrição',
@@ -103,10 +104,13 @@ test('writes the note in the language the app passes', () => {
     },
   })
 
-  assert.match(note.body, /Gravada neste computador · Participantes avisados · Participantes: Ana/)
+  assert.match(
+    note.body,
+    /\nDuração: 30 min\nParticipantes: Ana\nGravada neste computador · Participantes avisados\n\n/,
+  )
   assert.match(note.body, /\n\nTrecho da transcrição\nPrimeiras palavras\./)
   assert.match(note.body, /\n\nTranscrição\n\[00:00\] Pessoa: Bom dia/)
-  assert.doesNotMatch(note.body, /Transcript|Consent|Speaker|#/)
+  assert.doesNotMatch(note.body, /Transcript|Consent|Speaker|Duration|#/)
   assert.equal(parseMeetingDurationMinutes(note.body), 30)
 })
 
@@ -162,5 +166,5 @@ test('the note header carries the date as the app writes it', () => {
     transcript: [],
   })
 
-  assert.match(body, /^19 de dez\. de 2026, 13:00 · 1 min/)
+  assert.match(body, /^19 de dez\. de 2026, 13:00\nDuration: 1 min\n/)
 })

@@ -6,6 +6,7 @@ import {
   DEFAULT_GLOBAL_DICTATION_ENABLED,
   DEFAULT_GLOBAL_DICTATION_SHORTCUT,
 } from '../../../../../packages/personal-areas/src/global-dictation'
+import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
 import { comboText, isMac } from '../../lib/platform'
@@ -105,18 +106,19 @@ export function GlobalDictationCard() {
         label={t('Shortcut')}
         description={recording ? t('Press the new keys. Esc cancels.') : undefined}
         control={
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
             disabled={busy}
             aria-label={t('Change shortcut, now {shortcut}', { shortcut: label })}
             aria-pressed={recording}
-            className="h-8 min-w-[112px] rounded-lg border border-line-control bg-surface px-3 font-mono text-[12px] text-main outline-none focus-visible:border-line-focus disabled:opacity-50"
+            className="min-w-[112px] tabular-nums"
             onClick={() => setRecording((value) => !value)}
             onKeyDown={captureShortcut}
             onBlur={() => setRecording(false)}
           >
             {recording ? t('Press keys…') : label}
-          </button>
+          </Button>
         }
       >
         {error && (

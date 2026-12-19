@@ -123,4 +123,17 @@ describe('buildRecentMeetingNotesRecap in any app language', () => {
 
     expect(recap.bullets).toEqual(['定例会議 (2026-12-18): 来月の見積もりを金曜までに送る。'])
   })
+
+  test('reads past a header written one fact per line', () => {
+    const recap = buildRecentMeetingNotesRecap([
+      {
+        id: 'n2',
+        title: 'Pedido de janeiro',
+        body: '18 de dez. de 2026, 10:00\nDuração: 30 min\nParticipantes: Ana Souza\nGravada neste computador · Participantes avisados\n\nTrecho da transcrição\nFechamos 200 pães por semana.',
+        updatedAt: '2026-12-18T13:00:00.000Z',
+      },
+    ])
+
+    expect(recap.bullets).toEqual(['Pedido de janeiro (2026-12-18): Fechamos 200 pães por semana.'])
+  })
 })

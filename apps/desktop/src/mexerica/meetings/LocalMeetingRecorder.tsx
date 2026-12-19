@@ -67,7 +67,7 @@ export function LocalMeetingSetup({
         </h2>
         <p className="text-[12.5px] text-secondary">
           {t(
-            'Records your microphone on this computer, with no bot in the call. Up to 20 minutes. The audio is sent only to transcription and is not stored.',
+            'Records your microphone on this computer for up to 20 minutes, with no Bot in the call; the audio is used only for the transcript.',
           )}
         </p>
       </div>

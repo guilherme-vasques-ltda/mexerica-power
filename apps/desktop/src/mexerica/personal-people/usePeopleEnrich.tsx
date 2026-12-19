@@ -87,10 +87,10 @@ export function usePeopleEnrich(
   const enrichDialog = (
     <ConfirmDialog
       open={proposal !== null}
-      title={t('Complete contact detail?')}
+      title={t('Save this contact?')}
       description={
         proposal
-          ? t('Found {contact} in your notes for {name}. Save it to the empty Contact field?', {
+          ? t('We found {contact} in your notes. Save it as the contact for {name}?', {
               contact: proposal.contact,
               name: proposal.target.name,
             })

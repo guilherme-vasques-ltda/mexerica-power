@@ -80,23 +80,33 @@ export function NotesInsightsPanel({ notes }: { notes: readonly NoteSummary[] })
       {insights.weekdayCounts ? (
         <figure className="space-y-2">
           <figcaption className="text-[12px] text-secondary">{t('Meetings by weekday')}</figcaption>
-          <div className="grid h-16 grid-cols-7 items-end gap-2">
+          <ol className="grid grid-cols-7 gap-2">
             {insights.weekdayCounts.map((count, index) => (
-              <div
+              <li
                 key={index}
-                className="flex h-full flex-col items-center justify-end gap-1"
+                className="flex flex-col items-center gap-1"
                 aria-label={`${days[index]}: ${String(count)}`}
               >
                 <div
-                  className="w-full rounded-sm bg-action-primary"
-                  style={{
-                    height: `${String(count === 0 ? 0 : Math.max(8, Math.round((count / maxDay) * 100)))}%`,
-                  }}
-                />
-                <span className="text-[11px] text-tertiary">{days[index]}</span>
-              </div>
+                  className="flex h-20 w-full flex-col items-center justify-end gap-1"
+                  aria-hidden
+                >
+                  <span className="text-[11px] font-medium tabular-nums text-secondary">
+                    {count > 0 ? count : ''}
+                  </span>
+                  <div
+                    className="w-full rounded-sm bg-action-primary"
+                    style={{
+                      height: `${String(count === 0 ? 0 : Math.max(4, Math.round((count / maxDay) * 64)))}px`,
+                    }}
+                  />
+                </div>
+                <span className="text-[11px] text-tertiary" aria-hidden>
+                  {days[index]}
+                </span>
+              </li>
             ))}
-          </div>
+          </ol>
         </figure>
       ) : (
         <p className="text-[12px] text-tertiary">

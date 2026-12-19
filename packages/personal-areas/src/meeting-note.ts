@@ -35,6 +35,7 @@ export type MeetingNoteLabels = {
   localSource: string
   botSource: string
   consent: string
+  duration: string
   participants: string
   summary: string
   excerpt: string
@@ -48,6 +49,7 @@ export const DEFAULT_MEETING_NOTE_LABELS: MeetingNoteLabels = {
   localSource: 'Local recording (no bot)',
   botSource: 'Bot in call',
   consent: 'Consent confirmed',
+  duration: 'Duration',
   participants: 'Participants',
   summary: 'Summary',
   excerpt: 'Transcript excerpt',
@@ -161,13 +163,17 @@ export type MeetingCardPreview = {
  */
 export function readMeetingPreview(preview: string, cut = false): MeetingCardPreview | null {
   const [header = '', first = ''] = preview.split(/\n\s*\n/)
-  const parts = header.split(' · ').map((part) => part.trim())
+  const parts = header
+    .split('\n')
+    .flatMap((line) => line.split(' · '))
+    .map((part) => part.trim())
+  const value = (part: string) => (part.includes(': ') ? part.slice(part.indexOf(': ') + 2) : part)
   const at = parts.findIndex(
-    (part) => part.length <= 12 && parseMeetingDurationMinutes(part) !== null,
+    (part) => value(part).length <= 12 && parseMeetingDurationMinutes(value(part)) !== null,
   )
 
   if (at < 0) return null
-  const named = parts.slice(at + 1).find((part) => part.includes(': '))
+  const named = parts.find((part, index) => index !== at && part.includes(': '))
   const participants = named
     ? named
         .slice(named.indexOf(': ') + 2)
@@ -185,7 +191,7 @@ export function readMeetingPreview(preview: string, cut = false): MeetingCardPre
   const whole = !cut || preview.indexOf(first) + first.length < preview.length
 
   return {
-    duration: parts[at] ?? '',
+    duration: value(parts[at] ?? ''),
     participants,
     excerpt:
       whole || !excerpt.includes(' ')
@@ -211,15 +217,14 @@ export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
     .map((name) => name.trim())
     .filter(Boolean)
     .slice(0, 50)
-  const headerParts = [
+  const headerLines = [
     dateLabel,
-    formatMeetingDuration(input.durationMs),
-    sourceLabel,
-    ...(input.consentConfirmed ? [words.consent] : []),
+    `${words.duration}: ${formatMeetingDuration(input.durationMs)}`,
     ...(participants.length > 0 ? [`${words.participants}: ${participants.join(', ')}`] : []),
+    [sourceLabel, ...(input.consentConfirmed ? [words.consent] : [])].join(' · '),
   ].filter(Boolean)
 
-  const sections: string[] = [headerParts.join(' · ')]
+  const sections: string[] = [headerLines.join('\n')]
   const bullets = (input.summaryBullets ?? []).map((item) => item.trim()).filter(Boolean)
   const excerpt = input.transcriptExcerpt?.trim()
 
