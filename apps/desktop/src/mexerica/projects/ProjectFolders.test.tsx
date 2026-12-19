@@ -168,6 +168,8 @@ test('the other computer shows once without this computer repeated and without a
   assert.equal((text.match(/Notebook/g) ?? []).length, 1)
   assert.equal((text.match(/\/home\/ana\/Mexerica\/loja/g) ?? []).length, 1)
   assert.ok(body.querySelector('[aria-label="Forget Mesa"]'))
+  assert.equal((text.match(/Not cloned there yet/g) ?? []).length, 1)
+  assert.equal((text.match(/Not cloned here yet/g) ?? []).length, 1)
 })
 
 test('choosing a folder sends the project folder and repositories, then shows the choice', async () => {

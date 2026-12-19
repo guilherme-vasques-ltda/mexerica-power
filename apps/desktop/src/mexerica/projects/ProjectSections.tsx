@@ -21,6 +21,10 @@ function useSections(teamId: string): ProjectSection[] {
   return PROJECT_SECTIONS.filter((section) => !section.needs || check.data?.[section.needs])
 }
 
+/** Whether this server keeps a folder per computer, so the page names the default one. */
+export const useFolderSection = (teamId: string) =>
+  useSections(teamId).some((section) => section.id === 'folders')
+
 function jump(id: string) {
   const target = document.getElementById(sectionAnchor(id))
 

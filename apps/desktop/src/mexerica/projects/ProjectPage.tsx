@@ -18,7 +18,7 @@ import { PROJECT_LIMITS, isBranchName } from './contract'
 import { FormActions } from './FormActions'
 import { leaveProjectPage, openProjectPage } from './project-page'
 import { ProjectNotes } from './ProjectNotes'
-import { ProjectSections, SectionNav } from './ProjectSections'
+import { ProjectSections, SectionNav, useFolderSection } from './ProjectSections'
 import {
   refreshProjects,
   useProjectManagementEnabled,
@@ -126,6 +126,7 @@ function ProjectForm({
   onCreated?: (id: string) => void
 }) {
   const userId = useCurrentUser()?.id ?? ''
+  const perComputer = useFolderSection(teamId)
   const editable = !project || project.canEdit
   const notesEnabled = useProjectNotesEnabled(teamId)
   const [draft, setDraft] = useState<ProjectDraft>(
@@ -201,7 +202,9 @@ function ProjectForm({
         </label>
         {project && (
           <p className="text-[12px] text-secondary">
-            {t('Folder on each computer: {folder}', { folder: `~/${project.folder}` })}
+            {perComputer
+              ? t('Default folder: {folder}', { folder: `~/${project.folder}` })
+              : t('Folder on each computer: {folder}', { folder: `~/${project.folder}` })}
           </p>
         )}
         <RepoList

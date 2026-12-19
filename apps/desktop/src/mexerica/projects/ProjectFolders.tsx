@@ -21,7 +21,7 @@ import { projectKeys } from './queries'
 import type { ComputerFolders, RepoFolder, ThisComputer } from './folders-contract'
 import type { ProjectSectionProps } from './project-sections'
 
-function RepoStates({ repos }: { repos: RepoFolder[] }) {
+function RepoStates({ repos, here }: { repos: RepoFolder[]; here: boolean }) {
   if (repos.length === 0) return null
 
   return (
@@ -36,7 +36,7 @@ function RepoStates({ repos }: { repos: RepoFolder[] }) {
               className="shrink-0 text-tertiary"
               title={t('A task clones it the first time it needs it.')}
             >
-              {t('Not cloned here yet')}
+              {here ? t('Not cloned here yet') : t('Not cloned there yet')}
             </span>
           )}
         </li>
@@ -80,12 +80,7 @@ function ThisComputerCard({
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          variant={moved ? 'primary' : 'secondary'}
-          disabled={busy}
-          onClick={onChoose}
-        >
+        <Button size="sm" variant="secondary" disabled={busy} onClick={onChoose}>
           {moved ? t('Choose again') : t('Choose folder…')}
         </Button>
         {computer.folder !== 'default' && (
@@ -94,7 +89,7 @@ function ThisComputerCard({
           </Button>
         )}
       </div>
-      <RepoStates repos={computer.repos} />
+      <RepoStates repos={computer.repos} here />
     </div>
   )
 }
@@ -132,7 +127,7 @@ function OtherComputerCard({
           {t('The folder moved there. Fix it on that computer.')}
         </p>
       )}
-      <RepoStates repos={computer.repos} />
+      <RepoStates repos={computer.repos} here={false} />
     </div>
   )
 }
