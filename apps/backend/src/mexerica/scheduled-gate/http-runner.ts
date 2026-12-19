@@ -5,7 +5,7 @@ import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 
 import { releaseGateSlot, tryAcquireGateSlot } from './concurrency'
-import { isPrivateOrLocalHostname, isPrivateOrLocalIp } from './guards'
+import { isPrivateOrLocalHostname, isPrivateOrLocalIp, normalizeHostname } from './guards'
 import { MAX_GATE_OUTPUT_BYTES } from './types'
 import { clampGateTimeoutMs } from './validate'
 
@@ -27,11 +27,7 @@ async function resolvesToPrivateAddress(
   hostname: string,
   dnsLookup: GateDnsLookup,
 ): Promise<boolean> {
-  const bare = hostname
-    .trim()
-    .toLowerCase()
-    .replace(/^\[|\]$/g, '')
-    .replace(/\.+$/g, '')
+  const bare = normalizeHostname(hostname)
 
   if (isIP(bare) !== 0) return isPrivateOrLocalIp(bare)
   try {

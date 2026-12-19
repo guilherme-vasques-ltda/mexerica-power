@@ -85,12 +85,19 @@ export function sanitizeScheduledGateForRead(gate: ScheduledGate): ScheduledGate
   return { ...gate, headers: redacted }
 }
 
-export function isPrivateOrLocalHostname(hostname: string): boolean {
-  const normalized = hostname
+export function normalizeHostname(hostname: string): string {
+  let out = hostname
     .trim()
     .toLowerCase()
     .replace(/^\[|\]$/g, '')
-    .replace(/\.+$/g, '')
+
+  while (out.endsWith('.')) out = out.slice(0, -1)
+
+  return out
+}
+
+export function isPrivateOrLocalHostname(hostname: string): boolean {
+  const normalized = normalizeHostname(hostname)
 
   if (!normalized) return true
   if (
