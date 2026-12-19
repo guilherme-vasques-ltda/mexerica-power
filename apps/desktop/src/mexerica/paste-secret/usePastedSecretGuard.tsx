@@ -1,32 +1,89 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { insertTextIntoEditor } from '../../components/agent/panel/composerSerialize'
 import { SECRET_NAME } from '../../components/agent/panel/secretCardModel'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { vaultItemsQuery } from '../../lib/query/vault'
 import { MODAL_FOOTER_CLASS } from '../dialog/ModalLayout'
 import { vaultSaveTarget } from '../vault-card/vaultSecretModel'
 
+import { detectPastedSecrets, isValidSecretName } from './detectPastedSecrets'
 import { detectSecret, replaceInEditor } from './detectSecret'
+import { PastedSecretChips } from './PastedSecretChips'
+import { savePastedSecretBatch } from './savePastedSecrets'
 
+import type { PastedSecretItem } from './detectPastedSecrets'
 import type { DetectedSecret } from './detectSecret'
-import type { RefObject } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react'
 
 type Held = DetectedSecret & { send: () => void }
 
+const BYPASS_WINDOW_MS = 500
+
 /**
- * Holds a message that looks like it carries a key and asks first: save it to the Vault
- * (the message then names it instead), send it anyway, or go back to the draft. Nothing is
- * sent or dropped without the person's choice, and the text never leaves this computer.
+ * Intercepts pasted keys as inline reviewable chips before they enter the editor, and keeps
+ * the MEP-528 send-time modal as a safety fallback. Values stay in memory only until saved to
+ * the Vault, pasted as text, discarded, or cleared on draft change/unmount.
  */
-export function usePastedSecretGuard(editor: RefObject<HTMLElement | null>, syncEmpty: () => void) {
+export function usePastedSecretGuard(
+  editor: RefObject<HTMLDivElement | null>,
+  syncEmpty: () => void,
+  draftKey?: string,
+) {
   const [held, setHeld] = useState<Held | null>(null)
   const [name, setName] = useState('')
+  const [pendingState, setPendingState] = useState<{
+    key: string | undefined
+    items: PastedSecretItem[]
+  }>({ key: draftKey, items: [] })
+  const pending = pendingState.key === draftKey ? pendingState.items : []
+  const setPending = useCallback(
+    (update: PastedSecretItem[] | ((prev: PastedSecretItem[]) => PastedSecretItem[])) => {
+      setPendingState((prev) => {
+        const current = prev.key === draftKey ? prev.items : []
+        const next = typeof update === 'function' ? update(current) : update
+
+        return { key: draftKey, items: next }
+      })
+    },
+    [draftKey],
+  )
+  const nextIdRef = useRef(1)
+  const bypassUntilRef = useRef(0)
   const queryClient = useQueryClient()
+  const userId = useCurrentUser()?.id
+  const vaultQuery = useQuery({
+    ...vaultItemsQuery(userId ?? ''),
+    enabled: Boolean(userId) && pending.length > 0,
+  })
+  const vaultNames = useMemo(
+    () => new Set((vaultQuery.data ?? []).map((item) => item.name)),
+    [vaultQuery.data],
+  )
+
+  const clearPending = useCallback(() => {
+    setPendingState({ key: draftKey, items: [] })
+    bypassUntilRef.current = 0
+  }, [draftKey])
+
+  useEffect(
+    () => () => {
+      bypassUntilRef.current = 0
+    },
+    [],
+  )
+
+  const invalidateVault = () =>
+    queryClient.invalidateQueries({ predicate: (q) => q.queryKey[2] === 'vault' })
+
   const save = useMutation({
     mutationFn: async ({ value, item }: { value: string; item: string }) => {
       const [status, items] = await Promise.all([api.vaultStatus(), api.vaultItems()])
@@ -49,7 +106,38 @@ export function usePastedSecretGuard(editor: RefObject<HTMLElement | null>, sync
           : t('Remove the value from the message before you send it.'),
       )
     },
-    onSettled: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[2] === 'vault' }),
+    onSettled: invalidateVault,
+    onError: (err) => toast.apiError(t('Could not save it to the Vault'), err),
+  })
+
+  const saveBatch = useMutation({
+    mutationFn: (items: readonly PastedSecretItem[]) =>
+      savePastedSecretBatch(items, {
+        vaultStatus: () => api.vaultStatus(),
+        vaultItems: () => api.vaultItems(),
+        vaultSet: (item, value, deviceIds, updatedAt) =>
+          api.vaultSet(item, value, deviceIds, updatedAt),
+      }),
+    onSuccess: ({ saved, failed }) => {
+      if (saved.length > 0) {
+        const savedIds = new Set(saved.map((item) => item.id))
+        const names = saved.map((item) => item.name).join(' ')
+
+        if (editor.current) {
+          insertTextIntoEditor(editor.current, names)
+          syncEmpty()
+        }
+        setPending((prev) => prev.filter((item) => !savedIds.has(item.id)))
+        toast.success(
+          saved.length === 1
+            ? t('Saved {name}', { name: saved[0].name })
+            : t('Saved {count} keys to the Vault', { count: saved.length }),
+          t('The message now names them instead of their values. Review it and send.'),
+        )
+      }
+      if (failed.length > 0) toast.apiError(t('Could not save it to the Vault'), failed[0].error)
+    },
+    onSettled: invalidateVault,
     onError: (err) => toast.apiError(t('Could not save it to the Vault'), err),
   })
 
@@ -64,8 +152,64 @@ export function usePastedSecretGuard(editor: RefObject<HTMLElement | null>, sync
     return true
   }
 
+  /** Marks a short bypass window when the person presses Cmd/Ctrl+Shift+V. */
+  function onKeyDown(e: ReactKeyboardEvent<HTMLElement>) {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'v') {
+      bypassUntilRef.current = Date.now() + BYPASS_WINDOW_MS
+    }
+  }
+
+  /** Extracts pasted secrets into chips and returns the remaining plain text to insert. */
+  function onPaste(raw: string): string {
+    if (Date.now() <= bypassUntilRef.current) {
+      bypassUntilRef.current = 0
+
+      return raw
+    }
+    const batch = detectPastedSecrets(raw)
+
+    if (!batch) return raw
+    const added = batch.secrets.map((secret) => ({ ...secret, id: nextIdRef.current++ }))
+
+    setPending((prev) => [...prev, ...added])
+
+    return batch.remainingText
+  }
+
+  function handleRename(id: number, nextName: string) {
+    if (!isValidSecretName(nextName)) return
+    setPending((prev) => prev.map((item) => (item.id === id ? { ...item, name: nextName } : item)))
+  }
+
+  function handleRemove(id: number) {
+    setPending((prev) => prev.filter((item) => item.id !== id))
+  }
+
+  function handlePastePlain(id: number) {
+    const target = pending.find((item) => item.id === id)
+
+    if (!target) return
+    if (editor.current) {
+      insertTextIntoEditor(editor.current, target.text)
+      syncEmpty()
+    }
+    setPending((prev) => prev.filter((item) => item.id !== id))
+  }
+
   const close = () => !save.isPending && setHeld(null)
   const validName = SECRET_NAME.test(name)
+  const chips = (
+    <PastedSecretChips
+      items={pending}
+      vaultNames={vaultNames}
+      busy={saveBatch.isPending}
+      onRename={handleRename}
+      onRemove={handleRemove}
+      onPastePlain={handlePastePlain}
+      onSaveAll={() => pending.length > 0 && saveBatch.mutate(pending)}
+      onDiscardAll={clearPending}
+    />
+  )
   const dialog = (
     <AlertDialogPrimitive.Root open={held !== null} onOpenChange={(open) => !open && close()}>
       <AlertDialogPrimitive.Portal>
@@ -131,5 +275,5 @@ export function usePastedSecretGuard(editor: RefObject<HTMLElement | null>, sync
     </AlertDialogPrimitive.Root>
   )
 
-  return { hold, dialog }
+  return { hold, dialog, chips, onKeyDown, onPaste, clearPending }
 }

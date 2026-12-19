@@ -57,7 +57,7 @@ export function useComposerActions(
   },
 ) {
   const recalls = useComposerRecall(state, readOnly, recall)
-  const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty)
+  const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty, draftKey)
   const submitOffline = useOfflineSubmit(
     state,
     secretGuard.hold,
@@ -69,6 +69,7 @@ export function useComposerActions(
     state.clearEditor()
     state.setFilePaths([])
     state.setFolderPaths(new Set())
+    secretGuard.clearPending()
     clearStoredDraft()
   }
 
@@ -191,12 +192,9 @@ export function useComposerActions(
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
     const native = e.nativeEvent as globalThis.KeyboardEvent & { keyCode?: number }
 
+    secretGuard.onKeyDown(e)
     if (recalls.onKeyDown(e)) return
-
-    // Tab drops the whole suggestion in. It is an example prompt rather than a
-    // prefix of what you were typing, so there is nothing to complete word by
-    // word — and only while the box is still empty, or Tab would stop being the
-    // key that leaves the composer.
+    // Tab inserts the whole suggestion while the composer is empty.
     if (state.canCompleteSuggestion && e.key === 'Tab' && !e.shiftKey) {
       e.preventDefault()
       insertText(state.suggestedPrompt, { appendToEnd: true })
@@ -217,10 +215,7 @@ export function useComposerActions(
     }
   }
 
-  // Append attachments and mark which are directories so the chip
-  // shows a folder icon + "FOLDER" type instead of "FILE". Pickers set
-  // folderPaths directly; pasted/dropped paths don't know their kind, so we ask
-  // the main process to stat them.
+  // Mark dropped/pasted directories so the chip shows "FOLDER" instead of "FILE".
   function attachPaths(paths: string[]) {
     if (paths.length === 0) return
     addFiles(paths)
@@ -281,7 +276,10 @@ export function useComposerActions(
 
     if (!raw) return
     e.preventDefault()
-    if (state.ref.current) handleComposerPasteText(state.ref.current, raw, insertMention)
+    const remaining = secretGuard.onPaste(raw)
+
+    if (!remaining) return
+    if (state.ref.current) handleComposerPasteText(state.ref.current, remaining, insertMention)
     state.syncEmpty()
   }
 
@@ -289,6 +287,7 @@ export function useComposerActions(
     submit,
     submitOffline,
     secretDialog: secretGuard.dialog,
+    secretChips: secretGuard.chips,
     selectAttachment,
     selectFolderAttachment,
     attachSession,
