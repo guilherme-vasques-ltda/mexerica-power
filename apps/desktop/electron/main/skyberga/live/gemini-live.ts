@@ -1,5 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { asObject, connectSocket, decodeAudio, openSocket, pcmRate } from './live-transport.ts'
+import {
+  asObject,
+  captionLines,
+  connectSocket,
+  decodeAudio,
+  openSocket,
+  pcmRate,
+} from './live-transport.ts'
 import type { Events, SocketFactory } from './live-transport.ts'
 import { liveInstructions, toolCall, toolInstructions, toolSchema } from './live-tools-schema.ts'
 import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
@@ -63,6 +70,7 @@ export async function connectGemini(
   let ended = false
   let lastSent = Date.now()
   let tries = 0
+  const captions = captionLines(events)
   const keepalive = setInterval(() => {
     if (Date.now() - lastSent >= GEMINI_KEEPALIVE_MS)
       send({
@@ -162,6 +170,8 @@ export async function connectGemini(
           const content = asObject(message.serverContent)
 
           if (content.interrupted) wire.voice()
+          captions.add('user', asObject(content.inputTranscription).text)
+          captions.add('model', asObject(content.outputTranscription).text)
           const parts = asObject(content.modelTurn).parts
 
           if (Array.isArray(parts) && !interrupted && !content.interrupted) {
@@ -182,6 +192,7 @@ export async function connectGemini(
             }
           }
           if (content.turnComplete || content.interrupted) {
+            captions.end()
             interrupted = false
             responding = false
             wire.done()

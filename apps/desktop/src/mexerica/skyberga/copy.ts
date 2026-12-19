@@ -9,6 +9,7 @@ import { englishText, fillText } from '../../i18n/languages.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { HUD_PT_BR } from './copy.hud.ts'
 import { LIVE_PT_BR } from './copy.live.ts'
+import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
 import { LIVE_COST_LOCALES, LIVE_COST_PT_BR } from './copy.live-cost.ts'
 import { LIVE_FREE_KEY_LOCALES, LIVE_FREE_KEY_PT_BR } from './copy.live-free-key.ts'
 import { LIVE_PROVIDERS_LOCALES, LIVE_PROVIDERS_PT_BR } from './copy.live-providers.ts'
@@ -32,6 +33,7 @@ export const SKY_PT_BR = {
   ...LIVE_COST_PT_BR,
   ...LIVE_PROVIDERS_PT_BR,
   ...LIVE_FREE_KEY_PT_BR,
+  ...LIVE_CAPTION_PT_BR,
   ...QUICK_PT_BR,
   ...ENGINE_PT_BR,
 }
@@ -60,6 +62,7 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     LIVE_COST_LOCALES[language],
     LIVE_PROVIDERS_LOCALES[language],
     LIVE_FREE_KEY_LOCALES[language],
+    LIVE_CAPTION_LOCALES[language],
     ENGINE_LOCALES[language],
     language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
   ] as Record<string, string>[])

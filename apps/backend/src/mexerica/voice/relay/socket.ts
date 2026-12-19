@@ -7,6 +7,7 @@ import { voiceCapabilities } from '../capabilities'
 import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
 
+import { withDelegateCard } from './berga-delegate-voice'
 import { bergaDriveOfCall } from './berga-drive-call'
 import { RelayCall } from './call'
 import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
@@ -189,7 +190,9 @@ export function mountRelayRoutes(
     const operator =
       !gemini || ticket.bot
         ? new LiveOperator({
-            chat: guarded(relay.chat(ticket), mayUse, () => call?.end('consent')),
+            chat: guarded(withDelegateCard(relay.chat(ticket), ticket), mayUse, () =>
+              call?.end('consent'),
+            ),
             router: gemini ? voiceRouter : openAIRouter(key, deps.upstream),
             // Gemini gives no word times: a request needs no proven end, and voice allows no card.
             ...(gemini ? { wordTimes: false as const } : {}),

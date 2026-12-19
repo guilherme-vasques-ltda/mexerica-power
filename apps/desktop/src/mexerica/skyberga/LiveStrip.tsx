@@ -6,8 +6,11 @@ import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
 import { LiveError, LivePaused, LiveQuestion, LiveSetupNotice, LiveUnknown } from './LiveNotices'
+import { captionTail } from './useLiveCaptions.ts'
 
+import type { SkyKey } from './copy.ts'
 import type { LiveMedium } from './live-view.ts'
+import type { LiveCaptions } from './useLiveCaptions.ts'
 import type { HudLive } from './useHudLive.ts'
 
 const ICONS = {
@@ -78,6 +81,48 @@ function useEscInterrupt(speaking: boolean, onInterrupt: HudLive['onInterrupt'])
   }, [speaking, onInterrupt])
 }
 
+const CAPTION_ROWS: readonly (readonly [keyof LiveCaptions, SkyKey])[] = [
+  ['user', 'You|caption'],
+  ['model', 'Skyberga|caption'],
+  ['step', 'Now|caption'],
+]
+
+/**
+ * What Live heard, answered and is doing, one short line each. The region is always there while
+ * on the air, so a screen reader hears each new line; a line with nothing to say is not drawn.
+ */
+export function LiveCaptionLines({ captions }: { captions: LiveCaptions }) {
+  return (
+    <div
+      aria-live="polite"
+      aria-label={sky('What Live heard, said and is doing')}
+      data-live-captions
+      className="mt-1.5 space-y-0.5 empty:hidden"
+    >
+      {CAPTION_ROWS.map(([kind, label]) => {
+        const text = captions[kind]
+
+        return (
+          text && (
+            <p
+              key={kind}
+              data-live-caption={kind}
+              title={text}
+              className={clsx(
+                'line-clamp-2 break-words text-[12px] leading-4',
+                kind === 'step' ? 'font-semibold text-main' : 'text-main',
+              )}
+            >
+              <span className="font-semibold text-secondary">{sky(label)}: </span>
+              {captionTail(text)}
+            </p>
+          )
+        )
+      })}
+    </div>
+  )
+}
+
 /** Live on the air: what is being sent, to whom, and the three things one can do about it. */
 function OnAir({ live }: { live: HudLive }) {
   const { view } = live
@@ -107,6 +152,7 @@ function OnAir({ live }: { live: HudLive }) {
           {sky(speaking ? 'Speaking' : 'Listening')}
         </p>
       </div>
+      <LiveCaptionLines captions={live.captions} />
       <p data-live-origin className="mt-1 text-[11.5px] leading-4 text-secondary">
         {view.origin}
       </p>
