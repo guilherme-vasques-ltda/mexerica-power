@@ -294,6 +294,17 @@ jobs:
       - name: Component tests
         working-directory: apps/desktop
         run: pnpm test:ui
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
+          cache: false
+      # The Mac screen's WebRTC peer, which prepare.mjs builds for the Mac.
+      - name: Test rtc-host
+        working-directory: apps/desktop/local-runtime/rtc-host
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race ./...
 
   # The one check to require on main. It passes only when changes, dco, format
   # and scripts succeeded, each changed area succeeded, and only unchanged areas
