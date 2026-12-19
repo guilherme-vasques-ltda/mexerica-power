@@ -6,7 +6,11 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 
 import type { ProjectOperation, ServerProject } from './contract'
-import type { ComputerFolders, FolderState, ThisComputer } from './folders-contract'
+import type {
+  ComputerFolders,
+  FolderState,
+  ThisComputer,
+} from '../../../shared/mexerica/project-folders'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {

@@ -12,7 +12,7 @@ import type {
   FolderState,
   RepoFolder,
   ThisComputer,
-} from '../../src/mexerica/projects/folders-contract.ts'
+} from '../../shared/mexerica/project-folders.ts'
 
 /** A folder picked by one account for one project of one team, and what it was when picked. */
 export type PickedFolder = {

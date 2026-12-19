@@ -1,8 +1,8 @@
 import { request } from './client.ts'
-import { parseComputers, parseThisComputer } from './folders-contract.ts'
+import { parseComputers, parseThisComputer } from '../../../shared/mexerica/project-folders.ts'
 
 import type { ServerProject } from './contract.ts'
-import type { ThisComputer } from './folders-contract.ts'
+import type { ThisComputer } from '../../../shared/mexerica/project-folders.ts'
 
 const local = (project: ServerProject) => ({
   projectId: project.id,

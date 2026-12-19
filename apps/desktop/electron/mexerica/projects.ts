@@ -1,6 +1,6 @@
 import { areaRequest, isAreaOperation } from '../../src/mexerica/projects/area-contract.ts'
 import { projectRequest } from '../../src/mexerica/projects/contract.ts'
-import { isFolderOperation } from '../../src/mexerica/projects/folders-contract.ts'
+import { isFolderOperation } from '../../shared/mexerica/project-folders.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
@@ -9,7 +9,7 @@ import { defaultProjectFolder } from './project-folders-core.ts'
 import { privateOperation } from './project-notes/private-notes.ts'
 
 import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
-import type { AnyProjectOperation } from '../../src/mexerica/projects/folders-contract.ts'
+import type { AnyProjectOperation } from '../../shared/mexerica/project-folders.ts'
 
 /** Where a project's default folder is on this computer: under its home, never anywhere else. */
 export const localProjectFolder = defaultProjectFolder

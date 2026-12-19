@@ -18,7 +18,11 @@ import {
 } from './folders-client'
 import { projectKeys } from './queries'
 
-import type { ComputerFolders, RepoFolder, ThisComputer } from './folders-contract'
+import type {
+  ComputerFolders,
+  RepoFolder,
+  ThisComputer,
+} from '../../../shared/mexerica/project-folders'
 import type { ProjectSectionProps } from './project-sections'
 
 function RepoStates({ repos, here }: { repos: RepoFolder[]; here: boolean }) {

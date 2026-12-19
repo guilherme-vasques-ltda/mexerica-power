@@ -1,6 +1,6 @@
 import { ipcRenderer } from 'electron'
 
-import type { AnyProjectOperation } from '../../src/mexerica/projects/folders-contract'
+import type { AnyProjectOperation } from '../../shared/mexerica/project-folders'
 
 /** Projects with GitHub repositories (MEP-500), asked of main, which holds the sign-in. */
 export const projectsPreloadApi = {

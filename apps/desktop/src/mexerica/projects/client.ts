@@ -2,7 +2,7 @@ import { parseArea } from './area-contract.ts'
 import { parseNotes, parseProject } from './contract.ts'
 
 import type { NoteDraft, ProjectDraft, ProjectNote, ServerProject } from './contract.ts'
-import type { AnyProjectOperation } from './folders-contract.ts'
+import type { AnyProjectOperation } from '../../../shared/mexerica/project-folders.ts'
 import type { PrivateDevice, PrivateNote, PrivateNotes } from './private-contract.ts'
 
 /** A refused request, with the HTTP status the server answered (0 when none). */

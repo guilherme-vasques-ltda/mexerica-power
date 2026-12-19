@@ -43,7 +43,7 @@ import { mongoProjectStore } from './store'
 
 import type { OwnsThread } from './area-refs'
 import type { ProjectActor, ProjectDeps } from './service'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from './route-env'
 import type { Context } from 'hono'
 
 /** What this server supports: an app that finds a key missing hides that part. */

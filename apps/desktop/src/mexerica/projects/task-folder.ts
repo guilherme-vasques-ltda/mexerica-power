@@ -2,7 +2,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { localProjectFolder } from './client'
-import { FOLDER_MOVED } from './folders-contract'
+import { FOLDER_MOVED } from '../../../shared/mexerica/project-folders'
 import { openProjectPage } from './project-page'
 
 import type { ServerProject } from './contract'

@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { app, BrowserWindow, dialog } from 'electron'
 
-import { FOLDER_MOVED, folderRequest } from '../../src/mexerica/projects/folders-contract.ts'
+import { FOLDER_MOVED, folderRequest } from '../../shared/mexerica/project-folders.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 import { folderIdentity } from '../project-workspaces/paths.ts'
@@ -23,7 +23,7 @@ import {
 } from './project-folders-core.ts'
 
 import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
-import type { FolderOperation } from '../../src/mexerica/projects/folders-contract.ts'
+import type { FolderOperation } from '../../shared/mexerica/project-folders.ts'
 import type { PickedFolders } from './project-folders-core.ts'
 
 let store: JsonStore<PickedFolders> | undefined

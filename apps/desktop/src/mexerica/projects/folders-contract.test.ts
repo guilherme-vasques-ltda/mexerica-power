@@ -7,7 +7,7 @@ import {
   isFolderOperation,
   parseComputers,
   parseThisComputer,
-} from './folders-contract.ts'
+} from '../../../shared/mexerica/project-folders.ts'
 
 const id = '00000000-0000-4000-8000-000000000001'
 const device = 'a'.repeat(32)
