@@ -1,13 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
-import { FolderGit2, Trash2 } from 'lucide-react'
+import { FolderGit2, Search, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from '../../components/ui/combobox'
 import { fieldClass } from '../../components/ui/input-group'
-import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { foldForSearch } from '../search/inboxMatch'
 
 import { PROJECT_LIMITS } from './contract'
 
@@ -78,7 +88,7 @@ export function RepoList({
           </span>
           <input
             aria-label={t('Branch of {repo}', { repo: repo.fullName })}
-            className={`${fieldClass} h-7 w-36 px-2 text-[12px]`}
+            className={`${fieldClass} h-7 !w-36 shrink-0 px-2 text-[12px]`}
             maxLength={200}
             value={repo.branch}
             onChange={(event) =>
@@ -102,19 +112,75 @@ export function RepoList({
         </div>
       ))}
       {editable && repos.length < PROJECT_LIMITS.repos && (
-        <AppSelect
-          value=""
-          ariaLabel={t('Link a GitHub repository')}
+        <RepoPicker
           placeholder={placeholder}
-          disabled={!choices.length}
-          options={choices.map((repo) => ({ value: repo.fullName, label: repo.fullName }))}
-          onValueChange={(fullName) => {
-            const picked = choices.find((repo) => repo.fullName === fullName)
-
-            if (picked) onChange([...repos, { fullName, branch: picked.defaultBranch }])
-          }}
+          choices={choices}
+          onPick={(picked) =>
+            onChange([...repos, { fullName: picked.fullName, branch: picked.defaultBranch }])
+          }
         />
       )}
     </div>
+  )
+}
+
+/** Whether a repository's name holds what the person typed, whatever the accents or capitals. */
+const repoMatches = (fullName: string, query: string) =>
+  foldForSearch(fullName).includes(foldForSearch(query))
+
+/** A list of repositories to link, with a search field on top that narrows it as one types. */
+function RepoPicker({
+  placeholder,
+  choices,
+  onPick,
+}: {
+  placeholder: string
+  choices: Choice[]
+  onPick: (repo: Choice) => void
+}) {
+  const [query, setQuery] = useState('')
+
+  return (
+    <Combobox
+      items={choices.map((repo) => repo.fullName)}
+      value={null}
+      inputValue={query}
+      onInputValueChange={setQuery}
+      onOpenChange={(open) => !open && setQuery('')}
+      filter={repoMatches}
+      disabled={!choices.length}
+      autoHighlight
+      onValueChange={(fullName) => {
+        const picked = choices.find((repo) => repo.fullName === fullName)
+
+        if (picked) onPick(picked)
+        setQuery('')
+      }}
+    >
+      <ComboboxTrigger aria-label={t('Link a GitHub repository')} className="text-tertiary">
+        {placeholder}
+      </ComboboxTrigger>
+      <ComboboxContent>
+        <div className="border-b border-line-control/60 px-2 py-1.5">
+          <ComboboxInput
+            aria-label={t('Search repositories')}
+            placeholder={t('Search repositories')}
+            showTrigger={false}
+            variant="ghost"
+            endAdornment={<Search aria-hidden className="mr-2 size-4 shrink-0 text-tertiary" />}
+          />
+        </div>
+        <ComboboxEmpty role="status" className="px-3 empty:hidden">
+          {t('No repositories match “{query}”', { query: query.trim() })}
+        </ComboboxEmpty>
+        <ComboboxList aria-label={t('GitHub repositories')} className="p-1">
+          {(fullName: string) => (
+            <ComboboxItem key={fullName} value={fullName} className="rounded-md">
+              {fullName}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
   )
 }

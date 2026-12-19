@@ -2,6 +2,7 @@
 package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.camera.CameraShot
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
@@ -90,6 +91,7 @@ import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Photo
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -530,6 +532,11 @@ fun ChatComposer(
     }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(PhotoLimit)) { pickerResult(it, true) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { pickerResult(it, false) }
+    // Mexerica: the system camera writes one photo, which joins the draft like a picked one (MEP-1285).
+    val camera = rememberLauncherForActivityResult(CameraShot.Capture) {
+        val shot = CameraShot.take()
+        if (shot != null) pickerResult(listOf(shot), true) else pickerTarget = null
+    }
 
     val receiveContent = ReceiveContentListener { content ->
         if (!effectiveDraftingEnabled || voice.active) content else {
@@ -1009,6 +1016,17 @@ fun ChatComposer(
             ) {
                 val attachEnabled = effectiveDraftingEnabled && !savingSend && !picking && !voice.active
                 Row(horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AttachButton(if (taskComposer) painterResource(R.drawable.composer_lucide_camera) else rememberVectorPainter(Icons.Outlined.PhotoCamera), stringResource(R.string.mx_composer_take_photo), attachEnabled) {
+                        try {
+                            val shot = CameraShot.newUri(context)
+                            pickerTarget = selectionScope
+                            camera.launch(shot)
+                        } catch (_: Exception) {
+                            CameraShot.take()
+                            pickerTarget = null
+                            pickerError = resources.getString(R.string.mx_composer_no_camera)
+                        }
+                    }
                     AttachButton(if (taskComposer) painterResource(R.drawable.composer_lucide_image) else rememberVectorPainter(Icons.Outlined.Photo), stringResource(R.string.composer_photos), attachEnabled) {
                         pickerTarget = selectionScope; photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                     }

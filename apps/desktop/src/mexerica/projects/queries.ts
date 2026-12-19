@@ -43,7 +43,7 @@ export const projectListQuery = (teamId: string, userId: string) =>
  * The team's projects this person sees. An old server, a signed-out window or a failed check all
  * read as none, so the Tasks list is the one it always was.
  */
-export function useServerProjects(teamId: string | undefined): ServerProject[] {
+function useProjectList(teamId: string | undefined) {
   const userId = useCurrentUser()?.id ?? ''
   const ready = Boolean(teamId && userId)
   const check = useQuery(
@@ -53,7 +53,18 @@ export function useServerProjects(teamId: string | undefined): ServerProject[] {
   const enabled = ready && check.data?.projects === true
   const list = useQuery({ ...projectListQuery(teamId ?? '', userId), enabled }, queryClient)
 
-  return enabled ? (list.data ?? []) : []
+  return { projects: enabled ? (list.data ?? []) : [], loading: check.isLoading || list.isLoading }
+}
+
+export function useServerProjects(teamId: string | undefined): ServerProject[] {
+  return useProjectList(teamId).projects
+}
+
+/** One of the team's projects, and whether the list that holds it is still on its way. */
+export function useServerProject(teamId: string, projectId: string) {
+  const { projects, loading } = useProjectList(teamId)
+
+  return { project: projects.find((item) => item.id === projectId), loading }
 }
 
 export function useProjectsEnabled(teamId: string | undefined): boolean {
