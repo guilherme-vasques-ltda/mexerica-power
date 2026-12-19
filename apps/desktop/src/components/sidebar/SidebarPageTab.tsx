@@ -104,6 +104,7 @@ export function SidebarPageTab({
         trigger={
           <button
             id={`sidebar-${id}-tab`}
+            data-tour-target={id}
             aria-keyshortcuts={shortcut.replace('ctrl', 'Control').replace('alt', 'Alt')}
             aria-controls={panel ? `sidebar-${id}-page` : undefined}
             role="tab"

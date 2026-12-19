@@ -31,6 +31,7 @@ export function SettingsMenu({ onOpenSettings, onOpenUserSettings }: SettingsMen
 
   return (
     <RailButton
+      data-tour-target="settings"
       label={t('Settings')}
       shortcut="mod+,"
       icon={<Settings strokeWidth={1.8} />}

@@ -6,9 +6,9 @@ import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
-import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
-
+import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
+import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 
 import { ChatColumn } from './ChatColumn'
 import { useComposerOverlay } from './composerOverlay'
@@ -45,6 +45,7 @@ export function Conversation({
   onOpenNuphosLink,
   onOpenAgentSettings,
   onEditMessage,
+  onSendPrompt,
   isTeamAdmin = false,
   onLoadEarlier,
   onMessageFeedback,
@@ -170,6 +171,20 @@ export function Conversation({
       >
         <ChatColumn sidebar={sidebar}>
           {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
+          {tab.berga &&
+            teamId &&
+            currentUserId &&
+            visible &&
+            !tab.foreign &&
+            !tab.readOnly &&
+            !tab.unsaved && (
+              <BergaVisualGuide
+                teamId={teamId}
+                userId={currentUserId}
+                visible={visible}
+                onAskBerga={onSendPrompt}
+              />
+            )}
           <ConversationMessageList
             tab={tab}
             teamId={teamId}
