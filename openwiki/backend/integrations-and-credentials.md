@@ -191,6 +191,12 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-linear.ts
   - id: openwiki-source-82b9a04187363b4ea162cf64
     resource: repo://apps/backend/src/mexerica/linear/api.ts
+  - id: openwiki-source-836a2ca8e2b0a5716ec9ced9
+    resource: repo://apps/backend/src/mexerica/linear/grants.ts
+  - id: openwiki-source-8f57ebccfef274a8f1ee0dd6
+    resource: repo://apps/backend/src/mexerica/linear/access.ts
+  - id: openwiki-source-389c62274c5340fbfab7338e
+    resource: repo://apps/backend/src/lib/byos/linear-oauth.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -577,3 +583,7 @@ disconnected integration has erased all associated records.
 ## Native Linear accounts (Mexerica)
 
 `apps/backend/src/mexerica/linear/` adds Linear accounts connected with a personal API key, next to the personal OAuth grant and the team workspace binding that already exist. The switch is `MEXERICA_LINEAR` (on by default, `config/mexerica-linear.ts`). `GET /teams/:teamId/linear` returns a versioned status (`version: 1`) with separate capabilities (`accounts`, `keys`, `oauth`, `workspace`, `grants`, `tools`, `projectLinks`, `links`) and the person's accounts from the three sources. A pasted key must start with `lin_api_`, is confirmed with Linear's `viewer` query, sealed with AES-256-GCM bound to its record (`LINEAR_TOKEN_ENCRYPTION_KEY`) in `mexerica_linear_keys`, and only its last four characters are returned. Keys are sent raw in the `Authorization` header; OAuth tokens as `Bearer`. Leaving a team removes that team's key accounts, and the collection is listed in the team-data registry.
+
+### Per Bot permissions and the single access calculation
+
+Each Linear account (key, personal OAuth or team workspace) has per Bot verbs in `mexerica_linear_grants`: `read`, `create`, `edit` and `comment`; there is no delete. A Bot without its own row gets the account's default row (`botId: '*'`), which is all four verbs until the person turns new Bots off; turning it off first writes a row for each live Bot so nobody loses access. Only live Bots of the person are accepted. `access.ts` is the one calculation tools and routes use: the switch, the requester's membership, the acting live Bot, the active account, the verb, then the audience. Key and personal OAuth accounts are used only in the owner's direct chat with the Bot (the calendar's direct-chat rule); a team workspace only when every reader of the conversation may use that binding, and never in external chats, guest Bots or calls. The conversation's credential selection is respected. `withLinearAccount` opens the token only for one call; a 401 marks the account for reconnecting and a 429 becomes `linear_rate_limited`. The personal Linear OAuth flow now sends PKCE (S256) and `prompt=consent`.
