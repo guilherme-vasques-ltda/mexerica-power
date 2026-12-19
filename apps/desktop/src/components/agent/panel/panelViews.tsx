@@ -11,7 +11,9 @@ import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
+import { heldInFull } from '../../../mexerica/queue/held'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
+import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
@@ -224,6 +226,20 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const shown = activeTab && !switchingConversation ? activeTab : null
   const waiting = shown ? waitingMessages(shown) : []
   const usageHold = shown && usageHoldNotice(shown.queueHeld)
+  const hasPendingApproval = Boolean(shown?.approvalCards?.length)
+  const firstSteerableId = shown
+    ? firstSteerableQueuedId(
+        waiting,
+        runtimeAllows(shown.runtimeState, 'steer') &&
+          !shown.readOnly &&
+          !signInHold &&
+          !usageHold &&
+          !hasPendingApproval,
+        heldInFull,
+      )
+    : undefined
+  const sendFirstQueued =
+    shown && firstSteerableId ? () => void steerQueued(shown.id, firstSteerableId) : undefined
   const serverQueue = shown && (waiting.length > 0 || usageHold) && (
     <MexericaQueuedStrip
       sessionId={shown.sessionId}
@@ -379,6 +395,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                           )
                         }
                         onStop={stopActive}
+                        onSendFirstQueued={sendFirstQueued}
                         autoFocus={focusComposerOnOpen}
                         runtimeState={shown.runtimeState}
                         queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
@@ -418,6 +435,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         )
                       }
                       onStop={stopActive}
+                      onSendFirstQueued={sendFirstQueued}
                       promptSuggestion={
                         shown.streaming || runtimeIsExecuting(shown.runtimeState)
                           ? null

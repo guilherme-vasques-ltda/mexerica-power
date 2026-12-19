@@ -1,27 +1,36 @@
+export type SleepBlockerType = 'prevent-app-suspension' | 'prevent-display-sleep'
+
 export type SleepPreferences = {
   mode: 'off' | 'tasks' | 'host'
   onlyOnAC: boolean
+  keepScreenOn?: boolean
 }
 export type SleepState = SleepPreferences & {
+  keepScreenOn: boolean
   supported: boolean
   active: boolean
   reason: 'unsupported' | 'off' | 'battery' | 'signed-out' | 'idle' | 'active'
 }
 
-export const DEFAULT_SLEEP_PREFERENCES: SleepPreferences = { mode: 'off', onlyOnAC: true }
+export const DEFAULT_SLEEP_PREFERENCES: SleepPreferences & { keepScreenOn: boolean } = {
+  mode: 'off',
+  onlyOnAC: true,
+  keepScreenOn: false,
+}
 
-export function parseSleepPreferences(value: unknown): SleepPreferences {
+export function parseSleepPreferences(value: unknown): SleepPreferences & { keepScreenOn: boolean } {
   if (!value || typeof value !== 'object') throw new Error('Invalid sleep preferences')
-  const { mode, onlyOnAC } = value as Record<string, unknown>
+  const { mode, onlyOnAC, keepScreenOn } = value as Record<string, unknown>
 
   if (
     typeof mode !== 'string' ||
     !['off', 'tasks', 'host'].includes(mode) ||
-    typeof onlyOnAC !== 'boolean'
+    typeof onlyOnAC !== 'boolean' ||
+    (keepScreenOn !== undefined && typeof keepScreenOn !== 'boolean')
   )
     throw new Error('Invalid sleep preferences')
 
-  return { mode: mode as SleepPreferences['mode'], onlyOnAC }
+  return { mode: mode as SleepPreferences['mode'], onlyOnAC, keepScreenOn: keepScreenOn === true }
 }
 
 /** One assertion for all agents; state changes never create duplicate blockers. */
@@ -30,13 +39,16 @@ type SleepDeps = {
   onBattery: () => boolean
   signedIn: () => boolean
   busy: () => boolean
-  start: () => number
+  start: (type: SleepBlockerType) => number
   stop: (id: number) => void
 }
 
 export class SleepPrevention {
   private id: number | undefined
-  private preferences = { ...DEFAULT_SLEEP_PREFERENCES }
+  private activeType: SleepBlockerType | undefined
+  private preferences: SleepPreferences & { keepScreenOn: boolean } = {
+    ...DEFAULT_SLEEP_PREFERENCES,
+  }
   private stopped = false
   private readonly deps: SleepDeps
   constructor(deps: SleepDeps) {
@@ -50,11 +62,23 @@ export class SleepPrevention {
   state(): SleepState {
     const p = this.preferences
     const reason = this.reason()
+    const wanted: SleepBlockerType = p.keepScreenOn
+      ? 'prevent-display-sleep'
+      : 'prevent-app-suspension'
 
-    if (reason === 'active' && this.id === undefined) this.id = this.deps.start()
+    if (reason === 'active' && this.id !== undefined && this.activeType !== wanted) {
+      this.deps.stop(this.id)
+      this.id = undefined
+      this.activeType = undefined
+    }
+    if (reason === 'active' && this.id === undefined) {
+      this.id = this.deps.start(wanted)
+      this.activeType = wanted
+    }
     if (reason !== 'active' && this.id !== undefined) {
       this.deps.stop(this.id)
       this.id = undefined
+      this.activeType = undefined
     }
 
     return { ...p, supported: this.deps.supported, active: this.id !== undefined, reason }
