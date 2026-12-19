@@ -28,7 +28,6 @@ Connect and manage all AI sources in one screen:
 ### Watching a Computer's Screen Live
 - In Mexerica Desktop, a Mac or Linux computer's screen (including Boxes) can arrive over a faster direct connection when the server is set up for it; if that connection can't be made, the app quietly keeps the usual one. Nothing to turn on, and taking or handing back control works the same way.
 - Watching from iPhone or Android, and the screen of a Windows computer, keep the usual connection for now. A Mac may ask once to allow incoming network connections.
-- A computer's owner can turn the faster connection off on that computer by starting it with `MEXERICA_DESKTOP_WEBRTC=0`.
 
 ### Device Apps (`Settings → Device apps`, macOS 14+ & iOS)
 When the server administrator turns it on, grants private Bots controlled per-Bot access to native OS apps:
