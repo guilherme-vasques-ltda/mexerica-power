@@ -8,6 +8,7 @@ import { t } from '../../../i18n'
 import { detailsInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
+import { ottoApprovalShowsPost } from '../../../mexerica/otto/tool-labels'
 import { ConnectorDiagnostic } from '../../../mexerica/chat-connect/ConnectorDiagnostic'
 import {
   isCatalogExecution,
@@ -42,8 +43,10 @@ export function ToolPartView({
 }) {
   // An approval request for a command opens itself; a finished command collapses again.
   // Mexerica: any other call keeps its details folded; its approval card says what it does (MEP-983).
+  // Mexerica: a post to publish or schedule opens too, so the whole text is seen before approving.
   const [open, setOpen] = useState(
-    (initiallyOpen || part.state === 'approval-requested') && isCommandTool(part),
+    (initiallyOpen || part.state === 'approval-requested') &&
+      (isCommandTool(part) || ottoApprovalShowsPost(part.toolName)),
   )
   const card = useContext(ApprovalCardsContext).get(part.toolCallId)
   const storedEnd = card && card.status !== 'waiting' && card.status !== 'finished'

@@ -19,12 +19,4 @@ export const OTTO_TEAM_DATA: TeamDataEntry[] = [
     why: 'A connection to another service is a credential',
     ...erase,
   },
-  {
-    collection: 'mexerica_otto_confirmations',
-    holds: 'Publications and schedules a Bot showed and is waiting for the person to confirm',
-    exported: false,
-    why: 'Short-lived approval state',
-    expiresWithin: '30 minutes',
-    ...erase,
-  },
 ]

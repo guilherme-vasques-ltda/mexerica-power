@@ -8,7 +8,7 @@ import { AppError } from '@/lib/errors'
 
 import { ottoSealer } from './availability'
 import { callOtto, OttoError } from './client'
-import { ottoConfirmations, ottoConnections, ready, sha256 } from './store'
+import { ottoConnections, ready, sha256 } from './store'
 
 import type { OttoDeps } from './client'
 import type { OttoConnection, OttoNetwork, OttoPage } from './store'
@@ -252,7 +252,6 @@ export async function disconnectAccount(owner: Owner, id: string) {
   const removed = await ottoConnections().findOneAndDelete({ _id: connectionId(id), ...own(owner) })
 
   if (!removed) throw notFound()
-  await ottoConfirmations().deleteMany({ connectionId: id })
 
   return { ok: true as const }
 }
@@ -295,6 +294,5 @@ export async function accountsForBot(owner: Owner, botId: string): Promise<OttoC
 
 export async function eraseWhere(filter: { teamId: string } | { userId: string }) {
   await ready()
-  await ottoConfirmations().deleteMany(filter)
   await ottoConnections().deleteMany(filter)
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { parseOttoScheduled, parseOttoState } from '../../../shared/mexerica/otto.ts'
 import { ottoOccurrences, ottoTitle } from '../calendar/calendarOtto.ts'
 
-import { ottoToolLabel } from './tool-labels.ts'
+import { ottoApprovalShowsPost, ottoToolLabel } from './tool-labels.ts'
 
 const account = {
   id: 'acc1',
@@ -120,4 +120,15 @@ test('every Otto tool has a plain label, never its raw name', () => {
     assert.ok(label && !label.includes('otto_'), tool)
   }
   assert.equal(ottoToolLabel('calendar_events'), null)
+})
+
+test('a post to publish or schedule opens its approval card with the whole post', () => {
+  for (const name of [
+    'mcp__nuphos-tools__otto_publish_now',
+    'mcp__nuphos-tools__otto_schedule',
+    'nuphos-tools: otto_schedule',
+  ])
+    assert.equal(ottoApprovalShowsPost(name), true, name)
+  for (const name of ['mcp__nuphos-tools__otto_drafts', 'otto_schedule_extra', 'bash'])
+    assert.equal(ottoApprovalShowsPost(name), false, name)
 })

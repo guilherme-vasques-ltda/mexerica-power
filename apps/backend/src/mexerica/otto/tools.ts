@@ -1,6 +1,6 @@
 // The Bot's Otto tools (MEP-1289), served by this server: the person's Otto key never leaves it.
 // Each call checks the direct-chat rule, then that this Bot is allowed on the account. Publishing
-// and scheduling show the final text first and run only on a later message of the person.
+// and scheduling always wait for the person's yes on an approval card showing the whole post.
 import { readFileSync } from 'node:fs'
 
 import { z } from 'zod'
@@ -9,14 +9,17 @@ import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
+import { approvedFirst } from '@/lib/claude-code-preview/preview-tools/local-cua-approval'
+
 import { directChat, directChatDefaults } from '../google-calendar/direct-chat'
 import { currentEntry } from '../official-mcp/membership'
 
 import { ottoAvailable } from './availability'
 import { OttoError } from './client'
-import { confirmed, picker } from './confirm'
 import { accountsForBot } from './connections'
 import { accountOut, drafts, findDraft, otto, postView, radarView, scheduled } from './posts'
+import { picker } from './pick'
+import { checkProposal } from './proposal'
 import { ottoConnections, ready } from './store'
 import {
   base,
@@ -33,7 +36,7 @@ import {
 import { OTTO_TOOLS, ottoToolDefinitions } from './tool-definitions'
 
 import type { OttoDeps } from './client'
-import type { Call } from './confirm'
+import type { Call } from './pick'
 import type { DirectChatDeps } from '../google-calendar/direct-chat'
 import type {
   PreviewToolContext,
@@ -217,14 +220,8 @@ export function ottoHandlers(ctx: PreviewToolContext, deps: OttoToolDeps) {
     [OTTO_TOOLS.schedule]: tool(OTTO_TOOLS.schedule, async (call, raw) => {
       const args = scheduleArgs.parse(raw)
       const row = call.pick(args.accountId)
-      const gate = await confirmed(
-        call,
-        row,
-        { action: 'schedule', postId: args.postId, at: args.at, token: args.confirmation },
-        deps,
-      )
 
-      if (!gate.ok) return gate.reply
+      await checkProposal(row, args, o)
       const reply = await otto(row, 'schedule_posts', { postId: args.postId, at: args.at }, o)
 
       return { scheduled: reply }
@@ -244,14 +241,8 @@ export function ottoHandlers(ctx: PreviewToolContext, deps: OttoToolDeps) {
     [OTTO_TOOLS.publish]: tool(OTTO_TOOLS.publish, async (call, raw) => {
       const args = publishArgs.parse(raw)
       const row = call.pick(args.accountId)
-      const gate = await confirmed(
-        call,
-        row,
-        { action: 'publish', postId: args.postId, at: null, token: args.confirmation },
-        deps,
-      )
 
-      if (!gate.ok) return gate.reply
+      await checkProposal(row, args, o)
       const reply = await otto(row, 'publish_post', { postId: args.postId }, o)
 
       return { published: reply }
@@ -259,11 +250,21 @@ export function ottoHandlers(ctx: PreviewToolContext, deps: OttoToolDeps) {
   }
 }
 
+/** The public actions: never without the person's yes on a card, even with Full Access. */
+export const OTTO_APPROVED_TOOLS = [OTTO_TOOLS.publish, OTTO_TOOLS.schedule] as const
+
 /** The Bot's Otto tools; none while Otto is off on this server. */
-export function ottoToolModule(deps: OttoToolDeps = defaults()): PreviewToolModule {
+export function ottoToolModule(
+  deps: OttoToolDeps = defaults(),
+  approval?: Parameters<typeof approvedFirst>[2],
+): PreviewToolModule {
   if (!deps.enabled()) return { definitions: [], handlers: () => ({}) }
 
-  return { definitions: ottoToolDefinitions, handlers: (ctx) => ottoHandlers(ctx, deps) }
+  return approvedFirst(
+    { definitions: ottoToolDefinitions, handlers: (ctx) => ottoHandlers(ctx, deps) },
+    OTTO_APPROVED_TOOLS,
+    approval,
+  )
 }
 
 /** Only a person with an active Otto account gets the tools, so nobody else pays for them. */

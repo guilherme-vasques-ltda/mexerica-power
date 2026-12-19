@@ -29,3 +29,7 @@ export function ottoToolLabel(tool: string): string | null {
       return null
   }
 }
+
+/** A post the person approves on a card: the card opens with the whole post in view. */
+export const ottoApprovalShowsPost = (toolName: string) =>
+  /(?:^|__|: )otto_(?:publish_now|schedule)$/u.test(toolName)

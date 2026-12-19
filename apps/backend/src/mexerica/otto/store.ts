@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash } from 'node:crypto'
 
 import { db } from '@/lib/db'
 
@@ -39,30 +39,8 @@ export type OttoConnection = {
   updatedAt: Date
 }
 
-/**
- * A publication or schedule shown to the person and waiting for their ok. It is honoured only
- * on a later message of theirs, for the same Bot, post, time and text.
- */
-export type OttoConfirmation = {
-  /** sha256 of the token handed to the Bot. */
-  _id: string
-  teamId: string
-  userId: string
-  botId: string
-  connectionId: string
-  action: 'publish' | 'schedule'
-  postId: string
-  at: string | null
-  textHash: string
-  turnKey: string
-  expiresAt: Date
-}
-
 export const ottoConnections = (): Collection<OttoConnection> =>
   db().collection<OttoConnection>('mexerica_otto_connections')
-
-export const ottoConfirmations = (): Collection<OttoConfirmation> =>
-  db().collection<OttoConfirmation>('mexerica_otto_confirmations')
 
 let indexes: Promise<unknown> | null = null
 
@@ -70,8 +48,6 @@ export function ready(): Promise<unknown> {
   indexes ??= Promise.all([
     ottoConnections().createIndex({ teamId: 1, userId: 1, accountId: 1 }, { unique: true }),
     ottoConnections().createIndex({ userId: 1 }),
-    ottoConfirmations().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    ottoConfirmations().createIndex({ teamId: 1, userId: 1 }),
   ]).catch((error: unknown) => {
     indexes = null
     throw error
@@ -81,5 +57,3 @@ export function ready(): Promise<unknown> {
 }
 
 export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
-
-export const randomToken = () => randomBytes(24).toString('base64url')

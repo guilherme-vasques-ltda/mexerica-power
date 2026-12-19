@@ -41,10 +41,16 @@ export const radarArgs = base
     limit: z.number().int().min(1).max(20).optional(),
   })
   .strict()
-export const scheduleArgs = base
-  .extend({ postId, at: z.string().min(10).max(40), confirmation: z.string().max(64).optional() })
-  .strict()
+/** What the person approves on the card: the whole post, where it goes, and when. */
+const proposal = {
+  postId,
+  account: z.string().min(1).max(64),
+  network: z.enum(['x', 'linkedin', 'threads']),
+  items: z.array(z.string().min(1).max(40000)).min(1).max(30),
+  linkedinPage: z.string().max(64).nullable().optional(),
+  images: z.number().int().min(0).max(30).optional(),
+}
+
+export const publishArgs = base.extend(proposal).strict()
+export const scheduleArgs = base.extend({ ...proposal, at: z.string().min(10).max(40) }).strict()
 export const unscheduleArgs = base.extend({ postIds: z.array(postId).min(1).max(20) }).strict()
-export const publishArgs = base
-  .extend({ postId, confirmation: z.string().max(64).optional() })
-  .strict()

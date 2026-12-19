@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { isAlwaysAskTool } from '@/lib/claude-code-preview/unattended-permission'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
@@ -18,8 +19,8 @@ import {
 } from './connections'
 import { fakeOtto } from './otto.fixture'
 import { createOttoRoutes } from './routes'
-import { ottoConfirmations, ottoConnections } from './store'
-import { ottoHandlers, ottoToolModuleFor } from './tools'
+import { ottoConnections } from './store'
+import { OTTO_APPROVED_TOOLS, ottoHandlers, ottoToolModule, ottoToolModuleFor } from './tools'
 
 import type { Owner } from './connections'
 import type { OttoToolDeps } from './tools'
@@ -61,6 +62,29 @@ const tools = (turnKey = 'turn-1', conversation?: object) =>
   ottoHandlers(ctx(turnKey), toolDeps(conversation))
 const data = (result: { structuredContent?: unknown }) =>
   result.structuredContent as Record<string, any>
+
+/** The tools as a Bot on a runtime that does not ask gets them, with Full Access on: the card asks. */
+const approving = (
+  asked: Record<string, unknown>[],
+  answer: () => 'approved' | 'denied',
+  turnOrigin = 'user',
+) =>
+  ottoToolModule(toolDeps(), {
+    bypass: () => Promise.resolve(true),
+    publish: (_ctx, frame) => {
+      if (frame.type === 'tool-input-available') asked.push(frame.input as Record<string, unknown>)
+
+      return Promise.resolve()
+    },
+    register: (wait) => Promise.resolve({ ...wait, waitId: wait.waitId ?? 'w', createdAt: 1 }),
+    await: () =>
+      Promise.resolve({
+        status: 'decided' as const,
+        decision: { payload: { decision: answer() }, resolvedAt: 2 },
+      }),
+    timeoutMs: 1_000,
+    ownerBotChat: () => Promise.resolve(false),
+  }).handlers({ ...ctx('turn-1'), turnOrigin, agentRuntime: 'opencode' } as PreviewToolContext)
 
 async function connectedWithBot() {
   const account = await connectAccount(owner(), { key: KEY }, deps())
@@ -209,75 +233,91 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Otto on MongoDB', () => {
     expect(otto.posts.has(id)).toBe(false)
   })
 
-  test('publishing waits for the person’s yes in a new message, for the same text', async () => {
+  test('publishing waits for the person’s yes on the card, for the whole post as it is', async () => {
     await connectedWithBot()
     const id = otto.addDraft('Texto final')
-    const first = data(await tools('turn-1').otto_publish_now({ postId: id }))
+    const proposal = { postId: id, account: 'Otto', network: 'x', items: ['Texto final'] }
+    const asked: Record<string, unknown>[] = []
+    let answer: 'approved' | 'denied' = 'denied'
+    const publish = (turnOrigin = 'user') =>
+      approving(asked, () => answer, turnOrigin).otto_publish_now!(proposal)
 
-    expect(first.needsConfirmation).toBe(true)
-    expect(first.post.items).toEqual(['Texto final'])
+    const denied = await publish()
+
+    expect(denied.isError).toBe(true)
+    expect(asked).toEqual([proposal])
+    expect(otto.tools()).not.toContain('list_drafts')
     expect(otto.tools()).not.toContain('publish_post')
-    const sameTurn = data(
-      await tools('turn-1').otto_publish_now({ postId: id, confirmation: first.confirmation }),
-    )
+    answer = 'approved'
+    const unattended = await publish('trigger')
 
-    expect(sameTurn.needsConfirmation).toBe(true)
-    expect(otto.tools()).not.toContain('publish_post')
-    const again = data(await tools('turn-1').otto_publish_now({ postId: id }))
-
+    expect(unattended.isError).toBe(true)
+    expect(asked).toHaveLength(1)
     otto.posts.get(id)!.items = [{ text: 'Texto trocado' }]
-    const changed = data(
-      await tools('turn-2').otto_publish_now({ postId: id, confirmation: again.confirmation }),
-    )
+    const changed = await publish()
 
-    expect(changed.needsConfirmation).toBe(true)
-    expect(changed.post.items).toEqual(['Texto trocado'])
+    expect(JSON.stringify(changed)).toContain('otto_proposal_changed')
     expect(otto.tools()).not.toContain('publish_post')
-    const done = await tools('turn-3').otto_publish_now({
-      postId: id,
-      confirmation: changed.confirmation,
+    for (const wrong of [
+      { ...proposal, items: ['Texto trocado'], network: 'threads' },
+      { ...proposal, items: ['Texto trocado'], account: 'Outra' },
+      { ...proposal, items: ['Texto trocado'], images: 1 },
+      { ...proposal, items: ['Texto trocado'], linkedinPage: '123456' },
+    ]) {
+      const refused = await ottoHandlers(ctx('turn-2'), toolDeps()).otto_publish_now!(wrong)
+
+      expect(JSON.stringify(refused)).toContain('otto_proposal_changed')
+    }
+    const done = await approving(asked, () => answer).otto_publish_now!({
+      ...proposal,
+      items: ['Texto trocado'],
     })
 
     expect(done.isError).toBeFalsy()
     expect(data(done).published.published).toBe(true)
     expect(otto.tools().filter((t) => t === 'publish_post')).toHaveLength(1)
-    const reused = await tools('turn-4').otto_publish_now({
-      postId: id,
-      confirmation: changed.confirmation,
+    const again = await approving(asked, () => answer).otto_publish_now!({
+      ...proposal,
+      items: ['Texto trocado'],
     })
 
-    expect(reused.isError).toBe(true)
+    expect(JSON.stringify(again)).toContain('otto_not_a_draft')
     expect(otto.tools().filter((t) => t === 'publish_post')).toHaveLength(1)
   })
 
-  test('scheduling is two steps and bound to the time shown; unscheduling keeps the text', async () => {
+  test('publishing and scheduling always ask, whatever runtime and Full Access', () => {
+    expect(OTTO_APPROVED_TOOLS.every((name) => isAlwaysAskTool(name))).toBe(true)
+  })
+
+  test('scheduling asks on the card with the time; unscheduling keeps the text', async () => {
     await connectedWithBot()
     const id = otto.addDraft('Post da segunda')
-    const first = data(await tools('turn-1').otto_schedule({ postId: id, at: '2026-12-21T09:00' }))
-    const otherTime = data(
-      await tools('turn-2').otto_schedule({
-        postId: id,
-        at: '2026-12-21T18:00',
-        confirmation: first.confirmation,
-      }),
-    )
-
-    expect(otherTime.needsConfirmation).toBe(true)
-    expect(otto.tools()).not.toContain('schedule_posts')
-    const done = await tools('turn-3').otto_schedule({
+    const asked: Record<string, unknown>[] = []
+    const proposal = {
       postId: id,
+      account: 'Otto',
+      network: 'x',
+      items: ['Post da segunda'],
       at: '2026-12-21T18:00',
-      confirmation: otherTime.confirmation,
-    })
+    }
+    const refused = await approving(asked, () => 'denied').otto_schedule!(proposal)
+
+    expect(refused.isError).toBe(true)
+    expect(asked).toEqual([proposal])
+    expect(otto.tools()).not.toContain('schedule_posts')
+    const done = await approving(asked, () => 'approved').otto_schedule!(proposal)
 
     expect(done.isError).toBeFalsy()
     expect(otto.posts.get(id)!.status).toBe('scheduled')
+    expect(otto.calls.find((c) => c.tool === 'schedule_posts')!.args).toEqual({
+      postId: id,
+      at: '2026-12-21T18:00',
+    })
     const calendar = data(await tools('turn-3').otto_calendar({}))
 
     expect(calendar.posts.map((p: { postId: string }) => p.postId)).toEqual([id])
     await tools('turn-4').otto_unschedule({ postIds: [id] })
     expect(otto.posts.get(id)!.status).toBe('draft')
-    expect(await ottoConfirmations().countDocuments({ teamId })).toBe(1)
   })
 
   test('the routes are the person’s own, in the app only', async () => {

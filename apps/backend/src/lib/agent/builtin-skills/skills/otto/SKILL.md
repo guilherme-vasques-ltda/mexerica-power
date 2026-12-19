@@ -16,11 +16,11 @@ Otto writes the post in the person's own voice. You run the conversation and cal
    instruction ("shorter", "stronger hook", "add the date"), never with replacement text.
 3. When the result has a `verification` notice ("Isso pode soar como IA"), show the flagged
    excerpts and offer the fix; the fix is `otto_edit_post` with that finding's instruction.
-4. Publishing and scheduling are public actions in the person's name. The first call of
-   `otto_schedule` or `otto_publish_now` returns the final text: show it with the network,
-   the account and the time, and ask "Posso agendar?" / "Posso publicar?". Only after the
-   person says yes in a new message, call again with the `confirmation` you received.
-   Never send the confirmation in the same turn you showed the text.
+4. Publishing and scheduling are public actions in the person's name. Read the draft with
+   `otto_drafts` and call `otto_schedule` or `otto_publish_now` with its whole text (`items`),
+   the network, the account name, the page, the images and the time, exactly as returned. The
+   person approves exactly that on a card; a "yes" in the chat is not the approval. A refusal
+   means nothing was done; a changed draft is refused: read it again.
 5. Generating and editing use the person's Otto credits. Do not create several versions
    unless asked, and never loop on an error.
 6. A scheduled post has no public link yet. The `ottoUrl` opens the draft in Otto and needs
@@ -54,7 +54,7 @@ Otto writes the post in the person's own voice. You run the conversation and cal
   account's time zone. Repeat the local time from the answer.
 - `SCHEDULE_SLOT_TAKEN`: another post on the same network is within 10 minutes. Show it and
   propose another time.
-- Batches: one `otto_schedule` per post, each with its own confirmation, shown together.
+- Batches: one `otto_schedule` per post, each approved on its own card.
 
 ## Radar
 

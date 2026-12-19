@@ -15,6 +15,7 @@ if (params.get('theme') === 'light') {
 }
 
 const { ToolPartView } = await import('../../src/components/agent/panel/ToolPartView')
+const { AuthorizationActionContext } = await import('../../src/components/agent/panel/parts')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
@@ -33,6 +34,19 @@ const tool = (id: string, name: string, seconds: number): ToolPart => ({
 })
 const draft =
   'Pão de fermentação natural leva 36 horas do começo ao forno. A pressa fica do lado de fora da padaria. 🥖'
+
+const scheduleCard: ToolPart = {
+  type: 'tool',
+  toolCallId: 'card',
+  toolName: 'mcp__nuphos-tools__otto_schedule',
+  state: 'approval-requested',
+  input: {
+    account: 'Otto',
+    network: 'x',
+    items: [draft],
+    at: '2026-12-20T08:00',
+  },
+}
 
 export function Me({ children }: { children: React.ReactNode }) {
   return <p className="ml-auto max-w-xl rounded-2xl bg-surface-muted px-4 py-3">{children}</p>
@@ -62,10 +76,8 @@ export function Chat() {
       </Bot>
       <Me>Agenda pra amanhã às 8h.</Me>
       <Bot>
-        <p>
-          Antes de agendar, confira: o post acima vai para o X @ana_exemplo amanhã, 20/12, às 8h
-          (horário de Brasília). Posso agendar? Responda “sim” para confirmar.
-        </p>
+        <p>Confira o post completo e aprove no cartão para eu agendar.</p>
+        <ToolPartView part={scheduleCard} now={now} />
       </Bot>
       <div className="rounded-2xl border border-line-control/60 p-4 text-secondary">
         Enviar mensagem para Redatora
@@ -83,6 +95,10 @@ createRoot(root).render(
       <strong className="text-xl">mexerica</strong>
       <span className="text-xs text-secondary">Demonstração · dados fictícios</span>
     </header>
-    <Chat />
+    <AuthorizationActionContext.Provider
+      value={{ decide: () => {}, activeToolCallId: 'card', readOnly: false }}
+    >
+      <Chat />
+    </AuthorizationActionContext.Provider>
   </div>,
 )

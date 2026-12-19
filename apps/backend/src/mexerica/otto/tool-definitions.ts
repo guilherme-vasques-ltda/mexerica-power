@@ -21,11 +21,23 @@ const obj = (properties: Record<string, unknown>, required: string[] = []) => ({
   required,
   additionalProperties: false,
 })
-const confirmation = {
-  type: 'string',
-  description:
-    'Leave empty first: the answer shows the final text to repeat to the person. Send it back only after the person said yes in a new message.',
+const proposal = {
+  postId: uuid,
+  account: { type: 'string', description: 'The account name, as otto_accounts shows it.' },
+  network: { type: 'string', enum: ['x', 'linkedin', 'threads'] },
+  items: {
+    type: 'array',
+    items: { type: 'string' },
+    minItems: 1,
+    maxItems: 30,
+    description: 'The whole text of every part of the draft, exactly as otto_drafts returns it.',
+  },
+  linkedinPage: { type: ['string', 'null'], description: 'The LinkedIn page id, when it has one.' },
+  images: { type: 'integer', minimum: 0, description: 'How many images the draft carries.' },
 }
+const proposed = ['postId', 'account', 'network', 'items']
+const approval =
+  'The person sees these arguments on an approval card and must approve them; it never runs without their yes, and the server checks them against the draft in Otto first.'
 
 export const ottoToolDefinitions = [
   {
@@ -94,15 +106,13 @@ export const ottoToolDefinitions = [
   },
   {
     name: OTTO_TOOLS.schedule,
-    description:
-      'Schedules a draft to be published at a time. Two steps: the first answer shows the final text and time to the person; send confirmation only after their yes.',
+    description: `Schedules a draft to be published at a time. ${approval}`,
     inputSchema: obj(
       {
-        postId: uuid,
+        ...proposal,
         at: { type: 'string', description: 'Local time, e.g. 2026-12-22T09:30, or with offset.' },
-        confirmation,
       },
-      ['postId', 'at'],
+      [...proposed, 'at'],
     ),
   },
   {
@@ -114,8 +124,7 @@ export const ottoToolDefinitions = [
   },
   {
     name: OTTO_TOOLS.publish,
-    description:
-      'Publishes a draft now, publicly. Two steps: the first answer shows the final text; send confirmation only after the person’s yes.',
-    inputSchema: obj({ postId: uuid, confirmation }, ['postId']),
+    description: `Publishes a draft now, publicly. ${approval}`,
+    inputSchema: obj(proposal, proposed),
   },
 ] as const

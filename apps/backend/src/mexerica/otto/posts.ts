@@ -73,6 +73,42 @@ export async function drafts(row: OttoConnection, limit: number, deps?: OttoDeps
     .filter((post): post is OttoPostView => post !== null)
 }
 
+const media = (value: Record<string, unknown>) =>
+  ['images', 'media', 'mediaIds'].reduce((sum, key) => sum + list(value[key]).length, 0)
+
+/** A draft exactly as Otto keeps it: every word, where it goes and how many images it carries. */
+export type OttoExactDraft = {
+  network: string | null
+  kind: string | null
+  items: string[]
+  linkedinPage: string | null
+  images: number
+}
+
+/** The draft by id in full, never cut, or null when it is not a draft. */
+export async function exactDraft(
+  row: OttoConnection,
+  postId: string,
+  deps?: OttoDeps,
+): Promise<OttoExactDraft | null> {
+  const reply = await otto(row, 'list_drafts', { limit: 50 }, deps)
+  const post = list(reply.drafts)
+    .map(record)
+    .find((draft) => (draft.id ?? draft.postId) === postId)
+
+  if (!post) return null
+  const items = list(post.items).map(record)
+  const page = post.linkedinOrganizationId ?? post.organizationId ?? null
+
+  return {
+    network: typeof post.network === 'string' ? post.network : null,
+    kind: typeof post.kind === 'string' ? post.kind : null,
+    items: items.map((item) => (typeof item.text === 'string' ? item.text : '')),
+    linkedinPage: typeof page === 'string' || typeof page === 'number' ? String(page) : null,
+    images: media(post) + items.reduce((sum, item) => sum + media(item), 0),
+  }
+}
+
 /** A draft by id among the most recent ones, or null when it is not a draft. */
 export async function findDraft(row: OttoConnection, postId: string, deps?: OttoDeps) {
   return (await drafts(row, 50, deps)).find((post) => post.postId === postId) ?? null
