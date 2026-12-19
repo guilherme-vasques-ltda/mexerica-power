@@ -47,7 +47,9 @@ export async function runHttpGate(
 
   const timeoutMs = clampGateTimeoutMs(gate.timeoutMs)
   const controller = new AbortController()
-  const timer = setTimeout(() => { controller.abort(); }, timeoutMs)
+  const timer = setTimeout(() => {
+    controller.abort()
+  }, timeoutMs)
   const method = gate.method ?? 'GET'
   const expectStatus = gate.expectStatus ?? 200
 

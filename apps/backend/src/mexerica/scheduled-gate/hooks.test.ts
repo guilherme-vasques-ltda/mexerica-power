@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-
 import { evaluateScheduledGate } from './evaluate'
 import { shouldRunScheduledTrigger } from './trigger-hook'
 
