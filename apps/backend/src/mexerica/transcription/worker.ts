@@ -45,12 +45,14 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
   const target = opened ? await deps.target(job.botId, opened.chat, opened.waId) : null
   // Who pays: saved with the upload, so a run after it charges the key that started the file.
   let payer = job.keyRevision
+  // Named in the usage record when it is not Mamute.
+  let provider: string | undefined
   // The provider's bill saved with a result, so it is settled even if the result is not shown.
   const savedBill =
     job.step === 'writing' ? openJobResult(deps.keys(), job)?.billedSeconds : undefined
   // Minutes are used only for a file the operator paid the provider for; else any hold goes back.
   const charge = (billedSeconds: number | undefined) =>
-    settleFile(deps, job, payer, billedSeconds, settings, now())
+    settleFile(deps, job, payer, billedSeconds, settings, now(), provider)
 
   if (!opened || !target) {
     try {
@@ -156,6 +158,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     // Saved before the work began and never finished: its outcome is unknown, so not repeated.
     if (job.step === 'uploading' || job.step === 'creating') return await end('failed')
     if (first.provider === 'deepgram') {
+      provider = 'deepgram'
       const paid = (revision: string) => {
         payer = revision
       }

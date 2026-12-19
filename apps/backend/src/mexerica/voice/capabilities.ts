@@ -136,6 +136,8 @@ export type VoiceCapabilities = {
    * Muse needs the notice under /dictation/muse-terms accepted, at \`museTerms\`.
    */
   dictation?: { providers: DictationProvider[]; museTerms?: number }
+  /** The month's use and approximate cost, under /voice/cost; absent on servers before it or off. */
+  cost?: 1
 }
 
 /**
@@ -192,6 +194,7 @@ export function voiceCapabilities(
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
     ...(settings.settingsV2 ? { settingsV2: true as const } : {}),
     ...(settings.botVoice ? { botVoice: 1 as const } : {}),
+    ...(settings.cost ? { cost: 1 as const } : {}),
     ...(dictation.length
       ? {
           dictation: {
