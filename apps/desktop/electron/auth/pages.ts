@@ -4,8 +4,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import tokens from '../../../../design/tokens.json' with { type: 'json' }
-import { appLink } from '../../../backend/src/mexerica/app-link.ts'
 import { tokenVars } from '../main/mexerica/skyberga/credential-page.ts'
+import { APP_OPEN_LINK } from '../main/env.ts'
 import { activeLocaleCode, t } from '../main/i18n.ts'
 
 type Mood = 'feliz' | 'pensativo' | 'preocupado'
@@ -70,7 +70,7 @@ function page(mood: Mood, title: string, lines: string[]): string {
     ${art ? `<img src="${art}" alt="" />` : ''}
     <h1>${escapeHtml(title)}</h1>
     ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n    ')}
-    <a class="primary" href="${appLink('open')}">${escapeHtml(t('Back to Nuphos'))}</a>
+    <a class="primary" href="${APP_OPEN_LINK}">${escapeHtml(t('Back to Nuphos'))}</a>
     <small>${escapeHtml(t('You can close this tab.'))}</small>
   </main>
 </body>
