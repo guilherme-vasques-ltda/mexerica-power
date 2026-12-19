@@ -5,8 +5,8 @@ import { t } from '../../i18n'
 import { BoxAgentSetup } from '../../views/settings/BoxAgentSetup'
 import { RuntimeLoginDialog } from '../../views/settings/RuntimeLoginDialog'
 import { programName } from '../ai-for-bots/model'
+import { PageCrumbs } from '../shell/PageCrumbs'
 
-import { ConnectAiCrumbs } from './ConnectAiCrumbs'
 import { SignInOnPage } from './signInOnPage'
 
 import type { PlanOpening } from './PlanRuntimeCards'
@@ -80,7 +80,8 @@ export function PlanSetupPage({
     else to()
   }
   const trail: Trail = (leave) => (
-    <ConnectAiCrumbs
+    <PageCrumbs
+      home={t('Connect your AI')}
       trail={[
         { label: t('Add connection'), go: away(leave, onAdd) },
         { label: programName(provider) },
