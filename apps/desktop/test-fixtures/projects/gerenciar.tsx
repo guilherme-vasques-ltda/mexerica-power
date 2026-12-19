@@ -1,0 +1,93 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Preview of the project management list with made-up projects: /gerenciar.html, ?dark.
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createRoot } from 'react-dom/client'
+
+const params = new URLSearchParams(location.search)
+const theme = params.has('dark') ? 'dark' : 'light'
+
+localStorage.setItem('nuphos.locale', 'pt-BR')
+localStorage.setItem('nuphos.theme', theme)
+document.documentElement.classList.add(theme)
+
+const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString()
+const project = (n: number, fields: Record<string, unknown>) => ({
+  id: `00000000-0000-4000-8000-00000000000${String(n)}`,
+  folder: `Mexerica/projeto-${String(n)}`,
+  instructions: '',
+  memberIds: [],
+  createdBy: 'demo',
+  canEdit: true,
+  revision: 1,
+  visibility: 'team',
+  repos: [],
+  ...fields,
+})
+const projects = [
+  project(1, {
+    name: 'Loja Aurora',
+    repos: [
+      { fullName: 'exemplo-ltda/loja-web', branch: 'main' },
+      { fullName: 'exemplo-ltda/loja-api', branch: 'main' },
+    ],
+    updatedAt: new Date().toISOString(),
+  }),
+  project(2, {
+    name: 'App Entregas',
+    repos: [{ fullName: 'exemplo-ltda/entregas-app', branch: 'develop' }],
+    updatedAt: day(1),
+  }),
+  project(3, {
+    name: 'Site Institucional',
+    repos: [{ fullName: 'exemplo-ltda/site', branch: 'main' }],
+    visibility: 'private',
+    updatedAt: day(3),
+  }),
+  project(4, {
+    name: 'Financeiro',
+    repos: [
+      { fullName: 'exemplo-ltda/fin-core', branch: 'main' },
+      { fullName: 'exemplo-ltda/fin-relatorios', branch: 'main' },
+      { fullName: 'exemplo-ltda/fin-integracoes', branch: 'main' },
+    ],
+    visibility: 'members',
+    canEdit: false,
+    updatedAt: day(12),
+  }),
+  project(5, { name: 'Pesquisa de mercado', updatedAt: day(40) }),
+]
+
+Object.assign(window, {
+  api: {
+    mexericaProjects: (_team: string, op: { kind: string }) =>
+      Promise.resolve(
+        op.kind === 'capabilities'
+          ? { ok: true, value: { projects: 1, projectManagement: 1 } }
+          : { ok: true, value: { projects: params.has('empty') ? [] : projects } },
+      ),
+  },
+})
+
+const { queryClient } = await import('../../src/lib/query/client')
+const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
+const { ProjectManagement } = await import('../../src/mexerica/projects/ProjectManagement')
+
+await import('../../src/index.css')
+await import('../../src/mexerica/theme/classic.css')
+
+const root = document.getElementById('root')
+
+if (!root) throw new Error('Missing preview mount point')
+createRoot(root).render(
+  <QueryClientProvider client={queryClient}>
+    <CurrentUserContext.Provider
+      value={{ id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' }}
+    >
+      <div className="flex min-h-screen bg-appBg text-main">
+        <main className="m-2 flex flex-1 rounded-2xl border border-main bg-main">
+          <ProjectManagement teamId="demo" />
+        </main>
+      </div>
+    </CurrentUserContext.Provider>
+  </QueryClientProvider>,
+)

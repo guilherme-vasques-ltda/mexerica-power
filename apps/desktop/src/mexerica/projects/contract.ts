@@ -19,6 +19,7 @@ export type ServerProject = {
   createdBy: string
   canEdit: boolean
   revision: number
+  updatedAt?: string
 }
 
 export type ProjectDraft = Pick<
@@ -263,6 +264,7 @@ export function parseProject(value: unknown): ServerProject | null {
     createdBy: typeof p.createdBy === 'string' ? p.createdBy : '',
     canEdit: p.canEdit === true,
     revision: p.revision,
+    ...(typeof p.updatedAt === 'string' ? { updatedAt: p.updatedAt } : {}),
   }
 }
 
