@@ -37,7 +37,11 @@ function sentText(): string {
   const seen = new Set<unknown>()
   const parts: string[] = []
   const walk = (value: unknown): void => {
-    if (typeof value === 'string') return void parts.push(value)
+    if (typeof value === 'string') {
+      parts.push(value)
+
+      return
+    }
     if (typeof value !== 'object' || value === null || seen.has(value)) return
     seen.add(value)
     for (const name of Object.getOwnPropertyNames(value)) {
