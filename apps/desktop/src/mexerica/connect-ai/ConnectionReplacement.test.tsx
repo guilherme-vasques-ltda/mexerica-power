@@ -253,7 +253,7 @@ test('the provider counts both profiles and edits only the selected connection',
   const ui = await openSettings()
 
   try {
-    const rows = [...ui.container.querySelectorAll('ul[aria-label="Connections"] > li')]
+    const rows = [...ui.container.querySelectorAll('ol[aria-label="Connections"] > li')]
 
     assert.equal(rows.length, 2)
     assert.match(rows[0].textContent ?? '', /Connection 1/)
