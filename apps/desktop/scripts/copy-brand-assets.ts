@@ -25,8 +25,13 @@ const LOGOS: readonly (readonly [string, string])[] = [
   ['05-icone-app/web-pwa/icone-web-512.png', 'mexerica-icone.png'],
 ]
 
-/** The illustration beside the sign-in form, from `brand/assets/login/` to `login/`. */
-const LOGIN_ART = 'ilustracao-entrada.png'
+/** The sign-in art, from `brand/assets/login/` to `login/`: the form illustration and the browser pages' Mexeriquinhas. */
+const LOGIN_ART = [
+  'ilustracao-entrada.png',
+  'mexeriquinha-feliz.png',
+  'mexeriquinha-pensativo.png',
+  'mexeriquinha-preocupado.png',
+]
 
 /** The frame sizes each mexeriquinha set ships in. */
 const SIZES = ['64', '128', '256']
@@ -37,7 +42,7 @@ function brandFiles(assets: string): Map<string, string> {
 
   for (const [from, to] of LOGOS) files.set(path.join('logo', to), path.join(assets, 'logo', from))
 
-  files.set(path.join('login', LOGIN_ART), path.join(assets, 'login', LOGIN_ART))
+  for (const art of LOGIN_ART) files.set(path.join('login', art), path.join(assets, 'login', art))
 
   const sets = path.join(assets, 'mexeriquinhas')
 

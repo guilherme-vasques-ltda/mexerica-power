@@ -114,7 +114,7 @@ class BotStorageTest {
         val res = File("src/main/res")
         assertEquals("If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.",
             note.find(File(res, "values/strings_mexerica_files.xml").readText())?.groupValues?.get(1))
-        assertEquals("Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.",
+        assertEquals("Se os arquivos estão num espaço de armazenamento próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono desse espaço.",
             note.find(File(res, "values-pt-rBR/strings_mexerica_files.xml").readText())?.groupValues?.get(1))
     }
 
