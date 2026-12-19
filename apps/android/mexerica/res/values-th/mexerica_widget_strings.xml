@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">สถานะของ Bot แสดง Bot ที่ต้องการคุณ หรือเลือกเองได้</string>
+    <string name="widget_bots_description">สถานะ Bot ของคุณ โดยแสดงตัวที่ต้องการคุณก่อน</string>
+    <string name="widget_signed_out_message">Bot และสถานะของคุณจะแสดงที่นี่</string>
+</resources>

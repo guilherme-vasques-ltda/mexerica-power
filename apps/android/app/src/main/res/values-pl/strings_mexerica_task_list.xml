@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_task_done">Gotowe</string>
+    <string name="mexerica_task_pending">Oczekujące</string>
+    <string name="mexerica_task_progress">%1$d z %2$d</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_runtime_channel">Рушій ШІ цього телефона</string>
+    <string name="phone_runtime_notification_title">Nuphos працює на цьому телефоні</string>
+    <string name="phone_runtime_notification_text">Bot можуть працювати, поки Nuphos у фоні.</string>
+    <string name="phone_runtime_this_phone">Цей телефон</string>
+    <string name="phone_runtime_off">Вимкнено</string>
+    <string name="phone_runtime_starting">Запуск</string>
+    <string name="phone_runtime_connecting">Підключення</string>
+    <string name="phone_runtime_online">Онлайн</string>
+    <string name="phone_runtime_online_sign_in">Онлайн · увійдіть у Codex нижче</string>
+    <string name="phone_runtime_paused">На паузі до відкриття Nuphos</string>
+    <string name="phone_runtime_unavailable">Не доступний</string>
+    <string name="phone_runtime_unavailable_body">У цій збірці Nuphos немає рушія ШІ телефона.</string>
+    <string name="phone_runtime_failed">Не вдалося запустити</string>
+    <string name="phone_runtime_failed_body">Рушій ШІ телефона зупинився одразу після запуску. Спробуйте ще раз.</string>
+    <string name="phone_runtime_use">Використовувати цей телефон</string>
+    <string name="phone_runtime_use_body">Запускайте Bot на цьому телефоні. Він лишається підключеним, доки ви його не зупините.</string>
+    <string name="phone_runtime_stop">СТІЙ</string>
+</resources>

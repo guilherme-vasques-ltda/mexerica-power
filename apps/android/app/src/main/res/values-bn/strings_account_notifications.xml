@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_computer_alerts">কম্পিউটার বিজ্ঞপ্তি</string>
+    <string name="computer_notifications_intro_title">যা জরুরি তা বেছে নিন</string>
+    <string name="computer_notifications_intro">যে কম্পিউটারগুলোর ওপর নির্ভর করেন সেগুলো অনুসরণ করুন। বাকিগুলো নীরব থাকবে।</string>
+    <string name="computer_notifications_empty">এই টিমে কোনো কম্পিউটার নেই।</string>
+    <string name="computer_notifications_help">ডিফল্টভাবে বন্ধ। নির্বাচিত কম্পিউটার ২ মিনিট অফলাইন থাকলে ও আবার যুক্ত হলে জানাবে। শুধু আপনার অ্যাকাউন্টে প্রযোজ্য।</string>
+    <string name="computer_notifications_online">অনলাইন</string>
+    <string name="computer_notifications_offline">অফলাইন</string>
+    <string name="account_notifications">বিজ্ঞপ্তি</string>
+    <string name="computer_notifications_load_failed">কম্পিউটার লোড করা যায়নি।</string>
+    <string name="computer_access_title">কম্পিউটার অ্যাক্সেস</string>
+    <string name="computer_access_intro_title">Bot না জিজ্ঞাসা করে কী করতে পারে</string>
+    <string name="computer_access_intro">আপনার নিজের কম্পিউটারে ডিফল্টরূপে চালু, একটি টিম কম্পিউটারে বন্ধ। আপনি এখানে যা চালু করেন, আপনি দূরে থাকাকালীন বট নিজেই করে; আড্ডায় প্রথমে আপনাকে কিছু জিজ্ঞাসা করে এবং আপনার উত্তর ছাড়া কিছুই চলে না।</string>
+    <string name="computer_access_empty">এই টিমে আপনার পরিচালিত কোনো কম্পিউটার নেই।</string>
+    <string name="computer_access_help">ফোন থেকে কম্পিউটার স্ক্রিন ধরলে Bot বিরতি নেয়। পালা থামালে সঙ্গে সঙ্গে তার অ্যাক্সেস বন্ধ হয়।</string>
+    <string name="computer_access_screen">পর্দা দেখুন</string>
+    <string name="computer_access_screen_body">বট এই স্ক্রিনে কী আছে তা দেখতে পারে এবং উইন্ডো পড়তে পারে। স্ক্রিনশট স্ক্রীনে যা আছে তা চ্যাটে ফিরিয়ে আনতে পারে।</string>
+    <string name="computer_access_apps">অ্যাপগুলি খুলুন এবং ব্যবহার করুন</string>
+    <string name="computer_access_apps_body">বট এই কম্পিউটারে অ্যাপে ক্লিক করে টাইপ করতে পারে। এটি খোলা যাই হোক না কেন আপনার নামে কাজ করতে পারে.</string>
+    <string name="computer_access_terminal">টার্মিনাল ব্যবহার করুন</string>
+    <string name="computer_access_terminal_body">বট এই কম্পিউটারে একটি টার্মিনালে কমান্ড চালাতে পারে। একটি কমান্ড ফাইল পড়তে, পরিবর্তন বা মুছে ফেলতে পারে।</string>
+    <string name="computer_access_load_failed">কম্পিউটার লোড করা যায়নি।</string>
+    <string name="account_computer_access">কম্পিউটার অ্যাক্সেস</string>
+</resources>

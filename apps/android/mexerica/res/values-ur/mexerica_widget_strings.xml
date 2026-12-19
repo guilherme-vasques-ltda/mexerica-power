@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">Bot کی حالت۔ ضروری Bot دکھاتا ہے یا ایک چنیں۔</string>
+    <string name="widget_bots_description">آپ کے Bots کی حالت، پہلے وہ جنہیں آپ کی ضرورت ہے۔</string>
+    <string name="widget_signed_out_message">آپ کے Bots اور ان کی حالت یہاں دکھے گی۔</string>
+</resources>

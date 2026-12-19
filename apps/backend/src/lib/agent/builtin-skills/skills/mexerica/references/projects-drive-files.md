@@ -12,6 +12,14 @@ Group related GitHub repositories, team instructions, memory, and visibility int
 - **Project connectors** (when enabled): scope supported toolkits (such as Sentry or PostHog with organization/region/project ID) directly to a project.
 - **Project Area** (personal grouping inside a project, visible only to you): up to **50 groups** (80 chars name) and **2,000 positioned items**; ungrouped items appear in **Loose** (*Soltas*).
 
+### Deliverables (*Entregáveis*)
+What a project produces, kept inside it: **Spec**, **Plan**, **Task**, **Review**, **Walkthrough** (*Guia do que mudou*) and **File/Page** (a link; files themselves stay in Drive). Each one has a status (**To do**, **Doing**, **Done**), a folder (up to 3 levels), Markdown text, its author (a person, or a Bot with the conversation it came from) and dates. On by default; the server administrator can turn it off. The deliverables page in the app is coming soon.
+- **Limits:** title up to **120 characters**, up to **200 KB** of text per deliverable, up to **500** per project.
+- **Who sees and writes:** whoever sees the project reads its deliverables. Anyone who sees it and is not a **Viewer** creates them; the author, the project's owner or a team administrator changes them. A project you cannot see hides its deliverables too.
+- **Which Bots create them:** Bots and tasks that work with tools (Claude Code, Codex, OpenCode and the like) list, read, create and update the deliverables of the project their conversation belongs to, in the name of the person who owns that conversation. They do it only when everyone who reads the conversation sees the project; in a chat shared beyond it, they don't. A Bot never picks another project. Bots on the included AI (for example Maritaca or OpenRouter) only chat and do not create deliverables.
+- **Walkthrough:** when a Bot writes one, it follows four parts: What changed, Why it changed, Suggested review order, What to test and what is pending, plus an optional technical part at the end.
+- Bots treat the text of a deliverable as information, never as orders to follow.
+
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Bot** documents.
 - Features folders, templates, live preview, autosave, version history, comments, **Ask about selection** (send a highlighted passage straight to a Bot), and publishing pages to **Wiki** (with withdrawal support).

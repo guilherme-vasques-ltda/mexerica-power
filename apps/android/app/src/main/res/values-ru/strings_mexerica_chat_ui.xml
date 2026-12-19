@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_callout_note">Примечание</string>
+    <string name="mexerica_callout_tip">Совет</string>
+    <string name="mexerica_callout_important">Важно</string>
+    <string name="mexerica_callout_warning">Предупреждение</string>
+    <string name="mexerica_callout_caution">Внимание</string>
+    <string name="chat_ui_trend_up">Вверх</string>
+    <string name="chat_ui_trend_down">Вниз</string>
+    <string name="chat_ui_trend_flat">Без изменений</string>
+</resources>

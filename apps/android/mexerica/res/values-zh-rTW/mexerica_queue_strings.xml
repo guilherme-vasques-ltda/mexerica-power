@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">立即傳送</string>
+    <string name="mexerica_queue_send_now_hint">立即傳送會加入目前回合，可能會中斷正在執行的工具。</string>
+    <string name="mexerica_queue_reorder_failed">無法變更順序，佇列已恢復為伺服器順序。</string>
+    <string name="mexerica_queue_drag">長按並拖曳以調整順序</string>
+    <string name="mexerica_queue_edit">編輯</string>
+</resources>

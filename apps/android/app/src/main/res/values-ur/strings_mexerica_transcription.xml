@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">آڈیو اور ویڈیو ٹرانسکرپشن</string>
+    <string name="mexerica_transcription_usage">اس ماہ %2$s میں سے %1$s استعمال کیے گئے</string>
+    <string name="mexerica_translation_usage">ترجمہ: %2$s حروف کا %1$s</string>
+    <string name="mexerica_translation_quota_exceeded">آپ نے اس ماہ کے ترجمے کے حروف استعمال کر لیے ہیں۔</string>
+    <string name="mexerica_transcription_quota_exceeded">اس ماہ %1$s مفت ٹرانسکرپشن استعمال ہو گئی۔ اپنی کلید استعمال کریں۔</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">%1$s مفت ٹرانسکرپشن استعمال ہو گئی۔ اپنی کلید استعمال کریں یا خریدیں۔</string>
+    <string name="mexerica_transcription_key_title">آپ کی ٹرانسکرپشن کلید</string>
+    <string name="mexerica_transcription_key_privacy">Mamute آڈیو اور ٹیکسٹ کو 7 دن تک رکھتا ہے اور پھر انہیں خود ہی حذف کر دیتا ہے۔ انہیں جلد حذف نہیں کیا جا سکتا۔</string>
+    <string name="mexerica_transcription_key_unreachable">ٹرانسکرپشن فراہم کنندہ تک نہیں پہنچ سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_transcription_hours">%1$d گھنٹے</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d گھنٹے %2$d منٹ</string>
+    <string name="mexerica_transcription_minutes">%1$d منٹ</string>
+    <string name="mexerica_transcription_usage_failed">اس ماہ کا استعمال لوڈ نہیں ہو سکا۔</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">اس ماہ %1$s مفت ٹرانسکرپشن استعمال ہو گئی۔</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">%1$s مفت ٹرانسکرپشن استعمال ہو گئی۔ مزید خریدیں۔</string>
+    <string name="mexerica_transcription_key_off">اپنی کلید سے ٹرانسکرپشن ابھی بند ہے۔ آپ کلید ہٹا سکتے ہیں۔</string>
+</resources>

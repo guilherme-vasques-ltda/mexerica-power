@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_auth_title">Uwierzytelnianie</string>
+    <string name="mexerica_auth_intro">Sposoby logowania na to konto.</string>
+    <string name="mexerica_auth_email_code">Kod e-mail</string>
+    <string name="mexerica_auth_email_detail">Zawsze dostępne. Kod jest wysyłany na %1$s.</string>
+    <string name="mexerica_auth_connected">Połączono</string>
+    <string name="mexerica_auth_not_connected">Nie podłączony</string>
+    <string name="mexerica_auth_connect">Połącz</string>
+    <string name="mexerica_auth_remove">Usuń</string>
+    <string name="mexerica_auth_remove_title">Usunąć logowanie %1$s?</string>
+    <string name="mexerica_auth_remove_body">Nadal możesz zalogować się przy użyciu kodu e-mail i ponownie połączyć się z %1$s, kiedy tylko chcesz.</string>
+    <string name="mexerica_auth_connect_done">Połączono metodę logowania</string>
+    <string name="mexerica_auth_remove_done">Usunięto metodę logowania</string>
+    <string name="mexerica_auth_connect_failed">Nie można połączyć metody logowania</string>
+    <string name="mexerica_auth_remove_failed">Nie można usunąć metody logowania</string>
+    <string name="mexerica_auth_sign_in_again">Wyloguj się i zaloguj ponownie, aby zmienić metody logowania.</string>
+    <string name="mexerica_auth_waiting">Dokończ w przeglądarce, aby połączyć %1$s.</string>
+    <string name="mexerica_auth_last_method">Zachowaj inny sposób logowania przed usunięciem tego.</string>
+</resources>
