@@ -92,7 +92,12 @@ private class FixtureBackend(private val scenario: String) : Interceptor {
         }
         Http.json.encodeToString(
             AgentConversationDetail.serializer(),
-            AgentConversationDetail(messages = messages, title = BenchmarkFixture.TITLE, isOwner = true, canManage = true),
+            AgentConversationDetail(
+                messages = messages,
+                title = if (scenario == BenchmarkFixture.SCENARIO_PHOTO) "Assistente" else BenchmarkFixture.TITLE,
+                isOwner = true,
+                canManage = true,
+            ),
         )
     }
 

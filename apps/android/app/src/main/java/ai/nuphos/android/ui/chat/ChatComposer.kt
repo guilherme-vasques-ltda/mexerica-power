@@ -533,11 +533,9 @@ fun ChatComposer(
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(PhotoLimit)) { pickerResult(it, true) }
     val files = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { pickerResult(it, false) }
     // Mexerica: the system camera writes one photo, which joins the draft like a picked one (MEP-1285).
-    var cameraShot by remember { mutableStateOf<Uri?>(null) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-        val shot = cameraShot
-        cameraShot = null
-        if (saved && shot != null) pickerResult(listOf(shot), true) else pickerTarget = null
+    val camera = rememberLauncherForActivityResult(CameraShot.Capture) {
+        val shot = CameraShot.take()
+        if (shot != null) pickerResult(listOf(shot), true) else pickerTarget = null
     }
 
     val receiveContent = ReceiveContentListener { content ->
@@ -1021,11 +1019,10 @@ fun ChatComposer(
                     AttachButton(if (taskComposer) painterResource(R.drawable.composer_lucide_camera) else rememberVectorPainter(Icons.Outlined.PhotoCamera), stringResource(R.string.mx_composer_take_photo), attachEnabled) {
                         try {
                             val shot = CameraShot.newUri(context)
-                            cameraShot = shot
                             pickerTarget = selectionScope
                             camera.launch(shot)
                         } catch (_: Exception) {
-                            cameraShot = null
+                            CameraShot.take()
                             pickerTarget = null
                             pickerError = resources.getString(R.string.mx_composer_no_camera)
                         }
