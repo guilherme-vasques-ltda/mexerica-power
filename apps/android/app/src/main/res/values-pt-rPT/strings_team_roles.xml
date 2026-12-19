@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="team_role_administrator">Administrador</string>
+    <string name="team_role_editor">Editor</string>
+    <string name="team_role_viewer">Leitor</string>
+    <string name="team_role_summary_administrator">Pode fazer tudo que um editor faz e também gerir membros, integrações e definições da equipa.</string>
+    <string name="team_role_summary_editor">Edita o trabalho partilhado e usa as credenciais da equipa, mas não pode ligar integrações nem gerir membros.</string>
+    <string name="team_role_summary_viewer">Vê o trabalho da equipa, conversa com Bots e faz consultas de leitura. Não pode editar o trabalho partilhado nem usar credenciais de nuvem, Kubernetes ou Git.</string>
+    <string name="team_role_can">Pode</string>
+    <string name="team_role_cannot">Não pode</string>
+    <string name="team_capability_view_team">Ver membros, quadros, painéis e contas ligadas da equipa</string>
+    <string name="team_capability_chat">Conversar com Bots e trabalhar em tarefas</string>
+    <string name="team_capability_query_databases">Fazer consultas de leitura nos bases de dados da equipa</string>
+    <string name="team_capability_use_credentials">Usar as credenciais de nuvem, Kubernetes e Git da equipa</string>
+    <string name="team_capability_edit_shared_work">Criar e editar quadros, designs, diagramas de arquitetura e painéis da equipa</string>
+    <string name="team_capability_change_databases">Preparar, aprovar e executar mudanças em bases de dados</string>
+    <string name="team_capability_change_monitors">Adicionar, alterar e pausar monitores de disponibilidade</string>
+    <string name="team_capability_write_team_knowledge">Editar habilidades, instruções e memórias da equipa</string>
+    <string name="team_capability_create_triggers">Criar gatilhos que iniciam trabalho em um horário ou evento</string>
+    <string name="team_capability_rename_team">Renomear a equipa e alterar sua imagem</string>
+    <string name="team_capability_connect_integrations">Ligar ou remover contas de nuvem, clusters, bases de dados e outras integrações</string>
+    <string name="team_capability_manage_members">Convidar pessoas, mudar funções e remover membros</string>
+    <string name="team_capability_manage_team_settings">Gerir webhooks, servidores MCP, IAs e domínios de e-mail permitidos</string>
+    <string name="team_role_change_confirm">Mudar a função de %1$s para %2$s? %3$s</string>
+</resources>

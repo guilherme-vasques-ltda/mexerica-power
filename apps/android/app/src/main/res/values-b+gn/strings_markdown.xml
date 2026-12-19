@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_copy_code">Okopia kódigo</string>
+    <string name="markdown_code_copied">Ojekopia</string>
+    <string name="markdown_image_alt">Ta\'anga</string>
+</resources>

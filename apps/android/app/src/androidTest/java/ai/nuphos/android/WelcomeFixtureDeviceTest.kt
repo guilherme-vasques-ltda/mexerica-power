@@ -53,11 +53,16 @@ class WelcomeFixtureDeviceTest {
         assertEquals(1, back)
     }
 
-    @Test fun languageMenuListsTheNineShippedLanguages() {
+    @Test fun languageMenuListsTheShippedLanguages() {
         render()
         compose.onNodeWithContentDescription("Language").performClick()
         step()
-        listOf("繁體中文 (Taiwan)", "简体中文 (China)", "日本語 (Japan)", "한국어 (South Korea)", "ไทย (Thailand)", "Bahasa Indonesia (Indonesia)", "Español (Spain)", "Français (France)", "Português (Brazil)").forEach {
+        listOf(
+            "繁體中文 (Taiwan)", "简体中文 (China)", "日本語 (Japan)", "한국어 (South Korea)", "ไทย (Thailand)",
+            "Bahasa Indonesia (Indonesia)", "Español (Spain)", "Español (Argentina)", "Português (Brazil)", "Português (Portugal)",
+            "Français (France)", "हिन्दी (India)", "Italiano (Italy)", "বাংলা (Bangladesh)", "Русский (Russia)",
+            "اردو (Pakistan)", "Avañe'ẽ (Paraguay)", "Deutsch (Germany)", "Polski (Poland)", "Українська (Ukraine)",
+        ).forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
         // "English (United States)" is both the current label and a menu row.

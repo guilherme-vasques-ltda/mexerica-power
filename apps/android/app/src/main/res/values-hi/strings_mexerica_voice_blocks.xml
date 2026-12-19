@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">श्रुतलेख (माइक्रोफोन)</string>
+    <string name="mexerica_voice_block_dictation_help">आप माइक्रोफ़ोन बटन पर बोलते हैं और टेक्स्ट संदेश बॉक्स में दिखाई देता है।</string>
+    <string name="mexerica_voice_tag_included">सम्मिलित</string>
+    <string name="mexerica_voice_tag_paid">आपकी चाबी से प्रदाता को भुगतान किया गया</string>
+    <string name="mexerica_voice_tag_needs_connecting">जोड़ने की जरूरत है</string>
+    <string name="mexerica_voice_block_read_title">Bot आवाज (जोर से पढ़ें)</string>
+    <string name="mexerica_voice_block_read_help">प्रत्येक उत्तर के नीचे सुनो बटन: Bot वही पढ़ता है जो उसने लिखा है।</string>
+    <string name="mexerica_voice_phone_voice">इस फ़ोन की आवाज़</string>
+    <string name="mexerica_voice_tag_free">निःशुल्क</string>
+    <string name="mexerica_voice_block_live_title">लाइव बातचीत</string>
+    <string name="mexerica_voice_tag_costs_more">लागत अधिक है</string>
+    <string name="mexerica_voice_block_live_help">Bot के साथ एक कॉल: आप बात करते हैं और यह तुरंत ज़ोर से उत्तर देता है।</string>
+    <string name="mexerica_voice_block_live_unavailable">अभी इस सर्वर पर लाइव बातचीत उपलब्ध नहीं है.</string>
+    <string name="mexerica_voice_block_transcription_title">ऑडियो और वीडियो ट्रांसक्राइब करें</string>
+    <string name="mexerica_voice_block_transcription_help">आपका Bots प्राप्त ऑडियो और वीडियो संदेशों को टेक्स्ट में बदल सकता है।</string>
+    <string name="mexerica_voice_block_transcription_unavailable">इस सर्वर पर ऑडियो और वीडियो ट्रांसक्राइब करना उपलब्ध नहीं है.</string>
+    <string name="mexerica_voice_block_tools_title">Bots के लिए ऑडियो उपकरण</string>
+    <string name="mexerica_voice_tag_soon">जल्द आ रहा है</string>
+    <string name="mexerica_voice_block_tools_help">जल्द ही आपका Bots आपके द्वारा कनेक्ट की गई सेवा के साथ कथन और आवाज़ जैसे ऑडियो बनाने में सक्षम होगा।</string>
+    <string name="mexerica_voice_block_tools_empty">अभी तक सेट अप करने के लिए कुछ भी नहीं है. यहां कुछ भी उपयोग या बिल नहीं किया जाता है।</string>
+    <string name="mexerica_voice_accounts_title">जुड़े हुए खाते</string>
+    <string name="mexerica_voice_accounts_help">प्रति प्रदाता एक कुंजी वह सब कुछ प्रदान करती है जो प्रदाता करता है। इसे एन्क्रिप्टेड रूप में संग्रहीत किया जाता है और दोबारा कभी नहीं दिखाया जाता है।</string>
+    <string name="mexerica_voice_used_for">इसके लिए उपयोग किया जाता है: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">इस सर्वर पर अभी तक कोई भी इसका उपयोग नहीं करता है।</string>
+    <string name="mexerica_voice_use_dictation">श्रुतलेखन</string>
+    <string name="mexerica_voice_use_bot_voice">Bot आवाज</string>
+</resources>

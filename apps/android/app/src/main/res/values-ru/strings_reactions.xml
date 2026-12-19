@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reactions_add">Добавить реакцию</string>
+    <string name="reactions_save_failed">Не удалось сохранить реакцию</string>
+    <string name="reactions_search">Поиск смайликов</string>
+    <string name="reactions_empty">Эмодзи не найдено</string>
+    <string name="reactions_you">ты</string>
+    <string name="reactions_by">%1$s отреагировал с %2$s</string>
+    <string name="reactions_names_two">%1$s и %2$s</string>
+    <plurals name="reactions_names_more">
+        <item quantity="one">%1$s, %2$s и ещё %3$d</item>
+        <item quantity="other">%1$s, %2$s и ещё %3$d</item>
+    </plurals>
+</resources>

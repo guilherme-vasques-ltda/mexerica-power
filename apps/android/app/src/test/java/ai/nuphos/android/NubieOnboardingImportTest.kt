@@ -95,7 +95,17 @@ class NubieOnboardingImportTest {
         assertEquals("id", OnboardingLanguage.code(Locale("in", "ID")))
         assertEquals("ja", OnboardingLanguage.code(Locale.JAPAN))
         assertEquals("fr", OnboardingLanguage.code(Locale.CANADA_FRENCH))
-        assertEquals("en", OnboardingLanguage.code(Locale.GERMANY))
+        assertEquals("de", OnboardingLanguage.code(Locale.GERMANY))
+        assertEquals("pt-PT", OnboardingLanguage.code(Locale.forLanguageTag("pt-PT")))
+        assertEquals("pt-BR", OnboardingLanguage.code(Locale.forLanguageTag("pt-BR")))
+        assertEquals("es-AR", OnboardingLanguage.code(Locale.forLanguageTag("es-AR")))
+        assertEquals("es", OnboardingLanguage.code(Locale.forLanguageTag("es-ES")))
+        assertEquals("ur", OnboardingLanguage.code(Locale.forLanguageTag("ur-PK")))
+        assertEquals("gn", OnboardingLanguage.code(Locale.forLanguageTag("gn-PY")))
+        assertEquals("en", OnboardingLanguage.code(Locale.forLanguageTag("sv-SE")))
         assertEquals("Chinese, Traditional", OnboardingLanguage.englishName("zh-Hant"))
+        assertEquals("Portuguese (Portugal)", OnboardingLanguage.englishName("pt-PT"))
+        assertEquals("Spanish (Argentina)", OnboardingLanguage.englishName("es-AR"))
+        assertEquals(21, OnboardingLanguage.codes.size)
     }
 }

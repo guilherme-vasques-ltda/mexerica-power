@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="entity_todo">টোডো</string>
+    <string name="entity_schedule">সময়সূচী</string>
+    <string name="entity_inbox">ইনবক্স</string>
+    <string name="entity_bot">Bot</string>
+    <string name="entity_task">টাস্ক</string>
+    <string name="entity_done">সম্পন্ন</string>
+    <string name="entity_overdue">ওভারডিউ</string>
+    <string name="entity_active">সক্রিয়</string>
+    <string name="entity_paused">বিরতি দেওয়া হয়েছে</string>
+    <string name="entity_ended">শেষ হয়েছে</string>
+    <string name="entity_needs_reply">আপনার উত্তর প্রয়োজন</string>
+    <string name="entity_answered">উত্তর দিয়েছেন</string>
+    <string name="entity_snoozed">স্নুজ করা হয়েছে</string>
+    <string name="entity_withdrawn">প্রত্যাহার করা হয়েছে</string>
+    <string name="entity_running">চলমান</string>
+    <string name="entity_waiting">তোমার জন্য অপেক্ষা করছি</string>
+    <string name="entity_archived">সংরক্ষণাগারভুক্ত</string>
+    <string name="entity_due_today">আজ, %1$s</string>
+    <string name="entity_unavailable_title">আইটেম অনুপলব্ধ</string>
+    <string name="entity_unavailable_detail">সরানো হয়েছে বা আপনার সাথে শেয়ার করা হয়নি</string>
+    <string name="entity_unavailable">অনুপলব্ধ</string>
+    <string name="entity_open_task">টাস্ক খুলুন</string>
+    <string name="entity_items">আইটেম</string>
+    <string name="entity_more">+%1$d আরো</string>
+</resources>

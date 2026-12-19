@@ -28,12 +28,15 @@ data class OnboardingBotChat(
 )
 
 /**
- * The language the onboarding speaks, as iOS `OnboardingLanguage`: one of its nine codes. This is the
- * app's language (the system's, or the one picked on the welcome screen or for the app in system
- * settings), matched as iOS `effectiveCode` matches the preferred languages.
+ * The language the onboarding speaks, as iOS `OnboardingLanguage`: one of the 21 shipped codes. This
+ * is the app's language (the system's, or the one picked on the welcome screen or for the app in
+ * system settings), matched as iOS `effectiveCode` matches the preferred languages.
  */
 object OnboardingLanguage {
-    val codes = listOf("en", "zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es", "fr", "pt-BR")
+    val codes = listOf(
+        "en", "zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es", "es-AR", "fr", "pt-BR", "pt-PT",
+        "hi", "it", "bn", "ru", "ur", "gn", "de", "pl", "uk",
+    )
 
     fun code(locale: Locale): String {
         val language = locale.language
@@ -41,12 +44,15 @@ object OnboardingLanguage {
             val traditional = locale.script == "Hant" || (locale.script.isEmpty() && locale.country in setOf("TW", "HK", "MO"))
             return if (traditional) "zh-Hant" else "zh-Hans"
         }
-        if (language == "pt") return "pt-BR"
+        if (language == "pt") {
+            return if (locale.country.equals("PT", ignoreCase = true)) "pt-PT" else "pt-BR"
+        }
+        if (language == "es") {
+            return if (locale.country.equals("AR", ignoreCase = true)) "es-AR" else "es"
+        }
         // Java's legacy code for Indonesian.
         val normalized = when (language) {
             "in" -> "id"
-            // Portuguese has one shipped variant, as iOS effectiveCode matches it.
-            "pt" -> "pt-BR"
             else -> language
         }
         return codes.firstOrNull { it == normalized } ?: "en"
@@ -61,8 +67,19 @@ object OnboardingLanguage {
         "th" -> "Thai"
         "id" -> "Indonesian"
         "es" -> "Spanish"
+        "es-AR" -> "Spanish (Argentina)"
         "fr" -> "French"
         "pt-BR" -> "Portuguese (Brazil)"
+        "pt-PT" -> "Portuguese (Portugal)"
+        "hi" -> "Hindi"
+        "it" -> "Italian"
+        "bn" -> "Bengali"
+        "ru" -> "Russian"
+        "ur" -> "Urdu"
+        "gn" -> "Guarani"
+        "de" -> "German"
+        "pl" -> "Polish"
+        "uk" -> "Ukrainian"
         else -> "English"
     }
 }

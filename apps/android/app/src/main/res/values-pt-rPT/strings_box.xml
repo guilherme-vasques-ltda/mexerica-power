@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_title">Computador Mexerica</string>
+    <string name="box_setup">Configurar a IA</string>
+    <string name="box_connect">Ligar um computador</string>
+    <string name="box_guide_body">Seus Bots e Tarefas precisam de uma IA para trabalhar: conecte seu computador com o Mexerica Desktop ou peça uma a um administrador da equipa.</string>
+    <string name="box_description">Um computador na nuvem do Mexerica, com Claude Code, Codex e outras IAs. Entre com a sua própria conta.</string>
+    <string name="box_description_opencode">Um computador na nuvem do Mexerica, com Claude Code, Codex e outras IAs. Entre com a sua própria conta.</string>
+    <string name="box_step1">1. Abra o Mexerica no seu computador.</string>
+    <string name="box_step2">2. Entre e escolha esta equipa.</string>
+    <string name="box_step3">3. Conecte seu computador e adicione uma IA.</string>
+    <string name="box_body">Um computador na nuvem com Claude Code, Codex e outras IAs. Só os computadores ligados contam no limite do seu plano.</string>
+    <string name="box_body_opencode">Um computador na nuvem com Claude Code, Codex e outras IAs. Só os computadores ligados contam no limite do seu plano.</string>
+    <string name="box_name_help">Deixe vazio para chamá-lo de %1$s.</string>
+    <string name="box_create">Criar computador</string>
+    <string name="box_creating">A criar…</string>
+    <string name="box_starting">A iniciar o computador e as IAs, normalmente leva de 10 a 30 segundos…</string>
+    <string name="box_ready">Seu computador está em execução. Escolha uma IA para entrar.</string>
+    <string name="box_failed">O computador não conseguiu iniciar.</string>
+    <string name="box_timeout">O computador não iniciou após 5 minutos.</string>
+    <string name="box_plan">Escolha um plano no Mexerica do seu computador.</string>
+    <string name="box_state_starting">A iniciar</string>
+    <string name="box_state_connecting">A ligar</string>
+    <string name="box_state_paused">Pausado</string>
+    <string name="box_state_error">Não iniciou</string>
+    <string name="box_resume">Retomar</string>
+    <string name="box_create_failed">Não foi possível criar o computador</string>
+    <string name="box_refresh_failed">Não foi possível atualizar os computadores. Tente de novo.</string>
+    <string name="box_resume_failed">Não foi possível retomar o computador. Tente de novo.</string>
+    <string name="box_uncertain">O pedido pode ter dado certo. Confira Computadores e IAs antes de criar outro computador.</string>
+    <string name="box_visit">Visitar o Mexerica</string>
+    <string name="box_name">Nome</string>
+    <string name="box_not_available">Criar um computador Mexerica não está mais disponível para esta equipa.</string>
+</resources>

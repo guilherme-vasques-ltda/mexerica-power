@@ -23,7 +23,9 @@ const AVOIDED =
   /\bruntimes?\b|\bentornos? de ejecución\b|\bambientes? de execução\b|Mexerica Engine/iu
 // The word "runtime" as each language wrote it; zh-CN 运行时 also means "while running", so it is left out.
 const RUNTIME_WORD: Partial<Record<keyof typeof MESSAGES, RegExp>> = {
+  de: /laufzeit/iu,
   fr: /environnements? d[’']exécution/iu,
+  it: /tempo di esecuzione/iu,
   ja: /ランタイム/u,
   ko: /런타임/u,
   th: /รันไทม์/u,

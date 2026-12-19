@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">ভুল ইমেল বা পাসওয়ার্ড</string>
+    <string name="mx_server_error_otp_invalid">ভুল বা মেয়াদোত্তীর্ণ কোড</string>
+    <string name="mx_server_error_otp_cooldown">অনেক কোড অনুরোধ করা হয়েছে — পরে আবার চেষ্টা করুন</string>
+    <string name="mx_server_error_unauthorized">আপনাকে সাইন আউট করা হয়েছে। আবার সাইন ইন করুন.</string>
+    <string name="mx_server_error_forbidden">আপনি এই দলের সদস্য নন</string>
+    <string name="mx_server_error_validation_error">অবৈধ ইনপুট</string>
+    <string name="mx_server_error_internal_error">অভ্যন্তরীণ সার্ভার ত্রুটি</string>
+    <string name="mx_server_error_runtime_offline">কম্পিউটার অফলাইন আছে. এটি খুলুন এবং আবার চেষ্টা করুন.</string>
+    <string name="mx_server_error_sign_in_failed">সাইন-ইন ব্যর্থ হয়েছে৷ আপনার বিদ্যমান সাইন-ইন পদ্ধতি ব্যবহার করুন বা আবার চেষ্টা করুন।</string>
+    <string name="mx_server_error_account_exists">আপনার আগের সাইন-ইন পদ্ধতি ব্যবহার করুন।</string>
+    <string name="mx_server_error_invalid_state">সাইন-ইন মেয়াদ শেষ। আবার চেষ্টা করুন.</string>
+    <string name="mx_server_error_invalid_handle">অ্যাপ থেকে আবার সাইন-ইন শুরু করুন</string>
+    <string name="mx_server_error_invalid_mfa_code">যে কোড বৈধ নয়</string>
+    <string name="mx_server_error_mfa_challenge_expired">এই সাইন-ইন মেয়াদ শেষ হয়ে গেছে। আবার সাইন ইন করুন.</string>
+    <string name="mx_server_error_rate_limited">অনেক প্রচেষ্টা; কয়েক মিনিট অপেক্ষা করুন</string>
+    <string name="mx_server_error_user_not_found">আপনার অ্যাকাউন্ট আর বিদ্যমান নেই</string>
+    <string name="mx_server_error_username_taken">এই ব্যবহারকারীর নাম ইতিমধ্যে ব্যবহার করা হয়</string>
+    <string name="mx_server_error_invalid_user_code">এই কোড ভুল বা মেয়াদ উত্তীর্ণ হয়েছে</string>
+    <string name="mx_server_error_email_not_configured">এই সার্ভারে ইমেল সাইন-ইন উপলব্ধ নেই</string>
+    <string name="mx_server_error_session_required">চালিয়ে যেতে আবার সাইন ইন করুন</string>
+    <string name="mx_server_error_ai_consent_required">AI বৈশিষ্ট্যগুলি ব্যবহার করার আগে অ্যাপটিতে বর্তমান AI ডেটা ভাগ করে নেওয়ার বিজ্ঞপ্তি পর্যালোচনা করুন এবং গ্রহণ করুন</string>
+    <string name="mx_server_error_forbidden_roles">এর মধ্যে একটি ভূমিকা প্রয়োজন: %1$s।</string>
+    <string name="mx_server_error_bad_request">বিবরণ দেখে আবার চেষ্টা করুন।</string>
+    <string name="mx_server_error_unauthorized_status">আবার সাইন ইন করুন।</string>
+    <string name="mx_server_error_forbidden_status">আপনার এর অনুমতি নেই।</string>
+    <string name="mx_server_error_not_found_status">এটি আর নেই।</string>
+    <string name="mx_server_error_conflict">সম্পাদনার সময় কিছু বদলেছে। রিফ্রেশ করে আবার চেষ্টা করুন।</string>
+    <string name="mx_server_error_too_large">খুব বড়।</string>
+    <string name="mx_server_error_too_many_attempts">অনেক চেষ্টা হয়েছে। একটু অপেক্ষা করুন।</string>
+    <string name="mx_server_error_server_problem">সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।</string>
+    <string name="mx_server_error_offline">আপনি অফলাইন। সংযোগ পরীক্ষা করুন।</string>
+    <string name="mx_server_error_timeout">সার্ভার উত্তর দিতে দেরি করেছে। আবার চেষ্টা করুন।</string>
+    <string name="mx_server_error_unreachable">সার্ভারে পৌঁছানো যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="mx_server_error_credential_key_unavailable">এই সার্ভারে নিরাপদ স্টোরেজ চালু নেই। যিনি এটি পরিচালনা করেন তাঁকে জানান।</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_insecure_server">A voz precisa de um servidor com HTTPS. Este servidor usa HTTP sem criptografia, então a voz fica desligada aqui para proteger suas chaves e mensagens.</string>
+</resources>

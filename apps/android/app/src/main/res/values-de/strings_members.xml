@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="members_title">Teammitglieder</string>
+    <string name="members_entry">Mitglieder</string>
+    <string name="members_section_members">Mitglieder</string>
+    <string name="members_section_invitations">Ausstehende Einladungen</string>
+    <string name="members_invite_title">Per E-Mail einladen</string>
+    <string name="members_email">E-Mail-Adresse</string>
+    <string name="members_role">Rolle</string>
+    <string name="members_invite">Einladen</string>
+    <string name="members_owner">Besitzer</string>
+    <string name="members_actions">Aktionen für %1$s</string>
+    <string name="members_resend">Erneut senden</string>
+    <string name="members_cancel_invite">Einladung stornieren</string>
+    <string name="members_remove">Aus dem Team entfernen</string>
+    <string name="members_remove_confirm">%1$s aus dem Team entfernen? Die Person verliert sofort den Zugriff.</string>
+    <string name="members_cancel_confirm">Einladung an %1$s stornieren?</string>
+    <string name="members_leave">Team verlassen</string>
+    <string name="members_leave_confirm">Dieses Team verlassen? Du verlierst den Zugriff, bis dich jemand erneut einlädt.</string>
+    <string name="members_invited">Einladung an %1$s gesendet.</string>
+    <string name="members_invited_no_email">Einladung für %1$s erstellt, aber die E-Mail konnte nicht gesendet werden.</string>
+    <string name="members_resent">Einladung erneut an %1$s gesendet.</string>
+    <string name="members_resent_no_email">Einladung für %1$s ist noch offen, aber die E-Mail konnte nicht gesendet werden.</string>
+    <string name="members_cancelled">Einladung an %1$s storniert.</string>
+    <string name="members_role_changed">%1$s ist jetzt %2$s.</string>
+    <string name="members_removed">%1$s wurde aus dem Team entfernt.</string>
+    <string name="members_load_failed">Teammitglieder konnten nicht geladen werden.</string>
+    <string name="members_err_invalid_email">Gib eine gültige E-Mail-Adresse ein.</string>
+    <string name="members_err_invite">Einladung konnte nicht gesendet werden.</string>
+    <string name="members_err_member">Mitglied konnte nicht aktualisiert werden.</string>
+    <string name="members_err_leave">Team konnte nicht verlassen werden.</string>
+    <string name="members_err_owner_role">Die Rolle des Eigentümers kann nicht geändert werden.</string>
+    <string name="members_err_self_role">Du kannst deine eigene Rolle nicht ändern.</string>
+    <string name="members_err_owner_remove">Der Eigentümer kann nicht entfernt werden.</string>
+    <string name="members_err_self_remove">Du kannst dich nicht selbst entfernen. Nutze stattdessen Team verlassen.</string>
+    <string name="members_err_last_admin">Ein Team braucht mindestens einen Admin.</string>
+    <string name="members_err_owner_leave">Der Eigentümer kann nicht gehen. Übertrage oder lösche zuerst das Team.</string>
+    <string name="members_err_last_admin_leave">Du bist der letzte Admin. Mache zuerst jemand anderen zum Admin.</string>
+    <string name="members_err_member_gone">Dieses Mitglied ist nicht mehr im Team.</string>
+    <string name="members_err_invite_gone">Diese Einladung existiert nicht mehr.</string>
+    <string name="members_err_already_invited">Diese E-Mail-Adresse wurde bereits eingeladen.</string>
+    <string name="members_err_resend_too_soon">Diese Einladung wurde gerade erst gesendet. Versuche es in ein paar Minuten erneut.</string>
+    <string name="members_err_forbidden">Nur Team-Admins können das tun.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">आपकी सहेजी गई कुंजियाँ लोड हो रही हैं...</string>
+    <string name="mexerica_voice_provider_limited">प्रदाता अनुरोधों को सीमित कर रहा है। कुछ मिनट प्रतीक्षा करें और पुनः प्रयास करें।</string>
+    <string name="mexerica_voice_keys_failed">आपकी सहेजी गई कुंजियाँ लोड नहीं की जा सकीं.</string>
+</resources>

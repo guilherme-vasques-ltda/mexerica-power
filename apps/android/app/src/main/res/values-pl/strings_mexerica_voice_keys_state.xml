@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">Ładowanie zapisanych kluczy…</string>
+    <string name="mexerica_voice_provider_limited">Dostawca ogranicza żądania. Poczekaj kilka minut i spróbuj ponownie.</string>
+    <string name="mexerica_voice_keys_failed">Nie można wczytać zapisanych kluczy.</string>
+</resources>

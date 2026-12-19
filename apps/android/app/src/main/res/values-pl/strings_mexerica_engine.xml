@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_engine_bundled">Wbudowany silnik — w zestawie i przetestowany</string>
+    <string name="mexerica_external_opencode">OpenCode — zainstalowany na tym komputerze</string>
+    <string name="mexerica_legacy_opencode">OpenCode — poprzednia konfiguracja</string>
+    <string name="mexerica_external_pi">Pi — zainstalowany na tym komputerze</string>
+    <string name="mexerica_engine_builtin_name">Wbudowana AI</string>
+</resources>
