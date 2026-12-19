@@ -1,6 +1,7 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
+import { botLike } from '@/mexerica/berga/full-access'
 
 export type StorageBot = { teamId: string; sessionId: string; userId: string }
 
@@ -12,7 +13,7 @@ export async function botOfConversation(
   const conversation = await getConversationBySessionId(sessionId)
 
   if (conversation?.teamId !== teamId) return null
-  let bot = isBot(conversation) ? conversation : null
+  let bot = botLike(conversation) ? conversation : null
 
   if (!bot && isBotChat(conversation)) {
     const botId = conversation.agentSessionIds?.[0]

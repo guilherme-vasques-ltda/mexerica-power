@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import {
@@ -9,6 +10,7 @@ import {
 import { sessionResources } from '@/lib/agent/session-thread-resources'
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { withResourceTitleNote } from '@/mexerica/outside-content'
 
 import { toolInputJsonSchema } from './ai-sdk-adapter'
 
@@ -57,7 +59,7 @@ export function sessionResourceToolModule(): PreviewToolModule {
 
         if (!parsed.success) return toolError(parsed.error.message)
 
-        return answer(bindSessionResource(ctx, parsed.data.resource))
+        return answer(bindSessionResource(ctx, parsed.data.resource).then(withResourceTitleNote))
       },
       list_session_resources: async (args) => {
         const parsed = list.safeParse(args)
@@ -65,9 +67,9 @@ export function sessionResourceToolModule(): PreviewToolModule {
         if (!parsed.success) return toolError(parsed.error.message)
 
         return answer(
-          resourceConversation(ctx).then(async (conversation) => ({
-            resources: await sessionResources(conversation),
-          })),
+          resourceConversation(ctx).then(async (conversation) =>
+            withResourceTitleNote({ resources: await sessionResources(conversation) }),
+          ),
         )
       },
       unlink_session_resource: async (args) => {

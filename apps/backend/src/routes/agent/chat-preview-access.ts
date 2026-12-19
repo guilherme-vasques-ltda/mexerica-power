@@ -76,6 +76,7 @@ export function renewPreviewTurnEnv(args: PreviewChatTurnArgs, prepared: Prepare
           ...args.endpoint,
           ...prepared.accessOptions,
           includeCustomMcp: false,
+          renewal: true,
         }),
         mexericaAiTurn(args, prepared),
       )

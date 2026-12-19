@@ -1,6 +1,6 @@
 /**
  * A person's Sessions on Bots (MEP-413): named groups of Bots, kept per person and per team on
- * the server. A Bot is in one Session at most; a Bot in none is under "No session". The order of
+ * the server. A Bot is in one Session at most; a Bot in none is under "My Bots". The order of
  * `sessionIds` is the order on screen. `sessionIds` only ever filters the list the app already
  * received: an id that list does not have is never fetched nor opened, only left as it was.
  */

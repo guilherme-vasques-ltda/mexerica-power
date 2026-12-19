@@ -17,6 +17,7 @@ import { t } from '../../i18n'
 import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
+import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { ProjectCommandsDock } from '../../mexerica/project-workspaces/commands-dock.ts'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
@@ -223,6 +224,7 @@ export function WorkspaceAgentPane({
             />
           )}
           {(!savedSessionId || berga) && pane?.split && <PaneMenu onClosePane={pane.closePane} />}
+          {berga && <TowerToggle teamId={teamId} userId={user.id} />}
           {savedSessionId && (
             <ChatSummaryToggle
               active={paneInFront}
@@ -277,6 +279,14 @@ export function WorkspaceAgentPane({
               />
             </ProjectCommandsDock.Provider>
           </div>
+          {berga && (
+            <TowerSidePanel
+              teamId={teamId}
+              userId={user.id}
+              summaryOpen={summaryOpen}
+              onOpenConversation={handleSessionChange}
+            />
+          )}
           {savedSessionId && (
             <ChatSummaryPanel
               key={savedSessionId}
@@ -289,7 +299,7 @@ export function WorkspaceAgentPane({
               requests={inputQueue.requests}
               requestsLoaded={inputQueue.loaded}
               requestsFailed={inputQueue.failed}
-              {...(berga && bergaSummary(teamId, savedSessionId, user))}
+              {...(berga && bergaSummary(teamId, savedSessionId, user, handleSessionChange))}
             />
           )}
         </HeaderEdge>

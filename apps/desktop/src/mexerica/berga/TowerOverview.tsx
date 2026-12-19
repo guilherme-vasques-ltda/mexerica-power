@@ -58,7 +58,7 @@ function Section({
   )
 }
 
-function ProposalCard({
+export function ProposalCard({
   proposal,
   teamId,
   refresh,
@@ -190,11 +190,13 @@ function BotCard({
   teamId,
   userId,
   onShowWork,
+  onOpenSession,
 }: {
   bot: BergaBot
   teamId: string
   userId: string
   onShowWork: (botId: string) => void
+  onOpenSession: (sessionId: string) => void
 }) {
   const [routing, setRouting] = useState(false)
   const teammate = isTeammateBot(bot)
@@ -214,6 +216,11 @@ function BotCard({
       <BotPlace bot={bot} teammate={teammate} />
       <Capabilities capabilities={bot.capabilities} />
       <div className="mt-2 flex flex-wrap gap-2">
+        {!teammate && bot.meetingJoin?.chat && (
+          <Button size="xs" variant="secondary" onClick={() => onOpenSession(bot.botId)}>
+            {t('Meetings')}: {t('Open chat')}
+          </Button>
+        )}
         <Button size="xs" variant="secondary" onClick={() => onShowWork(bot.botId)}>
           {t('Show its work')}
         </Button>
@@ -276,6 +283,7 @@ export function TowerOverview(props: Props) {
                 teamId={props.teamId}
                 userId={props.userId}
                 onShowWork={props.onShowWork}
+                onOpenSession={props.onOpenSession}
               />
             ))}
           </ul>

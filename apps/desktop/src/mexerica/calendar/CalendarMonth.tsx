@@ -2,17 +2,19 @@ import { Button as BaseButton } from '@base-ui/react/button'
 import clsx from 'clsx'
 
 import { locale, t } from '../../i18n'
-import {
-  dayKey,
-  eventDotClasses,
-  formatEventTime,
-  sameDay,
-} from '../../views/triggers/calendar/model'
+import { dayKey, eventDotClasses, sameDay } from '../../views/triggers/calendar/model'
 
-import { dayFormat, dayLabel, isRecord, occurrenceLabel } from './calendarData'
+import {
+  dayFormat,
+  dayLabel,
+  eventName,
+  eventTime,
+  isRecord,
+  occurrenceLabel,
+} from './calendarData'
 import { StatusMark } from './StatusMark'
 
-import type { CalendarOccurrence } from './calendarData'
+import type { CalendarEvent } from './calendarData'
 import type { ReactNode } from 'react'
 
 const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'short' })
@@ -21,8 +23,8 @@ type Props = {
   days: Date[]
   day: Date
   now: Date
-  events: Map<string, CalendarOccurrence[]>
-  botName: (row: CalendarOccurrence) => string | undefined
+  events: Map<string, CalendarEvent[]>
+  botName: (row: CalendarEvent) => string | undefined
   openDay: (date: Date) => void
   openOccurrence: (key: string) => void
   empty?: ReactNode
@@ -61,7 +63,7 @@ export function CalendarMonth({ days, events, empty, ...cell }: Props) {
   )
 }
 
-function Dot({ row }: { row: CalendarOccurrence }) {
+function Dot({ row }: { row: CalendarEvent }) {
   return (
     <span
       aria-hidden
@@ -85,7 +87,7 @@ function MonthCell({
   openOccurrence,
 }: Omit<Props, 'days' | 'events' | 'empty'> & {
   date: Date
-  rows: CalendarOccurrence[]
+  rows: CalendarEvent[]
   lastColumn: boolean
 }) {
   const count = rows.length
@@ -151,7 +153,7 @@ function MonthCell({
                     dateTime={row.start.toISOString()}
                     className="shrink-0 tabular-nums text-secondary"
                   >
-                    {formatEventTime(row.start)}
+                    {eventTime(row)}
                   </time>
                   <span
                     className={clsx(
@@ -159,9 +161,9 @@ function MonthCell({
                       row.status === 'scheduled' ? 'font-medium text-primary' : 'text-secondary',
                     )}
                   >
-                    {row.trigger.name}
+                    {eventName(row)}
                   </span>
-                  <StatusMark status={row.status} />
+                  <StatusMark row={row} />
                 </BaseButton>
               </li>
             )

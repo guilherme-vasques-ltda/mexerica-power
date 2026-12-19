@@ -6,7 +6,7 @@ import { revokeStandingAccessForActor } from '@/lib/claude-code-preview/computer
 import { abandonPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
 import { cancelConversationRuntime } from '@/lib/claude-code-preview/session-execution-state'
-import { leaveMeetingByBotId } from '@/lib/meetings/meetings'
+import { leaveMeetingByBotId } from '@/lib/meetings/leave'
 import { logError } from '@/lib/observability'
 import { cancelApprovalWaits } from '@/mexerica/decision-cards/store'
 

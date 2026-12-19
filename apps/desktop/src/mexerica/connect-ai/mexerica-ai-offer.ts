@@ -23,28 +23,9 @@ export function useMexericaAiModels(enabled = true) {
   return useQuery(mexericaAiOfferQuery(enabled ? user?.id : undefined), queryClient)
 }
 
-export function useLegacyAiOffer(enabled: boolean) {
-  const user = useCurrentUser()
-
-  return (
-    useQuery(
-      {
-        queryKey: ['user', user?.id, 'mexerica-ai-legacy-offered'],
-        queryFn: () => window.api.mexericaAiOffered(),
-        enabled: enabled && Boolean(user?.id),
-        staleTime: OFFER_MS,
-        refetchInterval: OFFER_MS,
-        retry: false,
-      },
-      queryClient,
-    ).data === true
-  )
-}
-
 export function useMexericaAiOffered(): boolean {
   const enabled = useEngineEnabled()
   const models = useMexericaAiModels(enabled)
-  const legacy = useLegacyAiOffer(!enabled)
 
-  return enabled ? (models.data?.length ?? 0) > 0 : legacy
+  return enabled && (models.data?.length ?? 0) > 0
 }

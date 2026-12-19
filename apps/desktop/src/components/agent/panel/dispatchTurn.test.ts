@@ -455,7 +455,7 @@ test('retrying an unstored first send for Hold preserves model config and uses t
 
     return {
       groupId: 'group-hold-1',
-      expiresAt: '2026-12-17T00:00:00.000Z',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
       files: [{ fileName: 'relatorio.pdf', size: 12, status: 'ready' }],
     }
   }

@@ -59,9 +59,15 @@ import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
+import { setupLoopIndexes } from '@/mexerica/loops/store'
+import { setupPersonalTasksIndexes } from '@/mexerica/personal-tasks/store'
+import { setupPersonalNotesIndexes } from '@/mexerica/personal-notes/store'
+import { setupPersonalPeopleIndexes } from '@/mexerica/personal-people/store'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
+import { setupSessionRecentsIndexes } from '@/mexerica/session-recents/store'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
+import { setupVaultPasswordIndexes } from '@/mexerica/vault-password/store'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
 import { ensureBoardIndexes } from '@/models/boards'
 import { setupCoreIndexes } from '@/models/indexes-core'
@@ -108,8 +114,14 @@ export async function setupIndexes(): Promise<void> {
     ['vault generations', setupVaultGenerationIndexes],
     ['berga', setupBergaIndexes],
     ['bot-dispatch', setupBotDispatchIndexes],
+    ['mexerica-loops', setupLoopIndexes],
+    ['personal-tasks', setupPersonalTasksIndexes],
+    ['personal-people', setupPersonalPeopleIndexes],
+    ['personal-notes', setupPersonalNotesIndexes],
     ['private-rooms', setupPrivateRoomIndexes],
+    ['session-recents', setupSessionRecentsIndexes],
     ['vault-entries', setupVaultEntryIndexes],
+    ['vault-password', setupVaultPasswordIndexes],
     ['vault-files', setupVaultFileIndexes],
     ['token-revocation', setupTokenRevocationIndexes],
     ['password-login', setupPasswordIndexes],

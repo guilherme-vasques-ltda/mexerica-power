@@ -38,7 +38,8 @@ export class BergaError extends Error {
   }
 }
 
-async function request(teamId: string, op: BergaOperation): Promise<unknown> {
+/** One BERGA operation through main; a refusal throws its status and code. */
+export async function request(teamId: string, op: BergaOperation): Promise<unknown> {
   const response = await window.api.mexericaBerga(teamId, op)
 
   if (!response.ok) throw new BergaError(response.message, response.status, response.code)
@@ -54,6 +55,11 @@ export type BergaCapabilities = {
   autopilotSchedule: boolean
   autopilotAuto: boolean
   autopilotRules: boolean
+  /** BERGA may use a Bot's Files, Bot tools and Private conversation. */
+  botSections: boolean
+  /** The Director mode window, and its lessons. */
+  director: boolean
+  directorLessons: boolean
 }
 
 /** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
@@ -67,10 +73,14 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       autopilotSchedule?: unknown
       autopilotAuto?: unknown
       autopilotRules?: unknown
+      botSections?: unknown
+      director?: unknown
+      directorLessons?: unknown
     } | null
     const berga = value?.berga === 1
     const autopilot = berga && value.autopilot === 1
     const autopilotSchedule = autopilot && value.autopilotSchedule === 1
+    const director = berga && value.director === 1
 
     return {
       berga,
@@ -80,6 +90,9 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       autopilotSchedule,
       autopilotAuto: autopilotSchedule && value.autopilotAuto === 1,
       autopilotRules: autopilot && value.autopilotRules === 1,
+      botSections: berga && value.botSections === 1,
+      director,
+      directorLessons: director && value.directorLessons === 1,
     }
   } catch (error) {
     if (error instanceof BergaError && error.status === 404)
@@ -91,6 +104,9 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
         autopilotSchedule: false,
         autopilotAuto: false,
         autopilotRules: false,
+        botSections: false,
+        director: false,
+        directorLessons: false,
       }
     throw error
   }

@@ -72,6 +72,31 @@ describe('panel runner Nuphos client', () => {
     expect(authorizationHeaders).toEqual(['Bearer test-token'])
   })
 
+  test('the same client answers as mexerica, the name scripts are shown', async () => {
+    authorizationHeaders = []
+    const result = await runPanel(`
+      if (mexerica !== nuphos) throw new Error('two clients')
+      const response = await mexerica.get('/teams/${TEAM_ID}/usage')
+      emit({ kind: 'scalar', title: 'Cost', value: response.value, unit: 'usd' })
+    `)
+
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout).toContain('__PANEL_OUTPUT__')
+    expect(authorizationHeaders).toEqual(['Bearer test-token'])
+  })
+
+  test('another team is refused through mexerica too', async () => {
+    authorizationHeaders = []
+    const result = await runPanel(`
+      await mexerica.get('/teams/0000000000000000000000b2/usage')
+    `)
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain('mexerica client may only call routes for this dashboard team')
+    expect(result.stderr).not.toContain('nuphos')
+    expect(authorizationHeaders).toHaveLength(0)
+  })
+
   test('rejects routes for another team before sending the token', async () => {
     authorizationHeaders = []
     const result = await runPanel(`

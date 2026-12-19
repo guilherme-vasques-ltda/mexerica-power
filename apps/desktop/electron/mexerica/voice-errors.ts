@@ -24,6 +24,7 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_provider_limited: 'The provider is limiting requests; wait a few minutes and try again',
   voice_provider_unreachable: 'Could not reach the voice provider',
   voice_choice_invalid: 'This model or voice is not offered',
+  voice_provider_no_credit: 'The provider account has no credit left',
   voice_speech_limited: 'Too many read-aloud requests; try again later',
   voice_transcription_limited: 'Too many voice-to-text requests; try again later',
   voice_audio_invalid: 'This recording format is not supported',
@@ -46,4 +47,5 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_relay_busy: 'The server has no room for another call; try again in a moment',
   voice_call_not_found: 'This call is no longer open',
   voice_relay_upgrade: 'Update the app to call your Bot',
+  voice_audio_tools_off: 'Turn the service on in Settings > Voice first',
 }

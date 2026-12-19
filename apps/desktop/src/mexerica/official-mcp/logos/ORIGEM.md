@@ -1,0 +1,17 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
+# Origem de cada logo dos conectores oficiais
+
+Os logos ficam aqui, fora de `brand/`. A arte de `brand/` tem licença própria e cobre só a marca do produto.
+Os arquivos são locais: o cartão não busca imagem na rede. Os PNG foram reduzidos para 128 × 128, sem outra alteração.
+
+| Conector      | O que aparece                | Origem                                                                                                                    | Regra de uso                                                         |
+| :------------ | :--------------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------- |
+| Titanos       | Ícone do site, reduzido      | Favicon de https://www.titanos.com.br (o site barra o download direto; obtido pelo serviço público de favicons do Google) | Marca do Titanos. Usada só para identificar o serviço conectado      |
+| Otto Doti     | Ícone do site, reduzido      | https://otto.doti.gg (`/icon.png`)                                                                                        | Marca do Otto Doti. Usada só para identificar o serviço conectado    |
+| Visor Finance | Ícone do site, reduzido      | https://visorfinance.app (`/meta/favicon.png`)                                                                            | Marca da Visor. Usada só para identificar o serviço conectado        |
+| Higgsfield    | Ícone do site, reduzido      | https://higgsfield.ai (`/apple-icon.png`)                                                                                 | Marca da Higgsfield. Usada só para identificar o serviço conectado   |
+| Helium 10     | Ícone do site, reduzido      | https://www.helium10.com (`/app/themes/helium10/assets/favicon/apple-icon-180x180.png`)                                   | Marca da Helium 10. Usada só para identificar o serviço conectado    |
+| Jungle Scout  | Ícone do site, sem alteração | https://www.junglescout.com (`/wp-content/uploads/2025/04/favicon-16.svg`)                                                | Marca da Jungle Scout. Usada só para identificar o serviço conectado |
+
+Os logos de terceiros são marcas de cada empresa. Ficam no app só para identificar o serviço que a pessoa conecta, sem sugerir parceria.

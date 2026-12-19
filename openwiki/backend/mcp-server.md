@@ -13,6 +13,10 @@ sources:
     resource: repo://apps/backend/src/lib/agent/decision-answer.test.ts
   - id: openwiki-source-f55cc782ceddd0cce4b86f1c
     resource: repo://apps/backend/src/lib/mcp/declaration-budget.ts
+  - id: openwiki-source-03ca32603ba8203e62a6d840
+    resource: repo://apps/backend/src/lib/mcp/probe.test.ts
+  - id: openwiki-source-5b73d0bd4b42683ef02c5684
+    resource: repo://apps/backend/src/lib/mcp/probe.ts
   - id: openwiki-source-2b2a90ef198b7a9176853854
     resource: repo://apps/backend/src/lib/mcp/protocol.ts
   - id: openwiki-source-95d8f06cf98bbf13a2ca7fbe
@@ -81,6 +85,16 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-discovery/runtime-catalog.ts
   - id: openwiki-source-77f15ca4a2abdde1fd3e8733
     resource: repo://apps/backend/src/mexerica/mcp-discovery/tool-search.ts
+  - id: openwiki-source-cfad39702079482998861f31
+    resource: repo://apps/backend/src/mexerica/mcp-query-response.ts
+  - id: openwiki-source-0b147ae4b497980c35a498ea
+    resource: repo://apps/backend/src/mexerica/official-mcp/departures.ts
+  - id: openwiki-source-5c1aaf4e6e8f1755d733ec43
+    resource: repo://apps/backend/src/mexerica/official-mcp/flow.mongo.test.ts
+  - id: openwiki-source-f79456f6861a78e2302e2fae
+    resource: repo://apps/backend/src/mexerica/official-mcp/flow.ts
+  - id: openwiki-source-cc30747fa6fb0c03ec607769
+    resource: repo://apps/backend/src/mexerica/outside-content.test.ts
   - id: openwiki-source-4c1e4657da87983d14ccbf66
     resource: repo://apps/backend/src/mexerica/plugins/mcp-transport.ts
   - id: openwiki-source-a3cbd27cf204cb9444a6377d
@@ -95,6 +109,8 @@ sources:
     resource: repo://apps/backend/src/routes/oauth/authorize.ts
   - id: openwiki-source-9bfa1143b1889d1dc79d366f
     resource: repo://apps/backend/src/routes/oauth/token.ts
+  - id: openwiki-source-6915d2ecd033e2cf05cff1ca
+    resource: repo://apps/backend/src/routes/team-mcp-probe-auth.test.ts
   - id: openwiki-source-2a8c4e3791063d2a7ed76011
     resource: repo://apps/backend/src/routes/team-mcp-servers.ts
   - id: openwiki-source-bfdf74320e03fc39967e0cbc
@@ -131,6 +147,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.test.ts
   - id: openwiki-source-823b4a5886fc9adcca6e373f
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.ts
+  - id: openwiki-source-2378ad63a4e7327e37378569
+    resource: repo://apps/desktop/src/views/connector-info/McpServerEditorDialog.probe.test.tsx
   - id: openwiki-source-c731df7fd271fc753ec8dc7a
     resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4
@@ -200,6 +218,10 @@ an agent token cannot change that selection through MCP.
 
 ## Team MCP servers
 
+A remote team MCP server can use official OAuth sign-in through the backend. The
+sign-in ends when the person leaves the team, and the cleanup sweep runs without
+requiring a new sign-in.
+
 Before saving, Desktop checks the name and reserved namespaces, rejects
 URLs with embedded credentials, query strings or fragments, and accepts
 up to ten optional headers. Header names must be unique regardless of case.
@@ -249,6 +271,15 @@ replies are handled without repeating the action. Discovery and experimental log
 are not changed. For an expired shared Mexerica Plugins account, only an
 administrator can select a team connection to reconnect. The repaired connection
 keeps its id, but members and bot grants are not restored automatically.
+
+### Testing a connection before saving
+
+In the Desktop editor, a team administrator can test a draft without
+saving it. The backend initializes the connection and requests the tool
+list without invoking a tool. The preview distinguishes a partial result
+from a complete list with only some entries displayed. Failures appear
+inline, and editing the draft clears stale results. When editing an existing
+server, the editor uses the saved server ID only if the URL is unchanged.
 
 ### Attaching them to a conversation
 
@@ -331,6 +362,12 @@ body is limited to 16 KiB. An ordinary approval must show the complete
 arguments within 4 KiB, eight levels and 128 values; over-limit inputs are
 refused rather than truncated. The ordinary reply reader accepts up to
 512 KiB. See the [external MCP guide](../../docs/mcp.md).
+
+By default, successful external reads and query replies start with a note
+identifying the entire result as data, not instructions. The note preserves
+the original blocks and structured content and does not count toward the
+64-block or 512 KiB limits. Refused results do not receive a note.
+See [outside content notes](../operations/self-hosting-deployment.md#outside-content-notes).
 
 `mcp_search` returns up to 24 compact records; names that do not resolve to
 a single tool are refused. Results are untrusted metadata, not instructions.

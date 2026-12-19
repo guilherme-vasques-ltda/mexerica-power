@@ -20,6 +20,14 @@ export const LIVE_PROVIDER_COPY: Record<LiveProvider, { name: SkyKey; text: SkyK
     name: 'OpenAI Realtime',
     text: 'Voice conversation by OpenAI, with the screen at up to 1 frame per second.',
   },
+  gemini_duplex: {
+    name: 'Natural conversation (beta)',
+    text: 'Gemini Live Duplex listens, sees and speaks at the same time. Optimized for English: in other languages quality may vary. Costs more, about US$ 0.11 per minute with the screen, billed even in silence. Only with your own key.',
+  },
+  openai_live: {
+    name: 'GPT-Live 1.2',
+    text: 'Voice conversation by OpenAI that listens while it speaks. Voice only: the screen does not go to it here. Only with your own key.',
+  },
 }
 
 export const LIVE_CREDENTIAL_COPY: Record<
@@ -82,6 +90,11 @@ export const LIVE_PAUSE_COPY: Record<
     line: 'You withdrew the Live mode permission in Settings.',
     actions: ['openSettings', 'end'],
   },
+  cost_cap: {
+    title: 'Live paused: cost cap reached',
+    line: 'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.',
+    actions: ['openSettings', 'end'],
+  },
 }
 
 type ErrorCopy = { title: SkyKey; lines: SkyKey[]; settings: boolean }
@@ -90,11 +103,19 @@ const NO_SWITCH: SkyKey = 'I did not switch providers or keys: that choice is yo
 const STOPPED: SkyKey = 'Live stopped. The microphone and the screen are not being sent.'
 
 /** The three ways one provider can fail, each with that provider's own words. */
-function providerErrors(name: { missing: SkyKey; refused: SkyKey; dropped: SkyKey }) {
+function providerErrors(
+  name: { missing: SkyKey; refused: SkyKey; dropped: SkyKey },
+  ownKeyOnly = false,
+) {
   return {
     missing_key: {
       title: name.missing,
-      lines: ['Add the key in Settings, or choose Mexerica Cloud there.', NO_SWITCH],
+      lines: [
+        ownKeyOnly
+          ? 'Add the key in Settings. This option works only with your own key.'
+          : 'Add the key in Settings, or choose Mexerica Cloud there.',
+        NO_SWITCH,
+      ],
       settings: true,
     },
     invalid_key: {
@@ -117,6 +138,23 @@ const OPENAI = providerErrors({
   dropped: 'OpenAI Realtime disconnected',
 })
 
+const DUPLEX = providerErrors(
+  {
+    missing: 'Natural conversation (beta) has no key',
+    refused: 'Google refused the key for Natural conversation (beta)',
+    dropped: 'Natural conversation (beta) disconnected',
+  },
+  true,
+)
+const GPT_LIVE = providerErrors(
+  {
+    missing: 'GPT-Live 1.2 has no key',
+    refused: 'OpenAI refused the GPT-Live 1.2 key',
+    dropped: 'GPT-Live 1.2 disconnected',
+  },
+  true,
+)
+
 /** One entry per closed code: a new code is a compile error here until it has honest text. */
 export const LIVE_ERROR_COPY: Record<LiveError, ErrorCopy> = {
   gemini_live_missing_key: GEMINI.missing_key,
@@ -125,6 +163,12 @@ export const LIVE_ERROR_COPY: Record<LiveError, ErrorCopy> = {
   openai_realtime_missing_key: OPENAI.missing_key,
   openai_realtime_invalid_key: OPENAI.invalid_key,
   openai_realtime_disconnected: OPENAI.disconnected,
+  gemini_duplex_missing_key: DUPLEX.missing_key,
+  gemini_duplex_invalid_key: DUPLEX.invalid_key,
+  gemini_duplex_disconnected: DUPLEX.disconnected,
+  openai_live_missing_key: GPT_LIVE.missing_key,
+  openai_live_invalid_key: GPT_LIVE.invalid_key,
+  openai_live_disconnected: GPT_LIVE.disconnected,
   live_mic_permission_denied: {
     title: 'macOS did not allow the microphone',
     lines: ['Allow the microphone for Mexerica in System Settings › Privacy & Security.'],
@@ -165,6 +209,11 @@ export const LIVE_ERROR_COPY: Record<LiveError, ErrorCopy> = {
     title: 'Live mode is not allowed right now',
     lines: ['A Skyberga safety rule refused the request. Nothing was sent.'],
     settings: false,
+  },
+  live_cost_cap: {
+    title: 'This session reached its cost cap',
+    lines: ['Raise the cap in Settings › Skyberga, or start a new session.'],
+    settings: true,
   },
   live_comm_error: {
     title: 'I lost the connection to the Mac|live',

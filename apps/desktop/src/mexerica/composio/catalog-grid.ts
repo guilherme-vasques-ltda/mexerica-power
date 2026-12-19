@@ -1,3 +1,5 @@
-export { CatalogCategoryCards, CatalogGrid } from './CatalogGrid.tsx'
+export { CatalogGrid } from './CatalogGrid.tsx'
 export { CatalogPersonal } from './CatalogPersonal.tsx'
+export { ConnectorBrowse } from './ConnectorBrowse.tsx'
 export { useCatalogGrid } from './use-catalog-grid.tsx'
+export { personalCards } from './service-cards.tsx'

@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import {
   autopilotTimeoutError,
   completeViaMexericaAi,
+  gatewayOrNull,
   normalizeRuntimeError,
   raceDeadline,
   runBestEffort,
@@ -16,16 +17,14 @@ import {
   parseClassification,
 } from './autopilot-prompt'
 import { filterSafePromptRules } from './autopilot-rules-policy'
+import { denyAllPermissions, TOOLLESS_TURN_ENV, toollessTurnRuntime } from './autopilot-toolless'
 import { findBerga } from './identity'
 
 import type { DiagnosticCandidate } from './autopilot-gate'
 import type { PromptAutopilotRule } from './autopilot-rules-policy'
 import type { AutopilotClassification } from './autopilot-store'
 import type { Scope } from './proposal-store'
-import type {
-  OpenAbPermissionOutcome,
-  OpenAbPermissionRequest,
-} from '@/lib/claude-code-preview/openab-acp-session'
+import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 
 export {
@@ -36,44 +35,18 @@ export {
 }
 
 export const MAX_OUTPUT_CHARS = 16_384
-export const TOOLLESS_TURN_MARK = 'mexerica-toolless-turn.1'
-export const TOOLLESS_TURN_ENV = 'MEXERICA_TOOLLESS_TURN'
+export {
+  denyAllPermissions,
+  TOOLLESS_TURN_ENV,
+  TOOLLESS_TURN_MARK,
+  toollessTurnRuntime,
+} from './autopilot-toolless'
 
 const PER_CANDIDATE_MAX_MS = 25_000
 const CONNECT_TIMEOUT_MS = 10_000
 const CALL_TIMEOUT_MS = 12_000
 const CLOSE_SESSION_TIMEOUT_MS = 2_000
 const MIN_REMAINING_MS = 500
-
-/** Denies every tool permission request so the isolated classifier can never act. */
-export function denyAllPermissions(
-  request: OpenAbPermissionRequest,
-): Promise<OpenAbPermissionOutcome> {
-  const reject = request.options.find(
-    (option) => option.kind === 'reject_once' || option.kind === 'reject_always',
-  )
-
-  return Promise.resolve(
-    reject
-      ? { outcome: { outcome: 'selected', optionId: reject.optionId } }
-      : { outcome: { outcome: 'cancelled' } },
-  )
-}
-
-/** Verifies the runtime reports permission relay, HTTP session metadata forwarding, and Claude's hard tool-less profile mark. */
-export function toollessTurnRuntime(init: Record<string, unknown>): boolean {
-  const caps = init.agentCapabilities as
-    { _meta?: Record<string, unknown>; mcpCapabilities?: { http?: unknown } } | undefined
-  const adapter = caps?._meta?.['dev.openab/adapterVersion']
-
-  return (
-    caps?._meta?.['dev.openab/permissionRelay'] === true &&
-    caps.mcpCapabilities?.http === true &&
-    typeof adapter === 'string' &&
-    adapter.startsWith('claude-agent-acp@') &&
-    adapter.split('+').includes(TOOLLESS_TURN_MARK)
-  )
-}
 
 export type ResolvedClassifierRuntime = { endpoint: TeamRuntimeEndpoint; provider: string }
 export type ClassifierClient = Pick<
@@ -90,6 +63,8 @@ export type ClassifierDeps = {
   ) => Promise<string | null>
   resolveRuntime: (scope: Scope) => Promise<ResolvedClassifierRuntime>
   connect: (endpoint: TeamRuntimeEndpoint, budgetMs: number) => Promise<ClassifierClient>
+  /** Model and effort for the runtime session; the runtime's own defaults when absent. */
+  runtimeDefaults?: RuntimeDefaults
 }
 
 const runtimeUnsupported = () =>
@@ -137,6 +112,7 @@ async function runAcpClassification(
   provider: 'claude-code',
   prompt: string,
   remaining: () => number,
+  defaults?: RuntimeDefaults,
 ): Promise<AutopilotClassification> {
   let sessionId: string | undefined
 
@@ -149,6 +125,7 @@ async function runAcpClassification(
         client.createSession('/workspace', [], CLASSIFIER_SYSTEM_PROMPT, {
           provider,
           env: { [TOOLLESS_TURN_ENV]: '1' },
+          ...(defaults ? { defaults } : {}),
         }),
       remaining(),
       {
@@ -220,7 +197,7 @@ async function tryGateway(
     () =>
       deps
         .completeViaGateway(scope, CLASSIFIER_SYSTEM_PROMPT, prompt, controller.signal)
-        .catch(() => null),
+        .catch(gatewayOrNull),
     remainingMs,
     {
       onTimeout: () => {
@@ -268,11 +245,23 @@ async function runSinglePass(
       },
     )
 
-    return await runAcpClassification(client, target.provider, prompt, remaining)
+    return await runAcpClassification(
+      client,
+      target.provider,
+      prompt,
+      remaining,
+      deps.runtimeDefaults,
+    )
   } catch (error) {
     throw normalizeRuntimeError(error) ?? error
   }
 }
+
+/** Without a rule-free baseline to clamp against, owner text can never make a nudge high-confidence. */
+const capConfidence = (result: AutopilotClassification): AutopilotClassification =>
+  result.verdict === 'nudge' && result.confidence === 'high'
+    ? { ...result, confidence: 'medium' }
+    : result
 
 /** Runs ephemeral, strictly tool-less classification under an absolute deadline with server-side rule clamping. */
 export async function classifyCandidate(
@@ -282,6 +271,9 @@ export async function classifyCandidate(
   overrides: Partial<ClassifierDeps> & {
     deadlineAt?: number
     rules?: readonly PromptAutopilotRule[]
+    guidance?: string
+    /** One model call: rules and guidance go in the same pass, and a nudge stays below high. */
+    singlePass?: boolean
   } = {},
 ): Promise<AutopilotClassification> {
   const deps: ClassifierDeps = { ...defaultDeps, ...overrides }
@@ -289,12 +281,18 @@ export async function classifyCandidate(
   const maxAt = nowMs() + PER_CANDIDATE_MAX_MS
   const deadlineAt = Math.min(overrides.deadlineAt ?? maxAt, maxAt)
   const remaining = () => deadlineAt - nowMs()
-  const basePrompt = buildClassifierPrompt(candidate, locale)
-  const baseline = await runSinglePass(deps, scope, basePrompt, remaining)
   const safeRules = filterSafePromptRules(overrides.rules)
 
-  if (!safeRules.length || baseline.verdict !== 'nudge') return baseline
-  const rulePrompt = buildClassifierPrompt(candidate, locale, safeRules)
+  if (overrides.singlePass) {
+    const prompt = buildClassifierPrompt(candidate, locale, safeRules, overrides.guidance)
+
+    return capConfidence(await runSinglePass(deps, scope, prompt, remaining))
+  }
+  const basePrompt = buildClassifierPrompt(candidate, locale)
+  const baseline = await runSinglePass(deps, scope, basePrompt, remaining)
+
+  if ((!safeRules.length && !overrides.guidance) || baseline.verdict !== 'nudge') return baseline
+  const rulePrompt = buildClassifierPrompt(candidate, locale, safeRules, overrides.guidance)
 
   return clampRuleClassification(baseline, await runSinglePass(deps, scope, rulePrompt, remaining))
 }

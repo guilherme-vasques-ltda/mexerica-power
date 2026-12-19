@@ -51,9 +51,9 @@ export type RuntimeControl = {
   /** Nothing can be picked right now: a move is in flight. A running turn does not block one (#4619). */
   selectDisabled?: boolean
   unavailable?: boolean
-  /** A group chat's unavailable Bots, or a Bot's own last reply failure. */
+  /** A Bot's own last reply that failed (#7045). */
   offlineAgent?: {
-    kind: 'offline' | 'signIn' | 'gone' | 'failed'
+    kind: 'failed'
     text: string
     action: { label: string; run: () => void } | null
   }
@@ -179,7 +179,7 @@ export function RuntimeSelector({
                 className="size-3.5"
               />
             }
-            label={t('Runtime')}
+            label={t('Where it runs')}
             footer={rowFooter}
             note={
               <SummaryMenuNote>

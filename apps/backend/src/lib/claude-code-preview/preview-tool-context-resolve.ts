@@ -35,6 +35,8 @@ export async function resolvePreviewToolContext(args: {
     ...(context?.activeTurnHuman === true ? { turnHuman: true } : {}),
     ...(context?.localTools === true ? { localTools: true } : {}),
     ...(context?.secretCard === true ? { secretCard: true } : {}),
+    ...(context?.chartTypes?.length ? { chartTypes: context.chartTypes } : {}),
+    ...(context?.uiCatalog?.length ? { uiCatalog: context.uiCatalog } : {}),
     locale: conversation?.metadata?.locale ?? 'en',
     ...(conversation?.agentRuntime ? { agentRuntime: conversation.agentRuntime } : {}),
     ...(context?.diagramId ? { diagramId: context.diagramId } : {}),

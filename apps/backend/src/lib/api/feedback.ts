@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import type { ApiOperation } from './registry'
@@ -32,12 +33,12 @@ export const feedbackApiOperations = [
     method: 'post',
     path: '/feedback',
     tags: ['Feedback'],
-    summary: 'Report a Nuphos bug or request a feature',
+    summary: 'Report a Mexerica bug or request a feature',
     description:
-      'Public, unauthenticated. Any person or agent that hits a problem using Nuphos, or misses a ' +
-      'capability, can file it here. Reports are stored for triage. Deployments may notify a webhook with the saved report ID. ' +
+      'Requires a person signed in to the Mexerica app; tokens of agents, CLIs and conversations are refused. ' +
+      'A person who hits a problem using Mexerica, or misses a capability, can file it here. Reports are stored for triage. Deployments may notify a webhook with the saved report ID. ' +
       'Rate limited per client; 429 means retry later.',
-    auth: 'none',
+    auth: 'bearer',
     requestSchema: feedbackRequestSchema,
     responseSchema: feedbackResponseSchema,
   },

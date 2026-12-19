@@ -118,6 +118,12 @@ const CASES: { name: string; nav: NavigationSnapshot }[] = [
     }),
   },
   { name: 'schedule', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.schedule') },
+  {
+    name: 'personal tasks',
+    nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.personalTasks'),
+  },
+  { name: 'people', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.personalPeople') },
+  { name: 'notes', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.personalNotes') },
   { name: 'members', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.members') },
   { name: 'architecture', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.architecture') },
   {
@@ -701,6 +707,29 @@ test('a desktop route opens only a Box; a bare display or no target opens Agents
   assert.equal(navigationFromAppPath(`/teams/${T}/desktop/box-1`)?.filter, 'box-1')
 })
 
+test('personal tasks has its own address and never resolves as Tasks or Agenda', () => {
+  const path = `/teams/${T}/personal-tasks`
+  const nav = emptyNavigation({ kind: 'team', teamId: T }, 'team.personalTasks')
+
+  assert.equal(pageLocationForNavigation(nav).href, path)
+  assert.equal(navigationFromAppPath(path)?.active, 'team.personalTasks')
+  assert.equal(navigationFromAppPath(`${path}/item`), null)
+})
+
+test('People and Notes have their own addresses and nothing below them', () => {
+  for (const [segment, active] of [
+    ['people', 'team.personalPeople'],
+    ['notes', 'team.personalNotes'],
+  ] as const) {
+    const path = `/teams/${T}/${segment}`
+    const nav = emptyNavigation({ kind: 'team', teamId: T }, active)
+
+    assert.equal(pageLocationForNavigation(nav).href, path)
+    assert.equal(navigationFromAppPath(path)?.active, active)
+    assert.equal(navigationFromAppPath(`${path}/someone`), null)
+  }
+})
+
 test('route table round-trips: produce → parse → produce is a fixed point', () => {
   for (const { name, nav } of CASES) {
     const location = pageLocationForNavigation(nav)
@@ -1233,4 +1262,56 @@ test('Home has a dashboard route separate from composing a task', () => {
     path,
     pageLocationForNavigation(emptyNavigation({ kind: 'team', teamId: T }, 'team.agent')).href,
   )
+})
+
+test('team and detail route ids reject dot segments and encoded slashes', () => {
+  assert.equal(navigationFromAppPath('/teams/%2e%2e/dashboards'), null)
+  assert.equal(navigationFromAppPath('/teams/a%2Fb/dashboards'), null)
+  assert.equal(teamIdFromAppPath('/teams/%2e%2e/dashboards'), null)
+  assert.equal(teamIdFromAppPath('/teams/a%2Fb/dashboards'), null)
+  assert.equal(navigationFromAppPath(`/teams/${T}/dashboards/%2e%2e`), null)
+
+  for (const bad of ['%2E%2E%2F%2E%2E%2Fother', 'a%2Fb', 'a%5Cb', 'x%20y', 'a'.repeat(129)]) {
+    assert.equal(
+      navigationFromAppPath(`/teams/${T}/dashboards/${bad}`)?.nuphosDashboard,
+      undefined,
+      `dashboards/${bad}`,
+    )
+    assert.equal(
+      navigationFromAppPath(`/teams/${T}/designs/${bad}`)?.designDetail,
+      undefined,
+      `designs/${bad}`,
+    )
+    assert.equal(
+      navigationFromAppPath(`/teams/${T}/architecture/${bad}`)?.architectureDetail,
+      undefined,
+      `architecture/${bad}`,
+    )
+  }
+
+  assert.equal(
+    navigationFromAppPath(`/teams/${T}/dashboards/dash_1-a`)?.nuphosDashboard?.dashboardId,
+    'dash_1-a',
+  )
+  assert.equal(
+    navigationFromAppPath(`/teams/${T}/designs/des_1-a`)?.designDetail?.designId,
+    'des_1-a',
+  )
+  assert.equal(
+    navigationFromAppPath(`/teams/${T}/architecture/diag_1-a`)?.architectureDetail?.diagramId,
+    'diag_1-a',
+  )
+})
+
+test('route parsing keeps legitimate slash-bearing segments intact', () => {
+  const roleArn = 'arn:aws:iam::682033483399:role/nuphos'
+  const logGroup = '/aws/lambda/nuphos-worker'
+  const legacy = [
+    `/teams/${T}/infra/aws/682033483399/roles/${encodeURIComponent(roleArn)}`,
+    `/teams/${T}/infra/aws/682033483399/cloudwatch-logs/${encodeURIComponent(logGroup)}`,
+  ]
+
+  for (const path of legacy) {
+    assert.ok(navigationFromAppPath(path), path)
+  }
 })

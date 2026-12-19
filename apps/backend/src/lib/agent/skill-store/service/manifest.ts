@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { AppError } from '@/lib/errors'
+import { readSkillDescriptions } from '@/mexerica/skill-descriptions'
 
 import {
   getSkillRecord,
@@ -118,24 +120,21 @@ export async function getSkillManifest(scope: string): Promise<SkillManifestResp
   const { skills, orphans } = groupSkillObjects(listing.objects)
   const s3 = requireSkillsStore(normalized)
 
-  const summaries: Omit<SkillSummary, 'metadata'>[] = []
+  const descriptions = await readSkillDescriptions(
+    skills.flatMap((skill) => {
+      const skillMdKey = `${SKILL_OBJECT_KEY_PREFIX}${skill.name}/SKILL.md`
+      const skillMd = skill.files.find((f) => f.key === skillMdKey)
 
-  for (const skill of skills) {
-    let description: string | null = null
-    const skillMdKey = `${SKILL_OBJECT_KEY_PREFIX}${skill.name}/SKILL.md`
-    const skillMd = skill.files.find((f) => f.key === skillMdKey)
-
-    if (skillMd) {
-      try {
-        const body = await s3.getObjectBody(skillObjectKey(normalized, skillMdKey))
-
-        description = parseSkillDescription(body.toString('utf8'))
-      } catch {
-        description = null
-      }
-    }
-    summaries.push(summarizeSkill(skill, description))
-  }
+      return skillMd
+        ? [{ name: skill.name, key: skillObjectKey(normalized, skillMdKey), etag: skillMd.etag }]
+        : []
+    }),
+    (key) => s3.getObjectBody(key),
+    parseSkillDescription,
+  )
+  const summaries = skills.map((skill) =>
+    summarizeSkill(skill, descriptions.get(skill.name) ?? null),
+  )
 
   const records = await listSkillRecords(
     normalized,

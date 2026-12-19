@@ -31,6 +31,7 @@ describe('BERGA prompt', () => {
 
     for (const tool of [
       'berga_overview',
+      'berga_tower',
       'berga_delegate',
       'berga_propose_bot',
       'berga_stop',

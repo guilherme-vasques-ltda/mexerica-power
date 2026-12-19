@@ -6,11 +6,13 @@ import {
 } from '@tanstack/react-query'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { locale } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import {
   bergaCapabilities,
+  openBergaChat,
   readAttention,
   readAutopilotAudit,
   readAutopilotProposals,
@@ -155,6 +157,63 @@ export function useBergaEnabled(teamId: string | undefined): boolean {
   )
 
   return Boolean(teamId && userId) && !check.isError && check.data?.berga === true
+}
+
+/** The server lets BERGA use a Bot's Files, Bot tools and Private conversation. */
+export function useBergaBotSections(teamId: string | undefined): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data?.botSections === true
+}
+
+/**
+ * The person's Berga chat in this team, where the server lets Berga work as a Bot; undefined
+ * elsewhere, while loading, or with no computer to run it yet.
+ */
+export function useBergaChatId(teamId: string | undefined): string | undefined {
+  const userId = useCurrentUser()?.id ?? ''
+  const asBot = useBergaBotSections(teamId)
+  const chat = useQuery(
+    {
+      queryKey: [...bergaKeys.all(teamId ?? '', userId), 'chat'],
+      queryFn: () => openBergaChat(teamId ?? '', locale),
+      enabled: asBot,
+      staleTime: Infinity,
+      retry: false,
+    },
+    queryClient,
+  )
+
+  return asBot && !chat.isError ? chat.data : undefined
+}
+
+/** The server has the Director mode window (`director: 1`); an older one hides it. */
+export function useBergaDirector(teamId: string | undefined): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data?.director === true
+}
+
+/** The Director's lessons can be listed and edited (`directorLessons: 1`). */
+export function useBergaDirectorLessons(teamId: string | undefined): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data?.directorLessons === true
 }
 
 export function useBergaAutopilotEnabled(teamId: string | undefined): boolean {

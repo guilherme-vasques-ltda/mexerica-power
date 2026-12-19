@@ -4,14 +4,9 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { urlForReader } from '@/lib/byos/redact-url'
-import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
-import {
-  MCP_SERVER_NAME_PATTERN,
-  mcpServerUrlReason,
-  reservedMcpServerName,
-  teamMcpServers,
-} from '@/lib/mcp/team-servers'
+import { probeRemoteMcpServer } from '@/lib/mcp/probe'
+import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { chatConnectAvailable } from '@/mexerica/chat-connect'
@@ -21,97 +16,21 @@ import { forgetDeviceGrant } from '@/mexerica/mcp-assist/grants'
 import { queryRegistrationRevision } from '@/mexerica/mcp-query-profile'
 import { requireTeamRole } from '@/middleware/auth'
 
+import {
+  createSchema,
+  probeSchema,
+  resolveProbeHeaders,
+  sealHeaders,
+  updateSchema,
+  view,
+} from './team-mcp-servers-schema'
+
 import type { EncryptedSecret } from '@/lib/byos/secrets'
+import type { McpProbeInput, McpProbeResult } from '@/lib/mcp/probe'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
-export const teamMcpServersRoutes = new Hono<{ Variables: TeamAuthVariables }>()
-
 const MAX_MCP_SERVERS = 20
-// Set by the HTTP client or the MCP transport, not by a stored credential.
-const RESERVED_HEADER =
-  /^(host|content-length|content-type|transfer-encoding|connection|user-agent|accept-encoding)$/i
-
-const url = z
-  .string()
-  .max(2048)
-  .superRefine((value, ctx) => {
-    const reason = mcpServerUrlReason(value)
-
-    if (reason) ctx.addIssue({ code: z.ZodIssueCode.custom, message: reason })
-  })
-const serverName = z
-  .string()
-  .trim()
-  .min(1)
-  .max(64)
-  .regex(
-    MCP_SERVER_NAME_PATTERN,
-    'Name must start with a letter or digit and use only letters, digits, hyphens, and underscores',
-  )
-  .refine((name) => !reservedMcpServerName(name), 'This name is reserved')
-const headerName = z
-  .string()
-  .regex(/^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/, 'Invalid header name')
-  .refine((name) => !RESERVED_HEADER.test(name), 'This header is set by Nuphos')
-const headerValue = z
-  .string()
-  .min(1)
-  .max(4096)
-  .regex(/^[^\r\n\0]*$/, 'Invalid header value')
-const uniqueNames = (headers: { name: string }[]) =>
-  new Set(headers.map((header) => header.name.toLowerCase())).size === headers.length
-const headerList = z
-  .array(z.object({ name: headerName, value: headerValue }))
-  .max(10)
-  .refine(uniqueNames, 'Duplicate header')
-
-const createSchema = z.object({
-  name: serverName,
-  url,
-  headers: headerList.default([]),
-})
-
-const updateSchema = z.object({
-  name: serverName.optional(),
-  url: url.optional(),
-  /** The full list; a header without a value keeps its stored one. */
-  headers: z
-    .array(z.object({ name: headerName, value: headerValue.optional() }))
-    .max(10)
-    .refine(uniqueNames, 'Duplicate header')
-    .optional(),
-})
-
-function view(server: TeamMcpServer) {
-  return {
-    id: server._id.toHexString(),
-    name: server.name,
-    url: server.url,
-    headers: server.headers.map((header) => header.name),
-    createdAt: server.createdAt,
-    updatedAt: server.updatedAt,
-  }
-}
-
-function sealHeaders(
-  stored: { name: string; value: EncryptedSecret }[],
-  headers: { name: string; value?: string }[],
-): { name: string; value: EncryptedSecret }[] {
-  const previous = new Map(stored.map((header) => [header.name.toLowerCase(), header.value]))
-
-  return headers.map((header) => {
-    const value =
-      header.value === undefined
-        ? previous.get(header.name.toLowerCase())
-        : encryptCustomMcpSecret(header.value)
-
-    if (!value)
-      throw new AppError(400, 'header_value_required', `Enter a value for ${header.name}.`)
-
-    return { name: header.name, value }
-  })
-}
 
 function isDuplicateKeyError(err: unknown): boolean {
   return typeof err === 'object' && err !== null && 'code' in err && err.code === 11000
@@ -144,155 +63,195 @@ async function findServer(teamId: string, id: string): Promise<TeamMcpServer> {
   return server
 }
 
-// URLs and header names describe the team's systems: administrators only.
-teamMcpServersRoutes.use('*', requireTeamRole('ADMINISTRATOR'))
+// Changing the URL must never carry over stored secrets to a different destination:
+// re-entered header values are accepted, omitted values are refused, and omitting
+// `headers` drops the stored ones.
+function resolveUpdatedHeaders(
+  server: TeamMcpServer,
+  headers: { name: string; value?: string }[] | undefined,
+  urlChanged: boolean,
+): { name: string; value: EncryptedSecret }[] | undefined {
+  if (urlChanged) {
+    return headers ? sealHeaders([], headers) : []
+  }
 
-teamMcpServersRoutes.post(
-  '/:id/probe',
-  zv('json', z.strictObject({ sessionId: z.string().min(1).max(160) })),
-  async (c) => {
-    if (!chatConnectAvailable()) return c.notFound()
-    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
+  return headers ? sealHeaders(server.headers, headers) : undefined
+}
+
+export type TeamMcpServersRouteDeps = {
+  probe?: (input: McpProbeInput) => Promise<McpProbeResult>
+}
+
+export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
+  const routes = new Hono<{ Variables: TeamAuthVariables }>()
+  const runProbe = deps.probe ?? probeRemoteMcpServer
+
+  // URLs and header names describe the team's systems: administrators only.
+  routes.use('*', requireTeamRole('ADMINISTRATOR'))
+
+  routes.post('/probe', zv('json', probeSchema), async (c) => {
+    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
       throw new AppError(403, 'session_required', 'A signed-in session is required')
-    const id = parseObjectId(c.req.param('id'), 'mcpServerId').toHexString()
-    const result = await retestChatMcp(
-      {
-        sessionId: c.req.valid('json').sessionId,
-        teamId: c.get('teamId'),
-        userId: c.get('userId'),
-        locale: resolveLanguage({
-          atlasLocale: c.req.header('X-Atlas-Locale'),
-          acceptLanguage: c.req.header('Accept-Language'),
-        }),
-      },
-      id,
-    )
+    }
+    const input = c.req.valid('json')
+    let storedHeaders: { name: string; value: EncryptedSecret }[] = []
+
+    if (input.serverId !== undefined) {
+      const server = await findServer(c.get('teamId'), input.serverId)
+
+      // Never carry stored secrets to a different URL when probing an edited server.
+      storedHeaders = input.url === server.url ? server.headers : []
+    }
+    const headers = resolveProbeHeaders(storedHeaders, input.headers)
+    const result = await runProbe({ url: input.url, headers })
 
     c.header('Cache-Control', 'no-store')
 
     return c.json(result)
-  },
-)
-
-teamMcpServersRoutes.get('/', async (c) => {
-  const servers = await teamMcpServers()
-    .find({ teamId: c.get('teamId') })
-    .sort({ createdAt: 1 })
-    .toArray()
-
-  return c.json({
-    mcpServers: servers.map((server) => ({ ...view(server), url: urlForReader(c, server.url) })),
   })
-})
 
-teamMcpServersRoutes.post('/', zv('json', createSchema), async (c) => {
-  const input = c.req.valid('json')
-  const teamId = c.get('teamId')
-
-  if ((await teamMcpServers().countDocuments({ teamId })) >= MAX_MCP_SERVERS) {
-    throw new AppError(
-      409,
-      'mcp_server_limit',
-      `A team can have up to ${String(MAX_MCP_SERVERS)} MCP servers.`,
-    )
-  }
-  await assertNameAvailable(teamId, input.name)
-  const now = new Date()
-  const server: TeamMcpServer = {
-    _id: new ObjectId(),
-    teamId,
-    name: input.name,
-    url: input.url,
-    headers: sealHeaders([], input.headers),
-    createdBy: c.get('userId'),
-    createdAt: now,
-    updatedAt: now,
-  }
-  const revision = queryRegistrationRevision(server, server.url)
-
-  if (revision) server.mexericaQueryRevision = revision
-
-  try {
-    await teamMcpServers().insertOne(server)
-  } catch (err) {
-    if (isDuplicateKeyError(err)) {
-      throw new AppError(
-        409,
-        'mcp_server_name_taken',
-        'An MCP server with this name already exists.',
-      )
-    }
-    throw err
-  }
-
-  return c.json({ mcpServer: view(server) }, 201)
-})
-
-teamMcpServersRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
-  const { headers, ...rest } = c.req.valid('json')
-  const server = await findServer(c.get('teamId'), c.req.param('id'))
-
-  if (rest.name !== undefined) {
-    await assertNameAvailable(server.teamId, rest.name, server._id)
-  }
-  const urlChanged = rest.url !== undefined && rest.url !== server.url
-  // Changing the URL must never carry over stored secrets to a different destination:
-  // re-entered header values are accepted, omitted values are refused, and omitting
-  // `headers` drops the stored ones.
-  const nextHeaders = urlChanged
-    ? headers
-      ? sealHeaders([], headers)
-      : []
-    : headers
-      ? sealHeaders(server.headers, headers)
-      : undefined
-  const revision =
-    urlChanged || headers !== undefined || !server.mexericaQueryRevision
-      ? queryRegistrationRevision(server, rest.url ?? server.url)
-      : undefined
-  let updated: TeamMcpServer | null
-
-  try {
-    updated = await teamMcpServers().findOneAndUpdate(
-      {
-        _id: server._id,
-        teamId: server.teamId,
-        updatedAt: server.updatedAt,
-      },
-      {
-        $set: {
-          ...rest,
-          ...(nextHeaders !== undefined ? { headers: nextHeaders } : {}),
-          ...(revision ? { mexericaQueryRevision: revision } : {}),
-          updatedAt: new Date(Math.max(Date.now(), server.updatedAt.getTime() + 1)),
+  routes.post(
+    '/:id/probe',
+    zv('json', z.strictObject({ sessionId: z.string().min(1).max(160) })),
+    async (c) => {
+      if (!chatConnectAvailable()) return c.notFound()
+      if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
+        throw new AppError(403, 'session_required', 'A signed-in session is required')
+      const id = parseObjectId(c.req.param('id'), 'mcpServerId').toHexString()
+      const result = await retestChatMcp(
+        {
+          sessionId: c.req.valid('json').sessionId,
+          teamId: c.get('teamId'),
+          userId: c.get('userId'),
+          locale: resolveLanguage({
+            atlasLocale: c.req.header('X-Atlas-Locale'),
+            acceptLanguage: c.req.header('Accept-Language'),
+          }),
         },
-      },
-      { returnDocument: 'after' },
-    )
-  } catch (err) {
-    if (isDuplicateKeyError(err)) {
+        id,
+      )
+
+      c.header('Cache-Control', 'no-store')
+
+      return c.json(result)
+    },
+  )
+
+  routes.get('/', async (c) => {
+    const servers = await teamMcpServers()
+      .find({ teamId: c.get('teamId') })
+      .sort({ createdAt: 1 })
+      .toArray()
+
+    return c.json({
+      mcpServers: servers.map((server) => ({ ...view(server), url: urlForReader(c, server.url) })),
+    })
+  })
+
+  routes.post('/', zv('json', createSchema), async (c) => {
+    const input = c.req.valid('json')
+    const teamId = c.get('teamId')
+
+    if ((await teamMcpServers().countDocuments({ teamId })) >= MAX_MCP_SERVERS) {
       throw new AppError(
         409,
-        'mcp_server_name_taken',
-        'An MCP server with this name already exists.',
+        'mcp_server_limit',
+        `A team can have up to ${String(MAX_MCP_SERVERS)} MCP servers.`,
       )
     }
-    throw err
-  }
+    await assertNameAvailable(teamId, input.name)
+    const now = new Date()
+    const server: TeamMcpServer = {
+      _id: new ObjectId(),
+      teamId,
+      name: input.name,
+      url: input.url,
+      headers: sealHeaders([], input.headers),
+      createdBy: c.get('userId'),
+      createdAt: now,
+      updatedAt: now,
+    }
+    const revision = queryRegistrationRevision(server, server.url)
 
-  if (!updated)
-    throw new AppError(409, 'mcp_server_changed', 'MCP server changed; reload and retry.')
+    if (revision) server.mexericaQueryRevision = revision
 
-  await forgetDeviceGrant({ teamId: server.teamId, serverId: server._id.toHexString() })
+    try {
+      await teamMcpServers().insertOne(server)
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        throw new AppError(
+          409,
+          'mcp_server_name_taken',
+          'An MCP server with this name already exists.',
+        )
+      }
+      throw err
+    }
 
-  return c.json({ mcpServer: view(updated) })
-})
+    return c.json({ mcpServer: view(server) }, 201)
+  })
 
-teamMcpServersRoutes.delete('/:id', async (c) => {
-  const server = await findServer(c.get('teamId'), c.req.param('id'))
+  routes.patch('/:id', zv('json', updateSchema), async (c) => {
+    const { headers, ...rest } = c.req.valid('json')
+    const server = await findServer(c.get('teamId'), c.req.param('id'))
 
-  await teamMcpServers().deleteOne({ _id: server._id, teamId: server.teamId })
-  await forgetDeviceGrant({ teamId: server.teamId, serverId: server._id.toHexString() })
+    if (rest.name !== undefined) {
+      await assertNameAvailable(server.teamId, rest.name, server._id)
+    }
+    const urlChanged = rest.url !== undefined && rest.url !== server.url
+    const nextHeaders = resolveUpdatedHeaders(server, headers, urlChanged)
+    const revision =
+      urlChanged || headers !== undefined || !server.mexericaQueryRevision
+        ? queryRegistrationRevision(server, rest.url ?? server.url)
+        : undefined
+    let updated: TeamMcpServer | null
 
-  return c.json({ ok: true })
-})
+    try {
+      updated = await teamMcpServers().findOneAndUpdate(
+        {
+          _id: server._id,
+          teamId: server.teamId,
+          updatedAt: server.updatedAt,
+        },
+        {
+          $set: {
+            ...rest,
+            ...(nextHeaders !== undefined ? { headers: nextHeaders } : {}),
+            ...(revision ? { mexericaQueryRevision: revision } : {}),
+            updatedAt: new Date(Math.max(Date.now(), server.updatedAt.getTime() + 1)),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        throw new AppError(
+          409,
+          'mcp_server_name_taken',
+          'An MCP server with this name already exists.',
+        )
+      }
+      throw err
+    }
+
+    if (!updated)
+      throw new AppError(409, 'mcp_server_changed', 'MCP server changed; reload and retry.')
+
+    await forgetDeviceGrant({ teamId: server.teamId, serverId: server._id.toHexString() })
+
+    return c.json({ mcpServer: view(updated) })
+  })
+
+  routes.delete('/:id', async (c) => {
+    const server = await findServer(c.get('teamId'), c.req.param('id'))
+
+    await teamMcpServers().deleteOne({ _id: server._id, teamId: server.teamId })
+    await forgetDeviceGrant({ teamId: server.teamId, serverId: server._id.toHexString() })
+
+    return c.json({ ok: true })
+  })
+
+  return routes
+}
+
+export const teamMcpServersRoutes = createTeamMcpServersRoutes()

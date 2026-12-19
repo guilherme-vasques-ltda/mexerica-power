@@ -15,6 +15,10 @@ export type QueuedChatTurn = {
   initialSessionConfig?: RuntimeDefaults
   /** The sender's client draws the secure input card. */
   secretCard?: boolean
+  /** Chart types the sender's client can draw. */
+  chartTypes?: string[]
+  /** Chat UI blocks the sender's client can draw. */
+  uiCatalog?: string[]
   /** The question this message answers, resolved when the queued turn is admitted. */
   decisionReplyTo?: string
   kubeContext?: string

@@ -4,6 +4,7 @@ import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
 import { Field } from './ConnectAiParts'
+import { SearchableModelSelect } from './SearchableModelSelect'
 import { StatusLine } from './StatusLine'
 
 import type { useConnectionChecks } from './verifyKey'
@@ -13,6 +14,8 @@ export function ConnectionChecks({
   other,
   name,
   model,
+  fixedModel,
+  fixedVisible = true,
   choose,
   saving,
 }: {
@@ -20,6 +23,8 @@ export function ConnectionChecks({
   other: boolean
   name: string
   model: string
+  fixedModel?: string
+  fixedVisible?: boolean
   choose: (value: string) => void
   saving: boolean
 }) {
@@ -78,19 +83,22 @@ export function ConnectionChecks({
         success={t('{count} models listed by {name}.', { count: listed.length, name })}
       />
       <StatusLine status={results.key} name={name} success={t('Key accepted')} />
-      {listed.length > 0 && (
+      {fixedModel && (
+        <div className="text-xs text-secondary">
+          {t('Model')}: {fixedModel}
+        </div>
+      )}
+      {!fixedModel && listed.length > 0 && (
         <Field label={t('Model')}>
-          <AppSelect
-            ariaLabel={t('Model')}
+          <SearchableModelSelect
             disabled={disabled}
-            placeholder={t('Select model')}
             value={selected}
-            onValueChange={change}
-            options={listed.map((id) => ({ value: id, label: id }))}
+            onChange={change}
+            models={listed}
           />
         </Field>
       )}
-      {!listed.length && (other || results.models) && (
+      {!fixedModel && !listed.length && (other || results.models) && (
         <Field
           label={t('Model (optional)')}
           hint={
@@ -113,7 +121,7 @@ export function ConnectionChecks({
         type="button"
         size="sm"
         variant="neutral"
-        disabled={!ready || disabled || !usable || results.key === 'key'}
+        disabled={!ready || disabled || !usable || !fixedVisible || results.key === 'key'}
         onClick={() => void check('tools')}
       >
         {t('Test tools')}

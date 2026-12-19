@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:54f57c2ed032457e50bb3b2213f9b39bba8857bd180f99cd6e4814da6c19ec2c",
+  "pageVersion": "sha256:49c74d7244d1315280d98baead49dc65cd86b235dce9048187ae13a3accfaf4e",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -109,11 +109,11 @@
       "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Mexerica block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L149-L189",
-          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NjRhZTQ1ZWM0OGQ0ZDRhZDRiZjYyYWU2MWIyZTIzZjcwZjBjYTQzMWRlMzQzZDZiMjBkOTRiNGRmODkzYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L152-L192",
+          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMmY0OWVlOWE4YTQ0Zjg2NmNiNGYzNTk0MzIzZDQzOWJkNjlmNWI4NTdiNmMzZDEzYWUxMmRiM2FkNWYyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L33-L46",
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L34-L47",
           "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
         }
       ]
@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:54483ff19906532458795b3a8b071c51b7253bd3ee958c9f23be58357e7794ba"
         }
       ]
     },
@@ -296,7 +296,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
-          "version": "repo-file-v1:sha256:d858a21ae9c5a72ba8ce788c824f2c38dc0b4a1937b55bb85ad8d49213fc5df9"
+          "version": "repo-file-v1:sha256:6a0bf19c8458acd3c936281efe97f334eecebfd1d0a9e105422a9227a3f724d7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx",
@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/system-prompt.test.ts",
-          "version": "repo-file-v1:sha256:05feb4b8940fc6e8afffe4d419c5f7d460ff0a1706138b02caa44a7002651104"
+          "version": "repo-file-v1:sha256:bea0a4a0f3eac216b50ae1f901fc2dadcba9a6e9eda08af2766483fc9402e922"
         }
       ]
     },
@@ -495,6 +495,84 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/skill-problem.ts",
           "version": "repo-file-v1:sha256:a224dc84ea21f5b36831a8d7e75a316f3fbcebb2e96fe397f1bbfcfe5def1ea3"
+        }
+      ]
+    },
+    {
+      "id": "claim_84c1a376e8830d780ef829d9697e7230",
+      "statement": "A waiting native task names the next action for a single known request kind.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/useAreaData.ts",
+          "version": "repo-file-v1:sha256:3cf604c428c00ae7c2074759273b2bf59d8f827d7bb4bdd7571764a4d86669d7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/model.ts",
+          "version": "repo-file-v1:sha256:2b25392959c24a59518c5adc4a916bc51106fd4a2fc49682c54aaf26441a1cad"
+        }
+      ]
+    },
+    {
+      "id": "claim_988788b5eda7c4389ba660c506b7dea5",
+      "statement": "When the owner posts to a Bot in their own private chat, the Bot turn runs as a channel trigger; memory access is granted only if the server verified the exact owner post. Group chats, delegations, schedules, Slack and guests never receive this grant.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.ts",
+          "version": "repo-file-v1:sha256:97a4bb5d991b83501039d7b569d7e44f9b6b7ed672140206fbdc5d2da4cff117"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/owner-dm-turn.test.ts",
+          "version": "repo-file-v1:sha256:157317f4c34da3dc5b9af1fd083453440792e54fd4d065f4e9f84fad708bec8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_4975164e3932ef08d9335888a0e78273",
+      "statement": "Berga and Bots can use the owner personal tasks, people and notes and read or save personal memories; the tools are listed only when the area is on and checked on each call.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-areas-tools/index.ts",
+          "version": "repo-file-v1:sha256:291f1d3bb2b340905ab7c83b29b7e099f686a538041366b1c7f3de0a10c4500e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-areas-tools/gate.ts",
+          "version": "repo-file-v1:sha256:85aa0282d93d991a18c385f5c6ba7926de5b7e934395d2dd2a41056e65c25142"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/memory.ts",
+          "version": "repo-file-v1:sha256:2d7707f0f0533d8398080a103a2b812e7cb59dc92314d35e89f80361ae649e95"
+        }
+      ]
+    },
+    {
+      "id": "claim_9975529cb4e6afa8dadc3e84015ecc62",
+      "statement": "A linked GitHub skill only reports a newer version; automatic updates check the whole package and authorization before writing under a shared lock.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-links/watch.ts",
+          "version": "repo-file-v1:sha256:4455c0d9408f9e69a2bf9a6f5252558035d71bcd59fe8f64abbf8fe282172743"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-links/latest.ts",
+          "version": "repo-file-v1:sha256:158211630ca44fb5d7e3865b538b2cd12c56ab7da42ccd54f13a8a913059b5cc"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/skill-links/watch.test.ts",
+          "version": "repo-file-v1:sha256:ddbef24a24ee4bdcc99de004403d234a863917bd852b96575fe37e86d26f820b"
+        }
+      ]
+    },
+    {
+      "id": "claim_846f4b08ac28d02affd5f4c2f78d1d7e",
+      "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Mexerica block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L152-L192",
+          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMmY0OWVlOWE4YTQ0Zjg2NmNiNGYzNTk0MzIzZDQzOWJkNjlmNWI4NTdiNmMzZDEzYWUxMmRiM2FkNWYyM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L34-L47",
+          "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
         }
       ]
     }

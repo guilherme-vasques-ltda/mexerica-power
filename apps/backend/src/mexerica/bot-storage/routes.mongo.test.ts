@@ -11,6 +11,8 @@ import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
+import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { requireAuth } from '@/middleware/auth'
 
 import { requestDeletion } from './deletions'
@@ -29,9 +31,16 @@ const TEAMMATE = '64b5f1c2e4b0a1d2c3e4f5a7'
 const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
 const BOT = `bot-${crypto.randomUUID()}`
 const CHAT = `chat-${crypto.randomUUID()}`
+const BERGA = `berga-${crypto.randomUUID()}`
 const conversations: Record<string, AgentConversation> = {
   [BOT]: { sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation,
   [CHAT]: { sessionId: CHAT, userId: OWNER, teamId: TEAM } as AgentConversation,
+  [BERGA]: {
+    sessionId: BERGA,
+    userId: OWNER,
+    teamId: TEAM,
+    metadata: { source: BERGA_SOURCE },
+  } as AgentConversation,
 }
 let caller = OWNER
 let agentRun = false
@@ -88,6 +97,7 @@ function call(path: string, method = 'GET', body?: unknown) {
 }
 
 const relative = (url: string) => new URL(url).pathname
+const list = (id: string) => call(`${id}/mexerica-storage/files?folder=gerados`)
 
 async function upload(name: string, text: string, folder = 'gerados') {
   const created = await call(`${BOT}/mexerica-storage/files`, 'POST', {
@@ -123,6 +133,24 @@ describe.skipIf(!mongoEnabled)('a bot’s private storage on disk', () => {
     await storageUsage().deleteOne({ _id: OWNER })
     await closeDb()
     await rm(root, { recursive: true, force: true })
+  })
+
+  test('the owner’s Berga opens as a Bot only with full access, and never to anyone else or an agent', async () => {
+    await withBergaFullAccess(true, async () => {
+      expect((await list(BERGA)).status).toBe(200)
+      caller = TEAMMATE
+      expect((await list(BERGA)).status).toBe(404)
+      caller = OWNER
+      agentRun = true
+      expect((await list(BOT)).status).toBe(200)
+      expect((await list(BERGA)).status).toBe(404)
+      agentRun = false
+      expect((await list(CHAT)).status).toBe(404)
+    })
+    await withBergaFullAccess(false, async () => {
+      expect((await list(BERGA)).status).toBe(404)
+      expect((await list(BOT)).status).toBe(200)
+    })
   })
 
   test('the owner stores, lists, downloads, moves and renames a file', async () => {

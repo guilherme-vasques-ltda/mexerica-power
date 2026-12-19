@@ -52,6 +52,7 @@ export async function upsertConversationShell(
     ...initialReadGrants(data.source, data.parentGrants),
     ...(data.agentRuntime ? { agentRuntime: data.agentRuntime } : {}),
     ...(data.runtimeId ? { runtimeId: data.runtimeId, runtimeLabel: data.runtimeLabel } : {}),
+    ...(data.initialModel ? { initialSessionConfig: { model: data.initialModel } } : {}),
     ...(data.parentSessionId ? { parentSessionId: data.parentSessionId } : {}),
     // Mexerica: opened by a turn started from a live call, kept from its first write.
     ...(await bornMark(data)),

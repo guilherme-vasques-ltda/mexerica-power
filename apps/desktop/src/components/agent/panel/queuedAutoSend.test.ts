@@ -190,8 +190,8 @@ test('a queue held by the usage limit says so, with the reset when known', () =>
   })
 
   assert.equal(usageHoldNotice(held.queueHeld)?.status, 'pending')
-  assert.match(usageHoldNotice(held.queueHeld)?.text ?? '', /usage resets in 1h 30m/)
-  assert.equal(usageHoldNotice({})?.text, 'Out of usage. These run when usage resets.')
+  assert.match(usageHoldNotice(held.queueHeld)?.text ?? '', /renews in 1h 30m/)
+  assert.equal(usageHoldNotice({})?.text, 'Usage limit reached. These are sent when it renews.')
   // An ordinary queue, or one whose hold has lifted, keeps its own copy.
   assert.equal(usageHoldNotice(syncQueued(held, []).queueHeld), null)
 })
@@ -253,7 +253,7 @@ test('a queue held by the usage limit, with nothing running, offers no Stop', ()
 test('an outdated runtime blocks Send with why; one that can take it later does not', () => {
   const outdated = { state: 'idle' as const, observedAt: performance.now() }
 
-  assert.equal(runtimeSendRefusal(outdated), 'Runtime status unavailable — runtime update required')
+  assert.equal(runtimeSendRefusal(outdated), 'AI status unavailable — AI update required')
   assert.equal(runtimeSendRefusal(status(false)), null)
   assert.equal(runtimeSendRefusal(undefined), null)
   assert.equal(runtimeSendRefusal({ state: 'disconnected', observedAt: performance.now() }), null)

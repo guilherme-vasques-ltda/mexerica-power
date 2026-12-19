@@ -25,7 +25,7 @@ enum ArtifactPage {
             + "<meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">"
             + "<meta http-equiv=\"Content-Security-Policy\" content=\"\(csp)\">"
             + "<meta charset=\"utf-8\">\(viewport)<base target=\"_top\">"
-            + "<script>\(Visualize.trustedTypesDefault)\(noWebRTC)\(trustedLinksOnly)</script></head>"
+            + "<script>\(Visualize.trustedTypesDefault)\(noWebRTC)\(Visualize.sandboxFrameGuard)\(trustedLinksOnly)</script></head>"
             + Visualize.stripResourceHints(html)
     }
 

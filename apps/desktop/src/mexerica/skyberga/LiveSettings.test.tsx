@@ -179,7 +179,7 @@ test('nothing about Live is chosen for the person: no provider, no credential, n
   assert.equal(page.status().getAttribute('data-live-ready'), 'false')
   assert.equal(
     page.status().textContent,
-    'Not set up yet. Missing: the provider, where the credential comes from, voice or screen.',
+    'Available · setup required Missing: the provider, where the credential comes from, voice or screen.',
   )
   // The permission cannot be given for nothing.
   assert.equal(page.toggle('Allow Live mode').disabled, true)
@@ -200,7 +200,7 @@ test('a config is saved only when it is whole, and always without the permission
   assert.deepEqual(side.updates(), [])
   assert.deepEqual(page.checked('provider'), ['gemini_live'])
   assert.deepEqual(page.checked('credential'), ['cloud'])
-  assert.equal(page.status().textContent, 'Not set up yet. Missing: voice or screen.')
+  assert.equal(page.status().textContent, 'Available · setup required Missing: voice or screen.')
   await page.click(page.toggle('Voice'))
   assert.deepEqual(side.updates(), [
     {
@@ -420,7 +420,7 @@ test('there is no field for a key, and no piece of one is ever on the page', asy
     live.querySelectorAll('input:not([type="radio"]), textarea, [contenteditable]').length,
     0,
   )
-  assert.equal(live.querySelectorAll('input[type="radio"]').length, 4)
+  assert.equal(live.querySelectorAll('input[type="radio"]').length, 6)
   assert.equal(page.all('input[type="password"]').length, 0)
   assert.equal(
     page.all('input').some((input) => /key|chave|token|secret/i.test(input.outerHTML)),
@@ -489,6 +489,9 @@ test('with Skyberga off, every Live control is off too', async () => {
   const side = main({ enabled: false, liveConfig: { ...configs.openai } })
   const page = await mount(side)
   const live = page.status().closest('section') as unknown as HTMLElement
+
+  assert.equal(page.status().textContent, 'Skyberga is off')
+  assert.equal(page.status().getAttribute('data-live-ready'), 'false')
   const controls = [...live.querySelectorAll('button, [role="radio"]')]
 
   assert.ok(controls.length >= 7)
@@ -534,7 +537,7 @@ test('from a main that does not save Live, the page says so and shows nothing as
   )
   // Not saved is not chosen: the page is not ready, and the permission cannot be given.
   assert.equal(page.status().getAttribute('data-live-ready'), 'false')
-  assert.match(page.status().textContent, /^Not set up yet/)
+  assert.match(page.status().textContent, /^Available · setup required/)
   assert.equal(page.toggle('Allow Live mode').disabled, true)
 })
 
@@ -550,6 +553,9 @@ test('under StrictMode each choice is one request, and the key window opens once
   assert.equal(side.called('liveKeyPrompt').length, 1)
   assert.equal(side.called('openKeyPrompt').length, 0)
   await page.click(page.toggle('Allow Live mode'))
+  await page.click(
+    page.one('[data-live-free-key] input[type="checkbox"]') as unknown as HTMLElement,
+  )
   await page.click(page.button('Allow'))
   assert.deepEqual(side.updates().at(-1), {
     liveConsent: true,
@@ -561,4 +567,41 @@ test('under StrictMode each choice is one request, and the key window opens once
     page.status().textContent,
     'Ready: Gemini Live with your own key, with microphone only.',
   )
+})
+
+test('Live through the own Google key warns about a free key and waits for a confirmation', async () => {
+  const side = main({}, { keyPrompt: () => Promise.resolve('saved') })
+  const page = await mount(side)
+
+  await page.choose('provider', 'gemini_duplex')
+  await page.click(page.key().querySelector('button') as unknown as HTMLElement)
+  await page.click(page.toggle('Allow Live mode'))
+  const warning = page.one('[data-live-free-key]')
+
+  assert.match(warning?.textContent ?? '', /free tier, Google may use what goes live/)
+  assert.match(warning?.textContent ?? '', /billing turned on/)
+  assert.equal(page.button('Allow').hasAttribute('disabled'), true)
+  await page.click(page.button('Allow'))
+  assert.equal(
+    side.updates().filter((update) => 'liveConsent' in update && update.liveConsent).length,
+    0,
+  )
+  await page.click(
+    page.one('[data-live-free-key] input[type="checkbox"]') as unknown as HTMLElement,
+  )
+  assert.equal(page.button('Allow').hasAttribute('disabled'), false)
+  await page.click(page.button('Allow'))
+  assert.equal(side.updates().at(-1)?.liveConsent, true)
+})
+
+test('Live through Mexerica Cloud or another provider asks with no free key warning', async () => {
+  for (const liveConfig of [configs.gemini, configs.openai]) {
+    const side = main({ liveConfig }, { keyPrompt: () => Promise.resolve('saved') })
+    const page = await mount(side)
+
+    await page.click(page.toggle('Allow Live mode'))
+    assert.ok(page.question(), liveConfig.provider)
+    assert.equal(page.one('[data-live-free-key]'), null, liveConfig.provider)
+    await page.unmount?.()
+  }
 })

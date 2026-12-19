@@ -18,8 +18,27 @@ import {
   withArtifactHead,
 } from './artifactSandbox.ts'
 import { SANDBOX_CDNS } from './sandboxCdns.ts'
+import { visualizeSrcDoc } from '../visualize/visualizeSandbox.ts'
 
 const bootstrapAt = (doc: string) => doc.indexOf('<base target="_blank">')
+
+test('active previews install the frame guard before content and leave template content inert', () => {
+  const html = '<template SHADOWROOTMODE="open"><p>Template sample</p></template>'
+  const previews = [
+    artifactSrcDoc(html, 'c'),
+    artifactSrcDoc(html, 'c', true),
+    visualizeSrcDoc(html, 'c', { theme: 'light', vars: {} }),
+  ]
+
+  for (const doc of previews) {
+    const guard = doc.indexOf('MutationObserver')
+    const content = doc.indexOf('<template')
+
+    assert.ok(guard > doc.indexOf('Content-Security-Policy') && guard < content)
+    assert.match(doc.slice(content), /^<template data-removed-shadowrootmode="open">/u)
+    assert.match(doc, /<p>Template sample<\/p>/u)
+  }
+})
 
 test('the bootstrap runs before anything the page loads', () => {
   const doc = artifactSrcDoc(

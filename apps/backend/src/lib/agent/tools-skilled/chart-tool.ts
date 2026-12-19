@@ -1,23 +1,35 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { tool } from 'ai'
 import { z } from 'zod'
 
+import { resolveAllowedChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
+
 import { labelField } from './labeling'
 
-export function createChartTool() {
+export function createChartTool(options?: { allowedTypes?: readonly string[] }) {
+  const allowedTypes = resolveAllowedChartTypes(options?.allowedTypes)
+  const supportsPie = allowedTypes.includes('pie') || allowedTypes.includes('donut')
+  const typeList = allowedTypes.join(', ')
+
   return tool({
     description:
-      'Render a data visualization (area, bar, or line chart) inline in the chat. ' +
+      `Render a data visualization (${typeList} chart) inline in the chat. ` +
       'Use this whenever the user asks to see trends, breakdowns, comparisons, distributions, ' +
       'or any numeric data that would be clearer as a chart than a table or prose. ' +
+      (supportsPie
+        ? 'Use pie or donut for part-to-whole shares (exactly 1 series, non-negative values). '
+        : '') +
       'After calling this tool, briefly explain what the chart shows — do not restate the raw numbers. ' +
       'Output of this tool is just an echo of the input; the chart is drawn by the frontend.',
     inputSchema: z
       .object({
         label: labelField,
         type: z
-          .enum(['area', 'bar', 'line'])
+          .enum(allowedTypes)
           .describe(
-            'Chart type. Use area for cumulative / over-time series, bar for categorical comparisons, line for trends.',
+            supportsPie
+              ? 'Chart type. Use area for cumulative / over-time series, bar for categorical comparisons, line for trends, pie or donut for part-to-whole shares.'
+              : 'Chart type. Use area for cumulative / over-time series, bar for categorical comparisons, line for trends.',
           ),
         title: z.string().min(1).max(120).describe('Chart title shown above the chart.'),
         description: z
@@ -92,6 +104,41 @@ export function createChartTool() {
             }
           }
         })
+        if (value.type === 'pie' || value.type === 'donut') {
+          if (value.series.length !== 1) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ['series'],
+              message: 'Pie and donut charts require exactly 1 series',
+            })
+          }
+          const pieKey = seriesKeys[0]
+
+          if (pieKey) {
+            let total = 0
+
+            value.data.forEach((row, i) => {
+              const cell = row[pieKey]
+
+              if (typeof cell !== 'number' || !Number.isFinite(cell) || cell < 0) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  path: ['data', i, pieKey],
+                  message: 'Pie and donut chart values must be non-negative numbers',
+                })
+              } else {
+                total += cell
+              }
+            })
+            if (total <= 0) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ['data'],
+                message: 'Pie and donut charts require at least one positive value',
+              })
+            }
+          }
+        }
       }),
     execute: async (input) => {
       const { label: _label, ...payload } = input

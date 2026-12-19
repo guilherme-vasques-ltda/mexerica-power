@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Suspense, lazy } from 'react'
 
-import type { ScopeRenderContext } from './context'
+import { t } from '../../i18n'
+import { AreaGate } from '../../mexerica/areas/AreaOff'
+
 import type { NuphosDashboardsView } from '../../dashboards/NuphosDashboardsView'
 import type { DrivePage } from '../../lib/teamOverviewNav'
 import type { AutomationCalendarView } from '../../mexerica/calendar/AutomationCalendarView'
@@ -12,6 +14,7 @@ import type { DesignsView } from '../../views/DesignsView'
 import type { DesktopView } from '../../views/DesktopView'
 import type { TeamHomeView } from '../../views/TeamHomeView'
 import type { TerminalView } from '../../views/TerminalView'
+import type { ScopeRenderContext } from './context'
 import type { ComponentProps } from 'react'
 
 const fallback = <div className="h-full min-w-0 flex-1" />
@@ -109,9 +112,11 @@ export function LazyTerminalView(props: ComponentProps<typeof TerminalView>) {
 
 export function LazyAutomationCalendarView(props: ComponentProps<typeof AutomationCalendarView>) {
   return (
-    <Suspense fallback={fallback}>
-      <AutomationCalendarInner {...props} />
-    </Suspense>
+    <AreaGate userId={props.userId} area="agenda" name={t('Automation calendar')}>
+      <Suspense fallback={fallback}>
+        <AutomationCalendarInner {...props} />
+      </Suspense>
+    </AreaGate>
   )
 }
 

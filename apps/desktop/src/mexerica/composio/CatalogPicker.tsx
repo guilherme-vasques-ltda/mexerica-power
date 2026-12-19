@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
@@ -6,7 +7,6 @@ import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { initialHue } from './catalog-card'
 import { authLabel, catalogServiceText } from './catalog-text'
 import { isQueryCatalogCard } from './contract'
 import { SHOW_SETUP_SERVICES } from './setup-services'
@@ -21,43 +21,50 @@ import { useStartTeamConnection } from './use-team-connections'
 import type { CatalogService } from './contract'
 
 /**
- * The service's logo from the server, or its initial on a colour of its own. With `size` it is
- * drawn bare at that size, for a frame that already has a border.
+ * The service's logo from the server, on a quiet square until it arrives; its initial on the same
+ * square when it has none or it fails. With `size` it is drawn bare at that size, for a frame that
+ * already has a border.
  */
 export function ServiceLogo({
   service,
   size,
+  lazyImage,
 }: {
   service: Pick<CatalogService, 'name' | 'logoUrl'>
   size?: number
+  lazyImage?: boolean
 }) {
-  const [failed, setFailed] = useState(false)
-  const logo = Boolean(service.logoUrl) && !failed
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
+  const logo = service.logoUrl && service.logoUrl !== failedUrl ? service.logoUrl : null
 
   return (
     <span
-      className={
-        size
-          ? 'flex flex-none items-center justify-center overflow-hidden rounded-md font-medium'
-          : 'flex h-9 w-9 flex-none items-center justify-center overflow-hidden rounded-lg border border-line-control/55 bg-surface text-[13px] font-medium text-secondary'
-      }
-      style={{
-        ...(size ? { width: size, height: size, fontSize: Math.round(size * 0.55) } : {}),
-        ...(logo
-          ? {}
-          : { backgroundColor: `hsl(${initialHue(service.name)} 55% 45%)`, color: '#fff' }),
-      }}
+      data-logo={logo ? (loadedUrl === logo ? 'loaded' : 'loading') : 'initial'}
+      className={clsx(
+        'flex flex-none items-center justify-center overflow-hidden font-medium text-secondary',
+        size ? 'rounded-md' : 'h-9 w-9 rounded-lg border border-line-control/55 text-[13px]',
+        logo && loadedUrl === logo ? !size && 'bg-surface' : 'bg-state-hover',
+      )}
+      style={size ? { width: size, height: size, fontSize: Math.round(size * 0.6) } : undefined}
     >
       {logo ? (
         <img
-          src={service.logoUrl ?? undefined}
+          src={logo}
           alt=""
           referrerPolicy="no-referrer"
-          className={size ? 'h-full w-full object-contain' : 'h-5 w-5 object-contain'}
-          onError={() => setFailed(true)}
+          loading={lazyImage ? 'lazy' : undefined}
+          decoding={lazyImage ? 'async' : undefined}
+          className={clsx(
+            'object-contain transition-opacity duration-150',
+            size ? 'h-full w-full' : 'h-5 w-5',
+            loadedUrl === logo ? 'opacity-100' : 'opacity-0',
+          )}
+          onLoad={() => setLoadedUrl(logo)}
+          onError={() => setFailedUrl(logo)}
         />
       ) : (
-        service.name.slice(0, 1).toUpperCase()
+        <span aria-hidden>{service.name.slice(0, 1).toUpperCase()}</span>
       )}
     </span>
   )

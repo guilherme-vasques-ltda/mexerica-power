@@ -5,7 +5,7 @@ import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalo
 import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
-import { requireEmbedded, requireEngineEnabled, unavailable } from './choice'
+import { engineDefaultModel, requireEmbedded, requireEngineEnabled, unavailable } from './choice'
 import { ENGINE } from './report'
 import { switchEngine } from './switch'
 
@@ -69,7 +69,15 @@ export async function newBotPlacement(
     throw unavailable()
   const target = await requireRuntimeInstance(teamId, runtimeId, userId)
 
-  requireEmbedded(target, userId)
+  const engine = requireEmbedded(target, userId)
+  const model = engineDefaultModel(engine)
 
-  return { agentRuntime: target.provider, runtimeId: target.id, runtimeLabel: target.label }
+  if (engine.models && !model) throw unavailable()
+
+  return {
+    agentRuntime: target.provider,
+    runtimeId: target.id,
+    runtimeLabel: target.label,
+    ...(engine.models && model && { initialModel: model }),
+  }
 }

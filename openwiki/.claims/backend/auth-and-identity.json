@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:877c9769d622f8a6ad8c8c442fc9a410a2434f0811f4b4f6ab263dcd0bba95c9",
+  "pageVersion": "sha256:196bfba363b81d93e180f8789d247c3992cd12a2a9ae6473691ce0b886bfcbbf",
   "claims": [
     {
       "id": "claim_9fab3849569446589d00c31317f4c904",
@@ -191,6 +191,24 @@
         {
           "resource": "repo://apps/backend/src/routes/team-role-capabilities.test.ts",
           "version": "repo-file-v1:sha256:8226a65baa9ee24e3c721c4f78e9df73b44058dd214afbfa75414a7fb93ffcc3"
+        }
+      ]
+    },
+    {
+      "id": "claim_45624c72b16c2ec7ccd8fc7ba14dc24d",
+      "statement": "Password sign-in maintains a local request limit during a Redis outage and resumes shared counting after recovery.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/password.ts",
+          "version": "repo-file-v1:sha256:b80000a0b460614cefb1942fc81b16469e539c62f3b2b1dd38847f89cb0ff429"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/identity/password.test.ts",
+          "version": "repo-file-v1:sha256:f4d8b063040d251b8c743e661f2800c3ab0ea01495b1e145e247b7f3ab686c83"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/download-handoff-rate-limit.ts",
+          "version": "repo-file-v1:sha256:5e1ae11bb54ec989d01c5e444aadec7286a48854d4b19ce1eea1121f33128763"
         }
       ]
     }

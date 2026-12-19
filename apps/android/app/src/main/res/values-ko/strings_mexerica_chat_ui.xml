@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_callout_note">참고</string>
+    <string name="mexerica_callout_tip">팁</string>
+    <string name="mexerica_callout_important">중요</string>
+    <string name="mexerica_callout_warning">경고</string>
+    <string name="mexerica_callout_caution">주의</string>
+    <string name="chat_ui_trend_up">상승</string>
+    <string name="chat_ui_trend_down">하락</string>
+    <string name="chat_ui_trend_flat">변화 없음</string>
+</resources>

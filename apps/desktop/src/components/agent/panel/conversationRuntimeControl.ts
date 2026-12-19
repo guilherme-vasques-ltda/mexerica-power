@@ -6,6 +6,10 @@ import { decideErrorToast } from '../../../api/errors'
 import { t } from '../../../i18n/index.ts'
 import { agentAvatarPick } from '../../../lib/agentAvatarChoices.ts'
 import { localAgentMoveWarning, moveNotice } from '../../../lib/localAgentSharing'
+import {
+  destinationNotice,
+  destinationRefusal,
+} from '../../../mexerica/conversation-move/destination'
 import { agentProvider } from '../../../types/runtime'
 import { toast } from '../../ui/toast'
 
@@ -193,7 +197,18 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
             // A backend without the check: nobody to list, as before.
             .catch(() => null)
             .then((check) => {
-              const notice = moveNotice(target, hostTrust, check)
+              // Mexerica (MEP-1018): the destination's RAM limit and the project folder.
+              const refusal = destinationRefusal(target, check)
+
+              if (refusal) {
+                toast.error(t('Could not move this task'), refusal)
+
+                return
+              }
+              const notice =
+                [moveNotice(target, hostTrust, check), destinationNotice(target, check)]
+                  .filter(Boolean)
+                  .join(' ') || undefined
 
               if (!notice) return void move(runtimeId)
               setPendingMove({

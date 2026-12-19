@@ -1,3 +1,18 @@
+import type { Locale } from '../../i18n/languages.ts'
+
+export const LIVE_AVAILABILITY = {
+  en: { setup: 'Available · setup required', off: 'Skyberga is off' },
+  'pt-BR': { setup: 'Disponível · falta configurar', off: 'Skyberga desligado' },
+  es: { setup: 'Disponible · falta configurar', off: 'Skyberga desactivado' },
+  fr: { setup: 'Disponible · à configurer', off: 'Skyberga est désactivé' },
+  'zh-TW': { setup: '可用 · 尚待設定', off: 'Skyberga 已關閉' },
+  'zh-CN': { setup: '可用 · 尚待设置', off: 'Skyberga 已关闭' },
+  ja: { setup: '利用可能 · 設定が必要です', off: 'Skyberga はオフです' },
+  ko: { setup: '사용 가능 · 설정 필요', off: 'Skyberga 꺼짐' },
+  th: { setup: 'พร้อมใช้งาน · ต้องตั้งค่า', off: 'ปิด Skyberga อยู่' },
+  id: { setup: 'Tersedia · perlu dikonfigurasi', off: 'Skyberga dinonaktifkan' },
+} satisfies Record<Locale, { setup: string; off: string }>
+
 // Skyberga's texts for Live mode, contract 1.4 (English key, pt-BR beside it): the microphone
 // and the screen sent live to one provider the person chose, and every way that can pause or
 // fail. See `copy.hud.ts`.
@@ -117,7 +132,7 @@ export const LIVE_PT_BR = {
   'Ready: {provider} {source}, with {media}.': 'Pronto: {provider} {source}, com {media}.',
   'Chosen, without permission: {provider} {source}, with {media}.':
     'Escolhido, sem permissão: {provider} {source}, com {media}.',
-  'Not set up yet. Missing: {missing}.': 'Ainda não configurado. Falta: {missing}.',
+  'Missing: {missing}.': 'Falta: {missing}.',
   'the provider': 'o provedor',
   'where the credential comes from': 'de onde vem a credencial',
   'voice or screen': 'voz ou tela',
