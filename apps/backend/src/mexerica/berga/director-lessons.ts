@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 
 import {
-  checkLesson,
+  applyLessonEdit,
   lessonView,
   MAX_LESSONS,
   parseLessonDraft,
@@ -21,8 +21,15 @@ type Via = DirectorLesson['via']
 
 const notFound = () => new AppError(404, 'not_found', 'Lesson not found.')
 
-const note = (action: string, lesson: DirectorLesson) =>
-  `${action} [${lesson.scope}] "${lesson.words}" → ${lesson.meaning}`
+const note = (action: string, lesson: DirectorLesson) => {
+  const tags = [
+    lesson.scope,
+    ...(lesson.confidence ? [lesson.confidence] : []),
+    ...(lesson.confounded ? ['confounded'] : []),
+  ].join(', ')
+
+  return `${action} [${tags}] "${lesson.words}" → ${lesson.meaning}`
+}
 
 export async function listDirectorLessons(scope: Scope, now = new Date()) {
   const doc = await ensureDirector(scope, now)
@@ -36,10 +43,19 @@ export async function teachDirectorLesson(
   via: Via,
   now = new Date(),
 ) {
-  const draft = parseLessonDraft(input)
+  const { evidence, confidence, confounded, ...rest } = parseLessonDraft(input)
 
   await ensureDirector(scope, now)
-  const lesson: DirectorLesson = { id: randomUUID(), ...draft, createdAt: now, updatedAt: now, via }
+  const lesson: DirectorLesson = {
+    id: randomUUID(),
+    ...rest,
+    ...(evidence ? { evidence } : {}),
+    ...(confidence ? { confidence } : {}),
+    ...(confounded ? { confounded: true } : {}),
+    createdAt: now,
+    updatedAt: now,
+    via,
+  }
   const updated = await directors().updateOne(
     { ...directorKey(scope), [`lessons.${String(MAX_LESSONS - 1)}`]: { $exists: false } },
     { $push: { lessons: lesson }, $set: { updatedAt: now } },
@@ -71,12 +87,7 @@ export async function editDirectorLesson(
   const before = doc.lessons?.find((lesson) => lesson.id === id)
 
   if (!before) throw notFound()
-  const { sessionId, projectId, ...rest } = checkLesson({ ...before, ...edit, updatedAt: now })
-  const lesson: DirectorLesson = {
-    ...rest,
-    ...(rest.scope === 'task' && sessionId ? { sessionId } : {}),
-    ...(rest.scope === 'project' && projectId ? { projectId } : {}),
-  }
+  const lesson = applyLessonEdit(before, edit, now)
   const updated = await directors().updateOne(
     { ...directorKey(scope), 'lessons.id': id, 'lessons.updatedAt': before.updatedAt },
     { $set: { 'lessons.$': lesson, updatedAt: now } },

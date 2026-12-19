@@ -2,6 +2,7 @@
 import {
   DIRECTOR_EFFORTS,
   DIRECTOR_ENGINES,
+  DIRECTOR_LESSON_CONFIDENCES,
   DIRECTOR_LESSON_SCOPES,
   DIRECTOR_LIMIT_GUARDS,
   DIRECTOR_LIMITS,
@@ -11,7 +12,7 @@ import {
 import type { BergaHttpRequest } from '../types.ts'
 import type {
   DirectorFocus,
-  DirectorLessonInput,
+  DirectorLessonPatch,
   DirectorModel,
   DirectorOperation,
   DirectorSettingsPatch,
@@ -123,28 +124,55 @@ export function directorSettingsBody(input: unknown): DirectorSettingsPatch {
   return out as DirectorSettingsPatch
 }
 
-function lessonText(value: unknown): string {
-  if (typeof value !== 'string' || !value.trim() || value.length > DIRECTOR_LIMITS.lessonText)
-    fail(INVALID_LESSON)
+function lessonText(value: unknown, max: number = DIRECTOR_LIMITS.lessonText): string {
+  if (typeof value !== 'string') fail(INVALID_LESSON)
+  const trimmed = value.trim()
 
-  return value.trim()
+  if (!trimmed || trimmed.length > max) fail(INVALID_LESSON)
+
+  return trimmed
 }
 
-function lessonTarget(raw: Record<string, unknown>, out: Partial<DirectorLessonInput>) {
+function lessonTarget(raw: Record<string, unknown>, out: DirectorLessonPatch) {
   if (raw.sessionId !== undefined) out.sessionId = id(raw.sessionId)
   if (raw.projectId !== undefined) out.projectId = id(raw.projectId)
 }
 
-export function directorLessonBody(input: unknown, partial: boolean): Partial<DirectorLessonInput> {
+function nullableField<T>(value: unknown, partial: boolean, parse: (raw: unknown) => T): T | null {
+  if (value === null) return partial ? null : fail(INVALID_LESSON)
+
+  return parse(value)
+}
+
+function lessonGrounding(raw: Record<string, unknown>, out: DirectorLessonPatch, partial: boolean) {
+  if (raw.evidence !== undefined)
+    out.evidence = nullableField(raw.evidence, partial, (value) =>
+      lessonText(value, DIRECTOR_LIMITS.lessonEvidence),
+    )
+  if (raw.confidence !== undefined)
+    out.confidence = nullableField(
+      raw.confidence,
+      partial,
+      (value) =>
+        DIRECTOR_LESSON_CONFIDENCES.find((entry) => entry === value) ?? fail(INVALID_LESSON),
+    )
+  if (raw.confounded !== undefined)
+    out.confounded = nullableField(raw.confounded, partial, (value) =>
+      typeof value === 'boolean' ? value : fail(INVALID_LESSON),
+    )
+}
+
+export function directorLessonBody(input: unknown, partial: boolean): DirectorLessonPatch {
   if (!input || typeof input !== 'object') fail(INVALID_LESSON)
   const raw = input as Record<string, unknown>
-  const out: Partial<DirectorLessonInput> = {}
+  const out: DirectorLessonPatch = {}
   const wanted = (key: string) => raw[key] !== undefined || !partial
 
   if (wanted('scope')) out.scope = one(DIRECTOR_LESSON_SCOPES, raw.scope)
   if (wanted('words')) out.words = lessonText(raw.words)
   if (wanted('meaning')) out.meaning = lessonText(raw.meaning)
   lessonTarget(raw, out)
+  lessonGrounding(raw, out, partial)
   const missing =
     (out.scope === 'task' && !out.sessionId) || (out.scope === 'project' && !out.projectId)
 
