@@ -5,6 +5,7 @@
 import { createLocalMeetingController } from '../../../../../packages/personal-areas/src/local-meeting'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { activeTeam } from '../../lib/analytics'
 
 import {
   buildMeetingRecovery,
@@ -15,6 +16,8 @@ import {
   transcribeMeetingBlob,
   triggerRecoveryDownload,
 } from './localMeetingSave'
+import { MicBusyError, openClaimedMicrophone } from '../voice/micClaim'
+
 import { announceMeetingStarting } from './meetingStartSignal'
 
 import type { NotesScope } from '../personal-notes/contract'
@@ -35,6 +38,7 @@ const listeners = new Set<() => void>()
 
 let activeRecorder: MediaRecorder | null = null
 let activeStream: MediaStream | null = null
+let micRelease: (() => void) | null = null
 let activeChunks: Blob[] = []
 let activeScope: NotesScope | null = null
 let activeParticipants: string[] = []
@@ -53,14 +57,6 @@ function emit(patch: Partial<LocalMeetingUIState>): void {
   for (const listener of listeners) listener()
 }
 
-function setMeetingActiveFlag(active: boolean): void {
-  try {
-    void window.api?.globalDictationSetMeetingActive?.(active)
-  } catch {
-    // ignore IPC absence on web builds
-  }
-}
-
 function releaseMedia(): void {
   if (elapsedTimer !== null) clearInterval(elapsedTimer)
   if (warnTimer !== null) clearTimeout(warnTimer)
@@ -73,7 +69,8 @@ function releaseMedia(): void {
     activeStream = null
   }
   activeRecorder = null
-  setMeetingActiveFlag(false)
+  micRelease?.()
+  micRelease = null
 }
 
 function ensureUnloadGuard(): void {
@@ -96,8 +93,14 @@ export function subscribeLocalMeeting(listener: () => void): () => void {
 export const getLocalMeetingSnapshot = (): LocalMeetingUIState => uiState
 export const isLocalMeetingRecording = (): boolean =>
   controller.isRecording() || uiState.phase === 'recording' || startingInFlight
-export const downloadRecoveryAudio = (): void => triggerRecoveryDownload(uiState.recovery)
-export const copyRecoveryText = (): Promise<void> => copyMeetingBody(uiState.recovery?.body)
+/** A kept meeting belongs to the team it was recorded in; another team never sees it. */
+export function recoveryForActiveTeam(): PendingMeetingRecovery | null {
+  const { recovery } = uiState
+
+  return recovery && recovery.scope.teamId === activeTeam() ? recovery : null
+}
+export const downloadRecoveryAudio = (): void => triggerRecoveryDownload(recoveryForActiveTeam())
+export const copyRecoveryText = (): Promise<void> => copyMeetingBody(recoveryForActiveTeam()?.body)
 
 export function dismissMeetingRecovery(): void {
   controller.cancel()
@@ -141,18 +144,16 @@ export async function startLocalMeeting(input: {
 
   startingInFlight = true
   announceMeetingStarting()
-  setMeetingActiveFlag(true)
   emit({ phase: 'starting', title, error: null })
 
   try {
-    const mic = await navigator.mediaDevices.getUserMedia({ audio: true })
+    const opened = await openClaimedMicrophone('meeting', () => mine !== attempt)
 
-    if (mine !== attempt) {
-      for (const track of mic.getTracks()) track.stop()
+    if (!opened) return false
+    const mic = opened.stream
 
-      return false
-    }
     activeStream = mic
+    micRelease = opened.release
     const chunks: Blob[] = []
     const recorder = new MediaRecorder(mic)
 
@@ -178,12 +179,14 @@ export async function startLocalMeeting(input: {
     emit({ phase: 'recording', elapsedMs: 0, warningShown: false, recovery: null })
 
     return true
-  } catch {
+  } catch (cause) {
     if (mine !== attempt) return false
     cancelLocalMeeting()
     toast.error(
       t('Could not start recording'),
-      t('Check microphone permission in your system settings and try again.'),
+      cause instanceof MicBusyError
+        ? t('The microphone is already recording in a conversation. Finish that first.')
+        : t('Check microphone permission in your system settings and try again.'),
     )
 
     return false
@@ -255,7 +258,7 @@ async function transcribeInto(
 
 /** Saves again; audio that never got a transcript is transcribed again first. */
 export async function retrySaveMeetingRecovery(): Promise<void> {
-  const recovery = uiState.recovery
+  const recovery = recoveryForActiveTeam()
 
   if (!recovery) return
   if (recovery.transcribed || !recovery.audioBlob) return saveRecovery(recovery)

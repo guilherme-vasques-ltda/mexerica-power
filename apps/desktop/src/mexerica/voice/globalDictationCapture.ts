@@ -40,6 +40,8 @@ export type DictationCaptureDeps = {
   activeTeam: () => string | null
   /** Another capture holding the microphone: a meeting recording or the chat's dictation. */
   micBusy: () => 'meeting' | 'dictation' | null
+  /** Reserves the microphone across windows: the claim's release, or null while it is taken. */
+  claimMic: () => Promise<(() => void) | null>
   inBackground: () => boolean
   notify: (notice: DictationNotice) => void
   maxMs: number
@@ -59,6 +61,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
   let chunks: Blob[] = []
   let teamId: string | null = null
   let capTimer: unknown = null
+  let micRelease: (() => void) | null = null
 
   const setPhase = (next: DictationPhase) => {
     phase = next
@@ -71,6 +74,8 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     for (const track of stream?.getTracks() ?? []) track.stop()
     stream = null
     recorder = null
+    micRelease?.()
+    micRelease = null
   }
 
   /** Drops the capture without transcribing anything, whatever stage it is in. */
@@ -108,12 +113,24 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
 
     teamId = team
     setPhase('starting')
+    const claimed = await deps.claimMic()
+
+    if (mine !== generation) return claimed?.()
+    micRelease = claimed
+    if (!claimed) {
+      teamId = null
+      setPhase('idle')
+      deps.notify('mic_busy')
+
+      return
+    }
     let granted: Stream
 
     try {
       granted = await deps.getUserMedia()
     } catch {
       if (mine !== generation) return
+      release()
       teamId = null
       setPhase('idle')
       deps.notify('mic_unavailable')
@@ -195,10 +212,12 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
       return
     }
     try {
-      const text = (await deps.transcribe(team, blob, mimeType, () => mine === generation)).trim()
+      const current = () => mine === generation && deps.activeTeam() === team
+      const text = (await deps.transcribe(team, blob, mimeType, current)).trim()
 
       if (mine !== generation) return
-      if (!text) deps.notify('no_speech')
+      if (!current()) deps.notify('team_changed')
+      else if (!text) deps.notify('no_speech')
       else {
         await deps.deliver(text)
         deps.notify('copied')

@@ -2,7 +2,6 @@
 import {
   MAX_RECORDING_MS,
   appendLevel,
-  openMicrophone,
   recordingMimeType,
 } from '../../components/agent/panel/voiceDictation'
 import { createTakes } from '../../components/agent/panel/voiceTakes'
@@ -10,7 +9,8 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { finalizeDictationRecording, notifyActiveElsewhere } from './dictationDelivery'
-import { NO_METER, meterStream, microphoneHelp } from './dictationSessionHelpers'
+import { NO_METER, meterStream, microphoneHelp, tryStop } from './dictationSessionHelpers'
+import { openClaimedMicrophone } from './micClaim'
 
 import type {
   DictationAudioMode,
@@ -37,6 +37,7 @@ const takes = createTakes()
 
 let recorder: MediaRecorder | null = null
 let activeStream: MediaStream | null = null
+let micRelease: (() => void) | null = null
 let stopMeter: () => void = NO_METER
 let durationTimer: ReturnType<typeof setInterval> | null = null
 let attemptSeq = 0
@@ -80,6 +81,8 @@ function stopActiveResources(): void {
     for (const track of activeStream.getTracks()) track.stop()
     activeStream = null
   }
+  micRelease?.()
+  micRelease = null
 }
 
 function resetToIdle(): void {
@@ -133,18 +136,14 @@ export function stopDictationSession(options?: {
 
   if (nextMode !== snapshot.activeAudioMode) emit({ activeAudioMode: nextMode })
   takes.stop({ send: nextMode === 'transcribe' && options?.send === true })
-  recorder.stop()
+  if (!tryStop(recorder)) resetToIdle()
 }
 
 export function cancelDictationSession(): void {
   attemptSeq += 1
   takes.discard()
   stopActiveResources()
-  if (recorder?.state === 'recording') {
-    recorder.stop()
-
-    return
-  }
+  if (recorder?.state === 'recording' && tryStop(recorder)) return
   resetToIdle()
 }
 
@@ -169,13 +168,10 @@ export async function startDictationSession(options: DictationStartOptions): Pro
   }
   if (attempt !== attemptSeq) return
 
-  let stream: MediaStream | null
+  let opened: Awaited<ReturnType<typeof openClaimedMicrophone>>
 
   try {
-    stream = await openMicrophone(
-      () => navigator.mediaDevices.getUserMedia({ audio: true }),
-      () => attempt !== attemptSeq,
-    )
+    opened = await openClaimedMicrophone('chat', () => attempt !== attemptSeq)
   } catch (cause) {
     if (attempt === attemptSeq) toast.error(t('Voice input could not start'), microphoneHelp(cause))
 
@@ -183,7 +179,11 @@ export async function startDictationSession(options: DictationStartOptions): Pro
   } finally {
     if (attempt === attemptSeq) opening = false
   }
-  if (!stream || attempt !== attemptSeq) return
+  if (!opened || attempt !== attemptSeq) return opened?.release()
+  const { stream } = opened
+
+  activeStream = stream
+  micRelease = opened.release
 
   const mimeType = recordingMimeType((type) => MediaRecorder.isTypeSupported(type))
   let media: MediaRecorder
@@ -191,7 +191,7 @@ export async function startDictationSession(options: DictationStartOptions): Pro
   try {
     media = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
   } catch (cause) {
-    for (const track of stream.getTracks()) track.stop()
+    stopActiveResources()
     toast.error(t('Voice input could not start'), microphoneHelp(cause))
 
     return
@@ -200,7 +200,6 @@ export async function startDictationSession(options: DictationStartOptions): Pro
   const chunks: Blob[] = []
   const id = takes.begin()
 
-  activeStream = stream
   stopMeter = NO_METER
   try {
     stopMeter = meterStream(stream, (level) => {
@@ -280,13 +279,7 @@ export async function startDictationSession(options: DictationStartOptions): Pro
 export function resetDictationSession(): void {
   attemptSeq += 1
   takes.discard()
-  if (recorder?.state === 'recording') {
-    try {
-      recorder.stop()
-    } catch {
-      // Ignore already-stopped test mocks.
-    }
-  }
+  if (recorder?.state === 'recording') tryStop(recorder)
   stopActiveResources()
   recorder = null
   opening = false

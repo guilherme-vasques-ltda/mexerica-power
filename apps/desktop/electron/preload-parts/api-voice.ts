@@ -9,8 +9,8 @@ export const voiceApi = {
   globalDictationGetState: () => ipcRenderer.invoke('global-dictation:get-state'),
   globalDictationConfigure: (patch: { enabled?: boolean; shortcut?: string }) =>
     ipcRenderer.invoke('global-dictation:configure', patch),
-  globalDictationSetMeetingActive: (active: boolean) =>
-    ipcRenderer.invoke('global-dictation:set-meeting-active', active),
+  globalDictationMic: (action: 'claim' | 'release', kind: 'chat' | 'global' | 'meeting') =>
+    ipcRenderer.invoke('global-dictation:mic', action, kind),
   globalDictationCopy: (text: string) => ipcRenderer.invoke('global-dictation:copy', text),
   onGlobalDictationTriggered: (
     listener: (payload: { pausedForMeeting: boolean }) => void,

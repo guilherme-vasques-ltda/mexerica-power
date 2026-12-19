@@ -15,6 +15,7 @@ import {
 } from './dictationSession'
 
 import { createDictationCapture } from './globalDictationCapture'
+import { claimMic } from './micClaim'
 
 import type { DictationNotice } from './globalDictationCapture'
 
@@ -56,6 +57,7 @@ export const globalDictation = createDictationCapture({
       : getDictationSessionSnapshot().phase === 'idle'
         ? null
         : 'dictation',
+  claimMic: () => claimMic('global'),
   inBackground: () => !document.hasFocus(),
   notify: (notice) => {
     for (const listener of noticeListeners) listener(notice)

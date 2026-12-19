@@ -42,6 +42,8 @@ function fakeRecorder(onData: (data: Blob) => void, holdStop = false) {
   return recorder
 }
 
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
 function setup(overrides: Partial<DictationCaptureDeps> = {}) {
   const notices: DictationNotice[] = []
   const delivered: string[] = []
@@ -50,6 +52,8 @@ function setup(overrides: Partial<DictationCaptureDeps> = {}) {
   let team: string | null = 'team-a'
   let meeting = false
   let chat = false
+  let otherWindow = false
+  const held = { count: 0 }
   const capture = createDictationCapture({
     getUserMedia: () => new Promise((resolve) => grants.push(resolve)),
     createRecorder: (_, onData) => fakeRecorder(onData),
@@ -65,6 +69,16 @@ function setup(overrides: Partial<DictationCaptureDeps> = {}) {
     },
     activeTeam: () => team,
     micBusy: () => (meeting ? 'meeting' : chat ? 'dictation' : null),
+    claimMic: async () => {
+      if (otherWindow) return null
+      held.count += 1
+      let done = false
+
+      return () => {
+        if (!done) held.count -= 1
+        done = true
+      }
+    },
     inBackground: () => false,
     notify: (notice) => notices.push(notice),
     maxMs: 300_000,
@@ -88,6 +102,10 @@ function setup(overrides: Partial<DictationCaptureDeps> = {}) {
     setChat: (next: boolean) => {
       chat = next
     },
+    setOtherWindow: (next: boolean) => {
+      otherWindow = next
+    },
+    held,
   }
 }
 
@@ -97,9 +115,11 @@ test('a press while the microphone is being granted does not open a second captu
   const second = s.capture.toggle()
 
   assert.equal(s.capture.phase(), 'starting')
+  await flush()
   assert.equal(s.grants.length, 1)
   const { track, stream } = fakeStream()
 
+  await flush()
   s.grants[0]!(stream)
   await Promise.all([first, second])
   assert.equal(s.capture.phase(), 'recording')
@@ -114,6 +134,7 @@ test('a microphone granted after a cancel is stopped at once and never recorded'
   const s = setup()
   const pending = s.capture.toggle()
 
+  await flush()
   s.capture.cancel()
   assert.equal(s.capture.phase(), 'idle')
   const { track, stream } = fakeStream()
@@ -122,7 +143,18 @@ test('a microphone granted after a cancel is stopped at once and never recorded'
   await pending
   assert.equal(track.stopped, true)
   assert.equal(s.capture.phase(), 'idle')
+  assert.equal(s.held.count, 0)
   assert.deepEqual(s.sentTo, [])
+})
+
+test('a cancel while the microphone is being reserved never asks for it', async () => {
+  const s = setup()
+  const pending = s.capture.toggle()
+
+  s.capture.cancel()
+  await pending
+  assert.equal(s.grants.length, 0)
+  assert.equal(s.held.count, 0)
 })
 
 test('a meeting cancels an open dictation without sending or copying its audio', async () => {
@@ -130,6 +162,7 @@ test('a meeting cancels an open dictation without sending or copying its audio',
   const pending = s.capture.toggle()
   const { track, stream } = fakeStream()
 
+  await flush()
   s.grants[0]!(stream)
   await pending
   s.setMeeting(true)
@@ -147,6 +180,7 @@ test('the shortcut during a meeting cancels a capture instead of copying it', as
   const pending = s.capture.toggle()
   const { track, stream } = fakeStream()
 
+  await flush()
   s.grants[0]!(stream)
   await pending
   s.setMeeting(true)
@@ -159,6 +193,7 @@ test('audio recorded for one team is never sent after switching to another', asy
   const s = setup()
   const pending = s.capture.toggle()
 
+  await flush()
   s.grants[0]!(fakeStream().stream)
   await pending
   s.setTeam('team-b')
@@ -177,6 +212,7 @@ test('a cancel while transcribing discards the text', async () => {
   })
   const pending = s.capture.toggle()
 
+  await flush()
   s.grants[0]!(fakeStream().stream)
   await pending
   const stopping = s.capture.stop()
@@ -262,6 +298,7 @@ test('switching teams while recording drops the capture at the next chunk', asyn
   const pending = s.capture.toggle()
   const { track, stream } = fakeStream()
 
+  await flush()
   s.grants[0]!(stream)
   await pending
   s.setTeam('team-b')
@@ -290,6 +327,7 @@ test('nothing is sent when the capture is cancelled before the upload starts', a
   })
   const pending = s.capture.toggle()
 
+  await flush()
   s.grants[0]!(fakeStream().stream)
   await pending
   const stopping = s.capture.stop()
@@ -307,6 +345,7 @@ test('the chat dictation keeps the microphone; the shortcut waits', async () => 
 
   s.setChat(true)
   await s.capture.toggle()
+  await flush()
   assert.equal(s.grants.length, 0)
   assert.deepEqual(s.notices, ['mic_busy'])
 })
@@ -337,4 +376,57 @@ test('a slow stop of an old capture never releases a newer one', async () => {
   assert.equal(streams[0]!.track.stopped, true)
   assert.equal(streams[1]!.track.stopped, false)
   assert.equal(s.capture.phase(), 'recording')
+})
+
+test('another window holding the microphone keeps the shortcut from opening it', async () => {
+  const s = setup()
+
+  s.setOtherWindow(true)
+  await s.capture.toggle()
+  assert.equal(s.grants.length, 0)
+  assert.equal(s.capture.phase(), 'idle')
+  assert.deepEqual(s.notices, ['mic_busy'])
+})
+
+test('every way a capture ends gives the microphone back', async () => {
+  const s = setup()
+  const first = s.capture.toggle()
+
+  await flush()
+  s.grants[0]!(fakeStream().stream)
+  await first
+  assert.equal(s.held.count, 1)
+  await s.capture.stop()
+  assert.equal(s.held.count, 0)
+
+  const second = s.capture.toggle()
+
+  await flush()
+  s.capture.cancel()
+  s.grants[1]!(fakeStream().stream)
+  await second
+  assert.equal(s.held.count, 0)
+})
+
+test('text that arrives after switching teams is never copied', async () => {
+  let finish: (text: string) => void = () => {}
+  const s = setup({
+    transcribe: () =>
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+  })
+  const pending = s.capture.toggle()
+
+  await flush()
+  s.grants[0]!(fakeStream().stream)
+  await pending
+  const stopping = s.capture.stop()
+
+  await flush()
+  s.setTeam('team-b')
+  finish('texto da equipe A')
+  await stopping
+  assert.deepEqual(s.delivered, [])
+  assert.deepEqual(s.notices, ['team_changed'])
 })

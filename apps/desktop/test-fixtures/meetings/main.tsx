@@ -164,7 +164,7 @@ Object.assign(window, {
   api: {
     apiUrlSync: () => 'https://exemplo.invalid',
     voiceTranscribe: () => Promise.resolve({ text: 'Exemplo de transcrição.' }),
-    globalDictationSetMeetingActive: () => Promise.resolve({ ok: true }),
+    globalDictationMic: () => Promise.resolve({ ok: true }),
     globalDictationCopy: () => Promise.resolve({ ok: true }),
     onGlobalDictationTriggered: (listener: typeof dictationListener) => {
       dictationListener = listener

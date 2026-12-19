@@ -286,7 +286,10 @@ export type WindowAppApi = MexericaWindowApi &
       error?: string
       state: { enabled: boolean; shortcut: string }
     }>
-    globalDictationSetMeetingActive?(active: boolean): Promise<{ ok: boolean }>
+    globalDictationMic?(
+      action: 'claim' | 'release',
+      kind: 'chat' | 'global' | 'meeting',
+    ): Promise<{ ok: boolean }>
     globalDictationCopy?(text: string): Promise<{ ok: boolean }>
     onGlobalDictationTriggered?(
       listener: (payload: { pausedForMeeting: boolean }) => void,

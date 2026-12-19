@@ -26,6 +26,10 @@ let grants: ((stream: { getTracks(): Track[] }) => void)[] = []
 const recorders: FakeRecorder[] = []
 const saved: string[] = []
 let transcribeFails = true
+let transcript = 'Fechamos o pedido de janeiro.'
+let team = 'team-a'
+let micTaken = false
+const micHeld: string[] = []
 let saveFails = true
 let transcribed = 0
 const teamsSent: string[] = []
@@ -68,9 +72,19 @@ Object.assign(window, {
       teamsSent.push(teamId)
       if (transcribeFails) throw new Error('offline')
 
-      return { text: 'Fechamos o pedido de janeiro.' }
+      return { text: transcript }
     },
-    globalDictationSetMeetingActive: async () => ({ ok: true }),
+    globalDictationMic: async (action: string, kind: string) => {
+      if (action === 'release') {
+        micHeld.splice(micHeld.indexOf(kind), 1)
+
+        return { ok: true }
+      }
+      if (micTaken) return { ok: false }
+      micHeld.push(kind)
+
+      return { ok: true }
+    },
   },
 })
 mock.module('../personal-notes/actions', () => ({
@@ -81,6 +95,7 @@ mock.module('../personal-notes/actions', () => ({
     return { rev: 1 }
   },
 }))
+mock.module('../../lib/analytics', () => ({ activeTeam: () => team }))
 mock.module('../../components/ui/toast', () => ({
   toast: { info() {}, error() {}, success() {} },
 }))
@@ -104,12 +119,19 @@ beforeEach(() => {
   transcribed = 0
   transcribeFails = true
   saveFails = true
+  transcript = 'Fechamos o pedido de janeiro.'
+  team = 'team-a'
+  micTaken = false
+  micHeld.length = 0
 })
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 test('cancelling while the microphone is being granted never starts a recording', async () => {
   const pending = start('team-a')
 
   assert.equal(session.getLocalMeetingSnapshot().phase, 'starting')
+  await flush()
   session.cancelLocalMeeting()
   const mic = track()
 
@@ -117,12 +139,14 @@ test('cancelling while the microphone is being granted never starts a recording'
   assert.equal(await pending, false)
   assert.equal(mic.stopped, true)
   assert.equal(recorders.length, 0)
+  assert.deepEqual(micHeld, [])
   assert.equal(session.getLocalMeetingSnapshot().phase, 'idle')
 })
 
 test('a late chunk from a cancelled meeting never reaches the next one', async () => {
   const first = start('team-a')
 
+  await flush()
   grants[0]!({ getTracks: () => [track()] })
   await first
   const old = recorders[0]!
@@ -130,6 +154,7 @@ test('a late chunk from a cancelled meeting never reaches the next one', async (
   session.cancelLocalMeeting()
   const second = start('team-b')
 
+  await flush()
   grants[1]!({ getTracks: () => [track()] })
   await second
   old.ondataavailable?.({ data: new Blob(['cancelado']) })
@@ -143,6 +168,7 @@ test('a late chunk from a cancelled meeting never reaches the next one', async (
 test('a retry transcribes the kept audio again before saving the note', async () => {
   const pending = start('team-a')
 
+  await flush()
   grants[0]!({ getTracks: () => [track()] })
   await pending
   await session.stopAndSaveLocalMeeting()
@@ -162,6 +188,7 @@ test('a retry transcribes the kept audio again before saving the note', async ()
 test('a retry that still cannot transcribe saves the note and keeps the audio to download', async () => {
   const pending = start('team-a')
 
+  await flush()
   grants[0]!({ getTracks: () => [track()] })
   await pending
   await session.stopAndSaveLocalMeeting()
@@ -177,6 +204,7 @@ test('a retry that still cannot transcribe saves the note and keeps the audio to
 test('a recorder whose stop throws still finishes the meeting', async () => {
   const pending = start('team-a')
 
+  await flush()
   grants[0]!({ getTracks: () => [track()] })
   await pending
   recorders[0]!.stop = () => {
@@ -186,4 +214,54 @@ test('a recorder whose stop throws still finishes the meeting', async () => {
   saveFails = false
   await session.stopAndSaveLocalMeeting()
   assert.notEqual(session.getLocalMeetingSnapshot().phase, 'transcribing')
+})
+
+test('a meeting in another window keeps this one from opening the microphone', async () => {
+  micTaken = true
+  assert.equal(await start('team-a'), false)
+  assert.equal(grants.length, 0)
+  assert.equal(session.getLocalMeetingSnapshot().phase, 'idle')
+})
+
+test('the microphone claim is given back when the meeting ends', async () => {
+  const pending = start('team-a')
+
+  await flush()
+  grants[0]!({ getTracks: () => [track()] })
+  await pending
+  assert.deepEqual(micHeld, ['meeting'])
+  transcribeFails = false
+  saveFails = false
+  await session.stopAndSaveLocalMeeting()
+  assert.deepEqual(micHeld, [])
+})
+
+test('an empty transcript keeps the audio for download and a retry', async () => {
+  const pending = start('team-a')
+
+  await flush()
+  grants[0]!({ getTracks: () => [track()] })
+  await pending
+  transcribeFails = false
+  saveFails = false
+  transcript = ''
+  await session.stopAndSaveLocalMeeting()
+  assert.equal(saved.length, 1)
+  assert.ok(session.getLocalMeetingSnapshot().recovery?.audioBlob)
+})
+
+test('a meeting kept for another team is neither retried nor offered here', async () => {
+  const pending = start('team-a')
+
+  await flush()
+  grants[0]!({ getTracks: () => [track()] })
+  await pending
+  await session.stopAndSaveLocalMeeting()
+  team = 'team-b'
+  transcribeFails = false
+  saveFails = false
+  await session.retrySaveMeetingRecovery()
+  assert.equal(transcribed, 1)
+  assert.equal(saved.length, 0)
+  assert.equal(session.recoveryForActiveTeam(), null)
 })

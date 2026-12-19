@@ -1,5 +1,5 @@
 import { CheckCircle2, Copy, Download, RotateCw, Square, X } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -10,6 +10,7 @@ import {
   dismissMeetingRecovery,
   downloadRecoveryAudio,
   getLocalMeetingSnapshot,
+  recoveryForActiveTeam,
   retrySaveMeetingRecovery,
   stopAndSaveLocalMeeting,
   subscribeLocalMeeting,
@@ -34,8 +35,17 @@ export function LocalMeetingIndicator() {
     getLocalMeetingSnapshot,
     getLocalMeetingSnapshot,
   )
+  const [, recheck] = useState(0)
+
+  useEffect(() => {
+    if (!state.recovery) return
+    const timer = setInterval(() => recheck((n) => n + 1), 1_000)
+
+    return () => clearInterval(timer)
+  }, [state.recovery])
 
   if (state.phase === 'idle' || state.phase === 'starting') return null
+  if (state.recovery && !recoveryForActiveTeam()) return null
 
   return (
     <div

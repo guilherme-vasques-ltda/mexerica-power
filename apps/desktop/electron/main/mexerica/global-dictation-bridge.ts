@@ -1,11 +1,11 @@
 // Main-process side of dictation in other apps: registers the system shortcut (on by default,
-// saved under userData), sends each press to one window only, tells every window to drop a
-// capture when a meeting recording starts, and writes the text to the clipboard. It keeps no
-// dictated text.
+// saved under userData), holds the one microphone owner across windows, sends each press to one
+// window only, tells every window to drop a dictation when a meeting takes the microphone, and
+// writes the text to the clipboard. It keeps no dictated text.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { app, BrowserWindow, clipboard, globalShortcut } from 'electron'
+import { app, BrowserWindow, clipboard, globalShortcut, webContents } from 'electron'
 
 import {
   isValidShortcut,
@@ -14,9 +14,13 @@ import {
 import { t } from '../i18n'
 
 import type { GlobalDictationSettings } from '../../../../../packages/personal-areas/src/global-dictation.ts'
-import type { IpcMainInvokeEvent } from 'electron'
+import type { IpcMainInvokeEvent, WebContents } from 'electron'
 
-const meetingWindows = new Set<number>()
+type MicKind = 'chat' | 'global' | 'meeting'
+
+/** The renderer holding the microphone, with how many captures of each kind it opened. */
+let holder: { id: number; kinds: Map<MicKind, number> } | null = null
+let lastFocusedWindow: number | null = null
 let settings: GlobalDictationSettings = parseGlobalDictationSettings(null)
 let registeredShortcut: string | null = null
 
@@ -38,11 +42,22 @@ function saveSettings(): void {
   }
 }
 
-/** The oldest open window owns the dictation, so two windows never capture at once. */
-function dictationWindow(): BrowserWindow | undefined {
-  return BrowserWindow.getAllWindows()
+const holds = (kind: MicKind) => (holder?.kinds.get(kind) ?? 0) > 0
+
+/** A running dictation keeps its window; otherwise the window in use gets the press. */
+function dictationTarget(): WebContents | undefined {
+  const owner = holder && holds('global') ? webContents.fromId(holder.id) : undefined
+
+  if (owner && !owner.isDestroyed()) return owner
+  const windows = BrowserWindow.getAllWindows()
     .filter((win) => !win.isDestroyed())
-    .sort((a, b) => a.id - b.id)[0]
+    .toSorted((a, b) => a.id - b.id)
+  const chosen =
+    BrowserWindow.getFocusedWindow() ??
+    windows.find((win) => win.id === lastFocusedWindow) ??
+    windows[0]
+
+  return chosen && !chosen.isDestroyed() ? chosen.webContents : undefined
 }
 
 /** Drops any capture in every window; a meeting start also drops the chat's dictation. */
@@ -68,6 +83,9 @@ export function disposeGlobalDictation(): void {
 
 /** Applies the saved choice at launch; a taken shortcut stays off without a prompt. */
 export function initGlobalDictation(): void {
+  app.on('browser-window-focus', (_event, win) => {
+    lastFocusedWindow = win.id
+  })
   configureGlobalDictation(readSettings(), { persist: false })
 }
 
@@ -97,8 +115,8 @@ export function configureGlobalDictation(
 
   try {
     registered = globalShortcut.register(shortcut, () => {
-      dictationWindow()?.webContents.send('global-dictation:triggered', {
-        pausedForMeeting: meetingWindows.size > 0,
+      dictationTarget()?.send('global-dictation:triggered', {
+        pausedForMeeting: holds('meeting'),
       })
     })
   } catch {
@@ -121,19 +139,40 @@ export function configureGlobalDictation(
   return { ok: true, state: settings }
 }
 
-function setMeetingActive(event: IpcMainInvokeEvent, active: boolean): { ok: boolean } {
-  const id = event.sender.id
-
-  if (active) {
-    if (!meetingWindows.has(id)) {
-      meetingWindows.add(id)
-      event.sender.once('destroyed', () => meetingWindows.delete(id))
-    }
-    broadcastCancel(true)
-  } else meetingWindows.delete(id)
-
-  return { ok: true }
+function forget(id: number): void {
+  if (holder?.id === id) holder = null
 }
+
+function claimMic(sender: WebContents, kind: MicKind): boolean {
+  if (holder && holder.id !== sender.id) {
+    if (kind !== 'meeting' || holds('meeting')) return false
+    holder = null
+  }
+  if (kind === 'meeting') broadcastCancel(true)
+  if (!holder) {
+    const id = sender.id
+
+    holder = { id, kinds: new Map() }
+    sender.once('destroyed', () => forget(id))
+    sender.once('render-process-gone', () => forget(id))
+    sender.once('did-navigate', () => forget(id))
+  }
+  holder.kinds.set(kind, (holder.kinds.get(kind) ?? 0) + 1)
+
+  return true
+}
+
+function releaseMic(id: number, kind: MicKind): void {
+  if (holder?.id !== id) return
+  const left = (holder.kinds.get(kind) ?? 0) - 1
+
+  if (left > 0) holder.kinds.set(kind, left)
+  else holder.kinds.delete(kind)
+  if (holder.kinds.size === 0) holder = null
+}
+
+const isMicKind = (kind: unknown): kind is MicKind =>
+  kind === 'chat' || kind === 'global' || kind === 'meeting'
 
 export const globalDictationChannels = {
   'global-dictation:get-state': () => settings,
@@ -141,8 +180,13 @@ export const globalDictationChannels = {
     _event: unknown,
     patch: { enabled?: boolean; shortcut?: string },
   ) => configureGlobalDictation(patch),
-  'global-dictation:set-meeting-active': (event: IpcMainInvokeEvent, active: unknown) =>
-    setMeetingActive(event, active === true),
+  'global-dictation:mic': (event: IpcMainInvokeEvent, action: unknown, kind: unknown) => {
+    if (!isMicKind(kind)) return { ok: false }
+    if (action === 'claim') return { ok: claimMic(event.sender, kind) }
+    releaseMic(event.sender.id, kind)
+
+    return { ok: true }
+  },
   'global-dictation:copy': (_event: unknown, text: string) => {
     const clean = typeof text === 'string' ? text.trim() : ''
 

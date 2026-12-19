@@ -85,8 +85,10 @@ export async function transcribeMeetingBlob(
 
     return { transcriptLines: [], transcriptExcerpt: undefined, keepAudio: true }
   }
-  if (blob.size === 0 || !window.api?.voiceTranscribe) {
+  if (blob.size === 0)
     return { transcriptLines: [], transcriptExcerpt: undefined, keepAudio: false }
+  if (!window.api?.voiceTranscribe) {
+    return { transcriptLines: [], transcriptExcerpt: undefined, keepAudio: true }
   }
   try {
     const bytes = new Uint8Array(await blob.arrayBuffer())
@@ -101,7 +103,7 @@ export async function transcribeMeetingBlob(
     )
     const text = typeof result?.text === 'string' ? result.text.trim() : ''
 
-    if (!text) return { transcriptLines: [], transcriptExcerpt: undefined, keepAudio: false }
+    if (!text) return { transcriptLines: [], transcriptExcerpt: undefined, keepAudio: true }
 
     return {
       transcriptLines: [{ speaker: t('Meeting audio'), text, offsetMs: 0 }],
