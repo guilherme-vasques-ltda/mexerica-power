@@ -32,7 +32,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
+          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts",
@@ -80,7 +80,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
+          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:9e86ea9930ba1c99caad2aac4a27dd0fe7c3214eabc3a0281896cd7627f59913"
+          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",

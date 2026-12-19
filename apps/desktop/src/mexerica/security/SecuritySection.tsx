@@ -1,36 +1,29 @@
+import { KeyRound, Mail } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
-import { api } from '../api'
-import { parseAtlasError } from '../api/errors'
-import { ConfirmDialog } from '../components/ConfirmDialog'
-import { Button } from '../components/ui/button'
-import { toast } from '../components/ui/toast'
-import { t } from '../i18n'
-import { SectionHeader } from '../views/settings/shared'
-import { TwoFactorSection } from '../views/settings/TwoFactorSection'
+import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
+import { AppleIcon, GoogleIcon } from '../../components/BrandIcons'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { SectionHeader } from '../../views/settings/shared'
 
-import type { AccountSocialLink, AccountSocialLinks, GoogleLinkStatus } from './google-link'
-import type { ReactNode } from 'react'
+import { RowMenu, SecurityBlock, SecurityRow } from './SecurityList'
+import { TwoStepVerification } from './TwoStepVerification'
 
-const card = 'rounded-lg border border-line-control/70 bg-surface px-4 py-3.5'
+import type { AccountSocialLink, AccountSocialLinks, GoogleLinkStatus } from '../google-link'
+import type { RowIcon } from './SecurityList'
+
+const card = 'rounded-xl border border-line-control/70 bg-surface-raised px-4 py-3'
+const PROVIDER_ICONS: Partial<Record<string, RowIcon>> = { google: GoogleIcon, apple: AppleIcon }
 const GOOGLE: AccountSocialLink = { provider: 'google', name: 'Google', linked: false }
 
 function needsRecentSignIn(err: unknown): boolean {
   const { code } = parseAtlasError(err)
 
   return code === 'reauth_required' || code === 'session_required'
-}
-
-function MethodRow({ name, detail, action }: { name: string; detail: string; action?: ReactNode }) {
-  return (
-    <div className={`${card} mb-2 flex items-center gap-4`}>
-      <div className="min-w-0 flex-1">
-        <p className="text-[13.5px] font-medium text-main">{name}</p>
-        <p className="mt-0.5 text-[12.5px] text-tertiary">{detail}</p>
-      </div>
-      {action}
-    </div>
-  )
 }
 
 /**
@@ -130,37 +123,45 @@ function SignInMethods({ email, onSignOut }: { email: string; onSignOut: () => v
           </Button>
         </div>
       )}
-      <MethodRow
-        name={t('Email code')}
-        detail={t('Always available. A code is sent to {email}.', { email })}
-      />
-      {loading && <div aria-busy="true" className="mb-2 h-[64px] rounded-lg bg-state-selected" />}
-      {methods.map((method) => (
-        <MethodRow
-          key={method.provider}
-          name={method.name}
-          detail={method.linked ? t('Connected') : t('Not connected')}
-          action={
-            !method.linked ? (
-              <Button type="button" size="sm" disabled={busy} onClick={() => void connect(method)}>
-                {t('Connect')}
-              </Button>
-            ) : (
-              removable(method) && (
+      <SecurityBlock title={t('Sign-in methods')}>
+        <SecurityRow icon={Mail} name={t('Email code')} detail={email} />
+        {loading && <div aria-busy="true" className="my-3 h-10 rounded-lg bg-surface-muted" />}
+        {methods.map((method) => (
+          <SecurityRow
+            key={method.provider}
+            icon={PROVIDER_ICONS[method.provider] ?? KeyRound}
+            name={method.name}
+            detail={method.linked ? t('Connected') : t('Not connected')}
+            action={
+              !method.linked ? (
                 <Button
                   type="button"
                   size="sm"
-                  variant="secondary"
+                  variant="ghost"
                   disabled={busy}
-                  onClick={() => setRemoving(method)}
+                  onClick={() => void connect(method)}
                 >
-                  {t('Remove')}
+                  {t('Connect')}
                 </Button>
+              ) : (
+                removable(method) && (
+                  <RowMenu
+                    label={t('More for {name}', { name: method.name })}
+                    items={[
+                      {
+                        label: t('Remove'),
+                        destructive: true,
+                        disabled: busy,
+                        onClick: () => setRemoving(method),
+                      },
+                    ]}
+                  />
+                )
               )
-            )
-          }
-        />
-      ))}
+            }
+          />
+        ))}
+      </SecurityBlock>
       <ConfirmDialog
         open={removing !== null}
         title={t('Remove {name} sign-in?', { name: removing?.name ?? '' })}
@@ -179,24 +180,16 @@ function SignInMethods({ email, onSignOut }: { email: string; onSignOut: () => v
   )
 }
 
-/** Settings → Account → Authentication: every way to sign in, and the second step. */
-export function AuthenticationSection({
-  email,
-  onSignOut,
-}: {
-  email: string
-  onSignOut: () => void
-}) {
+/** Settings → Security: every way to sign in, the second step and passkeys. */
+export function SecuritySection({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   return (
     <div>
       <SectionHeader
-        title={t('Authentication')}
-        description={t('The ways you can sign in to this account.')}
+        title={t('Security')}
+        description={t('How you confirm it’s you when you sign in')}
       />
       <SignInMethods email={email} onSignOut={onSignOut} />
-      <div className="mt-10 border-t border-line-control/70 pt-8">
-        <TwoFactorSection onSignOut={onSignOut} />
-      </div>
+      <TwoStepVerification onSignOut={onSignOut} />
     </div>
   )
 }

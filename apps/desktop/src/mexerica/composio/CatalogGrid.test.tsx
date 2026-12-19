@@ -513,7 +513,7 @@ test('with the whole catalog kept by the server, it is read once and filtered by
 
   assert.ok(social().includes('Social 0') && social().includes('Social 7'), 'every one, at once')
   assert.ok(!(view.container.textContent ?? '').includes('Show'), 'no "Show more" anywhere')
-  assert.ok(social().includes('Mexerica Plugins'), 'each card says where it comes from')
+  assert.ok(!social().includes('Mexerica Plugins'), 'no source badge on every card')
   assert.ok(
     view.container.querySelector('[data-category="ai"]')?.textContent?.includes('Perplexity AI'),
   )
@@ -649,7 +649,7 @@ test('a paging server sends the counts at once and the cards a page at a time, a
   const view = await render()
   const chips = () =>
     [...view.container.querySelectorAll('[role="group"] button')].map((b) => b.textContent)
-  const cards = () => view.container.querySelectorAll('[data-source="plugins"]').length
+  const cards = () => view.container.querySelectorAll('[data-category] [aria-label^="Add "]').length
 
   try {
     assert.ok(
@@ -758,7 +758,7 @@ test("the project's own plugins come first, in a section of their own", async ()
   const own = view.container.querySelector('[data-category="yours"]')?.textContent ?? ''
 
   assert.ok(own.includes('Your plugins') && own.includes('Pomar Tools'))
-  assert.ok(own.includes('A plugin of your own.'))
+  assert.ok(!own.includes('A plugin of your own.'), 'the card does not repeat its section')
   await view.click('Pomar Tools')
   assert.deepEqual(
     calls.filter(({ name }) => name === 'start').map(({ args }) => args.slice(0, 2)),
@@ -766,4 +766,138 @@ test("the project's own plugins come first, in a section of their own", async ()
   )
   known.atlasCatalogServices = record('services', page)
   await view.unmount()
+})
+
+test('with the preview, the first look reads each category’s first few in one answer and offers the rest', async () => {
+  caps = { catalog: true, connections: true, pages: true, preview: true }
+  filter = ''
+  const catalog = [
+    ...Array.from({ length: 30 }, (_, i) => ({
+      slug: `social${String(i).padStart(2, '0')}`,
+      name: `Social ${String(i).padStart(2, '0')}`,
+      description: '',
+      logoUrl: null,
+      authState: 'composio_managed' as const,
+      category: 'social',
+    })),
+    { ...indexPage.items[8], slug: 'hubspot', name: 'HubSpot', category: 'sales' },
+    ...indexPage.items.slice(8),
+  ]
+  const reads: { category?: string; cursor?: string; per?: number; only?: readonly string[] }[] = []
+
+  known.atlasCatalogCounts = (async () => ({
+    total: catalog.length,
+    categories: { social: 30, sales: 1, ai: 1 },
+  })) as unknown
+  known.atlasCatalogPage = async (query: (typeof reads)[number]) => {
+    reads.push(query)
+    if (query.only) {
+      return { items: catalog.filter(({ slug }) => query.only?.includes(slug)), nextCursor: null }
+    }
+    if (query.per) {
+      const taken: Record<string, number> = {}
+
+      return {
+        items: catalog.filter(({ category }) => {
+          taken[category] = (taken[category] ?? 0) + 1
+
+          return taken[category] <= (query.per ?? 0)
+        }),
+        nextCursor: null,
+      }
+    }
+    const list = catalog.filter(({ category }) => category === query.category)
+    const start = Number(query.cursor ?? 0)
+
+    return {
+      items: list.slice(start, start + 40),
+      nextCursor: start + 40 < list.length ? String(start + 40) : null,
+    }
+  }
+  const view = await render()
+  const social = () => view.container.querySelector('[data-category="social"]')?.textContent ?? ''
+  const popular = () => view.container.querySelector('[data-category="popular"]')?.textContent ?? ''
+
+  try {
+    assert.deepEqual(
+      reads.map(({ per, category, cursor }) => [per, category, cursor]),
+      [
+        [8, undefined, undefined],
+        [undefined, undefined, undefined],
+      ],
+      'one preview answer and one popular list, and no page of the whole catalog',
+    )
+    assert.ok(reads[1].only?.includes('hubspot'))
+    assert.ok(popular().includes('Popular') && popular().includes('HubSpot'), popular())
+    assert.ok(social().includes('Social 07') && !social().includes('Social 08'), 'eight at first')
+    assert.ok(social().includes('See all (30)'), social())
+    assert.ok(
+      !view.container.querySelector('[data-category="ai"]')?.textContent?.includes('See all'),
+    )
+
+    await view.click('See all (30)')
+    await settle()
+    assert.deepEqual(reads.at(-1), { ...reads.at(-1), category: 'social' })
+    assert.ok(social().includes('Social 29'), 'the whole category once picked')
+    assert.ok(!social().includes('See all'))
+    assert.equal(view.container.querySelector('[data-category="popular"]'), null)
+
+    await view.click('All', '[role="group"] button')
+    await settle()
+    await view.changeFilter('social 2')
+    await settle()
+    await settle()
+    assert.equal(view.container.querySelector('[data-category="popular"]'), null, 'not in a search')
+    assert.ok(!social().includes('See all'), 'a search lists every match')
+  } finally {
+    delete known.atlasCatalogCounts
+    delete known.atlasCatalogPage
+    filter = ''
+    await view.unmount()
+  }
+})
+
+test('the end of the list offers a connector of one’s own, once', async () => {
+  caps = { catalog: true, connections: true }
+  filter = ''
+  const added: string[] = []
+  const { queryClient: client } = await import('../../lib/query/client')
+  const dom = setUpDom()
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  client.clear()
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  function Own() {
+    const grid = useCatalogGrid({
+      teamId: 'team',
+      filter,
+      catalog: AVAILABLE_CATALOG,
+      rows: [],
+      onAdd: () => {},
+      onOpen: () => {},
+    })
+
+    return createElement(ConnectorBrowse, {
+      grid,
+      sections: [],
+      query: '',
+      onAddOwn: () => added.push('mcp'),
+    })
+  }
+
+  await act(() => root.render(createElement(QueryClientProvider, { client }, createElement(Own))))
+  await settle()
+  const links = [...container.querySelectorAll('button')].filter((b) =>
+    b.textContent?.includes('Add your own MCP server'),
+  )
+
+  assert.equal(links.length, 1)
+  await act(async () => {
+    ;(links[0] as unknown as HTMLElement).click()
+  })
+  assert.deepEqual(added, ['mcp'])
+  await act(() => root.unmount())
 })

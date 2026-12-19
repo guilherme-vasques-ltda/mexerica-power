@@ -85,8 +85,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-2418f8d01d4c52268aae2415
     resource: repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx
-  - id: openwiki-source-2f1f4df716c70b7b5042af04
-    resource: repo://apps/desktop/src/mexerica/connect-ai/LegacyConnectionActions.tsx
   - id: openwiki-source-e80d3a0991ed10049e3fed6a
     resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
   - id: openwiki-source-98c7bba24485f13345d6e20a

@@ -56,3 +56,21 @@ export function useCatalogPages(
     queryClient,
   )
 }
+
+/** One answer the grid reads whole: every category's first few, or a short list of services. */
+export function useCatalogPick(
+  teamId: string,
+  query: Omit<CatalogPageQuery, 'cursor' | 'category'>,
+  enabled: boolean,
+) {
+  return useQuery(
+    {
+      enabled,
+      queryKey: [...catalogKey(teamId), 'pick', ...keyOf(query), String(query.per ?? '')],
+      queryFn: () => api.atlasCatalogPage(query),
+      staleTime: KEPT_MS,
+      ...warmingRetry,
+    },
+    queryClient,
+  )
+}

@@ -4,8 +4,6 @@ import clsx from 'clsx'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
 
-import { SourceTag } from '../../mexerica/composio/SourceTag'
-
 import { CatalogLogo } from './catalog-logo'
 import { CONNECTOR_HOVER } from './connector-actions'
 import { OverflowMarquee } from './overflow-marquee'
@@ -27,9 +25,9 @@ export function CatalogConnector({
   onActivate,
   logo,
   actionLabel,
-  tag = <SourceTag source="native" />,
+  tag,
 }: {
-  /** Where the connector comes from; the grid's own cards are native. */
+  /** A short mark beside the name; none by default. */
   tag?: ReactNode
   onActivate?: () => void
   logo?: ReactNode

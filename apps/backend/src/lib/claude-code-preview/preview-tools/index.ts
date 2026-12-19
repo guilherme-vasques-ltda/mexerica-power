@@ -35,6 +35,7 @@ import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
+import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
@@ -220,6 +221,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => driveToolModule(ctx),
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
+  (ctx) => voiceAudioToolModule(ctx),
   (ctx) => personalAreasToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(loopToolModule()),

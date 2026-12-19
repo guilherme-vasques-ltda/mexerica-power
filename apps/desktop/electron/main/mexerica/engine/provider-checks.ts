@@ -14,6 +14,7 @@ import { provedKeyFailure } from '../provider-key-proof.ts'
 
 import { unavailable } from './bindings.ts'
 
+import type { ModelKinds } from './model-visibility.ts'
 import type {
   CompatibleProtocol,
   CustomProviderSaved,
@@ -22,6 +23,8 @@ import type {
 type Result = {
   status: 'ok' | 'key' | 'unreached' | 'api' | 'unverified'
   models?: string[]
+  /** What a model makes when it is not text, as the provider lists it. */
+  kinds?: ModelKinds
 }
 
 const refused = (response: Response) => response.status === 401 || response.status === 403
@@ -48,7 +51,14 @@ async function catalog(
 
   if (signal.aborted) return { status: 'unreached' }
   if (!listed) return { status: 'api' }
-  if (action === 'list') return { status: 'ok', models: [...listed.ids].slice(0, 1000) }
+  if (action === 'list') {
+    const models = [...listed.ids].slice(0, 1000)
+    const kinds = Object.fromEntries(
+      models.flatMap((id) => (listed.kinds[id] ? [[id, listed.kinds[id]]] : [])),
+    )
+
+    return { status: 'ok', models, ...(Object.keys(kinds).length ? { kinds } : {}) }
+  }
 
   // An anonymous reader must be refused for a successful GET to prove the key.
   const anonymous = new Headers(headers)

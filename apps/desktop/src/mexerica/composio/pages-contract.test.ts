@@ -42,3 +42,30 @@ test('the page query sends only what is set, with an empty only list kept as suc
     '?q=insta&category=social&order=messaging%2Csocial&hide=slack%2Cnotion&only=&cursor=40',
   )
 })
+
+test('the category preview is used only when the server announces it along with paging', () => {
+  const on = {
+    composioCatalog: true,
+    composioConnections: true,
+    composioCatalogPages: 1,
+    composioCatalogPreview: 1,
+  }
+
+  assert.equal(parseCatalogCapabilities(on).preview, true)
+  assert.equal(
+    parseCatalogCapabilities({ ...on, composioCatalogPages: undefined }).preview,
+    undefined,
+  )
+  assert.equal(parseCatalogCapabilities({ ...on, composioCatalogPreview: true }).preview, undefined)
+  assert.equal(
+    parseCatalogCapabilities({ ...on, composioCatalogPreview: undefined }).preview,
+    undefined,
+  )
+})
+
+test('the preview query asks for the first few of every category', () => {
+  assert.equal(
+    catalogPageSearch({ order: ['messaging'], hide: [], per: 8 }),
+    '?order=messaging&per=8',
+  )
+})

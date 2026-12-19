@@ -219,7 +219,7 @@ export function TwoFactorSection({ onSignOut }: { onSignOut: () => void }) {
   )
 }
 
-function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   return (
     <div className={card}>
       <p className="text-[13.5px] font-medium text-main">{t('Save your recovery codes')}</p>

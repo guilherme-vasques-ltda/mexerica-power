@@ -112,9 +112,13 @@ async function openSettings() {
     label: string,
     scope: Pick<typeof container, 'querySelectorAll'> = container,
   ) {
-    const button = [...scope.querySelectorAll('button')].find((item) =>
-      item.textContent?.startsWith(label),
-    )
+    const button = [...scope.querySelectorAll('button')].find((item) => {
+      const shown = item.cloneNode(true) as typeof item
+
+      shown.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove())
+
+      return shown.textContent?.startsWith(label)
+    })
 
     assert.ok(button, `Missing ${label}`)
     assert.equal(button.disabled, false)
@@ -134,6 +138,8 @@ async function fill(input: unknown, value: string) {
   })
 }
 
+const text = (ui: { container: { textContent: string | null } }) => ui.container.textContent ?? ''
+
 test('a saved OpenCode card is neither edited nor created by Connect your AI', async () => {
   for (const supported of [false, true]) {
     enabled = supported
@@ -145,13 +151,10 @@ test('a saved OpenCode card is neither edited nor created by Connect your AI', a
     const ui = await openSettings()
 
     try {
+      await ui.click('Add connection')
       if (supported) await ui.click('Other compatible AI')
-      else assert.equal(ui.container.querySelector('[role="radiogroup"]'), null)
-      assert.ok(
-        ![...ui.container.querySelectorAll('button')].some(
-          (button) => button.textContent === 'Replace',
-        ),
-      )
+      else assert.doesNotMatch(text(ui), /Other compatible AI/)
+      assert.doesNotMatch(text(ui), /Replace key/)
       assert.equal(check.mock.calls.length, 0)
       assert.equal(legacyCheck.mock.calls.length, 0)
       assert.equal(save.mock.calls.length, 0)
@@ -163,12 +166,12 @@ test('a saved OpenCode card is neither edited nor created by Connect your AI', a
   }
 })
 
-test('the direct Engine card opens its own protocol without reusing the paired OpenCode address', async () => {
+test('the direct card opens its own protocol without reusing the paired OpenCode address', async () => {
   enabled = true
   check.mockClear()
   save.mockClear()
+  engineSave.mockClear()
   externalProtocol = 'openai-chat'
-  keepDraft({ selected: 'other', url: address, model: '' })
   engine = {
     build: 'fixture',
     profiles: [
@@ -188,7 +191,9 @@ test('the direct Engine card opens its own protocol without reusing the paired O
   const ui = await openSettings()
 
   try {
-    await ui.click('Replace')
+    await ui.click('Direct card')
+    assert.match(text(ui), /Connect your AI.*Direct card/s)
+    await ui.click('Replace key')
     const protocol = ui.container.querySelector('select[aria-label="Protocol"]')
     const url = ui.container.querySelector('input[type=url]')
 
@@ -231,7 +236,6 @@ test('the provider counts both profiles and edits only the selected connection',
   engineSave.mockClear()
   engineRename.mockClear()
   engineRemove.mockClear()
-  keepDraft({ selected: 'maritaca', url: '', model: '' })
   engine = {
     build: 'fixture',
     profiles: [1, 2].map((number) => ({
@@ -249,17 +253,21 @@ test('the provider counts both profiles and edits only the selected connection',
   const ui = await openSettings()
 
   try {
-    assert.match(ui.container.textContent ?? '', /2 connections/)
     const rows = [...ui.container.querySelectorAll('ul[aria-label="Connections"] > li')]
 
     assert.equal(rows.length, 2)
     assert.match(rows[0].textContent ?? '', /Connection 1/)
     assert.match(rows[1].textContent ?? '', /Connection 2/)
-    await ui.click('Rename', rows[1])
-    await fill(rows[1].querySelector('input'), 'Studio')
-    await ui.click('Save', rows[1])
+    await ui.click('Maritaca AI - Connection 2', rows[1])
+    await ui.click('Rename')
+    await fill(ui.container.querySelector('input'), 'Studio')
+    await ui.click('Save')
     assert.deepEqual(engineRename.mock.calls, [['engine-2', 'Studio']])
+    await ui.click('Connect your AI')
     await ui.click('Add connection')
+    assert.match(text(ui), /Maritaca AI2 connections/)
+    await ui.click('Maritaca AI')
+    assert.match(text(ui), /Add connection.*Maritaca AI/s)
     assert.ok(ui.container.querySelector('input[type=password]'))
     assert.equal(engineSave.mock.calls.length, 0)
     assert.equal(engineRemove.mock.calls.length, 0)
@@ -270,10 +278,10 @@ test('the provider counts both profiles and edits only the selected connection',
   }
 })
 
-test('an old saved key offers explicit Pi approval instead of a key form or an OpenCode choice', async () => {
+test('an old saved key is offered inside its provider page, with no extra banner or internal name', async () => {
   enabled = true
   engineAdoptLegacy.mockClear()
-  keepDraft({ selected: 'maritaca', url: '', model: '' })
+  engineSave.mockClear()
   engine = {
     build: 'fixture',
     profiles: [],
@@ -282,17 +290,29 @@ test('an old saved key offers explicit Pi approval instead of a key form or an O
   const ui = await openSettings()
 
   try {
-    assert.match(ui.container.textContent ?? '', /A saved key is ready to connect/)
-    const action = [...ui.container.querySelectorAll('button')].find(
-      (row) => row.textContent === 'Use Mexerica Engine',
+    assert.doesNotMatch(text(ui), /saved key|Engine/i)
+    await ui.click('Add connection')
+    assert.match(text(ui), /Maritaca AIKey already saved/)
+    await ui.click('Maritaca AI')
+    assert.match(text(ui), /Use the saved key/)
+    assert.doesNotMatch(text(ui), /Engine|OpenCode|\bPi\b/)
+    assert.equal(ui.container.querySelector('input[type=password]'), null)
+    const choice = ui.container.querySelector('[role="checkbox"]')
+
+    assert.equal(choice?.getAttribute('aria-checked'), 'true')
+    const connect = [...ui.container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Connect',
     )
 
-    assert.ok(action)
-    assert.doesNotMatch(action.parentElement?.textContent ?? '', /OpenCode/)
-    assert.equal(ui.container.querySelector('input[type=password]'), null)
-    await ui.click('Use Mexerica Engine')
+    assert.ok(connect && !connect.disabled)
+    await act(async () => connect.click())
     assert.deepEqual(engineAdoptLegacy.mock.calls, [['fixture-team', 'legacy-card']])
-    assert.match(ui.container.textContent ?? '', /A saved key is ready to connect/)
+    const box = ui.container.querySelector<HTMLInputElement>('input[type=checkbox]')
+
+    assert.ok(box)
+    await act(async () => box.click())
+    assert.ok(ui.container.querySelector('input[type=password]'))
+    assert.equal(engineSave.mock.calls.length, 0)
   } finally {
     await ui.close()
     dropDraft()
