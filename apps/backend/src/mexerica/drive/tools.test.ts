@@ -3,6 +3,8 @@ import { expect, mock, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 
+import { getTurnSources, turnLedgerKey } from '../chat-ui/turn-sources'
+
 import { driveToolModule } from './tools'
 
 import type { DriveDoc } from './contract'
@@ -317,4 +319,40 @@ test('a page on a computer that is off, or with no place to keep it, is said so 
 
   expect(created).toContain('nowhere to keep')
   expect(created).not.toContain('secret')
+})
+
+test('only reads record turn sources, and parallel reads do not race across permission checks', async () => {
+  const turnCtx = { ...ctx, sessionId: 'bot', turnKey: 'ledger-check' }
+  const { open, state, service } = fixture()
+  const run = (await open(turnCtx)).handlers(turnCtx)
+
+  await run.wiki_search!({ query: 'release' })
+  await run.bot_documents_list!({ query: 'release' })
+  expect(getTurnSources(turnLedgerKey(turnCtx)).size).toBe(0)
+
+  let resolveFirst!: (value: DriveDoc) => void
+  let resolveSecond!: (value: DriveDoc) => void
+  const firstRead = new Promise<DriveDoc>((resolve) => {
+    resolveFirst = resolve
+  })
+  const secondRead = new Promise<DriveDoc>((resolve) => {
+    resolveSecond = resolve
+  })
+
+  service.readBotDocument.mockImplementationOnce(() => firstRead)
+  service.readBotDocument.mockImplementationOnce(() => secondRead)
+
+  const p1 = run.bot_documents_read!({ id: 'doc-a' })
+  const p2 = run.bot_documents_read!({ id: 'doc-b' })
+
+  resolveSecond({ ...doc, id: 'doc-b', title: 'Doc B' })
+  await p2
+  state.enabled = false
+  resolveFirst({ ...doc, id: 'doc-a', title: 'Doc A' })
+  await p1
+
+  const recorded = getTurnSources(turnLedgerKey(turnCtx))
+
+  expect(recorded.has('doc-b')).toBe(true)
+  expect(recorded.has('doc-a')).toBe(false)
 })

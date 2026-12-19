@@ -5,6 +5,8 @@ import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
+import { recordTurnSources, turnLedgerKey } from '../chat-ui/turn-sources'
+
 import { confirmed } from './access'
 import { create, inputSchema, search } from './store'
 import { turnGrant } from './turn'
@@ -67,6 +69,24 @@ export async function notebookToolModule(
           if (!parsed.success) return denied()
           try {
             const items = await search(resolve, parsed.data.query)
+            const sanitize = (value: string) =>
+              stripPromptControlChars(value.replace(/\s+/gu, ' ')).replace(/\p{Cf}/gu, '')
+
+            recordTurnSources(
+              turnLedgerKey(current),
+              items.map((item) => {
+                const clean = sanitize(item.text)
+
+                return {
+                  refId: item.id,
+                  title: `${item.kind}: ${clean.slice(0, 80)}`,
+                  kind: item.quoted ? 'quoted' : 'notebook',
+                  ...(item.quoted ? { quoted: true } : {}),
+                  ...(item.expiresAt ? { expiresAt: item.expiresAt } : {}),
+                  excerpt: clean,
+                }
+              }),
+            )
 
             return toolResult({
               note,
@@ -79,7 +99,7 @@ export async function notebookToolModule(
                   version,
                   updatedAt,
                   expiresAt,
-                  text: stripPromptControlChars(text.replace(/\s+/gu, ' ')).replace(/\p{Cf}/gu, ''),
+                  text: sanitize(text),
                 }),
               ),
             })

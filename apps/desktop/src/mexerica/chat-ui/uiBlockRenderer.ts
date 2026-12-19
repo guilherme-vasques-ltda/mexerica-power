@@ -14,7 +14,7 @@ type FenceProps = { code: string; isIncomplete: boolean; language: string; meta?
 export function createUiBlockRenderer(Markdown: ComponentType<{ children: string }>) {
   function UiBlockFence({ code, isIncomplete }: FenceProps) {
     if (isIncomplete) return createElement(UiBlockLoading)
-    const resolved = resolveUiBlock(parseUiFence(code))
+    const resolved = resolveUiBlock(parseUiFence(code), { fromFence: true })
 
     if (resolved.kind === 'block') return createElement(UiBlockView, { block: resolved.block })
     if (resolved.kind === 'fallback') return createElement(Markdown, null, resolved.markdown)

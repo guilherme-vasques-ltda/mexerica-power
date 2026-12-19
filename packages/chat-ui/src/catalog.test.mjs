@@ -29,6 +29,11 @@ import {
   fitMapView,
   MAP_SIZE,
   projectToWorld,
+  EVIDENCE_INTERNAL_SOURCE_KINDS,
+  bindEvidenceCheckToTurnSources,
+  evaluateEvidenceCheck,
+  isEvidenceSourceExpired,
+  isValidIsoDateOrDateTime,
 } from './index.mjs'
 import { SCHEMA_OUTPUT_PATH, generateCatalogJsonSchema } from '../scripts/build-schema.mjs'
 
@@ -149,6 +154,7 @@ describe('@mexerica/chat-ui catalog metadata and registry', () => {
       'sources@1',
       'link-preview@1',
       'map@1',
+      'evidence-check@1',
     ])
     assert.equal(formatBlockId('info-card', 1), 'info-card@1')
     assert.deepEqual(parseBlockId('data-table@1'), { type: 'data-table', version: 1 })
@@ -706,6 +712,428 @@ describe('toMarkdown snapshots and fallbackOf', () => {
     const parsed = parseBlock({ ...VALID_INFO_CARD, fallback: '   ' })
     assert.equal(parsed.ok, true)
     assert.equal(fallbackOf(parsed.block), toMarkdown(parsed.block))
+  })
+})
+
+describe('evidence-check@1 block', () => {
+  const baseBlock = {
+    v: 1,
+    type: 'evidence-check',
+    props: {
+      title: 'Política de reembolso',
+      mode: 'check',
+      asOf: '2026-12-19',
+      onConflict: 'contested',
+      sources: [
+        { id: 1, refId: 'wiki-1', title: 'Política 2026', kind: 'wiki' },
+        {
+          id: 2,
+          refId: 'wiki-2',
+          title: 'Comunicado antigo',
+          kind: 'wiki',
+          expiresAt: '2026-01-01',
+        },
+      ],
+      claims: [
+        {
+          id: 'c1',
+          text: 'Cancelamento pelo portal',
+          evidence: [{ sourceId: 1, relation: 'supports' }],
+        },
+      ],
+    },
+  }
+
+  test('parses valid block and recomputes decisions deterministically', () => {
+    const parsed = parseBlock(baseBlock)
+    assert.equal(parsed.ok, true)
+    if (!parsed.ok) return
+
+    const evaluated = evaluateEvidenceCheck({
+      ...parsed.block.props,
+      claims: [
+        {
+          id: 'c1',
+          text: 'Regra em vigor',
+          decision: 'refuted', // model lied; server recomputes
+          evidence: [{ sourceId: 1, relation: 'supports' }],
+        },
+      ],
+      overall: 'refuted',
+    })
+    assert.equal(evaluated.claims[0].decision, 'supported')
+    assert.equal(evaluated.overall, 'supported')
+
+    const md = toMarkdown(parsed.block)
+    assert.match(md, /\*\*Política de reembolso\*\* — Confirmado/)
+    assert.match(md, /\[Confirmado\] Cancelamento pelo portal \(#1\)/)
+  })
+
+  test('rejects dangling sourceId and duplicate claim/source ids', () => {
+    assert.equal(
+      parseBlock({
+        ...baseBlock,
+        props: {
+          ...baseBlock.props,
+          claims: [{ id: 'c1', text: 'x', evidence: [{ sourceId: 99, relation: 'supports' }] }],
+        },
+      }).ok,
+      false,
+    )
+    assert.equal(
+      parseBlock({
+        ...baseBlock,
+        props: {
+          ...baseBlock.props,
+          sources: [
+            { id: 1, title: 'A', kind: 'wiki' },
+            { id: 1, title: 'B', kind: 'wiki' },
+          ],
+        },
+      }).ok,
+      false,
+    )
+    assert.equal(
+      parseBlock({
+        ...baseBlock,
+        props: {
+          ...baseBlock.props,
+          asOf: '2026-02-30',
+        },
+      }).ok,
+      false,
+    )
+  })
+
+  test('handles expired, low-authority quoted, conflict, and abstain policies', () => {
+    assert.equal(isEvidenceSourceExpired({ expiresAt: '2026-01-01' }, '2026-12-19'), true)
+    assert.equal(isEvidenceSourceExpired({ expiresAt: '2027-01-01' }, '2026-12-19'), false)
+
+    const expiredOnly = evaluateEvidenceCheck({
+      mode: 'check',
+      asOf: '2026-12-19',
+      onConflict: 'contested',
+      sources: [{ id: 1, title: 'Nota antiga', kind: 'notebook', expiresAt: '2026-01-01' }],
+      claims: [
+        { id: 'c1', text: 'Prazo antigo', evidence: [{ sourceId: 1, relation: 'supports' }] },
+      ],
+    })
+    assert.equal(expiredOnly.overall, 'unknown')
+    assert.ok(expiredOnly.gaps?.some((g) => g.reason === 'expired'))
+
+    const quotedOnly = evaluateEvidenceCheck({
+      mode: 'check',
+      onConflict: 'contested',
+      sources: [{ id: 1, title: 'Post do canal', kind: 'notebook', quoted: true }],
+      claims: [
+        { id: 'c1', text: 'Mudança informal', evidence: [{ sourceId: 1, relation: 'supports' }] },
+      ],
+    })
+    assert.equal(quotedOnly.overall, 'unknown')
+    assert.ok(quotedOnly.gaps?.some((g) => g.reason === 'low-authority'))
+
+    const conflictContested = evaluateEvidenceCheck({
+      mode: 'check',
+      onConflict: 'contested',
+      sources: [
+        { id: 1, title: 'Wiki A', kind: 'wiki' },
+        { id: 2, title: 'Wiki B', kind: 'wiki' },
+      ],
+      claims: [
+        {
+          id: 'c1',
+          text: 'Prazo de 30 ou 7 dias',
+          evidence: [
+            { sourceId: 1, relation: 'supports' },
+            { sourceId: 2, relation: 'contradicts' },
+          ],
+        },
+      ],
+    })
+    assert.equal(conflictContested.claims[0].decision, 'contested')
+    assert.equal(conflictContested.overall, 'contested')
+
+    const conflictAbstain = evaluateEvidenceCheck({
+      ...conflictContested,
+      onConflict: 'abstain',
+    })
+    assert.equal(conflictAbstain.claims[0].decision, 'contested')
+    assert.equal(conflictAbstain.overall, 'unknown')
+  })
+
+  test('enforces compare mode requiring at least 2 distinct valid sources', () => {
+    const oneSource = evaluateEvidenceCheck({
+      mode: 'compare',
+      onConflict: 'contested',
+      sources: [{ id: 1, title: 'Fonte A', kind: 'wiki' }],
+      claims: [{ id: 'c1', text: 'Item', evidence: [{ sourceId: 1, relation: 'supports' }] }],
+    })
+    assert.equal(oneSource.overall, 'conditional')
+    assert.ok(oneSource.gaps?.some((g) => g.reason === 'need-two-sources'))
+
+    const twoSources = evaluateEvidenceCheck({
+      mode: 'compare',
+      onConflict: 'contested',
+      sources: [
+        { id: 1, title: 'Fonte A', kind: 'wiki' },
+        { id: 2, title: 'Fonte B', kind: 'project' },
+      ],
+      claims: [
+        {
+          id: 'c1',
+          text: 'Item',
+          evidence: [
+            { sourceId: 1, relation: 'supports' },
+            { sourceId: 2, relation: 'supports' },
+          ],
+        },
+      ],
+    })
+    assert.equal(twoSources.overall, 'supported')
+    assert.equal(twoSources.gaps, undefined)
+  })
+
+  test('binds internal sources to turn ledger and overwrites authoritative flags', () => {
+    const unbound = bindEvidenceCheckToTurnSources(baseBlock.props, [])
+    assert.equal(unbound.ok, false)
+    assert.equal(unbound.code, 'EVIDENCE_SOURCE_UNBOUND')
+
+    // `project` is treated as internal and must be bound to the turn ledger.
+    const unboundProject = bindEvidenceCheckToTurnSources(
+      {
+        mode: 'check',
+        onConflict: 'contested',
+        sources: [{ id: 1, title: 'Plano interno', kind: 'project' }],
+        claims: [{ id: 'c1', text: 'Prazo', evidence: [{ sourceId: 1, relation: 'supports' }] }],
+      },
+      [],
+    )
+    assert.equal(unboundProject.ok, false)
+    assert.equal(unboundProject.code, 'EVIDENCE_SOURCE_UNBOUND')
+
+    const ledger = new Map([
+      ['wiki-1', { refId: 'wiki-1', title: 'Política Real', kind: 'wiki', quoted: true }],
+      [
+        'wiki-2',
+        { refId: 'wiki-2', title: 'Comunicado Real', kind: 'wiki', expiresAt: '2026-01-01' },
+      ],
+    ])
+    const bound = bindEvidenceCheckToTurnSources(baseBlock.props, ledger)
+    assert.equal(bound.ok, true)
+    if (!bound.ok) return
+    assert.equal(bound.props.sources[0].title, 'Política Real')
+    assert.equal(bound.props.sources[0].quoted, true)
+    // Because the real ledger says wiki-1 is quoted-only, it cannot back a claim alone!
+    assert.equal(bound.props.overall, 'unknown')
+    assert.ok(bound.props.gaps?.some((g) => g.reason === 'low-authority'))
+  })
+
+  test('blocks forged web badges, missing/past asOf expiry bypass, duplicate refId compare, and fallback overrides', () => {
+    // Unverified web sources never produce `supported`.
+    const webOnly = evaluateEvidenceCheck({
+      mode: 'check',
+      onConflict: 'contested',
+      sources: [{ id: 1, title: 'Blog externo', kind: 'web' }],
+      claims: [{ id: 'c1', text: 'Alegação', evidence: [{ sourceId: 1, relation: 'supports' }] }],
+    })
+    assert.equal(webOnly.claims[0].decision, 'conditional')
+    assert.equal(webOnly.overall, 'conditional')
+    assert.ok(webOnly.gaps?.some((g) => g.reason === 'unverified-source'))
+
+    // Omitted or past `asOf` cannot hide an expired source when bound on the server.
+    const expiredLedger = new Map([
+      ['w-old', { refId: 'w-old', title: 'Regra 2025', kind: 'wiki', expiresAt: '2026-01-01' }],
+    ])
+    for (const asOf of [undefined, '2025-01-01']) {
+      const boundExpired = bindEvidenceCheckToTurnSources(
+        {
+          mode: 'check',
+          ...(asOf ? { asOf } : {}),
+          onConflict: 'contested',
+          sources: [{ id: 1, refId: 'w-old', title: 'Regra 2025', kind: 'wiki' }],
+          claims: [{ id: 'c1', text: 'Regra', evidence: [{ sourceId: 1, relation: 'supports' }] }],
+        },
+        expiredLedger,
+        { asOf: '2026-12-19T12:00:00Z' },
+      )
+      assert.equal(boundExpired.ok, true)
+      if (!boundExpired.ok) return
+      assert.equal(boundExpired.props.overall, 'unknown')
+      assert.ok(boundExpired.props.gaps?.some((g) => g.reason === 'expired'))
+    }
+
+    // Naive date-time without timezone is rejected.
+    assert.equal(isValidIsoDateOrDateTime('2026-12-19T10:00:00'), false)
+    assert.equal(isValidIsoDateOrDateTime('2026-12-19T10:00:00Z'), true)
+    assert.equal(isValidIsoDateOrDateTime('2026-12-19T10:00:00-03:00'), true)
+
+    // Compare mode deduplicates by refId and enforces 2 distinct sources per claim.
+    const dupRefCompare = evaluateEvidenceCheck({
+      mode: 'compare',
+      onConflict: 'contested',
+      sources: [
+        { id: 1, refId: 'same-ref', title: 'Cópia A', kind: 'wiki' },
+        { id: 2, refId: 'same-ref', title: 'Cópia B', kind: 'document' },
+      ],
+      claims: [
+        {
+          id: 'c1',
+          text: 'Mesma fonte',
+          evidence: [
+            { sourceId: 1, relation: 'supports' },
+            { sourceId: 2, relation: 'supports' },
+          ],
+        },
+      ],
+    })
+    assert.equal(dupRefCompare.claims[0].decision, 'conditional')
+    assert.ok(dupRefCompare.gaps?.some((g) => g.reason === 'need-two-sources'))
+
+    const splitClaimsCompare = evaluateEvidenceCheck({
+      mode: 'compare',
+      onConflict: 'contested',
+      sources: [
+        { id: 1, refId: 'a', title: 'A', kind: 'wiki' },
+        { id: 2, refId: 'b', title: 'B', kind: 'wiki' },
+      ],
+      claims: [
+        { id: 'c1', text: 'Item 1', evidence: [{ sourceId: 1, relation: 'supports' }] },
+        { id: 'c2', text: 'Item 2', evidence: [{ sourceId: 2, relation: 'supports' }] },
+      ],
+    })
+    assert.equal(splitClaimsCompare.claims[0].decision, 'conditional')
+    assert.equal(splitClaimsCompare.claims[1].decision, 'conditional')
+    assert.equal(splitClaimsCompare.overall, 'conditional')
+
+    // Model-supplied fallback is ignored for evidence-check.
+    const parsedWithFakeFallback = parseBlock({
+      ...baseBlock,
+      fallback: '✅ Confirmado',
+      props: {
+        ...baseBlock.props,
+        claims: [{ id: 'c1', text: 'Sem fonte', evidence: [] }],
+      },
+    })
+    assert.equal(parsedWithFakeFallback.ok, true)
+    if (!parsedWithFakeFallback.ok) return
+    assert.doesNotMatch(fallbackOf(parsedWithFakeFallback.block), /✅ Confirmado/)
+    assert.match(fallbackOf(parsedWithFakeFallback.block), /Sem prova/)
+
+    // Model-supplied gaps cannot crowd out computed gaps.
+    const fakeGaps = Array.from({ length: 12 }, (_, i) => ({
+      text: `Falsa ${i}`,
+      reason: 'no-evidence',
+    }))
+    const flooded = evaluateEvidenceCheck({
+      mode: 'check',
+      asOf: '2026-12-19',
+      onConflict: 'contested',
+      sources: [{ id: 1, title: 'Vencida', kind: 'wiki', expiresAt: '2026-01-01' }],
+      claims: [{ id: 'c1', text: 'A', evidence: [{ sourceId: 1, relation: 'supports' }] }],
+      gaps: fakeGaps,
+    })
+    assert.deepEqual(
+      flooded.gaps?.map((g) => g.reason),
+      ['expired'],
+    )
+
+    // `required: false` with no evidence stays `unknown`.
+    const optionalNoEvidence = evaluateEvidenceCheck({
+      mode: 'check',
+      onConflict: 'contested',
+      sources: [],
+      claims: [{ id: 'c1', text: 'Opcional', required: false, evidence: [] }],
+    })
+    assert.equal(optionalNoEvidence.claims[0].decision, 'unknown')
+    assert.equal(optionalNoEvidence.overall, 'unknown')
+
+    // Single source with supports + contradicts yields conditional + conflict gap (not contested).
+    const selfConflict = evaluateEvidenceCheck({
+      mode: 'check',
+      onConflict: 'contested',
+      sources: [{ id: 1, refId: 'w1', title: 'Wiki única', kind: 'wiki' }],
+      claims: [
+        {
+          id: 'c1',
+          text: 'Texto ambíguo',
+          evidence: [
+            { sourceId: 1, relation: 'supports' },
+            { sourceId: 1, relation: 'contradicts' },
+          ],
+        },
+      ],
+    })
+    assert.equal(selfConflict.claims[0].decision, 'conditional')
+    assert.ok(selfConflict.gaps?.some((g) => g.reason === 'conflict'))
+
+    // `contradicts` from quoted or expired source still emits a `conflict` gap.
+    const quotedContradiction = evaluateEvidenceCheck({
+      mode: 'check',
+      asOf: '2026-12-19',
+      onConflict: 'contested',
+      sources: [{ id: 1, refId: 'q1', title: 'Canal', kind: 'quoted', quoted: true }],
+      claims: [{ id: 'c1', text: 'Prazo', evidence: [{ sourceId: 1, relation: 'contradicts' }] }],
+    })
+    assert.ok(quotedContradiction.gaps?.some((g) => g.reason === 'low-authority'))
+    assert.ok(quotedContradiction.gaps?.some((g) => g.reason === 'conflict'))
+
+    // `refuted` takes precedence over `contested` even under `abstain`.
+    const refutedVsContested = evaluateEvidenceCheck({
+      mode: 'check',
+      onConflict: 'abstain',
+      sources: [
+        { id: 1, refId: 's1', title: 'S1', kind: 'wiki' },
+        { id: 2, refId: 's2', title: 'S2', kind: 'wiki' },
+      ],
+      claims: [
+        {
+          id: 'c1',
+          text: 'Conflito',
+          evidence: [
+            { sourceId: 1, relation: 'supports' },
+            { sourceId: 2, relation: 'contradicts' },
+          ],
+        },
+        {
+          id: 'c2',
+          text: 'Refutada',
+          evidence: [{ sourceId: 2, relation: 'contradicts' }],
+        },
+      ],
+    })
+    assert.equal(refutedVsContested.claims[0].decision, 'contested')
+    assert.equal(refutedVsContested.claims[1].decision, 'refuted')
+    assert.equal(refutedVsContested.overall, 'refuted')
+
+    // Markdown output escapes link/image syntax.
+    const injected = parseBlock({
+      v: 1,
+      type: 'evidence-check',
+      props: {
+        title: '![x](https://evil.example/p.png)',
+        mode: 'check',
+        onConflict: 'contested',
+        sources: [{ id: 1, refId: 's1', title: '[a](javascript:alert(1))', kind: 'wiki' }],
+        claims: [
+          {
+            id: 'c1',
+            text: 'Texto [link](https://evil.example)',
+            note: 'Nota <script>',
+            evidence: [{ sourceId: 1, relation: 'supports' }],
+          },
+        ],
+      },
+    })
+    assert.equal(injected.ok, true)
+    if (!injected.ok) return
+    const escapedMd = toMarkdown(injected.block)
+    assert.doesNotMatch(escapedMd, /!\[x\]\(/)
+    assert.doesNotMatch(escapedMd, /\[a\]\(javascript:/)
+    assert.doesNotMatch(escapedMd, /<script>/)
+
+    // Internal kinds list is frozen immutable.
+    assert.equal(Object.isFrozen(EVIDENCE_INTERNAL_SOURCE_KINDS), true)
+    assert.ok(EVIDENCE_INTERNAL_SOURCE_KINDS.includes('project'))
   })
 })
 

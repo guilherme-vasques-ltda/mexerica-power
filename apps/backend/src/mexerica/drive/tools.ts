@@ -10,6 +10,8 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { botOfConversation } from '@/mexerica/bot-storage/bots'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 
+import { recordTurnSources, turnLedgerKey } from '../chat-ui/turn-sources'
+
 import { copy } from './tool-copy'
 import { internalBot, internalChannel } from './turn-audience'
 
@@ -20,6 +22,7 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
+import type { TurnEvidenceSource } from '@mexerica/chat-ui'
 
 const MAX_CONTENT = 250_000
 const label = z.string().max(200).optional()
@@ -183,16 +186,22 @@ function handlers(
     return current?.bot.sessionId === bot.sessionId && current.room === room
   }
   const run =
-    <T>(schema: z.ZodType<T>, work: (input: T) => Promise<ToolResult>): ToolHandler =>
+    <T>(
+      schema: z.ZodType<T>,
+      work: (input: T) => Promise<{ result: ToolResult; sources?: readonly TurnEvidenceSource[] }>,
+    ): ToolHandler =>
     async (args) => {
       const parsed = schema.safeParse(args)
 
       if (!parsed.success) return toolError(t.invalid)
       try {
         if (!(await allowed())) return toolError(t.denied)
-        const result = await work(parsed.data)
+        const { result, sources } = await work(parsed.data)
 
-        return (await allowed()) ? result : toolError(t.denied)
+        if (!(await allowed())) return toolError(t.denied)
+        if (sources && sources.length > 0) recordTurnSources(turnLedgerKey(ctx), sources)
+
+        return result
       } catch (error) {
         const { status, code } = (error ?? {}) as { status?: number; code?: string }
 
@@ -210,13 +219,28 @@ function handlers(
     run(list, async ({ query }) => {
       const docs = await drive.listBotDocuments(bot, wiki, query)
 
-      return toolResult({ documents: docs.map((doc) => summary(doc, wiki)), note: t.note })
+      return {
+        result: toolResult({ documents: docs.map((doc) => summary(doc, wiki)), note: t.note }),
+      }
     })
   const reading = (wiki: boolean) =>
     run(read, async ({ id }) => {
       const doc = await drive.readBotDocument(bot, id, wiki)
 
-      return toolResult({ document: { ...summary(doc, wiki), content: doc.content }, note: t.note })
+      return {
+        result: toolResult({
+          document: { ...summary(doc, wiki), content: doc.content },
+          note: t.note,
+        }),
+        sources: [
+          {
+            refId: doc.id,
+            title: doc.title,
+            kind: wiki ? 'wiki' : 'document',
+            excerpt: doc.content,
+          },
+        ],
+      }
     })
 
   return {
@@ -227,9 +251,11 @@ function handlers(
     bot_documents_create: run(create, async ({ title, content, folder = '' }) => {
       const doc = await drive.createBotDocument(bot, { title, content, folder })
 
-      return toolResult({ document: summary(doc, false), note: t.note })
+      return { result: toolResult({ document: summary(doc, false), note: t.note }) }
     }),
-    bot_documents_patch: run(patch, (input) => edit(bot, drive, input, t)),
+    bot_documents_patch: run(patch, async (input) => ({
+      result: await edit(bot, drive, input, t),
+    })),
   } satisfies Record<keyof typeof schemas, ToolHandler>
 }
 
