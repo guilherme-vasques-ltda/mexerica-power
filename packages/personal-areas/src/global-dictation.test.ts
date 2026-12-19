@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import {
-  createGlobalDictationController,
-  MAX_GLOBAL_DICTATION_MS,
-} from './global-dictation.ts'
+import { createGlobalDictationController, MAX_GLOBAL_DICTATION_MS } from './global-dictation.ts'
 
 test('starts disabled, pauses during local meetings, and enforces 5-minute safety cap', () => {
   let clock = 0

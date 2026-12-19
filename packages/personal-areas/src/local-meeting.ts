@@ -2,12 +2,7 @@
 // Runtime imports stay free of Electron so this loads under plain `node --test`.
 
 export type LocalMeetingPhase =
-  | 'idle'
-  | 'recording'
-  | 'transcribing'
-  | 'summarizing'
-  | 'saved'
-  | 'error'
+  'idle' | 'recording' | 'transcribing' | 'summarizing' | 'saved' | 'error'
 
 export type LocalMeetingSnapshot = {
   phase: LocalMeetingPhase
@@ -67,7 +62,11 @@ export function createLocalMeetingController() {
       if (!input.consentConfirmed) {
         throw new Error('Confirm participant consent before starting local recording.')
       }
-      if (state.phase === 'recording' || state.phase === 'transcribing' || state.phase === 'summarizing') {
+      if (
+        state.phase === 'recording' ||
+        state.phase === 'transcribing' ||
+        state.phase === 'summarizing'
+      ) {
         throw new Error('A local meeting recording is already in progress.')
       }
 
@@ -84,8 +83,7 @@ export function createLocalMeetingController() {
     },
     markTranscribing(nowMs = Date.now()): LocalMeetingSnapshot {
       if (state.phase !== 'recording') return state
-      const durationMs =
-        state.startedAtMs === null ? 0 : Math.max(0, nowMs - state.startedAtMs)
+      const durationMs = state.startedAtMs === null ? 0 : Math.max(0, nowMs - state.startedAtMs)
 
       return emit({ ...state, phase: 'transcribing', durationMs })
     },

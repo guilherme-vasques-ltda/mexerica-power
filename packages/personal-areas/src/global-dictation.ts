@@ -17,8 +17,7 @@ export type GlobalDictationState = {
 }
 
 export type DictationDeliveryResult =
-  | { kind: 'inserted'; text: string }
-  | { kind: 'copied'; text: string; reason: string }
+  { kind: 'inserted'; text: string } | { kind: 'copied'; text: string; reason: string }
 
 export type DictationInserter = {
   /** Attempts to insert text into the currently focused field outside the app. */
@@ -88,7 +87,8 @@ export function createGlobalDictationController(deps: {
       return emit({ enabled, shortcut: nextShortcut })
     },
     /** Starts listening only when enabled and no local meeting is recording. */
-    start(): { ok: true } | { ok: false; reason: 'disabled' | 'meeting_active' | 'already_active' } {
+    start():
+      { ok: true } | { ok: false; reason: 'disabled' | 'meeting_active' | 'already_active' } {
       if (!state.enabled) return { ok: false, reason: 'disabled' }
       if (deps.isMeetingRecording()) {
         emit({ pausedForMeeting: true, phase: 'idle', startedAtMs: null })
