@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="entity_todo">Tarefa</string>
+    <string name="entity_schedule">Rotina</string>
+    <string name="entity_inbox">Caixa</string>
+    <string name="entity_bot">Bot</string>
+    <string name="entity_task">Tarefa</string>
+    <string name="entity_done">Concluída</string>
+    <string name="entity_overdue">Atrasada</string>
+    <string name="entity_active">Ativa</string>
+    <string name="entity_paused">Pausada</string>
+    <string name="entity_ended">Encerrada</string>
+    <string name="entity_needs_reply">Precisa da sua resposta</string>
+    <string name="entity_answered">Respondida</string>
+    <string name="entity_snoozed">Adiada</string>
+    <string name="entity_withdrawn">Retirada</string>
+    <string name="entity_running">Em andamento</string>
+    <string name="entity_waiting">Esperando você</string>
+    <string name="entity_archived">Arquivada</string>
+    <string name="entity_due_today">Para hoje, %1$s</string>
+    <string name="entity_unavailable_title">Item indisponível</string>
+    <string name="entity_unavailable_detail">Removido ou não compartilhado com você</string>
+    <string name="entity_unavailable">Indisponível</string>
+    <string name="entity_open_task">Abrir tarefa</string>
+    <string name="entity_items">Itens</string>
+    <string name="entity_more">+%1$d mais</string>
+</resources>
