@@ -299,6 +299,59 @@ struct MyStorageTests {
         do { _ = try await api.upload(local, name: "recibo.pdf", folder: "recebidos", contentType: nil); check(false, "a refused PUT fails") } catch {
             check((error as? BotStorageAPI.Failed)?.code == "storage_ticket_expired" && BotStorageAPI.message(error) == "O link expirou.", "a refused PUT keeps its words")
         }
+        // The cards: each service has its logo, a line of who it is good for, three steps, examples and its guide.
+        let catalog = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "Shared/Localizable.xcstrings")))) as? [String: Any]
+        let strings = catalog?["strings"] as? [String: Any] ?? [:]
+        func translated(_ key: String) -> Bool {
+            let locales = (strings[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
+            return ["es", "fr", "id", "ja", "ko", "pt-BR", "th", "zh-Hans", "zh-Hant"].allSatisfy { locales[$0] != nil }
+        }
+        for key in ["How to connect %@", "How to get the keys", "Access key", "Secret key", "Example: %@",
+                    "Don't have an account yet? Pick a service and follow its guide. You pay the service directly."] {
+            check(translated(key), "\"\(key)\" is translated in every language")
+        }
+        let slugs: [StorageService: String] = [.r2: "r2", .aws: "aws-s3", .b2: "backblaze-b2", .bunny: "bunny", .mamute: "mamute"]
+        for service in StorageService.allCases {
+            check(service.steps.count == 3, "\(service) has three steps")
+            check(Set(service.steps).count == 3 && !service.summary.isEmpty, "\(service) has its own steps and summary")
+            for text in [service.summary] + service.steps { check(translated(text), "\"\(text)\" is translated in every language") }
+            let slug = slugs[service]!
+            check(service.guide(language: "pt-BR").absoluteString == "https://docs.mexerica.app/pt-br/storage/\(slug)", "\(service) guide in Portuguese")
+            check(service.guide(language: "pt").absoluteString == "https://docs.mexerica.app/pt-br/storage/\(slug)", "\(service) guide for pt")
+            for other in ["en", "es", "ja", "zh-Hans"] {
+                check(service.guide(language: other).absoluteString == "https://docs.mexerica.app/en/storage/\(slug)", "\(service) guide in English for \(other)")
+            }
+            check(service.needsAddress ? service.fits(address: service.placeExample.replacingOccurrences(of: "…", with: "0123456789abcdef0123456789abcdef."))
+                                       : MyStorageForm.validRegion(service.placeExample), "\(service)'s example looks like its address or region")
+            check(!service.keyIdExample.isEmpty, "\(service) has an access key example")
+            let folder = URL(fileURLWithPath: "nuphos-ios/Assets.xcassets/\(service.asset).imageset")
+            let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            check(files.contains("Contents.json") && files.contains { $0.hasPrefix(service.asset + ".") }, "\(service) has its logo")
+            for svg in files where svg.hasSuffix(".svg") {
+                let text = (try? String(contentsOf: folder.appendingPathComponent(svg), encoding: .utf8)) ?? ""
+                check(!text.contains("currentColor") && !text.contains("1em"), "\(svg) draws the same in light and dark at a fixed size")
+            }
+        }
+        check(MyStorageForm.validBucket(StorageService.bucketExample), "the bucket example is a valid name")
+        check(StorageService.example("team-files") == "Example: team-files", "the example reads as one")
+
+        // A picked photo is copied to a folder of its own; a failed copy leaves no folder behind.
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("upload-copy-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        do {
+            _ = try botUploadCopy(scratch.appendingPathComponent("missing.jpg"), into: scratch)
+            check(false, "copying a missing file fails")
+        } catch {
+            check((try? FileManager.default.contentsOfDirectory(atPath: scratch.path))?.isEmpty == true, "a failed copy removes its folder")
+        }
+        let source = scratch.appendingPathComponent("praia.jpg")
+        try? Data("jpg".utf8).write(to: source)
+        let copied = try? botUploadCopy(source, into: scratch)
+        check(copied.flatMap { try? Data(contentsOf: $0) } == Data("jpg".utf8), "the photo is copied")
+        check(copied?.deletingLastPathComponent().deletingLastPathComponent().standardizedFileURL.path == scratch.standardizedFileURL.path,
+              "the copy sits in a folder of its own")
+
         print("MyStorageTests passed")
     }
 }

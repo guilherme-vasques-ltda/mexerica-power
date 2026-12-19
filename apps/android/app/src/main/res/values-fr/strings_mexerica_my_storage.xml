@@ -7,7 +7,7 @@
     <string name="mexerica_my_storage_bucket">Nom du bucket</string>
     <string name="mexerica_my_storage_address">Adresse</string>
     <string name="mexerica_my_storage_region">Région</string>
-    <string name="mexerica_my_storage_key_id">ID de la clé d\'accès</string>
+    <string name="mexerica_my_storage_key_id">Clé d’accès</string>
     <string name="mexerica_my_storage_secret">Clé secrète</string>
     <string name="mexerica_my_storage_save">Tester et enregistrer</string>
     <string name="mexerica_my_storage_saving">Test de votre bucket…</string>
@@ -47,4 +47,28 @@
     <string name="mexerica_files_uploaded">« %1$s » a été envoyé</string>
     <string name="mexerica_files_upload_failed">Impossible d\'envoyer le fichier</string>
     <string name="mexerica_files_uploading">Envoi de « %1$s »…</string>
+    <string name="mexerica_my_storage_how_to_connect">Comment connecter %1$s</string>
+    <string name="mexerica_my_storage_get_keys">Comment obtenir les clés</string>
+    <string name="mexerica_my_storage_no_account">Pas encore de compte ? Choisissez un service et suivez son guide. Vous payez le service directement.</string>
+    <string name="mexerica_my_storage_example">Exemple : %1$s</string>
+    <string name="mexerica_my_storage_pitch_r2">Aucuns frais quand vos fichiers sont téléchargés. Idéal pour beaucoup de fichiers ouverts souvent.</string>
+    <string name="mexerica_my_storage_pitch_aws">Le plus utilisé. Idéal si votre entreprise utilise déjà Amazon.</string>
+    <string name="mexerica_my_storage_pitch_b2">Prix bas par Go. Idéal pour les sauvegardes et les gros fichiers.</string>
+    <string name="mexerica_my_storage_pitch_bunny">Simple et bon marché, avec des serveurs dans le monde entier.</string>
+    <string name="mexerica_my_storage_pitch_mamute">Diffusion de fichiers bon marché partout, sur l’infrastructure d’AWS.</string>
+    <string name="mexerica_my_storage_step_r2_1">Créez un bucket dans R2 Object Storage.</string>
+    <string name="mexerica_my_storage_step_r2_2">Créez un jeton d’API avec Object Read &amp; Write pour ce bucket uniquement.</string>
+    <string name="mexerica_my_storage_step_r2_3">Copiez ici le nom du bucket, l’adresse S3 et les deux clés.</string>
+    <string name="mexerica_my_storage_step_aws_1">Créez un bucket dans S3 et notez sa région.</string>
+    <string name="mexerica_my_storage_step_aws_2">Dans IAM, créez un utilisateur qui ne peut utiliser que ce bucket, et une clé d’accès pour lui.</string>
+    <string name="mexerica_my_storage_step_aws_3">Copiez ici le nom du bucket, la région et les deux clés.</string>
+    <string name="mexerica_my_storage_step_b2_1">Créez un bucket privé dans B2 Cloud Storage.</string>
+    <string name="mexerica_my_storage_step_b2_2">Dans Application Keys, créez une clé avec Read and Write pour ce bucket uniquement.</string>
+    <string name="mexerica_my_storage_step_b2_3">Copiez ici le nom du bucket, l’Endpoint et les deux clés.</string>
+    <string name="mexerica_my_storage_step_bunny_1">Créez une storage zone avec la compatibilité S3 activée.</string>
+    <string name="mexerica_my_storage_step_bunny_2">Dans la zone, ouvrez Access pour voir son mot de passe.</string>
+    <string name="mexerica_my_storage_step_bunny_3">Copiez ici le nom de la zone, l’adresse S3 de sa région et le mot de passe.</string>
+    <string name="mexerica_my_storage_step_mamute_1">Créez un bucket dans Object Storage.</string>
+    <string name="mexerica_my_storage_step_mamute_2">Créez une clé d’accès pour ce bucket.</string>
+    <string name="mexerica_my_storage_step_mamute_3">Copiez ici le nom du bucket, l’adresse S3 de sa région et les deux clés.</string>
 </resources>

@@ -31,7 +31,7 @@ const windowApi = {
   onOfficialMcpDeepLink: () => () => undefined,
 }
 
-const { OfficialMcpDialogs } = await import('./OfficialMcpCards')
+const { OfficialMcpDetail, OfficialMcpDialogs } = await import('./OfficialMcpCards')
 const { officialMcpCards, useOfficialMcpCards } = await import('./use-official-mcp-cards')
 const { queryClient } = await import('../../lib/query/client')
 
@@ -76,6 +76,8 @@ const wait = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 function Grid() {
   const state = useOfficialMcpCards('team', () => true)
+
+  if (state.detail) return createElement(OfficialMcpDetail, { state, provider: state.detail })
 
   return createElement(
     'div',
@@ -145,7 +147,26 @@ test('each provider shows as a card, with its state', async () => {
     assert.ok(view.text().includes(name), name)
   assert.ok(view.text().includes('Connected · no Bot allowed'))
   assert.ok(view.text().includes('Connected · Bots allowed: 2'))
-  assert.ok(view.text().includes('Not available on this server yet'))
+  assert.ok(view.text().includes('An administrator needs to turn it on'))
+  assert.ok(!view.text().includes('Not available on this server yet'))
+  await view.unmount()
+})
+
+test('a provider the server has not turned on opens a page that says who turns it on', async () => {
+  const view = await render([provider({ id: 'titanos', name: 'Titanos', available: false })])
+
+  await view.click(view.card('Add Titanos'))
+  assert.equal(calls.filter(({ name }) => name === 'start').length, 0)
+  assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
+  assert.ok(view.text().includes('Not turned on yet'))
+  assert.ok(
+    view
+      .text()
+      .includes(
+        'An administrator needs to turn on Titanos on this server. Then you sign in here with your own Titanos account.',
+      ),
+  )
+  assert.equal(view.buttons('Connect').length, 0)
   await view.unmount()
 })
 

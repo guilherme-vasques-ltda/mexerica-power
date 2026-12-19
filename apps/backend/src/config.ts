@@ -24,6 +24,7 @@ import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
 import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
+import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
@@ -59,6 +60,7 @@ import { platformConfig } from './config/platform'
 import { storageConfig } from './config/storage'
 import { voiceConfig } from './config/voice'
 import { webhooksConfig } from './config/webhooks'
+import { webrtcConfig } from './config/webrtc'
 
 const core = coreConfig()
 
@@ -89,6 +91,7 @@ export const config = {
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
+  mexericaWebrtc: mexericaWebrtcConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
   mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
   mexericaOutsideContentNotes: bool('MEXERICA_OUTSIDE_CONTENT_NOTES', true),
@@ -134,4 +137,5 @@ export const config = {
   },
   mexericaWhatsapp: mexericaWhatsappConfig(),
   webhooks: webhooksConfig(),
+  webrtc: webrtcConfig(),
 }
