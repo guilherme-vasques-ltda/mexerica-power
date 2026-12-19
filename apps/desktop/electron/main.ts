@@ -79,6 +79,10 @@ import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
 import { initLocalDiagnostics, stopLocalDiagnostics } from './main/local-diagnostics-electron'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
 import { chromeAgentChannels } from './main/mexerica/chrome-agent/channels'
+import {
+  disposeGlobalDictation,
+  globalDictationChannels,
+} from './main/mexerica/global-dictation-bridge'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
 import { installApplicationMenu } from './main/menu'
 import { installTray } from './main/mexerica/tray.ts'
@@ -249,6 +253,7 @@ teardownOnQuit(app, () => {
   quitting = true
   clearDeferredStartupTimer()
   stopLocalDiagnostics()
+  disposeGlobalDictation()
   captureMain('app_quit')
   closeLocalEncoder()
   githubInstall.cancelAllPending()
@@ -366,6 +371,7 @@ const channels = {
   ...mcpServersChannels,
   ...deviceChannels,
   ...chromeAgentChannels,
+  ...globalDictationChannels,
   ...boxChannels,
   ...vaultChannels,
 } as const
