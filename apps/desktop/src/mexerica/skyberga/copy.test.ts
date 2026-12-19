@@ -10,6 +10,7 @@ import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
+import { SETTINGS_KEYS, SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
 
 const here = import.meta.dirname
@@ -72,6 +73,28 @@ test('the engine card strings exist in all 10 app locales with matching placehol
   assert.equal(sky('Skyberga engine', undefined, 'pt-BR'), 'Motor do Skyberga')
 })
 
+test('the Settings page strings exist in all 10 app locales, with no internal name (MEP-1212)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en' && item.code !== 'pt-BR')) {
+    const table = SETTINGS_LOCALES[code as keyof typeof SETTINGS_LOCALES]
+
+    assert.ok(table, `Missing Settings locale table for ${code}`)
+    for (const key of SETTINGS_KEYS) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(
+        sky(key, undefined, code),
+        table[key].replace(/\{\w+\}/g, (m) => m),
+      )
+      assert.doesNotMatch(table[key], /\bJev\b|Decisions|Realtime/, `${code}: ${key}`)
+    }
+    assert.notEqual(sky('Quick decisions (Jev)', undefined, code), 'Quick decisions (Jev)')
+  }
+  for (const key of SETTINGS_KEYS) {
+    assert.ok(Object.hasOwn(SKY_PT_BR, key), key)
+    assert.doesNotMatch(SKY_PT_BR[key], /\bJev\b|Decisions|Realtime/, key)
+  }
+})
+
 test('what Live and Act do on their own reads in all 10 app locales (MEP-1217)', () => {
   for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
     const table = LIVE_ACT_LOCALES[code as keyof typeof LIVE_ACT_LOCALES]
@@ -128,7 +151,7 @@ test('the copy follows the product words: no "agent", and the mode names never c
   assert.equal(SKY_PT_BR.Act, 'Agir')
   assert.equal(SKY_PT_BR.Stop, 'Parar')
   assert.equal(SKY_PT_BR.Resume, 'Retomar')
-  assert.equal(SKY_PT_BR['No silent switching.'], 'Sem troca silenciosa.')
+  assert.equal(SKY_PT_BR['No silent switching.'], 'Nada muda sozinho.')
 })
 
 test('no component keeps or draws a piece of the TypeSafe key', () => {

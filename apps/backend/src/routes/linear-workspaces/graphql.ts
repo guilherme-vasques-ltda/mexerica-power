@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   getAccessTokenWithExpiry,
   LinearApiError,
@@ -8,7 +9,13 @@ import {
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { personalCredentialSubjectFor, personalLinearToken } from '@/lib/personal-credentials'
+import {
+  requireDirectConversationTokenHandout,
+  resolveConversationHeaderProvenance,
+  validateLinearMutation,
+} from '@/mexerica/direct-connector-write-helpers'
 
+import type { TokenHandoutPrincipal } from '@/mexerica/direct-connector-write-helpers'
 import type { LinearWorkspaceVariables } from '@/middleware/auth'
 import type { LinearWorkspaceBinding } from '@/models'
 import type { Context } from 'hono'
@@ -27,7 +34,9 @@ export async function handOutLinearToken(
   binding: LinearWorkspaceBinding,
   authorization?: string,
   identity?: string,
+  principal?: TokenHandoutPrincipal,
 ): Promise<{ token: string; expiresAt: Date | null; personalLogin?: string }> {
+  await requireDirectConversationTokenHandout('Linear', authorization, principal)
   // The turn acts as its member (the sender, or the session owner for automated
   // work) when they connected this workspace, unless it asks for the team identity.
   const subject = await personalCredentialSubjectFor('linear', authorization, identity)
@@ -50,10 +59,14 @@ export async function queryBindingGraphql<T>(
 ): Promise<T> {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const binding = c.get('linearBinding')
+  const provenance = await resolveConversationHeaderProvenance(c.req.header('Authorization'))
+  const enforcedVariables = provenance
+    ? validateLinearMutation(query, variables, provenance)
+    : variables
 
   try {
     return await withLinearAccessToken(teamId, binding, (token) =>
-      linearGraphql<T>(token, query, variables),
+      linearGraphql<T>(token, query, enforcedVariables),
     )
   } catch (error) {
     if (error instanceof LinearReconnectRequired) throw linearReconnectError()

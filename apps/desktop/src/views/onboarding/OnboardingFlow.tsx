@@ -6,18 +6,18 @@ import { requestAddAccount } from '../../app/accounts'
 import { t } from '../../i18n'
 
 import { AIConsentStep } from './AIConsentStep'
-import { CloudTour } from './tour/CloudTour'
+import { WakeBergaStep } from './WakeBergaStep'
 
 import type { OnboardingFlowProps } from './flow/shared'
 
 export type { OnboardingFlowProps } from './flow/shared'
 
 /**
- * The iOS tour, a word on the free computer, then the first Bot, always in a
- * team of the user's own. Invitations and teams on the user's email domain
- * stay reachable from the app.
+ * Onboarding v4: legal AI consent notice, then "Wake up Berga" (connect an AI subscription or key,
+ * auto-skip if an AI is already connected, or explore the workspace freely without connecting AI).
  */
 export function OnboardingFlow({
+  user,
   dismissable,
   onClose,
   onCreateWorkspace,
@@ -66,7 +66,12 @@ export function OnboardingFlow({
         </div>
       ) : (
         <div className="m-auto w-full">
-          <CloudTour onCreateWorkspace={onCreateWorkspace} onFinish={onFinish} />
+          <WakeBergaStep
+            userId={user.id}
+            dismissable={dismissable}
+            onCreateWorkspace={onCreateWorkspace}
+            onFinish={onFinish}
+          />
         </div>
       )}
       {onLogout && (

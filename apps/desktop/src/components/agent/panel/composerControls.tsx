@@ -24,6 +24,7 @@ import type {
   ComponentProps,
   ClipboardEvent,
   KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
   RefObject,
 } from 'react'
 
@@ -121,12 +122,14 @@ function SendControls({
   readOnly,
   runtimeCanCancel = false,
   canSteer = false,
+  canSendNow = false,
   slackThread,
   hasQueueablePayload,
   sendDisabled,
   sendBlockedReason,
   onConnectAgent,
   onSubmit,
+  onSendNow,
   onQueue,
   onStop,
 }: {
@@ -134,6 +137,7 @@ function SendControls({
   readOnly: boolean
   runtimeCanCancel?: boolean
   canSteer?: boolean
+  canSendNow?: boolean
   executing?: boolean
   slackThread?: AgentSlackThread | null
   hasQueueablePayload: boolean
@@ -143,6 +147,7 @@ function SendControls({
   /** Takes the send button's place while no agent can run. */
   onConnectAgent?: () => void
   onSubmit: () => void
+  onSendNow?: () => void
   onQueue?: () => void
   onStop: () => void
 }) {
@@ -162,7 +167,7 @@ function SendControls({
             <ArrowUp className="w-4 h-4" strokeWidth={2.4} />
           </button>
         )}
-        {canSteer && !sendDisabled && hasQueueablePayload && onQueue && (
+        {(canSteer || canSendNow) && !sendDisabled && hasQueueablePayload && onQueue && (
           <Menu>
             <MenuTrigger
               className="flex h-7 w-5 items-center justify-center rounded-md text-secondary hover:bg-state-hover"
@@ -172,7 +177,7 @@ function SendControls({
               <ChevronDown className="h-3.5 w-3.5" />
             </MenuTrigger>
             <MenuContent side="top" align="end">
-              <MenuItem icon={<ArrowUp className="h-4 w-4" />} onClick={onSubmit}>
+              <MenuItem icon={<ArrowUp className="h-4 w-4" />} onClick={onSendNow ?? onSubmit}>
                 {t('Send into the running turn')}
               </MenuItem>
               <MenuItem icon={<ListOrdered className="h-4 w-4" />} onClick={onQueue}>
@@ -231,13 +236,15 @@ function SendControls({
 /** The send controls, with the voice-input button before them while the composer can be edited. */
 export function ComposerSendControls({
   voice,
+  quickSend,
   ...props
-}: Parameters<typeof SendControls>[0] & { voice?: ComposerVoiceScope }) {
-  if (!voice || props.readOnly) return <SendControls {...props} />
+}: Parameters<typeof SendControls>[0] & { voice?: ComposerVoiceScope; quickSend?: ReactNode }) {
+  if ((!voice && !quickSend) || props.readOnly) return <SendControls {...props} />
 
   return (
     <div className="flex items-center gap-1">
-      <ComposerVoice {...voice} hero={props.hero} onSend={props.onSubmit} />
+      {quickSend}
+      {voice && <ComposerVoice {...voice} hero={props.hero} onSend={props.onSubmit} />}
       <SendControls {...props} />
     </div>
   )

@@ -8,7 +8,6 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 
-export { confirmHandoffBeforeLoad, releaseIdleHandedOffSession } from './handoff-admission'
 export {
   admitSessionResumeGeneration,
   getSessionResumeFence,

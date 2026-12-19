@@ -522,7 +522,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
-          "version": "repo-file-v1:sha256:1d921f633429f86a93951d6ffffbab9c371fcd36a1fcd894b13351ec22b6c6ac"
+          "version": "repo-file-v1:sha256:19ac4663a7e9ec2884b7382238ef241bafac4a1037edb2efe1fe03332f990b4b"
         }
       ]
     },
@@ -550,11 +550,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:3ae6385cb6c838d9025b043c37192a89f71982f3455f07d01bfa96cc21eb88a3"
+          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:c5581a3fa26f5ae7ef39c2bae7544c558f70fd7925f784e1fec88e76d37570b2"
+          "version": "repo-file-v1:sha256:5fa1ace95b7d391994dc853e7ff52a4ed216cbaa6e86c306a08242588fec550d"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -660,7 +660,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/gmail-review/GmailReviewCard.test.tsx",
-          "version": "repo-file-v1:sha256:aef68624c77b9cdc824723ef044c477adc5844b0101e52f963b3c2a238aed333"
+          "version": "repo-file-v1:sha256:42a41c86b776f83758d0e71a8fa4f048a172032f8de497724ab6cefde9abeab1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/approval-edit.test.ts",
@@ -804,11 +804,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:3ae6385cb6c838d9025b043c37192a89f71982f3455f07d01bfa96cc21eb88a3"
+          "version": "repo-file-v1:sha256:a7a8b0d804889ec81dc55c9604b9ec258224652cb9443856dd3215fffcdc2293"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:c5581a3fa26f5ae7ef39c2bae7544c558f70fd7925f784e1fec88e76d37570b2"
+          "version": "repo-file-v1:sha256:5fa1ace95b7d391994dc853e7ff52a4ed216cbaa6e86c306a08242588fec550d"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
