@@ -9,6 +9,8 @@ import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/set
 
 export const NOTICES_SECTION = 'you.notices'
 export const FILES_SECTION = 'you.files'
+/** Opens Files and storage straight on "Connect my storage". */
+export const STORAGE_CONNECT_ANCHOR = 'storage-connect'
 export const BOTS_SECTION = 'bots.list'
 export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
@@ -105,7 +107,18 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   ],
   'preferences.instructions': [t('My preferences')],
   'preferences.localSetup': [t('My preferences')],
-  [FILES_SECTION]: [t('Mexerica storage'), t('Where new files go'), t('Space used'), t('Storage')],
+  [FILES_SECTION]: [
+    t('Mexerica storage'),
+    t('Where new files go'),
+    t('Space used'),
+    t('Storage'),
+    t('Connect my storage'),
+    'Bucket',
+    'Cloudflare R2',
+    'Amazon S3',
+    'Backblaze B2',
+    'Bunny',
+  ],
   'workspace.general': [t('Team settings'), t('Team ID'), t('Name')],
   'workspace.members': [t('Team settings')],
   'workspace.billing': [t('Team settings')],

@@ -24,3 +24,10 @@ export function getMermaidTranslations(): Partial<StreamdownTranslations> {
     zoomOut: t('Zoom out'),
   }
 }
+
+/** The diagram block's header label in the active locale, for the rule in mermaid.css. */
+export function setDiagramLabel(root: {
+  style: { setProperty: (name: string, value: string) => void }
+}) {
+  root.style.setProperty('--mexerica-diagram-label', JSON.stringify(t('Diagram')))
+}

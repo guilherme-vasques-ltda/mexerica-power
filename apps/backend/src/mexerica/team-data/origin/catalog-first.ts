@@ -99,14 +99,8 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
     pending('D(T/C); an accounting aggregate keeps no person id'),
     pending('The person’s own usage'),
   ],
-  agent_trace_events: [
-    pending('purgeConversationTraces(C) after the writers stop'),
-    pending('Traces of the person’s conversations'),
-  ],
-  agent_trace_payloads: [
-    pending('purgeConversationTraces(C) after the writers stop'),
-    pending('Traces of the person’s conversations'),
-  ],
+  agent_trace_events: [by('team-traces'), by('account-traces')],
+  agent_trace_payloads: [by('team-traces'), by('account-traces')],
   agent_trigger_history: [
     pending('After deleteTrigger, by T, C and proven personal triggers'),
     pending('Proven personal triggers'),

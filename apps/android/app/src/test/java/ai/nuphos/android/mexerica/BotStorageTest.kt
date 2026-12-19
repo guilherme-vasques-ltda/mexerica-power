@@ -72,7 +72,7 @@ class BotStorageTest {
         val origin = "http://127.0.0.1:${new.address.port}"
         try {
             val on = runBlocking { BotStorageApi.capabilities("token", OkHttpClient(), origin) }
-            assertEquals(StorageCapabilities(botStorage = true, shared = false, quota = true), on)
+            assertEquals(StorageCapabilities(botStorage = true, shared = false, quota = true, s3 = true), on)
             assertEquals(StorageQuota(900, 1000, 100), runBlocking { BotStorageApi.quota("token", on, OkHttpClient(), origin) })
             asked.clear()
             assertNull(runBlocking { BotStorageApi.quota("token", on.copy(quota = false), OkHttpClient(), origin) })

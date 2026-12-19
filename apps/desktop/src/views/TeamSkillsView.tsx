@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the skill-links lines keep the page as Nuphos wrote it. */
 import clsx from 'clsx'
-import { AlertCircle, Sparkles } from 'lucide-react'
+import { AlertCircle, BookOpen } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -150,7 +150,7 @@ export function TeamSkillsView({
     if (state.unconfigured) {
       return (
         <EmptyState
-          icon={Sparkles}
+          icon={BookOpen}
           title={t('Skills')}
           description={withNode(
             t(
@@ -225,7 +225,7 @@ export function TeamSkillsView({
       >
         {state.kind === 'ready' && rows.length === 0 && !filter.trim() ? (
           <EmptyState
-            icon={Sparkles}
+            icon={BookOpen}
             title={t('Skills')}
             description={
               scope === 'personal'
