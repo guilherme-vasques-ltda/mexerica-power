@@ -4,15 +4,15 @@ Levantamento feito no código em 18/12/2026 (main), só leitura. Caminhos relati
 
 ## Resumo por superfície
 
-| Superfície          | Ação (laranja)                                                                              | Base clara                  | Base escura       | Fonte                           |
-| ------------------- | ------------------------------------------------------------------------------------------- | --------------------------- | ----------------- | ------------------------------- |
-| Desktop             | `#B4530A` claro / `#F58A1F` escuro                                                          | neutro `#F4F5F6` (MEP-915)  | Ardósia `#0F1113` | Nunito Variable                 |
-| iOS                 | `#B4530A` claro / `#F58A1F` escuro (`Theme.actionPrimary`, `AccentColor`)                   | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | sistema                         |
-| Android             | `#B4530A` / `#F58A1F`                                                                       | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | sistema                         |
-| Extensão            | `#B4530A` / `#F58A1F`                                                                       | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | Nunito pedida, sem `@font-face` |
-| Páginas do servidor | `#F58A1F`                                                                                   | `#FFF8EE`                   | `#1B1511`         | Nunito pedida, sem `@font-face` |
-| E-mails             | nenhum (cinza; um botão roxo)                                                               | `#F6F6F8`                   | sem escuro        | sistema                         |
-| CLI                 | ANSI do terminal                                                                            | terminal                    | terminal          | terminal                        |
+| Superfície          | Ação (laranja)                                                            | Base clara                  | Base escura       | Fonte                           |
+| ------------------- | ------------------------------------------------------------------------- | --------------------------- | ----------------- | ------------------------------- |
+| Desktop             | `#B4530A` claro / `#F58A1F` escuro                                        | neutro `#F4F5F6` (MEP-915)  | Ardósia `#0F1113` | Nunito Variable                 |
+| iOS                 | `#B4530A` claro / `#F58A1F` escuro (`Theme.actionPrimary`, `AccentColor`) | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | sistema                         |
+| Android             | `#B4530A` / `#F58A1F`                                                     | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | sistema                         |
+| Extensão            | `#B4530A` / `#F58A1F`                                                     | neutro `#F4F5F6` (MEP-1115) | Ardósia `#0F1113` | Nunito pedida, sem `@font-face` |
+| Páginas do servidor | `#F58A1F`                                                                 | `#FFF8EE`                   | `#1B1511`         | Nunito pedida, sem `@font-face` |
+| E-mails             | nenhum (cinza; um botão roxo)                                             | `#F6F6F8`                   | sem escuro        | sistema                         |
+| CLI                 | ANSI do terminal                                                          | terminal                    | terminal          | terminal                        |
 
 ## 0. Desktop (`apps/desktop`)
 
