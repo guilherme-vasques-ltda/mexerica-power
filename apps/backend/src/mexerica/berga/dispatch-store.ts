@@ -73,6 +73,8 @@ export type BergaRequestDoc = {
    * request and never changed: every step of it is born held too (voice/relay/origin.ts).
    */
   voice?: true
+  /** The call it was confirmed in: its steps start only while that call's permission holds. */
+  voiceCallId?: string
   slot?: number
   parkedSlot?: number
   turnKey: string

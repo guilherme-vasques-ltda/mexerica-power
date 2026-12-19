@@ -23,6 +23,7 @@ export * from './v1.4.ts'
 export { consistentEvidence } from './evidence.ts'
 export * from './ink.ts'
 export * from './quick.ts'
+export * from './live-caption.ts'
 
 export const SKYBERGA_CONTRACT_VERSION = '1.5'
 

@@ -101,6 +101,7 @@ function main(options: Side = {}) {
             getSnapshot: () =>
               'read' in options ? Promise.resolve(options.read) : memory.getSnapshot(),
             onSnapshot: memory.onSnapshot,
+            onCaption: memory.onCaption,
             command: (command: Command) => {
               sent.push(command)
               if (state.hold) return new Promise((resolve) => held.push(resolve))
@@ -339,6 +340,74 @@ test('listening shows the microphone and the screen as main said, and nothing mo
   // One Stop, in the header, even with the session resting.
   assert.ok(hud.button('Stop'))
   assert.equal(hud.button('Close'), undefined)
+})
+
+test('on the air, the panel shows what Live heard, said and is doing, one line each', async () => {
+  const side = main({ live: snapshots.listening })
+  const hud = await mount(side)
+  const region = () => hud.one('[data-live-captions]')
+  const lines = () =>
+    hud
+      .all('[data-live-caption]')
+      .map((line) => `${String(line.getAttribute('data-live-caption'))}=${line.textContent}`)
+
+  assert.equal(region()?.getAttribute('aria-live'), 'polite')
+  assert.equal(region()?.getAttribute('aria-label'), 'What Live heard, said and is doing')
+  assert.deepEqual(lines(), [])
+  await hud.later(() => {
+    side.memory.caption({ ...SCOPE, kind: 'step', text: 'Clicking Save' })
+    side.memory.caption({ ...SCOPE, kind: 'user', text: 'Open Safari' })
+    side.memory.caption({ ...SCOPE, kind: 'model', text: 'Opening Safari' })
+  })
+  assert.deepEqual(lines(), [
+    'user=You: Open Safari',
+    'model=Skyberga: Opening Safari',
+    'step=Now: Clicking Save',
+  ])
+  await hud.later(() => side.memory.caption({ ...SCOPE, kind: 'user', text: 'And search' }))
+  assert.deepEqual(lines()[0], 'user=You: And search')
+})
+
+test('a caption of an old generation, another session or an unreadable shape is dropped', async () => {
+  const side = main({ live: snapshots.listening })
+  const hud = await mount(side)
+
+  await hud.later(() => {
+    side.memory.caption({ ...SCOPE, generation: 2, kind: 'user', text: 'old' })
+    side.memory.caption({ ...SCOPE, sessionId: 'other', kind: 'user', text: 'other' })
+    side.memory.caption({ ...SCOPE, kind: 'user', text: 'bad\nline' })
+    side.memory.caption({ ...SCOPE, kind: 'user', text: 'x', token: 'private' })
+    side.memory.caption({ ...SCOPE, kind: 'debug', text: 'x' })
+  })
+  assert.equal(hud.all('[data-live-caption]').length, 0)
+})
+
+test('the caption lines go away when Live leaves the air, and a long line shows its end', async () => {
+  const side = main({ live: snapshots.listening })
+  const hud = await mount(side)
+  const long = 'start ' + 'word '.repeat(30) + 'end'
+
+  await hud.later(() => side.memory.caption({ ...SCOPE, kind: 'model', text: long.trim() }))
+  const line = hud.one('[data-live-caption="model"]')
+
+  assert.ok(line?.textContent?.startsWith('Skyberga: …'))
+  assert.ok(line?.textContent?.endsWith('end'))
+  assert.doesNotMatch(line?.textContent ?? '', /start/)
+  assert.equal(line?.getAttribute('title'), long.trim())
+  await hud.click('End Live mode')
+  assert.equal(hud.one('[data-live-captions]'), null)
+  assert.equal(hud.all('[data-live-caption]').length, 0)
+})
+
+test('a preload with no caption channel shows Live as before, with no line', async () => {
+  const side = main({ live: snapshots.listening })
+  const live = { ...side.raw.live! } as Partial<NonNullable<typeof side.raw.live>>
+
+  delete live.onCaption
+  const hud = await mount({ ...side, raw: { ...side.raw, live } })
+
+  assert.deepEqual(hud.notices(), ['on-air'])
+  assert.equal(hud.all('[data-live-caption]').length, 0)
 })
 
 test('speaking is told apart from listening, and its animation yields to reduced motion', async () => {
