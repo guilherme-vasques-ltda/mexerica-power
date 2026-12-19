@@ -28,6 +28,11 @@ export type OfficialMcpPending = {
   phase: 'authorizing' | 'exchanging' | 'approved'
   /** sha256 of the secret the starting app holds; completion needs it. */
   initiatorHash: string
+  /**
+   * What completion does: `add` keeps the person's other accounts, `replace` signs one of them in
+   * again. Absent on a sign-in from an app that knows one account per provider.
+   */
+  target?: { kind: 'add' } | { kind: 'replace'; connectionId: string }
   /** The person's entry in the team when the sign-in started; another entry cannot use it. */
   membership: number
   clientId: string
@@ -47,12 +52,17 @@ export type OfficialMcpGrant = {
   scopes: string[]
 }
 
-/** A person's own connection to one provider in one team. Never shared with the team. */
+/**
+ * A person's own connection to one account of a provider in one team. Never shared with the team;
+ * a person may connect several accounts of the same provider, each with its own name and Bots.
+ */
 export type OfficialMcpConnection = {
   _id: ObjectId
   teamId: string
   userId: string
   provider: OfficialMcpProviderId
+  /** The account's name, unique among the person's accounts of the provider; absent on older rows. */
+  name?: string
   /** The person's entry in the team it was made in; it ends with that entry. */
   membership: number
   /** `reconnect`: the grant is unusable and was discarded; `closing`: being disconnected. */
@@ -82,6 +92,12 @@ export const officialMcpConnections = (): Collection<OfficialMcpConnection> =>
 /** A pending sign-in is kept a day after it expires, so the sweep can still revoke its grant. */
 export const PENDING_KEEP_SECONDS = 24 * 60 * 60
 
+/** Accounts one person may connect per provider in one team. */
+export const MAX_ACCOUNTS = 10
+
+/** The index that allowed one connection per provider; several accounts replace it. */
+const ONE_PER_PROVIDER = 'teamId_1_userId_1_provider_1'
+
 let indexes: Promise<unknown> | null = null
 
 export function ready(): Promise<unknown> {
@@ -92,7 +108,12 @@ export function ready(): Promise<unknown> {
       { expiresAt: 1 },
       { expireAfterSeconds: PENDING_KEEP_SECONDS },
     ),
-    officialMcpConnections().createIndex({ teamId: 1, userId: 1, provider: 1 }, { unique: true }),
+    officialMcpConnections()
+      .dropIndex(ONE_PER_PROVIDER)
+      .catch(() => {})
+      .then(() =>
+        officialMcpConnections().createIndex({ teamId: 1, userId: 1, provider: 1, createdAt: 1 }),
+      ),
     officialMcpConnections().createIndex({ userId: 1 }),
   ]).catch((error: unknown) => {
     indexes = null
