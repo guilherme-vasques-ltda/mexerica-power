@@ -32,6 +32,9 @@ Object.assign(dom, {
   api: {
     atlasGetRuntimeFallback: async () => ({ fallbacks: { ...fallbacks } }),
     atlasPutRuntimeFallback: puts,
+    // A server from before the default model: the list shows no picker.
+    mexericaTeamDefaultModel: async () => null,
+    atlasListTeamMembers: async () => [],
   },
 })
 

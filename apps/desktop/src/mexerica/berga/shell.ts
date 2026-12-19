@@ -69,7 +69,7 @@ export function markNeedsComputer(teamId: string, userId: string, needs: boolean
   changed()
 }
 
-function rememberSession(teamId: string, userId: string, sessionId: string) {
+export function rememberBergaSession(teamId: string, userId: string, sessionId: string) {
   const key = scopeKey(teamId, userId)
 
   if (sessions.get(key) === sessionId) return
@@ -109,7 +109,7 @@ export function useOpenBergaChat(
 
       if (!live()) return 'stale'
       markNeedsComputer(teamId, userId, false)
-      rememberSession(teamId, userId, sessionId)
+      rememberBergaSession(teamId, userId, sessionId)
       // BERGA's chat is a Bot's: the list shows Bots with it selected, not the Inbox or Tasks.
       setSidebarMode(teamId, 0)
       onSession(sessionId)

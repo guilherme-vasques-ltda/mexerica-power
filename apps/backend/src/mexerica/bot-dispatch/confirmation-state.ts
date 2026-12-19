@@ -2,10 +2,14 @@ import { randomUUID } from 'node:crypto'
 
 import { logError } from '@/lib/observability'
 
-import { botDispatchDeliveries, BotDispatchTransientError, buildDeliveryKey } from './idempotency'
+import {
+  botDispatchDeliveries,
+  BotDispatchTransientError,
+  buildDeliveryKey,
+} from './delivery-store'
 import { formatConfirmationComment, formatConfirmationMarker } from './parser'
 
-import type { BotDispatchDeliveryKey } from './idempotency'
+import type { BotDispatchDeliveryKey } from './delivery-store'
 
 const CONFIRMATION_LEASE_MS = 2 * 60_000
 const RECONCILE_SKEW_MS = 5 * 60_000

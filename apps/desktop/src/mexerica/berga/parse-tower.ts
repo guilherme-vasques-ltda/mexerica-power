@@ -181,7 +181,7 @@ function parseProposal(raw: Raw): BergaProposal | null {
       : {}),
   }
 
-  return optional(proposal, raw, ['botId', 'originSessionId'])
+  return optional(proposal, raw, ['botId', 'originSessionId', 'avatar', 'summary'])
 }
 
 function parseCriterion(raw: Raw, status: AutonomyRule['status']) {

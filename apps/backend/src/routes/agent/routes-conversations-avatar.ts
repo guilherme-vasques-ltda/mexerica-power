@@ -32,9 +32,8 @@ import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
 import { isAgentCaller } from '@/mexerica/berga/guard'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
-import { engineCapabilities } from '@/mexerica/engine/report'
-import { changeBotEngine, newBotPlacement } from '@/mexerica/engine/routes'
-import { replyFailureCapabilities } from '@/mexerica/reply-failure/timeline'
+import { mexericaBotCapabilities, newBotWithTeamDefault } from '@/mexerica/default-model/apply'
+import { changeBotEngine } from '@/mexerica/engine/routes'
 import { avatarBodyLimit } from '@/routes/auth'
 
 import { agent } from './router'
@@ -189,9 +188,7 @@ const createBotBody = z
   })
   .strict()
 
-agent.get('/bots/capabilities', (c) =>
-  c.json({ ...AVATAR_FEATURES, ...engineCapabilities(), ...replyFailureCapabilities() }),
-)
+agent.get('/bots/capabilities', (c) => c.json({ ...AVATAR_FEATURES, ...mexericaBotCapabilities() }))
 
 agent.post('/bots/:sessionId/engine', changeBotEngine)
 
@@ -210,21 +207,24 @@ agent.post('/bots', async (c) => {
   // A Bot works on its own, so it starts in full access, as a new chat would set it.
   // That is its person's to give: one a task or agent token makes starts without.
   const fullAccess = !isAgentCaller(c)
+  const requested = { agentRuntime, runtimeId, runtimeLabel }
 
   return c.json(
-    await createBot(c.get('userId'), teamId, fullAccess, {
-      source: { via: 'new_bot' },
-      onboarding: body.data.onboarding,
-      starter: body.data.starter,
-      visualOnlyAvatar: body.data.visualOnlyAvatar,
-      locale: body.data.locale,
-      title: body.data.title,
-      avatar: body.data.avatar,
-      background: body.data.background,
-      // Private unless its maker chose public: older clients never send it (#5683).
-      public: body.data.public,
-      ...(await newBotPlacement(c, teamId, agentRuntime, runtimeId, runtimeLabel)),
-    }),
+    await newBotWithTeamDefault(c, teamId, requested, (placement) =>
+      createBot(c.get('userId'), teamId, fullAccess, {
+        source: { via: 'new_bot' },
+        onboarding: body.data.onboarding,
+        starter: body.data.starter,
+        visualOnlyAvatar: body.data.visualOnlyAvatar,
+        locale: body.data.locale,
+        title: body.data.title,
+        avatar: body.data.avatar,
+        background: body.data.background,
+        // Private unless its maker chose public: older clients never send it (#5683).
+        public: body.data.public,
+        ...placement,
+      }),
+    ),
     201,
   )
 })

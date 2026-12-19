@@ -1,8 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
 
-import { botDispatchDeliveries } from './idempotency'
+import { botDispatchDeliveries, buildSessionDeliveryKey } from './delivery-store'
 import {
   defaultInspectQueuedJob,
   inspectExistingSessionDelivery,
@@ -10,9 +10,10 @@ import {
   promotePendingFromQueuedJob,
 } from './session-delivery-lookup'
 
-import type { BotDispatchProvider } from './idempotency'
+import type { BotDispatchProvider } from './delivery-store'
 import type { InspectQueuedJobFn } from './session-delivery-lookup'
 
+export { buildSessionDeliveryKey } from './delivery-store'
 export {
   defaultInspectQueuedJob,
   defaultReconcileProducerConflict,
@@ -52,16 +53,6 @@ export type ClaimSessionDeliveryOutcome =
 // Kept well inside BullMQ's 6-attempt exponential backoff window (~155s) so
 // even an un-reconcilable in-flight crash recovers before permanent failure.
 export const SESSION_DELIVERY_LEASE_MS = 30_000
-
-export function buildSessionDeliveryKey(
-  provider: BotDispatchProvider,
-  deliveryId: string,
-  sessionId: string,
-): string {
-  return createHash('sha256')
-    .update(JSON.stringify(['session-delivery', provider, deliveryId, sessionId]))
-    .digest('hex')
-}
 
 type ResolveSessionDeliveryArgs = {
   _id: string

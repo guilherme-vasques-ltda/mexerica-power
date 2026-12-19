@@ -2,10 +2,10 @@ import { config } from '@/config'
 import { inspectQueuedJob } from '@/lib/agent/thread-queue'
 
 import { DeterministicPreEnqueueError, QueuedJobProducerConflictError } from './bullmq-job-guard'
-import { botDispatchDeliveries, buildDeliveryKey } from './idempotency'
+import { botDispatchDeliveries, buildDeliveryKey } from './delivery-store'
 
 import type { QueuedJobInspection } from './bullmq-job-guard'
-import type { BotDispatchDeliveryKey, BotDispatchProvider } from './idempotency'
+import type { BotDispatchDeliveryKey, BotDispatchProvider } from './delivery-store'
 import type { ClaimSessionDeliveryOutcome, SessionDeliverySource } from './session-delivery'
 
 export type InspectQueuedJobFn = (jobId: string) => Promise<QueuedJobInspection>

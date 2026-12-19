@@ -48,7 +48,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
     throw refuseStep(
       'The route changed during recovery. Check the original Task before trying again.',
     )
-  const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step))
+  const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step), doc.voice)
 
   if (!(await setStep(doc, step, ['starting'], { route, brief })))
     throw refuseStep('The request ended before preparation.')

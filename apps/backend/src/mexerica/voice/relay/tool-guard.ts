@@ -5,7 +5,13 @@ import { isBergaSession } from '@/mexerica/berga/marker'
 import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 
 import { spokenOverviewResult } from './berga-call'
-import { BERGA_DELEGATE, bergaActsByVoice, delegateByVoice } from './berga-delegate-voice'
+import {
+  BERGA_DELEGATE,
+  EVENT_BY_VOICE,
+  bergaActsByVoice,
+  delegateByVoice,
+} from './berga-delegate-voice'
+import { createEventByVoice } from './event-by-voice'
 import { heldByVoice } from './origin'
 
 import type {
@@ -28,6 +34,8 @@ type Deps = {
     args: unknown,
     handler: ToolHandler,
   ) => Promise<ToolResult>
+  /** One simple event, confirmed aloud, in a step forwarded in a call; a test that leaves it out has none. */
+  event?: (ctx: { userId: string; sessionId: string }, args: unknown) => Promise<ToolResult>
 }
 
 const real: Deps = {
@@ -35,6 +43,7 @@ const real: Deps = {
   berga: isBergaSession,
   ownerChat: oneToOneChat,
   delegate: delegateByVoice,
+  event: createEventByVoice,
 }
 
 /** The one read of the Berga's own conversation while it is held, and only as berga-call.ts gives it. */
@@ -46,6 +55,8 @@ const BERGA_READ = 'berga_overview'
  * may use after reading another service's data pass (reads, the confirmation card and the reply in
  * the owner's private chat; the same list, turn-guard.ts). Anything else is refused, a tool added
  * later included, and so is every tool when it cannot be told whether the conversation is held.
+ * One simple event of the person's own is the one thing created there, in a step forwarded in a
+ * call, by a path of its own and the person's yes (event-by-voice.ts).
  *
  * The Berga's own conversation is held tighter: what it answers in a call is read aloud, so it has
  * one tool there, its overview, and gets only what a call may hear of it (berga-call.ts). Forwarding
@@ -77,6 +88,9 @@ export function guardVoiceTurn(
                   ? spokenOverviewResult(await handler(args))
                   : toolError(REFUSAL)
               }
+              // Decided by its own conditions and the person's yes, never by the calendar's tool.
+              if (name === EVENT_BY_VOICE && deps.event && bergaActsByVoice())
+                return deps.event(ctx, args)
               const allowed = Object.hasOwn(AFTER_READ, name) ? AFTER_READ[name] : undefined
               const chat =
                 name === 'channel_post'
