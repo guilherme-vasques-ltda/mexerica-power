@@ -313,6 +313,16 @@ test('one approval buys one reobservation and at most one matching dispatch', ()
   expect(slot.consume(response.ticketId, fresh)).toBe('approval_invalid')
 })
 
+test('the fixed lock reaches the card only as its class', () => {
+  const { slot } = setup()
+  const locked = slot.issue(fresh, 'Clicar em Pagar', 'payment')
+  expect(isApprovalChallenge(locked)).toBe(true)
+  expect(locked.lock).toBe('payment')
+  expect('lock' in slot.issue(fresh, 'Clicar em Salvar')).toBe(false)
+  expect(isApprovalChallenge({ ...locked, lock: 'card number 4111' })).toBe(false)
+  expect(isApprovalChallenge({ ...locked, lock: null })).toBe(false)
+})
+
 test('ticket hashes are local to the controller and reissuing revokes the previous ticket', () => {
   const { slot, challenge, response } = setup(web)
   expect(challenge.argsHash).not.toBe(setup(web).challenge.argsHash)

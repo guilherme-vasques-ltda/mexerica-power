@@ -12,6 +12,7 @@ import { PENDING_PI_PROVIDERS } from './piCatalog'
 import { PLAN_PROGRAMS } from './planPrograms'
 import { PlanRuntimeCards } from './PlanRuntimeCards'
 
+import type { PlanOpening } from './PlanRuntimeCards'
 import type { CardId } from './connectAiDraft'
 import type { ReactNode } from 'react'
 
@@ -44,6 +45,7 @@ export function CardGrid({
   teamId,
   showPlans = true,
   onPick,
+  onPlan,
 }: {
   saved: readonly CardId[]
   legacy: readonly CardId[]
@@ -56,6 +58,7 @@ export function CardGrid({
   teamId?: string
   showPlans?: boolean
   onPick: (id: CardId) => void
+  onPlan?: (opening: PlanOpening) => void
 }) {
   const [query, setQuery] = useState('')
   const matches = (label: string) => fold(label).includes(fold(query))
@@ -122,7 +125,7 @@ export function CardGrid({
       />
       {programs.length > 0 && (
         <Group title={t('Subscriptions')} hint={t('Use the plan you already pay for.')}>
-          <PlanRuntimeCards teamId={teamId} programs={programs} />
+          <PlanRuntimeCards teamId={teamId} programs={programs} onOpen={onPlan} />
         </Group>
       )}
       {plans.length > 0 && <Group title={t('Coding plans')}>{grid(plans)}</Group>}

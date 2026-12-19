@@ -10,7 +10,7 @@ import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts
 export const inkToolDefinition = {
   name: 'skyberga_ink',
   description:
-    'Draw visual-only annotations in Show me. First send frame: true for short-lived authorized window coordinates; then supply the returned frameId, windowId and frameSize with the drawing. Never clicks or types.',
+    'Draw visual-only annotations in Show me or Act. First send frame: true for short-lived authorized window coordinates; then supply the returned frameId, windowId and frameSize with the drawing. Never clicks or types.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,

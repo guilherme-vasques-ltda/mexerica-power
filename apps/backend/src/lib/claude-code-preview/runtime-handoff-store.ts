@@ -1,7 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { releaseConversationHandoffAdoption } from '@/lib/agent/db'
 import { logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
+import { releasePublishedHandoffAdoptions } from '@/mexerica/handoff-turn-fence'
 
 import type { TeamSession } from './team-openab-runtime'
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 
 // Shared wire record: run-lease cleanup and graceful shutdown feed the same adopter.
 export const RUNTIME_HANDOFFS_KEY = 'atlas:agent:runtime-handoffs'
@@ -17,6 +21,14 @@ export type RuntimeHandoff = {
   retryAfter?: number
   /** A teammate's own turn; otherwise the turn acts as the conversation owner. */
   humanTurn?: boolean
+  /** Turn key and origin being handed off; verified against the live conversation before adoption. */
+  turnKey?: string
+  turnOrigin?: AgentSessionOrigin
+  /** Prior adoption lease ID when re-handing off an already-adopted session for atomic transfer. */
+  previousAdoptionId?: string
+  /** In-flight claim lease metadata stored in Redis until explicit ACK or requeue. */
+  claimToken?: string
+  claimExpiresAt?: number
   /** Crash recovery must never start a fresh session or replace a newer turn. */
   abandonedStreamId?: string
   /** Where the session ran, so an offline computer is waited for instead of tried. */
@@ -27,6 +39,9 @@ export const runtimeHandoffField = (handoff: Pick<RuntimeHandoff, 'teamId' | 'co
   `${handoff.teamId}:${handoff.conversationId}`
 
 export function sessionHandoff(session: TeamSession): Omit<RuntimeHandoff, 'at'> {
+  const turnKey = session.activeTurn?.turnKey ?? session.turnKey
+  const turnOrigin = session.activeTurn?.turnOrigin ?? session.turnOrigin
+
   return {
     teamId: session.teamId,
     conversationId: session.conversationId,
@@ -35,6 +50,9 @@ export function sessionHandoff(session: TeamSession): Omit<RuntimeHandoff, 'at'>
     locale: session.locale,
     // Only a teammate's own turn acts as someone other than the owner.
     humanTurn: Boolean(session.runtime?.env?.NUPHOS_SESSION_ACTOR),
+    ...(turnKey ? { turnKey } : {}),
+    ...(turnOrigin ? { turnOrigin } : {}),
+    ...(session.handoffAdoptionId ? { previousAdoptionId: session.handoffAdoptionId } : {}),
     runtimeUrl: session.endpoint.url,
   }
 }
@@ -61,5 +79,8 @@ export async function advertiseRuntimeHandoffs(handoffs: RuntimeHandoff[]): Prom
  * output connection before it cancels the turn's tool permission requests.
  */
 export async function publishLostSessionHandoff(session: TeamSession): Promise<void> {
-  await advertiseRuntimeHandoffs([{ ...sessionHandoff(session), at: Date.now() }])
+  const payload = { ...sessionHandoff(session), at: Date.now() }
+
+  await releasePublishedHandoffAdoptions([session], releaseConversationHandoffAdoption)
+  await advertiseRuntimeHandoffs([payload])
 }

@@ -30,14 +30,14 @@ describe('clientCapabilities.uiCatalog', () => {
       normalizeClientUiCatalog([
         'sources@1',
         'callout@2',
-        'map@1',
+        'timeline@1',
         42,
         null,
         'callout@1',
         'sources@1',
       ]),
     ).toEqual(['callout@1', 'sources@1'])
-    expect(normalizeClientUiCatalog(['map@1', 'callout@9'])).toBeUndefined()
+    expect(normalizeClientUiCatalog(['timeline@1', 'callout@9'])).toBeUndefined()
   })
 
   test('a queued message keeps what its sender draws and is admitted announcing it', () => {
