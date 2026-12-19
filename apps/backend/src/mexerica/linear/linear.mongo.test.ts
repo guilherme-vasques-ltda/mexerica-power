@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { revokeDepartedMember } from '@/lib/byos/departing-member'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -13,11 +14,10 @@ import { MEXERICA_TEAM_DATA } from '../team-data/registry'
 
 import { connectAccount } from './connect'
 import { disconnectAccount, listAccounts, renameAccount } from './connections'
-import { removeLinearOnDeparture } from './departures'
 import { fakeLinear } from './linear.fixture'
 import { createLinearRoutes } from './routes'
 import { linearStatus } from './status'
-import { linearKeys } from './store'
+import { linearGrants, linearKeys } from './store'
 
 import type { Owner } from './connections'
 import type { LinearWorkspaceBinding } from '@/models'
@@ -115,6 +115,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
     })
     delete process.env.MEXERICA_LINEAR
     await linearKeys().deleteMany({})
+    await linearGrants().deleteMany({})
     await personalCredentials().deleteMany({ userId: { $in: [userId, otherId, adminId] } })
     await teamByosBindings().deleteMany({ _id: new ObjectId(teamId) })
     await seedTeam([
@@ -126,7 +127,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
   test('a new key is confirmed, sealed, listed and never sent back; pasting again replaces it', async () => {
     const linear = fakeLinear()
     const ana = linear.addAccount('ana', { token: KEY_A })
-    const log = spyOn(observability, 'logEvent').mockImplementation(() => undefined)
+    const log = spyOn(observability, 'logEvent').mockImplementation(() => {})
 
     try {
       const view = await connectAccount(owner(), ana.token, deps(linear))
@@ -266,7 +267,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
       linear.addAccount('c').token,
       deps(linear),
     )
-    await removeLinearOnDeparture(teamId, userId)
+    await revokeDepartedMember(teamId, userId, { actorUserId: adminId, via: 'team_removal' })
     expect(await linearKeys().countDocuments({})).toBe(1)
     const entry = MEXERICA_TEAM_DATA.find((each) => each.collection === 'mexerica_linear_keys')
 
@@ -430,7 +431,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
         keys: true,
         oauth: true,
         workspace: true,
-        grants: false,
+        grants: true,
         tools: false,
         projectLinks: false,
         links: false,
@@ -487,7 +488,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
         headers: { 'content-type': 'application/json', 'x-test': kind },
         ...(body ? { body: JSON.stringify(body) } : {}),
       })
-    const log = spyOn(observability, 'logEvent').mockImplementation(() => undefined)
+    const log = spyOn(observability, 'logEvent').mockImplementation(() => {})
 
     try {
       const empty = (await (await send('GET', '/')).json()) as {

@@ -14,4 +14,13 @@ export const LINEAR_TEAM_DATA: TeamDataEntry[] = [
     eraseTeam: (teamId: string) => eraseWhere({ teamId }),
     eraseAccount: (userId: string) => eraseWhere({ userId }),
   },
+  {
+    collection: 'mexerica_linear_grants',
+    holds:
+      'What each Bot of a person may do on each Linear account in a team, and the default for a Bot without its own row',
+    exported: false,
+    why: 'Permissions tied to Linear accounts are erased with them',
+    eraseTeam: (teamId: string) => eraseWhere({ teamId }),
+    eraseAccount: (userId: string) => eraseWhere({ userId }),
+  },
 ]
