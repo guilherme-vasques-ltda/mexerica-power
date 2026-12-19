@@ -19,6 +19,7 @@ import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
+import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
 import { bergaDispatchDeps, listBergaRequests } from '@/mexerica/berga/dispatch'
 import { bergaRequests } from '@/mexerica/berga/dispatch-store'
 import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
@@ -55,6 +56,10 @@ const app = new Hono<{ Variables: TeamAuthVariables }>()
   .route('/berga', createBergaRoutes())
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is today', () => {
+  useThreadRuntime({
+    assertThreadRuntime: () => Promise.resolve(undefined),
+    currentPick: () => ({}),
+  })
   useConversationChatRoute({
     resolveNewConversationRuntime: () =>
       Promise.resolve({ agentRuntime: 'codex', runtimeId: 'rt_test', runtimeLabel: 'Test' }),
@@ -278,12 +283,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
     const redis = spyOn(redisStore, 'redisEnabled').mockReturnValue(true)
 
     Object.assign(bergaDispatchDeps, {
-      prepareThread: (actor: { sessionId: string }) => {
-        const threadId = `task-${String(started.length)}`
+      // The Task is prepared for real; only the run itself is left out.
+      startTurn: (data: { sessionId: string; targetSessionId: string }) => {
+        started.push({ botId: data.sessionId, taskId: data.targetSessionId })
 
-        started.push({ botId: actor.sessionId, taskId: threadId })
-
-        return Promise.reject(new Error('stop here: the Task itself is another test'))
+        return Promise.resolve()
       },
       pickRoute: () => Promise.resolve({ reason: 'fixture' }),
       releaseRoute: () => Promise.resolve(),
@@ -291,6 +295,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
     await agentConversations().updateOne(
       { sessionId: berga },
       { $set: { voiceTurn: { proven: true } } },
+    )
+    await agentConversations().updateOne(
+      { sessionId: mike },
+      { $set: { agentRuntime: 'claude-code', runtimeId: 'rt_test' } },
     )
     try {
       // Switch off, as it ships: refused, and nothing is asked of any call.
@@ -343,7 +351,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
       expect(kept[0]?.steps.map((step) => [step.botId, step.prompt])).toEqual([
         [mike, 'resuma os pedidos abertos'],
       ])
-      expect(started).toEqual([{ botId: mike, taskId: 'task-0' }])
+      // The yes reached a real Task, born held under the Bot named, and its one start.
+      expect(started).toEqual([{ botId: mike, taskId: kept[0]!.steps[0]!.sessionId }])
+      expect(kept[0]?.steps[0]?.status).toBe('running')
+      expect(
+        await agentConversations().findOne({ sessionId: kept[0]!.steps[0]!.sessionId }),
+      ).toMatchObject({ parentSessionId: mike, voiceBorn: true })
       // The yes is no owner stamp: every other tool of the same turn still refuses.
       for (const name of ['berga_stop', 'berga_propose_bot', 'berga_tower', 'memory_get'])
         expect([name, (await tools[name]!({ requestId: kept[0]?._id })).isError]).toEqual([
@@ -356,6 +369,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
       Object.assign(bergaDispatchDeps, dispatch)
       redis.mockRestore()
       await agentConversations().updateOne({ sessionId: berga }, { $unset: { voiceTurn: '' } })
+      await agentConversations().updateOne(
+        { sessionId: mike },
+        { $unset: { agentRuntime: '', runtimeId: '' } },
+      )
+      await agentConversations().deleteMany({ parentSessionId: mike })
       await voicePreferenceCollection().deleteOne({ _id: scope.userId })
       await bergaRequests().deleteMany({ userId: scope.userId })
     }

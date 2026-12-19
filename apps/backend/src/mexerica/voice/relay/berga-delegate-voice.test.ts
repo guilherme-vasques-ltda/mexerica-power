@@ -10,10 +10,10 @@ import {
   DELEGATES_PER_CALL,
   DELEGATE_PROMPT_MAX,
   askDelegateByVoice,
+  confirmedCall,
   delegateByVoice,
   endDelegatesOfCall,
   oneShortStep,
-  voiceCallOf,
   voiceConfirmed,
   voiceRequestLive,
   withDelegateCard,
@@ -147,7 +147,12 @@ describe('a request the Berga forwards in a call', () => {
       sessionId: CHAT,
     })
     expect(await answer(true)).toBe(true)
-    expect(await asked).toEqual({ botId: 'bot-1', prompt: 'resuma as contas a pagar' })
+    // With the call that heard the yes, which goes with the request from here on.
+    expect(await asked).toEqual({
+      botId: 'bot-1',
+      prompt: 'resuma as contas a pagar',
+      callId: 'call-1',
+    })
     // Answered once: nothing waits, and the same answer again reaches nothing.
     expect((await bridge().waiting()).count).toBe(0)
     expect(await bridge().allowOnce(card?.waitId ?? '')).toBe(false)
@@ -273,13 +278,15 @@ describe('a request the Berga forwards in a call', () => {
   })
 
   test('the tool runs once with what was confirmed, inside the mark its own check reads, and tells only that it was forwarded', async () => {
-    const { deps, answer } = setup()
-    const ran: { args: unknown; marked: boolean; other: boolean }[] = []
+    const { deps, answer, store } = setup()
+    const ran: { args: unknown; marked: boolean; other: boolean; call?: string }[] = []
     const handler = (args: unknown) => {
       ran.push({
         args,
         marked: voiceConfirmed('berga_delegate'),
         other: voiceConfirmed('berga_stop'),
+        // The call that heard the yes goes with it, whatever the permission says by then.
+        call: (store.kept.set(PERSON, given({ callId: 'call-2' })), confirmedCall()),
       })
 
       return Promise.resolve(toolResult({ id: 'request-1', title: 'SECRET title' }))
@@ -305,6 +312,7 @@ describe('a request the Berga forwards in a call', () => {
         },
         marked: true,
         other: false,
+        call: 'call-1',
       },
     ])
     // Outside that one call of the tool, there is no mark.
@@ -333,8 +341,6 @@ describe('a request made on a call and the permission of that call', () => {
     const { deps, store, at } = setup()
     const request = { userId: PERSON, teamId: 'team-1', voiceCallId: 'call-1' }
 
-    expect(await voiceCallOf(request, deps)).toBe('call-1')
-    expect(await voiceCallOf({ ...request, teamId: 'team-2' }, deps)).toBeUndefined()
     expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(true)
     expect(await voiceRequestLive(request, 'bot-2', deps)).toBe(false)
     expect(await voiceRequestLive({ ...request, voiceCallId: 'call-2' }, 'bot-1', deps)).toBe(false)
@@ -347,7 +353,6 @@ describe('a request made on a call and the permission of that call', () => {
     // The call ended: its permission ended with it.
     await store.end(PERSON, 'call-1')
     expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(false)
-    expect(await voiceCallOf(request, deps)).toBeUndefined()
   })
 })
 

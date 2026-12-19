@@ -71,6 +71,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
   prepared.done = true
   if (!(await setStep(doc, step, ['starting'], { prepared: true })))
     throw refuseStep('The request ended before launch.')
+  await voiceStepMayStart(doc, step.botId)
   await bergaDispatchDeps.startTurn({
     ...actor,
     targetSessionId: threadId,

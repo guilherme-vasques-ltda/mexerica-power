@@ -14,6 +14,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
+import { forwardingFor } from '@/mexerica/voice/relay/berga-delegate-voice'
 import { voicePreferenceCollection } from '@/mexerica/voice/speech-voices'
 
 import { freshHandoff } from './autonomy-handoff'
@@ -238,11 +239,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         { upsert: true },
       )
 
+    const startedBefore = started.length
+
     try {
       // Made inside what the person allowed for the call that is on: kept with that call.
       await allow('call-1', [AGENDA])
-      await dispatchBerga(actor, 'said', one(AGENDA))
+      // No call heard a yes for it: nothing is kept, whatever call holds the permission.
+      await expect(dispatchBerga(actor, 'unsaid', one(AGENDA))).rejects.toThrow('yes of that call')
+      expect(await bergaRequests().countDocuments({ userId: USER })).toBe(0)
+      // The permission is another call's by the time it is kept: it stays tied to the call that
+      // heard the yes, so no step starts under the other.
+      await allow('call-2', [AGENDA])
+      await forwardingFor('call-1', () => dispatchBerga(actor, 'moved', one(AGENDA)))
       expect(await requestOf()).toMatchObject({ voice: true, voiceCallId: 'call-1' })
+      expect((await requestOf()).steps[0]?.status).toBe('failed')
+      expect(started).toHaveLength(0 + startedBefore)
+      await bergaRequests().deleteMany({ userId: USER })
+      await allow('call-1', [AGENDA])
+      await forwardingFor('call-1', () => dispatchBerga(actor, 'said', one(AGENDA)))
+      expect(await requestOf()).toMatchObject({ voice: true, voiceCallId: 'call-1' })
+      expect(started).toHaveLength(1 + startedBefore)
       const task = await agentConversations().findOne({ sessionId: started.at(-1)!.taskId })
 
       expect(task).toMatchObject({ parentSessionId: AGENDA, voiceBorn: true })
@@ -271,7 +287,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         })
 
         await change()
-        await dispatchBerga(actor, turn, one(AGENDA))
+        await forwardingFor('call-1', () => dispatchBerga(actor, turn, one(AGENDA)))
         made.mockRestore()
         const kept = await requestOf()
 
@@ -281,6 +297,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         expect(
           await agentConversations().countDocuments({ sessionId: kept.steps[0]!.sessionId }),
         ).toBe(0)
+      }
+      // Taken back while the Task is being prepared: prepared, and never started.
+      for (const [turn, change] of [
+        ['ended-preparing', () => voicePreferenceCollection().deleteOne({ _id: USER })],
+        ['moved-preparing', () => allow('call-2', [AGENDA])],
+      ] as const) {
+        await bergaRequests().deleteMany({ userId: USER })
+        await allow('call-1', [AGENDA])
+        const before = started.length
+        const prepare = bergaDispatchDeps.prepareThread
+        let prepared = 0
+        const preparing = spyOn(bergaDispatchDeps, 'prepareThread').mockImplementationOnce(
+          async (...args) => {
+            const made = await prepare(...args)
+
+            prepared++
+            await change()
+
+            return made
+          },
+        )
+
+        await forwardingFor('call-1', () => dispatchBerga(actor, turn, one(AGENDA)))
+        preparing.mockRestore()
+        const kept = await requestOf()
+
+        expect([turn, prepared, started.length]).toEqual([turn, 1, before])
+        expect([turn, kept.steps[0]?.status]).not.toEqual([turn, 'running'])
+        expect(kept.steps[0]?.reason).toContain('call')
       }
     } finally {
       await voicePreferenceCollection().deleteOne({ _id: USER })

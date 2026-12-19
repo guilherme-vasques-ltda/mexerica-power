@@ -61,11 +61,17 @@ const pending = new Map<string, Pending>()
 const confirmed = new Map<string, number>()
 const key = (userId: string, sessionId: string) => `${userId}:${sessionId}`
 
-/** A request the person confirmed aloud is being forwarded now: read by the Berga's own tool. */
-const confirming = new AsyncLocalStorage<true>()
+/**
+ * A request the person confirmed aloud is being forwarded now, and the call that heard the yes:
+ * read by the Berga's own tool, and kept with the request as the one call that may start it.
+ */
+const confirming = new AsyncLocalStorage<string>()
 
 export const voiceConfirmed = (tool: string) =>
-  tool === BERGA_DELEGATE && confirming.getStore() === true
+  tool === BERGA_DELEGATE && confirming.getStore() !== undefined
+/** The call that heard the yes for the request being forwarded now, and no other call. */
+export const confirmedCall = () => confirming.getStore()
+export const forwardingFor = <T>(callId: string, run: () => T) => confirming.run(callId, run)
 
 export const bergaActsByVoice = () =>
   config.mexericaVoice.berga === true && config.mexericaVoice.bergaActs === true
@@ -143,16 +149,6 @@ export async function voiceRequestLive(
   )
 }
 
-/** The call whose permission is in force for this person and team, for a request being made now. */
-export const voiceCallOf = async (
-  who: { userId: string; teamId: string },
-  deps: Pick<DelegateDeps, 'store' | 'now'> = real,
-) => {
-  const drive = bergaDriveLive(await deps.store.read(who.userId), deps.now())
-
-  return drive?.teamId === who.teamId ? drive.callId : undefined
-}
-
 /**
  * Asks the person, through their call, and answers the step to forward when they said yes and the
  * permission still holds right after. Null is a refusal, whatever the reason.
@@ -161,7 +157,7 @@ export async function askDelegateByVoice(
   ctx: { userId: string; sessionId: string },
   args: unknown,
   deps: DelegateDeps = real,
-): Promise<Step | null> {
+): Promise<(Step & { callId: string }) | null> {
   const step = bergaActsByVoice() ? oneShortStep(args) : null
   const teamId = step ? await deps.teamOf(ctx.sessionId) : undefined
 
@@ -205,7 +201,7 @@ export async function askDelegateByVoice(
     result: still && count < DELEGATES_PER_CALL ? 'confirmed' : answer ? 'lapsed' : 'refused',
   })
 
-  return still && count < DELEGATES_PER_CALL ? step : null
+  return still && count < DELEGATES_PER_CALL ? { ...step, callId } : null
 }
 
 /**
@@ -223,7 +219,7 @@ export async function delegateByVoice(
 
   if (!step) return toolError(REFUSED)
   const steps = [{ botId: step.botId, title: step.prompt, prompt: step.prompt }]
-  const result = await confirming.run(true, () => handler({ steps }))
+  const result = await forwardingFor(step.callId, () => handler({ steps }))
 
   return result.isError
     ? toolError('Not forwarded. Tell the owner to send this from the app.')
