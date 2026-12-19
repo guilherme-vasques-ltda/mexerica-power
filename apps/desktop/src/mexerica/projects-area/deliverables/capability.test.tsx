@@ -111,6 +111,14 @@ mock.module('../CaptainChat', () => ({ CaptainChat: () => null }))
 mock.module('../berga/Welcome', () => ({ BergaFace: () => null }))
 mock.module('../../lib/taskProjects', () => ({ startNextTaskIn: () => undefined }))
 mock.module('../../projects/client', () => ({
+  ProjectError: class ProjectError extends Error {
+    constructor(
+      message: string,
+      readonly status: number,
+    ) {
+      super(message)
+    }
+  },
   createProject: async () => project,
   removeProject: async () => undefined,
   updateProject: async () => project,
