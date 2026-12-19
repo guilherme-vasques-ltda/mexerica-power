@@ -18,6 +18,7 @@ import { initAnalytics, track } from './lib/analytics'
 import { isMac } from './lib/platform'
 import { queryClient } from './lib/query/client'
 import { EngineUpdateNotice } from './mexerica/engine-updates/EngineUpdateNotice'
+import { GlobalVoiceInputIndicator } from './mexerica/voice/GlobalVoiceInputIndicator'
 
 initAnalytics()
 track('app_ready')
@@ -68,6 +69,7 @@ createRoot(document.getElementById('root')!).render(
         <ThemeProvider>
           <ToastProvider>
             <App />
+            <GlobalVoiceInputIndicator />
             <EngineUpdateNotice />
           </ToastProvider>
         </ThemeProvider>

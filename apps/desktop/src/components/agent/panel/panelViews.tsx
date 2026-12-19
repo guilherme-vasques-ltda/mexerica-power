@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../../../api'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
+import { t } from '../../../i18n'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
@@ -418,6 +419,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         sidebar={isSidebarMode}
                         dropRegisterRef={conversationDropRef}
                         draftKey={composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)}
+                        conversationLabel={shown.title || t('New conversation')}
+                        voiceVisible={c.visible && !c.homeShown}
+                        onOpenConversation={() =>
+                          void c.openConversation(shown.sessionId, shown.title)
+                        }
                         recall={{ retract: retractLatest, history: [] }}
                         mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
                       />
@@ -463,6 +469,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       sidebar={isSidebarMode}
                       dropRegisterRef={conversationDropRef}
                       draftKey={composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)}
+                      conversationLabel={shown.title || t('New conversation')}
+                      voiceVisible={c.visible && !c.homeShown}
+                      onOpenConversation={() =>
+                        void c.openConversation(shown.sessionId, shown.title)
+                      }
                       recall={{ retract: retractLatest, history }}
                       mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
                     />

@@ -1,0 +1,295 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import {
+  MAX_RECORDING_MS,
+  appendLevel,
+  openMicrophone,
+  recordingMimeType,
+} from '../../components/agent/panel/voiceDictation'
+import { createTakes } from '../../components/agent/panel/voiceTakes'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+
+import { finalizeDictationRecording, notifyActiveElsewhere } from './dictationDelivery'
+import { NO_METER, meterStream, microphoneHelp } from './dictationSessionHelpers'
+
+import type {
+  DictationAudioMode,
+  DictationPresenter,
+  DictationSessionSnapshot,
+  DictationStartOptions,
+  DictationTarget,
+} from './dictationSessionHelpers'
+
+export type {
+  DictationAudioMode,
+  DictationPhase,
+  DictationPresenter,
+  DictationSessionSnapshot,
+  DictationStartOptions,
+  DictationTarget,
+} from './dictationSessionHelpers'
+
+type Listener = () => void
+
+const listeners = new Set<Listener>()
+const presenters = new Map<string, DictationPresenter>()
+const takes = createTakes()
+
+let recorder: MediaRecorder | null = null
+let activeStream: MediaStream | null = null
+let stopMeter: () => void = NO_METER
+let durationTimer: ReturnType<typeof setInterval> | null = null
+let discard = false
+let opening = false
+let canSubscribeRef = true
+let windowListenersBound = false
+
+const IDLE_SNAPSHOT: DictationSessionSnapshot = {
+  phase: 'idle',
+  target: null,
+  startedAt: null,
+  elapsedMs: 0,
+  levels: [],
+  activeAudioMode: 'transcribe',
+  presented: false,
+}
+
+let snapshot: DictationSessionSnapshot = IDLE_SNAPSHOT
+
+function isTargetPresented(target: DictationTarget | null): boolean {
+  if (!target) return false
+
+  return Boolean(presenters.get(target.ownerKey)?.visible)
+}
+
+function emit(patch?: Partial<DictationSessionSnapshot>): void {
+  const nextTarget = patch && 'target' in patch ? (patch.target ?? null) : snapshot.target
+
+  snapshot = { ...snapshot, ...patch, presented: isTargetPresented(nextTarget) }
+  for (const listener of listeners) listener()
+}
+
+function stopActiveResources(): void {
+  if (durationTimer !== null) {
+    clearInterval(durationTimer)
+    durationTimer = null
+  }
+  const releaseMeter = stopMeter
+
+  stopMeter = NO_METER
+  releaseMeter()
+  if (activeStream) {
+    for (const track of activeStream.getTracks()) track.stop()
+    activeStream = null
+  }
+}
+
+function resetToIdle(): void {
+  stopActiveResources()
+  recorder = null
+  opening = false
+  emit(IDLE_SNAPSHOT)
+}
+
+function handleWindowUnload(): void {
+  if (snapshot.phase === 'idle' && !opening && !activeStream) return
+  cancelDictationSession()
+}
+
+function ensureWindowListeners(): void {
+  if (windowListenersBound || typeof window === 'undefined') return
+  windowListenersBound = true
+  window.addEventListener('pagehide', handleWindowUnload)
+  window.addEventListener('beforeunload', handleWindowUnload)
+}
+
+export function subscribeDictationSession(listener: Listener): () => void {
+  listeners.add(listener)
+
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function getDictationSessionSnapshot(): DictationSessionSnapshot {
+  return snapshot
+}
+
+export function registerDictationPresenter(
+  ownerKey: string,
+  presenter: DictationPresenter,
+): () => void {
+  presenters.set(ownerKey, presenter)
+  if (snapshot.target?.ownerKey === ownerKey) emit()
+
+  return () => {
+    if (presenters.get(ownerKey) !== presenter) return
+    presenters.delete(ownerKey)
+    if (snapshot.target?.ownerKey === ownerKey) emit()
+  }
+}
+
+export function stopDictationSession(options?: {
+  send?: boolean
+  mode?: DictationAudioMode
+}): void {
+  if (recorder?.state !== 'recording') return
+  const nextMode: DictationAudioMode =
+    options?.mode === 'attach' && snapshot.target?.supportsNativeAudio ? 'attach' : 'transcribe'
+
+  if (nextMode !== snapshot.activeAudioMode) emit({ activeAudioMode: nextMode })
+  takes.stop({ send: nextMode === 'transcribe' && options?.send === true })
+  recorder.stop()
+}
+
+export function cancelDictationSession(): void {
+  discard = true
+  takes.discard()
+  stopActiveResources()
+  if (recorder?.state === 'recording') {
+    recorder.stop()
+
+    return
+  }
+  resetToIdle()
+}
+
+export async function startDictationSession(options: DictationStartOptions): Promise<void> {
+  const { target, transcribe } = options
+
+  if (snapshot.phase !== 'idle' || opening || recorder) {
+    if (snapshot.target && snapshot.target.ownerKey !== target.ownerKey)
+      notifyActiveElsewhere(snapshot.target)
+
+    return
+  }
+
+  ensureWindowListeners()
+  opening = true
+  discard = false
+  canSubscribeRef = options.canSubscribe
+
+  if (options.checkCanStart && !(await options.checkCanStart())) {
+    opening = false
+
+    return
+  }
+
+  let stream: MediaStream | null
+
+  try {
+    stream = await openMicrophone(
+      () => navigator.mediaDevices.getUserMedia({ audio: true }),
+      () => discard,
+    )
+  } catch (cause) {
+    if (!discard) toast.error(t('Voice input could not start'), microphoneHelp(cause))
+
+    return
+  } finally {
+    opening = false
+  }
+  if (!stream) return
+
+  const mimeType = recordingMimeType((type) => MediaRecorder.isTypeSupported(type))
+  let media: MediaRecorder
+
+  try {
+    media = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+  } catch (cause) {
+    for (const track of stream.getTracks()) track.stop()
+    toast.error(t('Voice input could not start'), microphoneHelp(cause))
+
+    return
+  }
+
+  const chunks: Blob[] = []
+  const id = takes.begin()
+
+  activeStream = stream
+  stopMeter = NO_METER
+  try {
+    stopMeter = meterStream(stream, (level) => {
+      if (!takes.isCurrent(id) || snapshot.phase !== 'recording') return
+      emit({ levels: appendLevel(snapshot.levels, level) })
+    })
+  } catch {
+    stopMeter = NO_METER
+  }
+
+  media.ondataavailable = (event) => {
+    if (event.data.size > 0) chunks.push(event.data)
+  }
+
+  media.onstop = () => {
+    const mode = snapshot.activeAudioMode
+    const finishedTarget = snapshot.target ?? target
+
+    stopActiveResources()
+    recorder = null
+    if (discard || chunks.length === 0) {
+      resetToIdle()
+
+      return
+    }
+    const type = media.mimeType !== '' ? media.mimeType : (mimeType ?? 'audio/webm')
+
+    emit({ phase: 'transcribing', elapsedMs: 0 })
+    void finalizeDictationRecording({
+      id,
+      mode,
+      target: finishedTarget,
+      chunks,
+      type,
+      takes,
+      presenters,
+      transcribe,
+      canSubscribe: canSubscribeRef,
+      onDone: resetToIdle,
+    })
+  }
+
+  const startedAt = Date.now()
+
+  recorder = media
+  media.start(1000)
+  emit({
+    phase: 'recording',
+    target,
+    startedAt,
+    elapsedMs: 0,
+    levels: [],
+    activeAudioMode: 'transcribe',
+  })
+  durationTimer = setInterval(() => {
+    const elapsedMs = Date.now() - startedAt
+
+    emit({ elapsedMs })
+    if (elapsedMs >= MAX_RECORDING_MS) stopDictationSession()
+  }, 500)
+}
+
+/** Resets all global session state and removes window listeners (for unit tests). */
+export function resetDictationSession(): void {
+  discard = true
+  takes.discard()
+  if (recorder?.state === 'recording') {
+    try {
+      recorder.stop()
+    } catch {
+      // Ignore already-stopped test mocks.
+    }
+  }
+  stopActiveResources()
+  recorder = null
+  opening = false
+  discard = false
+  canSubscribeRef = true
+  presenters.clear()
+  if (windowListenersBound && typeof window !== 'undefined') {
+    window.removeEventListener('pagehide', handleWindowUnload)
+    window.removeEventListener('beforeunload', handleWindowUnload)
+    windowListenersBound = false
+  }
+  emit(IDLE_SNAPSHOT)
+}
