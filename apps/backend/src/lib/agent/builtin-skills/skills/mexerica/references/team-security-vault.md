@@ -5,6 +5,7 @@
 - **Allowed email domains (Admin):** lets anyone with a verified e-mail on your company domain find and join the team (blocks public e-mail providers like `gmail.com`).
 - **Google OAuth client (Admin):** optionally bring your own Google Cloud OAuth credentials for Gmail, Drive, and Calendar.
 - **Link previews in chat (Admin, on by default):** fetched by the server (never from user devices).
+- **Visuals in answers (Admin, on by default):** Bots add diagrams, simple mockups, charts and screenshots to their answers when a picture helps.
 - **Danger Zone:**
   - **Leave team:** revokes your access, unshares your shared computers, and transfers team Boxes to the owner.
   - **Delete team (Owner):** cloud Boxes are deleted immediately; WhatsApp history and Mexerica Plugins sign-ins begin immediate removal; remaining team data is kept **30 days** before permanent deletion.

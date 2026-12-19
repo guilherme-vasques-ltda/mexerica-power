@@ -26,6 +26,8 @@ data class StorageCapabilities(
     val backup: Boolean = false,
     /** Files that may live on the person's own computer (S11). */
     val device: Boolean = false,
+    /** Connecting a bucket of the person's own (MEP-1270). */
+    val s3: Boolean = false,
 ) {
     companion object {
         val NONE = StorageCapabilities(botStorage = false, shared = false, quota = false)
@@ -36,7 +38,8 @@ data class StorageCapabilities(
             return StorageCapabilities(true, root.isTrue("botStorageShared"), root.isTrue("botStorageQuota"),
                 move = root.isTrue("botStorageS3") && root.isTrue("botStorageMove"),
                 backup = root.isTrue("botStorageBackup"),
-                device = root.isTrue("botStorageDevice"))
+                device = root.isTrue("botStorageDevice"),
+                s3 = root.isTrue("botStorageS3"))
         }
     }
 }
@@ -196,8 +199,11 @@ object BotStoragePaths {
  * scheme, host and port as the configured API, under its path, at
  * `/mexerica-storage/objects/<ticket>`, with no credentials, query or fragment. Anything else is refused.
  */
-fun downloadUrl(body: String?, server: String): String? {
-    val link = body?.let(::objectOf)?.get("url").text() ?: return null
+fun downloadUrl(body: String?, server: String): String? = objectUrl(body?.let(::objectOf)?.get("url").text(), server)
+
+/** A link to a file's bytes on this app's own server, with the same checks as [downloadUrl], or null. */
+fun objectUrl(link: String?, server: String): String? {
+    if (link == null) return null
     if (link.any { it == '?' || it == '#' || it == '\\' || it.isWhitespace() }) return null
     val url = link.toHttpUrlOrNull() ?: return null
     val base = server.toHttpUrlOrNull() ?: return null

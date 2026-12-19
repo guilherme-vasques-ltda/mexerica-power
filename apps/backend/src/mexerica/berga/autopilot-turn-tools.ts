@@ -101,6 +101,7 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink'],
   ...['personal_tasks_list', 'personal_task_create', 'personal_people_find'],
   ...['personal_person_create', 'personal_notes_find', 'personal_note_create'],
+  ...['personal_person_update', 'personal_note_update'],
   ...[
     'local_cua',
     'local_browser',

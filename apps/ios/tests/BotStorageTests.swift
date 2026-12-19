@@ -86,7 +86,7 @@ enum BotStorageTests {
         ]
         StubServer.seen = []
         let on = await BotStorageAPI.capabilities(token: "tok", base: base, consentVersion: "v1", session: session)
-        check(on == StorageCapabilities(botStorage: true, shared: false, quota: true), "a new server shows the files")
+        check(on == StorageCapabilities(botStorage: true, shared: false, quota: true, s3: true), "a new server shows the files")
         check(StubServer.seen.first?.value(forHTTPHeaderField: "x-nuphos-ai-consent-version") == "v1", "the capabilities call carries the consent version")
         let quota = await BotStorageAPI.quota(token: "tok", base: base, capabilities: on, session: session)
         check(quota == StorageQuota(bytes: 900, limitBytes: 1000, freeBytes: 100), "the quota of a server that announces it")
@@ -103,7 +103,7 @@ enum BotStorageTests {
             let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
             check(!text.isEmpty && text.range(of: "managed", options: .caseInsensitive) == nil, "\(path) offers no managed space")
         }
-        check(sources.count == 5, "the screen's five files are checked")
+        check(sources.count == 7, "the screen's seven files are checked")
 
         // A bucket of the person's own: every confirmation and card that deletes for good says what stays with its owner.
         let note = "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket."
