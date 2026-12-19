@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/private-rooms/routes.ts",
-          "version": "repo-file-v1:sha256:eeae2a4cad033373c6161dc1707136e3d959deb6f1dcc51ad62b520c0d70449f"
+          "version": "repo-file-v1:sha256:64dd2ffc472b5b2aa94958531eb2a7818c59c1c1d67921bf169fbace20554fc6"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
@@ -768,7 +768,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/private-rooms/routes.ts",
-          "version": "repo-file-v1:sha256:eeae2a4cad033373c6161dc1707136e3d959deb6f1dcc51ad62b520c0d70449f"
+          "version": "repo-file-v1:sha256:64dd2ffc472b5b2aa94958531eb2a7818c59c1c1d67921bf169fbace20554fc6"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",

@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
+          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",
-          "version": "repo-file-v1:sha256:f8eb41dae81164aabb0aaf4a418ad83f3916379dd274df5bed2f3694d7962fa3"
+          "version": "repo-file-v1:sha256:67e8890a285d1413802301fd6ba7419633e37f6d3170d415f4da4c7d40a7f3c6"
         }
       ]
     },
@@ -172,7 +172,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
+          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",
@@ -232,11 +232,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.ts",
-          "version": "repo-file-v1:sha256:9eb4279f2ae4a010f8303faeb856815e2fe88d8310dd097e06a574197c2bf4ea"
+          "version": "repo-file-v1:sha256:13fe9be98b10123f212c347f2d1454157d7a83fbf24324ed9a13d6318ac21b44"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx",
-          "version": "repo-file-v1:sha256:8e654696f6f286af1d54714ee85edc17cdfcac711e929ce467bfebea58210bbe"
+          "version": "repo-file-v1:sha256:e4a5a5f80b02326b93f6c8287e3505240b95137755f5bee81d1f93a5c8d0444b"
         }
       ]
     },
@@ -272,11 +272,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx",
-          "version": "repo-file-v1:sha256:a0faf51b55c8e29d3a81e132cb81aae15a4965808fd2b7bd4c6c7c898f7eb991"
+          "version": "repo-file-v1:sha256:f4d29a8beafb108318d2993c83396045cb5f75c966c49ed4dd31d914a8f67584"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
-          "version": "repo-file-v1:sha256:27de1af8ac9d6c8ff062f1fc1d189afe3f71c09201ea1a16a51ae4496018ccfc"
+          "version": "repo-file-v1:sha256:e763c789c5b353be1ebffa98c6e176a6c8135c3c1a460eafae1d1c76ea75a02a"
         }
       ]
     },
@@ -385,6 +385,28 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
           "version": "repo-file-v1:sha256:f2fee9fcc132870dc9e7e8577b0d476696791ba21e2bd2fa27733876fa742a24"
+        }
+      ]
+    },
+    {
+      "id": "claim_f239758829f8d89c565d6da5755eba8f",
+      "statement": "On Desktop, New Session sits beside the creation menu in the Bots heading. An empty Session shows only its heading and count. Drag a Bot over the heading to highlight the destination, then release to move it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx",
+          "version": "repo-file-v1:sha256:0e4ff6a4ce16719d03b37085ce9540bb0afb276da3a864f7d64508ac1d9958cc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
+          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",
+          "version": "repo-file-v1:sha256:cd181737563df47de22ce6bfd1cd92f62894e312655951f7196a9c435e61b3c4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts",
+          "version": "repo-file-v1:sha256:c2dfb8ff1322d6706fa22c305c44ce2a4e53f2036458b30af7c32355f9b6e4e8"
         }
       ]
     }

@@ -4,6 +4,7 @@ import type { PluginComponentsWindowApi } from '../../shared/mexerica/plugin-com
 import type { LocalRuntimeState } from '../api/device-types'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
+import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
@@ -88,6 +89,7 @@ export type MexericaWindowApi = SealedWindowApi &
   CatalogWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
+  AudioToolsWindowApi &
   ComputerUseWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
