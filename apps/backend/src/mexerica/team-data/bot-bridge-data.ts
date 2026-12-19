@@ -7,7 +7,7 @@ import type { TeamDataEntry } from './registry'
 export const BOT_BRIDGE_DATA: TeamDataEntry = {
   collection: 'mexerica_external_bot_bridge',
   holds:
-    'Private directed Bot bridge invitations, link digests, last connector contact time, pending or deduplicated requests, and the sealed Grok routine webhook address and key',
+    'Private directed Bot bridge invitations, link digests, last connector contact time, pending or deduplicated requests, and the Grok routine webhook address with its sealed key',
   exported: false,
   why: 'Bridge credentials and pending deliveries cannot be moved to another installation',
   eraseTeam: (teamId) => bridgeLinks().deleteMany({ teamId: sameTeam(teamId) }),
