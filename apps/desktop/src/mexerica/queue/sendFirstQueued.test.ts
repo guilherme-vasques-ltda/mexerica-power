@@ -7,6 +7,8 @@ import {
   trySendFirstQueued,
 } from './sendFirstQueued.ts'
 
+const heldInFull = (id: string) => id !== 'preview-only'
+
 test('firstSteerableQueuedId returns the first eligible queued message', () => {
   const items = [
     { id: 'preview-only' },
@@ -16,7 +18,6 @@ test('firstSteerableQueuedId returns the first eligible queued message', () => {
     { id: 'ready-one' },
     { id: 'ready-two' },
   ]
-  const heldInFull = (id: string) => id !== 'preview-only'
 
   assert.equal(firstSteerableQueuedId(items, true, heldInFull), 'ready-one')
   assert.equal(firstSteerableQueuedId(items, false, heldInFull), undefined)

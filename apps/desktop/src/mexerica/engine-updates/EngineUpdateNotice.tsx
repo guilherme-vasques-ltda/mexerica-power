@@ -5,8 +5,8 @@ import { t } from '../../i18n'
 
 import { setEngineUpdates, useEngineUpdates } from './use-engine-updates'
 
-import type { EngineUpdateErrorKind } from './contract'
 import type { LocalAgentProvider } from '../../api/local-agent-providers'
+import type { EngineUpdateErrorKind } from './contract'
 
 /** The engines whose failure was already shown, keyed by provider + version + cause so a new cause shows once. */
 const shown = new Map<LocalAgentProvider, string>()
@@ -21,7 +21,8 @@ function failureDescription(kind: EngineUpdateErrorKind | undefined): string {
       return t('The update took too long. It will try again later, or you can try now.')
     case 'node_missing':
       return t('Node.js or npm was not found. Install it and try again.')
-    default:
+    case 'unknown':
+    case undefined:
       return t('It will try again later, or you can try now.')
   }
 }

@@ -8,11 +8,7 @@ export type EngineUpdateStatus = 'current' | 'updating' | 'failed' | 'manual'
 
 /** Safe, translatable reason category for a failed update; raw output stays in logs. */
 export type EngineUpdateErrorKind =
-  | 'permission'
-  | 'network'
-  | 'timeout'
-  | 'node_missing'
-  | 'unknown'
+  'permission' | 'network' | 'timeout' | 'node_missing' | 'unknown'
 
 export type EngineUpdateEntry = {
   provider: LocalAgentProvider

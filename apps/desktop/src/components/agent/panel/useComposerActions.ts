@@ -4,11 +4,10 @@ import { useCallback, useEffect } from 'react'
 import { api } from '../../../api'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n/index.ts'
-import { isMac } from '../../../lib/platform'
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
-import { trySendFirstQueued } from '../../../mexerica/queue/sendFirstQueued'
 import { toast } from '../../ui/toast'
 
+import { handleComposerKeyDown } from './composerKeyDown'
 import {
   handleComposerPasteText,
   insertImageRefs,
@@ -193,36 +192,13 @@ export function useComposerActions(
   )
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
-    const native = e.nativeEvent as globalThis.KeyboardEvent & { keyCode?: number }
-
-    if (recalls.onKeyDown(e)) return
-
-    // Tab drops the whole suggestion in. It is an example prompt rather than a
-    // prefix of what you were typing, so there is nothing to complete word by
-    // word — and only while the box is still empty, or Tab would stop being the
-    // key that leaves the composer.
-    if (state.canCompleteSuggestion && e.key === 'Tab' && !e.shiftKey) {
-      e.preventDefault()
-      insertText(state.suggestedPrompt, { appendToEnd: true })
-
-      return
-    }
-    const composing =
-      state.composingRef.current || Boolean(native.isComposing) || native.keyCode === 229
-
-    if (
-      trySendFirstQueued(
-        e,
-        { isMac, isEmpty: state.isEmpty, hasFiles: state.filePaths.length > 0, readOnly, composing },
-        onSendFirstQueued,
-      )
-    )
-      return
-    if (e.key === 'Enter' && !e.shiftKey && !readOnly && !composing) {
-      // Enter keeps the default send behavior; the send menu offers queueing.
-      e.preventDefault()
-      submit()
-    }
+    handleComposerKeyDown(e, state, {
+      readOnly,
+      recallsOnKeyDown: recalls.onKeyDown,
+      insertText,
+      submit,
+      onSendFirstQueued,
+    })
   }
 
   // Append attachments and mark which are directories so the chip
@@ -292,7 +268,14 @@ export function useComposerActions(
   }
 
   return {
-    submit, submitOffline, secretDialog: secretGuard.dialog, selectAttachment,
-    selectFolderAttachment, attachSession, ensureLocalSessions, onKeyDown, onPaste,
+    submit,
+    submitOffline,
+    secretDialog: secretGuard.dialog,
+    selectAttachment,
+    selectFolderAttachment,
+    attachSession,
+    ensureLocalSessions,
+    onKeyDown,
+    onPaste,
   }
 }

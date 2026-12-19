@@ -18,7 +18,9 @@ export const DEFAULT_SLEEP_PREFERENCES: SleepPreferences & { keepScreenOn: boole
   keepScreenOn: false,
 }
 
-export function parseSleepPreferences(value: unknown): SleepPreferences & { keepScreenOn: boolean } {
+export function parseSleepPreferences(
+  value: unknown,
+): SleepPreferences & { keepScreenOn: boolean } {
   if (!value || typeof value !== 'object') throw new Error('Invalid sleep preferences')
   const { mode, onlyOnAC, keepScreenOn } = value as Record<string, unknown>
 

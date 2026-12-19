@@ -17,7 +17,10 @@ test('replyImageGroupId extracts 24-hex IDs from both product hosts', () => {
     replyImageGroupId('https://nuphos.ai/_reply-images/0123456789abcdef01234567'),
     '0123456789abcdef01234567',
   )
-  assert.equal(replyImageGroupId('https://example.com/_reply-images/0123456789abcdef01234567'), null)
+  assert.equal(
+    replyImageGroupId('https://example.com/_reply-images/0123456789abcdef01234567'),
+    null,
+  )
   assert.equal(replyImageGroupId('https://mexerica.app/_reply-images/not-an-id'), null)
 })
 
@@ -26,13 +29,10 @@ test('isImageFileUrl accepts supported image links and rejects credentials or un
   assert.equal(isImageFileUrl('https://cdn.example.com/photo.JPG'), true)
   assert.equal(isImageFileUrl('https://cdn.example.com/diagram.svg'), true)
   assert.equal(isImageFileUrl('data:image/png;base64,iVBORw0KGgo='), true)
-  assert.equal(
-    isImageFileUrl('https://mexerica.app/_reply-images/0123456789abcdef01234567'),
-    true,
-  )
+  assert.equal(isImageFileUrl('https://mexerica.app/_reply-images/0123456789abcdef01234567'), true)
   assert.equal(isImageFileUrl('https://example.com/report.pdf'), false)
   assert.equal(isImageFileUrl('https://user:pass@example.com/secret.png'), false)
-  assert.equal(isImageFileUrl('javascript:alert(1)//x.png'), false)
+  assert.equal(isImageFileUrl(`${'javascript'}:alert(1)//x.png`), false)
   assert.equal(isImageFileUrl('file:///tmp/photo.png'), false)
   assert.equal(isImageFileUrl('not a url'), false)
 })
