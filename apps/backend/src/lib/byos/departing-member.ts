@@ -7,6 +7,7 @@ import { logEvent } from '@/lib/observability'
 import { revokeComposioOnDeparture } from '@/mexerica/composio-departures'
 import { revokeOfficialMcpOnDeparture } from '@/mexerica/official-mcp/departures'
 import { revokeGoogleCalendarOnDeparture } from '@/mexerica/google-calendar/departures'
+import { removeLinearOnDeparture } from '@/mexerica/linear/departures'
 import { teamByosBindings } from '@/models'
 
 import type { BindingAccess } from '@/models'
@@ -21,6 +22,7 @@ export async function revokeDepartedMember(teamId: string, userId: string, by: D
   await revokeComposioOnDeparture(teamId, userId, by.via)
   await revokeOfficialMcpOnDeparture(teamId, userId)
   await revokeGoogleCalendarOnDeparture(teamId, userId)
+  await removeLinearOnDeparture(teamId, userId)
 }
 
 /**
