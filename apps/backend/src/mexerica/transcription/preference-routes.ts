@@ -7,8 +7,7 @@ import { offeredProviders, preferenceBody, preferenceOf, savePreference } from '
 
 import type { TranscriptionPreference } from './preferences'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
-import type { AuthVariables } from '@/middleware/auth'
-import type { Hono } from 'hono'
+import type { VoiceApp } from '@/mexerica/voice/routes'
 
 export type PreferenceStore = {
   get: typeof preferenceOf
@@ -23,7 +22,7 @@ const view = (preference: TranscriptionPreference) => ({
 })
 
 export function addPreferenceRoutes(
-  app: Hono<{ Variables: AuthVariables }>,
+  app: VoiceApp,
   base: string,
   settings: () => Pick<MexericaTranscriptionSettings, 'enabled'>,
   deps: {
