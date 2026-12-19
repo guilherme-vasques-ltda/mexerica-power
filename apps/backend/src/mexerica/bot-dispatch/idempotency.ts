@@ -91,36 +91,30 @@ export const botDispatchDeliveries = (): Collection<BotDispatchDeliveryDoc> =>
   db().collection<BotDispatchDeliveryDoc>('mexerica_bot_dispatch_deliveries')
 
 export async function setupBotDispatchIndexes(): Promise<void> {
-  await botDispatchDeliveries().createIndex(
-    { createdAt: 1 },
-    { expireAfterSeconds: RETENTION_SECONDS, name: 'bot_dispatch_deliveries_ttl' },
-  )
-  await botDispatchDeliveries().createIndex({ teamId: 1 }, { name: 'bot_dispatch_deliveries_team' })
-  await botDispatchDeliveries().createIndex(
-    { ownerId: 1 },
-    { name: 'bot_dispatch_deliveries_owner' },
-  )
-  await botDispatchDeliveries().createIndex(
-    { provider: 1, deliveryId: 1, sessionId: 1 },
+  await botDispatchDeliveries().createIndexes([
     {
+      key: { createdAt: 1 },
+      expireAfterSeconds: RETENTION_SECONDS,
+      name: 'bot_dispatch_deliveries_ttl',
+    },
+    { key: { teamId: 1 }, name: 'bot_dispatch_deliveries_team' },
+    { key: { ownerId: 1 }, name: 'bot_dispatch_deliveries_owner' },
+    {
+      key: { provider: 1, deliveryId: 1, sessionId: 1 },
       name: 'bot_dispatch_deliveries_session',
       partialFilterExpression: { sessionId: { $type: 'string' } },
     },
-  )
-  await botDispatchDeliveries().createIndex(
-    { provider: 1, deliveryId: 1, resourceKey: 1, botId: 1 },
     {
+      key: { provider: 1, deliveryId: 1, resourceKey: 1, botId: 1 },
       name: 'bot_dispatch_deliveries_bot_key',
       partialFilterExpression: { sessionId: { $type: 'string' } },
     },
-  )
-  await botDispatchDeliveries().createIndex(
-    { provider: 1, commentId: 1 },
     {
+      key: { provider: 1, commentId: 1 },
       name: 'bot_dispatch_deliveries_comment',
       partialFilterExpression: { commentId: { $type: 'string' } },
     },
-  )
+  ])
   await setupBotDispatchSessionIndexes()
 }
 

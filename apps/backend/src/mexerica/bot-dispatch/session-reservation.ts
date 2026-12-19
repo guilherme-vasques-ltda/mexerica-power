@@ -20,8 +20,10 @@ export const botDispatchSessions = (): Collection<BotDispatchSessionDoc> =>
   db().collection<BotDispatchSessionDoc>('mexerica_bot_dispatch_sessions')
 
 export async function setupBotDispatchSessionIndexes(): Promise<void> {
-  await botDispatchSessions().createIndex({ teamId: 1 }, { name: 'bot_dispatch_sessions_team' })
-  await botDispatchSessions().createIndex({ ownerId: 1 }, { name: 'bot_dispatch_sessions_owner' })
+  await botDispatchSessions().createIndexes([
+    { key: { teamId: 1 }, name: 'bot_dispatch_sessions_team' },
+    { key: { ownerId: 1 }, name: 'bot_dispatch_sessions_owner' },
+  ])
 }
 
 export function buildSessionReservationKey(
