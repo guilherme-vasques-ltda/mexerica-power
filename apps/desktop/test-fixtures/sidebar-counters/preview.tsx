@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of the sidebar waiting/failed counters and the Appearance switch, with made-up Bots:
-// ?view=collapsed|open|many|appearance and ?theme=light|dark.
+// ?view=collapsed|open|many|empty|appearance, ?theme=light|dark and ?counters=off.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -23,7 +23,7 @@ const sessionSections = [
   {
     id: 'loja',
     name: 'Loja',
-    collapsed: view === 'collapsed' || view === 'many',
+    collapsed: view === 'collapsed' || view === 'many' || view === 'empty',
     sessionIds: view === 'many' ? ['atendimento'] : ['ana', 'beto', 'caio', 'duda'],
   },
 ]
@@ -107,6 +107,13 @@ const subTask = (root: string, n: number): Item => ({
   preview: 'Cliente aguardando resposta',
 })
 
+const idleItems: Item[] = [
+  botItem('ana', 'Ana', { time: '09:42', preview: 'Tudo certo por aqui.' }),
+  botItem('beto', 'Beto', { time: '09:31', preview: 'Pedido #4821 enviado.' }),
+  botItem('caio', 'Caio', { time: 'Ontem', preview: 'Relatório pronto.' }),
+  botItem('duda', 'Duda', { time: '08:15', preview: 'Entrega confirmada.' }),
+]
+
 const manyItems: Item[] = [
   botItem('atendimento', 'Atendimento', {
     time: 'Agora',
@@ -148,11 +155,13 @@ function SidebarPanel() {
   const items =
     view === 'collapsed' || view === 'open'
       ? [...lojaItems, ...looseItems]
-      : [...manyItems, ...looseItems]
+      : view === 'empty'
+        ? [...idleItems, ...looseItems]
+        : [...manyItems, ...looseItems]
   const sections: BotSection[] =
     view === 'many'
       ? [{ id: 'loja', name: 'Suporte', collapsed: false, sessionIds: ['atendimento'] }]
-      : [lojaSection(view === 'collapsed')]
+      : [lojaSection(view === 'collapsed' || view === 'empty')]
 
   return (
     <div className="min-h-screen bg-appBg p-4 text-main">

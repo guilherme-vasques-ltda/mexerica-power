@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 
 import { SidebarStatusBadges } from './SidebarStatusBadges'
 import { countSidebarStatuses } from './sidebarStatusCounts'
+import { useSidebarStatusCounters } from './sidebarStatusPreference'
 
 import type { Item } from '../../components/sidebar/types'
 
@@ -17,6 +18,7 @@ export function BotSubtasks({
   onSelect: (key: string) => void
 }) {
   const [expanded, setExpanded] = useState(false)
+  const countersShown = useSidebarStatusCounters()
 
   if (!items.length) return null
 
@@ -40,10 +42,11 @@ export function BotSubtasks({
             disabled={!item.enabled}
             twoLine
             preview={item.botOrigin}
+            dot={item.dot}
             trailing={
               <>
-                {item.trailing}
-                <SidebarStatusBadges counts={countSidebarStatuses([item])} />
+                {countersShown && item.failed && item.trailing ? undefined : item.trailing}
+                <SidebarStatusBadges counts={countSidebarStatuses([item])} variant="row" />
               </>
             }
             onClick={() => onSelect(item.key)}

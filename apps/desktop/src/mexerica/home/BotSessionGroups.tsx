@@ -16,6 +16,7 @@ import {
   groupStatusCountsByRow,
   hasStatusCounts,
 } from './sidebarStatusCounts'
+import { useSidebarStatusCounters } from './sidebarStatusPreference'
 
 import type { Item, Section } from '../../components/sidebar/types'
 import type { BotSection, BotSectionsEdit } from './sections'
@@ -127,6 +128,7 @@ export function BotSessionGroups({
   pinned?: { items: Item[]; unpin: (item: Item) => void }
 }) {
   const [looseCollapsed, setLooseCollapsed] = useState(false)
+  const countersShown = useSidebarStatusCounters()
   const bots: Item[] = sections.flatMap((section) =>
     section.title === undefined ? section.items : [],
   )
@@ -150,17 +152,20 @@ export function BotSessionGroups({
     return items.map((item) => {
       const counts = perRow.get(item.key) ?? countSidebarStatuses([item])
 
-      return hasStatusCounts(counts)
-        ? {
-            ...item,
-            trailing: (
-              <>
-                {item.trailing}
-                <SidebarStatusBadges counts={counts} />
-              </>
-            ),
-          }
-        : item
+      if (!countersShown || !hasStatusCounts(counts) || (counts.waiting <= 1 && !counts.failed))
+        return item
+      // The row's own gray alert gives way to the one danger mark the counters draw.
+      const trailing = item.failed && item.trailing ? undefined : item.trailing
+
+      return {
+        ...item,
+        trailing: (
+          <>
+            {trailing}
+            <SidebarStatusBadges counts={counts} variant="row" />
+          </>
+        ),
+      }
     })
   }
 
@@ -190,10 +195,10 @@ export function BotSessionGroups({
                   collapsed={section.collapsed}
                   onToggle={toggle}
                 />
-                {section.collapsed && (
-                  <SidebarStatusBadges counts={countSidebarStatuses(items)} className="mr-1" />
-                )}
                 <SessionMenu teamId={teamId} section={section} onToggle={toggle} />
+                {section.collapsed && (
+                  <SidebarStatusBadges counts={countSidebarStatuses(items)} className="ml-1 mr-2" />
+                )}
               </div>
               {!section.collapsed && items.length > 0 && list(withStatusBadges(items))}
             </SessionDropTarget>

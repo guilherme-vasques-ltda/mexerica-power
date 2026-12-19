@@ -69,7 +69,13 @@ test('only visible Bot descendants open from Tasks, once, under their original B
   const rows = [...node.querySelectorAll('button')].slice(1)
 
   assert.equal(rows.length, 2)
-  assert.match(rows[0].textContent ?? '', /Check.*Ada.*1 waiting for you/)
+  assert.match(rows[0].textContent ?? '', /Check.*Ada/)
+  assert.equal(rows[0].querySelector('[data-sidebar-status]'), null)
+  assert.equal(
+    rows[0].querySelector('[role="img"]')?.getAttribute('aria-label'),
+    'Needs your input',
+    'a single waiting sub-task keeps only the orange dot',
+  )
   assert.match(rows[1].textContent ?? '', /Review.*Ada/)
   await act(() => rows[0].click())
   assert.deepEqual(opened, [child.key])
@@ -106,8 +112,17 @@ const renderSubtasks = async (items: Item[]) => {
       [...scope.querySelectorAll('[data-sidebar-status]')] as HTMLElement[],
     pill: (kind: 'waiting' | 'failed', scope: ParentNode = node) =>
       scope.querySelector(`[data-sidebar-status="${kind}"]`) as HTMLElement | null,
-    number: (el: HTMLElement) => el.querySelector('[aria-hidden="true"]')?.textContent,
-    label: (el: HTMLElement) => el.querySelector('.sr-only')?.textContent,
+    number: (el: HTMLElement) => {
+      const copy = el.cloneNode(true) as HTMLElement
+
+      for (const hidden of copy.querySelectorAll('.sr-only')) hidden.remove()
+
+      return copy.textContent?.trim() ?? ''
+    },
+    label: (el: HTMLElement) =>
+      el.querySelector('.sr-only')?.textContent ??
+      el.querySelector('[aria-label]')?.getAttribute('aria-label') ??
+      '',
     reset: async () => {
       await act(() => root.unmount())
       setSidebarStatusCounters(true)
@@ -129,16 +144,54 @@ test('a folded sub-tasks heading sums what is waiting and failed, and the rows s
 
   assert.equal(view.label(waiting), '2 waiting for you')
   assert.equal(view.number(waiting), '2')
+  assert.match(waiting.innerHTML, /\bh-5\b/)
+  assert.match(waiting.innerHTML, /\bbg-action-primary\b/)
   assert.equal(view.label(failed), '1 failed')
+  assert.equal(view.number(failed), '1')
+  assert.ok(failed.querySelector('svg'))
+  assert.match(failed.className, /text-status-danger/)
+  assert.doesNotMatch(failed.className, /bg-status-danger/)
   assert.equal(view.pills().length, 2)
   await act(() => view.toggle().click())
   const rows = [...view.node.querySelectorAll('button')].slice(1)
 
   assert.equal(rows.length, 3)
   assert.equal(view.pills(view.toggle().parentElement ?? view.node).length, 0)
-  assert.equal(view.number(view.pill('waiting', rows[0]) as HTMLElement), '1')
-  assert.equal(view.number(view.pill('waiting', rows[1]) as HTMLElement), '1')
-  assert.equal(view.label(view.pill('failed', rows[2]) as HTMLElement), '1 failed')
+  assert.equal(view.pill('waiting', rows[0]), null)
+  assert.equal(
+    rows[0].querySelector('[role="img"]')?.getAttribute('aria-label'),
+    'Needs your input',
+    'the single waiting row keeps only its orange dot',
+  )
+  assert.equal(view.pill('waiting', rows[1]), null)
+  const failedRow = view.pill('failed', rows[2]) as HTMLElement
+
+  assert.equal(view.number(failedRow), '')
+  assert.equal(view.label(failedRow), 'Failed')
+  assert.ok(failedRow.querySelector('svg'))
+  assert.match(failedRow.className, /text-status-danger/)
+  await view.reset()
+})
+
+test('an open failed sub-task replaces its own gray alert with one danger alert', async () => {
+  const items = [
+    subtleWaiting('build', 'Build', {
+      failed: true,
+      trailing: <span data-own-alert>own alert</span>,
+    }),
+  ]
+  const view = await renderSubtasks(items)
+
+  await act(() => view.toggle().click())
+  const rows = [...view.node.querySelectorAll('button')].slice(1)
+  const row = rows[0]
+
+  assert.equal(row.querySelector('[data-own-alert]'), null)
+  const failed = view.pill('failed', row) as HTMLElement
+
+  assert.equal(view.number(failed), '')
+  assert.equal(view.label(failed), 'Failed')
+  assert.equal(view.pills(row).length, 1)
   await view.reset()
 })
 

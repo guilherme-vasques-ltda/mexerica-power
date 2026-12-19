@@ -40,7 +40,16 @@ mock.module('../../components/sidebar/sections-list', () => ({
       null,
       shown.flatMap((entry) =>
         entry.items.map((item) =>
-          createElement('li', { key: item.key, 'data-row': item.key }, item.label, item.trailing),
+          createElement(
+            'li',
+            {
+              key: item.key,
+              'data-row': item.key,
+              'data-dot': item.dot ?? '',
+            },
+            item.label,
+            item.trailing,
+          ),
         ),
       ),
     ),
@@ -124,8 +133,17 @@ const named = (scope: Element, label: string) =>
 const statusPill = (scope: Element, kind: 'waiting' | 'failed') =>
   scope.querySelector(`[data-sidebar-status="${kind}"]`) as HTMLElement | null
 const statusPills = (scope: Element) => [...scope.querySelectorAll('[data-sidebar-status]')]
-const pillNumber = (el: HTMLElement) => el.querySelector('[aria-hidden="true"]')?.textContent
-const pillLabel = (el: HTMLElement) => el.querySelector('.sr-only')?.textContent
+const pillNumber = (el: HTMLElement) => {
+  const copy = el.cloneNode(true) as HTMLElement
+
+  for (const hidden of copy.querySelectorAll('.sr-only')) hidden.remove()
+
+  return copy.textContent?.trim() ?? ''
+}
+const pillLabel = (el: HTMLElement) =>
+  el.querySelector('.sr-only')?.textContent ??
+  el.querySelector('[aria-label]')?.getAttribute('aria-label') ??
+  ''
 
 test('with no Session the Bots list as before, and a New Session button', async () => {
   const view = await render()
@@ -279,12 +297,17 @@ test('a closed Session shows the sum of waiting and failed Bots in its header', 
 
   assert.equal(pillNumber(waiting), '2')
   assert.equal(pillLabel(waiting), '2 waiting for you')
+  assert.match(waiting.innerHTML, /\bh-5\b/)
+  assert.match(waiting.innerHTML, /\bbg-action-primary\b/)
   assert.equal(pillNumber(failed), '1')
   assert.equal(pillLabel(failed), '1 failed')
+  assert.ok(failed.querySelector('svg'))
+  assert.match(failed.className, /text-status-danger/)
+  assert.doesNotMatch(failed.className, /bg-status-danger/)
   await view.unmount()
 })
 
-test('an open Session shows each Bot’s own counters on its row and none on the header', async () => {
+test('an open Session leaves 1 waiting to the dot, shows the pill from 2 and one danger alert on failure', async () => {
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a', 'b', 'c'] }]
   activeItems = statusItems
   const view = await render()
@@ -292,11 +315,70 @@ test('an open Session shows each Bot’s own counters on its row and none on the
   const row = (id: string) => loja.querySelector(`[data-row="agent-session:${id}"]`) as HTMLElement
 
   assert.equal(statusPills(named(loja, 'Loja')?.parentElement ?? loja).length, 0)
-  assert.equal(pillNumber(statusPill(row('a'), 'waiting') as HTMLElement), '1')
-  assert.equal(pillLabel(statusPill(row('a'), 'waiting') as HTMLElement), '1 waiting for you')
-  assert.equal(pillNumber(statusPill(row('b'), 'waiting') as HTMLElement), '1')
-  assert.equal(statusPill(row('c'), 'failed')?.querySelector('.sr-only')?.textContent, '1 failed')
+  assert.equal(statusPill(row('a'), 'waiting'), null)
+  assert.equal(row('a').getAttribute('data-dot'), 'waiting')
+  assert.equal(statusPill(row('b'), 'waiting'), null)
+  assert.equal(row('b').getAttribute('data-dot'), 'waiting')
+  const failed = statusPill(row('c'), 'failed') as HTMLElement
+
+  assert.equal(pillNumber(failed), '')
+  assert.equal(pillLabel(failed), 'Failed')
+  assert.ok(failed.querySelector('svg'))
+  assert.match(failed.className, /text-status-danger/)
   assert.equal(statusPill(row('a'), 'failed'), null)
+  await view.unmount()
+})
+
+test('a Bot row with one waiting sub-task shows no waiting pill, while two show the pill', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
+  activeItems = [
+    bot('a', 'Ana'),
+    bot('a1', 'Conferir estoque', {
+      parentKey: 'agent-session:a',
+      task: true,
+      dot: 'waiting',
+    }),
+  ]
+  const one = await render()
+  const oneRow = one.container.querySelector('[data-row="agent-session:a"]') as HTMLElement
+
+  assert.equal(statusPill(oneRow, 'waiting'), null)
+  await one.unmount()
+
+  activeItems = [
+    ...activeItems,
+    bot('a2', 'Enviar nota', {
+      parentKey: 'agent-session:a',
+      task: true,
+      dot: 'waiting',
+    }),
+  ]
+  const two = await render()
+  const twoRow = two.container.querySelector('[data-row="agent-session:a"]') as HTMLElement
+  const waiting = statusPill(twoRow, 'waiting') as HTMLElement
+
+  assert.equal(pillNumber(waiting), '2')
+  assert.equal(pillLabel(waiting), '2 waiting for you')
+  await two.unmount()
+})
+
+test('a failed Bot row replaces its own gray alert with one danger alert without a number', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['c'] }]
+  activeItems = [
+    bot('c', 'Caio', {
+      failed: true,
+      trailing: createElement('span', { 'data-own-alert': '' }, 'own alert'),
+    }),
+  ]
+  const view = await render()
+  const row = view.container.querySelector('[data-row="agent-session:c"]') as HTMLElement
+
+  assert.equal(row.querySelector('[data-own-alert]'), null)
+  const failed = statusPill(row, 'failed') as HTMLElement
+
+  assert.equal(pillNumber(failed), '')
+  assert.equal(pillLabel(failed), 'Failed')
+  assert.equal(statusPills(row).length, 1)
   await view.unmount()
 })
 
@@ -310,7 +392,7 @@ test('with the sidebar counters preference off, neither the group nor the rows s
   await view.unmount()
 })
 
-test('a Bot row sums its waiting sub-tasks even though they sit under it', async () => {
+test('a Bot row sums its waiting and failed sub-tasks even though they sit under it', async () => {
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
   activeItems = [
     bot('a', 'Ana'),
@@ -319,12 +401,21 @@ test('a Bot row sums its waiting sub-tasks even though they sit under it', async
       task: true,
       dot: 'waiting',
     }),
+    bot('a12', 'Confirmar entrega', {
+      parentKey: 'agent-session:a',
+      task: true,
+      dot: 'waiting',
+    }),
     bot('a2', 'Enviar nota', { parentKey: 'agent-session:a', task: true, failed: true }),
   ]
   const view = await render()
   const row = view.container.querySelector('[data-row="agent-session:a"]') as HTMLElement
+  const waiting = statusPill(row, 'waiting') as HTMLElement
+  const failed = statusPill(row, 'failed') as HTMLElement
 
-  assert.equal(pillNumber(statusPill(row, 'waiting') as HTMLElement), '1')
-  assert.equal(pillNumber(statusPill(row, 'failed') as HTMLElement), '1')
+  assert.equal(pillLabel(waiting), '2 waiting for you')
+  assert.equal(pillNumber(waiting), '2')
+  assert.equal(pillNumber(failed), '')
+  assert.equal(pillLabel(failed), 'Failed')
   await view.unmount()
 })

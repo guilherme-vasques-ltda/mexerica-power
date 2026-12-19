@@ -159,8 +159,8 @@ export function AppearanceSection({
           />
         </Field>
       </div>
-      <AppIconPicker />
       <SidebarCountersPreference />
+      <AppIconPicker />
     </div>
   )
 }

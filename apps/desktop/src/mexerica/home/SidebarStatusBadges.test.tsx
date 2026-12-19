@@ -24,14 +24,17 @@ const { SIDEBAR_STATUS_COUNTERS_KEY, setSidebarStatusCounters } =
 const { createRoot } = await import('react-dom/client')
 
 type Counts = { waiting: number; failed: number }
+type Variant = 'summary' | 'row'
 
-const mount = async (counts: Counts) => {
+const mount = async (counts: Counts, variant: Variant = 'summary') => {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
-  const draw = async (next: Counts) => {
-    await act(() => root.render(createElement(SidebarStatusBadges, { counts: next })))
+  const draw = async (next: Counts, nextVariant: Variant = variant) => {
+    await act(() =>
+      root.render(createElement(SidebarStatusBadges, { counts: next, variant: nextVariant })),
+    )
   }
 
   await draw(counts)
@@ -49,9 +52,16 @@ const mount = async (counts: Counts) => {
 const pills = (scope: Element) => [...scope.querySelectorAll('[data-sidebar-status]')]
 const pill = (scope: Element, kind: 'waiting' | 'failed') =>
   scope.querySelector(`[data-sidebar-status="${kind}"]`) as HTMLElement | null
-const visibleNumber = (el: HTMLElement) =>
-  el.querySelector('[aria-hidden="true"]')?.textContent ?? ''
+const visibleNumber = (el: HTMLElement) => {
+  const copy = el.cloneNode(true) as HTMLElement
+
+  for (const hidden of copy.querySelectorAll('.sr-only')) hidden.remove()
+
+  return copy.textContent?.trim() ?? ''
+}
 const srLabel = (el: HTMLElement) => el.querySelector('.sr-only')?.textContent ?? ''
+const accessibleLabel = (el: HTMLElement) =>
+  srLabel(el) || el.querySelector('[aria-label]')?.getAttribute('aria-label') || ''
 
 beforeEach(() => {
   dom.document.body.innerHTML = ''
@@ -60,39 +70,48 @@ beforeEach(() => {
 })
 
 test('nothing is drawn when no conversation is waiting or failed', async () => {
-  const view = await mount({ waiting: 0, failed: 0 })
+  for (const variant of ['summary', 'row'] as const) {
+    const view = await mount({ waiting: 0, failed: 0 }, variant)
 
-  assert.equal(pills(view.container).length, 0)
-  assert.equal(view.container.textContent, '')
-  view.unmount()
+    assert.equal(pills(view.container).length, 0)
+    assert.equal(view.container.textContent, '')
+    view.unmount()
+  }
 })
 
-test('the waiting pill shows 1 to 9 as is and 9+ from 10, with the real count for readers', async () => {
+test('the summary waiting badge uses the md count badge, 9+ above 9 and names the real count', async () => {
   const view = await mount({ waiting: 1, failed: 0 })
   const waiting = () => pill(view.container, 'waiting') as HTMLElement
 
   assert.equal(visibleNumber(waiting()), '1')
-  assert.equal(srLabel(waiting()), '1 waiting for you')
+  assert.equal(accessibleLabel(waiting()), '1 waiting for you')
+  assert.match(waiting().innerHTML, /\bh-5\b/)
+  assert.match(waiting().innerHTML, /\bmin-w-5\b/)
+  assert.match(waiting().innerHTML, /text-\[11px\]/)
+  assert.match(waiting().innerHTML, /\bbg-action-primary\b/)
+  assert.doesNotMatch(waiting().innerHTML, /bg-status-attention/)
   assert.equal(pills(view.container).length, 1)
 
   await view.draw({ waiting: 9, failed: 0 })
   assert.equal(visibleNumber(waiting()), '9')
-  assert.equal(srLabel(waiting()), '9 waiting for you')
+  assert.equal(accessibleLabel(waiting()), '9 waiting for you')
 
   await view.draw({ waiting: 10, failed: 0 })
   assert.equal(visibleNumber(waiting()), '9+')
-  assert.equal(srLabel(waiting()), '10 waiting for you')
+  assert.equal(accessibleLabel(waiting()), '10 waiting for you')
   view.unmount()
 })
 
-test('the failed pill is red, shows 9+ from 10 and names its count', async () => {
+test('the summary failed counter is a danger alert icon with its count and no red pill', async () => {
   const view = await mount({ waiting: 0, failed: 1 })
   const failed = () => pill(view.container, 'failed') as HTMLElement
 
   assert.equal(visibleNumber(failed()), '1')
   assert.equal(srLabel(failed()), '1 failed')
-  assert.match(failed().className, /bg-status-danger/)
-  assert.match(failed().className, /text-inverse/)
+  assert.ok(failed().querySelector('svg'))
+  assert.match(failed().className, /text-status-danger/)
+  assert.doesNotMatch(failed().className, /bg-status-danger/)
+  assert.doesNotMatch(failed().innerHTML, /\bbg-status-danger\b/)
 
   await view.draw({ waiting: 0, failed: 12 })
   assert.equal(visibleNumber(failed()), '9+')
@@ -100,7 +119,7 @@ test('the failed pill is red, shows 9+ from 10 and names its count', async () =>
   view.unmount()
 })
 
-test('waiting and failed appear side by side, each with its own token colour', async () => {
+test('summary waiting and failed appear side by side, each with its own token colour', async () => {
   const view = await mount({ waiting: 2, failed: 3 })
   const shown = pills(view.container)
 
@@ -111,49 +130,85 @@ test('waiting and failed appear side by side, each with its own token colour', a
   const waiting = pill(view.container, 'waiting') as HTMLElement
   const failed = pill(view.container, 'failed') as HTMLElement
 
-  assert.match(waiting.className, /bg-status-attention/)
-  assert.match(waiting.className, /text-inverse/)
+  assert.match(waiting.innerHTML, /\bbg-action-primary\b/)
   assert.equal(visibleNumber(waiting), '2')
-  assert.equal(srLabel(waiting), '2 waiting for you')
+  assert.equal(accessibleLabel(waiting), '2 waiting for you')
+  assert.match(failed.className, /text-status-danger/)
   assert.equal(visibleNumber(failed), '3')
   assert.equal(srLabel(failed), '3 failed')
   view.unmount()
 })
 
-test('turning the preference off hides every counter and turning it on brings them back', async () => {
-  const view = await mount({ waiting: 2, failed: 1 })
+test('an open row waiting on 1 shows nothing, and the md pill appears from 2 up', async () => {
+  const view = await mount({ waiting: 1, failed: 0 }, 'row')
 
-  await act(() => setSidebarStatusCounters(false))
-  assert.equal(dom.localStorage.getItem(SIDEBAR_STATUS_COUNTERS_KEY), 'off')
-  await view.draw({ waiting: 2, failed: 1 })
   assert.equal(pills(view.container).length, 0)
 
-  await act(() => setSidebarStatusCounters(true))
-  await view.draw({ waiting: 2, failed: 1 })
-  assert.equal(pills(view.container).length, 2)
+  await view.draw({ waiting: 2, failed: 0 })
+  const waiting = () => pill(view.container, 'waiting') as HTMLElement
+
+  assert.equal(pills(view.container).length, 1)
+  assert.equal(visibleNumber(waiting()), '2')
+  assert.equal(accessibleLabel(waiting()), '2 waiting for you')
+  assert.match(waiting().innerHTML, /\bh-5\b/)
+  assert.match(waiting().innerHTML, /\bbg-action-primary\b/)
+
+  await view.draw({ waiting: 12, failed: 0 })
+  assert.equal(visibleNumber(waiting()), '9+')
+  assert.equal(accessibleLabel(waiting()), '12 waiting for you')
   view.unmount()
 })
 
-test('hovering a pill shows its tooltip in words', async () => {
-  const view = await mount({ waiting: 2, failed: 0 })
-  const waiting = pill(view.container, 'waiting') as HTMLElement
-  const trigger = waiting.closest('[data-base-ui-tooltip-trigger]') ?? waiting
+test('an open failed row shows only one danger alert with the Failed label and no number', async () => {
+  const view = await mount({ waiting: 0, failed: 1 }, 'row')
+  const failed = () => pill(view.container, 'failed') as HTMLElement
 
-  await act(() => {
-    trigger.dispatchEvent(
-      new dom.PointerEvent('pointerenter', {
-        bubbles: true,
-        pointerType: 'mouse',
-      }) as unknown as Event,
-    )
-    trigger.dispatchEvent(new dom.MouseEvent('mouseenter', { bubbles: true }) as unknown as Event)
-  })
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 350))
-  })
-  assert.ok(
-    dom.document.body.textContent?.includes('2 waiting for you'),
-    'the tooltip names the count in words',
-  )
+  assert.equal(pills(view.container).length, 1)
+  assert.equal(visibleNumber(failed()), '')
+  assert.equal(srLabel(failed()), 'Failed')
+  assert.ok(failed().querySelector('svg'))
+  assert.match(failed().className, /text-status-danger/)
+  assert.doesNotMatch(failed().className, /bg-status-danger/)
+
+  await view.draw({ waiting: 0, failed: 3 })
+  assert.equal(visibleNumber(failed()), '')
+  assert.equal(srLabel(failed()), 'Failed')
+  assert.equal(pills(view.container).length, 1)
   view.unmount()
+})
+
+test('turning the preference off hides every counter and turning it on brings them back', async () => {
+  for (const variant of ['summary', 'row'] as const) {
+    const view = await mount({ waiting: 2, failed: 1 }, variant)
+
+    await act(() => setSidebarStatusCounters(false))
+    assert.equal(dom.localStorage.getItem(SIDEBAR_STATUS_COUNTERS_KEY), 'off')
+    await view.draw({ waiting: 2, failed: 1 })
+    assert.equal(pills(view.container).length, 0)
+
+    await act(() => setSidebarStatusCounters(true))
+    await view.draw({ waiting: 2, failed: 1 })
+    assert.equal(pills(view.container).length, 2)
+    view.unmount()
+  }
+})
+
+test('every counter is wrapped in a tooltip trigger that carries its accessible label', async () => {
+  const view = await mount({ waiting: 2, failed: 1 })
+  const waiting = pill(view.container, 'waiting') as HTMLElement
+  const failed = pill(view.container, 'failed') as HTMLElement
+
+  assert.ok(waiting.closest('[data-base-ui-tooltip-trigger]'))
+  assert.ok(failed.closest('[data-base-ui-tooltip-trigger]'))
+  assert.equal(accessibleLabel(waiting), '2 waiting for you')
+  assert.equal(accessibleLabel(failed), '1 failed')
+  view.unmount()
+
+  dom.document.body.innerHTML = ''
+  const row = await mount({ waiting: 0, failed: 1 }, 'row')
+  const failedRow = pill(row.container, 'failed') as HTMLElement
+
+  assert.ok(failedRow.closest('[data-base-ui-tooltip-trigger]'))
+  assert.equal(accessibleLabel(failedRow), 'Failed')
+  row.unmount()
 })

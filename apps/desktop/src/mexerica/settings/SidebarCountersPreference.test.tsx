@@ -37,8 +37,11 @@ test('the Appearance switch starts on and saves the local preference', async () 
 
   await act(() => root.render(createElement(SidebarCountersPreference)))
   const control = container.querySelector('[role="switch"]') as HTMLElement
+  const phrase = 'Shows how many conversations wait for you and how many failed.'
 
-  assert.ok(container.textContent?.includes('Show counters in the sidebar'))
+  assert.equal(container.querySelector('legend')?.textContent, 'Sidebar')
+  assert.ok(container.textContent?.includes(phrase))
+  assert.equal(control.getAttribute('aria-label'), phrase)
   assert.equal(control.getAttribute('aria-checked'), 'true')
   await act(() => control.click())
   assert.equal(control.getAttribute('aria-checked'), 'false')

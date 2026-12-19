@@ -100,7 +100,8 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Language'),
     t('Light'),
     t('Dark'),
-    t('Show counters in the sidebar'),
+    t('Sidebar'),
+    t('Shows how many conversations wait for you and how many failed.'),
   ],
   [NOTICES_SECTION]: [
     t('Focus'),
