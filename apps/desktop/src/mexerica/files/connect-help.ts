@@ -1,15 +1,30 @@
 // What the connect page says under each field (MEP-1270): where the person finds each value in
 // their service's panel, and what is wrong with a value before the server tests the bucket.
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 
 import { serviceGuide } from './connect'
 
 import type { ConnectField, ServiceId } from './connect'
 
-export type ServiceHelp = { bucket: string; place: string; keys: string; note?: string }
+export type ServiceHelp = {
+  /** Who the service suits, in one line. */
+  blurb: string
+  /** The three things to do in the service's panel before coming back here. */
+  steps: [string, string, string]
+  bucket: string
+  place: string
+  keys: string
+  note?: string
+}
 
 const HELP: Record<ServiceId, () => ServiceHelp> = {
   r2: () => ({
+    blurb: t('No fee when your files are downloaded. Good for many files that are opened often.'),
+    steps: [
+      t('Create a bucket in R2 Object Storage.'),
+      t('Create an API token with Object Read & Write for that bucket only.'),
+      t('Copy the bucket name, the S3 address and the two keys here.'),
+    ],
     bucket: t("In the Cloudflare dashboard, open R2 Object Storage and copy the bucket's name."),
     place: t(
       'In R2, open the bucket and then Settings. Copy the S3 API address without the bucket name at the end. It looks like https://<account-id>.r2.cloudflarestorage.com.',
@@ -19,6 +34,12 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
     ),
   }),
   aws: () => ({
+    blurb: t('The most used. Good if your company already uses Amazon.'),
+    steps: [
+      t('Create a bucket in S3 and note its region.'),
+      t('In IAM, create a user that can use only that bucket, and an access key for it.'),
+      t('Copy the bucket name, the region and the two keys here.'),
+    ],
     bucket: t("In the AWS console, open S3 and copy the bucket's name."),
     place: t('Shown next to the bucket in the S3 list, like us-east-1 or sa-east-1 (São Paulo).'),
     keys: t(
@@ -26,6 +47,12 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
     ),
   }),
   b2: () => ({
+    blurb: t('Low price per GB. Good for backups and large files.'),
+    steps: [
+      t('Create a private bucket in B2 Cloud Storage.'),
+      t('In Application Keys, create a key with Read and Write for that bucket only.'),
+      t('Copy the bucket name, the Endpoint and the two keys here.'),
+    ],
     bucket: t("In Backblaze, open B2 Cloud Storage, then Buckets, and copy the bucket's name."),
     place: t(
       "On the bucket's card, copy the Endpoint and put https:// in front. It looks like https://s3.us-west-004.backblazeb2.com.",
@@ -35,6 +62,12 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
     ),
   }),
   bunny: () => ({
+    blurb: t('Simple and cheap, with servers around the world.'),
+    steps: [
+      t('Create a storage zone with S3 compatibility turned on.'),
+      t('In the zone, open Access to see its password.'),
+      t('Copy the zone name, the S3 address of its region and the password here.'),
+    ],
     bucket: t(
       "Your storage zone's name. The zone must have been created with S3 compatibility turned on.",
     ),
@@ -49,6 +82,12 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
     ),
   }),
   mamute: () => ({
+    blurb: t('Cheap delivery of files anywhere, on AWS infrastructure.'),
+    steps: [
+      t('Create a bucket in Object Storage.'),
+      t('Create an access key for that bucket.'),
+      t('Copy the bucket name, the S3 address of its region and the two keys here.'),
+    ],
     bucket: t("In the Mamute Cloud panel, open Object Storage and copy the bucket's name."),
     place: t('The S3 address of your region, like https://s3-us-east-1.mamutecloud.com.'),
     keys: t(
@@ -58,6 +97,18 @@ const HELP: Record<ServiceId, () => ServiceHelp> = {
 }
 
 export const serviceHelp = (id: ServiceId) => HELP[id]()
+
+const GUIDE_PAGES: Record<ServiceId, string> = {
+  r2: 'r2',
+  aws: 'aws-s3',
+  b2: 'backblaze-b2',
+  bunny: 'bunny',
+  mamute: 'mamute',
+}
+
+/** The step-by-step guide on docs.mexerica.app: Portuguese for a Portuguese app, English otherwise. */
+export const guideUrl = (id: ServiceId, language: string = locale) =>
+  `https://docs.mexerica.app/${language.startsWith('pt') ? 'pt-br' : 'en'}/storage/${GUIDE_PAGES[id]}`
 
 /** The one line that says how to fix a field the app would not send. */
 export function problemText(field: ConnectField, service: ServiceId, label: string): string {
