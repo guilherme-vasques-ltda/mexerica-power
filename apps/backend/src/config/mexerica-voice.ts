@@ -71,6 +71,11 @@ export type MexericaVoiceSettings = {
    * only takes typed requests, as on a server that predates this.
    */
   berga?: boolean
+  /**
+   * Lets a person give, in the app and before a call, what the Berga may do by voice in that one
+   * call (voice/relay/berga-drive.ts). A switch of its own, off by default, and only with `berga`.
+   */
+  bergaActs?: boolean
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
@@ -108,5 +113,7 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
       max: 1000,
     }),
     berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
+    bergaActs:
+      enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', false),
   }
 }
