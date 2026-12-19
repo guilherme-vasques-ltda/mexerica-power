@@ -103,7 +103,7 @@ test('where the server lets BERGA work as a Bot, its card offers its Task and sa
   const html = render(() => {})
 
   bergaSections = false
-  assert.match(html, /<button[^>]*title="Open session"[^>]*>/)
+  assert.match(html, /<button[^>]*title="Open conversation"[^>]*>/)
   assert.doesNotMatch(html, /<button[^>]*disabled=""/, 'nothing on the card is off')
   assert.ok(!html.includes('Berga only coordinates'))
 })

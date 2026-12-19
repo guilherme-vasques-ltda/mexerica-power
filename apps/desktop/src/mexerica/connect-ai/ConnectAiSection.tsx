@@ -17,10 +17,12 @@ import { ConnectAiCrumbs } from './ConnectAiCrumbs'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
 import { ConnectionDetail } from './ConnectAiParts'
 import { ConnectionList } from './ConnectionList'
+import { KeysOff, Unavailable } from './ConnectNotices'
 import { useMexericaAiModels } from './mexerica-ai-offer'
 import { ProviderPage } from './ProviderPage'
 import { RemoveAiConnection } from './RemoveAiConnection'
 import { useCardProfiles } from './useCardProfiles'
+import { useConnectionRows } from './useConnectionRows'
 import { KeyForm } from './KeyForm'
 import { hostOf, useConnectionChecks } from './verifyKey'
 
@@ -118,6 +120,15 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
     setView({ detail: profile.instanceId })
   }
 
+  const { rows, quotas } = useConnectionRows({
+    teamId,
+    here,
+    profiles: enabled ? profiles : [],
+    ready: (row) => confirmed.includes(row) || (pending && row.ready),
+    subscriptions: showPlans,
+    open: openDetail,
+  })
+
   const pick = (id: CardId) => {
     if (saving) return
     if (id === 'mexerica' && managed) return openDetail(managed)
@@ -176,25 +187,8 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
     />
   )
 
-  const unavailable = offer.isError && (
-    <p role="status" className="text-xs text-secondary">
-      {offer.unsupportedLinux
-        ? t(
-            'On Linux, connecting an AI with a key needs glibc 2.36 or later. Systems using musl are not supported.',
-          )
-        : t('Unavailable right now')}
-    </p>
-  )
-
-  const keysOff = !enabled && (
-    <p role="status" className="text-xs text-secondary">
-      {checking
-        ? t('Checking connection…')
-        : t(
-            'This computer can’t connect an AI with a key right now. Ask your server administrator to check that it is turned on for your system.',
-          )}
-    </p>
-  )
+  const unavailable = <Unavailable failed={offer.isError} linux={offer.unsupportedLinux} />
+  const keysOff = <KeysOff enabled={enabled} checking={checking} />
 
   const body = () => {
     if (page === 'add')
@@ -270,8 +264,9 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
 
     return (
       <ConnectionList
-        {...{ profiles, confirmed, pending, enabled, showPlans, teamId, saving, bare }}
-        empty={enabled && profiles.length === 0 && !offer.isLoading}
+        {...{ rows, quotas, teamId, saving, bare }}
+        canAdd={enabled || showPlans}
+        empty={!rows.length && !offer.isLoading}
         notice={
           <>
             {keysOff}
@@ -279,7 +274,6 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
           </>
         }
         onAdd={() => go('add')}
-        onOpen={openDetail}
       />
     )
   }

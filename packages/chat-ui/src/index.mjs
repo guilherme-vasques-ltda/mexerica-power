@@ -29,6 +29,12 @@ import {
   infoCardToMarkdown,
 } from './blocks/info-card.mjs'
 import {
+  LINK_PREVIEW_LIMITS,
+  linkPreviewBlockSpec,
+  linkPreviewPropsSchema,
+  linkPreviewToMarkdown,
+} from './blocks/link-preview.mjs'
+import {
   SOURCES_LIMITS,
   sourceFileRefSchema,
   sourceItemSchema,
@@ -65,6 +71,10 @@ export {
   infoCardPropsSchema,
   infoCardStatSchema,
   infoCardToMarkdown,
+  LINK_PREVIEW_LIMITS,
+  linkPreviewBlockSpec,
+  linkPreviewPropsSchema,
+  linkPreviewToMarkdown,
   SOURCES_LIMITS,
   sourceFileRefSchema,
   sourceItemSchema,
@@ -82,6 +92,7 @@ export const BUILTIN_BLOCK_SPECS = Object.freeze([
   infoCardBlockSpec,
   dataTableBlockSpec,
   sourcesBlockSpec,
+  linkPreviewBlockSpec,
 ])
 
 export const CATALOG = createCatalog(BUILTIN_BLOCK_SPECS)

@@ -2,6 +2,8 @@
 // The supported languages, kept apart from the translations so the main process
 // can read them without loading every locale file.
 
+import plainEnglish from '../mexerica/plain-text/en.json' with { type: 'json' }
+
 export const LOCALES = [
   { code: 'en', name: 'English' },
   { code: 'zh-TW', name: '繁體中文' },
@@ -30,8 +32,13 @@ export function matchLocale(tag: string): Locale | undefined {
   return LOCALES.find((l) => l.code === lower.split('-')[0])?.code
 }
 
-/** The English text of a key: a `|context` suffix only tells keys apart. */
-export const englishText = (text: string) => text.replace(/\|\w+$/, '')
+const plain: Record<string, string> = plainEnglish
+
+/**
+ * The English text of a key: a `|context` suffix only tells keys apart, and a
+ * plain-language rewrite of upstream text wins over the key (DESIGN.md 7.3).
+ */
+export const englishText = (text: string) => plain[text] ?? text.replace(/\|\w+$/, '')
 
 /** Fills `{name}` placeholders from `vars`, each value passed through `map`. */
 export function fillText(

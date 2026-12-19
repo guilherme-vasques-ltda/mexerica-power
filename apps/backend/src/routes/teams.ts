@@ -31,6 +31,7 @@ import { createPersonalPeopleRoutes } from '@/mexerica/personal-people/routes'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
 import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
+import { createChatPreviewRoutes } from '@/mexerica/chat-ui/previews-routes'
 import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
@@ -329,6 +330,10 @@ teamScoped.route('/berga', createBergaRoutes())
 teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
 teamScoped.route('/mexerica-skill-links', createSkillLinkRoutes())
 teamScoped.route('/mexerica-skills-discover', createSkillsDiscoverRoutes())
+teamScoped.route(
+  '/mexerica-chat-previews',
+  createChatPreviewRoutes(requireTeamRole('ADMINISTRATOR')),
+)
 teamScoped.route('/mexerica-home', createMexericaHomeRoutes())
 teamScoped.route('/personal-tasks/v1', createPersonalTasksRoutes())
 teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())

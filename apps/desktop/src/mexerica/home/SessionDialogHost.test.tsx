@@ -110,7 +110,7 @@ test('a name another Session already has is refused before anything is sent', as
   await type('loja')
   await act(async () => button('Create')?.click())
   assert.deepEqual(edits, [])
-  assert.deepEqual(toasts, ['A Session with this name already exists'])
+  assert.deepEqual(toasts, ['A group with this name already exists'])
   await view.unmount()
 })
 
@@ -131,7 +131,7 @@ test('deleting says how many listed Bots go back to My Bots, and deletes only th
 
   await act(async () => openSessionDialog({ kind: 'delete', teamId: 't1', section: sections[0] }))
   await settle()
-  assert.ok(dom.document.body.textContent?.includes('Delete the Session Loja?'))
+  assert.ok(dom.document.body.textContent?.includes('Delete the group Loja?'))
   assert.ok(
     dom.document.body.textContent?.includes('The Bot goes back to My Bots. No Bot is deleted'),
   )

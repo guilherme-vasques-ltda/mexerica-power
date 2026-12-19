@@ -1,4 +1,5 @@
 import { botToolsChannels } from './bot-tools'
+import { chatPreviewChannels } from './chat-previews'
 import { computerUseChannels } from './computer-use-channels'
 import { skillLinkChannels } from './skill-links'
 import { skillPackChannels } from './skill-packs'
@@ -12,6 +13,7 @@ export const mexericaChannels = {
   ...skillPackChannels,
   ...skillLinkChannels,
   ...skillsDiscoverChannels,
+  ...chatPreviewChannels,
   ...whatsappChannels,
   ...botToolsChannels,
   ...computerUseChannels,

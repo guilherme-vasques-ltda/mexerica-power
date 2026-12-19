@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { asObject, connectSocket, decodeAudio, openSocket, playbackRate } from './live-transport.ts'
 import type { Events, SocketFactory } from './live-transport.ts'
-import { liveInstructions, toolCall, toolSchema } from './live-tools-schema.ts'
+import { liveInstructions, toolCall, toolInstructions, toolSchema } from './live-tools-schema.ts'
 import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
 
 const model = 'gpt-realtime-2.1'
@@ -70,7 +70,7 @@ export async function connectOpenAI(
         type: 'session.update',
         session: {
           type: 'realtime',
-          instructions: liveInstructions,
+          instructions: `${liveInstructions} ${toolInstructions}`,
           output_modalities: [config.voiceEnabled ? 'audio' : 'text'],
           ...(config.voiceEnabled
             ? {
@@ -135,14 +135,14 @@ export async function connectOpenAI(
         if (call)
           void wire
             .tool(call)
-            .then((ok) => {
+            .then((outcome) => {
               if (
                 wire.send({
                   type: 'conversation.item.create',
                   item: {
                     type: 'function_call_output',
                     call_id: call.id,
-                    output: JSON.stringify({ ok }),
+                    output: JSON.stringify(outcome),
                   },
                 })
               )

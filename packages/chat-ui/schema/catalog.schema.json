@@ -4,7 +4,7 @@
   "title": "Mexerica Chat UI Block Catalog",
   "description": "Validated inline chat UI block envelopes for Mexerica Desktop, backend, iOS, Android, and CLI.",
   "x-catalog-version": 1,
-  "x-block-ids": ["callout@1", "info-card@1", "data-table@1", "sources@1"],
+  "x-block-ids": ["callout@1", "info-card@1", "data-table@1", "sources@1", "link-preview@1"],
   "x-limits": {
     "catalogVersion": 1,
     "maxBlockBytes": 65536,
@@ -28,6 +28,9 @@
     },
     {
       "$ref": "#/definitions/sources@1"
+    },
+    {
+      "$ref": "#/definitions/link-preview@1"
     }
   ],
   "definitions": {
@@ -415,6 +418,54 @@
         "minItems": 1,
         "maxItems": 20,
         "maxSnippetLength": 300,
+        "maxUrlLength": 2048
+      }
+    },
+    "link-preview@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "link-preview"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": ["url"],
+          "additionalProperties": false
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["v", "type", "props"],
+      "additionalProperties": false,
+      "x-block-id": "link-preview@1",
+      "x-block-version": 1,
+      "x-limits": {
+        "maxTitleLength": 120,
+        "maxDescriptionLength": 500,
         "maxUrlLength": 2048
       }
     }
