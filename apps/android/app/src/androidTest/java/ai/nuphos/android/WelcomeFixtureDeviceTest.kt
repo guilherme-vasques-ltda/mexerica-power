@@ -58,14 +58,15 @@ class WelcomeFixtureDeviceTest {
         compose.onNodeWithContentDescription("Language").performClick()
         step()
         listOf(
-            "繁體中文", "简体中文", "日本語", "한국어", "ไทย", "Bahasa Indonesia",
-            "Español", "Español (Argentina)", "Français", "Português (Brasil)", "Português (Portugal)",
-            "हिन्दी", "Italiano", "বাংলা", "Русский", "اردو", "Avañe'ẽ (Guarani)", "Deutsch", "Polski", "Українська",
+            "繁體中文 (Taiwan)", "简体中文 (China)", "日本語 (Japan)", "한국어 (South Korea)", "ไทย (Thailand)",
+            "Bahasa Indonesia (Indonesia)", "Español (Spain)", "Español (Argentina)", "Português (Brazil)", "Português (Portugal)",
+            "Français (France)", "हिन्दी (India)", "Italiano (Italy)", "বাংলা (Bangladesh)", "Русский (Russia)",
+            "اردو (Pakistan)", "Avañe'ẽ (Paraguay)", "Deutsch (Germany)", "Polski (Poland)", "Українська (Ukraine)",
         ).forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
-        // "English" is both the current label and a menu row.
-        assertEquals(2, compose.onAllNodesWithText("English").fetchSemanticsNodes().size)
+        // "English (United States)" is both the current label and a menu row.
+        assertEquals(2, compose.onAllNodesWithText("English (United States)").fetchSemanticsNodes().size)
     }
 
     @Test fun artIsDescribedForAccessibility() {

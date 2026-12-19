@@ -11,7 +11,13 @@ import {
 import type { VoiceCapabilities } from './contract.ts'
 import type { DictationKey, SpeechToText } from './dictation-offer.ts'
 
-export type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
+export type Recording = {
+  filename: string
+  bytes: Uint8Array
+  contentType?: string
+  /** How long the take was, for the person's monthly use on their own key. */
+  seconds?: number
+}
 
 type Signed = { account: string; safe: boolean } | null
 

@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { bots, officialMocks } from './official'
 import { catalogServices } from './services'
 
 const params = new URLSearchParams(location.search)
@@ -149,17 +150,13 @@ const known: Record<string, (...args: never[]) => unknown> = {
       accounts: [],
       feedList: [],
     }),
-  mexericaOfficialMcpList: () =>
-    Promise.resolve(
-      params.get('official') === 'off'
-        ? ['titanos', 'helium10', 'junglescout'].map((id) => ({
-            id,
-            name: { titanos: 'Titanos', helium10: 'Helium 10', junglescout: 'Jungle Scout' }[id],
-            available: false,
-            broadOnly: id !== 'titanos',
-          }))
-        : null,
-    ),
+  agentListConversations: (_team: string, options: { scope?: string; kind?: string }) =>
+    Promise.resolve({
+      conversations: options.scope === 'mine' && !options.kind ? bots : [],
+      nextCursor: null,
+      hasMore: false,
+    }),
+  ...officialMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }

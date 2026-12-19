@@ -106,6 +106,7 @@ export async function finalizeDictationRecording({
   target,
   chunks,
   type,
+  seconds,
   takes,
   presenters,
   transcribe,
@@ -118,6 +119,7 @@ export async function finalizeDictationRecording({
   target: DictationTarget
   chunks: Blob[]
   type: string
+  seconds?: number
   takes: Takes
   presenters: Map<string, DictationPresenter>
   transcribe: DictationStartOptions['transcribe']
@@ -136,6 +138,7 @@ export async function finalizeDictationRecording({
       filename: recordingFilename(type),
       bytes: new Uint8Array(buffer),
       contentType: type,
+      ...(seconds ? { seconds } : {}),
     }
 
     if (mode === 'attach' && target.supportsNativeAudio) {

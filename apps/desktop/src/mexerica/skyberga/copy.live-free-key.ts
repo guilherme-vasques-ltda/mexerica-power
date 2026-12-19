@@ -84,8 +84,7 @@ export const LIVE_FREE_KEY_LOCALES: Record<
       'Si tu clave de Google es del nivel gratuito, Google puede usar lo que va en vivo (tu voz y tu pantalla) para mejorar sus productos, y personas pueden revisarlo.',
     'Use a key from a Google project with billing turned on to keep it out of training.':
       'Usá una clave de un proyecto de Google con facturación activa para que no se use en entrenamiento.',
-    'I understand. My key is paid, or I accept this.':
-      'Entendido. Mi clave es paga, o lo acepto.',
+    'I understand. My key is paid, or I accept this.': 'Entendido. Mi clave es paga, o lo acepto.',
   },
   'pt-PT': {
     'If your Google key is from the free tier, Google may use what goes live (your voice and your screen) to improve its products, and people may review it.':

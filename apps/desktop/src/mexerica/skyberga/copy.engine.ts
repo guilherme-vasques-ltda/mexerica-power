@@ -196,7 +196,8 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
   },
   'es-AR': {
     'Skyberga engine': 'Motor de Skyberga',
-    'I could not check the engine on this computer.': 'No pude revisar el motor en esta computadora.',
+    'I could not check the engine on this computer.':
+      'No pude revisar el motor en esta computadora.',
     'Cua Driver {version}, built into Mexerica, is ready on this computer.':
       'Cua Driver {version}, incluido en Mexerica, está listo en esta computadora.',
     'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
@@ -216,7 +217,8 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
   },
   'pt-PT': {
     'Skyberga engine': 'Motor do Skyberga',
-    'I could not check the engine on this computer.': 'Não foi possível verificar o motor neste computador.',
+    'I could not check the engine on this computer.':
+      'Não foi possível verificar o motor neste computador.',
     'Cua Driver {version}, built into Mexerica, is ready on this computer.':
       'O Cua Driver {version}, incluído no Mexerica, está pronto neste computador.',
     'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
@@ -236,7 +238,8 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
   },
   hi: {
     'Skyberga engine': 'Skyberga इंजन',
-    'I could not check the engine on this computer.': 'मैं इस कंप्यूटर पर इंजन की जाँच नहीं कर सका।',
+    'I could not check the engine on this computer.':
+      'मैं इस कंप्यूटर पर इंजन की जाँच नहीं कर सका।',
     'Cua Driver {version}, built into Mexerica, is ready on this computer.':
       'Mexerica में बना Cua Driver {version} इस कंप्यूटर पर तैयार है।',
     'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
@@ -256,7 +259,8 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
   },
   it: {
     'Skyberga engine': 'Motore Skyberga',
-    'I could not check the engine on this computer.': 'Impossibile controllare il motore su questo computer.',
+    'I could not check the engine on this computer.':
+      'Impossibile controllare il motore su questo computer.',
     'Cua Driver {version}, built into Mexerica, is ready on this computer.':
       'Cua Driver {version}, integrato in Mexerica, è pronto su questo computer.',
     'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
@@ -276,7 +280,8 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
   },
   bn: {
     'Skyberga engine': 'Skyberga ইঞ্জিন',
-    'I could not check the engine on this computer.': 'আমি এই কম্পিউটারে ইঞ্জিন পরীক্ষা করতে পারিনি।',
+    'I could not check the engine on this computer.':
+      'আমি এই কম্পিউটারে ইঞ্জিন পরীক্ষা করতে পারিনি।',
     'Cua Driver {version}, built into Mexerica, is ready on this computer.':
       'Mexerica-এর ভেতরের Cua Driver {version} এই কম্পিউটারে প্রস্তুত।',
     'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
@@ -296,7 +301,8 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
   },
   ru: {
     'Skyberga engine': 'Движок Skyberga',
-    'I could not check the engine on this computer.': 'Не удалось проверить движок на этом компьютере.',
+    'I could not check the engine on this computer.':
+      'Не удалось проверить движок на этом компьютере.',
     'Cua Driver {version}, built into Mexerica, is ready on this computer.':
       'Cua Driver {version}, встроенный в Mexerica, готов к работе на этом компьютере.',
     'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
@@ -356,7 +362,8 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
   },
   de: {
     'Skyberga engine': 'Skyberga-Engine',
-    'I could not check the engine on this computer.': 'Die Engine konnte auf diesem Computer nicht geprüft werden.',
+    'I could not check the engine on this computer.':
+      'Die Engine konnte auf diesem Computer nicht geprüft werden.',
     'Cua Driver {version}, built into Mexerica, is ready on this computer.':
       'Cua Driver {version}, integriert in Mexerica, ist auf diesem Computer bereit.',
     'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
@@ -376,7 +383,8 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
   },
   pl: {
     'Skyberga engine': 'Silnik Skyberga',
-    'I could not check the engine on this computer.': 'Nie udało się sprawdzić silnika na tym komputerze.',
+    'I could not check the engine on this computer.':
+      'Nie udało się sprawdzić silnika na tym komputerze.',
     'Cua Driver {version}, built into Mexerica, is ready on this computer.':
       'Cua Driver {version}, wbudowany w Mexerica, jest gotowy na tym komputerze.',
     'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
@@ -396,7 +404,8 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
   },
   uk: {
     'Skyberga engine': 'Рушій Skyberga',
-    'I could not check the engine on this computer.': 'Не вдалося перевірити рушій на цьому комп’ютері.',
+    'I could not check the engine on this computer.':
+      'Не вдалося перевірити рушій на цьому комп’ютері.',
     'Cua Driver {version}, built into Mexerica, is ready on this computer.':
       'Cua Driver {version}, вбудований у Mexerica, готовий до роботи на цьому комп’ютері.',
     'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':

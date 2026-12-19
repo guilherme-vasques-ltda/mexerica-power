@@ -71,7 +71,8 @@ export const DE: Record<MessageKey, string> = {
   xMentionsHandlesHint: 'z. B. mexericabot',
   xMentionsBotLabel: 'Ziel-Bot oder Chat für X-Threads',
   xMentionsBotActive: 'Aktiven Bot oder Chat in der Seitenleiste nutzen',
-  xMentionDefaultAsk: 'Fasse diesen Beitrag und den Thread darüber kurz zusammen und analysiere sie.',
+  xMentionDefaultAsk:
+    'Fasse diesen Beitrag und den Thread darüber kurz zusammen und analysiere sie.',
   xMentionReceived: 'X-Thread an Mexerica gesendet',
   xLinkLabel: 'Dein X-Konto',
   xLinkDesc:
@@ -154,5 +155,6 @@ export const DE: Record<MessageKey, string> = {
   onboardingOpenSettings: 'Einstellungen öffnen',
   micTitle: 'Mikrofonzugriff',
   micGranted: 'Mikrofon erlaubt! Du kannst jetzt in der Seitenleiste Sprachnachrichten aufnehmen.',
-  micDenied: 'Zugriff verweigert. Erlaube das Mikrofon in den Chrome-Einstellungen für diese Erweiterung.',
+  micDenied:
+    'Zugriff verweigert. Erlaube das Mikrofon in den Chrome-Einstellungen für diese Erweiterung.',
 }

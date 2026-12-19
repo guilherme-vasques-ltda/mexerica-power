@@ -74,8 +74,7 @@ export const UK: Record<MessageKey, string> = {
   xMentionDefaultAsk: 'Коротко перекажи та проаналізуй цей допис і гілку вище.',
   xMentionReceived: 'Гілку з X надіслано до Mexerica',
   xLinkLabel: 'Ваш акаунт X',
-  xLinkDesc:
-    '@mexericabot відповідає в X лише на згадки від акаунта X, який ви прив’яжете тут.',
+  xLinkDesc: '@mexericabot відповідає в X лише на згадки від акаунта X, який ви прив’яжете тут.',
   xLinkConnect: 'Прив’язати мій акаунт X',
   xLinkDisconnect: 'Відв’язати',
   xLinkLinked: 'Прив’язано: @{username}',
@@ -144,8 +143,7 @@ export const UK: Record<MessageKey, string> = {
   onboardingFeat2Title: 'Візуальні позначки на екрані',
   onboardingFeat2Desc: 'Ставте позначки на інтерфейсі й надсилайте знімок прямо в чат.',
   onboardingFeat3Title: 'Безпечна робота у фоні',
-  onboardingFeat3Desc:
-    'Окремі вкладки, що не забирають увагу, із захистом паролів і карток.',
+  onboardingFeat3Desc: 'Окремі вкладки, що не забирають увагу, із захистом паролів і карток.',
   onboardingReadyTitle: 'Усе готово!',
   onboardingReadyBody:
     'Ваш акаунт Mexerica підключено. Натисніть значок Mexerica на панелі Chrome, щоб відкрити бічну панель на будь-якому сайті.',

@@ -251,7 +251,8 @@ export const LIVE_COST_LOCALES: Record<Exclude<Locale, 'en'>, Record<LiveCostKey
   de: {
     '{time} · about {spent} of {cap}': '{time} · etwa {spent} von {cap}',
     'Close to the cap': 'Nahe am Limit',
-    'Estimate. The provider bills your account.': 'Schätzung. Der Anbieter rechnet mit deinem Konto ab.',
+    'Estimate. The provider bills your account.':
+      'Schätzung. Der Anbieter rechnet mit deinem Konto ab.',
     'Live paused: cost cap reached': 'Live pausiert: Kostenlimit erreicht',
     'This session reached its cap of {cap} (estimate). Raise the cap in Settings › Skyberga to go on.':
       'Diese Sitzung hat ihr Limit von {cap} (Schätzung) erreicht. Erhöhe das Limit in Einstellungen › Skyberga, um fortzufahren.',

@@ -886,8 +886,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Voice input is unavailable right now.': 'वॉइस इनपुट अभी उपलब्ध नहीं है।',
     'On-device speech recognition is unavailable on this device.':
       'इस डिवाइस पर ऑन-डिवाइस स्पीच पहचान उपलब्ध नहीं है।',
-    'Say the wake word before giving a voice command.':
-      'वॉइस कमांड देने से पहले वेक वर्ड बोलें।',
+    'Say the wake word before giving a voice command.': 'वॉइस कमांड देने से पहले वेक वर्ड बोलें।',
     'Retry once when unconfirmed': 'पुष्टि न होने पर एक बार फिर कोशिश करें',
     'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
       'जाँच में कोई प्रमाण न मिलने पर एक साधारण सिंगल क्लिक को अधिकतम एक बार फिर से करने की अनुमति देता है। अन्य कार्रवाइयों या पक्की विफलताओं को कभी दोहराता नहीं।',
@@ -924,7 +923,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Turning off Skyberga above disables all of them right away.':
       'Disattivare Skyberga sopra le disattiva tutte subito.',
     'Clear drawings': 'Cancella disegni',
-    'Skyberga could not draw that on screen.': 'Skyberga non è riuscito a disegnarlo sullo schermo.',
+    'Skyberga could not draw that on screen.':
+      'Skyberga non è riuscito a disegnarlo sullo schermo.',
     'Screen annotations are paused in this session.':
       'Le annotazioni sullo schermo sono in pausa in questa sessione.',
     'Skyberga cannot ask for passwords or codes on screen.':
@@ -1262,8 +1262,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Voice input is unavailable right now.': 'Ñe’ẽ jeike ndaipóri ko’ágã.',
     'On-device speech recognition is unavailable on this device.':
       'Ñe’ẽ jeikuaa ko tembiporúpe ndaipóri.',
-    'Say the wake word before giving a voice command.':
-      'Ere ñe’ẽ oñepyrũva jerure ñe’ẽme mboyve.',
+    'Say the wake word before giving a voice command.': 'Ere ñe’ẽ oñepyrũva jerure ñe’ẽme mboyve.',
     'Retry once when unconfirmed': 'Eñeha’ã jey peteĩ jey ndojehecháirõ',
     'Allows at most one retry of a simple single click when verification gets empty evidence. Never retries other actions or confirmed failures.':
       'Oheja peteĩ jehasa jey añoite peteĩ klik simple-pe ndaipóri ramo prueba.',
@@ -1454,8 +1453,7 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
       'Вимкнення Skyberga вище одразу вимикає їх усі.',
     'Clear drawings': 'Очистити малюнки',
     'Skyberga could not draw that on screen.': 'Skyberga не зміг намалювати це на екрані.',
-    'Screen annotations are paused in this session.':
-      'Позначки на екрані призупинено в цій сесії.',
+    'Screen annotations are paused in this session.': 'Позначки на екрані призупинено в цій сесії.',
     'Skyberga cannot ask for passwords or codes on screen.':
       'Skyberga не може просити паролі чи коди на екрані.',
     'Too many annotations on screen: clear them and try again.':

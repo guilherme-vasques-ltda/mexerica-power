@@ -74,8 +74,7 @@ export const BN: Record<MessageKey, string> = {
   xMentionDefaultAsk: 'এই পোস্ট এবং উপরের থ্রেডটির সারসংক্ষেপ ও বিশ্লেষণ দিন।',
   xMentionReceived: 'X থ্রেড Mexerica-তে পাঠানো হয়েছে',
   xLinkLabel: 'আপনার X অ্যাকাউন্ট',
-  xLinkDesc:
-    '@mexericabot শুধুমাত্র এখানে যুক্ত করা X অ্যাকাউন্টের মেনশনেই উত্তর দেয়।',
+  xLinkDesc: '@mexericabot শুধুমাত্র এখানে যুক্ত করা X অ্যাকাউন্টের মেনশনেই উত্তর দেয়।',
   xLinkConnect: 'আমার X অ্যাকাউন্ট যুক্ত করুন',
   xLinkDisconnect: 'বিচ্ছিন্ন করুন',
   xLinkLinked: 'যুক্ত: @{username}',
@@ -144,8 +143,7 @@ export const BN: Record<MessageKey, string> = {
   onboardingFeat2Title: 'পিন দিয়ে স্ক্রিনে চিহ্ন',
   onboardingFeat2Desc: 'যেকোনো অংশে পিন বসিয়ে চিহ্নিত স্ক্রিনশট সরাসরি চ্যাটে পাঠান।',
   onboardingFeat3Title: 'নিরাপদ ব্যাকগ্রাউন্ড নিয়ন্ত্রণ',
-  onboardingFeat3Desc:
-    'আলাদা ট্যাব যা আপনার মনোযোগ নষ্ট করে না, পাসওয়ার্ড ও কার্ডে নিজেই থামে।',
+  onboardingFeat3Desc: 'আলাদা ট্যাব যা আপনার মনোযোগ নষ্ট করে না, পাসওয়ার্ড ও কার্ডে নিজেই থামে।',
   onboardingReadyTitle: 'সব তৈরি!',
   onboardingReadyBody:
     'আপনার Mexerica অ্যাকাউন্ট যুক্ত হয়েছে। যেকোনো সাইটে সাইড প্যানেল খুলতে Chrome বারে Mexerica আইকনে ক্লিক করুন।',

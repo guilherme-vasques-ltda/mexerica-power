@@ -176,4 +176,8 @@
     <string name="shell_step_up_title">تصدیق کریں کہ یہ آپ ہیں</string>
     <string name="shell_step_up_body">جاری رکھنے کے لیے اپنی تصدیق کنندہ ایپ سے ایک کوڈ درج کریں۔</string>
     <string name="shell_step_up_continue">جاری رکھیں</string>
+    <string name="shell_terms_agreement">جاری رکھ کر آپ ہماری %1$s اور %2$s سے اتفاق کرتے ہیں۔</string>
+    <string name="shell_terms_of_service">سروس کی شرائط</string>
+    <string name="shell_privacy_policy">رازداری کی پالیسی</string>
+    <string name="shell_voice_prompt_help">ہدایات املا اور لکھنے کا انداز طے کرتی ہیں۔ ریکارڈنگ کو OpenAI، Mexerica کے ذریعے، تحریر میں بدلتا ہے۔</string>
 </resources>

@@ -31,7 +31,11 @@ export type MeetingLocale = (typeof MEETING_LOCALES)[number]
 /** Maps a BCP 47 tag (e.g. `pt-BR`, `pt-PT`, `es-AR`, `en-US`, `zh-Hant`) to a Mexerica locale. */
 export function matchMeetingLocale(tag?: string): MeetingLocale {
   if (!tag) return 'en'
-  const lower = tag.trim().toLowerCase().replace(/[.@].*$/, '').replaceAll('_', '-')
+  const lower = tag
+    .trim()
+    .toLowerCase()
+    .replace(/[.@].*$/, '')
+    .replaceAll('_', '-')
 
   if (!lower) return 'en'
   const parts = lower.split('-')

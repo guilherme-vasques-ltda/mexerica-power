@@ -101,12 +101,12 @@ describe('localizedErrorMessage', () => {
     expect(localizedErrorMessage('invalid_credentials', 'Incorrect email or password', 'en')).toBe(
       'Incorrect email or password',
     )
-    expect(localizedErrorMessage('invalid_credentials', 'Incorrect email or password', 'pt-PT')).toBe(
-      'E-mail ou palavra-passe incorretos.',
-    )
-    expect(localizedErrorMessage('invalid_credentials', 'Incorrect email or password', 'es-AR')).toBe(
-      'Correo o contraseña incorrectos.',
-    )
+    expect(
+      localizedErrorMessage('invalid_credentials', 'Incorrect email or password', 'pt-PT'),
+    ).toBe('E-mail ou palavra-passe incorretos.')
+    expect(
+      localizedErrorMessage('invalid_credentials', 'Incorrect email or password', 'es-AR'),
+    ).toBe('Correo o contraseña incorrectos.')
   })
 
   test('leaves parametrized or unmapped messages untouched', () => {

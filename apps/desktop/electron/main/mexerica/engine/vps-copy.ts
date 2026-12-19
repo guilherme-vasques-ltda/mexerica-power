@@ -64,7 +64,8 @@ const messages: Record<Locale, Record<Problem, string>> = {
   'pt-PT': {
     vault:
       'O motor integrado não está disponível. Desbloqueie o Secret Service na conta do assistente e partilhe o item “mexerica-engine” do cofre com este computador.',
-    package: 'O motor integrado não está disponível. Verifique a instalação do assistente no Linux.',
+    package:
+      'O motor integrado não está disponível. Verifique a instalação do assistente no Linux.',
   },
   hi: {
     vault:
@@ -74,7 +75,8 @@ const messages: Record<Locale, Record<Problem, string>> = {
   it: {
     vault:
       'Il motore integrato non è disponibile. Sblocca Secret Service per l’account dell’assistente e condividi l’elemento “mexerica-engine” del caveau con questo computer.',
-    package: 'Il motore integrato non è disponibile. Controlla l’installazione dell’assistente su Linux.',
+    package:
+      'Il motore integrato non è disponibile. Controlla l’installazione dell’assistente su Linux.',
   },
   bn: {
     vault:

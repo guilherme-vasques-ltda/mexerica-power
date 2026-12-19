@@ -6,7 +6,7 @@ import { closeDb, connectDb, withTransaction } from '@/lib/db'
 
 import { REMOVED_PERSON_NAME } from '../../removed-person'
 
-import { anonymizeAccount } from './anonymize'
+import { COPIES_VERSION, anonymizeAccount } from './anonymize'
 import { DAY, NOW, ago, col, ids, reset, seedTeam } from './fixtures'
 import { ORIGIN_DOMAINS, eraseOriginData } from './run'
 import { jobs } from './store'
@@ -130,6 +130,30 @@ async function seedChat(sessionId: string, ana: ObjectId, bia: ObjectId) {
   ])
 }
 
+/** Sign-in asks in the Inbox: one the person made, one made to them, one between others. */
+async function seedSignInAsks(tag: string, ana: ObjectId, bia: ObjectId) {
+  const a = ana.toHexString()
+  const b = bia.toHexString()
+  const ask = (requesterId: string, requesterName: string, asked: string, askedName: string) => ({
+    runtimeId: 'rt-1',
+    requesterId,
+    requesterName,
+    askedUserIds: [asked],
+    askedName,
+    askedAt: ago(40),
+  })
+
+  await col('agent_conversations').insertMany([
+    { sessionId: `by-ana-${tag}`, userId: b, signInRequest: ask(a, 'Ana', b, 'Bia') },
+    { sessionId: `to-ana-${tag}`, userId: b, signInRequest: ask(b, 'Bia', a, 'Ana') },
+    { sessionId: `others-${tag}`, userId: b, signInRequest: ask(b, 'Bia', b, 'Bia') },
+  ])
+}
+
+const signIn = async (sessionId: string) =>
+  (await col('agent_conversations').findOne({ sessionId }))?.signInRequest as
+    { requesterName: string; askedName: string } | undefined
+
 const message = async (sessionId: string, messageId: string) =>
   (await col('agent_messages').findOne(
     { sessionId, messageId },
@@ -155,6 +179,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('anonymizing a due account (MEP-1
     const biaBefore = await col('users').findOne({ _id: bia })
 
     await seedChat(sessionId, ana, bia)
+    await seedSignInAsks(tag, ana, bia)
     const biaMessage = await message(sessionId, 'm3')
 
     await request(ana, `ana.${tag}@x.test`, ago(31))
@@ -198,7 +223,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('anonymizing a due account (MEP-1
       mentions: 2,
       reactions: 2,
       replies: 1,
+      signInRequesters: 1,
+      signInAsked: 1,
     })
+    expect(job?.anonymized?.copiesVersion).toBe(COPIES_VERSION)
     const req = await col('account_deletion_requests').findOne({
       _id: ana.toHexString() as never,
     })
@@ -247,6 +275,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('anonymizing a due account (MEP-1
     expect(m3?.metadata?.sender).toEqual(biaMessage?.metadata?.sender)
     expect(m3?.metadata?.mentions?.[1]).toEqual({ id: bia.toHexString(), displayName: 'Bia' })
     expect(m3?.reactions?.[1]?.by.name).toBe('Bia')
+
+    // The Inbox's sign-in asks no longer name the person; the one between others is untouched.
+    expect(await signIn(`by-ana-${tag}`)).toMatchObject({
+      requesterName: REMOVED_PERSON_NAME,
+      askedName: 'Bia',
+    })
+    expect(await signIn(`to-ana-${tag}`)).toMatchObject({
+      requesterName: 'Bia',
+      askedName: REMOVED_PERSON_NAME,
+    })
+    expect(await signIn(`others-${tag}`)).toMatchObject({ requesterName: 'Bia', askedName: 'Bia' })
 
     // Readers that resolve a removed id show the label, never the random username.
     const directory = await fetchDirectoryUsers([ana.toHexString(), bia.toHexString()])
@@ -306,6 +345,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('anonymizing a due account (MEP-1
 
     expect([again?.name, again?.googleID]).toEqual([REMOVED_PERSON_NAME, undefined])
     expect((await jobs().findOne({ _id: job!._id }))?.anonymized?.copiesAt).toEqual(later)
+  })
+
+  test('an account scrubbed by an older version has the copies it did not know replaced', async () => {
+    const tag = ids().hex
+    const email = `velho.${tag}@x.test`
+    const owner = await seedPerson(email, 'Ana')
+    const other = await seedPerson(`outra.${tag}@x.test`, 'Bia')
+
+    await seedTeam(owner)
+    await seedSignInAsks(tag, owner, other)
+    await request(owner, email, ago(31))
+    await erase()
+    const job = await jobs().findOne({ identity: owner.toHexString() })
+
+    expect(job?.hold?.reason).toBe('waiting_children')
+    // As an older scrub left it: done once, before it knew the sign-in asks.
+    await jobs().updateOne({ _id: job!._id }, { $unset: { 'anonymized.copiesVersion': '' } })
+    await col('agent_conversations').updateOne(
+      { sessionId: `by-ana-${tag}` },
+      { $set: { 'signInRequest.requesterName': 'Ana' } },
+    )
+    const row = await col('users').findOne({ _id: owner })
+    const later = new Date(NOW.getTime() + 60 * 60 * 1000)
+
+    await erase(later)
+    expect((await signIn(`by-ana-${tag}`))?.requesterName).toBe(REMOVED_PERSON_NAME)
+    const after = await jobs().findOne({ _id: job!._id })
+
+    expect(after?.anonymized?.copiesVersion).toBe(COPIES_VERSION)
+    expect(after?.anonymized?.copies?.signInRequesters).toBe(1)
+    // The row itself is not anonymized again: its random address stays.
+    expect(await col('users').findOne({ _id: owner })).toEqual(row)
   })
 
   test('an account waiting for a provider is anonymized without waiting for it', async () => {

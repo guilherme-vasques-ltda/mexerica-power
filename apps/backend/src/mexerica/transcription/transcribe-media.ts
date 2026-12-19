@@ -239,6 +239,7 @@ async function withDeepgram(
       requestId: `tool:${randomUUID()}`,
       payerUserId: userId,
       keySource: 'own',
+      provider: 'deepgram',
       units: { seconds: billed ?? 0 },
       ok: billed !== null,
       at: (deps.now ?? (() => new Date()))(),

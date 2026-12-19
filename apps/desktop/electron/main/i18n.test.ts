@@ -18,7 +18,8 @@ test('only a supported language is accepted from a window', () => {
   assert.equal(parseLocale('pt-PT'), 'pt-PT')
   assert.equal(parseLocale('es-AR'), 'es-AR')
   assert.equal(parseLocale('en'), 'en')
-  for (const value of ['xx-YY', 'sv', '', null, 42]) assert.throws(() => parseLocale(value), /Invalid/u)
+  for (const value of ['xx-YY', 'sv', '', null, 42])
+    assert.throws(() => parseLocale(value), /Invalid/u)
 })
 
 test('with nothing saved, the first supported system language wins', () => {

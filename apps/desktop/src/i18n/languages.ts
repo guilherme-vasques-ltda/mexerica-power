@@ -5,27 +5,27 @@
 import plainEnglish from '../mexerica/plain-text/en.json' with { type: 'json' }
 
 export const LOCALES = [
-  { code: 'en', name: 'English' },
-  { code: 'zh-TW', name: '繁體中文' },
-  { code: 'zh-CN', name: '简体中文' },
-  { code: 'ja', name: '日本語' },
-  { code: 'ko', name: '한국어' },
-  { code: 'th', name: 'ไทย' },
-  { code: 'id', name: 'Bahasa Indonesia' },
-  { code: 'es', name: 'Español' },
+  { code: 'en', name: 'English (United States)' },
+  { code: 'zh-TW', name: '繁體中文 (Taiwan)' },
+  { code: 'zh-CN', name: '简体中文 (China)' },
+  { code: 'ja', name: '日本語 (Japan)' },
+  { code: 'ko', name: '한국어 (South Korea)' },
+  { code: 'th', name: 'ไทย (Thailand)' },
+  { code: 'id', name: 'Bahasa Indonesia (Indonesia)' },
+  { code: 'es', name: 'Español (Spain)' },
   { code: 'es-AR', name: 'Español (Argentina)' },
-  { code: 'pt-BR', name: 'Português (Brasil)' },
+  { code: 'pt-BR', name: 'Português (Brazil)' },
   { code: 'pt-PT', name: 'Português (Portugal)' },
-  { code: 'fr', name: 'Français' },
-  { code: 'hi', name: 'हिन्दी' },
-  { code: 'it', name: 'Italiano' },
-  { code: 'bn', name: 'বাংলা' },
-  { code: 'ru', name: 'Русский' },
-  { code: 'ur', name: 'اردو' },
-  { code: 'gn', name: "Avañe'ẽ" },
-  { code: 'de', name: 'Deutsch' },
-  { code: 'pl', name: 'Polski' },
-  { code: 'uk', name: 'Українська' },
+  { code: 'fr', name: 'Français (France)' },
+  { code: 'hi', name: 'हिन्दी (India)' },
+  { code: 'it', name: 'Italiano (Italy)' },
+  { code: 'bn', name: 'বাংলা (Bangladesh)' },
+  { code: 'ru', name: 'Русский (Russia)' },
+  { code: 'ur', name: 'اردو (Pakistan)' },
+  { code: 'gn', name: "Avañe'ẽ (Paraguay)" },
+  { code: 'de', name: 'Deutsch (Germany)' },
+  { code: 'pl', name: 'Polski (Poland)' },
+  { code: 'uk', name: 'Українська (Ukraine)' },
 ] as const
 
 export type Locale = (typeof LOCALES)[number]['code']
@@ -39,7 +39,11 @@ export function isRtlLocale(code: Locale): boolean {
 
 /** Maps a BCP 47 tag (e.g. from navigator.languages) to a supported locale. */
 export function matchLocale(tag: string): Locale | undefined {
-  const lower = tag.trim().toLowerCase().replace(/[.@].*$/, '').replaceAll('_', '-')
+  const lower = tag
+    .trim()
+    .toLowerCase()
+    .replace(/[.@].*$/, '')
+    .replaceAll('_', '-')
   const parts = lower.split('-')
   const base = parts[0]
 

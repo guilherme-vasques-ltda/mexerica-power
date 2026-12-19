@@ -102,16 +102,9 @@ word for team), never a workspace. "Workspace" is only for a third-party
 service's own workspace, such as Slack, Notion or Linear, and for the local file
 workspace or working directory.
 
-Any new or changed user-facing text (UI, error messages, notifications, emails,
-or documentation) must be translated into all **21 supported languages**
-(`en`, `pt-BR`, `es`, `fr`, `id`, `ja`, `ko`, `th`, `zh-CN`/`zh-Hans`,
-`zh-TW`/`zh-Hant`, `hi`, `pt-PT`, `it`, `bn`, `ru`, `ur` [RTL], `gn`, `es-AR`,
-`de`, `pl`, `uk`) across every affected surface, written in simple, natural
-native language, keeping AI/product glossary terms (`Skills`, `MCP`, `API`,
-`CLI`, `prompt`, `token`, `webhook`, `OAuth`, `SDK`, `URL`, `Bot`, `Berga`,
-`Mexerica`, and proper model/brand names) unchanged, avoiding forbidden product
-words (`"Mexerica Engine"`, `"runtime"`, `"harness"`, bare `"Agent"`), and
-preserving RTL layout for `ur`. See `AGENTS.md` and `DESIGN.md` §7.
+Any new or changed text a person sees ships in all 21 languages the apps
+support. `node scripts/i18n-check.mjs` lists what is missing and helps fill it;
+see "Localization (i18n)" in `README.md`.
 
 Tests for behaviour, not for coverage. A test that would have caught the bug is
 worth more than three that restate the implementation.

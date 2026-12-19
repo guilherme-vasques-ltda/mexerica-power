@@ -49,7 +49,14 @@ export type Job = {
   covered?: string[]
   receipt?: { at: Date; counts: Record<string, Record<string, number>> }
   /** The account made anonymous at its due date, before its receipt (MEP-1272). */
-  anonymized?: { at: Date; fields: string[]; copies?: Record<string, number>; copiesAt?: Date }
+  anonymized?: {
+    at: Date
+    fields: string[]
+    copies?: Record<string, number>
+    copiesAt?: Date
+    /** The scrub that ran; an older one runs again for the copies it did not know. */
+    copiesVersion?: number
+  }
   createdAt: Date
   updatedAt: Date
 }

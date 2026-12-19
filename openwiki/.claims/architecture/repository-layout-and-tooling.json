@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:6137b3c22827959430f03e7aa8365fb33ca8d772374f56fb7cba482c79e52556"
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
         }
       ]
     },
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
         },
         {
           "resource": "repo://scripts/check-dco.sh#L1-L20",
@@ -150,7 +150,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:6137b3c22827959430f03e7aa8365fb33ca8d772374f56fb7cba482c79e52556"
+          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
         }
       ]
     },
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
         },
         {
           "resource": "repo://scripts/check-dco.sh#L1-L20",
@@ -178,11 +178,11 @@
         },
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:b6db1a8b1df83e68dadac8976b945cf6c94af1acacc293e68a8c8783af213a67"
+          "version": "repo-file-v1:sha256:365522ad6a54a802e06b4dd61380a763678c11b73fdba5463ace08c489d0f3f7"
         },
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
+          "version": "repo-file-v1:sha256:51a98e54bf0e1ec6b2032f1c680f3383dd3c1ec953a276dab7df492e6339bf96"
         }
       ]
     },

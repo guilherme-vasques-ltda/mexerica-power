@@ -127,4 +127,11 @@
     <string name="profile_usage_data">사용 데이터 보내기</string>
     <string name="profile_usage_data_help">이 설정은 이 기기에 저장됩니다. Android용 Mexerica는 아직 사용 데이터를 보내지 않습니다.</string>
     <string name="profile_two_factor_unavailable">이 서버에서는 2단계 인증을 사용할 수 없습니다. 관리자에게 알려 주세요.</string>
+    <string name="profile_consent_intro">에이전트를 사용하면 프롬프트, 대화 기록, 업로드한 이미지와 파일, 연결된 도구의 관련 결과가 요청을 처리하는 데 필요한 제공업체로 전송됩니다.</string>
+    <string name="profile_consent_recipients_body">사용하는 AI와 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek(DeepSeek Harness), 기본 제공 AI가 사용하는 모델 제공업체(어디에도 연결되지 않은 경우 Mexerica 자체) 또는 Amazon Web Services가 포함됩니다. 추적이 켜져 있으면 Mexerica는 진단과 서비스 개선을 위해 대화와 도구 내용을 포함할 수 있는 AI 실행 추적을 저장합니다.</string>
+    <string name="profile_consent_choice_body">공유할 권한이 있는 정보만 공유하세요. 동의하지 않아도 계정을 관리하거나 삭제를 요청할 수 있습니다. 동의는 계정 → AI 데이터 공유에서 철회할 수 있습니다. 철회하면 이 앱에서 새로운 AI 사용이 중단되지만, 완료된 전송은 되돌려지지 않으며 다른 기기나 예약된 에이전트가 시작한 작업을 포함해 이미 실행 중인 작업도 멈추지 않습니다.</string>
+    <string name="profile_deletion_body">요청 후 30일 이내에 계정이 비활성화되고 익명화됩니다. 이메일 주소, 이름, 사진, 전화번호, 로그인 방법(비밀번호, Apple, Google, 회사 로그인)을 영구적으로 삭제하고, 로그인 기록과 세션, 비밀번호 보관함, 개인 메모리와 지시문, 알림용으로 등록한 기기, 완료되지 않은 다른 서비스 연결, Mexerica가 보관하는 회원님에 관한 데이터, 회원님과 연결된 AI 실행 기술 기록을 자동으로 삭제합니다. 개인 GitHub 및 Linear 연결과 사진은 즉시 제거됩니다. 계속 운영되는 팀에 남긴 메시지는 팀에 남으며 이름, 이메일, 사진 없이 “삭제된 사용자”로 표시됩니다. 회원님이 유일한 소유자인 팀도 삭제되며, 해당 데이터는 30일 후에 지워집니다. 다른 멤버가 있는 팀을 소유하고 있다면 먼저 소유권을 넘겨 주세요. 나머지 대화와 일부 연동 기록은 이미 이름, 이메일, 사진이 없는 상태로 이후 단계에서 지워집니다. 더 빨리 삭제하길 원하면 지원팀에 문의하세요.</string>
+    <string name="profile_deletion_request_note">이 작업은 요청을 보냅니다. 계정이 즉시 지워지지는 않습니다. 처리되는 동안에도 계정을 계속 사용할 수 있습니다. 다시 로그인해도 요청은 취소되지 않습니다.</string>
+    <string name="profile_deletion_saved">요청이 저장되었습니다. 삭제를 시작하기 위해 지원팀에 연락할 필요는 없습니다.</string>
+    <string name="profile_withdraw_body">서버가 선택을 확인하면 이 앱에서 새 AI 작업이 차단됩니다. 이미 보낸 데이터는 되돌릴 수 없으며, 실행 중이거나 예약되었거나 다른 기기에서 시작된 작업은 멈추지 않습니다. 보내지 않은 초안은 삭제됩니다.</string>
 </resources>

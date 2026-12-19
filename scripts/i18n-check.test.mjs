@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import {
+  addAndroidEntry,
+  collect,
+  missingAndroid,
+  missingCatalog,
+  missingDesktop,
+  samePlaceholders,
+} from './i18n-check.mjs'
+
+test('missingDesktop lists every key some locale lacks, with its English', () => {
+  const found = missingDesktop({
+    de: { Save: 'Speichern', 'Open|menu': 'Öffnen' },
+    ur: { Save: 'محفوظ کریں' },
+  })
+
+  assert.deepEqual(found, { ur: { 'Open|menu': 'Open' } })
+})
+
+test('missingCatalog skips texts marked not to translate and reports plurals', () => {
+  const catalog = {
+    strings: {
+      '': {},
+      Mexerica: { shouldTranslate: false },
+      Save: { localizations: { en: { stringUnit: { value: 'Save' } }, de: {} } },
+      '%lld items': { localizations: { en: { variations: { plural: {} } } } },
+    },
+  }
+
+  assert.deepEqual(missingCatalog(catalog, ['de', 'ur']), {
+    ur: { Save: 'Save', '%lld items': '<plural>%lld items' },
+    de: { '%lld items': '<plural>%lld items' },
+  })
+})
+
+test('missingAndroid ignores untranslatable entries and keys by file', () => {
+  const source =
+    '<resources><string name="a">A</string><string name="b" translatable="false">B</string><plurals name="c"><item quantity="other">C</item></plurals></resources>'
+  const found = missingAndroid(
+    {
+      'strings.xml': {
+        source,
+        localized: { de: '<resources><string name="a">A2</string></resources>' },
+      },
+    },
+    ['de', 'ur'],
+  )
+
+  assert.deepEqual(Object.keys(found.de), ['strings.xml#c'])
+  assert.deepEqual(Object.keys(found.ur), ['strings.xml#a', 'strings.xml#c'])
+})
+
+test('samePlaceholders compares the placeholders of every platform', () => {
+  assert.ok(samePlaceholders('{n} of {cap}', '{cap} में से {n}'))
+  assert.ok(samePlaceholders('By continuing, you agree to %1$s and %2$s.', '%2$s و %1$s'))
+  assert.ok(!samePlaceholders('{spent} of {cap}', '{spent}'))
+  assert.ok(!samePlaceholders('%lld runtimes', '%@ IA'))
+})
+
+test('addAndroidEntry escapes the text and creates the file when needed', () => {
+  assert.equal(
+    addAndroidEntry('', 'a', "It's <b>"),
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="a">It\\\'s &lt;b></string>\n</resources>\n',
+  )
+  assert.equal(
+    addAndroidEntry('<resources>\n    <string name="x">X</string>\n</resources>\n', 'a', 'A'),
+    '<resources>\n    <string name="x">X</string>\n    <string name="a">A</string>\n</resources>\n',
+  )
+})
+
+test('every language the apps ship has every text', () => {
+  assert.deepEqual(
+    collect(),
+    {},
+    'Run node scripts/i18n-check.mjs --export <file>, translate, then --apply <file>.',
+  )
+})

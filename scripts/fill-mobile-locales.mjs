@@ -17,6 +17,7 @@ export const ANDROID_QUALIFIER = {
   'zh-TW': 'zh-rTW',
   'zh-CN': 'zh-rCN',
   id: 'in',
+  'pt-BR': 'pt-rBR',
   'pt-PT': 'pt-rPT',
   'es-AR': 'es-rAR',
   gn: 'b+gn',

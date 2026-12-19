@@ -144,8 +144,7 @@ export const RU: Record<MessageKey, string> = {
   onboardingFeat2Title: 'Визуальные заметки на экране',
   onboardingFeat2Desc: 'Ставьте метки на интерфейсе и отправляйте снимок прямо в чат.',
   onboardingFeat3Title: 'Безопасная работа в фоне',
-  onboardingFeat3Desc:
-    'Отдельные вкладки не мешают работе и защищают пароли и карты.',
+  onboardingFeat3Desc: 'Отдельные вкладки не мешают работе и защищают пароли и карты.',
   onboardingReadyTitle: 'Всё готово!',
   onboardingReadyBody:
     'Аккаунт Mexerica подключён. Нажмите значок Mexerica на панели Chrome, чтобы открыть боковую панель на любом сайте.',

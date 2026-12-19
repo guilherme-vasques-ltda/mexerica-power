@@ -74,8 +74,7 @@ export const PT_PT: Record<MessageKey, string> = {
   xMentionDefaultAsk: 'Resuma e analise esta publicação e o contexto da conversa acima.',
   xMentionReceived: 'Conversa do X enviada para o Mexerica',
   xLinkLabel: 'A sua conta do X',
-  xLinkDesc:
-    'A @mexericabot só responde no X às menções feitas pela conta do X que associar aqui.',
+  xLinkDesc: 'A @mexericabot só responde no X às menções feitas pela conta do X que associar aqui.',
   xLinkConnect: 'Associar a minha conta do X',
   xLinkDisconnect: 'Desassociar',
   xLinkLinked: 'Associada: @{username}',

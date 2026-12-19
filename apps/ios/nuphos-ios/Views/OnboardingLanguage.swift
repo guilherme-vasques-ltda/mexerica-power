@@ -6,13 +6,13 @@ import SwiftUI
 enum OnboardingLanguage {
     static let preferenceKey = "onboarding.language"
     static let options = [
-        ("en", "English"), ("zh-Hant", "繁體中文"), ("zh-Hans", "简体中文"),
-        ("ja", "日本語"), ("ko", "한국어"), ("th", "ไทย"),
-        ("id", "Bahasa Indonesia"), ("es", "Español"), ("es-AR", "Español (Argentina)"),
-        ("fr", "Français"), ("pt-BR", "Português (Brasil)"), ("pt-PT", "Português (Portugal)"),
-        ("de", "Deutsch"), ("it", "Italiano"), ("pl", "Polski"),
-        ("ru", "Русский"), ("uk", "Українська"), ("hi", "हिन्दी"),
-        ("bn", "বাংলা"), ("ur", "اردو"), ("gn", "Avañe'ẽ"),
+        ("en", "English (United States)"), ("zh-Hant", "繁體中文 (Taiwan)"), ("zh-Hans", "简体中文 (China)"),
+        ("ja", "日本語 (Japan)"), ("ko", "한국어 (South Korea)"), ("th", "ไทย (Thailand)"),
+        ("id", "Bahasa Indonesia (Indonesia)"), ("es", "Español (Spain)"), ("es-AR", "Español (Argentina)"),
+        ("pt-BR", "Português (Brazil)"), ("pt-PT", "Português (Portugal)"), ("fr", "Français (France)"),
+        ("hi", "हिन्दी (India)"), ("it", "Italiano (Italy)"), ("bn", "বাংলা (Bangladesh)"),
+        ("ru", "Русский (Russia)"), ("ur", "اردو (Pakistan)"), ("gn", "Avañe'ẽ (Paraguay)"),
+        ("de", "Deutsch (Germany)"), ("pl", "Polski (Poland)"), ("uk", "Українська (Ukraine)"),
     ]
 
     static func effectiveCode(_ selection: String) -> String {
@@ -59,7 +59,7 @@ struct OnboardingLanguageMenu: View {
 
     var body: some View {
         let effective = OnboardingLanguage.effectiveCode(selection)
-        let label = OnboardingLanguage.options.first { $0.0 == effective }?.1 ?? "English"
+        let label = OnboardingLanguage.options.first { $0.0 == effective }?.1 ?? "English (United States)"
         Menu {
             ForEach(OnboardingLanguage.options, id: \.0) { option in
                 Button {

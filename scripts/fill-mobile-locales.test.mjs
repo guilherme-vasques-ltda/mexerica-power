@@ -117,9 +117,9 @@ test('IOS_LANGUAGE and ANDROID_QUALIFIER map regional and BCP-47 Desktop locales
     'zh-TW': 'zh-rTW',
     'zh-CN': 'zh-rCN',
     id: 'in',
+    'pt-BR': 'pt-rBR',
     'pt-PT': 'pt-rPT',
     'es-AR': 'es-rAR',
     gn: 'b+gn',
   })
 })
-

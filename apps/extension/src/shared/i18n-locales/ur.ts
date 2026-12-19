@@ -74,8 +74,7 @@ export const UR: Record<MessageKey, string> = {
   xMentionDefaultAsk: 'اس پوسٹ اور اوپر کے تھریڈ کا خلاصہ اور تجزیہ کریں۔',
   xMentionReceived: 'X تھریڈ Mexerica کو بھیج دیا گیا',
   xLinkLabel: 'آپ کا X اکاؤنٹ',
-  xLinkDesc:
-    '@mexericabot صرف اسی X اکاؤنٹ کے مینشنز کا جواب دیتا ہے جو آپ یہاں جوڑیں۔',
+  xLinkDesc: '@mexericabot صرف اسی X اکاؤنٹ کے مینشنز کا جواب دیتا ہے جو آپ یہاں جوڑیں۔',
   xLinkConnect: 'میرا X اکاؤنٹ جوڑیں',
   xLinkDisconnect: 'منقطع کریں',
   xLinkLinked: 'جڑا ہوا: @{username}',
@@ -140,12 +139,12 @@ export const UR: Record<MessageKey, string> = {
   onboardingHeroLead:
     'کسی بھی ویب سائٹ کے ساتھ چیٹ کرنے، اسکرین پر نشان لگانے اور محفوظ طریقے سے کام کرنے کے لیے Mexerica اکاؤنٹ سے سائن ان کریں۔',
   onboardingFeat1Title: 'ہر ٹیب میں سائیڈ پینل',
-  onboardingFeat1Desc: 'صفحے کے سیاق و سباق کے ساتھ چیٹ کریں، آواز کو متن بنا کر اور فائلیں بھیجیں۔',
+  onboardingFeat1Desc:
+    'صفحے کے سیاق و سباق کے ساتھ چیٹ کریں، آواز کو متن بنا کر اور فائلیں بھیجیں۔',
   onboardingFeat2Title: 'پن کے ساتھ بصری نشان دہی',
   onboardingFeat2Desc: 'اسکرین پر پن لگائیں اور نشان زدہ اسکرین شاٹ سیدھا چیٹ میں بھیجیں۔',
   onboardingFeat3Title: 'محفوظ پس منظر کنٹرول',
-  onboardingFeat3Desc:
-    'الگ ٹیبز جو آپ کی توجہ نہیں ہٹاتے، اور پاس ورڈ و کارڈ پر خود رک جاتے ہیں۔',
+  onboardingFeat3Desc: 'الگ ٹیبز جو آپ کی توجہ نہیں ہٹاتے، اور پاس ورڈ و کارڈ پر خود رک جاتے ہیں۔',
   onboardingReadyTitle: 'سب تیار ہے!',
   onboardingReadyBody:
     'آپ کا Mexerica اکاؤنٹ جڑ گیا ہے۔ کسی بھی سائٹ پر سائیڈ پینل کھولنے کے لیے Chrome بار میں Mexerica آئیکن پر کلک کریں۔',
@@ -154,5 +153,6 @@ export const UR: Record<MessageKey, string> = {
   onboardingOpenSettings: 'ترتیبات کھولیں',
   micTitle: 'مائیکروفون کی اجازت',
   micGranted: 'مائیکروفون کھل گیا! آواز ریکارڈ کرنے کے لیے سائیڈ پینل پر واپس آئیں۔',
-  micDenied: 'اجازت مسترد کر دی گئی۔ Chrome ترتیبات میں اس ایکسٹینشن کے لیے مائیکروفون کی اجازت دیں۔',
+  micDenied:
+    'اجازت مسترد کر دی گئی۔ Chrome ترتیبات میں اس ایکسٹینشن کے لیے مائیکروفون کی اجازت دیں۔',
 }

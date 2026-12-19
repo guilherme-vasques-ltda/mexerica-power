@@ -140,7 +140,8 @@ export const ID: Record<MessageKey, string> = {
   onboardingHeroLead:
     'Masuk dengan akun Mexerica untuk mengobrol di samping situs apa pun, menandai layar, dan menjalankan tugas dengan aman.',
   onboardingFeat1Title: 'Panel samping di setiap tab',
-  onboardingFeat1Desc: 'Mengobrol dengan konteks halaman, kirim suara yang ditranskripsi, dan file.',
+  onboardingFeat1Desc:
+    'Mengobrol dengan konteks halaman, kirim suara yang ditranskripsi, dan file.',
   onboardingFeat2Title: 'Tanda visual di layar',
   onboardingFeat2Desc: 'Beri pin pada tampilan dan kirim tangkapan layar bertanda ke obrolan.',
   onboardingFeat3Title: 'Kontrol aman di latar belakang',

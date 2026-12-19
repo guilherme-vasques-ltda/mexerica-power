@@ -146,7 +146,8 @@ export const ZH_TW: Record<MessageKey, string> = {
   onboardingReadyTitle: '一切就緒！',
   onboardingReadyBody:
     '你的 Mexerica 帳號已連接。點擊 Chrome 工具列上的 Mexerica 圖示，即可在任何網站開啟側邊欄。',
-  onboardingPinTip: '小撇步：點擊 Chrome 工具列上的擴充功能圖示（拼圖），固定 Mexerica 方便隨時開啟。',
+  onboardingPinTip:
+    '小撇步：點擊 Chrome 工具列上的擴充功能圖示（拼圖），固定 Mexerica 方便隨時開啟。',
   onboardingOpenSettings: '開啟設定',
   micTitle: '麥克風權限',
   micGranted: '麥克風已開啟！可以回到側邊欄錄製語音了。',

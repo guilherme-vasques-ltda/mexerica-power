@@ -56,4 +56,5 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_dictation_provider_unavailable: 'This provider is not offered for dictation on this server',
   voice_muse_terms_required: 'Accept the notice about Meta first',
   voice_muse_terms_changed: 'This notice changed; read it again',
+  voice_cost_cap_reached: 'The monthly voice cap you set was reached',
 }

@@ -140,7 +140,8 @@ export const FR: Record<MessageKey, string> = {
   onboardingHeroLead:
     'Connectez-vous avec votre compte Mexerica pour discuter à côté de tout site, annoter des écrans et automatiser des tâches en toute sécurité.',
   onboardingFeat1Title: 'Panneau latéral sur chaque onglet',
-  onboardingFeat1Desc: 'Discutez avec le contexte de la page, envoyez des audios transcrits et des fichiers.',
+  onboardingFeat1Desc:
+    'Discutez avec le contexte de la page, envoyez des audios transcrits et des fichiers.',
   onboardingFeat2Title: 'Annotation visuelle par repères',
   onboardingFeat2Desc: 'Placez des points sur l’interface et envoyez la capture annotée au chat.',
   onboardingFeat3Title: 'Contrôle sûr en arrière-plan',
@@ -154,5 +155,6 @@ export const FR: Record<MessageKey, string> = {
   onboardingOpenSettings: 'Ouvrir les réglages',
   micTitle: 'Accès au microphone',
   micGranted: 'Micro activé ! Vous pouvez revenir au panneau latéral et enregistrer.',
-  micDenied: 'Permission refusée. Autorisez le micro dans les réglages Chrome pour cette extension.',
+  micDenied:
+    'Permission refusée. Autorisez le micro dans les réglages Chrome pour cette extension.',
 }

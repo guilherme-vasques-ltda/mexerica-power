@@ -165,7 +165,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Após a atualização, o macOS precisa que desligue e volte a ligar o Mexerica em Gravação do ecrã.',
     'Open System Settings': 'Abrir Definições do Sistema',
     'Not now': 'Agora não',
-    'Skyberga could not be switched. Try again.': 'Não foi possível mudar o Skyberga. Tente novamente.',
+    'Skyberga could not be switched. Try again.':
+      'Não foi possível mudar o Skyberga. Tente novamente.',
   },
   hi: {
     'Skyberga: on': 'Skyberga: चालू',
@@ -221,7 +222,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'После обновления macOS требует выключить и снова включить Mexerica в разделе «Запись экрана».',
     'Open System Settings': 'Открыть Системные настройки',
     'Not now': 'Не сейчас',
-    'Skyberga could not be switched. Try again.': 'Не удалось переключить Skyberga. Попробуйте ещё раз.',
+    'Skyberga could not be switched. Try again.':
+      'Не удалось переключить Skyberga. Попробуйте ещё раз.',
   },
   ur: {
     'Skyberga: on': 'Skyberga: آن',
@@ -263,7 +265,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Nach dem Update musst du Mexerica in Bildschirmaufnahme aus- und wieder einschalten.',
     'Open System Settings': 'Systemeinstellungen öffnen',
     'Not now': 'Nicht jetzt',
-    'Skyberga could not be switched. Try again.': 'Skyberga konnte nicht umgeschaltet werden. Versuch es erneut.',
+    'Skyberga could not be switched. Try again.':
+      'Skyberga konnte nicht umgeschaltet werden. Versuch es erneut.',
   },
   pl: {
     'Skyberga: on': 'Skyberga: wł.',
@@ -277,7 +280,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Po aktualizacji macOS wymaga wyłączenia i ponownego włączenia Mexerica w Nagrywaniu ekranu.',
     'Open System Settings': 'Otwórz Ustawienia systemowe',
     'Not now': 'Nie teraz',
-    'Skyberga could not be switched. Try again.': 'Nie udało się przełączyć Skyberga. Spróbuj ponownie.',
+    'Skyberga could not be switched. Try again.':
+      'Nie udało się przełączyć Skyberga. Spróbuj ponownie.',
   },
   uk: {
     'Skyberga: on': 'Skyberga: увімк.',
@@ -291,7 +295,8 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
       'Після оновлення macOS потребує вимкнути й знову ввімкнути Mexerica у «Записі екрана».',
     'Open System Settings': 'Відкрити Системні параметри',
     'Not now': 'Не зараз',
-    'Skyberga could not be switched. Try again.': 'Не вдалося перемкнути Skyberga. Спробуйте ще раз.',
+    'Skyberga could not be switched. Try again.':
+      'Не вдалося перемкнути Skyberga. Спробуйте ще раз.',
   },
 }
 

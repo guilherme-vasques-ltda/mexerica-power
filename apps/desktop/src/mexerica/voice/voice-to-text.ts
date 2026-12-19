@@ -165,6 +165,9 @@ export function voiceToTextFailure(
     voice_offline: t('Could not reach the server. Try again.'),
     voice_unreachable: t('Could not reach the server. Try again.'),
     voice_transcription_limited: t('Too many voice-to-text requests. Try again later.'),
+    voice_cost_cap_reached: t(
+      'You reached the monthly voice cap you set. Raise or remove it in Settings > Voice.',
+    ),
     voice_audio_invalid: t('This recording format is not supported.'),
     recording_too_large: t('The recording is too long to transcribe.'),
     voice_personal_key: t(

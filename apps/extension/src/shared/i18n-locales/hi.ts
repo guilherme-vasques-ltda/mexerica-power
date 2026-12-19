@@ -74,8 +74,7 @@ export const HI: Record<MessageKey, string> = {
   xMentionDefaultAsk: 'इस पोस्ट और ऊपर के थ्रेड का सारांश और विश्लेषण करें।',
   xMentionReceived: 'X थ्रेड Mexerica को भेज दिया गया',
   xLinkLabel: 'आपका X खाता',
-  xLinkDesc:
-    '@mexericabot केवल उसी X खाते के मेंशन का जवाब देता है जिसे आप यहाँ जोड़ते हैं।',
+  xLinkDesc: '@mexericabot केवल उसी X खाते के मेंशन का जवाब देता है जिसे आप यहाँ जोड़ते हैं।',
   xLinkConnect: 'मेरा X खाता जोड़ें',
   xLinkDisconnect: 'अलग करें',
   xLinkLinked: 'जुड़ा हुआ: @{username}',

@@ -74,8 +74,7 @@ export const PL: Record<MessageKey, string> = {
   xMentionDefaultAsk: 'Streść i przeanalizuj ten wpis oraz wątek powyżej.',
   xMentionReceived: 'Wątek z X wysłany do Mexerica',
   xLinkLabel: 'Twoje konto X',
-  xLinkDesc:
-    '@mexericabot odpowiada na X tylko na wzmianki z konta X, które tutaj połączysz.',
+  xLinkDesc: '@mexericabot odpowiada na X tylko na wzmianki z konta X, które tutaj połączysz.',
   xLinkConnect: 'Połącz moje konto X',
   xLinkDisconnect: 'Odłącz',
   xLinkLinked: 'Połączono: @{username}',

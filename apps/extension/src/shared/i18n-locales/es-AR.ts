@@ -154,5 +154,6 @@ export const ES_AR: Record<MessageKey, string> = {
   onboardingOpenSettings: 'Abrir configuración',
   micTitle: 'Permiso de micrófono',
   micGranted: '¡Micrófono habilitado! Ya podés volver al panel lateral y grabar audio.',
-  micDenied: 'Permiso denegado. Permití el micrófono en la configuración de Chrome para esta extensión.',
+  micDenied:
+    'Permiso denegado. Permití el micrófono en la configuración de Chrome para esta extensión.',
 }

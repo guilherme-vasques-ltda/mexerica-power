@@ -74,8 +74,7 @@ export const IT: Record<MessageKey, string> = {
   xMentionDefaultAsk: 'Riassumi e analizza questo post e il contesto della discussione sopra.',
   xMentionReceived: 'Discussione X inviata a Mexerica',
   xLinkLabel: 'Il tuo account X',
-  xLinkDesc:
-    '@mexericabot risponde su X solo alle menzioni fatte dall’account X che colleghi qui.',
+  xLinkDesc: '@mexericabot risponde su X solo alle menzioni fatte dall’account X che colleghi qui.',
   xLinkConnect: 'Collega il mio account X',
   xLinkDisconnect: 'Scollega',
   xLinkLinked: 'Collegato: @{username}',
@@ -154,5 +153,6 @@ export const IT: Record<MessageKey, string> = {
   onboardingOpenSettings: 'Apri impostazioni',
   micTitle: 'Permesso microfono',
   micGranted: 'Microfono attivo! Torna al pannello laterale per registrare messaggi vocali.',
-  micDenied: 'Permesso negato. Consenti il microfono nelle impostazioni di Chrome per questa estensione.',
+  micDenied:
+    'Permesso negato. Consenti il microfono nelle impostazioni di Chrome per questa estensione.',
 }

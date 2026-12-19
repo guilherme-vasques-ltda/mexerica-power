@@ -359,27 +359,27 @@ const MESSAGES: Record<ExtensionLocale, Record<MessageKey, string>> = {
 }
 
 export const LOCALE_OPTIONS: ReadonlyArray<readonly [ExtensionLocale, string]> = [
-  ['pt-BR', 'Português (Brasil)'],
-  ['pt-PT', 'Português (Portugal)'],
-  ['en', 'English'],
-  ['es', 'Español'],
+  ['en', 'English (United States)'],
+  ['zh-TW', '繁體中文 (Taiwan)'],
+  ['zh-CN', '简体中文 (China)'],
+  ['ja', '日本語 (Japan)'],
+  ['ko', '한국어 (South Korea)'],
+  ['th', 'ไทย (Thailand)'],
+  ['id', 'Bahasa Indonesia (Indonesia)'],
+  ['es', 'Español (Spain)'],
   ['es-AR', 'Español (Argentina)'],
-  ['fr', 'Français'],
-  ['it', 'Italiano'],
-  ['de', 'Deutsch'],
-  ['pl', 'Polski'],
-  ['ru', 'Русский'],
-  ['uk', 'Українська'],
-  ['hi', 'हिन्दी'],
-  ['bn', 'বাংলা'],
-  ['ur', 'اردو'],
-  ['id', 'Bahasa Indonesia'],
-  ['th', 'ไทย'],
-  ['ja', '日本語'],
-  ['ko', '한국어'],
-  ['zh-CN', '简体中文'],
-  ['zh-TW', '繁體中文'],
-  ['gn', 'Guarani'],
+  ['pt-BR', 'Português (Brazil)'],
+  ['pt-PT', 'Português (Portugal)'],
+  ['fr', 'Français (France)'],
+  ['hi', 'हिन्दी (India)'],
+  ['it', 'Italiano (Italy)'],
+  ['bn', 'বাংলা (Bangladesh)'],
+  ['ru', 'Русский (Russia)'],
+  ['ur', 'اردو (Pakistan)'],
+  ['gn', "Avañe'ẽ (Paraguay)"],
+  ['de', 'Deutsch (Germany)'],
+  ['pl', 'Polski (Poland)'],
+  ['uk', 'Українська (Ukraine)'],
 ]
 
 const RTL_LOCALES = new Set<ExtensionLocale>(['ur'])
@@ -395,7 +395,9 @@ export function matchLocale(tag: string): ExtensionLocale {
   const region = parts[1] ?? ''
 
   if (base === 'zh') {
-    const traditional = parts.slice(1).some((p) => p === 'tw' || p === 'hk' || p === 'mo' || p === 'hant')
+    const traditional = parts
+      .slice(1)
+      .some((p) => p === 'tw' || p === 'hk' || p === 'mo' || p === 'hant')
 
     return traditional ? 'zh-TW' : 'zh-CN'
   }

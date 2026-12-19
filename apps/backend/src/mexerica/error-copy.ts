@@ -73,7 +73,10 @@ export function isRtlLanguage(tag: string | null | undefined): boolean {
 /** One BCP-47-ish tag ("pt-BR", "pt-PT", "es-AR", "zh-TW", "ur-PK") to a shipped language. */
 export function normalizeLanguage(tag: string | null | undefined): SupportedLanguage | null {
   if (!tag) return null
-  const value = tag.trim().toLowerCase().replace(/[.@].*$/, '')
+  const value = tag
+    .trim()
+    .toLowerCase()
+    .replace(/[.@].*$/, '')
 
   if (!value) return null
   const parts = value.split(/[-_]/)
