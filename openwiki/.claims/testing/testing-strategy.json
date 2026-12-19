@@ -186,7 +186,7 @@
         },
         {
           "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp-client.test.mjs",
-          "version": "repo-file-v1:sha256:2e417520384f312632cd9ae03a0b68aa452f505cdba5bf9bfa38d364c306bf62"
+          "version": "repo-file-v1:sha256:418a85dbbc8a73737c77c437bb5a0e239d285772fdd69495cbb3ceaab851e1bf"
         }
       ]
     },
