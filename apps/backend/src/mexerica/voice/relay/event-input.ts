@@ -1,7 +1,7 @@
 /**
  * The only event a call may confirm: a title of one short line, and either one whole day or a start
  * and an end on the same day, in the future, at most a few hours apart, with the zone said and the
- * times as that zone has them. No place, no notes, no guests, no repetition, nothing else: anything
+ * times as that zone has them, once. No place, no notes, no guests, no repetition, nothing else: anything
  * more is for the app. Where it goes is never read from here; the server finds that itself.
  */
 
@@ -42,6 +42,20 @@ function wallTime(at: number, timeZone: string) {
   }
 }
 
+/** The clock changes a zone may make: by an hour nearly everywhere, by half or two in a few. */
+const SHIFTS = [30, 60, 120].flatMap((minutes) => [minutes * 60_000, -minutes * 60_000])
+
+/** Whether the day and time written are that moment in the zone, and no other moment there is. */
+function oneMoment(at: number, written: string, timeZone: string) {
+  const wall = wallTime(at, timeZone)
+
+  return (
+    wall !== null &&
+    wall === written.slice(0, 16) &&
+    SHIFTS.every((shift) => wallTime(at + shift, timeZone) !== wall)
+  )
+}
+
 export function simpleEvent(args: unknown, now: Date): SimpleEvent | null {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return null
   const given = Object.entries(args).filter(([key]) => !IGNORED.has(key))
@@ -75,16 +89,21 @@ export function simpleEvent(args: unknown, now: Date): SimpleEvent | null {
 
   if (!Number.isFinite(from) || !Number.isFinite(to)) return null
   if (from <= now.getTime() || to <= from || to - from > EVENT_HOURS_MAX * 3_600_000) return null
-  // The times are the zone's own: an offset the zone does not have then, or an hour it skips, is refused.
-  if (wallTime(from, timeZone) !== start.slice(0, 16)) return null
-  if (wallTime(to, timeZone) !== end.slice(0, 16)) return null
+  // The times are the zone's own: an offset the zone does not have then, or an hour it skips, is
+  // refused; so is an hour the zone has twice that day, which read aloud would be either of them.
+  if (!oneMoment(from, start, timeZone) || !oneMoment(to, end, timeZone)) return null
   if (start.slice(0, 10) !== end.slice(0, 10)) return null
 
   return { title: name, start, end, allDay: false, timeZone }
 }
 
-/** What the call reads, written here from what was checked above and the calendar the server found. */
+/**
+ * What the call reads, written here from what was checked above and the calendar the server found.
+ * The zone is always said with the times: the same day and hours in two zones are two moments, and
+ * the server does not know which zone the person is in. One that does not fit the sentence is for
+ * the app (event-by-voice.ts).
+ */
 export const eventReading = (event: SimpleEvent, calendar: string) =>
   event.allDay
     ? `add "${event.title}" on ${event.start}, all day, to calendar ${calendar}`
-    : `add "${event.title}" on ${event.start.slice(0, 10)} ${event.start.slice(11, 16)}-${event.end.slice(11, 16)} to calendar ${calendar}`
+    : `add "${event.title}" on ${event.start.slice(0, 10)} ${event.start.slice(11, 16)}-${event.end.slice(11, 16)} ${event.timeZone ?? ''} time to calendar ${calendar}`

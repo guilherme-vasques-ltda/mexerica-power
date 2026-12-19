@@ -9,7 +9,7 @@ import { logEvent } from '@/lib/observability'
 
 import { mongoDelegateStore } from './berga-delegate-store'
 import { bergaDriveLive, mongoBergaDriveStore } from './berga-drive'
-import { REDACTED_MAX } from './redact'
+import { CARD_INTRO, REDACTED_MAX } from './redact'
 import {
   CONFIRM_LOOK_MS,
   CONFIRM_WAIT_MS,
@@ -165,7 +165,7 @@ export async function askDelegateByVoice(
   if (!callId || !name?.trim() || name.trim().length > DELEGATE_BOT_NAME_MAX) return null
   const title = `ask ${name.trim()}: ${step.prompt}`
 
-  if (title.length > REDACTED_MAX.card) return null
+  if (CARD_INTRO.length + title.length > REDACTED_MAX.card) return null
   const result = await confirmByVoice(
     deps,
     ctx.userId,

@@ -83,10 +83,75 @@ describe('the only event a call may confirm', () => {
     for (const [what, args] of not) expect(simpleEvent(args, NOW), what).toBeNull()
   })
 
+  test('the same day and hours in two zones are read as two things', () => {
+    const at = (timeZone: string, offset: string) => ({
+      title: 'Reunião',
+      start: `2027-03-09T10:00:00${offset}`,
+      end: `2027-03-09T11:00:00${offset}`,
+      timeZone,
+    })
+    const sp = simpleEvent(at('America/Sao_Paulo', '-03:00'), NOW)!
+    const manaus = simpleEvent(at('America/Manaus', '-04:00'), NOW)!
+
+    expect(Date.parse(manaus.start) - Date.parse(sp.start)).toBe(3_600_000)
+    expect(eventReading(sp, 'Pessoal')).toContain('10:00-11:00 America/Sao_Paulo time')
+    expect(eventReading(manaus, 'Pessoal')).toContain('10:00-11:00 America/Manaus time')
+    expect(eventReading(sp, 'Pessoal')).not.toBe(eventReading(manaus, 'Pessoal'))
+  })
+
+  test('an hour the zone has twice that day is refused, with either offset; the hours around it are not', () => {
+    // New York leaves summer time on 2027-11-07: 01:00 to 01:59 happen twice.
+    const ny = (from: string, to: string, offset: string) =>
+      simpleEvent(
+        {
+          title: 'X',
+          start: `2027-11-07T${from}:00${offset}`,
+          end: `2027-11-07T${to}:00${offset}`,
+          timeZone: 'America/New_York',
+        },
+        NOW,
+      )
+
+    expect(ny('01:10', '01:40', '-04:00')).toBeNull()
+    expect(ny('01:10', '01:40', '-05:00')).toBeNull()
+    // It starts before the repeated hour and ends in it, or starts in it and ends after.
+    expect(ny('00:30', '01:30', '-04:00')).toBeNull()
+    expect(
+      simpleEvent(
+        {
+          title: 'X',
+          start: '2027-11-07T01:30:00-05:00',
+          end: '2027-11-07T02:30:00-05:00',
+          timeZone: 'America/New_York',
+        },
+        NOW,
+      ),
+    ).toBeNull()
+    expect(ny('00:10', '00:40', '-04:00')).not.toBeNull()
+    expect(ny('02:10', '02:40', '-05:00')).not.toBeNull()
+    expect(ny('09:00', '10:00', '-05:00')).not.toBeNull()
+    // A zone that changes by half an hour (Lord Howe, 2027-04-04: 01:30 to 01:59 happen twice).
+    const lordHowe = (offset: string) =>
+      simpleEvent(
+        {
+          title: 'X',
+          start: `2027-04-04T01:40:00${offset}`,
+          end: `2027-04-04T01:50:00${offset}`,
+          timeZone: 'Australia/Lord_Howe',
+        },
+        NOW,
+      )
+
+    expect(lordHowe('+11:00')).toBeNull()
+    expect(lordHowe('+10:30')).toBeNull()
+  })
+
   test('what the call reads is written from it, whole, and may be confirmed by voice', () => {
     const read = eventReading({ ...timed, allDay: false }, 'Pessoal')
 
-    expect(read).toBe('add "Dentista" on 2026-12-21 09:00-10:00 to calendar Pessoal')
+    expect(read).toBe(
+      'add "Dentista" on 2026-12-21 09:00-10:00 America/Sao_Paulo time to calendar Pessoal',
+    )
     expect(eventReading({ ...day, allDay: true }, 'Pessoal')).toBe(
       'add "Viagem" on 2026-12-22, all day, to calendar Pessoal',
     )

@@ -13,7 +13,7 @@ import { mongoDelegateStore } from './berga-delegate-store'
 import { bergaActsByVoice, EVENT_BY_VOICE } from './berga-delegate-voice'
 import { bergaDriveLive, mongoBergaDriveStore } from './berga-drive'
 import { eventReading, simpleEvent } from './event-input'
-import { REDACTED_MAX } from './redact'
+import { CARD_INTRO, REDACTED_MAX } from './redact'
 import { CONFIRM_LOOK_MS, CONFIRM_WAIT_MS, confirmByVoice } from './voice-confirm'
 
 import type { BergaDriveStore } from './berga-drive'
@@ -221,7 +221,8 @@ export async function createEventByVoice(
   const { step, target } = asked
   const title = eventReading(event, target.name)
 
-  if (title.length > REDACTED_MAX.card) return toolError(REFUSED)
+  // What cannot be read whole cannot be confirmed: it is not even asked.
+  if (CARD_INTRO.length + title.length > REDACTED_MAX.card) return toolError(REFUSED)
   const waitId = `voice-event:${randomUUID()}`
   const result = await confirmByVoice(
     deps,

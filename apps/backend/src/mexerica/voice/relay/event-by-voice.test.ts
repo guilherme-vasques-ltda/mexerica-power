@@ -26,7 +26,7 @@ const event = {
   end: '2026-12-21T10:00:00-03:00',
   timeZone: 'America/Sao_Paulo',
 }
-const READ = 'add "Dentista" on 2026-12-21 09:00-10:00 to calendar Pessoal'
+const READ = 'add "Dentista" on 2026-12-21 09:00-10:00 America/Sao_Paulo time to calendar Pessoal'
 const given = (over: Partial<BergaDrive> = {}): BergaDrive => ({
   version: 1,
   teamId: 'team-1',
@@ -157,6 +157,23 @@ describe('one simple event, confirmed aloud, in a step forwarded in a call', () 
     expect(store.kept.get(PERSON)).toMatchObject({ confirmed: 1 })
     expect(store.kept.get(PERSON)?.waiting).toBeUndefined()
     expect((await call().waiting()).count).toBe(0)
+  })
+
+  test('a sentence that does not fit whole with its zone is for the app', async () => {
+    const { deps, call, made } = setup()
+    const long = {
+      ...event,
+      title: 'T'.repeat(60),
+      start: '2026-12-21T09:00:00-03:00',
+      end: '2026-12-21T10:00:00-03:00',
+      timeZone: 'America/Argentina/Buenos_Aires',
+    }
+    const asked = createEventByVoice(ctx, long, deps)
+
+    await Bun.sleep(8)
+    expect((await call().waiting()).count).toBe(0)
+    expect((await asked).isError).toBe(true)
+    expect(made).toEqual([])
   })
 
   test('a no, silence, another call or another conversation: nothing is created', async () => {
