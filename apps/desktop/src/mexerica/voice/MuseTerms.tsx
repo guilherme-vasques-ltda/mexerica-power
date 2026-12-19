@@ -7,7 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { META_TERMS_URL, museNoticeText } from './dictation-audio'
+import { META_TERMS_URL, museNoticeChecked, museNoticeText } from './dictation-audio'
 import { museTermsStep } from './dictation-offer'
 import { voiceKey } from './use-voice'
 
@@ -35,11 +35,7 @@ export function MuseTermsCard({ userId }: { userId: string }) {
   return (
     <div role="note" className="mx-4 mb-3 space-y-1.5 rounded-lg bg-state-hover px-3 py-2">
       <p className="text-[12px] font-medium text-main">{t('Notice about Meta for Muse')}</p>
-      {museNoticeText().map((line) => (
-        <p key={line} className="text-[12px] text-secondary">
-          {line}
-        </p>
-      ))}
+      <p className="text-[12px] text-secondary">{museNoticeText()}</p>
       <a
         href={META_TERMS_URL}
         target="_blank"
@@ -49,6 +45,7 @@ export function MuseTermsCard({ userId }: { userId: string }) {
         <ExternalLink className="h-3.5 w-3.5" />
         {t("Read Meta's terms")}
       </a>
+      <p className="text-[11px] text-tertiary">{museNoticeChecked()}</p>
       {terms.isError && (
         <p role="status" className="text-[12px] text-error">
           {t('Could not load the notice. Try again later.')}

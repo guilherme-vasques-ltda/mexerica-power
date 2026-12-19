@@ -7,10 +7,10 @@ import type { VoiceApp } from './routes'
 import type { MiddlewareHandler } from 'hono'
 
 /**
- * The notice a person accepts before their first Muse dictation: the audio goes to Meta, under its
- * terms; Muse is a standard model there, while a key that came with a Meta coding subscription is
- * in contributor mode by default. The apps show the text in every language; the server keeps only
- * the version and when it was accepted.
+ * The notice a person accepts before their first Muse dictation: the audio goes to Meta, which may
+ * keep it with no set time limit, and a key from a Meta coding subscription may be used for
+ * training. The apps show the text in every language; the server keeps only the version and when
+ * it was accepted.
  */
 export type MuseTermsStore = GeminiTermsStore
 

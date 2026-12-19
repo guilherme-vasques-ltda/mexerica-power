@@ -1,4 +1,4 @@
-import { t } from '../../i18n/index.ts'
+import { locale, t } from '../../i18n/index.ts'
 
 import { retentionText } from './transcription-names'
 
@@ -22,11 +22,19 @@ export function dictationAudioText(provider: SpeechToText): string | null {
 }
 
 /** The notice about Meta, in plain words, shown before the first Muse dictation. */
-export function museNoticeText(): string[] {
-  return [
-    `${t('When you pick Muse, the audio of your dictation goes to Meta and is handled under its terms.')} ${t('Meta does not promise a date for deleting it.')}`,
-    t(
-      "Meta's terms list Muse as a standard model, so Meta does not use what you send to train its models. A key that came with a Meta coding subscription is different: it starts in contributor mode, where Meta may use what you send for training until you change that in your Meta account, and Meta allows that key only in its coding tool.",
-    ),
-  ]
+export function museNoticeText(): string {
+  return t(
+    'Your audio goes to Meta, which may keep it with no set time limit. If your key came from a Meta coding subscription, Meta may use your data for training.',
+  )
+}
+
+/** When the notice was last checked against Meta's terms, as a date in the app's language. */
+export function museNoticeChecked(): string {
+  const date = new Date(2026, 11, 18).toLocaleDateString(locale, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  })
+
+  return t('Checked on {date}', { date })
 }
