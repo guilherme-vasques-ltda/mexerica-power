@@ -53,7 +53,11 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
 /** What this server supports: an app that finds a key missing hides that part. */
-export const MEXERICA_PROJECTS_CAPABILITIES = { projects: 1, botProjects: 1 } as const
+export const MEXERICA_PROJECTS_CAPABILITIES = {
+  projects: 1,
+  botProjects: 1,
+  reposForBots: 1,
+} as const
 
 type Env = { Variables: TeamAuthVariables }
 
