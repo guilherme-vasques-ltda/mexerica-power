@@ -5,9 +5,9 @@
     <string name="vault_confirm_title">Confirmar %1$s</string>
     <string name="vault_confirm_body">Abra o Cofre em %1$s e verifique se mostra este mesmo código:\n\n%2$s\n\nConfirme apenas se forem iguais: a partir daí, o que guardar aqui também abre lá.</string>
     <string name="vault_confirm_match">São iguais</string>
-    <string name="vault_remove_elsewhere">Os seus outros dispositivos deixam de confiar nele quando abrirem o Cofre. Se foi perdido ou roubado, termine também as sessões dele.</string>
-    <string name="vault_removed_session_ended">%1$s saiu do Cofre e a sessão dele foi terminada. Se estava ligado de outra forma, termine essas sessões em Dispositivos conectados.</string>
-    <string name="vault_removed_session_kept">%1$s saiu do Cofre, mas a sessão dele não foi terminada. Se foi perdido ou roubado, termine a sessão em Dispositivos conectados.</string>
+    <string name="vault_remove_elsewhere">Os seus outros dispositivos deixam de confiar nele ao abrir o Cofre. Se foi perdido ou roubado, retire-o também da sua conta.</string>
+    <string name="vault_removed_session_ended">%1$s saiu do Cofre e da sua conta. Se ainda estiver ligado de outra forma, desligue-o em Dispositivos ligados.</string>
+    <string name="vault_removed_session_kept">%1$s saiu do Cofre, mas continua na sua conta. Se foi perdido ou roubado, desligue-o em Dispositivos ligados.</string>
     <string name="vault_removed_this_device">Este dispositivo saiu do Cofre. Continua com sessão iniciada nesta conta.</string>
     <string name="vault_error_approver_required">Faça isto noutro dispositivo que já está no seu Cofre</string>
     <string name="vault_error_proof_failed">Não foi possível confirmar este dispositivo; tente novamente</string>

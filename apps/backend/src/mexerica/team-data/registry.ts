@@ -15,6 +15,7 @@ import { eraseGoogleRevocations } from '../google-direct-revocations'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
+import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
@@ -87,6 +88,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...GOOGLE_CALENDAR_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
+  ...CHAT_PREVIEW_TEAM_DATA,
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
