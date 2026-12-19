@@ -38,6 +38,8 @@ import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
+import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retry'
+import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger-routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
@@ -108,6 +110,7 @@ import type { Context } from 'hono'
 export { websocket } from 'hono/bun'
 
 configureTurnRunner(agentRoutes)
+registerSlackDecisionCardHooks()
 
 export const app = new Hono()
 
@@ -258,11 +261,13 @@ app.notFound(notFoundHandler)
 app.onError(errorHandler)
 
 let stopComputerWaitSweep: (() => void) | undefined
+let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
+  stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
@@ -273,9 +278,8 @@ export async function startMexericaJobs(): Promise<void> {
   startComposioCatalogRefresh()
 }
 
-export function stopMexericaJobs(): Promise<void> {
+export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopLoopSweeper()
-
-  return stopAutopilotScheduler()
+  await Promise.allSettled([stopSlackDecisionReconcileSweep?.(), stopAutopilotScheduler()])
 }

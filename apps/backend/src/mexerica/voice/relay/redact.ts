@@ -17,6 +17,8 @@ export type RedactedKind = keyof typeof REDACTED_MAX
 const MORE = ' (the rest is in the chat)'
 const LONG_CODE = /[A-Za-z0-9_+/=-]{24,}/gu
 
+/** What a card's title is read after: together they have to fit a card whole to be confirmed by voice. */
+export const CARD_INTRO = 'the Bot wants to: '
 export const LONG_CODE_TEXT = '[long code]'
 
 /** A long run of letters and digits that looks random: a hash, a key, an id nobody should hear. */

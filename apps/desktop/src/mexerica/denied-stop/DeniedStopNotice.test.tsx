@@ -37,7 +37,7 @@ const denied = {
 test('a finished turn that ended silent on a refused tool says the engine stopped', () => {
   const line = rendered([denied], false)
 
-  assert.ok(line?.startsWith('The engine stopped after a tool was denied ('), String(line))
+  assert.ok(line?.startsWith('The AI stopped after you denied an action ('), String(line))
   assert.ok(line?.endsWith('Ask again in another way, or allow the tool when it asks.'))
 })
 

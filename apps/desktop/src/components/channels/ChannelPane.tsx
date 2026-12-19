@@ -14,6 +14,7 @@ import {
   useExternalBots,
 } from '../../mexerica/bot-bridge/useExternalBots'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
+import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
@@ -324,6 +325,7 @@ export function ChannelPane({
             )}
           </>
         }
+        actions={bot && botOwned && <IncognitoToggle bot={bot} />}
         className={titlebarClassName}
         scrollRef={scrollRef}
         onOpenTask={canOpenTask ? (onOpenTask ?? onOpenSession) : undefined}
@@ -408,6 +410,7 @@ export function ChannelPane({
             </div>
           </ChatColumn>
         </div>
+        {bot && botOwned && <IncognitoSidePanel teamId={teamId} bot={bot} />}
         {paneBot && (
           <BotWhatsappPane
             teamId={teamId}

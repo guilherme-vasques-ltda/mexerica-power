@@ -4,7 +4,6 @@ import { BotToolsSection } from '../bot-tools/BotToolsSection'
 import { BotFilesSection } from '../files/BotFiles'
 import { BotAudioToolsSection } from '../voice/BotAudioToolsSection'
 import { BotVoiceSection } from '../voice/BotVoiceSection'
-import { PrivateConversationSection } from '../private-room/PrivateConversation'
 import { BotWhatsappSection } from '../whatsapp/WhatsappSection'
 
 import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
@@ -42,7 +41,6 @@ export function BotSettingsSections({
       <BotVoiceSection teamId={teamId} bot={bot} owned={owned} />
       <BotAudioToolsSection teamId={teamId} bot={bot} owned={owned} />
       <BotToolsSection teamId={teamId} bot={bot} owned={owned} />
-      <PrivateConversationSection botSessionId={bot} botRuntimeId={listed?.runtimeId} />
     </>
   )
 }

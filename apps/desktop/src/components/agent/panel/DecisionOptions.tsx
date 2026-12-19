@@ -28,8 +28,10 @@ type Props = {
   typeable: boolean
   /** Said in place of "Other…" when there is nothing to click. */
   hint?: ReactNode
-  /** An option's shortcut, for a card answered by a click. */
+  /** An option's shortcut tooltip, for a card answered by a click. */
   keyTitle?: (index: number) => string | undefined
+  /** WAI-ARIA `aria-keyshortcuts` value (e.g. `Meta+Alt+1` or `1`) for a click option. */
+  keyAria?: (index: number) => string | undefined
   onSubmit: (answer: DecisionAnswer) => void
   /** A card answered by a click: its "Other…" field opened or closed. */
   onTyping?: (open: boolean) => void
@@ -40,14 +42,7 @@ type Props = {
   children?: ReactNode
 }
 
-/**
- * A question card's options, each option and "Other…" the same pill (`PILL`).
- * One question with one answer is answered by clicking an option, "Other…"
- * opening a field with its own Send, and `children` (Snooze, Dismiss) end the row.
- * A multi-select, or a card of several questions, is a form: each question picks
- * its options or "Other", whose field sits under them, and one footer under them
- * all holds `children` and the card's one Send, "Answer N more" until each is answered.
- */
+/** A question card's options as vertical numbered rows (`OPTION_ROW`) with `PILL` actions below. */
 export function DecisionOptions(props: Props) {
   const { questions } = props
 
@@ -65,6 +60,7 @@ function ClickRow({
   typeable,
   hint,
   keyTitle,
+  keyAria,
   onSubmit,
   onTyping,
   voiceTeamId,
@@ -78,39 +74,52 @@ function ClickRow({
     setState({ ...state, other: value })
     onTyping?.(value)
   }
+  const hasSecondary = typeable || (q.options.length === 0 && Boolean(hint)) || Boolean(children)
 
   return (
     <div className="flex flex-col gap-3 pt-3">
       <fieldset className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {q.options.map((option, at) => (
-            <Button
-              key={option}
-              variant="secondary"
-              size="sm"
-              disabled={disabled}
-              className={PILL}
-              title={keyTitle?.(at)}
-              onClick={() => onSubmit({ choices: [option] })}
-            >
-              {option}
-            </Button>
-          ))}
-          {typeable ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              className={clsx(PILL, open && '!bg-state-hover')}
-              aria-expanded={open}
-              onClick={() => toggleField(!open)}
-            >
-              {q.options.length === 0 ? t('Reply…') : t('Other…')}
-            </Button>
-          ) : (
-            q.options.length === 0 && hint
-          )}
-          {children}
-        </div>
+        {q.options.length > 0 && (
+          <div role="group" className="flex flex-col gap-1.5">
+            {q.options.map((option, at) => (
+              <Button
+                key={option}
+                variant="secondary"
+                size="sm"
+                disabled={disabled}
+                className={OPTION_ROW}
+                title={keyTitle?.(at)}
+                aria-keyshortcuts={keyAria?.(at)}
+                onClick={() => onSubmit({ choices: [option] })}
+              >
+                {at < 9 && (
+                  <span aria-hidden className={OPTION_INDEX}>
+                    {at + 1}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1 text-left">{option}</span>
+              </Button>
+            ))}
+          </div>
+        )}
+        {hasSecondary && (
+          <div className="flex flex-wrap items-center gap-2">
+            {typeable ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                className={clsx(PILL, open && '!bg-state-hover')}
+                aria-expanded={open}
+                onClick={() => toggleField(!open)}
+              >
+                {q.options.length === 0 ? t('Reply…') : t('Other…')}
+              </Button>
+            ) : (
+              q.options.length === 0 && hint
+            )}
+            {children}
+          </div>
+        )}
         {open && typeable && (
           <div data-card-answer-field>
             <AnswerField
@@ -140,7 +149,7 @@ function Form({ questions, disabled, typeable, hint, onSubmit, voiceTeamId, chil
   }
 
   return (
-    <div className="flex flex-col gap-5 pt-3">
+    <div className="flex flex-col gap-3.5 pt-3">
       {questions.map((q, index) => {
         const state = states[index] ?? { picked: [], other: false, words: '' }
         const reply = q.options.length === 0
@@ -149,7 +158,7 @@ function Form({ questions, disabled, typeable, hint, onSubmit, voiceTeamId, chil
         return (
           <fieldset key={index} className="flex flex-col gap-2">
             {several && (
-              <legend className="mb-2.5 flex w-full items-start gap-2.5">
+              <legend className="mb-2 flex w-full items-start gap-2.5">
                 <Marker number={index + 1} answered={isAnswered(state)} />
                 <span className="min-w-0 flex-1 text-[15px] font-semibold leading-5 text-main">
                   {q.question}
@@ -161,7 +170,7 @@ function Form({ questions, disabled, typeable, hint, onSubmit, voiceTeamId, chil
                 )}
               </legend>
             )}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-1.5">
               {q.options.map((option) => (
                 <Pick
                   key={option}
@@ -218,12 +227,16 @@ function Form({ questions, disabled, typeable, hint, onSubmit, voiceTeamId, chil
   )
 }
 
-/**
- * Every button of the row the same pill, as Paper's question card draws a choice. A long option
- * wraps: `!` because Button's `whitespace-nowrap` comes later in the stylesheet and would win.
- */
+const OPTION_INDEX =
+  'inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded border border-line-control bg-surface-muted px-1 text-[11px] font-medium leading-none tabular-nums text-tertiary'
+
+/** Full-width option row; `!` overrides Button's later `h-8`/`whitespace-nowrap`. */
+export const OPTION_ROW =
+  'w-full justify-start !h-auto min-h-8 min-w-0 max-w-full gap-2 !whitespace-normal [overflow-wrap:anywhere] rounded-lg px-2.5 py-1.5 text-left text-[13px] font-normal'
+
+/** Secondary action pill; `!` overrides Button's later `h-8`/`whitespace-nowrap`. */
 export const PILL =
-  '!h-auto min-h-8 min-w-0 max-w-full gap-1.5 !whitespace-normal [overflow-wrap:anywhere] rounded-[9px] px-3 py-1.5 text-left text-[13px] font-normal'
+  '!h-auto min-h-8 min-w-0 max-w-full gap-1.5 !whitespace-normal [overflow-wrap:anywhere] rounded-[10px] px-3 py-1.5 text-left text-[13px] font-normal'
 
 /** An option of a form, or its "Other" (no role: it opens a field), a check once picked. */
 function Pick({
@@ -247,11 +260,11 @@ function Pick({
       role={role}
       aria-checked={role && on}
       aria-expanded={role ? undefined : on}
-      className={PILL}
+      className={clsx(OPTION_ROW, on && '!bg-state-selected')}
       onClick={onClick}
     >
       {on && <Check aria-hidden className="size-3.5 shrink-0" />}
-      {children}
+      <span className="min-w-0 flex-1 text-left">{children}</span>
     </Button>
   )
 }
@@ -273,7 +286,7 @@ function Marker({ number, answered }: { number: number; answered: boolean }) {
   )
 }
 
-/** In place of the options of a question only a selection answers: where to make it, then Snooze and Dismiss. */
+/** Select-only question notice: where to make the selection, then Snooze and Dismiss. */
 export function SelectToAnswer({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-2 pt-3">

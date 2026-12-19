@@ -2,26 +2,27 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { duplexInstructions, DUPLEX_TOOL_DEADLINE_MS, guardedTool } from './live-deadline.ts'
-import type { ToolCall } from './live-transport.ts'
+import type { ToolCall, ToolOutcome } from './live-transport.ts'
 
 const call: ToolCall = { id: 'c1', tool: 'show', input: { role: 'AXButton', label: 'Save' } }
 
 test('a tool answers with what really happened: done or failed', async () => {
   assert.deepEqual(
     await guardedTool(
-      async () => true,
+      async () => ({ ok: true }),
       () => 0,
     )(call),
     { ok: true, status: 'done' },
   )
   assert.deepEqual(
     await guardedTool(
-      async () => false,
+      async () => ({ ok: false, reason: 'protected_app' }),
       () => 0,
     )(call),
     {
       ok: false,
       status: 'failed',
+      reason: 'protected_app',
     },
   )
   assert.deepEqual(
@@ -34,10 +35,10 @@ test('a tool answers with what really happened: done or failed', async () => {
 })
 
 test('a tool with no answer by the deadline is said to have timed out, and a late result is dropped', async () => {
-  let finish: (ok: boolean) => void = () => {}
+  let finish: (outcome: ToolOutcome) => void = () => {}
   const answer = guardedTool(
     () =>
-      new Promise<boolean>((resolve) => {
+      new Promise<ToolOutcome>((resolve) => {
         finish = resolve
       }),
     () => 0,
@@ -45,23 +46,23 @@ test('a tool with no answer by the deadline is said to have timed out, and a lat
   )
 
   assert.deepEqual(await answer(call), { ok: false, status: 'timed_out' })
-  finish(true)
+  finish({ ok: true })
   assert.ok(DUPLEX_TOOL_DEADLINE_MS >= 15_000 && DUPLEX_TOOL_DEADLINE_MS <= 20_000)
 })
 
 test('a result that lands after an interruption is cancelled, never done', async () => {
   let epoch = 0
-  let finish: (ok: boolean) => void = () => {}
+  let finish: (outcome: ToolOutcome) => void = () => {}
   const pending = guardedTool(
     () =>
-      new Promise<boolean>((resolve) => {
+      new Promise<ToolOutcome>((resolve) => {
         finish = resolve
       }),
     () => epoch,
   )(call)
 
   epoch++
-  finish(true)
+  finish({ ok: true })
   assert.deepEqual(await pending, { ok: false, status: 'cancelled' })
 })
 

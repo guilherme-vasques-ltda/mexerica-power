@@ -3,7 +3,7 @@ import { t } from '../../../i18n'
 import { voiceKeyPageLabel } from '../key-test'
 import { VOICE_PROVIDER_INFO } from '../providers'
 import { SettingsCard } from '../SettingsCard'
-import { TRANSCRIPTION_PROVIDERS } from '../transcription'
+import { TRANSCRIPTION_KEY_PAGES } from '../transcription-names'
 import {
   TRANSCRIPTION_KEY_VAULT,
   useTranscriptionCapabilities,
@@ -17,8 +17,6 @@ import { keyUses } from './voice-blocks'
 
 import type { VoiceCapabilities } from '../contract'
 import type { ReactNode } from 'react'
-
-const [MAMUTE] = TRANSCRIPTION_PROVIDERS
 
 function AccountRow({
   name,
@@ -48,7 +46,10 @@ function AccountRow({
 export function ConnectedAccounts({ userId, voice }: { userId: string; voice: VoiceCapabilities }) {
   const query = useVoiceKeysQuery(userId, voice.keys.length > 0)
   const transcription = useTranscriptionCapabilities(userId)
-  const mamute = useTranscriptionKeysQuery(userId, Boolean(transcription?.personalKey))
+  const transcriptionKeys = useTranscriptionKeysQuery(userId, Boolean(transcription?.personalKey))
+  const deepgramKey = transcriptionKeys.data?.find((key) => key.provider === 'deepgram')
+  // Offered, or saved before the server stopped offering it, so it can still be removed.
+  const deepgram = Boolean(transcription?.choice?.providers.includes('deepgram') || deepgramKey)
 
   if (!voice.keys.length && !transcription?.personalKey) return null
 
@@ -91,15 +92,28 @@ export function ConnectedAccounts({ userId, voice }: { userId: string; voice: Vo
             />
           </AccountRow>
         ))}
-      {transcription?.personalKey && mamute.data !== undefined && (
+      {transcription?.personalKey && transcriptionKeys.data !== undefined && (
         <AccountRow name="Mamute" uses={[t('Transcribe audio and video')]}>
           <VoiceKeyRow
             bare
             userId={userId}
-            provider={MAMUTE}
+            provider="mamute"
             vault={TRANSCRIPTION_KEY_VAULT}
             name="Mamute"
-            saved={mamute.data.at(0)}
+            saved={transcriptionKeys.data.find((key) => key.provider === 'mamute')}
+          />
+        </AccountRow>
+      )}
+      {deepgram && transcriptionKeys.data !== undefined && (
+        <AccountRow name="Deepgram" uses={[t('Transcribe audio and video')]}>
+          <VoiceKeyRow
+            bare
+            userId={userId}
+            provider="deepgram"
+            vault={TRANSCRIPTION_KEY_VAULT}
+            name="Deepgram"
+            link={{ href: TRANSCRIPTION_KEY_PAGES.deepgram!, label: t('Get a Deepgram key') }}
+            saved={deepgramKey}
           />
         </AccountRow>
       )}

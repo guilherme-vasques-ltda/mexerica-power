@@ -11,9 +11,9 @@ import { OUTSIDE } from '@/mexerica/bot-storage/tools'
 
 import { readBotTools } from './bot-tools'
 import { mongoTranscriptionKeyStore } from './key-store'
-import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
 import { MAX_TARGETS } from './mamute-translations'
 import { attachmentMedia, storedMedia } from './media-source'
+import { TRANSCRIPTION_PROVIDERS } from './preferences'
 import { defaultTranscribeDeps, transcribeMedia } from './transcribe-media'
 import { translate } from './translate'
 
@@ -74,8 +74,13 @@ const TRANSCRIBE = {
 
 const EMPTY: PreviewToolModule = { definitions: [], handlers: () => ({}) }
 
+/** Any own key offers the tools; a call then fails clearly without the picked provider's key. */
 const hasOwnKey = async (userId: string) =>
-  Boolean(await mongoTranscriptionKeyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER))
+  (
+    await Promise.all(
+      TRANSCRIPTION_PROVIDERS.map((provider) => mongoTranscriptionKeyStore().get(userId, provider)),
+    )
+  ).some(Boolean)
 
 /** A file posted in this conversation, or, for the owner driving the turn, one of their bot's storage. */
 async function mediaOf(bot: StorageBot, ctx: PreviewToolContext, input: TranscribeInput) {

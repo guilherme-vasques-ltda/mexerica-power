@@ -1,17 +1,16 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { errorHandler } from '@/lib/errors'
+import { AppError, errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { ownedBot } from '../bot-voice-routes'
 import { createMexericaVoiceRoutes } from '../routes'
-import { memoryDeps } from '../test-doubles'
+import { memoryBergaDrive, memoryDeps } from '../test-doubles'
 
-import { BERGA_DRIVE_BOTS_MAX, bergaDriveLive } from './berga-drive'
+import { BERGA_DRIVE_BOTS_MAX } from './berga-drive'
 
-import type { BergaDrive, BergaDriveStore } from './berga-drive'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -73,35 +72,20 @@ const on: MexericaVoiceSettings = {
 }
 const START = new Date('2026-12-18T12:00:00Z')
 let now = START
-let kept = new Map<string, BergaDrive>()
-/** As the real store answers: one write that ties a free, live permission of this team to a call. */
-const drive: BergaDriveStore = {
-  read: (userId) => Promise.resolve(kept.get(userId) ?? null),
-  give: (userId, given) => {
-    kept.set(userId, given)
-
-    return Promise.resolve()
-  },
-  end: (userId, callId) => {
-    if (!callId || kept.get(userId)?.callId === callId) kept.delete(userId)
-
-    return Promise.resolve()
-  },
-  take: (userId, call, at) => {
-    const live = bergaDriveLive(kept.get(userId) ?? null, at)
-
-    if (!live || live.teamId !== call.teamId || (live.callId && live.callId !== call.id))
-      return Promise.resolve(null)
-    live.callId = call.id
-
-    return Promise.resolve(live)
-  },
-}
-const good = { version: 1, bots: [BOT], actions: ['task', 'event'], minutes: 30, heard: true }
+const drive = memoryBergaDrive()
+const { kept } = drive
+/** Whether the sign-in was verified a moment ago, as the server's own check would answer. */
+let recent = true
+const recentSignIn = () =>
+  recent
+    ? Promise.resolve()
+    : Promise.reject(new AppError(403, 'reauth_required', 'Sign in again to continue.'))
+const good = { version: 1, bots: [BOT], actions: ['event'], minutes: 30, heard: true }
 
 beforeEach(() => {
   now = START
-  kept = new Map()
+  kept.clear()
+  recent = true
 })
 
 const ask = async (
@@ -116,6 +100,7 @@ const ask = async (
   const response = await createMexericaVoiceRoutes(settings, {
     ...memoryDeps({ ownedBot, now: () => now }),
     drive,
+    recentSignIn,
   })
     .onError(errorHandler)
     .request(`/relay/berga-drive?teamId=${team}`, {
@@ -167,7 +152,7 @@ describe('what the Berga may do by voice in one call', () => {
   test('nothing is in force until it is given; given, it names the team, the Bots, the actions and when it lapses', async () => {
     expect((await ask('GET')).body).toEqual({
       version: 1,
-      actions: ['task', 'event'],
+      actions: ['event'],
       minutes: [15, 30, 60],
     })
     const given = await ask('PUT', { body: good })
@@ -176,7 +161,7 @@ describe('what the Berga may do by voice in one call', () => {
     expect(given.body.active).toEqual({
       teamId: TEAM,
       bots: [BOT],
-      actions: ['task', 'event'],
+      actions: ['event'],
       expiresAt: '2026-12-18T12:30:00.000Z',
       used: false,
     })
@@ -212,6 +197,25 @@ describe('what the Berga may do by voice in one call', () => {
     expect((await ask('GET')).body.active).toBeUndefined()
   })
 
+  test('being signed in is not enough: the sign-in has to be verified a moment ago', async () => {
+    recent = false
+    const refused = await ask('PUT', { body: good })
+
+    expect(refused.status).toBe(403)
+    expect(refused.body.error?.code).toBe('reauth_required')
+    expect(kept.size).toBe(0)
+    // Reading and taking back need no more than the sign-in; a choice not whole is refused as before.
+    expect((await ask('GET')).status).toBe(200)
+    expect((await ask('DELETE')).status).toBe(200)
+    expect((await ask('PUT', { body: { ...good, minutes: 45 } })).status).toBe(400)
+    recent = true
+    expect((await ask('PUT', { body: good })).status).toBe(200)
+    // What was given stays when a later try is refused.
+    recent = false
+    expect((await ask('PUT', { body: { ...good, minutes: 60 } })).status).toBe(403)
+    expect((await ask('GET')).body.active?.expiresAt).toBe('2026-12-18T12:30:00.000Z')
+  })
+
   test('the person takes it back at any time', async () => {
     await ask('PUT', { body: good })
     expect((await ask('DELETE')).body.active).toBeUndefined()
@@ -229,8 +233,11 @@ describe('what the Berga may do by voice in one call', () => {
       { ...good, minutes: 600 },
       { ...good, actions: [] },
       { ...good, actions: ['message'] },
-      { ...good, actions: ['task', 'delete'] },
-      { ...good, actions: 'task' },
+      { ...good, actions: ['event', 'delete'] },
+      { ...good, actions: 'event' },
+      // A private task has no voice path yet: it is neither offered nor taken.
+      { ...good, actions: ['task'] },
+      { ...good, actions: ['task', 'event'] },
       { ...good, bots: BOT },
       { ...good, bots: [''] },
       { ...good, bots: many },

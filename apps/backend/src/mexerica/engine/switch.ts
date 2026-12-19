@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { updateConversationSettings } from '@/lib/agent/db/settings-history'
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -95,6 +96,7 @@ export async function switchEngine(request: Request, deps = store) {
           ...(!config ? { initialSessionConfig: '' as const } : {}),
           claudeCodePreview: '',
           claudeCodePreviewContext: '',
+          pendingUnsignedSteers: '',
           runtimeFallback: '',
           modelFallback: '',
           instructionsDigest: '',
