@@ -1,16 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Tooltip } from '../../components/ui/tooltip'
+import { Popover } from '@base-ui/react/popover'
+
+import { IconButton } from '../../components/ui/icon-button'
 import { locale, t } from '../../i18n'
 
-import { currentContextUsage } from './contextUsage'
+import { contextUsageRows, currentContextUsage } from './contextUsage'
 
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
-import type { ContextControl } from './contextUsage'
+import type { ContextControl, ContextUsageReading, ContextUsageRow } from './contextUsage'
 
-export type ChatContextUsage = {
-  usedTokens: number
-  limitTokens: number
-}
+export type ChatContextUsage = ContextUsageReading
 
 export function ComposerContext({
   runtimeState,
@@ -20,6 +19,21 @@ export function ComposerContext({
   modelControl: ContextControl
 }) {
   return <ChatContextStatus usage={currentContextUsage(runtimeState, modelControl)} />
+}
+
+function rowLabel(id: ContextUsageRow['id']) {
+  switch (id) {
+    case 'total':
+      return t('Total used')
+    case 'freshTokens':
+      return t('New this reply')
+    case 'cacheReadTokens':
+      return t('Reused from before')
+    case 'cacheWriteTokens':
+      return t('Saved for next time')
+    case 'outputTokens':
+      return t('Last reply')
+  }
 }
 
 export function ChatContextStatus({ usage }: { usage?: ChatContextUsage | null } = {}) {
@@ -44,30 +58,80 @@ export function ChatContextStatus({ usage }: { usage?: ChatContextUsage | null }
   })
 
   return (
-    <Tooltip
-      content={tokens}
-      align="end"
-      trigger={
-        <span
-          tabIndex={0}
-          role="img"
-          aria-label={`${used} · ${tokens} · ${remaining}`}
-          className="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-secondary hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus"
-        />
-      }
-    >
-      <svg
-        aria-hidden
-        viewBox="0 0 16 16"
-        className="size-4 -rotate-90"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <circle cx="8" cy="8" r="6" opacity="0.22" />
-        <circle cx="8" cy="8" r="6" pathLength="100" strokeDasharray={`${String(share)} 100`} />
-      </svg>
-    </Tooltip>
+    <Popover.Root>
+      <Popover.Trigger
+        render={
+          <IconButton
+            label={tokens}
+            aria-label={`${used} · ${tokens} · ${remaining}`}
+            className="ml-auto text-secondary"
+            icon={
+              <svg
+                aria-hidden
+                viewBox="0 0 16 16"
+                className="-rotate-90"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="8" cy="8" r="6" opacity="0.22" />
+                <circle
+                  cx="8"
+                  cy="8"
+                  r="6"
+                  pathLength="100"
+                  strokeDasharray={`${String(share)} 100`}
+                />
+              </svg>
+            }
+          />
+        }
+      />
+      <Popover.Portal>
+        <Popover.Positioner
+          side="top"
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-floating"
+        >
+          <Popover.Popup
+            aria-label={t('Conversation usage')}
+            style={{ transformOrigin: 'var(--transform-origin)' }}
+            className="t-dropdown is-open w-64 max-w-[calc(100vw-24px)] rounded-lg border border-line-control/60 bg-surface-raised p-3 shadow-[shadow:var(--surface-shadow)] outline-none"
+          >
+            <ContextUsageDetail usage={usage} used={used} remaining={remaining} />
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+
+export function ContextUsageDetail({
+  usage,
+  used,
+  remaining,
+}: {
+  usage: ChatContextUsage
+  used: string
+  remaining: string
+}) {
+  return (
+    <div className="space-y-2">
+      <div>
+        <p className="text-[13px] font-medium text-main">{used}</p>
+        <p className="text-xs leading-5 text-secondary">{remaining}</p>
+      </div>
+      <dl className="space-y-1 border-t border-line-control/60 pt-2 text-xs">
+        {contextUsageRows(usage, locale).map((row) => (
+          <div key={row.id} className="flex items-baseline justify-between gap-3">
+            <dt className="text-secondary">{rowLabel(row.id)}</dt>
+            <dd className="tabular-nums text-main">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }
 

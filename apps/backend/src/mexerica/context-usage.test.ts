@@ -45,3 +45,57 @@ test('context is optional and a broken reading never prevents the next prompt', 
     ).toBeUndefined()
   }
 })
+
+const detail = {
+  freshTokens: 1200,
+  cacheReadTokens: 48000,
+  cacheWriteTokens: 900,
+  outputTokens: 640,
+}
+
+test('the last reply counts pass through when the runtime reports them', () => {
+  const full = parseSessionExecutionState({
+    ...idle,
+    contextUsage: { ...reading, ...detail },
+  }).contextUsage
+
+  expect(full).toEqual({ ...reading, ...detail })
+  expect(
+    parseSessionExecutionState({
+      ...idle,
+      contextUsage: { ...reading, freshTokens: 7, outputTokens: 3 },
+    }).contextUsage,
+  ).toEqual({ ...reading, freshTokens: 7, outputTokens: 3 })
+})
+
+test('a runtime without the counts keeps the reading as before, and no zero is invented', () => {
+  const minimal = parseSessionExecutionState({ ...idle, contextUsage: reading }).contextUsage
+
+  expect(minimal).toEqual(reading)
+  expect(Object.keys(minimal ?? {}).sort()).toEqual(['limitTokens', 'model', 'usedTokens'])
+})
+
+test('a broken count drops only that count, never the reading', () => {
+  for (const bad of [-1, 1.5, '12', Number.NaN, Number.POSITIVE_INFINITY, null, 2 ** 53]) {
+    expect(
+      parseSessionExecutionState({
+        ...idle,
+        contextUsage: { ...reading, freshTokens: 5, cacheReadTokens: bad },
+      }).contextUsage,
+    ).toEqual({ ...reading, freshTokens: 5 })
+  }
+})
+
+test('counts never survive without a valid window reading', () => {
+  expect(
+    parseSessionExecutionState({ ...idle, contextUsage: { ...detail, model: 'selected' } })
+      .contextUsage,
+  ).toBeUndefined()
+  expect(
+    parseSessionExecutionState({
+      ...idle,
+      phase: 'failed',
+      contextUsage: { ...reading, ...detail },
+    }).contextUsage,
+  ).toBeUndefined()
+})
