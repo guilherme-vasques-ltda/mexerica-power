@@ -7464,6 +7464,7 @@
   "Some sources were skipped or unavailable.": "ระบบข้ามแหล่งที่มาบางรายการหรือไม่สามารถเข้าถึงได้",
   "Someone": "มีคน",
   "Someone changed this list meanwhile. Review it again and save.": "มีคนเปลี่ยนรายการนี้ในระหว่างนั้น ตรวจสอบอีกครั้งแล้วบันทึก",
+  "Someone else changed this project. Open it again to see the changes before saving.": "มีคนอื่นแก้ไขโปรเจกต์นี้ เปิดใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลงก่อนบันทึก",
   "Someone else’s computer. Its owner can see what runs here.": "นี่คือคอมพิวเตอร์ของผู้อื่น เจ้าของมองเห็นงานที่ทำที่นี่ได้",
   "Someone may have seen my old password": "อาจมีคนเห็นรหัสผ่านเก่าของฉัน",
   "Someone on your team": "คนในทีมของคุณ",

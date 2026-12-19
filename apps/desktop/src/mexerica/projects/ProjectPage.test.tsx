@@ -47,6 +47,8 @@ Object.assign(dom, {
       calls.push(op)
       if (op.kind === 'capabilities') return { ok: true, value: capabilities }
       if (op.kind === 'list') return { ok: true, value: { projects: listed } }
+      if (op.kind === 'update' && op.expectedRevision !== (listed[0]?.revision ?? 0))
+        return { ok: false, status: 409, message: 'The project changed elsewhere' }
 
       return { ok: true, value: { ...saved, revision: saved.revision + 1 } }
     },
@@ -314,4 +316,22 @@ test('someone who reads only sees the choice without changing it', async () => {
 
   assert.equal(toggle.getAttribute('aria-checked'), 'false')
   assert.equal(toggle.disabled, true)
+})
+
+test('a list refreshed while the page is open never lends its revision to the old draft', async () => {
+  capabilities = { projects: 1, reposForBots: 1 }
+  await render(saved)
+  listed = [{ ...saved, revision: 5, repos: [{ ...saved.repos[0]!, useWithBots: false }] }]
+  await act(async () => queryClient.invalidateQueries())
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  await type('input', 'Loja 2')
+  await click('Save')
+  assert.deepEqual(
+    sent().map((op) => op.kind === 'update' && op.expectedRevision),
+    [4],
+  )
+  assert.deepEqual(messages, [
+    'Someone else changed this project. Open it again to see the changes before saving.',
+  ])
+  assert.equal(left(), false)
 })
