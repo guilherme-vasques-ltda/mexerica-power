@@ -59,6 +59,7 @@ import { platformConfig } from './config/platform'
 import { storageConfig } from './config/storage'
 import { voiceConfig } from './config/voice'
 import { webhooksConfig } from './config/webhooks'
+import { webrtcConfig } from './config/webrtc'
 
 const core = coreConfig()
 
@@ -134,4 +135,5 @@ export const config = {
   },
   mexericaWhatsapp: mexericaWhatsappConfig(),
   webhooks: webhooksConfig(),
+  webrtc: webrtcConfig(),
 }
