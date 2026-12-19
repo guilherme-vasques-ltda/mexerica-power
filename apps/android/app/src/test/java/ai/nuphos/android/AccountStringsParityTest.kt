@@ -17,7 +17,7 @@ class AccountStringsParityTest {
         val base = stringsIn(File(values, "strings.xml"))
         val locales = values.parentFile!!.listFiles { dir -> dir.name.startsWith("values-") }!!
             .map { File(it, "strings.xml") }.filter { it.isFile }
-        assertEquals(8, locales.size)
+        assertEquals(21, locales.size)
         for (file in locales) {
             val strings = stringsIn(file)
             assertTrue("values/strings.xml is missing ${keys.first()}", base.keys.containsAll(keys))

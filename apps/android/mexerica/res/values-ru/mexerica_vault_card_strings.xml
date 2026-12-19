@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">Сохраните секрет в хранилище</string>
+    <string name="mexerica_vault_card_requested_in">Запрошено в %1$s</string>
+    <string name="mexerica_vault_card_saves">Сохраняется в Сейфе, зашифровано на этом телефоне.</string>
+    <string name="mexerica_vault_card_who_new">Кто может использовать: вы и Bot на %1$s.</string>
+    <string name="mexerica_vault_card_who_existing">Кто может использовать: уже добавленные устройства.</string>
+    <string name="mexerica_vault_card_placeholder">Вставьте значение</string>
+    <string name="mexerica_vault_card_reveal">Раскрыть ценности</string>
+    <string name="mexerica_vault_card_hide">Скрыть значения</string>
+    <string name="mexerica_vault_card_exists">Секрет с таким именем уже существует; сохранение заменяет свое значение на всех своих устройствах.</string>
+    <string name="mexerica_vault_card_no_target">Включите Сейф на компьютере Bot в Настройки › Сейф на Desktop.</string>
+    <string name="mexerica_vault_card_footer">Никогда не отображается в чате или ИИ.</string>
+    <string name="mexerica_vault_card_cancel">Отмена</string>
+    <string name="mexerica_vault_card_save">Сохранить</string>
+    <string name="mexerica_vault_card_replace">Заменить</string>
+    <string name="mexerica_vault_card_saving">Сохранение…</string>
+    <string name="mexerica_vault_card_failed">Не удалось сохранить в Сейфе: %1$s</string>
+    <string name="mexerica_vault_card_saved">Сохранено в Хранилище.</string>
+    <string name="mexerica_vault_card_dismissed">Уволен. Оно продолжается без ответа.</string>
+    <string name="mexerica_vault_card_closed">Этот запрос закрыт. Спросите секрет еще раз в чате.</string>
+    <string name="mexerica_vault_card_confirm_first">Чтобы сохранить, откройте Сейф на этом телефоне и подтвердите %1$s.</string>
+</resources>

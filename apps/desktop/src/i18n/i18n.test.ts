@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { matchLocale, t } from './index.ts'
+import { isRtlLocale, matchLocale, t } from './index.ts'
 import { loadAllLocalesForTest } from './loadAllLocalesForTest.ts'
 
 const MESSAGES = loadAllLocalesForTest()
@@ -83,8 +83,31 @@ test('matchLocale maps system languages to supported locales', () => {
   assert.equal(matchLocale('zh'), 'zh-CN')
   assert.equal(matchLocale('ja-JP'), 'ja')
   assert.equal(matchLocale('es-419'), 'es')
+  assert.equal(matchLocale('es-AR'), 'es-AR')
+  assert.equal(matchLocale('es_AR'), 'es-AR')
+  assert.equal(matchLocale('pt-BR'), 'pt-BR')
+  assert.equal(matchLocale('pt'), 'pt-BR')
+  assert.equal(matchLocale('pt-PT'), 'pt-PT')
+  assert.equal(matchLocale('pt_PT'), 'pt-PT')
   assert.equal(matchLocale('id-ID'), 'id')
+  assert.equal(matchLocale('in-ID'), 'id')
   assert.equal(matchLocale('fr-FR'), 'fr')
   assert.equal(matchLocale('fr-CA'), 'fr')
-  assert.equal(matchLocale('de-DE'), undefined)
+  assert.equal(matchLocale('hi-IN'), 'hi')
+  assert.equal(matchLocale('it-IT'), 'it')
+  assert.equal(matchLocale('bn-BD'), 'bn')
+  assert.equal(matchLocale('ru-RU'), 'ru')
+  assert.equal(matchLocale('ur-PK'), 'ur')
+  assert.equal(matchLocale('gn-PY'), 'gn')
+  assert.equal(matchLocale('de-DE'), 'de')
+  assert.equal(matchLocale('pl-PL'), 'pl')
+  assert.equal(matchLocale('uk-UA'), 'uk')
+  assert.equal(matchLocale('sv-SE'), undefined)
+})
+
+test('isRtlLocale identifies Urdu as RTL', () => {
+  assert.equal(isRtlLocale('ur'), true)
+  assert.equal(isRtlLocale('en'), false)
+  assert.equal(isRtlLocale('pt-BR'), false)
+  assert.equal(isRtlLocale('hi'), false)
 })

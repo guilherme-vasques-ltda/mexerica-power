@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_task_title">نیا ٹاسک</string>
+    <string name="new_task_cancel">منسوخ کریں</string>
+    <string name="new_task_welcome">آگے کیا ہے؟</string>
+    <string name="new_task_welcome_name">%1$s، آگے کیا ہے؟</string>
+</resources>

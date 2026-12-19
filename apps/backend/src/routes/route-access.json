@@ -1567,6 +1567,8 @@
   "POST /teams/:teamId/linear/keys": "member",
   "PATCH /teams/:teamId/linear/keys/:id": "member",
   "DELETE /teams/:teamId/linear/keys/:id": "member",
+  "PUT /teams/:teamId/linear/accounts/:accountId/bots/:botId": "member",
+  "PUT /teams/:teamId/linear/accounts/:accountId/new-bots": "member",
   "POST /teams/:teamId/personal-credentials/gmail/send": "member",
   "POST /teams/:teamId/personal-credentials/linear/graphql": "member",
   "POST /teams/:teamId/personal-credentials/github/write": "member",

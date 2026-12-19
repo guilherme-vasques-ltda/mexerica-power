@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">Bot-এর অবস্থা। যে Bot আপনাকে চায় তা দেখায় বা একটি বাছুন।</string>
+    <string name="widget_bots_description">আপনার Bots-এর অবস্থা, প্রথমে যাদের আপনাকে দরকার।</string>
+    <string name="widget_signed_out_message">আপনার Bots ও তাদের অবস্থা এখানে দেখাবে।</string>
+</resources>

@@ -21,8 +21,22 @@ describe('push templates (MEP-402)', () => {
   })
 
   test('unknown language falls back to English', () => {
-    expect(pushTemplate('de-DE', 'triggerPausedTitle')).toBe('Trigger paused')
+    expect(pushTemplate('xx-XX', 'triggerPausedTitle')).toBe('Trigger paused')
     expect(pushTemplate(null, 'skillPackTitle')).toBe('Skill pack update available')
+  })
+
+  test('new locales return localized push templates', () => {
+    expect(pushTemplate('de-DE', 'triggerPausedTitle')).toBe('Auslöser pausiert')
+    expect(pushTemplate('pt-PT', 'botSignedOutTitle')).toBe('Bot sem sessão iniciada')
+    expect(pushTemplate('es-AR', 'botSignedOutTitle')).toBe('Bot sin sesión iniciada')
+    expect(pushTemplate('it', 'triggerPausedTitle')).toBe('Trigger in pausa')
+    expect(pushTemplate('pl', 'triggerPausedTitle')).toBe('Wyzwalacz wstrzymany')
+    expect(pushTemplate('ru', 'triggerPausedTitle')).toBe('Триггер на паузе')
+    expect(pushTemplate('uk', 'triggerPausedTitle')).toBe('Тригер на паузі')
+    expect(pushTemplate('hi', 'triggerPausedTitle')).toBe('ट्रिगर रोका गया')
+    expect(pushTemplate('bn', 'triggerPausedTitle')).toBe('ট্রিগার বিরত রাখা হয়েছে')
+    expect(pushTemplate('ur', 'triggerPausedTitle')).toBe('ٹرگر روک دیا گیا')
+    expect(pushTemplate('gn', 'triggerPausedTitle')).toBe('Trigger opyta sapy’a')
   })
 
   test('turn copy keeps the English tool name only in English', () => {

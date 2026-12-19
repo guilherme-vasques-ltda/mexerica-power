@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">بلند آواز سے پڑھیں</string>
+    <string name="mexerica_voice_read_stop">پڑھنا بند کرو</string>
+    <string name="mexerica_voice_read_failed">جواب بلند آواز سے نہیں پڑھ سکا</string>
+    <string name="mexerica_voice_read_device">اس فون کی آواز (مفت)</string>
+    <string name="mexerica_voice_read_help">ہر جواب کے نیچے سننے کے بٹن کے لیے۔ فون کی آواز مفت ہے۔</string>
+    <string name="mexerica_voice_read_key_missing">سیٹنگز &gt; آواز میں درست کلید شامل کریں۔</string>
+    <string name="mexerica_voice_read_busy">وائس فراہم کنندہ مصروف ہے۔ بعد میں کوشش کریں۔</string>
+</resources>

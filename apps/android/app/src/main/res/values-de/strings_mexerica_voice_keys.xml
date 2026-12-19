@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">Deine Sprachtasten</string>
+    <string name="mexerica_voice_keys_help">Live-Anrufe und Anbieterstimmen nutzen deinen eigenen Schlüssel, der dir vom Anbieter in Rechnung gestellt wird. Der Schlüssel wird überprüft und dann verschlüsselt auf dem Server gespeichert; Es wird nie wieder angezeigt und erreicht weder dein Bots noch den Chat.</string>
+    <string name="mexerica_voice_key_none">Kein Schlüssel</string>
+    <string name="mexerica_voice_key_ending">Schlüssel endet auf %1$s</string>
+    <string name="mexerica_voice_key_broken">Der Schlüssel mit der Endung %1$s funktioniert nicht mehr</string>
+    <string name="mexerica_voice_key_paste">Füge einen Schlüssel ein</string>
+    <string name="mexerica_voice_key_replace">Ersetze den Schlüssel</string>
+    <string name="mexerica_voice_key_save">Speichern</string>
+    <string name="mexerica_voice_key_test">Testen</string>
+    <string name="mexerica_voice_key_remove">Entfernen</string>
+    <string name="mexerica_voice_key_invalid">Der Anbieter hat diesen Schlüssel nicht akzeptiert.</string>
+    <string name="mexerica_voice_key_malformed">Dies sieht nicht wie ein API-Schlüssel aus.</string>
+    <string name="mexerica_voice_key_limited">Zu viele Schlüsselkontrollen. Versuche es später noch einmal.</string>
+    <string name="mexerica_voice_key_unreachable">Der Sprachanbieter konnte nicht erreicht werden. Versuche es erneut.</string>
+    <string name="mexerica_voice_key_testing">Testen…</string>
+    <string name="mexerica_voice_key_works">Dieser Schlüssel funktioniert.</string>
+    <string name="mexerica_voice_key_test_failed">Der Schlüssel konnte nicht getestet werden. Versuche es erneut.</string>
+    <string name="mexerica_voice_key_get_openai">Hole sich einen OpenAI-Schlüssel</string>
+    <string name="mexerica_voice_key_get_google">Besorge sich einen Google-Schlüssel</string>
+    <string name="mexerica_voice_key_get_xai">Hole sich einen Grok (xAI)-Schlüssel</string>
+</resources>

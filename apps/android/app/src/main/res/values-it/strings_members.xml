@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="members_title">Membri del team</string>
+    <string name="members_entry">Membri</string>
+    <string name="members_section_members">Membri</string>
+    <string name="members_section_invitations">Inviti in attesa</string>
+    <string name="members_invite_title">Invita via email</string>
+    <string name="members_email">Indirizzo email</string>
+    <string name="members_role">Ruolo</string>
+    <string name="members_invite">Invita</string>
+    <string name="members_owner">Proprietario</string>
+    <string name="members_actions">Azioni per %1$s</string>
+    <string name="members_resend">Invia di nuovo</string>
+    <string name="members_cancel_invite">Annulla invito</string>
+    <string name="members_remove">Rimuovere dalla squadra</string>
+    <string name="members_remove_confirm">Rimuovere %1$s dal team? Perderà subito l’accesso.</string>
+    <string name="members_cancel_confirm">Annullare l’invito a %1$s?</string>
+    <string name="members_leave">Lascia la squadra</string>
+    <string name="members_leave_confirm">Lasciare questo team? Perderai l’accesso finché qualcuno non ti inviterà di nuovo.</string>
+    <string name="members_invited">Invito inviato a %1$s.</string>
+    <string name="members_invited_no_email">Invito creato per %1$s, ma email non inviata.</string>
+    <string name="members_resent">Invito inviato di nuovo a %1$s.</string>
+    <string name="members_resent_no_email">L’invito per %1$s è ancora aperto, ma l’email non è stata inviata.</string>
+    <string name="members_cancelled">Invito a %1$s annullato.</string>
+    <string name="members_role_changed">%1$s ora è %2$s.</string>
+    <string name="members_removed">%1$s è stato rimosso dal team.</string>
+    <string name="members_load_failed">Impossibile caricare i membri del team.</string>
+    <string name="members_err_invalid_email">Inserisci un indirizzo email valido.</string>
+    <string name="members_err_invite">Impossibile inviare l’invito.</string>
+    <string name="members_err_member">Impossibile aggiornare il membro.</string>
+    <string name="members_err_leave">Impossibile lasciare il team.</string>
+    <string name="members_err_owner_role">Il ruolo del proprietario non può essere cambiato.</string>
+    <string name="members_err_self_role">Non puoi cambiare il tuo ruolo.</string>
+    <string name="members_err_owner_remove">Il proprietario non può essere rimosso.</string>
+    <string name="members_err_self_remove">Non puoi rimuoverti da solo. Usa Lascia team.</string>
+    <string name="members_err_last_admin">Un team ha bisogno di almeno un amministratore.</string>
+    <string name="members_err_owner_leave">Il proprietario non può uscire. Trasferisci o elimina prima il team.</string>
+    <string name="members_err_last_admin_leave">Sei l’ultimo amministratore. Nomina prima qualcun altro.</string>
+    <string name="members_err_member_gone">Quel membro non c’è più.</string>
+    <string name="members_err_invite_gone">Quell’invito non esiste più.</string>
+    <string name="members_err_already_invited">Questa email è già stata invitata.</string>
+    <string name="members_err_resend_too_soon">Questo invito è stato inviato poco fa. Riprova tra qualche minuto.</string>
+    <string name="members_err_forbidden">Solo gli amministratori del team possono farlo.</string>
+</resources>
