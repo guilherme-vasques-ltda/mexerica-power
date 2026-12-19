@@ -22,11 +22,11 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { personalOwnToken } from '@/lib/personal-credentials'
 import { personalCredentials, teamByosBindings } from '@/models'
-import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 
 import { teamMembers } from '../composio-departure-marks'
 import { directChat, directChatDefaults } from '../google-calendar/direct-chat'
 import { currentEntry } from '../official-mcp/membership'
+import { effectiveCredentialAccess } from '../personal-owner-access'
 
 import { LinearApiError } from './api'
 import { linearEnabled } from './availability'
