@@ -164,6 +164,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await mutate(direct)).status).toBe(200)
       expect((await mutate({ ...direct, channel: room, mode: 'room' })).status).toBe(200)
       expect(await (await mutate({ kind: 'list' }, foreign)).json()).toEqual([])
+      expect(await (await mutate({ kind: 'list' })).json()).toMatchObject([
+        { id: offer.id, seenAt: null },
+      ])
       expect((await mutate(accept, token, otherTeamId)).status).toBe(404)
       expect((await mutate({ ...direct, channel: foreignChat })).status).toBe(404)
       const otherOffer = (await (await mutate(accept, foreign, otherTeamId)).json()) as typeof offer
@@ -231,9 +234,11 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           account: 'Conta A',
           provider: 'Grok Bot',
           activation: 'manual',
+          seenAt: expect.any(String),
+          expiresAt: expect.any(String),
           conversations: [
-            { channel: privateChat, kind: 'direct' },
-            { channel: room, kind: 'room' },
+            { channel: privateChat, kind: 'direct', waiting: false },
+            { channel: room, kind: 'room', waiting: false },
           ],
         },
       ])
@@ -248,6 +253,14 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
       expect(retries.map((item) => item.status)).toEqual([200, 200])
       const privateTurn = (await retries[0]!.json()) as { id: string }
+      const waiting = (await (await mutate({ kind: 'list' })).json()) as {
+        conversations: { channel: string; kind: string; waiting: boolean }[]
+      }[]
+
+      expect(waiting[0]?.conversations).toEqual([
+        { channel: privateChat, kind: 'direct', waiting: true },
+        { channel: room, kind: 'room', waiting: false },
+      ])
 
       expect(await retries[1]!.json()).toEqual(privateTurn)
       const roomTurn = (await (
@@ -330,12 +343,36 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(
         saved.find((item) => item.messageId === `bridge-reply-${replacement.id}`)?.metadata,
       ).toMatchObject({
-        sender: { type: 'agent', id: offer.id, displayName: 'Sabiá · Grok Bot · Conta A' },
+        sender: { type: 'agent', id: offer.id, displayName: 'Sabiá' },
       })
       const queued = async (text: string) =>
         (await (await mutate({ ...ask, channel: room, request: randomUUID(), text })).json()) as {
           id: string
         }
+      const before = await bridgeLinks().findOne({ _id: offer.id })
+      const roomEpoch = before?.grants.find((item) => item.channel === room)?.epoch ?? ''
+      const filler = (state: 'answered' | 'pending', minutes: number) =>
+        Array.from({ length: 40 }, () => ({
+          id: randomUUID(),
+          request: randomUUID(),
+          channel: room,
+          epoch: roomEpoch,
+          text: 'Antigo',
+          state,
+          expiresAt: new Date(Date.now() + minutes * 60_000),
+        }))
+
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('answered', -1) } })
+      await queued('Depois de quarenta')
+      expect((await bridgeLinks().findOne({ _id: offer.id }))?.turns).toHaveLength(1)
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('answered', 30) } })
+      await queued('Depois de quarenta respondidos')
+      expect((await bridgeLinks().findOne({ _id: offer.id }))?.turns).toHaveLength(41)
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: filler('pending', 30) } })
+      expect(
+        (await mutate({ ...ask, channel: room, request: randomUUID(), text: 'Cheio' })).status,
+      ).toBe(409)
+      await bridgeLinks().updateOne({ _id: offer.id }, { $set: { turns: before?.turns ?? [] } })
       const expired = await queued('Prazo vence')
       const baseTime = Date.now()
 

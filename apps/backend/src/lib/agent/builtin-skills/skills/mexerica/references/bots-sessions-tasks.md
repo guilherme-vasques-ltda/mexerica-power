@@ -13,6 +13,13 @@
   - **Can view** (read-only)
   - **Can reply** — requires computer access on the machine where the conversation runs (granted via standing computer access or a per-conversation permission card).
 
+## Grok Bot (external Bot)
+- **What it is:** the Grok Bot keeps running in Grok; Mexerica only carries the conversation to it. It does not receive anything on its own: Grok reads your messages when you ask it there.
+- **Connect:** **Bots → + → Connect external Bot**. A private chat named "Grok" (then "Grok 2"…) opens on the **Connection with Grok** page, with numbered steps: open Grok (**Connect apps → Add a custom connector**), choose **Remote HTTPS** and paste the address (**Copy address**), under **Headers** type `Authorization` and paste the value (**Copy value**, shown only right after connecting), save, then tell Grok "check my messages on Mexerica".
+- **Status** (top of the chat and on the page): "Not connected in Grok yet", "Connected — waiting for Grok to fetch your message", "Last contact from Grok: 2 min ago", "Connection expired — connect again". After you send, a hint under the message box reminds you to ask Grok.
+- **Limits:** the connection lasts 24 hours from creation (then connect again); each message waits up to 30 minutes for Grok; up to 40 messages can wait at once. Text only. Grok does not read by itself on a schedule yet.
+- **Disconnect:** on the page, **Disconnect** (remove the connector in Grok too). Click the status at the top of the chat to open the page again.
+
 ## Subtasks, Fork, Task Plan, Background & Shared Tasks
 - **Subtasks & background tasks:** Bots can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork task** / **Fork Bot** (or **Fork into an isolated worktree** when applicable) branches a conversation without altering the original.

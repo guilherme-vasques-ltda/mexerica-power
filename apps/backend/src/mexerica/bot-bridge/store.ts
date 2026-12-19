@@ -34,6 +34,7 @@ export type Link = Scope & {
   invite?: string
   bearer?: string
   revoked?: true
+  seenAt?: Date
   grants: Grant[]
   turns: Turn[]
 }
