@@ -32,10 +32,30 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
   mexericaOfficialMcpList: (teamId: string) =>
     ipcRenderer.invoke('mexerica:officialMcpList', teamId),
-  mexericaStartOfficialMcp: (teamId: string, provider: string, acceptBroad?: boolean) =>
-    ipcRenderer.invoke('mexerica:officialMcpStart', teamId, provider, acceptBroad),
+  mexericaStartOfficialMcp: (
+    teamId: string,
+    provider: string,
+    acceptBroad?: boolean,
+    target?: { add: true } | { connection: string },
+  ) => ipcRenderer.invoke('mexerica:officialMcpStart', teamId, provider, acceptBroad, target),
   mexericaDisconnectOfficialMcp: (teamId: string, provider: string) =>
     ipcRenderer.invoke('mexerica:officialMcpDisconnect', teamId, provider),
+  mexericaDisconnectOfficialMcpAccount: (teamId: string, provider: string, connection: string) =>
+    ipcRenderer.invoke('mexerica:officialMcpDisconnectAccount', teamId, provider, connection),
+  mexericaRenameOfficialMcp: (
+    teamId: string,
+    provider: string,
+    connection: string,
+    name: string | null,
+  ) => ipcRenderer.invoke('mexerica:officialMcpRename', teamId, provider, connection, name),
+  mexericaSetOfficialMcpBot: (
+    teamId: string,
+    provider: string,
+    connection: string,
+    botId: string,
+    allowed: boolean,
+  ) =>
+    ipcRenderer.invoke('mexerica:officialMcpSetBot', teamId, provider, connection, botId, allowed),
   mexericaGoogleCalendarList: (teamId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarList', teamId),
   mexericaGoogleCalendarStart: (teamId: string) =>

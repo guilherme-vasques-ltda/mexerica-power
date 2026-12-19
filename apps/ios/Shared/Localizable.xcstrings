@@ -2856,9 +2856,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld aprovações registradas."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aprovação registrada."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aprovações registradas."
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -2914,9 +2926,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld comandos"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comando"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comandos"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -2972,9 +2996,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld conexões"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conexão"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld conexões"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -3146,9 +3182,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld arquivos"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld arquivo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld arquivos"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -3281,9 +3329,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld skills instaladas serão apagadas."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld skill instalada será apagada."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld skills instaladas serão apagadas."
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -3403,9 +3463,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld tarefas"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tarefa"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tarefas"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -3922,9 +3994,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld repositórios"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld repositório"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld repositórios"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -3992,9 +4076,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld pedidos esperando sua decisão"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pedido esperando sua decisão"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pedidos esperando sua decisão"
+                }
+              }
+            }
           }
         },
         "fr" : {
@@ -4175,6 +4271,106 @@
         }
       }
     },
+    "%lld runtimes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld runtime"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld runtimes"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld IA"
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld runtime"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld runtimes"
+                }
+              }
+            }
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld runtime"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個のランタイム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "런타임 %lld개"
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld IA"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld IAs"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld รันไทม์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个运行环境"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個執行環境"
+          }
+        }
+      }
+    },
     "%lld seconds" : {
       "localizations" : {
         "es" : {
@@ -4208,9 +4404,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld segundos"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld segundo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld segundos"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -4266,9 +4474,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld passos"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld passo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld passos"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -6235,7 +6455,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una computadora en la nube de Mexerica, con Claude Code, Codex y otras IA. Solo las computadoras encendidas cuentan en el límite de tu plan."
+            "value" : "Una computadora Linux que Mexerica mantiene por ti, con Claude Code, Codex y otras IA. Solo las computadoras encendidas cuentan en el límite de tu plan."
           }
         },
         "fr" : {
@@ -6265,7 +6485,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um computador na nuvem do Mexerica, com Claude Code, Codex e outras IAs. Só os computadores ligados contam no limite do seu plano."
+            "value" : "Um computador Linux que o Mexerica mantém para você, com Claude Code, Codex e outras IAs. Só os computadores ligados contam no limite do seu plano."
           }
         },
         "th" : {
@@ -6293,7 +6513,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una computadora en la nube de Mexerica, con Claude Code, Codex y otras IA. Solo las computadoras encendidas cuentan en el límite de tu plan."
+            "value" : "Una computadora Linux que Mexerica mantiene por ti, con Claude Code, Codex y otras IA. Solo las computadoras encendidas cuentan en el límite de tu plan."
           }
         },
         "fr" : {
@@ -6323,7 +6543,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um computador na nuvem do Mexerica, com Claude Code, Codex e outras IAs. Só os computadores ligados contam no limite do seu plano."
+            "value" : "Um computador Linux que o Mexerica mantém para você, com Claude Code, Codex e outras IAs. Só os computadores ligados contam no limite do seu plano."
           }
         },
         "th" : {
@@ -6613,7 +6833,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um runtime novo leva um momento para iniciar."
+            "value" : "Uma IA nova leva um instante para ligar."
           }
         },
         "th" : {
@@ -7019,7 +7239,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um administrador da equipe adiciona conectores próprios (MCP) nas Configurações."
+            "value" : "Um administrador da equipe adiciona conectores próprios (MCP) nos Ajustes."
           }
         },
         "th" : {
@@ -10035,7 +10255,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar bot"
+            "value" : "Adicionar Bot"
           }
         },
         "th" : {
@@ -10209,7 +10429,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar um runtime"
+            "value" : "Adicionar uma IA"
           }
         },
         "th" : {
@@ -11949,7 +12169,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Outro runtime neste computador já tem este nome."
+            "value" : "Outra IA neste computador já tem este nome."
           }
         },
         "th" : {
@@ -12762,7 +12982,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arquivar bot"
+            "value" : "Arquivar Bot"
           }
         },
         "th" : {
@@ -15116,7 +15336,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avatares de bots"
+            "value" : "Avatares dos Bots"
           }
         },
         "th" : {
@@ -15232,7 +15452,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Detalhes do bot"
+            "value" : "Detalhes do Bot"
           }
         },
         "th" : {
@@ -15348,7 +15568,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instruções do bot"
+            "value" : "Instruções do Bot"
           }
         },
         "th" : {
@@ -15522,7 +15742,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reações e emojis do bot"
+            "value" : "Reações e emojis do Bot"
           }
         },
         "th" : {
@@ -15928,7 +16148,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os bots reagem às suas mensagens com emoji, usam emojis nas respostas e veem como você reagiu às mensagens deles. Desligue para respostas só em texto, sem reações dos bots. Você continua podendo reagir às mensagens."
+            "value" : "Os Bots reagem às suas mensagens com emoji, usam emojis nas respostas e veem como você reagiu às mensagens deles. Desligue para respostas só em texto, sem reações dos Bots. Você continua podendo reagir às mensagens."
           }
         },
         "th" : {
@@ -16218,7 +16438,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome do bucket"
+            "value" : "Nome do espaço (“bucket”)"
           }
         },
         "th" : {
@@ -18923,7 +19143,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha um runtime"
+            "value" : "Escolha uma IA"
           }
         },
         "th" : {
@@ -21024,9 +21244,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fechada, %lld bots"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fechada, %lld Bot"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fechada, %lld Bots"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -22423,7 +22655,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computadores encontrados: %lld. Verifique o runtime e a configuração do modelo."
+            "value" : "Computadores encontrados: %lld. Confira a IA e a escolha do modelo."
           }
         },
         "th" : {
@@ -22481,7 +22713,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computadores encontrados: %lld. O Mexerica Engine está disponível."
+            "value" : "Computadores encontrados: %lld. A IA incluída está disponível."
           }
         },
         "th" : {
@@ -22597,7 +22829,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computadores encontrados: %lld. Entre em um modelo ou use o Mexerica Engine."
+            "value" : "Computadores encontrados: %lld. Entre em um modelo ou use a IA incluída."
           }
         },
         "th" : {
@@ -23759,7 +23991,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecte um computador primeiro. Você pode voltar aqui quando o runtime dele estiver pronto."
+            "value" : "Conecte um computador primeiro. Você pode voltar aqui quando ele estiver pronto."
           }
         },
         "th" : {
@@ -24627,9 +24859,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conectado. Liberado para %lld Bots, incluindo este."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conectado. Liberado para %lld Bot, este mesmo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Conectado. Liberado para %lld Bots, incluindo este."
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -25615,7 +25859,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Continue quando o runtime do seu Box conectar."
+            "value" : "Continue quando a IA do seu Box se conectar."
           }
         },
         "th" : {
@@ -26429,7 +26673,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copie aqui o nome do bucket, o Endpoint e as duas chaves."
+            "value" : "Copie aqui o nome do espaço, o Endpoint e as duas chaves."
           }
         },
         "th" : {
@@ -26487,7 +26731,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copie aqui o nome do bucket, a região e as duas chaves."
+            "value" : "Copie aqui o nome do espaço, a região e as duas chaves."
           }
         },
         "th" : {
@@ -26545,7 +26789,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copie aqui o nome do bucket, o endereço S3 e as duas chaves."
+            "value" : "Copie aqui o nome do espaço, o endereço S3 e as duas chaves."
           }
         },
         "th" : {
@@ -26603,7 +26847,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copie aqui o nome do bucket, o endereço S3 da região e as duas chaves."
+            "value" : "Copie aqui o nome do espaço, o endereço S3 da região e as duas chaves."
           }
         },
         "th" : {
@@ -27241,7 +27485,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um bucket em Object Storage."
+            "value" : "Crie um espaço de armazenamento (“bucket”) no Object Storage."
           }
         },
         "th" : {
@@ -27299,7 +27543,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um bucket no R2 Object Storage."
+            "value" : "Crie um espaço de armazenamento (“bucket”) no R2 Object Storage."
           }
         },
         "th" : {
@@ -27357,7 +27601,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um bucket no S3 e anote a região dele."
+            "value" : "Crie um espaço de armazenamento (“bucket”) no S3 e anote a região dele."
           }
         },
         "th" : {
@@ -27415,7 +27659,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um bucket privado no B2 Cloud Storage."
+            "value" : "Crie um espaço de armazenamento (“bucket”) privado no B2 Cloud Storage."
           }
         },
         "th" : {
@@ -27531,7 +27775,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie uma chave de acesso para esse bucket."
+            "value" : "Crie uma chave de acesso para esse espaço."
           }
         },
         "th" : {
@@ -27589,7 +27833,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um token de API com Object Read & Write só para esse bucket."
+            "value" : "Crie uma chave de API (API token) com permissão de leitura e gravação de objetos (Object Read & Write) só para esse espaço."
           }
         },
         "th" : {
@@ -28344,7 +28588,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em Application Keys, adicione uma chave nova com acesso de leitura e escrita só a este bucket. O keyID é o ID da chave de acesso e o applicationKey é a chave secreta. A chave secreta aparece uma vez só."
+            "value" : "Em Chaves de aplicativo (Application Keys), adicione uma chave nova com acesso de leitura e gravação só a este espaço. O keyID é o ID da chave de acesso e o applicationKey é a chave secreta. A chave secreta só aparece uma vez."
           }
         },
         "th" : {
@@ -28402,7 +28646,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em Application Keys, crie uma chave com Read and Write só para esse bucket."
+            "value" : "Em Chaves de aplicativo (Application Keys), crie uma chave com leitura e gravação (Read and Write) só para esse espaço."
           }
         },
         "th" : {
@@ -28460,7 +28704,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Backblaze, abra B2 Cloud Storage, depois Buckets, e copie o nome do bucket."
+            "value" : "No Backblaze, abra B2 Cloud Storage, depois Buckets, e copie o nome do espaço."
           }
         },
         "th" : {
@@ -28518,7 +28762,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No IAM, crie um usuário que só pode ler, gravar e apagar objetos neste bucket. Em Security credentials, crie uma chave de acesso e copie os dois valores. A chave secreta aparece uma vez só."
+            "value" : "No IAM, crie um usuário que só pode ler, gravar e apagar arquivos neste espaço. Em Credenciais de segurança (Security credentials), crie uma chave de acesso e copie os dois valores. A chave secreta só aparece uma vez."
           }
         },
         "th" : {
@@ -28576,7 +28820,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No IAM, crie um usuário que só pode usar esse bucket e uma chave de acesso para ele."
+            "value" : "No IAM, crie um usuário que só pode usar esse espaço e uma chave de acesso para ele."
           }
         },
         "th" : {
@@ -28634,7 +28878,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No R2, abra Manage API tokens e crie um token com Object Read & Write só para este bucket. Copie o Access Key ID e o Secret Access Key. A chave secreta aparece uma vez só."
+            "value" : "No R2, abra Gerenciar chaves de API (Manage API tokens) e crie uma chave com permissão de leitura e gravação de objetos (Object Read & Write) só para este espaço. Copie o Access Key ID e o Secret Access Key. A chave secreta só aparece uma vez."
           }
         },
         "th" : {
@@ -28692,7 +28936,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No R2, abra o bucket e depois Settings. Copie o endereço da S3 API sem o nome do bucket no fim. Ele tem a cara de https://<id-da-conta>.r2.cloudflarestorage.com."
+            "value" : "No R2, abra o espaço e depois Configurações (Settings). Copie o endereço da API S3 sem o nome do espaço no fim. Fica assim: https://<id-da-conta>.r2.cloudflarestorage.com."
           }
         },
         "th" : {
@@ -28750,7 +28994,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No console da AWS, abra o S3 e copie o nome do bucket."
+            "value" : "No console da AWS, abra o S3 e copie o nome do espaço (“bucket”)."
           }
         },
         "th" : {
@@ -28808,7 +29052,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No painel da Cloudflare, abra R2 Object Storage e copie o nome do bucket."
+            "value" : "No painel da Cloudflare, abra R2 Object Storage e copie o nome do espaço (“bucket”)."
           }
         },
         "th" : {
@@ -28866,7 +29110,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No painel da Mamute Cloud, abra Object Storage e copie o nome do bucket."
+            "value" : "No painel da Mamute Cloud, abra Object Storage e copie o nome do espaço (“bucket”)."
           }
         },
         "th" : {
@@ -28924,7 +29168,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No painel, crie uma chave de acesso para este bucket e copie os dois valores. A chave secreta aparece uma vez só."
+            "value" : "No painel, crie uma chave de acesso para este espaço e copie os dois valores. A chave secreta só aparece uma vez."
           }
         },
         "th" : {
@@ -29156,7 +29400,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guarde os novos arquivos dos seus Bots num bucket que é seu. O Mexerica testa o bucket antes de salvar, e a chave secreta nunca volta para o app."
+            "value" : "Guarde os novos arquivos dos seus Bots num espaço de armazenamento seu. O Mexerica testa o espaço antes de salvar, e a chave secreta nunca volta para o app."
           }
         },
         "th" : {
@@ -29620,7 +29864,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os arquivos novos voltam para o armazenamento do Mexerica. Os que já estão no seu bucket continuam lá e abrindo no app. Nada é apagado no seu bucket."
+            "value" : "Os arquivos novos voltam para o armazenamento do Mexerica. Os que já estão no seu espaço continuam lá e abrindo no app. Nada é apagado no seu espaço."
           }
         },
         "th" : {
@@ -29969,7 +30213,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No cartão do bucket, copie o Endpoint e ponha https:// na frente. Ele tem a cara de https://s3.us-west-004.backblazeb2.com."
+            "value" : "No cartão do espaço, copie o Endpoint e acrescente https:// antes dele. Fica assim: https://s3.us-west-004.backblazeb2.com."
           }
         },
         "th" : {
@@ -30375,7 +30619,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aparece ao lado do bucket na lista do S3, como us-east-1 ou sa-east-1 (São Paulo)."
+            "value" : "Aparece ao lado do espaço na lista do S3, como us-east-1 ou sa-east-1 (São Paulo)."
           }
         },
         "th" : {
@@ -30723,7 +30967,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Testando seu bucket…"
+            "value" : "Testando seu espaço de armazenamento…"
           }
         },
         "th" : {
@@ -30781,7 +31025,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O botão \"ouvir\" embaixo de cada resposta: o Bot lê o que escreveu."
+            "value" : "O botão “ouvir” embaixo de cada resposta: o Bot lê o que escreveu."
           }
         },
         "th" : {
@@ -34552,7 +34796,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível criar o bot"
+            "value" : "Não foi possível criar o Bot"
           }
         },
         "th" : {
@@ -36988,7 +37232,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível adicionar o bot"
+            "value" : "Não foi possível adicionar o Bot"
           }
         },
         "th" : {
@@ -37452,7 +37696,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível remover o bot"
+            "value" : "Não foi possível remover o Bot"
           }
         },
         "th" : {
@@ -41690,7 +41934,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não há mais repositórios. Conecte o GitHub nas Configurações para ver mais."
+            "value" : "Não há mais repositórios. Conecte o GitHub nos Ajustes para ver mais."
           }
         },
         "th" : {
@@ -48611,7 +48855,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arraste bots para cá"
+            "value" : "Arraste Bots para cá"
           }
         },
         "th" : {
@@ -50581,9 +50825,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A cada %lld horas"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A cada %lld hora"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A cada %lld horas"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -52823,6 +53079,12 @@
             "state" : "translated",
             "value" : "11 月 20 日，星期五"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sexta-feira, 20 de novembro"
+          }
         }
       },
       "shouldTranslate" : false
@@ -54735,7 +54997,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Como este runtime aparece no computador e ao escolher um runtime para um Bot ou tarefa."
+            "value" : "Como esta IA aparece no computador e na hora de escolher a IA de um Bot ou tarefa."
           }
         },
         "th" : {
@@ -55025,7 +55287,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket."
+            "value" : "Se os arquivos estão num espaço de armazenamento próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono desse espaço."
           }
         },
         "th" : {
@@ -55780,9 +56042,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instalar %lld skills"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Instalar %lld skill"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Instalar %lld skills"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -55954,9 +56228,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld skills instaladas"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld skill instalada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld skills instaladas"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -56014,7 +56300,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalando o Mexerica Engine"
+            "value" : "Instalando a IA incluída"
           }
         },
         "th" : {
@@ -59268,7 +59554,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carregando runtimes…"
+            "value" : "Carregando IAs…"
           }
         },
         "th" : {
@@ -60025,7 +60311,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerenciar computadores e runtimes"
+            "value" : "Gerenciar computadores e IAs"
           }
         },
         "th" : {
@@ -61139,7 +61425,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica criptografa no caminho até o runtime, que o guarda; o Mexerica não guarda uma cópia."
+            "value" : "O Mexerica criptografa no caminho até o computador do Bot, que guarda tudo; o Mexerica não fica com cópia."
           }
         },
         "th" : {
@@ -61255,7 +61541,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica neste computador está desatualizado para este bot. Atualize o app."
+            "value" : "O Mexerica neste computador está desatualizado para este Bot. Atualize o app."
           }
         },
         "th" : {
@@ -65610,7 +65896,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhuma automação ainda. Peça a um bot para fazer algo num horário."
+            "value" : "Nenhuma automação ainda. Peça a um Bot para fazer algo num horário."
           }
         },
         "th" : {
@@ -65668,7 +65954,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum bot é apagado"
+            "value" : "Nenhum Bot é apagado"
           }
         },
         "th" : {
@@ -65726,7 +66012,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum bot, tarefa ou pergunta com “%@”"
+            "value" : "Nenhum Bot, tarefa ou pergunta com “%@”"
           }
         },
         "th" : {
@@ -66364,7 +66650,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum modelo escolhido. Conecte uma IA ou escolha um modelo para este bot e envie a mensagem de novo."
+            "value" : "Nenhum modelo escolhido. Conecte uma IA ou escolha um modelo para este Bot e envie a mensagem de novo."
           }
         },
         "th" : {
@@ -66944,7 +67230,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum runtime"
+            "value" : "Nenhuma IA"
           }
         },
         "th" : {
@@ -68597,7 +68883,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As notificações estão desativadas para o Mexerica. Ative-as em Configurações."
+            "value" : "As notificações estão desativadas para o Mexerica. Ative-as nos Ajustes."
           }
         },
         "th" : {
@@ -70608,7 +70894,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra Computadores, selecione seu computador e adicione um runtime. Depois volte aqui."
+            "value" : "Abra Computadores, selecione seu computador e adicione uma IA. Depois volte aqui."
           }
         },
         "th" : {
@@ -71189,7 +71475,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir Configurações"
+            "value" : "Abrir Ajustes"
           }
         },
         "th" : {
@@ -71537,7 +71823,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica Engine — incluído e testado"
+            "value" : "IA incluída e testada"
           }
         },
         "th" : {
@@ -71769,7 +72055,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica Engine pode ser configurado depois que seu computador se conectar."
+            "value" : "A IA incluída pode ser configurada depois que seu computador se conectar."
           }
         },
         "th" : {
@@ -71885,7 +72171,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica Engine já está pronto nele, então seus Bots podem começar agora. Você também pode conectar seu próprio computador quando quiser."
+            "value" : "A IA incluída já está pronta nele, então seus Bots podem começar agora. Você também pode conectar seu próprio computador quando quiser."
           }
         },
         "th" : {
@@ -72001,7 +72287,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica Engine · Box"
+            "value" : "IA incluída · Box"
           }
         },
         "th" : {
@@ -72115,9 +72401,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aberta, %lld bots"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aberta, %lld Bot"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aberta, %lld Bots"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -78572,9 +78870,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld skills removidas"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld skill removida"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld skills removidas"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -80086,9 +80396,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solicitante + %lld outros membros"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Solicitante + %lld outro membro"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Solicitante + %lld outros membros"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -82814,7 +83136,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diga \"permitir\" para deixar o Bot fazer isso uma vez, ou aprove no chat."
+            "value" : "Diga “permitir” para deixar o Bot fazer isso uma vez, ou aprove no chat."
           }
         },
         "th" : {
@@ -83278,7 +83600,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buscar bots, tarefas e caixa de entrada"
+            "value" : "Buscar Bots, tarefas e caixa de entrada"
           }
         },
         "th" : {
@@ -86065,7 +86387,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configure o runtime no computador que você quer que seu Bot use."
+            "value" : "Prepare a IA no computador que você quer que seu Bot use."
           }
         },
         "th" : {
@@ -86239,7 +86561,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurações"
+            "value" : "Ajustes"
           }
         },
         "th" : {
@@ -91469,9 +91791,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Interrompido por você · %lld chamadas"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Interrompido por você · %lld chamada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Interrompido por você · %lld chamadas"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -94260,9 +94594,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os %lld bots voltam para Meus Bots. Nenhum bot é apagado"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "O %lld Bot volta para Meus Bots. Nenhum Bot é apagado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Os %lld Bots voltam para Meus Bots. Nenhum Bot é apagado"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -94436,7 +94782,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bot não conseguiu responder."
+            "value" : "O Bot não conseguiu responder."
           }
         },
         "th" : {
@@ -94494,7 +94840,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bot volta para Meus Bots. Nenhum bot é apagado"
+            "value" : "O Bot volta para Meus Bots. Nenhum Bot é apagado"
           }
         },
         "th" : {
@@ -94610,7 +94956,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bot demorou demais para responder."
+            "value" : "O Bot demorou demais para responder."
           }
         },
         "th" : {
@@ -94668,7 +95014,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O computador do bot está desligado ou sem conexão."
+            "value" : "O computador do Bot está desligado ou sem conexão."
           }
         },
         "th" : {
@@ -94726,7 +95072,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A chave ou o provedor do bot foi recusado."
+            "value" : "A chave ou o provedor do Bot foi recusado."
           }
         },
         "th" : {
@@ -99772,13 +100118,13 @@
               "ipad" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "O runtime deste iPad não pôde iniciar."
+                  "value" : "A IA deste iPad não pôde iniciar."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "O runtime deste iPhone não pôde iniciar."
+                  "value" : "A IA deste iPhone não pôde iniciar."
                 }
               }
             }
@@ -101329,7 +101675,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este runtime roda no seu computador. Depois da mudança, as pessoas desta tarefa só poderão responder se puderem usar este computador; as outras ainda poderão ler."
+            "value" : "Esta IA roda no seu computador. Depois da mudança, as pessoas desta tarefa só poderão responder se puderem usar este computador; as outras continuam podendo ler."
           }
         },
         "th" : {
@@ -106298,9 +106644,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atualizar %lld skills"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Atualizar %lld skill"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Atualizar %lld skills"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -106356,9 +106714,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atualização disponível para %lld skills"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Atualização disponível para %lld skill"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Atualização disponível para %lld skills"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -106472,9 +106842,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld skills atualizadas"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld skill atualizada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld skills atualizadas"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -106938,7 +107320,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar Mexerica Engine"
+            "value" : "Usar a IA incluída"
           }
         },
         "th" : {
@@ -107054,7 +107436,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use o Mexerica Engine ou conecte sua própria assinatura do ChatGPT ou do Claude."
+            "value" : "Use a IA incluída ou conecte sua própria assinatura do ChatGPT ou do Claude."
           }
         },
         "th" : {
@@ -107228,7 +107610,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use um modelo gratuito do Mexerica Engine ou traga sua própria assinatura."
+            "value" : "Use um modelo gratuito que já vem no app ou traga sua própria assinatura."
           }
         },
         "th" : {
@@ -108050,7 +108432,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entre com sua conta do ChatGPT ou do Claude no runtime que você quer que seu Bot use."
+            "value" : "Entre com sua conta do ChatGPT ou do Claude na IA que você quer que seu Bot use."
           }
         },
         "th" : {
@@ -110340,9 +110722,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faltam %lld aprovações obrigatórias."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Falta %lld aprovação obrigatória."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Faltam %lld aprovações obrigatórias."
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -116213,7 +116607,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu bucket precisa ser conectado de novo."
+            "value" : "Seu espaço de armazenamento precisa ser conectado de novo."
           }
         },
         "th" : {
@@ -116271,7 +116665,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu bucket “%1$@” (%2$@)"
+            "value" : "Seu espaço “%1$@” (%2$@)"
           }
         },
         "th" : {
@@ -118520,6 +118914,12 @@
             "state" : "translated",
             "value" : "剛剛"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agora"
+          }
         }
       },
       "shouldTranslate" : false
@@ -118681,7 +119081,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "reinicia em %lldd %lldh"
+            "value" : "reinicia em %1$lld d %2$lld h"
           }
         },
         "th" : {
@@ -118745,7 +119145,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "reinicia em %lldh %lldm"
+            "value" : "reinicia em %1$lld h %2$lld min"
           }
         },
         "th" : {
@@ -118803,7 +119203,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "reinicia em %lldm"
+            "value" : "reinicia em %lld min"
           }
         },
         "th" : {
@@ -118981,9 +119381,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· %lld chamadas"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "· %lld chamada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "· %lld chamadas"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -120795,7 +121207,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta conexão usa o WhatsApp Web sem acordo oficial com o WhatsApp. O WhatsApp pode limitar ou banir o número conectado. Use um número que você pode perder, nunca o seu principal. O bot lê só o que você permitir, e você pode desconectar quando quiser."
+            "value" : "Esta conexão usa o WhatsApp Web sem acordo oficial com o WhatsApp. O WhatsApp pode limitar ou banir o número conectado. Use um número que você pode perder, nunca o seu principal. O Bot lê só o que você permitir, e você pode desconectar quando quiser."
           }
         },
         "th" : {
@@ -121781,7 +122193,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O que o bot faz"
+            "value" : "O que o Bot faz"
           }
         },
         "th" : {
@@ -122533,9 +122945,21 @@
           }
         },
         "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld dias"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dia"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dias"
+                }
+              }
+            }
           }
         },
         "th" : {
@@ -122709,7 +123133,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bot não respondeu no WhatsApp"
+            "value" : "O Bot não respondeu no WhatsApp"
           }
         },
         "th" : {
@@ -122825,7 +123249,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desconectar este número do bot?"
+            "value" : "Desconectar este número do Bot?"
           }
         },
         "th" : {
@@ -122883,7 +123307,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bot para de ler e responder no WhatsApp."
+            "value" : "O Bot para de ler e responder no WhatsApp."
           }
         },
         "th" : {
@@ -123753,7 +124177,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inclui notas de voz. O bot recebe o texto junto com o áudio."
+            "value" : "Inclui notas de voz. O Bot recebe o texto junto com o áudio."
           }
         },
         "th" : {
@@ -124217,7 +124641,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este bot não existe mais"
+            "value" : "Este Bot não existe mais"
           }
         },
         "th" : {
@@ -124275,7 +124699,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha onde este bot roda"
+            "value" : "Escolha onde este Bot roda"
           }
         },
         "th" : {
@@ -124333,7 +124757,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O computador onde este bot roda não está disponível"
+            "value" : "O computador onde este Bot roda não está disponível"
           }
         },
         "th" : {
@@ -124391,7 +124815,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para o WhatsApp, este bot precisa rodar na nuvem, não no seu computador"
+            "value" : "Para o WhatsApp, este Bot precisa rodar na nuvem, não no seu computador"
           }
         },
         "th" : {
@@ -124449,7 +124873,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para o WhatsApp, este bot precisa rodar com o Claude Code"
+            "value" : "Para o WhatsApp, este Bot precisa rodar com o Claude Code"
           }
         },
         "th" : {
@@ -124507,7 +124931,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entre na sua conta do Claude no computador onde este bot roda"
+            "value" : "Entre na sua conta do Claude no computador onde este Bot roda"
           }
         },
         "th" : {
@@ -124565,7 +124989,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualize o computador onde este bot roda"
+            "value" : "Atualize o computador onde este Bot roda"
           }
         },
         "th" : {
@@ -124623,7 +125047,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confira onde este bot roda"
+            "value" : "Confira onde este Bot roda"
           }
         },
         "th" : {
@@ -124855,7 +125279,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acorda o bot"
+            "value" : "Acorda o Bot"
           }
         },
         "th" : {
@@ -125377,7 +125801,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ferramentas do bot"
+            "value" : "Ferramentas do Bot"
           }
         },
         "th" : {
@@ -125551,7 +125975,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qualquer pessoa que fala com o bot pode usar, e quem paga é você."
+            "value" : "Qualquer pessoa que fala com o Bot pode usar, e quem paga é você."
           }
         },
         "th" : {
@@ -126845,7 +127269,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se você perder todos os aparelhos e o computador do bot, o histórico desta conversa não volta. Não há frase de recuperação nem contato de confiança. O suporte não tem acesso ao conteúdo."
+            "value" : "Se você perder todos os aparelhos e o computador do Bot, o histórico desta conversa não volta. Não há frase de recuperação nem contato de confiança. O suporte não tem acesso ao conteúdo."
           }
         },
         "th" : {
@@ -127037,7 +127461,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum bot disponível."
+            "value" : "Nenhum Bot disponível."
           }
         },
         "th" : {
@@ -127229,7 +127653,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confirme o computador do bot"
+            "value" : "Confirme o computador do Bot"
           }
         },
         "th" : {
@@ -127357,7 +127781,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O computador do bot ainda não está no seu cofre. Vincule-o no Desktop e tente de novo."
+            "value" : "O computador do Bot ainda não está no seu cofre. Vincule-o no Desktop e tente de novo."
           }
         },
         "th" : {
@@ -127421,7 +127845,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vários dispositivos do cofre podem ser o computador do bot. Vincule-o no Desktop e tente de novo."
+            "value" : "Vários dispositivos do cofre podem ser o computador do Bot. Vincule-o no Desktop e tente de novo."
           }
         },
         "th" : {
@@ -127485,7 +127909,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A chave do computador do bot mudou desde que você confiou nela. Nada foi enviado."
+            "value" : "A chave do computador do Bot mudou desde que você confiou nela. Nada foi enviado."
           }
         },
         "th" : {
@@ -127741,7 +128165,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O computador do bot é um aparelho diferente do que você confiou. Nada foi enviado."
+            "value" : "O computador do Bot é um aparelho diferente do que você confiou. Nada foi enviado."
           }
         },
         "th" : {
@@ -131285,7 +131709,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível criar o bot guia. Tente de novo."
+            "value" : "Não foi possível criar o Bot guia. Tente de novo."
           }
         },
         "th" : {
@@ -131320,7 +131744,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dependendo do seu runtime e modelo, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que um runtime Mexerica Engine usa (Mexerica Engine quando ele não está conectado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que a IA incluída usa (o próprio Mexerica, quando ela não está conectada a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
           }
         },
         "zh-Hans" : {
@@ -131349,7 +131773,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dependendo do seu runtime e modelo, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que um runtime OpenCode usa (OpenCode Zen quando ele não está conectado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que o OpenCode usa (OpenCode Zen quando ele não está conectado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
           }
         },
         "zh-Hans" : {
