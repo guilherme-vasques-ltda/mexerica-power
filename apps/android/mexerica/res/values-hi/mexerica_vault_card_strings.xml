@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">तिजोरी में एक रहस्य सहेजें</string>
+    <string name="mexerica_vault_card_requested_in">%1$s में अनुरोध किया गया</string>
+    <string name="mexerica_vault_card_saves">आपके वॉल्ट में एन्क्रिप्ट होकर सहेजा जाता है।</string>
+    <string name="mexerica_vault_card_who_new">कौन उपयोग कर सकता है: आप और %1$s पर Bots।</string>
+    <string name="mexerica_vault_card_who_existing">कौन उपयोग कर सकता है: पहले से साझा डिवाइस।</string>
+    <string name="mexerica_vault_card_placeholder">मान चिपकाएँ</string>
+    <string name="mexerica_vault_card_reveal">मूल्यों को प्रकट करें</string>
+    <string name="mexerica_vault_card_hide">मान छिपाएँ</string>
+    <string name="mexerica_vault_card_exists">इस नाम का एक रहस्य पहले से मौजूद है; बचत इसके सभी उपकरणों पर इसके मूल्य को प्रतिस्थापित कर देती है।</string>
+    <string name="mexerica_vault_card_no_target">इस Bot के कंप्यूटर पर डेस्कटॉप सेटिंग्स › वॉल्ट चालू करें।</string>
+    <string name="mexerica_vault_card_footer">चैट या एआई में कभी नहीं दिखाया गया।</string>
+    <string name="mexerica_vault_card_cancel">रद्द करें</string>
+    <string name="mexerica_vault_card_save">सहेजें</string>
+    <string name="mexerica_vault_card_replace">बदलें</string>
+    <string name="mexerica_vault_card_saving">सहेजा जा रहा है...</string>
+    <string name="mexerica_vault_card_failed">वॉल्ट में सहेजा नहीं जा सका: %1$s</string>
+    <string name="mexerica_vault_card_saved">तिजोरी में सहेजा गया.</string>
+    <string name="mexerica_vault_card_dismissed">बर्खास्त. यह बिना किसी उत्तर के चलता रहता है।</string>
+    <string name="mexerica_vault_card_closed">यह अनुरोध बंद है. चैट में फिर से रहस्य पूछें।</string>
+    <string name="mexerica_vault_card_confirm_first">सहेजने के लिए इस फ़ोन पर वॉल्ट खोलें और %1$s की पुष्टि करें।</string>
+</resources>

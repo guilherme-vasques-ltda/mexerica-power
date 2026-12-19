@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="shell_ok">확인</string>
     <string name="shell_close">닫기</string>
@@ -163,6 +164,8 @@
     <string name="shell_inbox_unsnooze">다시 알림 취소</string>
     <string name="desktop_fit_window">맨 앞 창에 맞추기</string>
     <string name="desktop_show_whole">전체 데스크톱 보기</string>
+    <string name="shell_desktop_permission_screen">데스크톱을 호스팅하는 Mac에서 시스템 설정 &gt; 개인정보 보호 및 보안 &gt; 화면 기록으로 이동하세요. %1$s을 허용한 다음 앱을 다시 열고 시도하세요.</string>
+    <string name="shell_desktop_permission_accessibility">데스크톱을 호스팅하는 Mac에서 시스템 설정 &gt; 개인정보 보호 및 보안 &gt; 손쉬운 사용으로 이동하세요. %1$s을 허용한 다음 다시 시도하세요.</string>
     <string name="shell_use_passkey">패스키 사용</string>
     <string name="shell_use_recovery_code">복구 코드 사용</string>
     <string name="shell_use_authenticator">인증 앱 사용</string>

@@ -88,7 +88,7 @@ class BotStorageTest {
         val words = Regex("managed|gerenciad|gestionad|géré|gérés|dikelola|管理|관리|จัดการ", RegexOption.IGNORE_CASE)
         val res = File("src/main/res")
         val files = res.listFiles()!!.filter { it.name.startsWith("values") }.mapNotNull { File(it, "strings_mexerica_files.xml").takeIf(File::exists) }
-        assertEquals(11, files.size)
+        assertEquals(22, files.size)
         files.forEach { assertFalse(it.path, words.containsMatchIn(it.readText())) }
         val source = File("src/main/java/ai/nuphos/android/mexerica/files").listFiles()!!.joinToString("\n") { it.readText() }
         assertFalse(Regex("managed", RegexOption.IGNORE_CASE).containsMatchIn(source))
@@ -99,7 +99,7 @@ class BotStorageTest {
         val res = File("src/main/res")
         val base = names.findAll(File(res, "values/strings_mexerica_files.xml").readText()).map { it.groupValues[1] }.toSet()
         val dirs = res.listFiles()!!.filter { it.name.startsWith("values-") && File(it, "strings_mexerica_voice.xml").exists() }
-        assertEquals(10, dirs.size)
+        assertEquals(21, dirs.size)
         dirs.forEach { dir ->
             assertEquals(dir.name, base, names.findAll(File(dir, "strings_mexerica_files.xml").readText()).map { it.groupValues[1] }.toSet())
         }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_runtime_title">Nova IA</string>
+    <string name="new_runtime_sign_in">Entrar em %1$s</string>
+    <string name="new_runtime_preview">%1$s · Prévia</string>
+    <string name="new_runtime_on_computer">Em %1$s. Você faz o início de sessão em seguida.</string>
+    <string name="new_runtime_name">Nome da IA</string>
+    <string name="new_runtime_name_taken">Outra IA neste computador já tem este nome.</string>
+    <string name="new_runtime_name_help">Como este motor de IA aparece no computador e ao escolher um motor de IA para um agente.</string>
+    <string name="new_runtime_ask_owner">Ainda não há IA. Peça ao dono para adicionar uma.</string>
+    <string name="new_runtime_install">Ainda não há IA. Instale o Claude Code ou o Codex em %1$s e entre.</string>
+    <string name="new_runtime_request_failed">Não foi possível confirmar o pedido da IA. Tente de novo.</string>
+</resources>

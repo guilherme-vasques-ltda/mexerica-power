@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">Inviato a voce</string>
+    <string name="mexerica_voice_mark_delegated">Origine: chiamata</string>
+    <string name="mexerica_voice_suspended">L\'accesso completo viene sospeso tramite una richiesta vocale.</string>
+    <string name="mexerica_voice_suspended_type">L\'accesso completo viene sospeso tramite una richiesta vocale. Digitare una nuova richiesta per riprendere.</string>
+    <string name="mexerica_voice_suspended_type_waiting">L’accesso completo è sospeso da una richiesta vocale. Scrivi una nuova richiesta al termine.</string>
+    <string name="mexerica_voice_not_run">Questa richiesta vocale non è stata eseguita. Digita la richiesta nell\'app.</string>
+</resources>

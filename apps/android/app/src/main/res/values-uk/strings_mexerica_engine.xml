@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_engine_bundled">Вбудований рушій — включений і перевірений</string>
+    <string name="mexerica_external_opencode">OpenCode — встановлено на цьому комп’ютері</string>
+    <string name="mexerica_legacy_opencode">OpenCode — попередня конфігурація</string>
+    <string name="mexerica_external_pi">Pi — встановлений на цьому комп’ютері</string>
+</resources>

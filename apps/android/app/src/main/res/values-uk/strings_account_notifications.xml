@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_computer_alerts">Сповіщення комп’ютера</string>
+    <string name="computer_notifications_intro_title">Виберіть важливе</string>
+    <string name="computer_notifications_intro">Стежте за потрібними комп’ютерами. Інші не турбуватимуть.</string>
+    <string name="computer_notifications_empty">У цій команді немає комп’ютерів.</string>
+    <string name="computer_notifications_help">За замовчуванням вимкнено. Вибрані комп’ютери сповіщають через 2 хвилини офлайн і при підключенні. Стосується лише вашого облікового запису.</string>
+    <string name="computer_notifications_online">Онлайн</string>
+    <string name="computer_notifications_offline">Офлайн</string>
+    <string name="account_notifications">Сповіщення</string>
+    <string name="computer_notifications_load_failed">Не вдалося завантажити комп’ютери.</string>
+    <string name="computer_access_title">Доступ до комп’ютера</string>
+    <string name="computer_access_intro_title">Що Bot може робити без запиту</string>
+    <string name="computer_access_intro">Увімкнено за умовчанням на вашому власному комп’ютері, вимкнено на комп’ютері групи. Те, що ви тут вмикаєте, бот робить сам, поки вас немає; будь-що спочатку запитує вас у чаті, і нічого не проходить без вашої відповіді.</string>
+    <string name="computer_access_empty">У цій команді немає комп’ютерів під вашим керуванням.</string>
+    <string name="computer_access_help">Поки ви керуєте екраном комп’ютера з телефона, Bot ставиться на паузу. Зупинка відповіді одразу закриває його доступ.</string>
+    <string name="computer_access_screen">Подивіться на екран</string>
+    <string name="computer_access_screen_body">Бот може дивитися, що на цьому екрані, і читати вікна. Знімки екрана можуть перенести те, що на екрані, назад у чат.</string>
+    <string name="computer_access_apps">Відкривайте та використовуйте програми</string>
+    <string name="computer_access_apps_body">Бот може клацати та вводити додатки на цьому комп’ютері. Він може діяти від вашого імені у всьому, що відкрито.</string>
+    <string name="computer_access_terminal">Використовуйте термінал</string>
+    <string name="computer_access_terminal_body">Бот може виконувати команди в терміналі на цьому комп’ютері. Команда може читати, змінювати або видаляти файли.</string>
+    <string name="computer_access_load_failed">Не вдалося завантажити комп’ютери.</string>
+    <string name="account_computer_access">Доступ до комп’ютера</string>
+</resources>

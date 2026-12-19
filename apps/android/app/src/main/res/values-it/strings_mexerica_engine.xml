@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_engine_bundled">Motore Mexerica: incluso e testato</string>
+    <string name="mexerica_external_opencode">OpenCode: installato su questo computer</string>
+    <string name="mexerica_legacy_opencode">OpenCode: configurazione precedente</string>
+    <string name="mexerica_external_pi">Pi: installato su questo computer</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_engine_bundled">Встроенный движок — включён и проверен</string>
+    <string name="mexerica_external_opencode">OpenCode — установлен на этом компьютере</string>
+    <string name="mexerica_legacy_opencode">OpenCode — предыдущая конфигурация</string>
+    <string name="mexerica_external_pi">Pi — установлен на этом компьютере</string>
+</resources>

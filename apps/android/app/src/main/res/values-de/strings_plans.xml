@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plans_title_fallback">Planen</string>
+    <string name="plans_back">Zurück</string>
+    <string name="plans_actions">Aktionen</string>
+    <string name="plans_mark_unplanned">Als ungeplant markieren</string>
+    <string name="plans_plan_number">Plane %1$s</string>
+    <string name="plans_untitled">Unbenannter Plan</string>
+    <string name="plans_still_building">Die KI erstellt diesen Plan noch – Schritte, Kosten und Risiken folgen vor der Genehmigung.</string>
+    <string name="plans_decisions">Entscheidungen</string>
+    <string name="plans_steps">Schritte</string>
+    <string name="plans_cost">Kosten</string>
+    <string name="plans_cost_one_time">Einmalig %1$s</string>
+    <string name="plans_cost_monthly">Monatlich %1$s</string>
+    <string name="plans_cost_savings">Ersparnis %1$s</string>
+    <string name="plans_risk">Risiko</string>
+    <string name="plans_risk_worst_case">Schlimmster Fall %1$s</string>
+    <string name="plans_approval">Zustimmung</string>
+    <string name="plans_approval_requester">Anfragender %1$s</string>
+    <string name="plans_approval_team">Team %1$d/%2$d</string>
+    <string name="plans_loading">Ladeplan…</string>
+    <string name="plans_unplan_confirm_title">Plan %1$s als ungeplant markieren?</string>
+    <string name="plans_unplan_confirm_body">Der Plan bleibt als Referenz erhalten, wird aber nicht mehr ausgeführt.</string>
+    <string name="plans_error_title">Etwas ist schief gelaufen</string>
+    <string name="plans_ok">Okay</string>
+    <string name="plans_approval_notice_title">Plangenehmigung</string>
+    <string name="plans_approval_already_recorded">Deine Genehmigung für diesen Plan ist bereits erfasst.</string>
+    <string name="plans_approve_failed">Plan konnte nicht genehmigt werden.</string>
+    <plurals name="plans_step_count">
+        <item quantity="one">%1$d Schritt</item>
+        <item quantity="other">%1$d Schritte</item>
+    </plurals>
+    <plurals name="plans_job_count">
+        <item quantity="one">%1$d Aufgabe</item>
+        <item quantity="other">%1$d Aufgaben</item>
+    </plurals>
+    <plurals name="plans_command_count">
+        <item quantity="one">%1$d Befehl</item>
+        <item quantity="other">%1$d Befehle</item>
+    </plurals>
+    <plurals name="plans_approvals_recorded">
+        <item quantity="one">%1$d Genehmigung erfasst.</item>
+        <item quantity="other">%1$d Genehmigungen erfasst.</item>
+    </plurals>
+</resources>

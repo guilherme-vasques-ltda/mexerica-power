@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_engine_bundled">অন্তর্নির্মিত ইঞ্জিন - অন্তর্ভুক্ত এবং পরীক্ষিত</string>
+    <string name="mexerica_external_opencode">OpenCode — এই কম্পিউটারে ইনস্টল করা হয়েছে</string>
+    <string name="mexerica_legacy_opencode">OpenCode - পূর্ববর্তী কনফিগারেশন</string>
+    <string name="mexerica_external_pi">পাই — এই কম্পিউটারে ইনস্টল করা হয়েছে</string>
+</resources>
