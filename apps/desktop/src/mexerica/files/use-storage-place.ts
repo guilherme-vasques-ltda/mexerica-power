@@ -66,3 +66,26 @@ export function useStoragePlaceChange(teamId: string) {
     queryClient,
   )
 }
+
+/** The connect page: the person's bucket and the services this server lets them pick. */
+export function useConnectPage(teamId: string) {
+  return useQuery(
+    {
+      queryKey: [...placeKey(teamId), 'connect'] as const,
+      queryFn: () => window.api.mexericaStoragePlace(teamId, { kind: 'connectPage' }),
+    },
+    queryClient,
+  )
+}
+
+/** Tests and saves, or removes, the person's bucket; every reader of the place refreshes after. */
+export function useConnectChange(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: (op: Extract<StoragePlaceOp, { kind: 'connect' | 'disconnect' }>) =>
+        window.api.mexericaStoragePlace(teamId, op),
+      onSettled: () => queryClient.invalidateQueries({ queryKey: placeKey(teamId) }),
+    },
+    queryClient,
+  )
+}

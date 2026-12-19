@@ -31,7 +31,8 @@ export type Sources = {
   vault?: (binding: VaultBinding, turn?: Turn) => Connection & { key: () => Promise<string | null> }
 }
 
-export const unavailable = () => new Error('Connect a compatible provider to use Mexerica Engine.')
+export const unavailable = () =>
+  new Error('Connect a compatible provider to use the built-in engine.')
 
 function validDirect(value: Partial<Direct>) {
   const { protocol, baseUrl, key, models } = value

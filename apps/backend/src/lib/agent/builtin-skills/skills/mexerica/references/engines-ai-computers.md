@@ -25,6 +25,10 @@ Connect and manage all AI sources in one screen:
   - **Sleep prevention (macOS only):** Off, While local tasks are running, or While signed in (+ only on power / keep screen on).
   - **Workspace folder** and **Local ports** (refreshes every 10 s, shows PID and allows stopping allowed processes).
 
+### Watching a Computer's Screen Live
+- In Mexerica Desktop, a Linux computer's screen (including Boxes) can arrive over a faster direct connection when the server is set up for it; if that connection can't be made, the app quietly keeps the usual one. Nothing to turn on, and taking or handing back control works the same way.
+- iPhone, Android, Mac and Windows computers keep the usual connection for now.
+
 ### Device Apps (`Settings → Device apps`, macOS 14+ & iOS)
 When the server administrator turns it on, grants private Bots controlled per-Bot access to native OS apps:
 - **Calendar** (macOS, iOS): None / Read / Read & write (updating or deleting events **always** shows an approval card).
@@ -46,4 +50,4 @@ When the server administrator turns it on, grants private Bots controlled per-Bo
 ### Rented Computers (Boxes / instabox)
 Available when connected to `https://api.mexerica.app` and enabled on the server (or using the team's own instabox account).
 - Pre-installed with Claude Code, Codex, OpenCode, Pi, Grok, and `agent-browser` (Xvnc/XFCE/Chromium). Starts with `vault: false`.
-- **Plans:** **Starter** 4 vCPU ($20/mo), **Pro** 12 vCPU ($50/mo), **Scale** 24 vCPU ($100/mo). Only **running** Boxes consume vCPU; paused Boxes do not. Access can be Private, Everyone, or Shared with specific members.
+- **Plans:** **Starter** 4 vCPU, **Pro** 12 vCPU, **Scale** 24 vCPU. Mexerica is not selling plans yet, so never quote a price for them. Only **running** Boxes consume vCPU; paused Boxes do not. Access can be Private, Everyone, or Shared with specific members.

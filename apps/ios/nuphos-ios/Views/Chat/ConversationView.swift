@@ -843,14 +843,16 @@ struct UploadProgressBar: View {
 /// A segment crossing the bar again and again while the upload's size is unknown.
 private struct UploadSweep: View {
     @State private var crossed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { box in
             Capsule().fill(Theme.brand)
-                .frame(width: box.size.width * 0.4)
-                .offset(x: crossed ? box.size.width : -box.size.width * 0.4)
+                .frame(width: reduceMotion ? box.size.width * 0.5 : box.size.width * 0.4)
+                .offset(x: reduceMotion ? box.size.width * 0.25 : (crossed ? box.size.width : -box.size.width * 0.4))
         }
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: false)) { crossed = true }
         }
     }

@@ -14,6 +14,9 @@ const CORE_DIR = new URL('./', import.meta.url)
 const ENGINE_FILE = 'core-engine.md'
 const REPORTING_FILE = 'reporting.md'
 
+/** When and how Bots and Berga keep things in Notes and People on their own (MEPO-487). */
+export const PERSONAL_SAVE_FILE = 'personal-save.md'
+
 export const UPSTREAM_OPENING = 'You are the Nuphos Agent.'
 export const UPSTREAM_ZEABUR_HEADING = '# Nuphos ≠ Zeabur'
 /** The origin's section on reporting problems: its body points at the origin's public route. */
@@ -67,6 +70,11 @@ export function corePromptFile(file: string): string {
   }
 }
 
+/** The rules for saving to Notes and People, for a prompt that does not read CORE_FILE. */
+export function personalSaveGuide(): string {
+  return corePromptFile(PERSONAL_SAVE_FILE)
+}
+
 /** The base prompt every conversation's system prompt starts with. */
 export async function agentBasePrompt(locale: string, dir?: URL): Promise<ResolvedPrompt> {
   if (!config.mexericaAgentCorePrompt) return getSystemPrompt(locale)
@@ -74,7 +82,10 @@ export async function agentBasePrompt(locale: string, dir?: URL): Promise<Resolv
 
   try {
     template = withMexericaReporting(
-      withMexericaCore(loadTemplate(UPSTREAM_FILE, dir), loadTemplate(CORE_FILE, CORE_DIR)),
+      withMexericaCore(
+        loadTemplate(UPSTREAM_FILE, dir),
+        `${loadTemplate(CORE_FILE, CORE_DIR).trim()}\n\n${loadTemplate(PERSONAL_SAVE_FILE, CORE_DIR)}`,
+      ),
       loadTemplate(REPORTING_FILE, CORE_DIR),
     )
   } catch (error) {

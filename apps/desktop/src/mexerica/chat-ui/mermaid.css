@@ -28,3 +28,28 @@
   background-color: rgba(var(--color-surface-sheet), 0.96);
   color: rgb(var(--color-text-primary));
 }
+
+/* The zoom buttons sit in a gutter of their own, so they never cover the diagram's first box. */
+.message-response [data-streamdown='mermaid'] {
+  padding-inline-start: 3rem;
+}
+
+.message-response [data-streamdown='mermaid'] > div {
+  overflow: visible;
+}
+
+.message-response [data-streamdown='mermaid'] > div > div:first-child:not([role]) {
+  inset-inline-start: -2.75rem;
+}
+
+/* The block's header says "Diagram" in the app's language instead of the technical "mermaid". */
+.message-response [data-streamdown='mermaid-block'] > div:first-child > span {
+  font-family: inherit;
+  font-size: 0;
+  text-transform: none;
+}
+
+.message-response [data-streamdown='mermaid-block'] > div:first-child > span::after {
+  content: var(--mexerica-diagram-label, 'Diagram');
+  font-size: 0.75rem;
+}

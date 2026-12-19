@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronLeft, ChevronRight, FolderOpen } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, ChevronRight, FolderOpen, Upload } from 'lucide-react'
 import { useState } from 'react'
 
 import { SummaryRow } from '../../components/agent/summary/ChatSummaryRows'
@@ -20,6 +20,7 @@ import {
   useBotDeletions,
   useBotFilesChange,
   useBotListing,
+  useBotUpload,
   useBotUsage,
   useStorageCapabilities,
   useStorageQuota,
@@ -65,6 +66,7 @@ export function BotFilesView({
   const known = useKnownFiles(teamId, bot, deletions.length > 0)
   const listing = useBotListing(teamId, bot, place)
   const change = useBotFilesChange(teamId, bot)
+  const upload = useBotUpload(teamId, bot)
   const capabilities = useStorageCapabilities()
   const inTrash = place === null
   const files = listing.data?.files ?? []
@@ -86,7 +88,21 @@ export function BotFilesView({
           onDecline={() => change.mutate({ kind: 'dismissDeletion', requestId: request.id })}
         />
       ))}
-      <FolderTabs place={place} usage={usage} onPick={setPlace} />
+      <div className="flex items-start justify-between gap-2">
+        <FolderTabs place={place} usage={usage} onPick={setPlace} />
+        {place !== null && listing.data?.canWrite === true && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="shrink-0"
+            disabled={upload.isPending}
+            onClick={() => upload.mutate(place)}
+          >
+            <Upload className="size-3.5" strokeWidth={1.8} />
+            {upload.isPending ? t('Uploading…') : t('Upload file')}
+          </Button>
+        )}
+      </div>
       {inTrash && (
         <p className="text-[12px] text-secondary">
           {t('Files in the trash still take up space. Restore them or delete them for good.')}

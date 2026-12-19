@@ -36,13 +36,19 @@ export async function teamUiCatalog(
   store: ChatPreviewSettingsStore = mongoChatPreviewSettingsStore(),
 ): Promise<readonly string[] | undefined> {
   if (!teamId || !uiCatalog?.some((id) => id in SWITCHED)) return uiCatalog
-  const settings = await store.read(teamId).catch(() => ({ linkPreviews: false, maps: false }))
+  const settings = await store
+    .read(teamId)
+    .catch(() => ({ linkPreviews: false, maps: false, visuals: false }))
 
   return uiCatalog.filter((id) => !(id in SWITCHED) || settings[SWITCHED[id]!])
 }
 
 const settingsPatch = z
-  .object({ linkPreviews: z.boolean().optional(), maps: z.boolean().optional() })
+  .object({
+    linkPreviews: z.boolean().optional(),
+    maps: z.boolean().optional(),
+    visuals: z.boolean().optional(),
+  })
   .strict()
   .refine((patch) => Object.keys(patch).length > 0, 'Change at least one switch')
 

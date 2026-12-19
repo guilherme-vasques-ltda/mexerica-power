@@ -4,9 +4,12 @@ import { STYLE_ATTRIBUTE } from '../theme/style'
 
 import { MermaidErrorFallback } from './MermaidErrorFallback'
 import { buildMermaidConfig, parseThemeKey, readDocumentThemeKey } from './mermaidTheme'
+import { setDiagramLabel } from './mermaidTranslations'
 
 import type { MermaidThemeKey } from './mermaidTheme'
 import type { MermaidOptions } from 'streamdown'
+
+if (typeof document !== 'undefined') setDiagramLabel(document.documentElement)
 
 const themeListeners = new Set<() => void>()
 let themeObserver: MutationObserver | null = null
