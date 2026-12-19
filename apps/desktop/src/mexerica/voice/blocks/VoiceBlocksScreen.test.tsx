@@ -144,7 +144,36 @@ test('the transcription block says when it is not offered, and the 7 days when i
   html = renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
   assert.ok(html.includes('Mamute keeps the audio and the text for 7 days'), html)
   assert.ok(html.includes('Used for: Transcribe audio and video'), html)
-  assert.equal(html.split('Mamute API key').length, 2, html)
+  assert.equal(html.split('Mamute access key').length, 2, html)
+})
+
+test('Deepgram gets its own account row where the server offers it or a key of it is saved', () => {
+  show({ ...offer, settingsV2: true })
+  queryClient.setQueryData(at('transcription', 'capabilities'), {
+    version: 1,
+    personalKey: true,
+    managed: false,
+    overage: false,
+    choice: { providers: ['mamute', 'deepgram'], sources: ['whatsapp', 'files', 'meetings'] },
+  })
+  queryClient.setQueryData(at('transcription', 'keys'), [key('deepgram')])
+  let html = renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
+
+  assert.equal(html.split('Used for: Transcribe audio and video').length, 3, html)
+  assert.ok(html.includes('Get a Deepgram key'), html)
+  assert.ok(html.includes('f1x7'), html)
+
+  queryClient.setQueryData(at('transcription', 'capabilities'), {
+    version: 1,
+    personalKey: true,
+    managed: false,
+    overage: false,
+  })
+  html = renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
+  assert.ok(html.includes('Deepgram'), 'a saved key stays removable')
+  queryClient.setQueryData(at('transcription', 'keys'), [])
+  html = renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
+  assert.ok(!html.includes('Deepgram'), html)
 })
 
 test('no visible word of jargon on the new screen', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { chainOrder, chainWrites, moved } from './connectionOrder.ts'
+import { chainOrder, chainWrites, inChain, leaveWrites, moved } from './connectionOrder.ts'
 
 test('the list reads the fallback chain, then the connections in none', () => {
   assert.deepEqual(chainOrder(['a', 'b', 'c', 'd'], { c: 'a', a: 'b' }), ['c', 'a', 'b', 'd'])
@@ -36,4 +36,28 @@ test('moving past either end changes nothing', () => {
 
 test('a chain comes before the connections that are in none, so "the next one" holds', () => {
   assert.deepEqual(chainOrder(['b', 'c', 'a'], { c: 'a' }), ['c', 'a', 'b'])
+})
+
+test('the rows in a chain are the ones linked to another listed row', () => {
+  assert.deepEqual(
+    [...inChain(['a', 'b', 'c', 'd'], { a: 'b', c: 'box-runtime', d: 'd' })],
+    ['a', 'b'],
+  )
+})
+
+test('leaving the chain links the row before to the row after, and clears its own link', () => {
+  const fallbacks = { a: 'b', b: 'c', c: 'box-runtime' }
+
+  assert.deepEqual(leaveWrites('b', ['a', 'b', 'c'], fallbacks), [
+    ['a', 'c'],
+    ['b', null],
+  ])
+  assert.deepEqual(leaveWrites('c', ['a', 'b', 'c'], fallbacks), [
+    ['b', null],
+    ['c', null],
+  ])
+  assert.deepEqual(leaveWrites('a', ['a', 'b'], { a: 'b', b: 'a' }), [
+    ['b', null],
+    ['a', null],
+  ])
 })

@@ -15,9 +15,11 @@ aprovação de 20 s, o overlay nativo, o fluxo Apontar e Pedir e a tela de Confi
 ## 1. Princípios
 
 1. **O controle é da pessoa, e isso se vê.** Parar está sempre no mesmo lugar. Pausa nunca se
-   desfaz sozinha. Nada sensível acontece sem um sim explícito.
-2. **Mostrar antes de agir.** Mostre-me é o padrão de toda sessão. Agir é uma escolha da pessoa,
-   feita a cada sessão.
+   desfaz sozinha. Nada sensível acontece sem um sim explícito: senha, Cofre e pagamento
+   passam pela trava fixa e pedem o cartão de aprovação (seção 5).
+2. **Abrir para agir.** Com “Permitir os modos que agem” ligado, toda sessão abre em Agir:
+   é para isso que a pessoa abre o Skyberga. Mostre-me e Segundo plano ficam no seletor. Com o
+   ajuste desligado, a sessão abre em Mostre-me e só mostra.
 3. **O Laranja é o Skyberga.** Na tela, tudo que é Laranja é algo que o Skyberga vê, aponta ou vai
    tocar. O que ele **não** vê usa Noite e Creme (o escudo), nunca Laranja.
 4. **Contorno mostra, cheio age.** Mostre-me usa contorno e banho de cor. Agir usa preenchimento.
@@ -148,8 +150,10 @@ Regras:
 - Seletor de duas opções (`RadioGroup`), sempre visível no rodapé do composer.
 - **Mostre-me aceso:** banho de Laranja (`state.selected`), ícone `eye`.
   **Agir aceso:** preenchido (`action.primary`), ícone `mouse-pointer-click`.
-- **Toda sessão começa em Mostre-me.** **[congelada]** Agir só liga por clique da pessoa (ou setas,
-  com o HUD em foco). O agente não troca o modo.
+- **A sessão abre em Agir** quando “Permitir os modos que agem” está ligado (e o recurso existe
+  nesta versão); com ele desligado, abre em Mostre-me. Depois disso, o modo só troca por clique da
+  pessoa (ou setas, com o HUD em foco). O agente não troca o modo.
+- Em Agir, o Skyberga age sem perguntar, exceto na trava fixa (seção 5).
 - Se **Permitir o modo Agir** estiver desligado nas Configurações, a opção Agir fica apagada, com a
   dica “Ligue em Configurações › Skyberga”.
 - Na **primeira vez** neste Mac, escolher Agir abre uma confirmação dentro do HUD: “No modo Agir o
@@ -221,11 +225,20 @@ Todos usam o Berga `erro`, a linha em `status.danger` e um aviso com `role="aler
 Aparece no miolo do HUD quando chega um `ApprovalChallenge`. É descartável: vale para **uma** ação,
 com **aqueles** argumentos, naquele alvo, por 20 s.
 
+Fora da trava fixa, o Skyberga age sem cartão. A trava fixa (`confirm-policy.ts`) pede o cartão só
+em três casos, e nenhum ajuste a desliga: **campo de senha** (rótulo de senha), **Cofre** (alvo ou
+janela que nomeia o Cofre ou um código de verificação) e **pagamento** (rótulo de campo de cartão,
+ou app, janela ou site da lista fechada em `payment-surfaces.ts`). O main decide sobre a observação
+local, antes de anonimizar, com o identificador do app vindo do sistema; o cartão recebe só o motivo
+(`lock`), nunca o texto. O painel, o Live e o Rápido passam pela mesma trava. Apps protegidos,
+entrada segura e o próprio campo de entrada segura continuam barrados antes, como sempre.
+
 ### 5.1 Conteúdo
 
 1. **Ação e alvo**, em uma frase: “Clicar em **Enviar pedido**”. O alvo vem numa etiqueta Laranja
    com um quadradinho de contorno, o mesmo desenho do anel na tela.
 2. **Grade de fatos** (`dl`, como em `DeviceAppCard`):
+   - **Por quê:** o motivo da trava: “Campo de senha”, “Cofre” ou “Pagamento”.
    - **App:** ícone + nome.
    - **Janela:** título, com o meio cortado em 48 caracteres.
    - **Alvo:** papel + rótulo + onde fica (“Botão ‘Enviar pedido’, no rodapé do formulário”).
@@ -496,11 +509,11 @@ deixar, age por você neste Mac. O controle é sempre seu.”
 
 ### 8.1 Geral
 
-| Linha                      | Controle    | Padrão    | Texto de apoio                                                                                                                                                  |
-| -------------------------- | ----------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Usar o Skyberga neste Mac  | Interruptor | Desligado | Liga o painel flutuante e o atalho de apontar.                                                                                                                  |
-| Permitir o modo Agir       | Interruptor | Desligado | Desligado, o Skyberga só mostra. Ligado, você pode escolher Segundo plano ou Agir numa sessão, e ligar o Live já passa para Agir. A sessão começa em Mostre-me. |
-| Ouvir enquanto você aponta | Interruptor | Ligado    | Com o atalho pressionado, o que você fala vira o texto da pergunta. Nada é enviado antes de você conferir.                                                      |
+| Linha                      | Controle    | Padrão    | Texto de apoio                                                                                                           |
+| -------------------------- | ----------- | --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Usar o Skyberga neste Mac  | Interruptor | Desligado | Liga o painel flutuante e o atalho de apontar.                                                                           |
+| Permitir o modo Agir       | Interruptor | Desligado | Desligado, o Skyberga só mostra. Ligado, as sessões começam em Agir, e você pode trocar para Mostre-me ou Segundo plano. |
+| Ouvir enquanto você aponta | Interruptor | Ligado    | Com o atalho pressionado, o que você fala vira o texto da pergunta. Nada é enviado antes de você conferir.               |
 
 - Ligar a primeira linha pede as permissões do macOS que faltarem, no padrão de
   `device-apps/AppRowView.tsx` (faixa com **Permitir no macOS** ou **Abrir os ajustes do macOS**).
@@ -1122,8 +1135,8 @@ seções anteriores mudou de regra.
 
 ### 20.1 Seletor de três modos
 
-- **Mostre-me** (`show`, padrão), **Segundo plano** (`background`) e **Agir** (`act`), nessa
-  ordem, num só grupo de rádio.
+- **Mostre-me** (`show`), **Segundo plano** (`background`) e **Agir** (`act`), nessa
+  ordem, num só grupo de rádio. A sessão abre em Agir com `allowAct` ligado e em Mostre-me sem ele.
 - O seletor tem linha própria no composer, da largura do painel, e os nomes nunca quebram nem
   são cortados. Cabe de 320 a 480 pt.
 - Embaixo dele, uma linha diz o que o modo escolhido faz:
@@ -1375,11 +1388,14 @@ e 1.3 fica como estava: sem a ponte Live no preload, o painel é o do 1.3, igual
   com a configuração e a permissão que as Configurações têm naquele instante.
   - A pergunta vale só onde foi feita: fecha se a sessão, a geração, a configuração ou a
     permissão mudarem, e enquanto as Configurações são relidas.
-  - Com “Permitir os modos que agem” ligado e um provedor que pede ações (Gemini Live ou
-    OpenAI Realtime), a pergunta acrescenta “Com Agir permitido nos Ajustes, o Live também pode
-    clicar e digitar por você aqui. Você aprova cada ação antes de ela rodar.” O **Ligar o
-    Live** então manda primeiro `setMode` para Agir e, se o main aceitar, `startLive` na geração
-    nova. Se o main recusar, o Live não liga.
+  - Com a sessão em Agir (ou em Mostre-me com “Permitir os modos que agem” ligado) e um provedor
+    que pede ações (Gemini Live ou OpenAI Realtime), a pergunta acrescenta “Aqui o Live age
+    direto: clica, digita e troca de app por você. Ele para e pede você só em campo de senha, no
+    Cofre e em pagamento.” Se a sessão ainda estiver em Mostre-me, o **Ligar o Live** manda
+    primeiro `setMode` para Agir e, se o main aceitar, `startLive` na geração nova. Se o main
+    recusar, o Live não liga. Com a sessão já em Agir, vai direto o `startLive`.
+  - Quando a tela vai ao vivo, a pergunta também diz “Se você trocar de janela ou app, o Live passa
+    a ver a nova e mandá-la ao provedor, sem perguntar de novo.”
   - Sem configuração escolhida: “O Modo Live ainda não está configurado”. Sem a permissão do
     Live: “O Modo Live precisa da sua permissão”. Os dois levam às Configurações.
   - Enquanto as Configurações são lidas, o botão fica desligado (“Lendo as configurações do

@@ -161,7 +161,7 @@ export function createLiveToolBridge(options: Options) {
           target: { ...local.target, semantic: { ...local.target.semantic, ...selector } },
         }
 
-        // All native writes in SessionController enter its one-use approval flow.
+        // Native writes run in SessionController, which asks first only at the fixed lock.
         if (isActionIntent(intent) && !signal.aborted)
           outcome = await options.submit(intent, inputRef)
       },

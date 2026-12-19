@@ -1198,8 +1198,11 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
   await settle()
   assert.equal(savedPatches.length, 0)
   assert.match(dom.document.body.textContent ?? '', /Turn on bounded automatic replies\?/)
-  assert.match(dom.document.body.textContent ?? '', /fixed safe continuation or retry message/)
-  assert.match(dom.document.body.textContent ?? '', /never sends AI-written instructions/)
+  assert.match(
+    dom.document.body.textContent ?? '',
+    /sends a fixed “continue” or “try again” message/,
+  )
+  assert.match(dom.document.body.textContent ?? '', /never sends text written by AI/)
   assert.match(dom.document.body.textContent ?? '', /3 replies per day/)
   assert.match(dom.document.body.textContent ?? '', /Full Access/)
 

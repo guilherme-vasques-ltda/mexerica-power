@@ -108,71 +108,82 @@ function unsent(verdict: Exclude<Verdict, 'yes'>): null {
 }
 
 /**
- * Sends the saved file. It is opened first, and only then, right before the PUT, the owner's
- * choice and the message's link to the file are checked again; while the PUT runs they are asked
- * every CHECK_EVERY_MS, and any answer but yes aborts it and closes the file.
+ * Sends the saved file through `deliver`. It is opened first, and only then, right before the
+ * send, the owner's choice and the message's link to the file are checked again; while the send
+ * runs they are asked every CHECK_EVERY_MS, and any answer but yes aborts it and closes the file.
+ * Null when the owner took it back.
  */
+export async function sendStored<T>(
+  source: Extract<StoredMediaSource, { kind: 'file' }>,
+  stillWanted: () => Promise<boolean>,
+  deliver: (body: ReadableStream<Uint8Array>, signal: AbortSignal) => Promise<T>,
+): Promise<T | null> {
+  const reader = (await source.file.open()).getReader()
+  const close = () => reader.cancel().catch(() => null)
+  const before = await verdictOf(stillWanted, source.still)
+
+  if (before !== 'yes') {
+    await close()
+
+    return unsent(before)
+  }
+  const stop = new AbortController()
+  const now = { during: 'yes' as Verdict }
+  let done = false
+  let asking = false
+  const watch = setInterval(() => {
+    if (asking || done) return
+    asking = true
+    void verdictOf(stillWanted, source.still).then((verdict) => {
+      asking = false
+      if (verdict === 'yes' || done) return
+      now.during = verdict
+      stop.abort()
+      void close()
+    })
+  }, CHECK_EVERY_MS)
+  const body = new ReadableStream<Uint8Array>({
+    pull: async (controller) => {
+      const chunk = await reader.read()
+
+      if (chunk.done) controller.close()
+      else controller.enqueue(chunk.value)
+    },
+    cancel: async () => {
+      await close()
+    },
+  })
+  let result: T | undefined
+
+  try {
+    result = await deliver(
+      body,
+      AbortSignal.any([stop.signal, AbortSignal.timeout(STORED_UPLOAD_MS)]),
+    )
+  } catch (error) {
+    await close()
+    if (now.during === 'yes') throw error
+  } finally {
+    done = true
+    clearInterval(watch)
+  }
+
+  return now.during === 'yes' ? (result as T) : unsent(now.during)
+}
+
+/** Sends the saved file to the provider's signed link, under `sendStored`'s checks. */
 export const storedSender =
   (
     source: Extract<StoredMediaSource, { kind: 'file' }>,
     hosts: readonly string[],
     upstream: Upstream = fetch,
   ): MediaSender =>
-  async (upload, stillWanted) => {
-    const reader = (await source.file.open()).getReader()
-    const close = () => reader.cancel().catch(() => null)
-    const before = await verdictOf(stillWanted, source.still)
+  (upload, stillWanted) =>
+    sendStored(source, stillWanted, async (body, signal) => {
+      await putMediaFile(upstream, upload, hosts, { size: source.file.size, body }, signal)
 
-    if (before !== 'yes') {
-      await close()
-
-      return unsent(before)
-    }
-    const stop = new AbortController()
-    const now = { during: 'yes' as Verdict }
-    let done = false
-    let asking = false
-    const watch = setInterval(() => {
-      if (asking || done) return
-      asking = true
-      void verdictOf(stillWanted, source.still).then((verdict) => {
-        asking = false
-        if (verdict === 'yes' || done) return
-        now.during = verdict
-        stop.abort()
-        void close()
-      })
-    }, CHECK_EVERY_MS)
-    const body = new ReadableStream<Uint8Array>({
-      pull: async (controller) => {
-        const chunk = await reader.read()
-
-        if (chunk.done) controller.close()
-        else controller.enqueue(chunk.value)
-      },
-      cancel: async () => {
-        await close()
-      },
+      return source.file.size
     })
-
-    try {
-      await putMediaFile(
-        upstream,
-        upload,
-        hosts,
-        { size: source.file.size, body },
-        AbortSignal.any([stop.signal, AbortSignal.timeout(STORED_UPLOAD_MS)]),
-      )
-    } catch (error) {
-      await close()
-      if (now.during === 'yes') throw error
-    } finally {
-      done = true
-      clearInterval(watch)
-    }
-
-    return now.during === 'yes' ? source.file.size : unsent(now.during)
-  }
 
 /**
  * How this job's media goes out: from the saved file when the bot storage keeps it, else from the

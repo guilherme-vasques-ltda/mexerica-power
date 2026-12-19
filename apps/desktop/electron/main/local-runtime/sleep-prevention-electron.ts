@@ -24,7 +24,7 @@ const sleepPrevention = new SleepPrevention({
   onBattery: () => powerMonitor.isOnBatteryPower(),
   signedIn: () => Boolean(authSession.current()),
   busy: () => taskActivity.busy(),
-  start: () => powerSaveBlocker.start('prevent-app-suspension'),
+  start: (type) => powerSaveBlocker.start(type),
   stop: (id) => powerSaveBlocker.stop(id),
 })
 const sleepFile = () => path.join(app.getPath('userData'), 'sleep-prevention.json')

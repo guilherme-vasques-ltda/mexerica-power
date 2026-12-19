@@ -21,6 +21,7 @@ export function ChannelTitlebar({
   dockOpen,
   grip,
   leading,
+  actions,
   className,
   scrollRef,
   onOpenTask,
@@ -38,6 +39,8 @@ export function ChannelTitlebar({
   dockOpen: boolean
   grip?: ReactNode
   leading?: ReactNode
+  /** Buttons on the right of the title row, before the grip. */
+  actions?: ReactNode
   className?: string
   /** The transcript the status pill scrolls to a Bot's question. */
   scrollRef: RefObject<HTMLDivElement | null>
@@ -86,6 +89,7 @@ export function ChannelTitlebar({
           }
         />
       )}
+      {actions}
       {grip}
     </div>
   )
