@@ -563,6 +563,7 @@ describe('decision tool module', () => {
           // When it was last rewritten, which the Inbox shows (#3470).
           'inputRequests.$.updatedAt': expect.any(Date),
         },
+        $inc: { 'inputRequests.$.revision': 1 },
       },
     ])
   })
