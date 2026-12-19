@@ -210,10 +210,14 @@ nonisolated struct LiveCallOptions: Equatable, Sendable {
 nonisolated struct LiveCallRefusal: LocalizedError, Equatable {
     let code: String?
     var status = 400
+    /// For `reauth_required` only, what clears it: `mfa` is a code from the authenticator app; anything else is signing in again.
+    var reauth: String?
 
     static func parse(_ data: Data, status: Int) -> LiveCallRefusal {
         let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
-        return LiveCallRefusal(code: error?["code"] as? String, status: status)
+        let code = error?["code"] as? String
+        let method = (error?["details"] as? [String: Any])?["method"] as? String
+        return LiveCallRefusal(code: code, status: status, reauth: code == "reauth_required" ? method ?? "sign_in" : nil)
     }
 
     var errorDescription: String? {

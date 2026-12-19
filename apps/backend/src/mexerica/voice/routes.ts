@@ -36,7 +36,7 @@ export { VOICE_SPEECH_PER_HOUR } from './speech-route'
 
 import type { AudioToolsStore } from './audio-tools/store'
 import type { BotVoiceDeps } from './bot-voice-routes'
-import type { BergaDriveStore } from './relay/berga-drive'
+import type { BergaDriveOptions } from './relay/berga-drive'
 import type { SttProvider, VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
@@ -72,11 +72,11 @@ export type VoiceRouteDeps = {
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
-  drive?: BergaDriveStore
   /** Each person's audio tools for their Bots; offered only while Bots can keep files. */
   audioTools: AudioToolsStore
   botStorage: () => boolean
-} & Omit<BotVoiceDeps, 'store'>
+} & Omit<BotVoiceDeps, 'store'> &
+  BergaDriveOptions
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const VOICE_KEY_CHECKS_PER_HOUR = 30

@@ -52,7 +52,7 @@ test('offers the current folder, a new branch and an unbound worktree, and disab
       assert.equal(body.querySelector<HTMLButtonElement>('[role=combobox]')?.disabled, true)
       assert.equal(
         body
-          .querySelector('input[aria-label="Worktree branch name"]')
+          .querySelector('input[aria-label="Work copy branch name"]')
           ?.getAttribute('aria-invalid'),
         'true',
       )

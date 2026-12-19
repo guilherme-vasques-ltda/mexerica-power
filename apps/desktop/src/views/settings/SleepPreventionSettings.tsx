@@ -41,9 +41,13 @@ export function SleepPreventionSettings() {
       <div>
         <div className="text-[13px] text-main">{t('Prevent Mac auto-sleep')}</div>
         <p className="mt-0.5 text-[12px] text-tertiary">
-          {t(
-            'Keep this computer available for local tasks. The display can turn off and the screen can lock. Closing the lid or choosing Sleep can still put your Mac to sleep.',
-          )}
+          {current.keepScreenOn
+            ? t(
+                'Keep this computer and its display awake for local tasks. Closing the lid or choosing Sleep can still put your Mac to sleep.',
+              )
+            : t(
+                'Keep this computer available for local tasks. The display can turn off and the screen can lock. Closing the lid or choosing Sleep can still put your Mac to sleep.',
+              )}
         </p>
       </div>
       <AppSelect
@@ -59,15 +63,26 @@ export function SleepPreventionSettings() {
       />
       {/* Off keeps nothing awake, so there is no power condition to set. */}
       {current.mode !== 'off' && (
-        <label className="flex items-center justify-between gap-3 text-[12px] text-secondary">
-          {t('Only while connected to power')}
-          <Switch
-            checked={current.onlyOnAC}
-            label={t('Only while connected to power')}
-            disabled={saving}
-            onChange={(onlyOnAC) => void save({ ...current, onlyOnAC })}
-          />
-        </label>
+        <div className="space-y-2.5">
+          <label className="flex items-center justify-between gap-3 text-[12px] text-secondary">
+            {t('Only while connected to power')}
+            <Switch
+              checked={current.onlyOnAC}
+              label={t('Only while connected to power')}
+              disabled={saving}
+              onChange={(onlyOnAC) => void save({ ...current, onlyOnAC })}
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-[12px] text-secondary">
+            {t('Keep the screen on')}
+            <Switch
+              checked={current.keepScreenOn === true}
+              label={t('Keep the screen on')}
+              disabled={saving}
+              onChange={(keepScreenOn) => void save({ ...current, keepScreenOn })}
+            />
+          </label>
+        </div>
       )}
       <p role="status" className="text-[12px] text-secondary">
         {STATUS[current.reason]}

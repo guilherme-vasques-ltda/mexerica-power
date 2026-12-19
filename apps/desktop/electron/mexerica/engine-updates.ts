@@ -8,8 +8,10 @@
 
 import { LOCAL_AGENT_PROVIDERS } from '../main/local-runtime/providers.ts'
 
+import { classifyEngineUpdateError, toEngineUpdateEntry } from './engine-update-error.ts'
+
 import type {
-  EngineUpdateEntry,
+  EngineUpdateErrorKind,
   EngineUpdateStatus,
   EngineUpdatesState,
 } from '../../src/mexerica/engine-updates/contract.ts'
@@ -71,6 +73,7 @@ export class EngineUpdates {
   private readonly deps: EngineUpdateDeps
   private persisted: EnginePersisted
   private readonly status = new Map<LocalAgentProvider, EngineUpdateStatus>()
+  private readonly failures = new Map<LocalAgentProvider, EngineUpdateErrorKind>()
   private readonly forced = new Set<LocalAgentProvider>()
   /** The engines this round still has to update; kept while a task runs, so none is run twice. */
   private queue: Set<LocalAgentProvider> | null = null
@@ -95,21 +98,9 @@ export class EngineUpdates {
   }
 
   state(): EngineUpdatesState {
-    const engines = Object.entries(this.persisted.engines).map(
-      ([name, entry]): EngineUpdateEntry => {
-        const provider = name as LocalAgentProvider
-
-        return {
-          provider,
-          name: entry.name ?? name,
-          ...(entry.version ? { version: entry.version } : {}),
-          ...(entry.updatedAt ? { updatedAt: entry.updatedAt } : {}),
-          ...(entry.checkedAt ? { checkedAt: entry.checkedAt } : {}),
-          status: this.status.get(provider) ?? (entry.manual ? 'manual' : 'current'),
-        }
-      },
+    const engines = Object.entries(this.persisted.engines).map(([name, entry]) =>
+      toEngineUpdateEntry(name, entry, this.status, this.failures),
     )
-
     const { enabled, scannedAt } = this.persisted
     const at = scannedAt ? { scannedAt: new Date(scannedAt).toISOString() } : {}
 
@@ -143,8 +134,11 @@ export class EngineUpdates {
   /** What was just found; a status kept for an engine no longer here goes with it. */
   private keep(rows: { engine: InstalledEngine; version: string | undefined }[]): void {
     this.persisted = { ...this.persisted, engines: this.remember(rows), scannedAt: this.deps.now() }
-    for (const provider of this.status.keys())
-      if (!this.persisted.engines[provider]) this.status.delete(provider)
+    for (const provider of this.status.keys()) {
+      if (this.persisted.engines[provider]) continue
+      this.status.delete(provider)
+      this.failures.delete(provider)
+    }
   }
 
   setEnabled(enabled: boolean): EngineUpdatesState {
@@ -278,9 +272,11 @@ export class EngineUpdates {
       }
       entry.checkedAt = this.stamp()
       this.status.set(engine.provider, 'current')
+      this.failures.delete(engine.provider)
     } catch (error) {
       this.failedThisRound = true
       this.status.set(engine.provider, 'failed')
+      this.failures.set(engine.provider, classifyEngineUpdateError(error))
       this.deps.fail(engine.provider, error)
     }
   }
