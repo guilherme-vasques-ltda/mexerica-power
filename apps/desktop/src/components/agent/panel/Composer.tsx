@@ -17,6 +17,7 @@ import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
+import { modelSupportsNativeAudio } from '../../../mexerica/voice/nativeAudio'
 
 import { AttachmentChips } from './composerAttachments'
 import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
@@ -75,6 +76,9 @@ export function Composer({
   sidebar = false,
   dropRegisterRef,
   draftKey,
+  conversationLabel,
+  voiceVisible,
+  onOpenConversation,
   onImportSession,
   mentionScope,
   placeholder,
@@ -119,6 +123,9 @@ export function Composer({
   dropRegisterRef?: { current: ((dt: DataTransfer) => void) | null }
   /** Where this composer's unsent text is kept; see composerDraftKey. */
   draftKey?: string
+  conversationLabel?: string
+  voiceVisible?: boolean
+  onOpenConversation?: () => void
   /** Continue a local Claude Code / Codex session on the selected agent. Only
    *  the new-conversation composer has one; elsewhere the session list keeps
    *  attaching the log as a file. */
@@ -337,7 +344,17 @@ export function Composer({
                 onSendNow={actions.submitNow}
                 onQueue={() => actions.submit('queue')}
                 onStop={onStop}
-                voice={{ editor: state.ref, teamId: mentionScope?.teamId }}
+                voice={{
+                  editor: state.ref,
+                  teamId: mentionScope?.teamId,
+                  draftKey: readOnly ? undefined : draftKey,
+                  conversationLabel,
+                  visible: voiceVisible,
+                  onOpenConversation,
+                  supportsNativeAudio: modelSupportsNativeAudio(picker?.data),
+                  onAttachFile: (path) =>
+                    state.setFilePaths((prev) => (prev.includes(path) ? prev : [...prev, path])),
+                }}
                 quickSend={
                   <QuickSendKeycaps
                     canSendNow={canSendNow}
