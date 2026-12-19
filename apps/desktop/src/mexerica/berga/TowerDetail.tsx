@@ -5,9 +5,8 @@ import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
 import {
-  anyStatusLabel,
   deliveryLabel,
-  pauseLabel,
+  requestStatusLabel,
   shortTime,
   statusLabel,
   stepLabel,
@@ -16,7 +15,7 @@ import {
 import { OutcomeDetails } from './OutcomeDetails'
 import { PauseStatus, RequestActions } from './RequestActions'
 import { StatusIcon } from './StatusIcon'
-import { stepProgress } from './tower-model'
+import { requestDisplayStatus, stepProgress } from './tower-model'
 
 import type { BergaRequest } from './contract'
 import type { TowerRow } from './tower-model'
@@ -190,12 +189,8 @@ export function RequestDetail({
   return (
     <article aria-labelledby="berga-detail-title" className="flex flex-col gap-4">
       <Header
-        status={request.status}
-        label={
-          request.status === 'attention'
-            ? anyStatusLabel(request.status)
-            : (pauseLabel(request) ?? anyStatusLabel(request.status))
-        }
+        status={requestDisplayStatus(request)}
+        label={requestStatusLabel(request)}
         onClose={common.onClose}
       />
       <div>
@@ -237,21 +232,23 @@ export function RequestDetail({
         <ol className="mt-2 flex flex-col gap-2">
           {request.steps.map((step, index) => {
             const { sessionId } = step
+            const bot = common.botName(step.botId)
 
             return (
               <li key={`${String(index)}-${step.sessionId ?? step.title}`} className="flex gap-2">
                 <StatusIcon
                   status={step.status}
+                  outcome={step.outcome?.kind}
                   label={stepLabel(step)}
                   className="mt-0.5"
                   labelled
                 />
                 <div className="min-w-0 flex-1 text-[12.5px]">
                   <p className="font-medium text-primary">{step.title || t('Untitled')}</p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12.5px]">
+                  <p className="mt-0.5 text-[12.5px]">
                     <span className="font-medium text-primary">{stepLabel(step)}</span>
-                    {common.botName(step.botId) && (
-                      <span className="text-secondary">{common.botName(step.botId)}</span>
+                    {bot && (
+                      <span className="text-secondary"> · {t('by {name}', { name: bot })}</span>
                     )}
                   </p>
                   {step.routingReason && (

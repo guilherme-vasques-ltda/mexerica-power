@@ -5,14 +5,16 @@ import {
   CircleDashed,
   CircleDot,
   CircleHelp,
-  CircleMinus,
   CircleX,
   Clock3,
+  Contrast,
+  Forward,
+  OctagonAlert,
 } from 'lucide-react'
 
 import { anyStatusLabel, KNOWN_STATUSES } from './labels'
 
-import type { TowerStatus } from './types'
+import type { BergaOutcomeKind, TowerStatus } from './types'
 
 const TONE: Record<TowerStatus, string> = {
   attention: 'text-status-attention',
@@ -20,7 +22,7 @@ const TONE: Record<TowerStatus, string> = {
   waiting: 'text-secondary',
   blocked: 'text-status-danger',
   failed: 'text-status-danger',
-  ready: 'text-status-attention',
+  ready: 'text-status-warning',
   done: 'text-status-success',
   unknown: 'text-status-warning',
 }
@@ -29,20 +31,36 @@ const ICON = {
   attention: CircleAlert,
   working: CircleDot,
   waiting: Clock3,
-  blocked: CircleMinus,
+  blocked: OctagonAlert,
   failed: CircleX,
-  ready: CircleAlert,
+  ready: Clock3,
   done: CircleCheck,
   unknown: CircleHelp,
 } as const
 
+const OUTCOME_TONE: Record<BergaOutcomeKind, string> = {
+  done: 'text-status-success',
+  blocked: 'text-status-danger',
+  incomplete: 'text-status-warning',
+  handoff_needed: 'text-action-primary',
+}
+
+const OUTCOME_ICON = {
+  done: CircleCheck,
+  blocked: OctagonAlert,
+  incomplete: Contrast,
+  handoff_needed: Forward,
+} as const
+
 export function StatusIcon({
   status,
+  outcome,
   className,
   labelled = false,
   label,
 }: {
   status: string
+  outcome?: BergaOutcomeKind
   className?: string
   /** Names the state for assistive technology where no text says it beside. */
   labelled?: boolean
@@ -50,7 +68,8 @@ export function StatusIcon({
   label?: string
 }) {
   const known = KNOWN_STATUSES.has(status) ? (status as TowerStatus) : undefined
-  const Icon = known ? ICON[known] : CircleDashed
+  const Icon = outcome ? OUTCOME_ICON[outcome] : known ? ICON[known] : CircleDashed
+  const tone = outcome ? OUTCOME_TONE[outcome] : known ? TONE[known] : 'text-tertiary'
 
   return (
     <Icon
@@ -58,7 +77,7 @@ export function StatusIcon({
       aria-hidden={labelled ? undefined : true}
       aria-label={labelled ? (label ?? anyStatusLabel(status)) : undefined}
       strokeWidth={2}
-      className={clsx('size-3.5 shrink-0', known ? TONE[known] : 'text-tertiary', className)}
+      className={clsx('size-3.5 shrink-0', tone, className)}
     />
   )
 }

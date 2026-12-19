@@ -1,5 +1,7 @@
 import { locale, t } from '../../i18n/index.ts'
 
+import { pausedStepCount, requestNeedsYou } from './request-status.ts'
+
 import type { TowerTab } from './tower-model.ts'
 import type {
   AutonomyDecision,
@@ -18,6 +20,20 @@ export function pauseLabel(request: BergaRequest) {
   if (request.pause?.state === 'paused') return t('Paused')
 
   return null
+}
+
+/** What a request's state says in the list and in the detail header. */
+export function requestStatusLabel(request: BergaRequest): string {
+  if (requestNeedsYou(request)) {
+    const count = pausedStepCount(request)
+    const steps = count === 1 ? t('1 step') : t('{n} steps', { n: count })
+
+    return `${t('Needs you')} · ${steps}`
+  }
+
+  return request.status === 'attention'
+    ? anyStatusLabel(request.status)
+    : (pauseLabel(request) ?? anyStatusLabel(request.status))
 }
 
 export function statusLabel(status: TowerStatus): string {

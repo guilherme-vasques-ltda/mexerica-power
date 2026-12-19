@@ -4,13 +4,21 @@ import { useState } from 'react'
 
 import { t } from '../../i18n'
 
-import { anyStatusLabel, pauseLabel, shortTime, statusLabel, stepLabel, stepReason } from './labels'
+import {
+  pauseLabel,
+  requestStatusLabel,
+  shortTime,
+  statusLabel,
+  stepLabel,
+  stepReason,
+} from './labels'
 import { StatusIcon } from './StatusIcon'
-import { stepProgress } from './tower-model'
+import { requestDisplayStatus, stepProgress } from './tower-model'
+import { GroupHeader } from './TowerGroupHeader'
 
 import type { BergaRequest, TowerStatus } from './contract'
 import type { TowerRow } from './tower-model'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { KeyboardEvent } from 'react'
 
 export type Selection = { kind: 'item'; id: string } | { kind: 'request'; id: string } | null
 
@@ -44,45 +52,6 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   rows[next].focus()
 }
 
-function GroupHeader({
-  label,
-  count,
-  open,
-  onToggle,
-  icon,
-  controls,
-}: {
-  label: string
-  count: number
-  open: boolean
-  onToggle: () => void
-  icon: ReactNode
-  controls: string
-}) {
-  return (
-    <h3 className="sticky top-0 z-[1] bg-surface-sheet">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={controls}
-        onClick={onToggle}
-        className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-md bg-surface-sunken/70 px-2 text-left text-[12.5px] font-semibold text-primary outline-none hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus"
-      >
-        {open ? (
-          <ChevronDown aria-hidden className="size-3.5 text-tertiary" />
-        ) : (
-          <ChevronRight aria-hidden className="size-3.5 text-tertiary" />
-        )}
-        {icon}
-        <span className="min-w-0 truncate">{label}</span>
-        <span className="rounded px-1 text-[11px] font-medium tabular-nums text-secondary">
-          {count}
-        </span>
-      </button>
-    </h3>
-  )
-}
-
 const rowClass = (selected: boolean) =>
   clsx(
     'group flex min-h-9 w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left text-[13px] outline-none',
@@ -106,24 +75,31 @@ function RequestRow({
   const [open, setOpen] = useState(false)
   const { done, total } = stepProgress(request)
   const stepsId = `berga-request-steps-${request.id}`
+  const display = requestDisplayStatus(request)
+  const label = requestStatusLabel(request)
+  const expanded = open && !selected
 
   return (
     <li>
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={stepsId}
-          aria-label={open ? t('Hide steps') : t('Show steps')}
-          onClick={() => setOpen(!open)}
-          className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary outline-none hover:bg-state-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-line-focus"
-        >
-          {open ? (
-            <ChevronDown aria-hidden className="size-3.5" />
-          ) : (
-            <ChevronRight aria-hidden className="size-3.5" />
-          )}
-        </button>
+        {selected ? (
+          <span aria-hidden className="size-7 shrink-0" />
+        ) : (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={stepsId}
+            aria-label={open ? t('Hide steps') : t('Show steps')}
+            onClick={() => setOpen(!open)}
+            className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-tertiary outline-none hover:bg-state-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-line-focus"
+          >
+            {open ? (
+              <ChevronDown aria-hidden className="size-3.5" />
+            ) : (
+              <ChevronRight aria-hidden className="size-3.5" />
+            )}
+          </button>
+        )}
         <button
           type="button"
           data-tower-row=""
@@ -131,7 +107,7 @@ function RequestRow({
           onClick={onSelect}
           className={rowClass(selected)}
         >
-          <StatusIcon status={request.status} />
+          <StatusIcon status={display} />
           <span className="min-w-0 flex-1 truncate text-primary">
             {request.title || t('Untitled')}
           </span>
@@ -143,14 +119,19 @@ function RequestRow({
           <span className="shrink-0 text-[12px] tabular-nums text-secondary">
             {t('{done} of {total} steps', { done, total })}
           </span>
-          {(!pauseLabel(request) || request.status === 'attention') && (
-            <span className="hidden w-24 shrink-0 truncate text-right text-[12px] text-secondary @[40rem]:inline">
-              {anyStatusLabel(request.status)}
+          {(!pauseLabel(request) || display === 'attention') && (
+            <span
+              className={clsx(
+                'hidden shrink-0 truncate text-right text-[12px] text-secondary @[40rem]:inline',
+                display === 'attention' ? 'max-w-48' : 'w-24',
+              )}
+            >
+              {label}
             </span>
           )}
         </button>
       </div>
-      {open && (
+      {expanded && (
         <ol
           id={stepsId}
           aria-label={t('Steps')}
@@ -165,7 +146,12 @@ function RequestRow({
                 key={`${String(index)}-${step.sessionId ?? step.title}`}
                 className="flex min-h-8 items-center gap-2 py-1 text-[12.5px]"
               >
-                <StatusIcon status={step.status} label={stepLabel(step)} labelled />
+                <StatusIcon
+                  status={step.status}
+                  outcome={step.outcome?.kind}
+                  label={stepLabel(step)}
+                  labelled
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-primary">{step.title || t('Untitled')}</span>
                   {stepReason(step) && (
@@ -174,9 +160,11 @@ function RequestRow({
                     </span>
                   )}
                 </span>
-                <span className="flex shrink-0 items-center gap-1.5 text-[12px]">
+                <span className="max-w-64 shrink-0 truncate text-right text-[12px]">
                   <span className="font-medium text-primary">{stepLabel(step)}</span>
-                  {bot && <span className="max-w-24 truncate text-secondary">{bot}</span>}
+                  {bot && (
+                    <span className="text-secondary"> · {t('by {name}', { name: bot })}</span>
+                  )}
                 </span>
                 {sessionId && (
                   <button

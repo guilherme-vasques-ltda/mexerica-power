@@ -238,7 +238,10 @@ test('groups work by state and lists a request once, with its steps inside', asy
 test('the request detail shows the route and the owned Task report without duplicating a row', async () => {
   const view = await render()
 
+  await view.click('Show steps')
+  assert.match(view.text(), /Agenda offline/)
   await view.click('Contrato da Aurora')
+  assert.equal(view.container.querySelector('ol[id^="berga-request-steps"]'), null)
   assert.match(view.text(), /Assinatura conferida/)
   assert.match(view.text(), /Mac da equipe por regra do bot/)
   await act(() => view.root.unmount())
@@ -1691,6 +1694,32 @@ test('a step outcome shows its label, plain-text details and a held reply notice
         },
       },
       {
+        sessionId: 'step-blocked',
+        botId: 'inbox',
+        title: 'Publicar resumo',
+        status: 'blocked',
+        outcome: {
+          kind: 'blocked',
+          summary: 'Sem permissão.',
+          evidence: 'Tentou publicar.',
+          remaining: 'Dar permissão.',
+          at: '2026-12-19T12:02:00Z',
+        },
+      },
+      {
+        sessionId: 'step-handoff',
+        botId: 'inbox',
+        title: 'Aprovar agenda',
+        status: 'blocked',
+        outcome: {
+          kind: 'handoff_needed',
+          summary: 'Precisa da diretoria.',
+          evidence: 'Consultou a agenda.',
+          remaining: 'Repassar.',
+          at: '2026-12-19T12:03:00Z',
+        },
+      },
+      {
         botId: 'agenda',
         title: 'Conferir valores',
         status: 'done',
@@ -1742,13 +1771,79 @@ test('a step outcome shows its label, plain-text details and a held reply notice
   assert.ok(view.container.querySelector('p.whitespace-pre-wrap'))
   assert.match(view.text(), /Ready for review/)
   assert.match(view.text(), /It finished without evidence\./)
-  const readyIcon = view.container.querySelector('svg[aria-label="Ready for review"]')
-  const doneIcon = view.container.querySelector('svg[aria-label="Completed"]')
+  assert.match(view.text(), /Incomplete · by Inbox/)
 
-  assert.ok(readyIcon && doneIcon)
-  assert.match(readyIcon.getAttribute('class') ?? '', /lucide-circle-alert/)
-  assert.match(readyIcon.getAttribute('class') ?? '', /text-status-attention/)
-  assert.match(doneIcon.getAttribute('class') ?? '', /lucide-circle-check/)
-  assert.match(doneIcon.getAttribute('class') ?? '', /text-status-success/)
+  const icon = (label: string) => {
+    const node = view.container.querySelector(`svg[aria-label="${label}"]`)
+
+    assert.ok(node, `icon for ${label}`)
+
+    return node.getAttribute('class') ?? ''
+  }
+
+  assert.match(icon('Incomplete'), /lucide-contrast/)
+  assert.match(icon('Incomplete'), /text-status-warning/)
+  assert.match(icon('Blocked'), /lucide-octagon-alert/)
+  assert.match(icon('Blocked'), /text-status-danger/)
+  assert.match(icon('Needs handoff'), /lucide-forward/)
+  assert.match(icon('Needs handoff'), /text-action-primary/)
+  assert.match(icon('Completed'), /lucide-circle-check/)
+  assert.match(icon('Completed'), /text-status-success/)
+  assert.match(icon('Ready for review'), /lucide-clock-3/)
+  assert.match(icon('Ready for review'), /text-status-warning/)
   await act(() => view.root.unmount())
+})
+
+test('a failed request paused by outcomes shows needs you in the list and header, not failed', async () => {
+  const outcome = {
+    summary: 'Resumo',
+    evidence: 'Evidência',
+    remaining: '',
+    at: '2026-12-19T12:00:00Z',
+  }
+  const paused = {
+    ...tower.requests[0]!,
+    status: 'failed',
+    steps: [
+      {
+        sessionId: 'p-1',
+        botId: 'inbox',
+        title: 'Incompleta',
+        status: 'blocked',
+        outcome: { ...outcome, kind: 'incomplete' as const },
+      },
+      { botId: 'inbox', title: 'Aguardando', status: 'ready', reasonCode: 'missing_outcome' },
+      {
+        sessionId: 'p-2',
+        botId: 'inbox',
+        title: 'Concluída',
+        status: 'done',
+        outcome: { ...outcome, kind: 'done' as const },
+      },
+    ],
+  }
+
+  answer = (op) =>
+    op.kind === 'tower' ? { ok: true, value: { ...tower, requests: [paused] } } : serve(op)
+  const view = await render()
+
+  assert.match(view.text(), /Needs you · 2 steps/)
+  assert.doesNotMatch(view.text(), /Failed/)
+  await view.click('Contrato da Aurora')
+  assert.match(view.text(), /Needs you · 2 steps/)
+  await act(() => view.root.unmount())
+  queryClient.clear()
+
+  const realFailure = {
+    ...paused,
+    steps: [...paused.steps, { botId: 'inbox', title: 'Falhou', status: 'failed' }],
+  }
+
+  answer = (op) =>
+    op.kind === 'tower' ? { ok: true, value: { ...tower, requests: [realFailure] } } : serve(op)
+  const failedView = await render()
+
+  assert.match(failedView.text(), /Failed/)
+  assert.doesNotMatch(failedView.text(), /Needs you · 2 steps/)
+  await act(() => failedView.root.unmount())
 })

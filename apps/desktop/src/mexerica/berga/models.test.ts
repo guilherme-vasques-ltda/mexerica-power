@@ -7,6 +7,7 @@ import {
   anyStatusLabel,
   deliveryLabel,
   outcomeKindLabel,
+  requestStatusLabel,
   shortTime,
   statusLabel,
   stepLabel,
@@ -15,7 +16,7 @@ import {
 } from './labels.ts'
 import { draftOf, policyOf, runtimeName } from './route-model.ts'
 
-import type { RouteView } from './types.ts'
+import type { BergaRequest, RouteView } from './types.ts'
 
 const view = (policy: RouteView['policy']): RouteView => ({
   botId: 'bot-1',
@@ -113,6 +114,30 @@ test('step outcomes get clear labels and old requests fall back to the status', 
   assert.equal(stepLabel({ status: 'blocked' }), 'Blocked')
   assert.equal(stepLabel({ status: 'ready' }), 'Ready for review')
   assert.equal(stepReason({ reasonCode: 'missing_outcome' }), 'It finished without evidence.')
+})
+
+test('a failed request paused by outcomes says needs you with its paused count', () => {
+  const outcome = { summary: 'S', evidence: 'E', remaining: 'N', at: '2026-12-19T12:00:00Z' }
+  const base = {
+    id: 'r1',
+    title: 'Contrato',
+    status: 'failed',
+    createdAt: '',
+    originSessionId: 'origin',
+    canStop: true,
+  }
+  const request = (steps: BergaRequest['steps']): BergaRequest => ({ ...base, steps })
+  const paused: BergaRequest['steps'] = [
+    { botId: 'b', title: 'A', status: 'blocked', outcome: { ...outcome, kind: 'incomplete' } },
+    { botId: 'b', title: 'B', status: 'ready', reasonCode: 'missing_outcome' },
+  ]
+
+  assert.equal(requestStatusLabel(request(paused)), 'Needs you · 2 steps')
+  assert.equal(requestStatusLabel(request([paused[0]!])), 'Needs you · 1 step')
+  assert.equal(
+    requestStatusLabel(request([...paused, { botId: 'b', title: 'F', status: 'failed' }])),
+    'Failed',
+  )
 })
 
 test('shortTime is empty for a missing or broken time', () => {

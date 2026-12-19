@@ -1,7 +1,11 @@
 import { isToolApproval } from '../../lib/runtimeExecution.ts'
 
+import { pausedStepCount, requestNeedsYou } from './request-status.ts'
+
 import type { BergaRequest, TowerItem, TowerPage, TowerStatus } from './contract.ts'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
+
+export { pausedStepCount, requestNeedsYou }
 
 /** The list's groups, top to bottom: what needs the person, then trouble, then the rest. */
 export const GROUP_ORDER: readonly TowerStatus[] = [
@@ -166,7 +170,12 @@ function matches(row: TowerRow, filter: TowerFilter, query: string): boolean {
 }
 
 export function requestPaused(request: BergaRequest) {
-  return request.pause?.state === 'paused' && request.status !== 'attention'
+  return request.pause?.state === 'paused' && requestDisplayStatus(request) !== 'attention'
+}
+
+/** The request's state on screen: a paused failure reads as attention, never as a real failure. */
+export function requestDisplayStatus(request: BergaRequest): TowerStatus {
+  return requestNeedsYou(request) ? 'attention' : towerStatusOf(request.status)
 }
 
 export function inTab(status: TowerStatus, tab: TowerTab): boolean {
@@ -194,9 +203,7 @@ export function tabCounts(
 
   const statuses = [
     ...rows.map((row) => row.live),
-    ...requests
-      .filter((request) => !requestPaused(request))
-      .map((request) => towerStatusOf(request.status)),
+    ...requests.filter((request) => !requestPaused(request)).map(requestDisplayStatus),
   ]
 
   for (const status of statuses)
@@ -275,7 +282,7 @@ export function pendingDecisions(page: TowerPage | undefined): number {
   const items = page.items.filter(
     (item) => item.status === 'attention' && !steps.has(item.sessionId),
   )
-  const requests = page.requests.filter((request) => towerStatusOf(request.status) === 'attention')
+  const requests = page.requests.filter((request) => requestDisplayStatus(request) === 'attention')
 
   return page.proposals.length + items.length + requests.length
 }
