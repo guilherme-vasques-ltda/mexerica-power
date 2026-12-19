@@ -19,6 +19,9 @@ export const JOB_STATES = [
 ] as const
 export type JobState = (typeof JOB_STATES)[number] | 'superseded'
 
+/** The states after `block`: the account is disabled and its sessions are gone. */
+export const BLOCKED: readonly JobState[] = ['external', 'children', 'parents', 'verify']
+
 /** Why a job waits instead of moving on. */
 export type HoldReason =
   | 'waiting_transfer'

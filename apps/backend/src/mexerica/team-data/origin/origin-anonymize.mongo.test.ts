@@ -8,15 +8,27 @@ import { REMOVED_PERSON_NAME } from '../../removed-person'
 
 import { anonymizeAccount } from './anonymize'
 import { DAY, NOW, ago, col, ids, reset, seedTeam } from './fixtures'
-import { eraseOriginData } from './run'
+import { ORIGIN_DOMAINS, eraseOriginData } from './run'
 import { jobs } from './store'
 
+import type { Domain } from './types'
 import type { AgentMessage } from '@/lib/agent/db/shared'
 import type { ObjectId } from 'mongodb'
 
 // Conversations still wait for their eraser: the account cannot go, so it is anonymized.
 const waiting = () => ['agent_conversations']
-const erase = (now = NOW) => eraseOriginData(now, undefined, waiting)
+const erase = (now = NOW, domains = ORIGIN_DOMAINS) => eraseOriginData(now, domains, waiting)
+
+/** A provider that never confirms: the account waits for it. */
+const silent: Domain = {
+  name: 'test-silent-provider',
+  kind: 'account',
+  collections: [],
+  discover: async () => ({ counts: {} }),
+  effects: (target) => [{ key: `silent:${target.id}`, run: async () => false }],
+  erase: async () => {},
+  residue: async () => ({}),
+}
 
 async function seedPerson(email: string, name: string) {
   const { oid } = ids()
@@ -252,6 +264,77 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('anonymizing a due account (MEP-1
     await erase(new Date(NOW.getTime() + 8 * DAY))
     expect(await col('users').findOne({ _id: ana })).toEqual(row)
     expect((await jobs().findOne({ _id: job!._id }))?.anonymized).toEqual(job!.anonymized)
+  })
+
+  test('the owner of a team of their own is anonymized while the team waits for its erasers', async () => {
+    const tag = ids().hex
+    const email = `solo.${tag}@x.test`
+    const owner = await seedPerson(email, 'Solo')
+    const team = await seedTeam(owner)
+
+    await col('team_invitations').insertOne({
+      teamId: team,
+      inviteeEmail: email,
+      inviterId: ids().oid,
+    })
+    await request(owner, email, ago(31))
+    await erase()
+    const job = await jobs().findOne({ identity: owner.toHexString() })
+    const row = await col('users').findOne({ _id: owner })
+
+    expect(job?.hold?.reason).toBe('waiting_children')
+    expect(job?.anonymized?.copiesAt).toEqual(NOW)
+    expect(row?.name).toBe(REMOVED_PERSON_NAME)
+    expect(row?.email).toMatch(/@removed\.invalid$/)
+    expect(row?.googleID).toBeUndefined()
+    expect(await col('team_invitations').countDocuments({ inviteeEmail: email })).toBe(0)
+    expect((await col('teams').findOne({ _id: team }))?.deletedAt).toEqual(NOW)
+
+    // A job that was already waiting before this pass, with a long hold, is not left identifiable.
+    await col('users').updateOne(
+      { _id: owner },
+      { $set: { email, name: 'Solo', googleID: 'g' }, $unset: { mexericaAnonymizedAt: '' } },
+    )
+    await jobs().updateOne(
+      { _id: job!._id },
+      { $unset: { anonymized: '' }, $set: { 'hold.until': new Date(NOW.getTime() + 7 * DAY) } },
+    )
+    const later = new Date(NOW.getTime() + 60 * 60 * 1000)
+
+    await erase(later)
+    const again = await col('users').findOne({ _id: owner })
+
+    expect([again?.name, again?.googleID]).toEqual([REMOVED_PERSON_NAME, undefined])
+    expect((await jobs().findOne({ _id: job!._id }))?.anonymized?.copiesAt).toEqual(later)
+  })
+
+  test('an account waiting for a provider is anonymized without waiting for it', async () => {
+    const tag = ids().hex
+    const user = await seedPerson(`slow.${tag}@x.test`, 'Lento')
+
+    await request(user, `slow.${tag}@x.test`, ago(31))
+    await erase(NOW, [...ORIGIN_DOMAINS, silent])
+    const job = await jobs().findOne({ identity: user.toHexString() })
+
+    expect(job?.hold?.reason).toBe('waiting_provider')
+    expect((await col('users').findOne({ _id: user }))?.name).toBe(REMOVED_PERSON_NAME)
+  })
+
+  test('the owner of a team shared with others waits for the transfer, still identifiable', async () => {
+    const tag = ids().hex
+    const owner = await seedPerson(`dono.${tag}@x.test`, 'Dona')
+    const member = await seedPerson(`membro.${tag}@x.test`, 'Membro')
+    const team = await seedTeam(owner, undefined, [member])
+    const before = await col('users').findOne({ _id: owner })
+
+    await request(owner, `dono.${tag}@x.test`, ago(31))
+    await erase()
+    const job = await jobs().findOne({ identity: owner.toHexString() })
+
+    expect(job?.hold?.reason).toBe('waiting_transfer')
+    expect(job?.anonymized).toBeUndefined()
+    expect(await col('users').findOne({ _id: owner })).toEqual(before)
+    expect((await col('teams').findOne({ _id: team }))?.deletedAt).toBeUndefined()
   })
 
   test('nothing is anonymized before the request is due', async () => {

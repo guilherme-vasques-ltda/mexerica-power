@@ -4,6 +4,8 @@
 import { randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { normalizeInviteeEmail } from '@/lib/team-invitations'
+import { teamInvitations } from '@/models'
 
 import { ANONYMIZED_AT, REMOVED_PERSON_NAME } from '../../removed-person'
 
@@ -47,6 +49,17 @@ const sameId = (id: string) => ({ $regex: `^${id.toLowerCase()}$`, $options: 'i'
  */
 export async function anonymizeAccount(target: Target, generation: Date, session: ClientSession) {
   const random = randomBytes(12).toString('hex')
+  const row = await accounts().findOne(
+    { _id: target.oid, deletedAt: { $exists: true }, [ANONYMIZED_AT]: { $exists: false } },
+    { projection: { email: 1 }, session },
+  )
+
+  // The invitations to the address go before it does: nothing could find them afterwards.
+  if (typeof row?.email === 'string')
+    await teamInvitations().deleteMany(
+      { inviteeEmail: normalizeInviteeEmail(row.email) },
+      { session },
+    )
   const { modifiedCount } = await accounts().updateOne(
     { _id: target.oid, deletedAt: { $exists: true }, [ANONYMIZED_AT]: { $exists: false } },
     {
