@@ -20,6 +20,7 @@ import { ConnectStoragePage } from '../files/ConnectStorage'
 import { StoragePlace } from '../files/StoragePlace'
 import { StorageUsageBar } from '../files/StorageUsageBar'
 import { useStorageCapabilities, useStorageQuota } from '../files/use-bot-files'
+import { ProjectManagement } from '../projects/ProjectManagement'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
 
@@ -32,6 +33,7 @@ import {
   FILES_SECTION,
   APPEARANCE_SECTION,
   HELP_SECTION,
+  PROJECTS_SECTION,
 } from './catalog'
 
 import type { ReactNode } from 'react'
@@ -212,6 +214,7 @@ export function MexericaSettingsSection({
     return <ApprovalsSection {...context} teamId={teamId} />
   if (teamId && section === FILES_SECTION)
     return <FilesSection teamId={teamId} anchor={context.anchor} />
+  if (teamId && section === PROJECTS_SECTION) return <ProjectManagement teamId={teamId} embedded />
   if (teamId && section === BOTS_SECTION)
     return <BotsSettings teamId={teamId} onOpenConversation={context.onOpenConversation} />
 

@@ -3,10 +3,14 @@ import { useEffect, useState } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { placeTask } from '../projects/client'
-import { useProjectsAreaEnabled, useServerProjects } from '../projects/queries'
-
 import { usePlugins } from '../plugins/queries'
+import { placeTask } from '../projects/client'
+import { openProjectList } from '../projects/project-page'
+import {
+  useProjectManagementEnabled,
+  useProjectsAreaEnabled,
+  useServerProjects,
+} from '../projects/queries'
 
 import { CaptainChat } from './CaptainChat'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
@@ -57,6 +61,7 @@ function ProjectsArea({
   onOpenAgentChat,
 }: Props) {
   const projects = useServerProjects(teamId)
+  const manage = useProjectManagementEnabled(teamId)
   const native = useNativeTasks(teamId)
   const external = useExternalTasks(teamId)
   const [projectId, groupKey] = (filter ?? '').split('/')
@@ -144,6 +149,7 @@ function ProjectsArea({
           tasksOf={tasksOf}
           externalFailed={external.failed}
           onNavigate={onFilterChange}
+          onManage={manage ? () => openProjectList(teamId) : undefined}
         />
         {behind}
       </>

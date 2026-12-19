@@ -94,6 +94,7 @@ function harness() {
       now: () => at,
       notes: () => false,
       area: () => config.projectsArea,
+      management: () => false,
       owns: async (_scope, _connection, thread) => thread !== 'thread_elsewhere',
     }),
   )

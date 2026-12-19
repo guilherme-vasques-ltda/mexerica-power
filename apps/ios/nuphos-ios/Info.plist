@@ -51,6 +51,8 @@
 	<string>Mexerica turns your dictation into text on this iPhone when you choose it in Account &gt; Voice. The recording never leaves the iPhone.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Mexerica asks for Face ID or your passcode before it opens a Vault item.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Mexerica opens the camera only when you tap Take photo, to send that photo in the conversation.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Mexerica records your voice only while you dictate a message, then sends it to OpenAI to transcribe.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

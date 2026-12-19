@@ -59,6 +59,13 @@ describe('localizedErrorMessage', () => {
     expect(localizedErrorMessage('otp_invalid', 'Incorrect or expired code', 'pt-BR')).toBe(
       'Código incorreto ou expirado.',
     )
+    expect(
+      localizedErrorMessage(
+        'invalid_connection_name',
+        'Enter a name of 1 to 64 characters',
+        'pt-BR',
+      ),
+    ).toBe('Escolha um nome de 1 a 64 caracteres.')
     expect(localizedErrorMessage('invalid_credentials', 'Incorrect email or password', 'en')).toBe(
       'Incorrect email or password',
     )
