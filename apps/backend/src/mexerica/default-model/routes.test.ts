@@ -6,11 +6,11 @@ import { errorHandler } from '@/lib/errors'
 import { createDefaultModelRoutes, defaultModelCapabilities } from './routes'
 
 import type { TeamDefaultModel } from './store'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 function harness(auth: Partial<TeamAuthVariables> = {}) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
-  const saved: { value: TeamDefaultModel | null; by?: string } = { value: null }
+  const saved: { value: TeamDefaultModel | null } = { value: null }
 
   app.onError(errorHandler)
   app.use('*', async (c, next) => {
@@ -25,10 +25,9 @@ function harness(auth: Partial<TeamAuthVariables> = {}) {
     '/',
     createDefaultModelRoutes({
       read: async (teamId) => (teamId === 'team' ? saved.value : null),
-      save: async (teamId, value, userId) => {
+      save: async (teamId, value) => {
         expect(teamId).toBe('team')
         saved.value = value
-        saved.by = userId
       },
       offers: async (teamId, { runtimeId, model }, userId) =>
         teamId === 'team' && userId === 'admin' && runtimeId === 'rt-codex' && model === 'gpt-6.3',
@@ -55,7 +54,7 @@ test('an administrator sets a model its connection offers, any member reads it, 
   const set = await put({ runtimeId: 'rt-codex', model: 'gpt-6.3' })
 
   expect(set.status).toBe(200)
-  expect(saved).toEqual({ value: { runtimeId: 'rt-codex', model: 'gpt-6.3' }, by: 'admin' })
+  expect(saved).toEqual({ value: { runtimeId: 'rt-codex', model: 'gpt-6.3' } })
   expect(await (await app.request('/')).json()).toEqual({
     defaultModel: { runtimeId: 'rt-codex', model: 'gpt-6.3' },
   })

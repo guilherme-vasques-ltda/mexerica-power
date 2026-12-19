@@ -10,7 +10,7 @@ import { zv } from '@/lib/validate'
 import { readTeamDefaultModel, saveTeamDefaultModel } from './store'
 
 import type { TeamDefaultModel } from './store'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 /** Announced in the Bots capabilities: an app shows the setting only when the server has it. */
 export const defaultModelCapabilities = () => ({ teamDefaultModel: 1 })
@@ -66,7 +66,7 @@ export function createDefaultModelRoutes(deps: DefaultModelDeps = live) {
 
       if (defaultModel && !(await deps.offers(teamId, defaultModel, userId)))
         throw new AppError(400, 'model_not_offered', 'This connection does not offer that model.')
-      await deps.save(teamId, defaultModel, userId)
+      await deps.save(teamId, defaultModel)
 
       return c.json({ defaultModel })
     })

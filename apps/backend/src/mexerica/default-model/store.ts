@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 
 export type TeamDefaultModel = { runtimeId: string; model: string }
 
-type Doc = TeamDefaultModel & { _id: string; updatedAt: Date; updatedBy: string }
+type Doc = TeamDefaultModel & { _id: string; updatedAt: Date }
 
 const docs = () => db().collection<Doc>('mexerica_team_default_models')
 
@@ -13,11 +13,7 @@ export async function readTeamDefaultModel(teamId: string): Promise<TeamDefaultM
   return doc ? { runtimeId: doc.runtimeId, model: doc.model } : null
 }
 
-export async function saveTeamDefaultModel(
-  teamId: string,
-  value: TeamDefaultModel | null,
-  userId: string,
-) {
+export async function saveTeamDefaultModel(teamId: string, value: TeamDefaultModel | null) {
   if (!value) {
     await docs().deleteOne({ _id: teamId })
 
@@ -25,7 +21,7 @@ export async function saveTeamDefaultModel(
   }
   await docs().updateOne(
     { _id: teamId },
-    { $set: { ...value, updatedAt: new Date(), updatedBy: userId } },
+    { $set: { ...value, updatedAt: new Date() } },
     { upsert: true },
   )
 }
