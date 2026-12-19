@@ -1,5 +1,7 @@
 import type { CompatibleProtocol } from '../compatible-provider-types'
 
+export { validModel } from './catalog.ts'
+
 export type ConnectionChecksApi = {
   mexericaModelCheck(input: CheckInput): Promise<CheckResult>
   mexericaConnectAiProveKey(
@@ -19,6 +21,3 @@ export type CheckResult = {
   status: 'ok' | 'key' | 'unreached' | 'api' | 'unverified' | 'unsupported' | 'cancelled'
   models?: string[]
 }
-
-export const validModel = (model: unknown): model is string =>
-  typeof model === 'string' && /^[\w.:/@[\]-]{1,200}$/u.test(model)

@@ -1,0 +1,49 @@
+import {
+  parseChatPreviewSettings,
+  parseLinkPreviewAnswer,
+} from '../../shared/mexerica/chat-previews.ts'
+import { call } from '../atlas/client'
+
+import type { ChatPreviewSettings } from '../../shared/mexerica/chat-previews.ts'
+
+const base = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/mexerica-chat-previews`
+
+/** Link previews' IPC channels (MEP-1100), spread into main.ts's (main-channels.ts). */
+export const chatPreviewChannels = {
+  /** What the server read from the page; null when it has no previews (an old server) or failed. */
+  'mexerica:chatLinkPreview': async (_e: unknown, teamId: string, url: string) => {
+    try {
+      const query = new URLSearchParams({ url })
+
+      return parseLinkPreviewAnswer(
+        await call('GET', `${base(teamId)}/link?${query.toString()}`),
+        url,
+      )
+    } catch {
+      return null
+    }
+  },
+  /** The team's switch; null when the server has none. */
+  'mexerica:chatPreviewSettings': async (_e: unknown, teamId: string) => {
+    try {
+      return parseChatPreviewSettings(await call('GET', `${base(teamId)}/settings`))
+    } catch {
+      return null
+    }
+  },
+  'mexerica:chatSavePreviewSettings': async (
+    _e: unknown,
+    teamId: string,
+    settings: ChatPreviewSettings,
+  ) => {
+    const saved = parseChatPreviewSettings(
+      await call('PUT', `${base(teamId)}/settings`, {
+        linkPreviews: settings.linkPreviews,
+      }),
+    )
+
+    if (!saved) throw new Error('The server sent settings this app cannot read')
+
+    return saved
+  },
+}

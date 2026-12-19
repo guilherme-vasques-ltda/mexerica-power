@@ -18,7 +18,13 @@ export function makeLiveSnapshot(
   revision: number,
   config: LiveConfig | null,
   flags: { connecting: boolean; muted: boolean; speaking: boolean; pause: LivePauseReason | null },
-  metrics: { framesSent: number; lastBargeInMs: number },
+  metrics: {
+    framesSent: number
+    lastBargeInMs: number
+    liveMs?: number
+    spentMicroUsd?: number
+    capMicroUsd?: number
+  },
 ): LiveSnapshot {
   const { connecting, muted, speaking, pause } = flags
   const off = { active: false, speaking: false, micLive: false, screenLive: false }
@@ -70,7 +76,20 @@ const pauseErrors: Partial<Record<LivePauseReason, LiveError>> = {
   secure_input: 'live_secure_input',
   consent_revoked: 'live_consent_revoked',
   window_lost: 'live_screen_unavailable',
+  cost_cap: 'live_cost_cap',
 }
 
 export const pauseError = (reason: LivePauseReason | null): LiveError =>
   (reason && pauseErrors[reason]) || 'live_policy_denied'
+
+/** Why a start failed: its pause, its own provider dropping, or a session that moved on. */
+export const startError = (
+  current: boolean,
+  reason: LivePauseReason | null,
+  config: LiveConfig,
+): LiveError =>
+  !current
+    ? 'live_stale_generation'
+    : reason === 'provider_disconnected'
+      ? `${config.provider}_disconnected`
+      : pauseError(reason)

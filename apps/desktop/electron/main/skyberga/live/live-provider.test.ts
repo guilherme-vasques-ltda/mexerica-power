@@ -30,7 +30,7 @@ const quiet: Events = {
   voice() {},
   done() {},
   disconnected() {},
-  tool: async () => false,
+  tool: async () => ({ ok: false, reason: 'failed' }) as const,
 }
 
 for (const provider of ['gemini_live', 'openai_realtime'] as const) {

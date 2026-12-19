@@ -1,7 +1,9 @@
 // What the Connect your AI section is showing, kept in memory only, so a person who leaves it
 // half done finds it again. The key is never kept here: it is typed again.
 
-export type CardId = 'maritaca' | 'fireworks' | 'kimi' | 'glm' | 'openrouter' | 'mexerica' | 'other'
+import type { ConnectAiProvider } from './catalog'
+
+export type CardId = ConnectAiProvider['id'] | 'mexerica' | 'other'
 
 export type CardsDraft = { selected: CardId | null; url: string; model: string }
 

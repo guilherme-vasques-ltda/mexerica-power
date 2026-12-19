@@ -19,6 +19,8 @@ struct VoiceCapabilities: Equatable, Sendable {
     var insecureServer = false
     /// Live calls through the server; absent on a server before the relay or with live calls off.
     var relay: VoiceRelayOffer? = nil
+    /// The Voice screen in blocks; false from a server before it or one that turned it off, which keeps the earlier screen.
+    var settingsV2 = false
 
     /// Whether a voice key or text read aloud may go to this server: only over HTTPS, or to this
     /// device itself. Anything else would send them in the clear.
@@ -34,7 +36,8 @@ struct VoiceCapabilities: Equatable, Sendable {
     func forOrigin(_ url: URL) -> VoiceCapabilities {
         if Self.originIsSafe(url) { return self }
         return VoiceCapabilities(call: [], keys: [], realtime: [], tts: [], stt: [],
-                                 maxCallSeconds: maxCallSeconds, silenceSeconds: silenceSeconds, insecureServer: true)
+                                 maxCallSeconds: maxCallSeconds, silenceSeconds: silenceSeconds, insecureServer: true,
+                                 settingsV2: settingsV2)
     }
 
     /// Version 1 only. Values this app does not know are dropped, so a newer server stays usable;
@@ -69,8 +72,15 @@ struct VoiceCapabilities: Equatable, Sendable {
             call: known("call", engines), keys: known("keys", providers),
             realtime: known("realtime", providers), tts: known("tts", providers), stt: known("stt", providers),
             maxCallSeconds: maxCall, silenceSeconds: silence, speechVoices: known("speechVoices", providers),
-            relay: VoiceRelayOffer.parse(voice["relay"])
+            relay: VoiceRelayOffer.parse(voice["relay"]),
+            settingsV2: flag(voice["settingsV2"])
         )
+    }
+
+    /// Only a JSON `true`: a number, a string or anything else is no flag.
+    private static func flag(_ value: Any?) -> Bool {
+        guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { return false }
+        return number.boolValue
     }
 
     private static func seconds(_ value: Any?) -> Int? {
@@ -93,6 +103,11 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
     var geminiTerms: Int?
     /// The version of the choice to let a Gemini call reach the Bot; nil on servers before it.
     var geminiBot: Int?
+    /// The version of a call that reaches the Berga, to be asked about the work; nil on servers before it or off.
+    var berga: Int?
+    static let bergaVersion = 1
+    /// The version of what a person may let Berga do by voice in one call; nil on servers before it or off.
+    var bergaActs: Int?
 
     static func parse(_ value: Any?) -> VoiceRelayOffer? {
         guard let relay = value as? [String: Any],
@@ -104,7 +119,16 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
         return VoiceRelayOffer(providers: offered, maxCallSeconds: max,
                                silenceChoices: [30, 60, 120, 300].filter(choices.contains),
                                geminiTerms: (relay["geminiTerms"] as? NSNumber)?.intValue,
-                               geminiBot: (relay["geminiBot"] as? NSNumber)?.intValue)
+                               geminiBot: (relay["geminiBot"] as? NSNumber)?.intValue,
+                               berga: whole(relay["berga"]), bergaActs: whole(relay["bergaActs"]))
+    }
+
+    /// A whole number sent as a number: never `true`, a fraction or a text read as one.
+    private static func whole(_ value: Any?) -> Int? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        let double = number.doubleValue
+        guard double == double.rounded(), abs(double) <= Double(Int32.max) else { return nil }
+        return Int(double)
     }
 }
 

@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile",
-          "version": "repo-file-v1:sha256:7b5bba837a5a6ea19c008766ed74fd1ff55c503b33902cc89e57d43b007ca15c"
+          "version": "repo-file-v1:sha256:2e6c867c65fe7435fd141ce687b938e922f4de293f2ec33396a46e1f1b1af650"
         }
       ]
     },
@@ -78,11 +78,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:a14e70f4e6b5230543c911a41795676bfb970903ebcfc8a27548b9a352481fc8"
+          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:554f7d6c882de7db4f94b078784b8a22fb3d335533fc06ffc8b3910694c333d0"
+          "version": "repo-file-v1:sha256:0c4489b79547a1d18fed9822a90e48f35216d9b3bf3685aa343b0ad7defb1493"
         },
         {
           "resource": "repo://apps/runtime/package.json",
@@ -90,7 +90,7 @@
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:4fed052ed6a4df223901e56b677c4b4e26e533b6bff94bf8a9a9967d1d99489f"
+          "version": "repo-file-v1:sha256:71214ca76dc6a19211ad5793cd1eea241ce32a22ded9537b1335d3d0ed1ee503"
         }
       ]
     },
@@ -132,11 +132,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:a14e70f4e6b5230543c911a41795676bfb970903ebcfc8a27548b9a352481fc8"
+          "version": "repo-file-v1:sha256:226595748e5918500a8d1e918a1b4a395e25fc4e0f288516d7838d93b2b24dc4"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:554f7d6c882de7db4f94b078784b8a22fb3d335533fc06ffc8b3910694c333d0"
+          "version": "repo-file-v1:sha256:0c4489b79547a1d18fed9822a90e48f35216d9b3bf3685aa343b0ad7defb1493"
         },
         {
           "resource": "repo://apps/android/package.json",
@@ -144,11 +144,21 @@
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:4fed052ed6a4df223901e56b677c4b4e26e533b6bff94bf8a9a9967d1d99489f"
+          "version": "repo-file-v1:sha256:71214ca76dc6a19211ad5793cd1eea241ce32a22ded9537b1335d3d0ed1ee503"
         },
         {
           "resource": "repo://apps/runtime/package.json",
           "version": "repo-file-v1:sha256:d6dbac1bf56fdfee99b3b213f1eed4d4d6f81266929302c8954e0ab061880c1f"
+        }
+      ]
+    },
+    {
+      "id": "claim_696bef3cd94794134623bc0c5a51f95e",
+      "statement": "The backend image can be built from its own Dockerfile.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/Dockerfile",
+          "version": "repo-file-v1:sha256:2e6c867c65fe7435fd141ce687b938e922f4de293f2ec33396a46e1f1b1af650"
         }
       ]
     }

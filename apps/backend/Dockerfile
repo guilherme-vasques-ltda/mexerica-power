@@ -1,13 +1,14 @@
 # syntax=docker/dockerfile:1.7
 
 # --- deps: install production deps using the lockfile ----------------------
-FROM oven/bun:1.4.3-alpine AS deps
+FROM oven/bun:1.4.5-alpine AS deps
 WORKDIR /app
 COPY apps/backend/package.json apps/backend/bun.lock ./
+COPY packages/chat-ui /packages/chat-ui
 RUN bun install --frozen-lockfile --production
 
 # --- runtime: copy deps + source, run with bun -----------------------------
-FROM oven/bun:1.4.3-alpine AS runtime
+FROM oven/bun:1.4.5-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000
@@ -23,6 +24,7 @@ COPY --chmod=0755 apps/backend/bin/nuphos-admin /usr/local/bin/nuphos-admin
 
 # Drop privileges. The oven/bun image ships with the `bun` user (uid 1000).
 USER bun
+RUN --network=none bun -e 'await import("@mexerica/chat-ui"); await import("@mexerica/chat-ui/schema")'
 
 EXPOSE 3000
 CMD ["bun", "run", "src/index.ts"]

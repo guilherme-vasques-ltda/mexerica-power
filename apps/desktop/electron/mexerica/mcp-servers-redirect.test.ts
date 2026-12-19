@@ -26,6 +26,20 @@ const server = createServer((req, res) => {
 
       return
     }
+    if (req.url === '/teams/team1/mcp-servers/probe') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          ok: true,
+          status: 'ok',
+          latencyMs: 12,
+          tools: [{ name: 'ping' }],
+          toolCount: 1,
+        }),
+      )
+
+      return
+    }
     res.writeHead(req.method === 'POST' ? 201 : 200, { 'content-type': 'application/json' })
     res.end(JSON.stringify({ mcpServer: { id: 'mcp1', name: 'Docs' } }))
   })
@@ -54,7 +68,7 @@ mock.module('../account-request.ts', {
   },
 })
 
-const { createMcpServer, updateMcpServer } = await import('../atlas/mcp-servers.ts')
+const { createMcpServer, probeMcpServer, updateMcpServer } = await import('../atlas/mcp-servers.ts')
 
 const input = {
   name: 'Docs',
@@ -88,11 +102,35 @@ test('editing an MCP server refuses a redirect and never sends its header value 
   assert.equal(received.filter((r) => r.body.includes(marker)).length, 1)
 })
 
-test('without a redirect the server is added and edited as before', async () => {
+test('without a redirect the server is added, edited and probed as before', async () => {
   received.length = 0
   api = `http://127.0.0.1:${String(port)}`
 
   assert.equal((await createMcpServer('team1', input as never)).id, 'mcp1')
   assert.equal((await updateMcpServer('team1', 'mcp1', input as never)).id, 'mcp1')
-  assert.equal(received.length, 2)
+  const probed = await probeMcpServer('team1', {
+    url: input.url,
+    headers: input.headers,
+  })
+
+  assert.equal(probed.ok, true)
+  if (probed.ok) assert.equal(probed.toolCount, 1)
+  assert.equal(received.length, 3)
+})
+
+test('probing an MCP server refuses a redirect and never sends its header value on', async () => {
+  received.length = 0
+  api = `http://127.0.0.1:${String(port)}/redirect`
+
+  await assert.rejects(
+    probeMcpServer('team1', {
+      url: input.url,
+      headers: input.headers,
+    }),
+  )
+  assert.deepEqual(
+    received.map((r) => r.path),
+    ['/redirect/teams/team1/mcp-servers/probe'],
+  )
+  assert.ok(received.every((r) => !r.path.startsWith('/elsewhere')))
 })

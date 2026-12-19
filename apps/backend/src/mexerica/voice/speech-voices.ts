@@ -3,8 +3,10 @@ import { Hono } from 'hono'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { ACCOUNT_VOICE_ID, ACCOUNT_VOICE_PROVIDERS } from './account-voices'
 import { accountDeletionRequested } from './key-store'
 
+import type { AccountVoices } from './account-voices'
 import type { VoiceProvider } from './capabilities'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -13,7 +15,8 @@ export type SpeechChoice = { model: string | null; voice: string }
 
 /**
  * The models and voices each provider offers for reading aloud, first of each the default. A fixed
- * list, so a person can only pick what this build knows how to ask for.
+ * list, so a person can only pick what this build knows how to ask for. ElevenLabs reads with the
+ * voices already in the person's account, listed with their key (account-voices.ts).
  */
 export const SPEECH_VOICES: Record<VoiceProvider, { models: string[]; voices: string[] }> = {
   openai: {
@@ -102,6 +105,7 @@ export const SPEECH_VOICES: Record<VoiceProvider, { models: string[]; voices: st
       'liora',
     ],
   },
+  elevenlabs: { models: ['eleven_v4_turbo', 'eleven_v4'], voices: [] },
 }
 
 export function defaultSpeechChoice(provider: VoiceProvider): SpeechChoice {
@@ -113,26 +117,34 @@ export function defaultSpeechChoice(provider: VoiceProvider): SpeechChoice {
 const listed = (list: string[], value: unknown) =>
   typeof value === 'string' && list.includes(value) ? value : null
 
+/** A voice this build may ask for: one listed, or one shaped like an account voice id. */
+const voiceOf = (provider: VoiceProvider, value: unknown) =>
+  ACCOUNT_VOICE_PROVIDERS.includes(provider)
+    ? typeof value === 'string' && ACCOUNT_VOICE_ID.test(value)
+      ? value
+      : null
+    : listed(SPEECH_VOICES[provider].voices, value)
+
 /** A saved choice still offered, part by part; whatever this build no longer lists is the default. */
 export function speechChoiceOf(provider: VoiceProvider, saved: unknown): SpeechChoice {
   const fallback = defaultSpeechChoice(provider)
-  const { models, voices } = SPEECH_VOICES[provider]
+  const { models } = SPEECH_VOICES[provider]
   const { model, voice } = (saved ?? {}) as { model?: unknown; voice?: unknown }
 
   return {
     model: models.length ? (listed(models, model) ?? fallback.model) : null,
-    voice: listed(voices, voice) ?? fallback.voice,
+    voice: voiceOf(provider, voice) ?? fallback.voice,
   }
 }
 
 /** A choice sent by an app: refused unless the voice, and the model where there are models, are listed. */
 export function sentSpeechChoice(provider: VoiceProvider, sent: unknown): SpeechChoice {
-  const { models, voices } = SPEECH_VOICES[provider]
+  const { models } = SPEECH_VOICES[provider]
   const { model, voice } = (sent ?? {}) as { model?: unknown; voice?: unknown }
   const pickedModel = models.length ? (model == null ? models[0] : listed(models, model)) : null
 
   if (
-    !listed(voices, voice) ||
+    !voiceOf(provider, voice) ||
     (models.length > 0 && !pickedModel) ||
     (!models.length && model != null)
   ) {
@@ -154,6 +166,16 @@ type PreferenceDoc = {
   geminiTerms?: { version: number; acceptedAt: Date }
   /** Whether Gemini calls may reach the person's Bot (relay/gemini-bot.ts). */
   geminiBot?: { version: number; allowed: boolean; decidedAt: Date }
+  /** What the person lets the Berga do by voice in one call (relay/berga-drive.ts). */
+  bergaDrive?: {
+    version: number
+    teamId: string
+    bots: string[]
+    actions: ('task' | 'event')[]
+    grantedAt: Date
+    expiresAt: Date
+    callId?: string
+  }
   updatedAt: Date
 }
 
@@ -202,11 +224,15 @@ export async function speechChoiceFor(
   return speechChoiceOf(provider, (await store.saved(userId))[provider])
 }
 
-/** The offered models and voices with the person's choice, and where it is saved. */
+/**
+ * The offered models and voices with the person's choice, and where it is saved. A provider read
+ * with the person's own voices lists them with their key, and is left out while it cannot.
+ */
 export function speechVoiceRoutes(
   providers: () => VoiceProvider[],
   providerOf: (value: string) => VoiceProvider,
   store: SpeechChoiceStore,
+  account: AccountVoices = () => Promise.resolve([]),
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
   const offered = (value: string) => {
@@ -222,21 +248,41 @@ export function speechVoiceRoutes(
     if (!providers().length) throw new AppError(404, 'not_found', 'Voice choice is not available')
     await next()
   })
-  app.get('/', async (c) => {
-    const saved = await store.saved(c.get('userId'))
+  const entry = async (userId: string, provider: VoiceProvider, saved: unknown) => {
+    const chosen = speechChoiceOf(provider, saved)
 
-    return c.json({
-      voices: Object.fromEntries(
-        providers().map((provider) => [
-          provider,
-          { ...SPEECH_VOICES[provider], chosen: speechChoiceOf(provider, saved[provider]) },
-        ]),
-      ),
-    })
+    if (!ACCOUNT_VOICE_PROVIDERS.includes(provider))
+      return [[provider, { ...SPEECH_VOICES[provider], chosen }]]
+    const voices = await account(userId, provider).catch(() => [])
+
+    if (!voices.length) return []
+    const ids = voices.map((voice) => voice.id)
+    const voice = ids.includes(chosen.voice) ? chosen.voice : ids[0]
+    const labels = Object.fromEntries(voices.map((v) => [v.id, v.name]))
+
+    return [
+      [provider, { ...SPEECH_VOICES[provider], voices: ids, labels, chosen: { ...chosen, voice } }],
+    ]
+  }
+
+  app.get('/', async (c) => {
+    const userId = c.get('userId')
+    const saved = await store.saved(userId)
+    const entries = await Promise.all(
+      providers().map((provider) => entry(userId, provider, saved[provider])),
+    )
+
+    return c.json({ voices: Object.fromEntries(entries.flat()) })
   })
   app.put('/:provider', async (c) => {
     const provider = offered(c.req.param('provider'))
     const chosen = sentSpeechChoice(provider, await c.req.json().catch(() => null))
+
+    if (
+      ACCOUNT_VOICE_PROVIDERS.includes(provider) &&
+      !(await account(c.get('userId'), provider)).some((voice) => voice.id === chosen.voice)
+    )
+      throw new AppError(422, 'voice_choice_invalid', 'This voice is not in your account')
 
     await store.save(c.get('userId'), provider, chosen)
 

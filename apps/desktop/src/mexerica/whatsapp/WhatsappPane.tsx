@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useSummaryMotion } from '../../components/agent/summary/summaryPlacement'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { useComponentInstalled } from '../plugins/use-plugin-components'
 
 import {
   closeWhatsappPane,
@@ -19,8 +20,8 @@ import { WhatsappConversations } from './WhatsappConversations'
 import { WhatsappMedia } from './WhatsappMedia'
 import { WhatsappView } from './WhatsappView'
 
-import type { PaneTab } from './pane-state'
 import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
+import type { PaneTab } from './pane-state'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
 /** The panel's left edge: dragging it widens the panel and narrows the chat beside it. */
@@ -97,10 +98,11 @@ export function BotWhatsappPane({
   runtime?: RuntimeControl
 }) {
   const tab = useWhatsappPane(bot)
+  const installed = useComponentInstalled('whatsapp-bridge')
   const capabilities = useWhatsappCapabilities()
-  const number = useWhatsappNumber(teamId, bot, owned && capabilities !== null).data
+  const number = useWhatsappNumber(teamId, bot, owned && installed && capabilities !== null).data
   const width = useWhatsappPaneWidth()
-  const open = owned && capabilities !== null && tab !== null
+  const open = owned && installed && capabilities !== null && tab !== null
   const { mounted, motion } = useSummaryMotion(open)
   const [shown, setShown] = useState<PaneTab>('conversations')
 

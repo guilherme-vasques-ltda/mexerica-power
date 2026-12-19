@@ -1,5 +1,28 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
 [data-app-rail] .sidebar-page-tab:not(.is-lifted) .sidebar-page-indicator.is-active,
 [data-app-rail] [data-rail-page][aria-pressed='true'] {
   background: var(--sidebar-overlay-active);
   color: rgb(var(--color-text-primary));
+}
+
+html.light [data-app-rail] .personal-tasks-rail-button[aria-pressed='true'] {
+  background: #ffead9;
+  color: #943908;
+}
+
+@media (max-height: 610px) {
+  [data-personal-tasks-rail] {
+    min-block-size: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  [data-personal-tasks-rail] > * {
+    flex-shrink: 0;
+  }
+}
+
+/* Where BERGA is offered, the Mexerica symbol at the top of the rail opens the Bots list, so the
+   Bots tab itself is not drawn; it keeps its place in the tab order and its shortcut. */
+[data-app-rail]:has([data-berga-rail]) .sidebar-page-tab:has(#sidebar-bots-tab) {
+  display: none;
 }

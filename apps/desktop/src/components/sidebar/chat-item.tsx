@@ -83,7 +83,6 @@ export function chatSidebarItem({
       ? {
           channel: true,
           botChannelOf: botOfChannel(conversation),
-          channelAgentIds: conversation.agentSessionIds,
           ...(canChangeGroupPhoto(conversation) && {
             groupPhotoChat: { faces: conversation.faces, groupPhoto: conversation.groupPhoto },
           }),

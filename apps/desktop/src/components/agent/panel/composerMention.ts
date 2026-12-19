@@ -38,7 +38,7 @@ export type MentionSession = Pick<
   AgentConversation,
   'sessionId' | 'title' | 'avatar' | 'agentRuntime' | 'kind' | 'linkedResources'
 > &
-  Partial<Pick<AgentConversation, 'firstMessage'>>
+  Partial<Pick<AgentConversation, 'firstMessage'>> & { externalLinkId?: string }
 
 /** The listed Bots and Tasks, other than `except`, whose title, first message
  *  or linked PR/issue contains the query — in the list's order, newest first.

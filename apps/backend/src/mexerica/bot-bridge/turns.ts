@@ -1,0 +1,160 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
+import { AppError } from '@/lib/errors'
+
+import {
+  after,
+  bridgeLinks,
+  channelGuard,
+  channelText,
+  conflict,
+  live,
+  member,
+  source,
+  turnLimit,
+  unavailable,
+} from './store'
+
+import type { Grant, Scope, Turn } from './store'
+import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { MessageMetadata } from '@/lib/agent/message-metadata'
+import type { ClientSession, Filter } from 'mongodb'
+
+export async function touch(guard: Filter<AgentConversation>, session: ClientSession) {
+  const result = await agentConversations().updateOne(
+    guard,
+    {
+      $inc: { externalBotBridgeFence: 1 },
+    },
+    { session },
+  )
+
+  if (!result.matchedCount) throw unavailable()
+}
+
+export function append(
+  scope: Scope,
+  grant: Grant,
+  messageId: string,
+  text: string,
+  metadata: MessageMetadata,
+  guard: Filter<AgentConversation>,
+  beforeAppend: (session: ClientSession) => Promise<void>,
+  afterAppend?: (session: ClientSession) => Promise<void>,
+) {
+  return appendTranscriptMessages(
+    {
+      ...scope,
+      sessionId: grant.channel,
+      title: '',
+      firstMessage: '',
+      preserveTitle: true,
+      messages: [{ id: messageId, role: 'user', parts: [{ type: 'text', text }], metadata }],
+    },
+    guard,
+    beforeAppend,
+    afterAppend,
+  )
+}
+
+export async function ask(
+  scope: Scope,
+  id: string,
+  channel: string,
+  request: string,
+  text: string,
+) {
+  const [name, guard, binding] = await Promise.all([
+    member(scope),
+    channelGuard(scope, channel),
+    source(scope, id),
+  ])
+  const grant = binding?.grants.find((item) => item.channel === channel && !item.paused)
+
+  if (!grant || !binding) throw unavailable()
+  const previous = binding.turns.find(
+    (turn) => turn.channel === channel && turn.request === request,
+  )
+
+  if (previous) {
+    if (
+      previous.epoch !== grant.epoch ||
+      previous.text !== text ||
+      previous.expiresAt <= binding.mongoNow
+    )
+      throw conflict()
+
+    return { id: previous.id }
+  }
+  const turn: Omit<Turn, 'expiresAt'> = {
+    id: randomUUID(),
+    request,
+    channel,
+    epoch: grant.epoch,
+    text,
+    state: 'pending',
+  }
+  const result = await append(
+    scope,
+    grant,
+    `bridge-request-${turn.id}`,
+    `@${binding.name} · Grok Bot\n${channelText(text)}`,
+    {
+      version: 1,
+      source: 'nuphos',
+      sender: { type: 'user', id: scope.userId, displayName: name },
+      sentAt: new Date().toISOString(),
+    },
+    guard,
+    async (session) => {
+      await member(scope, session)
+      const changed = await bridgeLinks().updateOne(
+        {
+          ...live(scope),
+          _id: id,
+          'grants.epoch': grant.epoch,
+          [`turns.${String(turnLimit - 1)}`]: { $exists: false },
+          turns: { $not: { $elemMatch: { request, channel } } },
+        },
+        [
+          {
+            $set: {
+              turns: {
+                $concatArrays: [
+                  '$turns',
+                  [{ $mergeObjects: [{ $literal: turn }, { expiresAt: after(30) }] }],
+                ],
+              },
+            },
+          },
+        ],
+        { session },
+      )
+
+      if (!changed.matchedCount) throw conflict()
+    },
+  ).catch(async (error: unknown) => {
+    if (!(error instanceof AppError) || error.code !== 'bridge_conflict') throw error
+    await channelGuard(scope, channel)
+    const current = await source(scope, id)
+    const stored = current?.turns.find(
+      (item) => item.request === request && item.channel === channel,
+    )
+
+    if (
+      current?.grants.some((item) => item.epoch === grant.epoch) &&
+      stored?.epoch === grant.epoch &&
+      stored.text === text &&
+      stored.expiresAt > current.mongoNow
+    )
+      return stored
+    throw error
+  })
+
+  if (!result) throw unavailable()
+
+  return { id: 'id' in result ? result.id : turn.id }
+}

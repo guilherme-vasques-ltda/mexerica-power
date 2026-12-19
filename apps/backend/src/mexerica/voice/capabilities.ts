@@ -1,3 +1,7 @@
+import { DEFAULT_READ_ALOUD_PROVIDERS, DEFAULT_REALTIME_PROVIDERS } from '@/config/mexerica-voice'
+
+import { AUDIO_TOOLS } from './audio-tools/limits'
+
 import {
   GEMINI_BOT_VERSION,
   GEMINI_TERMS_VERSION,
@@ -6,10 +10,16 @@ import {
   SILENCE_CHOICES,
 } from './relay/protocol'
 
+import type { AudioTool } from './audio-tools/limits'
+
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
-export const VOICE_PROVIDERS = ['openai', 'google', 'xai'] as const
+export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs'] as const
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
+
+/** The providers that turn voice into text; ElevenLabs only reads aloud here. */
+export const STT_PROVIDERS = ['openai', 'google', 'xai'] as const
+export type SttProvider = (typeof STT_PROVIDERS)[number]
 
 /** Call engines: 'speech' listens and speaks on the device; 'realtime' talks to a provider. */
 export type VoiceEngine = 'speech' | 'realtime'
@@ -20,25 +30,27 @@ export const VOICE_IMPLEMENTED: {
   keys: readonly VoiceProvider[]
   realtime: readonly VoiceProvider[]
   tts: readonly VoiceProvider[]
-  stt: readonly VoiceProvider[]
+  stt: readonly SttProvider[]
   speechVoices: readonly VoiceProvider[]
   /** Providers whose live calls the server itself carries, behind the live switch. */
   relay?: readonly VoiceProvider[]
   /** The moment a provider stops reading aloud, when it shuts down the models this build calls. */
   ttsEnds?: Partial<Record<VoiceProvider, Date>>
+  /** Providers whose audio tools a Bot may use, on its maker's key. */
+  audioTools?: readonly VoiceProvider[]
 } = {
   call: [],
   keys: VOICE_PROVIDERS,
   realtime: [],
-  // Replies are read aloud with the device's own voice only: Google, Grok and OpenAI's speech models
-  // are no longer offered. The code that reads with them stays, off, for OpenAI's live model.
-  tts: [],
-  stt: VOICE_PROVIDERS,
-  speechVoices: [],
+  // OpenAI's speech models are no longer offered for reading; the code stays, off, for its live model.
+  tts: ['google', 'xai', 'elevenlabs'],
+  stt: STT_PROVIDERS,
+  speechVoices: ['google', 'xai', 'elevenlabs'],
   relay: ['openai', 'google'],
   // OpenAI shuts down tts-1, tts-1-hd and gpt-4o-mini-tts on this day, with no replacement on its
   // speech endpoint; the apps read with the device's voice from then on.
   ttsEnds: { openai: new Date('2027-01-06T00:00:00Z') },
+  audioTools: ['elevenlabs'],
 }
 
 /**
@@ -47,6 +59,27 @@ export const VOICE_IMPLEMENTED: {
  * the server can carry a call itself.
  */
 export const VOICE_LIVE_PROVIDERS: readonly VoiceProvider[] = ['openai', 'google']
+
+export function liveProviderAllowed(settings: MexericaVoiceSettings, provider: VoiceProvider) {
+  return (
+    settings.enabled &&
+    settings.realtime &&
+    VOICE_LIVE_PROVIDERS.includes(provider) &&
+    (settings.realtimeProviders ?? DEFAULT_REALTIME_PROVIDERS).some((name) => name === provider)
+  )
+}
+
+/**
+ * Whether the read-aloud switch list lets this provider read replies aloud. The list covers the
+ * providers it names by default; any other is left to what this build implements.
+ */
+export function readAloudProviderAllowed(settings: MexericaVoiceSettings, provider: VoiceProvider) {
+  if (!DEFAULT_READ_ALOUD_PROVIDERS.some((name) => name === provider)) return true
+
+  return (settings.readAloudProviders ?? DEFAULT_READ_ALOUD_PROVIDERS).some(
+    (name) => name === provider,
+  )
+}
 
 export type VoiceCapabilities = {
   version: 1
@@ -70,7 +103,17 @@ export type VoiceCapabilities = {
     geminiTerms?: number
     /** The version of the choice to let a Gemini call reach the Bot; absent on servers before it. */
     geminiBot?: number
+    /** A call may reach the Berga, to be asked about the work only; absent on servers before it or off. */
+    berga?: 1
+    /** The version of what a person may let the Berga do by voice in one call, under /voice/relay/berga-drive. */
+    bergaActs?: 1
   }
+  /** The Voice settings screen in blocks; absent on servers before it or with its switch off. */
+  settingsV2?: true
+  /** The version of each Bot's own voice, under /voice/bots; absent on servers before it or off. */
+  botVoice?: 1
+  /** Audio tools a person gives their Bots, per service; absent on servers before them or off. */
+  audioTools?: { services: VoiceProvider[]; tools: AudioTool[]; dailyLimit: number }
 }
 
 /**
@@ -85,30 +128,48 @@ export function voiceCapabilities(
   now = new Date(),
 ): VoiceCapabilities | undefined {
   if (!settings.enabled) return undefined
-  const call = implemented.call.filter((engine) => engine === 'speech' || settings.realtime)
   const withKey = (providers: readonly VoiceProvider[]) =>
     providers.filter((provider) => implemented.keys.includes(provider))
+  const forLive = (providers: readonly VoiceProvider[]) =>
+    withKey(providers).filter((provider) => liveProviderAllowed(settings, provider))
+  const realtime = forLive(implemented.realtime)
+  const call = implemented.call.filter((engine) => engine === 'speech' || realtime.length > 0)
   const reads = (provider: VoiceProvider) => {
     const end = implemented.ttsEnds?.[provider]
 
-    return implemented.tts.includes(provider) && !(end && now >= end)
+    return (
+      implemented.tts.includes(provider) &&
+      readAloudProviderAllowed(settings, provider) &&
+      !(end && now >= end)
+    )
   }
-  const relay =
-    settings.realtime && settings.maxCalls > 0
-      ? withKey(implemented.relay ?? []).filter((provider) =>
-          VOICE_LIVE_PROVIDERS.includes(provider),
-        )
-      : []
+  const tts = settings.tts ? withKey(implemented.tts).filter(reads) : []
+  const relay = settings.maxCalls > 0 ? forLive(implemented.relay ?? []) : []
+  const audio = settings.audioTools ? withKey(implemented.audioTools ?? []) : []
 
   return {
     version: 1,
     call,
-    keys: [...implemented.keys],
-    realtime: settings.realtime ? withKey(implemented.realtime) : [],
-    tts: settings.tts ? withKey(implemented.tts).filter(reads) : [],
+    // A key that only reads aloud or runs audio tools is asked for only while it may.
+    keys: implemented.keys.filter(
+      (p) => p !== 'elevenlabs' || tts.includes(p) || audio.includes(p),
+    ),
+    realtime,
+    tts,
     stt: settings.stt ? withKey(implemented.stt) : [],
     speechVoices: settings.tts ? withKey(implemented.speechVoices).filter(reads) : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
+    ...(settings.settingsV2 ? { settingsV2: true as const } : {}),
+    ...(settings.botVoice ? { botVoice: 1 as const } : {}),
+    ...(audio.length
+      ? {
+          audioTools: {
+            services: audio,
+            tools: [...AUDIO_TOOLS],
+            dailyLimit: settings.audioToolsDailyLimit ?? 20,
+          },
+        }
+      : {}),
     ...(relay.length
       ? {
           relay: {
@@ -125,6 +186,8 @@ export function voiceCapabilities(
                   ...(settings.geminiBot ? { geminiBot: GEMINI_BOT_VERSION } : {}),
                 }
               : {}),
+            ...(settings.berga ? { berga: 1 as const } : {}),
+            ...(settings.berga && settings.bergaActs ? { bergaActs: 1 as const } : {}),
           },
         }
       : {}),

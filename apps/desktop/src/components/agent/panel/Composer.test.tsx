@@ -183,7 +183,7 @@ async function mount(ui: ReactNode) {
 }
 
 for (const surface of ['Chat', 'Home', 'Berga']) {
-  test(`${surface} keeps input controls inside and session controls below the card`, async () => {
+  test(`${surface} opens on two lines with every control on the row under the text, inside the card`, async () => {
     const home = surface === 'Home'
     const permissions = ownsPermissionMode({ sessionId: surface, berga: surface === 'Berga' })
       ? bypass
@@ -215,11 +215,15 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       const box = host.querySelector('.composer-surface')
 
       assert.ok(box)
-      const footer = box.nextElementSibling
+      assert.equal(box.nextElementSibling, null, 'nothing hangs below the card')
+      const card = box.querySelector('.composer-two-lines')
+      const [text, footer] = [card?.firstElementChild, card?.lastElementChild]
 
-      assert.ok(footer)
-      for (const label of ['Message', 'Add attachment', 'Voice input', 'Send'])
-        assert.ok(box.querySelector(`[aria-label="${label}"]`), label)
+      assert.ok(text?.querySelector('[aria-label="Message"]'), 'the text comes first')
+      assert.ok(footer && footer !== text)
+      assert.equal(footer.firstElementChild?.getAttribute('aria-label'), 'Add attachment')
+      for (const label of ['Add attachment', 'Voice input', 'Send'])
+        assert.ok(footer.querySelector(`[aria-label="${label}"]`), label)
       const model = footer.querySelector('[data-model-chip]')
 
       assert.equal(model?.getAttribute('aria-label'), 'Model settings: Astra Medium')

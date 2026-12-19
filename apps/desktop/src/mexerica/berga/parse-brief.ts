@@ -1,3 +1,4 @@
+import { parseDirectorBrief } from './director/parse-director.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
 import { isMinute } from './types.ts'
 
@@ -33,6 +34,7 @@ function parseBriefItem(raw: Raw): BriefItem | null {
 
   if (!itemId) return null
   const source = ITEM_SOURCES.find((value) => value === raw.source)
+  const director = raw.kind === 'director' ? parseDirectorBrief(raw.director) : undefined
 
   return optional(
     {
@@ -45,6 +47,7 @@ function parseBriefItem(raw: Raw): BriefItem | null {
       verified: strings(raw.verified),
       unverified: strings(raw.unverified),
       ...(source ? { source } : {}),
+      ...(director ? { director } : {}),
     },
     raw,
     ['sessionId', 'kind', 'suggestion'],

@@ -1,9 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  asksAnyQuickEnable,
+  asksChildQuickEnable,
   canEnableReuse,
+  DEFAULT_QUICK_SETTINGS,
   isSettingsPatch,
   isSettingsState,
   selectedOpenRouterModel,
@@ -17,17 +20,21 @@ import type { JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.
 import type { MutableSettings, SkybergaSettingsPatch } from './settings-wire.ts'
 
 const defaults = (): MutableSettings => ({
-  enabled: true,
+  enabled: false,
   openrouterModel: JEV_MODELS.openrouter,
   liveConfig: null,
   liveConsent: false,
-  allowAct: false,
+  allowAct: true,
   listenWhilePointing: false,
   userApps: [],
   shortcuts: { pointAndAsk: 'ctrl+shift', focusHud: 'ctrl+shift+space' },
   decision: { source: 'cloud', consent: false, availability: 'offline' },
   cloudSpend: null,
+  quick: { ...DEFAULT_QUICK_SETTINGS },
 })
+
+/** Present once the person has set the switch, so a saved `enabled` is their choice. */
+const chosen = (file: string) => file + '.chosen'
 
 export function preferences(dir: string) {
   let path = ''
@@ -49,6 +56,18 @@ export function preferences(dir: string) {
           reuseMexericaKey?: unknown
         }
         const { reuseMexericaKey: legacy, ...value } = stored
+        const oldModel: unknown = value.decision?.model
+
+        if (
+          value.decision?.source === 'byok' &&
+          (oldModel === 'jev-1.14.0' || oldModel === undefined)
+        )
+          value.decision = {
+            source: 'byok',
+            model: JEV_MODELS.byok,
+            consent: false,
+            availability: 'offline',
+          }
 
         if (legacy === true && value.decision) {
           // The old flag could be persisted before the account had an API key.
@@ -60,7 +79,13 @@ export function preferences(dir: string) {
           isSettingsState({ ...value, mandatoryApps: [], keySaved: false }) &&
           ![...keyStatusFields, ...liveKeyFields].some((key) => Object.hasOwn(value, key))
         ) {
-          current = { ...defaults(), ...value }
+          current = {
+            ...defaults(),
+            ...value,
+            quick: { ...DEFAULT_QUICK_SETTINGS, ...value.quick },
+          }
+          // Older builds saved `enabled: true` as a default the person never chose.
+          if (current.enabled && !existsSync(chosen(path))) current.enabled = false
           if (current.decision.source === 'openrouter') {
             current.openrouterModel = selectedOpenRouterModel(current)
             current.decision.model = current.openrouterModel
@@ -81,7 +106,14 @@ export function preferences(dir: string) {
       const prev = load(account)
 
       if (!isSettingsPatch(patch)) throw new Error('Invalid settings')
-      const { source = prev.decision.source, consent, shortcuts, liveConsentFor, ...rest } = patch
+      const {
+        source = prev.decision.source,
+        consent,
+        shortcuts,
+        liveConsentFor,
+        quick,
+        ...rest
+      } = patch
 
       if (
         patch.liveConsent === true &&
@@ -89,12 +121,21 @@ export function preferences(dir: string) {
       )
         throw new Error('Live choice changed')
       if (patch.liveConfig && !prev.enabled) throw new Error('Skyberga is disabled')
+      const nextEnabled = patch.enabled ?? prev.enabled
+      const prevQuick = prev.quick ?? { ...DEFAULT_QUICK_SETTINGS }
+      const nextQuickEnabled = quick?.enabled ?? prevQuick.enabled
+
+      if (quick && !nextEnabled && asksAnyQuickEnable(quick))
+        throw new Error('Skyberga is disabled')
+      if (quick && !nextQuickEnabled && asksChildQuickEnable(quick))
+        throw new Error('Skyberga Quick is disabled')
 
       if (!canEnableReuse(prev.decision, patch, status)) throw new Error('Invalid key reuse')
       const openrouterModel = patch.openrouterModel ?? selectedOpenRouterModel(prev)
       const next = {
         ...prev,
         ...rest,
+        quick: { ...prevQuick, ...quick },
         liveConfig: structuredClone(patch.liveConfig ?? prev.liveConfig ?? null),
         liveConsent:
           patch.enabled === false || patch.liveConfig
@@ -102,7 +143,11 @@ export function preferences(dir: string) {
             : (patch.liveConsent ?? prev.liveConsent ?? false),
         shortcuts: { ...prev.shortcuts, ...shortcuts },
         decision: {
-          ...(source === 'openrouter' ? { source, model: openrouterModel } : { source }),
+          ...(source === 'openrouter'
+            ? { source, model: openrouterModel }
+            : source === 'byok'
+              ? { source, model: JEV_MODELS.byok }
+              : { source }),
           consent: consent ?? (source === prev.decision.source && prev.decision.consent),
           availability: 'offline' as const,
         },
@@ -121,6 +166,7 @@ export function preferences(dir: string) {
         consentRevision++
       writeFileSync(path + '.new', JSON.stringify(next), { mode: 0o600 })
       renameSync(path + '.new', path)
+      if (patch.enabled !== undefined) writeFileSync(chosen(path), '', { mode: 0o600 })
       current = next
 
       return current

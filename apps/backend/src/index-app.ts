@@ -4,6 +4,7 @@ import { cors } from 'hono/cors'
 import { requestId } from 'hono/request-id'
 import { trimTrailingSlash } from 'hono/trailing-slash'
 
+import { config } from '@/config'
 import openApiDocument from '@/generated/api/openapi.json'
 import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
@@ -12,20 +13,28 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
+import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createChromeExtensionRoutes } from '@/mexerica/chrome-extension/routes'
+import { createXBotRoutes } from '@/mexerica/x-bot/routes'
+import { isInstanceAdmin, webAdminCheck } from '@/mexerica/x-bot/web-admin'
+import { startComposioCatalogRefresh } from '@/mexerica/composio-catalog-refresh'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
+import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
+import { googleCalendarRoutes } from '@/mexerica/google-calendar/routes'
 import { startComputerWaitSweep } from '@/mexerica/computer-wait/delivery'
 import { setupComputerWaitReceipts } from '@/routes/agent/chat-computer-wait-receipt'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { renameGuideBots } from '@/mexerica/guide-bot-name'
+import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
+import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
@@ -38,11 +47,13 @@ import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 import { createWhatsappRoutes, createWhatsappTurnRoutes } from '@/mexerica/whatsapp'
 import { analyticsMiddleware } from '@/middleware/analytics'
+import { requireAuth } from '@/middleware/auth'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
 import { requestLog } from '@/middleware/request-log'
 import { otelHono } from '@/otel'
 import { adminRoutes } from '@/routes/admin'
+import { requireAdmin } from '@/routes/admin/auth'
 import * as agentRoutes from '@/routes/agent'
 import { botImportRoutes } from '@/routes/agent/routes-bot-imports'
 import { agentJournal } from '@/routes/agent-journal'
@@ -73,6 +84,7 @@ import { larkRoutes } from '@/routes/lark'
 import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
 import { meetingsRoutes } from '@/routes/meetings'
+import { createAreaPreferenceRoutes } from '@/routes/mexerica-areas'
 import { oauthRoutes } from '@/routes/oauth'
 import { personalCredentialRoutes } from '@/routes/personal-credentials'
 import { plaudAppRoutes } from '@/routes/plaud-app'
@@ -91,12 +103,16 @@ import { webhooksRoutes } from '@/routes/webhooks'
 import { internalWellKnownRoutes, wellKnownRoutes } from '@/routes/well-known'
 import { whatsappRoutes } from '@/routes/whatsapp'
 
+import type { AdminVars } from '@/routes/admin/auth'
+import type { Context } from 'hono'
+
 export { websocket } from 'hono/bun'
 
 configureTurnRunner(agentRoutes)
 
 export const app = new Hono()
 
+app.route(GROK_BRIDGE_PATH, createBotBridge(config.botBridge))
 app.use(trimTrailingSlash())
 // Outermost on purpose: compress() drops Content-Length, and otelHono reads
 // that header in its finally block for http.response.body.size. Registered
@@ -149,12 +165,37 @@ app.route('/cli', cliRoutes)
 app.route('/desktop', desktopRoutes)
 app.route('/composio-catalog', createComposioCatalogRoutes())
 app.route('/composio-connections', composioConnectionRoutes.callback)
+app.route('/official-mcp', officialMcpRoutes.callback)
+app.route('/mexerica/google-calendar', googleCalendarRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-chrome', createChromeExtensionRoutes())
+app.route(
+  '/mexerica/x-bot',
+  createXBotRoutes({
+    requireAuth: (c, next) => requireAuth(c, next),
+    adminOf: async (c) => {
+      const admin = c as unknown as Context<{ Variables: AdminVars }>
+      let adminUserId: string | null = null
+
+      try {
+        await requireAdmin(admin, async () => {
+          adminUserId = admin.get('adminUserId') ?? null
+        })
+      } catch {
+        return null
+      }
+
+      return adminUserId
+    },
+    webAdminOf: webAdminCheck(),
+    isAdmin: (userId) => isInstanceAdmin(userId),
+  }),
+)
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
+app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-vault', createVaultEntryRoutes())
 app.route(
   '/mexerica-settings',
@@ -229,10 +270,14 @@ export async function startMexericaJobs(): Promise<void> {
   startPluginWorker()
   startPublicBotsSweep()
   startGmailReviewSweep()
+  startGoogleRevocationSweep()
   startAutopilotScheduler()
+  startLoopSweeper()
+  startComposioCatalogRefresh()
 }
 
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
+  stopLoopSweeper()
   await Promise.allSettled([stopSlackDecisionReconcileSweep?.(), stopAutopilotScheduler()])
 }

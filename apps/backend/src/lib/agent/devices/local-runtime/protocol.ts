@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the minimax/custom providers add their lines */
 import { z } from 'zod'
 import { engineReport } from '@/mexerica/engine/report'
+import { memoryLimitSchema } from '@/mexerica/machine-memory/limit'
 import { boxMetricsSchema } from '../metrics-schema'
 import { agentUpdateSchema } from './agent-update-schema'
 import { localUsageSchema } from './usage-schema'
@@ -139,6 +140,8 @@ export const localRuntimeStatusSchema = z.object({
     .optional(),
   localAttachments: z.boolean().optional(),
   fileImport: z.boolean().optional(),
+  /** Mexerica (MEP-1018): this computer says whether a folder exists there, before a move. */
+  folderCheck: z.boolean().optional(),
   botStorageDevice: z.boolean().optional(),
   botStorageDocuments: z.boolean().optional(),
   /** This computer opens sealed private-room packets for its owner's bot (MEP-396). */
@@ -190,6 +193,8 @@ export const localRuntimeStatusSchema = z.object({
     .object({ enabled: z.boolean(), stopDocker: z.boolean() })
     .optional()
     .catch(undefined),
+  /** Mexerica (MEP-997): above this share of RAM the machine starts no new session. */
+  memoryLimit: memoryLimitSchema.optional().catch(undefined),
   /** Standing access an agent may use without asking (MEP-393); the computer keeps these switches. */
   skyberga: z.literal(true).optional().catch(undefined),
   computerAccess: z
@@ -200,6 +205,18 @@ export const localRuntimeStatusSchema = z.object({
     })
     .optional()
     .catch(undefined),
+  /** Mexerica (MEP-1077): each kind's cut mark, which a person's stop changes; calls carry it. */
+  stopMarks: z
+    .object({
+      screen: z.string().min(1).max(64).optional(),
+      apps: z.string().min(1).max(64).optional(),
+      terminal: z.string().min(1).max(64).optional(),
+    })
+    .optional()
+    // Malformed marks read as none confirmed, never as an app from before them.
+    .catch({}),
+  /** Mexerica (MEP-1077): the person paused computer use there; only that computer resumes it. */
+  computerPaused: z.boolean().optional().catch(undefined),
   /** Desktops this computer runs for conversations (a Box: its one X display; a Mac: its screen, :0), once per session using it. */
   desktops: z
     .array(

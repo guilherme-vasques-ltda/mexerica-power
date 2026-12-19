@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Break the pre-existing routes/agent constants ↔ run-pump-helpers init-order
 // cycle the composer's imports would otherwise trip (same as the sibling
 // preview tests).
@@ -5,6 +6,7 @@ import '@/routes/agent'
 
 import { describe, expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
@@ -115,7 +117,7 @@ test('Codex receives native skill paths and its runtime identity', async () => {
   expect(prompt).toContain('installed in `.agents/skills`')
   expect(prompt).toContain('nuphos-credentials')
   expect(prompt).toContain('## Approval before risky cloud changes')
-  expect(prompt).not.toContain('Claude Code')
+  expect(prompt.replace('(Claude Code, Codex and others)', '')).not.toContain('Claude Code')
   expect(prompt).toContain('## Workspace')
   expect(prompt).toContain('This is the Codex runtime')
   expect(prompt).toContain('## Tool memory budgets')
@@ -160,7 +162,12 @@ describe.each(['claude-code', 'codex'] as const)('%s tooling description', (prov
   })
 
   test('states the Zeabur rule once, conditioned on an attached provider', async () => {
-    const prompt = await build()
+    const corePromptFlag = config.mexericaAgentCorePrompt
+
+    config.mexericaAgentCorePrompt = false
+    const prompt = await build().finally(() => {
+      config.mexericaAgentCorePrompt = corePromptFlag
+    })
 
     expect(prompt).toContain('When no Zeabur provider is listed, do not use either of them.')
     expect(prompt).not.toContain('Do NOT use the `zeabur` CLI')

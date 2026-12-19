@@ -180,10 +180,13 @@ internal fun LazyListScope.mexericaCatalogMore(grid: CatalogGridState) {
 
 @Composable
 private fun CatalogServiceCard(grid: CatalogGridState, card: CatalogCard, index: Int, size: Int) {
-    val state = CatalogGridContract.state(card.accounts.map { grid.label(it) to (it.status == "needs_reconnect") })
     val shape = RoundedCornerShape(
         topStart = if (index == 0) 20.dp else 0.dp, topEnd = if (index == 0) 20.dp else 0.dp,
         bottomStart = if (index == size - 1) 20.dp else 0.dp, bottomEnd = if (index == size - 1) 20.dp else 0.dp)
+    card.official?.let { provider ->
+        return ai.nuphos.android.mexerica.officialmcp.OfficialMcpCardRow(provider, grid.loader, shape, last = index == size - 1) { grid.open(card) }
+    }
+    val state = CatalogGridContract.state(card.accounts.map { grid.label(it) to (it.status == "needs_reconnect") })
     Surface(onClick = { grid.open(card) }, color = MaterialTheme.colorScheme.surface, shape = shape,
         modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-card-${card.slug}")) {
         Column {

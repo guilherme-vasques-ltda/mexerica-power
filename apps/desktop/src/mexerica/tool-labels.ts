@@ -2,8 +2,11 @@
 // person sees a plain label, in their language, never `mcp__<server>__<tool>`.
 
 import { t } from '../i18n/index.ts'
+
+import { calendarToolLabel } from './agendas/tool-labels.ts'
 import { brandText } from './brand.ts'
 import { chatSettingsToolLabel } from './chat-settings/tool-labels.ts'
+import { audioToolLabel } from './voice/audio-tool-labels.ts'
 
 const SERVER = /^[\w-]+$/u
 
@@ -49,8 +52,10 @@ function known(tool: string): string | null {
       return t('Transcribe audio or video')
     case 'translate_text':
       return t('Translate text')
+    case 'render_ui':
+      return t('Show a visual block')
     default:
-      return null
+      return calendarToolLabel(tool) ?? audioToolLabel(tool)
   }
 }
 

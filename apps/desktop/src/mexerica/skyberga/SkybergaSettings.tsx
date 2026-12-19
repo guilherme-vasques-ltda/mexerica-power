@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 
 import { Switch } from '../../components/ui/Switch'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
@@ -9,8 +9,13 @@ import { sky } from './copy.ts'
 import { settingsDestination } from './desktop-bridge.ts'
 import { reuseField } from './jev-view.ts'
 import { JevSource } from './JevSource'
+import { OwnJevSettings } from './OwnJevSettings'
+import { InstalledSettings } from './installed-settings.ts'
+import { desktopFeatures } from '../../../../../packages/skyberga/src/release.ts'
+import { EngineCard } from './EngineCard'
 import { LiveSettings } from './LiveSettings'
 import { ProtectedApps } from './ProtectedApps'
+import { QuickSettings } from './QuickSettings'
 import { ShortcutKeys, ShortcutRecorder } from './ShortcutRecorder'
 
 import type {
@@ -124,31 +129,22 @@ function Shortcuts({
   )
 }
 
-/**
- * The Skyberga section of Settings. Everything is off until the person turns it on, and with
- * the first switch off the rest is dimmed but still readable. The values live in main; this
- * page shows what main answered and never a change that was not saved.
- */
-export function SkybergaSettings({
-  bridge,
-  initial,
-}: {
+type SettingsProps = {
   bridge: SkybergaSettingsBridge
-  /** What main already answered. Given, the page shows it and does not ask again. */
   initial?: SkybergaSettingsState
-}) {
+}
+export function SkybergaSettings({ bridge, initial }: SettingsProps) {
   const [settings, setSettings] = useState<SkybergaSettingsState | null>(initial ?? null)
+  const installed = useContext(InstalledSettings)
   const [problem, setProblem] = useState<SkyKey | null>(null)
   const given = initial !== undefined
   const revision = useRef(0)
 
   useEffect(() => {
-    if (!settings) return
-    const part = settingsDestination()
+    const part = settings ? settingsDestination() : null
 
-    if (part === 'jev' || part === 'protectedApps' || part === 'live') {
+    if (part === 'jev' || part === 'protectedApps' || part === 'live')
       document.getElementById(`skyberga-${part}`)?.scrollIntoView({ block: 'start' })
-    }
   }, [settings])
 
   useEffect(() => {
@@ -191,8 +187,6 @@ export function SkybergaSettings({
       </p>
     )
   const off = !settings.enabled
-  // The TypeSafe window is asked for with nothing, as it always was. Every other one is asked
-  // for by the name of its source. It answers whether a key was saved, and never the key.
   const askKey = (source: JevKeySource) => {
     const request = ++revision.current
 
@@ -214,7 +208,10 @@ export function SkybergaSettings({
         </p>
       )}
       <SettingsCard title={sky('General')}>
-        {TOGGLES.map(({ key, label, description }) => (
+        {TOGGLES.filter(
+          ({ key }) =>
+            !installed || key === 'enabled' || (key === 'allowAct' && desktopFeatures.act),
+        ).map(({ key, label, description }) => (
           <SettingsRow
             key={key}
             label={sky(label)}
@@ -231,6 +228,7 @@ export function SkybergaSettings({
           />
         ))}
       </SettingsCard>
+      {bridge.engine && <EngineCard engine={bridge.engine} />}
       <Shortcuts settings={settings} off={off} save={save} />
       <div id="skyberga-protectedApps" />
       <SettingsCard
@@ -245,39 +243,58 @@ export function SkybergaSettings({
           onChange={(userApps) => save({ userApps })}
         />
       </SettingsCard>
-      <div id="skyberga-jev" />
-      <SettingsCard
-        title={sky('Quick decisions (Jev)')}
-        footer={sky(
-          'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.',
-        )}
-      >
-        <JevSource
-          settings={settings}
-          disabled={off}
-          onSource={(source) => save({ source })}
-          onOpenRouterModel={(openrouterModel) => save({ openrouterModel })}
-          onConsent={(consent) => save({ consent })}
-          onAskKey={askKey}
-          onReuse={(source, on) => save({ [reuseField(source)]: on })}
-          onTest={(source) => testWithConsent(bridge, settings, source)}
-        />
-      </SettingsCard>
-      <div id="skyberga-live" />
-      <LiveSettings
-        settings={settings}
-        disabled={off}
-        onSave={save}
-        onAskKey={async (provider) => {
-          if (off || !bridge.openLiveKeyPrompt) return false
-          const request = ++revision.current
-          const result = await bridge.openLiveKeyPrompt(provider)
+      {(!installed || desktopFeatures.jev) && (
+        <>
+          <div id="skyberga-jev" />
+          <SettingsCard
+            title={sky('Quick decisions (Jev)')}
+            footer={sky(
+              'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.',
+            )}
+          >
+            {installed ? (
+              <OwnJevSettings
+                ready={settings.keySaved}
+                consent={settings.decision.consent}
+                disabled={off}
+                manage={() => askKey('byok')}
+                allow={(consent) => save({ consent })}
+              />
+            ) : (
+              <JevSource
+                settings={settings}
+                disabled={off}
+                onSource={(source) => save({ source })}
+                onOpenRouterModel={(openrouterModel) => save({ openrouterModel })}
+                onConsent={(consent) => save({ consent })}
+                onAskKey={askKey}
+                onReuse={(source, on) => save({ [reuseField(source)]: on })}
+                onTest={(source) => testWithConsent(bridge, settings, source)}
+              />
+            )}
+          </SettingsCard>
+        </>
+      )}
+      {(!installed || desktopFeatures.live) && (
+        <>
+          <div id="skyberga-live" />
+          <LiveSettings
+            settings={settings}
+            disabled={off}
+            onSave={save}
+            onAskKey={async (provider) => {
+              if (off || !bridge.openLiveKeyPrompt) return false
+              const request = ++revision.current
+              const result = await bridge.openLiveKeyPrompt(provider)
 
-          if (request === revision.current) setSettings(result.settings)
+              if (request === revision.current) setSettings(result.settings)
 
-          return result.saved
-        }}
-      />
+              return result.saved
+            }}
+          />
+        </>
+      )}
+      <QuickSettings settings={settings} disabled={off} onSave={save} />
     </div>
   )
 }

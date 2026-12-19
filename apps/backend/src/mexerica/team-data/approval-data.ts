@@ -1,4 +1,5 @@
-// The data behind approval cards: MCP presentation proofs and reviewed Gmail messages (MEP-805).
+// The data behind approval cards: MCP presentation proofs, reviewed Gmail messages (MEP-805) and
+// the reports a person sends to the Mexerica team from a card (MEP-991).
 import { toReconcileDbError } from '../slack-decision-errors'
 import { resolveRetryCollection } from '../slack-decision-retry-store'
 import { runSerializedForSession } from '../slack-decision-sync'
@@ -6,6 +7,7 @@ import { runSerializedForSession } from '../slack-decision-sync'
 import { GMAIL_REVIEW_DATA } from './gmail-review-data'
 import { MCP_DISCOVERY_DATA } from './mcp-discovery-data'
 import { sameTeam } from './sign-in-erasure'
+import { SUPPORT_TICKET_DATA } from './support-ticket-data'
 
 import type { TeamDataEntry } from './registry'
 
@@ -61,6 +63,7 @@ export const eraseAccountSlackDecisionReconcileJobs = (userId: string): Promise<
 export const APPROVAL_DATA: TeamDataEntry[] = [
   ...MCP_DISCOVERY_DATA,
   ...GMAIL_REVIEW_DATA,
+  ...SUPPORT_TICKET_DATA,
   {
     collection: 'mexerica_slack_decision_card_locks',
     holds: 'Short-lived distributed serialization leases for Slack decision card updates',

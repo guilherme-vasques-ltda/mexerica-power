@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentDecisionCardState, AgentInputRequest } from './agent-input-request.ts'
+import type { AgentFace, ChannelFace } from './channel-face'
 import type { AgentChannelPost, AgentMessageMention, AgentMessageReply } from './mention-types.ts'
 import type { AgentMessageReaction } from './reaction-types.ts'
 import type { SessionResource } from './session-resource-types'
@@ -32,33 +33,6 @@ export type ConversationMoveCheck = {
 /** A participant replies while they may use the computer the session runs on; else they read. */
 export type ConversationAccess = 'owner' | 'reply' | 'view'
 
-/** Whether an agent can reply now, as the server works it out (#3308). */
-export type BotPresence =
-  | { state: 'online' }
-  | { state: 'busy' }
-  | {
-      state: 'offline'
-      reason:
-        | 'owner_removed'
-        | 'runtime_deleted'
-        | 'runtime_disabled'
-        | 'computer_offline'
-        | 'sign_in_required'
-        | 'usage_limit'
-      resetsAt?: string
-    }
-
-/** What makes a person an agent: the face it shows, whether this viewer may take it out, and
- *  whether it can reply now. */
-export type AgentFace = {
-  avatar?: string
-  /** The tint a Bot's face sits on, e.g. `sky`. Absent: none. */
-  avatarBackground?: string
-  provider?: AgentProvider
-  removable?: boolean
-  presence?: BotPresence
-}
-
 export type AgentConversationParticipant = AgentConversationPerson & {
   isOwner: boolean
   role: ConversationAccess | null
@@ -66,18 +40,11 @@ export type AgentConversationParticipant = AgentConversationPerson & {
   agent?: AgentFace
 }
 
-/** An agent in a channel: its session, which is the agent. */
-export type ChannelAgent = AgentFace & { sessionId: string; title: string; ownerId: string }
-
-/** A member a chat's icon shows (up to two, whoever spoke last first): a person, or an agent by its session. */
-export type ChannelFace = {
-  id: string
-  name: string
-  avatarURL?: string
-  agent?: { avatar?: string; avatarBackground?: string; provider?: AgentProvider }
-}
+export type { AgentFace, BotPresence, ChannelAgent, ChannelFace } from './channel-face'
 
 export type AgentConversation = AgentDecisionCardState & {
+  externalBotDirect?: true
+  externalBotPrivateRoom?: true
   /** Answered questions whose agent has not run the answer yet, with the line their card shows. */
   waitingAnswers?: { requestId: string; note: string }[]
   /** A channel: a place where people and agents talk. It runs no agent of its own. */

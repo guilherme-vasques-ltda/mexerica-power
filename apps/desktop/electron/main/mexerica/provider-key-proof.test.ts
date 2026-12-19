@@ -58,6 +58,52 @@ test('OpenRouter, whose model list answers anyone, proves the key on /key', asyn
   )
 })
 
+test('Concentrate AI proves a key on a lookup that names nothing, only while no key is refused', async () => {
+  const baseUrl = 'https://api.concentrate.ai/v1'
+  const proof = (keyed: number, anonymous: number) => {
+    const asked: { url: string; key?: string }[] = []
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      const key = (init?.headers as Record<string, string>).authorization
+
+      asked.push({ url, key })
+      assert.equal(init?.redirect, 'manual')
+
+      return new Response('{}', { status: key ? keyed : anonymous })
+    }) as unknown as typeof fetch
+
+    return { asked, run: () => provedKeyFailure(baseUrl, 'openai-chat', 'k', fetchImpl) }
+  }
+  const accepted = proof(404, 401)
+  const route = '/v1/responses/resp_key_check'
+
+  assert.equal(await accepted.run(), undefined)
+  assert.deepEqual(accepted.asked, [
+    { url: `https://api.concentrate.ai${route}`, key: 'Bearer k' },
+    { url: `https://api.concentrate.ai${route}`, key: undefined },
+  ])
+  assert.deepEqual(await proof(401, 401).run(), {
+    failure: { reason: 'key', request: `GET ${route} → 401` },
+  })
+  assert.deepEqual(await proof(404, 404).run(), {
+    failure: { reason: 'api', request: `GET ${route} → 404` },
+  })
+  assert.deepEqual(await proof(500, 401).run(), {
+    failure: { reason: 'api', request: `GET ${route} → 500` },
+  })
+  const openrouter = answering(404)
+
+  assert.deepEqual(
+    await provedKeyFailure(
+      'https://openrouter.ai/api/v1',
+      'openai-chat',
+      'k',
+      openrouter.fetchImpl,
+    ),
+    { failure: { reason: 'api', request: 'GET /key → 404' } },
+  )
+  assert.equal(openrouter.asked.length, 1)
+})
+
 test('the other cards prove the key with their model list, which refuses a wrong one', async () => {
   for (const provider of CONNECT_AI_PROVIDERS.filter((item) => !item.keyProof)) {
     const quiet = answering(200)
@@ -72,8 +118,13 @@ test('the other cards prove the key with their model list, which refuses a wrong
 
 test('every card points at an HTTPS API of its own, and only the address it names', () => {
   assert.deepEqual(
-    CONNECT_AI_PROVIDERS.map((provider) => provider.id),
+    CONNECT_AI_PROVIDERS.slice(0, 5).map((provider) => provider.id),
     ['maritaca', 'fireworks', 'kimi', 'glm', 'openrouter'],
+  )
+  assert.equal(new Set(CONNECT_AI_PROVIDERS.map(({ id }) => id)).size, CONNECT_AI_PROVIDERS.length)
+  assert.equal(
+    new Set(CONNECT_AI_PROVIDERS.map(({ baseUrl }) => baseUrl)).size,
+    CONNECT_AI_PROVIDERS.length,
   )
   for (const provider of CONNECT_AI_PROVIDERS) {
     const url = new URL(provider.baseUrl)

@@ -4,6 +4,7 @@ import { setupAutopilotRules } from './autopilot-rules-store'
 import { setupAutopilotSettings } from './autopilot-settings'
 import { setupAutopilot } from './autopilot-store'
 import { setupBriefIndexes } from './brief-store'
+import { grantOwnerConnections } from './connections'
 import { setupBergaDispatch } from './dispatch-store'
 import { renameStoredTitles, setupBergaIdentity } from './identity'
 import { setupBergaProposals } from './proposal-store'
@@ -11,7 +12,7 @@ import { setupBergaRoutingIndexes } from './routing-policy'
 
 export async function setupBergaIndexes() {
   await Promise.all([
-    setupBergaIdentity().then(renameStoredTitles),
+    setupBergaIdentity().then(renameStoredTitles).then(grantOwnerConnections),
     setupAutonomy(),
     setupAutopilot(),
     setupAutopilotAudit(),

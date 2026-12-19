@@ -24,6 +24,37 @@ test('the routes are the ones the server mounts, per team', () => {
   )
 })
 
+test('Loops: the list and one action per loop, on the routes the server mounts', () => {
+  const id = 'a'.repeat(24)
+
+  assert.deepEqual(homeRequest('team1', { kind: 'loops' }), {
+    method: 'GET',
+    path: '/teams/team1/mexerica-home/loops',
+  })
+  assert.deepEqual(homeRequest('team1', { kind: 'pauseLoop', loopId: id }), {
+    method: 'POST',
+    path: `/teams/team1/mexerica-home/loops/${id}/pause`,
+  })
+  assert.deepEqual(homeRequest('team1', { kind: 'resumeLoop', loopId: id }), {
+    method: 'POST',
+    path: `/teams/team1/mexerica-home/loops/${id}/resume`,
+  })
+  assert.deepEqual(homeRequest('team1', { kind: 'removeLoop', loopId: id }), {
+    method: 'DELETE',
+    path: `/teams/team1/mexerica-home/loops/${id}`,
+  })
+  for (const loopId of ['../x', 'a'.repeat(23), 'A'.repeat(24), 7, undefined])
+    assert.throws(() => homeRequest('t', { kind: 'pauseLoop', loopId } as never))
+})
+
+test('the calendar reads only the person’s own reminders still to come, with no write', () => {
+  assert.deepEqual(homeRequest('team1', { kind: 'reminders' }), {
+    method: 'GET',
+    path: '/teams/team1/agent-reminders?status=pending',
+  })
+  assert.throws(() => homeRequest('../x', { kind: 'reminders' }))
+})
+
 test('nothing but what the contract allows crosses to a route', () => {
   const save = (sections: unknown, expectedRevision: unknown = 0) =>
     homeRequest('t', { kind: 'saveSections', expectedRevision, sections } as never)

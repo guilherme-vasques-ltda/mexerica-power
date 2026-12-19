@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
@@ -9,6 +9,8 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { refreshConnectionNames } from '../use-connection-names'
 
+import { readStoredIndex, saveStoredIndex } from './catalog-index-store'
+import { warmingRetry } from './catalog-warming'
 import { catalogConnectError, setupRequestError } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 
@@ -65,6 +67,33 @@ export function useCatalogServices(
       queryKey: [...catalogKey(teamId), 'services', q, cursor ?? ''],
       queryFn: () => api.atlasCatalogServices({ q, cursor, team: teamId }),
       staleTime: 60 * 1000,
+    },
+    queryClient,
+  )
+}
+
+/**
+ * The whole catalog in one list, when the server keeps it: the last list this computer saw shows
+ * at once and a fresh one is read behind it, every 5 minutes at most. A server that does not
+ * announce `index` gets nothing read and the saved list is not used.
+ */
+export function useCatalogIndex(teamId: string, enabled: boolean) {
+  const stored = useMemo(() => (enabled ? readStoredIndex(teamId) : null), [enabled, teamId])
+
+  return useQuery(
+    {
+      enabled,
+      queryKey: [...catalogKey(teamId), 'index'],
+      queryFn: async () => {
+        const page = await api.atlasCatalogServices({ all: true, team: teamId })
+
+        saveStoredIndex(teamId, page.items)
+
+        return page.items
+      },
+      ...(stored ? { initialData: stored.items, initialDataUpdatedAt: stored.savedAt } : {}),
+      staleTime: 5 * 60 * 1000,
+      ...warmingRetry,
     },
     queryClient,
   )

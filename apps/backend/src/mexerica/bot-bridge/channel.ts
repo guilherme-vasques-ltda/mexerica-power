@@ -1,0 +1,193 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { withTransaction } from '@/lib/db'
+
+import {
+  after,
+  bridgeLinks,
+  channelGuard,
+  conflict,
+  hash,
+  key,
+  live,
+  member,
+  unavailable,
+} from './store'
+import { touch } from './turns'
+
+import type { Grant, Scope } from './store'
+
+export async function list(scope: Scope) {
+  await member(scope)
+  const active = await bridgeLinks()
+    .find(
+      { ...live(scope), bearer: { $exists: true } },
+      {
+        projection: { name: 1, account: 1, grants: 1 },
+      },
+    )
+    .limit(12)
+    .toArray()
+
+  return active.map(({ _id, name, account, grants }) => ({
+    id: _id,
+    name,
+    account,
+    provider: 'Grok Bot',
+    activation: 'manual',
+    conversations: grants.map(({ channel, kind, paused }) => ({
+      channel,
+      kind,
+      ...(paused ? { paused } : {}),
+    })),
+  }))
+}
+function named(value: string) {
+  let label = ''
+
+  for (const char of value) {
+    const code = char.charCodeAt(0)
+
+    if (code >= 32 && code !== 127) label += char
+  }
+
+  return label.trim()
+}
+
+export async function invite(scope: Scope, name: string, account: string) {
+  const code = key()
+  const id = randomUUID()
+
+  await withTransaction(async (session) => {
+    await member(scope, session)
+    if ((await bridgeLinks().countDocuments(live(scope), { session, limit: 12 })) >= 12)
+      throw conflict()
+    await bridgeLinks().updateOne(
+      { _id: id },
+      [
+        {
+          $set: {
+            ...scope,
+            name: { $literal: named(name) },
+            account: { $literal: named(account) },
+            invite: hash(code),
+            grants: [],
+            turns: [],
+            expiresAt: after(10),
+          },
+        },
+      ],
+      { upsert: true, session },
+    )
+  })
+
+  return { id, code }
+}
+
+export async function enroll(scope: Scope, id: string, code: string) {
+  const bearer = key()
+
+  await withTransaction(async (session) => {
+    await member(scope, session)
+    const won = await bridgeLinks().updateOne(
+      { ...live(scope), _id: id, invite: hash(code) },
+      [{ $unset: 'invite' }, { $set: { bearer: hash(bearer), expiresAt: after(24 * 60) } }],
+      { session },
+    )
+
+    if (!won.matchedCount) throw unavailable()
+  })
+
+  return { credential: bearer }
+}
+
+export async function attach(scope: Scope, id: string, channel: string, kind: Grant['kind']) {
+  const guard = await channelGuard(scope, channel)
+
+  await withTransaction(async (session) => {
+    await member(scope, session)
+    if (kind === 'direct') {
+      const marked = await agentConversations().updateOne(
+        {
+          ...guard,
+          'agentSessionIds.0': { $exists: false },
+          externalBotDirectLink: { $exists: false },
+        },
+        { $set: { externalBotDirectLink: id } },
+        { session },
+      )
+
+      if (!marked.matchedCount) throw conflict()
+    } else {
+      const marked = await agentConversations().updateOne(
+        {
+          ...guard,
+          externalBotDirectLink: { $exists: false },
+        },
+        { $set: { externalBotPrivateRoom: true }, $inc: { externalBotBridgeFence: 1 } },
+        { session },
+      )
+
+      if (!marked.matchedCount) throw conflict()
+    }
+    const filter =
+      kind === 'direct'
+        ? { $nor: [{ 'grants.channel': channel }, { 'grants.kind': 'direct' }] }
+        : { 'grants.channel': { $ne: channel } }
+    const changed = await bridgeLinks().updateOne(
+      {
+        ...live(scope),
+        _id: id,
+        bearer: { $exists: true },
+        ...filter,
+        'grants.7': { $exists: false },
+      },
+      { $push: { grants: { channel, epoch: randomUUID(), kind } } },
+      { session },
+    )
+
+    if (!changed.matchedCount) throw conflict()
+  })
+}
+
+export async function revoke(scope: Scope, id: string, channel?: string) {
+  await member(scope)
+  if (!channel) {
+    await bridgeLinks().updateOne(
+      { ...scope, _id: id },
+      { $set: { revoked: true }, $unset: { bearer: '', invite: '' } },
+    )
+
+    return
+  }
+  await bridgeLinks().updateOne({ ...scope, _id: id }, { $pull: { grants: { channel } } })
+}
+
+export async function pause(scope: Scope, id: string, channel: string, paused: boolean) {
+  const guard = await channelGuard(scope, channel)
+
+  await withTransaction(async (session) => {
+    await member(scope, session)
+    await touch(guard, session)
+    const changed = await bridgeLinks().updateOne(
+      {
+        ...live(scope),
+        _id: id,
+        'grants.channel': channel,
+        bearer: { $exists: true },
+      },
+      {
+        $set: {
+          'grants.$[grant].epoch': randomUUID(),
+          ...(paused ? { 'grants.$[grant].paused': true as const } : {}),
+        },
+        ...(!paused ? { $unset: { 'grants.$[grant].paused': '' } } : {}),
+      },
+      { session, arrayFilters: [{ 'grant.channel': channel }] },
+    )
+
+    if (!changed.matchedCount) throw unavailable()
+  })
+}

@@ -179,7 +179,9 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
 
 ## Ligar uma flag depois da troca
 
-O override repassa ao backend toda flag que o código lê, com `false` ou vazio quando o `.env` não a define (o `scripts/mexerica/receita-flags.sh` confere isso em todo PR). Para ligar uma num servidor que já roda: copie o override da `main` se ele mudou (passo 4 de [No dia](#no-dia)), ponha a linha no `.env`, reinicie só o backend e confira o valor dentro do contêiner:
+O override repassa ao backend as flags da receita, e `scripts/mexerica/receita-flags.sh` confere essa passagem. A receita de reuniões usa `MEETING_NEW_JOINS_PAUSED=false` no `env.exemplo`. Numa instalação existente mantenha esse valor explícito na `.env` para não reintroduzir a pausa ao recriar: sem a variável, o Compose mantém `true`. A pausa não encerra reuniões em curso.
+
+Para ligar uma flag num servidor que já roda: copie o override da `main` se ele mudou (passo 4 de [No dia](#no-dia)), ponha a linha no `.env`, reinicie só o backend e confira o valor dentro do contêiner:
 
 ```sh
 receita up -d --no-deps --wait backend
@@ -187,6 +189,10 @@ receita exec -T backend printenv MEXERICA_<NOME>
 ```
 
 Volta: tire a linha do `.env` e reinicie o backend do mesmo jeito.
+
+### Admissão de novas esperas de computador
+
+O backend não aceita novas esperas nem promoções da fila enquanto `/run/mexerica-computer-wait-open` estiver ausente. Cancelamento e recuperação continuam disponíveis. O marcador não persiste entre recriações: depois de conferir a saúde e a fila, restaure o estado anterior da admissão. Se estava aberta, use `receita exec -T --user 0 backend mkdir -m 0755 /run/mexerica-computer-wait-open`; se estava fechada, deixe o diretório ausente.
 
 ## Área de gestão
 

@@ -1,8 +1,10 @@
 import { toolError } from '@/lib/mcp/protocol'
 import { brandModules } from '@/mexerica/model-brand'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
+import { isBergaSession } from '@/mexerica/berga/marker'
 import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 
+import { spokenOverviewResult } from './berga-call'
 import { heldByVoice } from './origin'
 
 import type {
@@ -16,20 +18,30 @@ const REFUSAL =
 
 type Deps = {
   held: (sessionId: string) => Promise<boolean>
+  /** Whether the conversation is the Berga's own; a test that leaves it out has none. */
+  berga?: (sessionId: string) => Promise<boolean>
   ownerChat: (sessionId: string, userId: string) => Promise<string | undefined>
 }
 
-const real: Deps = { held: (sessionId) => heldByVoice(sessionId), ownerChat: oneToOneChat }
+const real: Deps = {
+  held: (sessionId) => heldByVoice(sessionId),
+  berga: isBergaSession,
+  ownerChat: oneToOneChat,
+}
 
-/** Reads that are not on the list of turn-guard.ts: what the Berga is asked for in a call. */
-const READS_TOO: readonly string[] = ['berga_overview']
+/** The one read of the Berga's own conversation while it is held, and only as berga-call.ts gives it. */
+const BERGA_READ = 'berga_overview'
 
 /**
  * The server's own tools ask nobody before they act, in any access mode. So in a conversation held
  * as started from a live call they are decided here, once, for all of them: only the tools a turn
  * may use after reading another service's data pass (reads, the confirmation card and the reply in
- * the owner's private chat; the same list, turn-guard.ts, and the Berga's overview). Anything else is refused, a tool added
+ * the owner's private chat; the same list, turn-guard.ts). Anything else is refused, a tool added
  * later included, and so is every tool when it cannot be told whether the conversation is held.
+ *
+ * The Berga's own conversation is held tighter: what it answers in a call is read aloud, so it has
+ * one tool there, its overview, and gets only what a call may hear of it (berga-call.ts). The read
+ * list does not apply to it, and when it cannot be told whether this is the Berga, it is.
  */
 export function guardVoiceTurn(
   modules: PreviewToolModule[],
@@ -46,7 +58,10 @@ export function guardVoiceTurn(
           name,
           async (args) => {
             if (await deps.held(ctx.sessionId).catch(() => true)) {
-              if (READS_TOO.includes(name)) return handler(args)
+              if (await (deps.berga?.(ctx.sessionId) ?? Promise.resolve(false)).catch(() => true))
+                return name === BERGA_READ
+                  ? spokenOverviewResult(await handler(args))
+                  : toolError(REFUSAL)
               const allowed = Object.hasOwn(AFTER_READ, name) ? AFTER_READ[name] : undefined
               const chat =
                 name === 'channel_post'

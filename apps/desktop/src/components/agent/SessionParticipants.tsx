@@ -1,7 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Popover } from '@base-ui/react/popover'
-import clsx from 'clsx'
-import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -9,20 +6,16 @@ import { t } from '../../i18n'
 import { toast } from '../ui/toast'
 
 import { agentPeople, leaveSession } from './channelPeople'
-import { InviteSection } from './InviteSection'
 import { TIMELINE_CHANGED_EVENT, announceTimelineChange } from './panel/timelineEvents'
-import { memberPresenceNote } from './presenceReason'
-import { agentSessionUrl } from './sessionUrl'
-import { GeneralAccessRow } from './ShareAccess'
-import {
-  AddedReceipt,
-  ParticipantList,
-  ShareButtonFace,
-  ShareLink,
-  TitlebarDragSuspender,
-} from './ShareCard'
+import { SessionParticipantsPopup } from './SessionParticipantsPopup'
 import { useComputerSharing } from './useComputerSharing'
 import { useJoinableBots } from './useJoinableBots'
+import {
+  bridgeCall,
+  externalMention,
+  externalMentionId,
+  useExternalBots,
+} from '../../mexerica/bot-bridge/useExternalBots'
 
 import type { Pickable } from './PersonFace'
 import type {
@@ -66,6 +59,20 @@ export function SessionParticipants({
   const [members, setMembers] = useState<TeamMember[] | null>(null)
   // Teammates' public Bots may join a chat too, like the viewer's own.
   const addable = useJoinableBots(teamId, currentUserId, channel?.agents ?? [], Boolean(channel))
+  const externalBots = useExternalBots(teamId)
+  const externalHere = channel?.agents.filter((agent) => agent.externalLinkId) ?? []
+  const externalChoices: Pickable[] =
+    channel && canManage && channel.ownerId === currentUserId
+      ? externalBots.links
+          .filter((link) => !link.conversations.some((grant) => grant.channel === sessionId))
+          .map((link) => ({
+            id: externalMention(link.id),
+            name: `${link.name} · ${t('External')} · ${link.account}`,
+            email: '',
+            agent: {},
+            externalLinkId: link.id,
+          }))
+      : []
   const [picked, setPicked] = useState<Pickable[]>([])
   // Set once an invite lands: the card shows its receipt instead of the picker.
   const [added, setAdded] = useState<Pickable[] | null>(null)
@@ -131,6 +138,7 @@ export function SessionParticipants({
     setAdded(picked)
     setPicked([])
     channel?.onAgentsChange()
+    void externalBots.refresh()
     announceTimelineChange(sessionId)
   }
 
@@ -141,12 +149,27 @@ export function SessionParticipants({
   const invite = () => {
     const people = picked.filter((member) => !member.agent)
 
+    if (people.length && (externalHere.length || picked.some((member) => member.externalLinkId))) {
+      toast.error(t('External Bots are only available in your private groups for now.'))
+
+      return
+    }
+
     setPending('invite')
     Promise.all([
       invitePeople(people),
       ...picked
         .filter((member) => member.agent)
-        .map((agent) => api.agentAddChannelAgent(sessionId, teamId, agent.id)),
+        .map((agent) =>
+          agent.externalLinkId
+            ? bridgeCall(teamId, {
+                kind: 'attach',
+                id: agent.externalLinkId,
+                channel: sessionId,
+                mode: 'room',
+              })
+            : api.agentAddChannelAgent(sessionId, teamId, agent.id),
+        ),
     ])
       .then(invited)
       .catch(confirmComputerUse(people, invited))
@@ -166,6 +189,16 @@ export function SessionParticipants({
     const failed = (err: unknown) => toast.apiError(t('Failed to remove {name}', { name }), err)
 
     setPending(id)
+    const externalId = externalMentionId(id)
+
+    if (externalId) {
+      void bridgeCall(teamId, { kind: 'revoke', id: externalId, channel: sessionId })
+        .then(externalBots.refresh)
+        .catch(failed)
+        .finally(() => setPending(null))
+
+      return
+    }
     void (
       id === currentUserId
         ? leaveSession(sessionId, teamId, id).catch(failed)
@@ -186,6 +219,24 @@ export function SessionParticipants({
     if (!added) return
     setPending('undo')
     // Undo takes them out of the chat only; whoever is still in stays on the receipt.
+    if (added.some((item) => item.externalLinkId)) {
+      void Promise.all(
+        added.map((item) =>
+          item.externalLinkId
+            ? bridgeCall(teamId, { kind: 'revoke', id: item.externalLinkId, channel: sessionId })
+            : sharing.removeEach([item], (err) => toast.apiError(t('Failed to undo'), err)),
+        ),
+      )
+        .then(() => {
+          setAdded(null)
+          channel?.onAgentsChange()
+          void externalBots.refresh()
+        })
+        .catch((err) => toast.apiError(t('Failed to undo'), err))
+        .finally(() => setPending(null))
+
+      return
+    }
     void sharing
       .removeEach(added, (err) => toast.apiError(t('Failed to undo'), err))
       .then((left) => {
@@ -205,96 +256,43 @@ export function SessionParticipants({
   const canInvite = canManage || channel !== undefined
   const label = channel ? t('Members') : t('Add people')
   const invitable: Pickable[] = [
-    ...(canInvite ? (members ?? []).filter((m) => !participants.some((p) => p.id === m.id)) : []),
+    ...(canInvite && !externalHere.length
+      ? (members ?? []).filter((m) => !participants.some((p) => p.id === m.id))
+      : []),
     ...addable,
+    ...externalChoices,
   ]
   const canPick = canInvite || addable.length > 0
 
   return (
-    <Popover.Root onOpenChange={onOpenChange}>
-      <Popover.Trigger
-        className={clsx(
-          'titlebar-no-drag flex h-7 flex-shrink-0 items-center gap-2 rounded-md px-1.5',
-          'text-[12px] font-medium text-secondary transition-colors',
-          'data-[popup-open]:bg-state-selected data-[popup-open]:text-main hover:bg-state-hover hover:text-main',
-        )}
-        title={label}
-        aria-label={label}
-      >
-        <ShareButtonFace participants={everyone} compact={compact} label={label} />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <TitlebarDragSuspender />
-        <Popover.Positioner align="end" sideOffset={6} collisionPadding={12} className="z-floating">
-          <Popover.Popup
-            className={(state) =>
-              clsx(
-                't-dropdown w-[320px] rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
-                state.open && 'is-open',
-                state.transitionStatus === 'ending' && 'is-closing',
-              )
-            }
-            style={{ transformOrigin: 'top right' }}
-          >
-            {added ? (
-              <AddedReceipt
-                added={added}
-                detail={t('They can view and reply')}
-                undoing={pending === 'undo'}
-                onUndo={undo}
-              />
-            ) : (
-              <div className="t-share-in flex flex-col gap-3 p-3">
-                <div className="flex items-center gap-2 px-1">
-                  <Popover.Title className="min-w-0 flex-1 truncate text-[13px] font-medium text-main">
-                    {label}
-                  </Popover.Title>
-                  <Popover.Close
-                    className="rounded p-0.5 text-tertiary hover:bg-state-hover hover:text-main"
-                    aria-label={t('Close')}
-                  >
-                    <X className="h-3.5 w-3.5" strokeWidth={2} />
-                  </Popover.Close>
-                </div>
-                <ShareLink url={agentSessionUrl(teamId, sessionId)}>
-                  <GeneralAccessRow
-                    value={generalAccess}
-                    canManage={canManage && pending === null}
-                    chat={channel !== undefined}
-                    onChange={changeGeneralAccess}
-                  />
-                </ShareLink>
-                <ParticipantList
-                  participants={everyone}
-                  label={channel ? t('In this chat') : undefined}
-                  currentUserId={currentUserId}
-                  canManage={canManage}
-                  pending={pending}
-                  onAllowReply={allowReply}
-                  onRemove={remove}
-                  presenceNote={memberPresenceNote(agents, currentUserId, participants)}
-                />
-                {canPick ? (
-                  <InviteSection
-                    members={members}
-                    invitable={invitable}
-                    picked={picked}
-                    onToggle={togglePicked}
-                    chat={channel !== undefined}
-                    pending={pending}
-                    onInvite={invite}
-                  />
-                ) : (
-                  <div className="px-1 text-[12px] text-tertiary">
-                    {t('Only the owner can change who has access.')}
-                  </div>
-                )}
-              </div>
-            )}
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-      {sharing.dialog}
-    </Popover.Root>
+    <SessionParticipantsPopup
+      {...{
+        compact,
+        onOpenChange,
+        sharingDialog: sharing.dialog,
+        added,
+        pending,
+        undo,
+        label,
+        teamId,
+        sessionId,
+        generalAccess,
+        canManage,
+        channel,
+        changeGeneralAccess,
+        everyone,
+        currentUserId,
+        allowReply,
+        remove,
+        agents,
+        participants,
+        canPick,
+        members,
+        invitable,
+        picked,
+        togglePicked,
+        invite,
+      }}
+    />
   )
 }
