@@ -14,9 +14,6 @@ import {
   MAX_GATE_ARGS,
   MAX_GATE_COMMAND_LENGTH,
   MAX_GATE_EXPECT_BODY_LENGTH,
-  MAX_GATE_HEADER_COUNT,
-  MAX_GATE_HEADER_NAME_LENGTH,
-  MAX_GATE_HEADER_VALUE_LENGTH,
   MAX_GATE_TIMEOUT_MS,
   MAX_GATE_URL_LENGTH,
   MIN_GATE_TIMEOUT_MS,
@@ -30,9 +27,6 @@ export {
   isForbiddenShellCommand,
   isPrivateOrLocalHostname,
 } from './guards'
-
-const FORBIDDEN_HEADER_NAMES = new Set(['host', 'content-length', 'transfer-encoding'])
-const HEADER_NAME_RE = /^[A-Za-z0-9-]+$/
 
 function parseTimeout(raw: unknown): number | undefined {
   if (raw === undefined) return undefined
@@ -154,43 +148,16 @@ export type ParseGateOptions = {
   allowPrivateHttpHosts?: boolean
   allowInsecureHttp?: boolean
   execCommandAllowlist?: readonly string[]
-}
-
-function parseHttpHeaders(raw: unknown): Record<string, string> | undefined {
-  if (raw === undefined) return undefined
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new AppError(400, 'invalid_scheduled_gate', 'scheduledGate.headers must be an object')
-  }
-  const entries = Object.entries(raw as Record<string, unknown>)
-
-  if (entries.length > MAX_GATE_HEADER_COUNT) {
-    throw new AppError(
-      400,
-      'invalid_scheduled_gate',
-      `scheduledGate.headers allows at most ${String(MAX_GATE_HEADER_COUNT)} entries`,
-    )
-  }
-  const out: Record<string, string> = {}
-
-  for (const [key, value] of entries) {
-    if (
-      key.length === 0 ||
-      key.length > MAX_GATE_HEADER_NAME_LENGTH ||
-      !HEADER_NAME_RE.test(key) ||
-      FORBIDDEN_HEADER_NAMES.has(key.toLowerCase()) ||
-      typeof value !== 'string' ||
-      value.length > MAX_GATE_HEADER_VALUE_LENGTH ||
-      hasControlChars(value)
-    ) {
-      throw new AppError(400, 'invalid_scheduled_gate', 'Invalid header in scheduledGate.headers')
-    }
-    out[key] = value
-  }
-
-  return out
+  httpGatesEnabled?: boolean
 }
 
 function parseHttpGate(raw: Record<string, unknown>, options: ParseGateOptions): HttpGate {
+  if (!(options.httpGatesEnabled ?? config.mexericaScheduledGate.httpGatesEnabled)) {
+    throw new AppError(403, 'gate_http_disabled', 'HTTP gates are turned off on this server')
+  }
+  if (raw.headers !== undefined) {
+    throw new AppError(400, 'invalid_scheduled_gate', 'scheduledGate.headers is not supported')
+  }
   const { url: rawUrl } = raw
 
   if (
@@ -265,13 +232,11 @@ function parseHttpGate(raw: Record<string, unknown>, options: ParseGateOptions):
     }
     expectBodyContains = raw.expectBodyContains
   }
-  const headers = parseHttpHeaders(raw.headers)
 
   return {
     kind: 'http',
     url: parsed.toString(),
     method,
-    ...(headers && Object.keys(headers).length > 0 ? { headers } : {}),
     ...(raw.timeoutMs !== undefined ? { timeoutMs: parseTimeout(raw.timeoutMs) } : {}),
     expectStatus,
     ...(expectBodyContains ? { expectBodyContains } : {}),
