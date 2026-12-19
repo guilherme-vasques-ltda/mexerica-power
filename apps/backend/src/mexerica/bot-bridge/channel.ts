@@ -11,10 +11,12 @@ import {
   conflict,
   hash,
   key,
+  linkLife,
   live,
   member,
   unavailable,
 } from './store'
+import { bellView } from './bell'
 import { externalBotProviders, linkProvider } from './providers'
 import { touch } from './turns'
 
@@ -37,6 +39,7 @@ export async function list(scope: Scope) {
           turns: 1,
           seenAt: 1,
           expiresAt: 1,
+          bell: 1,
         },
       },
       { $set: { mongoNow: '$$NOW' } },
@@ -56,6 +59,8 @@ export async function list(scope: Scope) {
       activation: 'manual',
       providerId,
       wake: externalBotProviders[providerId].wake,
+      renews: true,
+      ...(providerId === 'grok' ? { bell: bellView(link) } : {}),
       seenAt: seenAt?.toISOString() ?? null,
       expiresAt: expiresAt.toISOString(),
       conversations: grants.map(({ channel, epoch, kind, paused }) => ({
@@ -128,7 +133,7 @@ export async function enroll(scope: Scope, id: string, code: string) {
     await member(scope, session)
     const won = await bridgeLinks().updateOne(
       { ...live(scope), _id: id, invite: hash(code) },
-      [{ $unset: 'invite' }, { $set: { bearer: hash(bearer), expiresAt: after(24 * 60) } }],
+      [{ $unset: 'invite' }, { $set: { bearer: hash(bearer), expiresAt: linkLife() } }],
       { session },
     )
 
@@ -192,7 +197,7 @@ export async function revoke(scope: Scope, id: string, channel?: string) {
   if (!channel) {
     await bridgeLinks().updateOne(
       { ...scope, _id: id },
-      { $set: { revoked: true }, $unset: { bearer: '', invite: '' } },
+      { $set: { revoked: true }, $unset: { bearer: '', invite: '', bell: '' } },
     )
 
     return
