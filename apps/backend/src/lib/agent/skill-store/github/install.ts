@@ -14,6 +14,7 @@ import { mapPool } from '@/lib/concurrency'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
 import { scanProblem, scanProblemError } from '@/mexerica/skill-validation/problem'
+import { checkSkillReadiness } from '@/mexerica/skill-validation/readiness'
 import { scanSkill, SKILL_SCAN_LIMITS } from '@/mexerica/skill-validation/scan'
 
 import { claimSkillNames, completedBefore } from './claims'
@@ -26,6 +27,7 @@ import type { DiscoveredSkill } from './discover'
 import type { GithubSkillSource } from './source'
 import type { RepoArchive } from './tarball'
 import type { SkillMutationContext } from '@/lib/agent/skill-store/service'
+import type { SkillReadinessWarning } from '@/mexerica/skill-validation/readiness'
 
 // `files` is half of what one runtime bundle carries (MAX_RUNTIME_SKILL_FILES, 2,000
 // for the built-in skills and all of a team's together). Past the bundle's limit the
@@ -41,6 +43,7 @@ export type GithubSkillCandidate = {
   /** Links and other entries in the folder that are not installed. */
   skipped: string[]
   problem: { code: string; message: string } | null
+  warnings?: SkillReadinessWarning[]
 }
 
 export type GithubSkillPreview = {
@@ -185,6 +188,9 @@ async function candidates(scope: string, archive: RepoArchive, subpath: string |
       totalBytes: [...skill.files.values()].reduce((sum, data) => sum + data.byteLength, 0),
       skipped: (await safePreviewLabels(skipped)) ? skipped : [],
       problem,
+      warnings: problem
+        ? []
+        : checkSkillReadiness(skill.files, { sourcePath: skill.path }).warnings,
     }
 
     assessed[index] = { skill, candidate }

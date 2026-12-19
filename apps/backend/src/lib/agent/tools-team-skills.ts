@@ -3,7 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
-import { deleteSkillByName, putSkillObjects } from '@/mexerica/skill-packs/agent-writes'
+import { deleteSkillByName } from '@/mexerica/skill-packs/agent-writes'
 
 import {
   decodeSkillFileContent,
@@ -20,20 +20,16 @@ import {
   validateSkillObjectKey,
   validateSkillRelativePath,
 } from './skill-store/service'
-import { label, requireScopeAccess, run, scopeInput } from './tools-team-skills-access'
+import {
+  label,
+  requireScopeAccess,
+  run,
+  saveSkillObjects,
+  scopeInput,
+  skillFileInputSchema,
+} from './tools-team-skills-access'
 
 import type { ScopeNeed, SkillScopeName } from './tools-team-skills-access'
-
-const skillFileInputSchema = z.object({
-  path: z
-    .string()
-    .min(1)
-    .describe(
-      'Path relative to the skill directory, e.g. "scripts/run.sh" or "references/notes.md".',
-    ),
-  content: z.string().describe('File content: UTF-8 text, or base64 with `encoding: "base64"`.'),
-  encoding: skillFileEncodingInput,
-})
 
 type ScopeAccess = (scope: SkillScopeName, need: ScopeNeed) => ReturnType<typeof requireScopeAccess>
 
@@ -175,23 +171,22 @@ export function createTeamSkillTools(
           })
         }
 
-        const skillMdKey = skillObjectKeyForName(name, 'SKILL.md')
         const writes = [
           {
-            key: skillMdKey,
+            key: skillObjectKeyForName(name, 'SKILL.md'),
             body: Buffer.from(skillMd, 'utf8'),
             contentType: 'text/markdown',
           },
           ...extraFiles,
         ]
-
-        await putSkillObjects(scope, writes, mutationContext(toolCallId))
+        const warnings = await saveSkillObjects(scope, writes, mutationContext(toolCallId))
 
         return {
           ok: true,
           name,
           scope,
           files: writes.map((write) => write.key),
+          warnings,
           note:
             input.scope === 'personal'
               ? "Skill is persisted in the conversation owner's personal skills. It is loaded on the owner's next turn; a team skill with the same name wins over it."
@@ -254,12 +249,13 @@ export function createTeamSkillTools(
           pending.push({ key, body, contentType: skillFileContentType(file.encoding) })
         }
 
-        await putSkillObjects(scope, pending, mutationContext(toolCallId))
+        const warnings = await saveSkillObjects(scope, pending, mutationContext(toolCallId))
 
         return {
           ok: true,
           scope,
           files: pending.map((file) => file.key),
+          warnings,
           note: 'Files saved. Updated skills appear in the registry on the next agent turn.',
         }
       }),
