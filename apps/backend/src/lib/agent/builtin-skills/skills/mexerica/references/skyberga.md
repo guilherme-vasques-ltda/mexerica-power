@@ -1,6 +1,6 @@
 # Skyberga (macOS Screen Assistant)
 
-Skyberga is Mexerica's floating screen assistant for **macOS only** (uses the packaged `cua-driver >= 0.76.0` engine; telemetry and auto-update off). Server flag `MEXERICA_SKYBERGA_ENABLED` is on by default, while each new account starts with Skyberga **off** until you turn it on in **Settings → Skyberga**.
+Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-control component ships inside the app, with telemetry and auto-update off). It is available on servers by default, while each new account starts with Skyberga **off** until you turn it on in **Settings → Skyberga**.
 
 ## macOS Permissions Required
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).
@@ -31,10 +31,11 @@ With **Allow the modes that act** on (the default), every session starts in **Ac
   - The HUD shows **You / Skyberga / Now** lines, for example "Now: Clicking Send". When something fails, Live says it aloud and the Now line shows the reason in plain words.
   - Live follows the window or app you switch to without asking again.
   - Providers (4, with no silent fallback):
-    - `gemini_live` (~$0.023/min voice, ~$0.038/min voice+screen — Cloud or BYOK)
-    - `openai_realtime` (~$0.05/min voice, ~$0.07/min voice+screen — Cloud or BYOK)
+    - `gemini_live` (voice, or voice + screen — Cloud or BYOK)
+    - `openai_realtime` (voice, or voice + screen — Cloud or BYOK)
     - `gemini_duplex` (natural conversation beta, **BYOK only**, charges even in silence)
     - `openai_live` (**BYOK only**, voice only)
+  - Price: Mexerica is not selling Live minutes yet, so never quote a price for Cloud. With your own key (BYOK), the provider bills you at its own rates: see Google's Gemini API pricing (ai.google.dev/gemini-api/docs/pricing) and OpenAI's API pricing (openai.com/api/pricing).
   - Spend cap: default **$1.00** (min $0.10, max $20.00, warning at **80%**).
 - **Floating HUD (`Ctrl+Shift+Space`):** sits in the bottom-right corner (`setContentProtection(true)`), auto-closes after **12 s** idle; session TTL **5 min**.
 

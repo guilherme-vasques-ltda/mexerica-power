@@ -205,7 +205,7 @@ export function WakeBergaStep({
               role="alert"
               className="flex items-center justify-between gap-3 rounded-xl border border-line-control bg-surface-muted px-3.5 py-2.5 text-[12.5px] text-status-attention"
             >
-              <span>{error}</span>
+              <span>{t('We couldn’t create your team. Try again.')}</span>
               <Button size="xs" variant="secondary" onClick={retry}>
                 {t('Retry')}
               </Button>

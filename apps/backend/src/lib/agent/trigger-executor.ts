@@ -63,13 +63,13 @@ export async function fireTrigger(
     throw new Error(`Trigger ${trigger._id.toHexString()} is a retired database alert`)
   }
   const triggerId = trigger._id.toHexString()
-  // Mexerica (MEP-1207): zero-token gate runs only for scheduled fires.
+  const { target } = await resolveExecutionAuthorization(trigger)
+  // Mexerica (MEP-1207): zero-token gate runs only for scheduled fires, after authorization.
   const gateOutcome = await shouldRunScheduledTrigger(trigger, options.runKind)
 
   if (!gateOutcome.run) {
     return { sessionId: trigger.targetSessionId ?? '', run: Promise.resolve() }
   }
-  const { target } = await resolveExecutionAuthorization(trigger)
   const reportedStatus = readReportedStatus(webhookPayload)
   const context = templateContext(trigger, triggerId, webhookPayload, options, reportedStatus)
   // The same stamp a new conversation is filed under. A bound session is not

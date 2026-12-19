@@ -125,7 +125,7 @@
     <string name="profile_consent_recipients_body">視你使用的執行環境與模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、Mexerica Engine 執行環境所使用的模型供應商（未登入任何供應商時為 Mexerica Engine），或 Amazon Web Services。啟用追蹤時，Nuphos 會儲存 AI 執行追蹤紀錄，其中可能包含對話與工具內容，用於診斷與改善服務。</string>
     <string name="profile_consent_recipients_body_opencode">視你使用的執行環境與模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 執行環境所使用的模型供應商（未登入任何供應商時為 OpenCode Zen），或 Amazon Web Services。啟用追蹤時，Nuphos 會儲存 AI 執行追蹤紀錄，其中可能包含對話與工具內容，用於診斷與改善服務。</string>
     <string name="profile_consent_choice_body">請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以在「帳號 → AI 資料共享」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Agent 啟動的工作。</string>
-    <string name="profile_deletion_body">我們會在 30 天內永久刪除你的帳號及相關個人資料。我們的團隊會協調工作區擁有權與共享資料。依法須保存的紀錄，以及由你的團隊共同持有的資料，可能會被保留。</string>
+    <string name="profile_deletion_body">提出請求後 30 天內，你的帳號會被停用，我們會自動刪除你的登入與工作階段、密碼保險庫、個人記憶與指示、用於通知的已登記裝置、未完成的其他服務連線、Mexerica 保存的關於你的資料，以及與你相關的 AI 執行紀錄。你的個人 GitHub 與 Linear 連線及大頭貼會立即移除。你是唯一擁有者的團隊也會被刪除，其資料在 30 天後清除；如果你擁有的團隊還有其他成員，請先轉讓該團隊。對話與部分整合紀錄會在我們正在完成的後續步驟中刪除；如需更早刪除，請聯絡支援團隊。</string>
     <string name="profile_deletion_request_note">這會送出申請，不會立即清除你的帳號。處理期間，你仍可繼續使用帳號。重新登入不會取消申請。</string>
     <string name="profile_deletion_saved">你的申請已儲存。不需要另外聯絡客服，刪除流程就會開始。</string>
     <string name="profile_withdraw_body">伺服器確認你的選擇後，這個 App 將不再發起新的 AI 工作。已傳送的資料不會被撤銷，進行中、已排程或在其他裝置上的執行也不會停止。尚未送出的草稿將會清除。</string>

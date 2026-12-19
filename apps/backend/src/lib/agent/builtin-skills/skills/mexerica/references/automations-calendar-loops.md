@@ -16,7 +16,7 @@ Triggers wake an existing Bot or Task conversation automatically without anyone 
 ### Three trigger types
 1. **Scheduled (`cron`):** runs on a cron schedule with an explicit time zone.
 2. **Webhook (`webhook`):** runs when an external service calls its unique URL (`POST /webhooks/:triggerId`) with `X-Webhook-Secret` (or `?secret=`). The secret is shown once at creation and can be rotated. Also verifies **AWS SNS** signatures and CloudWatch notifications.
-3. **Connected account event (`composio`):** reacts to events on the owner's personal connected Google account:
+3. **Connected account event (Mexerica Plugins):** reacts to events on the owner's personal Google account connected through Mexerica Plugins:
    - `GMAIL_NEW_GMAIL_MESSAGE`
    - `GOOGLECALENDAR_EVENT_STARTING_SOON_TRIGGER`
    - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_CREATED_TRIGGER`
@@ -26,11 +26,12 @@ Triggers wake an existing Bot or Task conversation automatically without anyone 
 ### Safety rules & limits
 - **Draft off by default:** any trigger created by a Bot (or shipped with a Bot template) starts as a **disabled draft** (`enabled: false`). A Bot can **never** enable a trigger on its own, and once you arm a trigger it becomes read-only to Bots.
 - **No user-editable gate scripts:** gating is declarative only:
-  - **Payload filters** (`webhook` and `composio`): `{ path, in, notIn }` dot-path exact string checks; non-matching payloads return `200 skipped`.
+  - **Payload filters** (webhook and connected account event triggers): `{ path, in, notIn }` dot-path exact string checks; non-matching payloads return `200 skipped`.
   - **Minimum interval (`minIntervalSeconds`, webhooks):** holds and coalesces up to **20 deliveries** into one run (`202 held`; returns `429 Retry-After` if the queue is unavailable).
   - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
   - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).
 - **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter.
+- **Warm compaction between runs:** when a scheduled trigger or a Loop keeps a long Claude conversation and the next run comes after the model's prompt cache expires, the server compacts the conversation while the cache is still warm, so the next run starts lighter and cheaper. It only runs when the conversation is idle and is skipped if someone writes in it. It is on by default; the server administrator can turn it off.
 
 ## Loops
 Loops let a Bot schedule a future check on itself when waiting for something external (a PR merge, an approval, a reply) so you do not have to ask again.

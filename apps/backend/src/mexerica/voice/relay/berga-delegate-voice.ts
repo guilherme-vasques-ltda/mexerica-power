@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
+import { bergaActsAllowed } from '@/config/mexerica-voice'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { isBot } from '@/lib/agent/db/access'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
@@ -70,6 +71,12 @@ export const forwardingFor = <T>(callId: string, run: () => T) => confirming.run
 
 export const bergaActsByVoice = () =>
   config.mexericaVoice.berga === true && config.mexericaVoice.bergaActs === true
+/**
+ * Whether it is on for this person in this team, read now: asked again before every action, so a
+ * person taken off the list, or the switch turned off, stops what a call already open could do.
+ */
+export const bergaActsFor = (who: { userId: string; teamId: string }) =>
+  bergaActsAllowed(config.mexericaVoice, who.teamId, who.userId)
 
 type Step = { botId: string; prompt: string }
 
@@ -123,7 +130,9 @@ async function allowedCall(
   botId: string,
   callId?: string,
 ) {
-  const drive = bergaDriveLive(await deps.store.read(who.userId), deps.now())
+  const drive = bergaActsFor(who)
+    ? bergaDriveLive(await deps.store.read(who.userId), deps.now())
+    : null
 
   return drive?.callId &&
     drive.teamId === who.teamId &&
@@ -180,7 +189,10 @@ export async function askDelegateByVoice(
       result,
     })
 
-  return result === 'confirmed' ? { ...step, callId } : null
+  // Still on for this person after the yes, and still this call's: read once more before it is used.
+  return result === 'confirmed' && (await allowedCall(deps, who, step.botId, callId)) === callId
+    ? { ...step, callId }
+    : null
 }
 
 /**

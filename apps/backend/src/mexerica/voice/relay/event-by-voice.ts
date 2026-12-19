@@ -10,7 +10,7 @@ import { currentEntry } from '@/mexerica/official-mcp/membership'
 import { turnOnlyReads } from '@/mexerica/plugins/turn-guard'
 
 import { mongoDelegateStore } from './berga-delegate-store'
-import { bergaActsByVoice, EVENT_BY_VOICE } from './berga-delegate-voice'
+import { bergaActsByVoice, bergaActsFor, EVENT_BY_VOICE } from './berga-delegate-voice'
 import { bergaDriveLive, mongoBergaDriveStore } from './berga-drive'
 import { eventReading, simpleEvent } from './event-input'
 import { CARD_INTRO, REDACTED_MAX } from './redact'
@@ -175,6 +175,7 @@ export async function ownCalendar(
 
 /** The permission of the call the request was confirmed in, for this Bot, with events allowed. */
 async function allowed(deps: EventDeps, userId: string, step: VoiceStep) {
+  if (!bergaActsFor({ userId, teamId: step.teamId })) return false
   const drive = bergaDriveLive(await deps.store.read(userId), deps.now())
 
   return (

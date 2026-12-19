@@ -1,45 +1,27 @@
 // Mexerica (MEP-1207): structured read-only HTTP gate runner.
-// Enforces HTTPS, no embedded credentials, DNS-resolved SSRF guard (blocks private/loopback/
-// link-local/NAT64/6to4 IPs), manual redirects, hard timeout, and a 16 KB response body cap.
-import { lookup } from 'node:dns/promises'
-import { isIP } from 'node:net'
+// HTTPS only, no embedded credentials or custom headers, one DNS resolution checked against
+// private and reserved ranges with the connection pinned to that address, no redirects,
+// a hard timeout covering DNS and the request, and a 16 KB response body cap.
+import dns from 'node:dns/promises'
+
+import { OutboundBlockedError, pinnedRequest, privateHostReason } from '@/lib/net/safe-outbound'
+import { resolveCheckedTarget } from '@/mexerica/trigger-precheck-http'
 
 import { releaseGateSlot, tryAcquireGateSlot } from './concurrency'
-import { isPrivateOrLocalHostname, isPrivateOrLocalIp, normalizeHostname } from './guards'
+import { isPrivateOrLocalHostname } from './guards'
 import { MAX_GATE_OUTPUT_BYTES } from './types'
 import { clampGateTimeoutMs } from './validate'
 
-import type { GateDnsLookup, GateEvaluationResult, HttpGate } from './types'
+import type { GateEvaluationResult, HttpGate } from './types'
+import type { HostLookup } from '@/lib/net/safe-outbound'
 
 export type RunHttpGateOptions = {
   maxConcurrent: number
-  allowPrivateHttpHosts?: boolean
-  dnsLookup?: GateDnsLookup
+  lookup?: HostLookup
+  request?: typeof pinnedRequest
 }
 
-async function defaultDnsLookup(hostname: string): Promise<readonly string[]> {
-  const entries = await lookup(hostname, { all: true, verbatim: true })
-
-  return entries.map((entry) => entry.address)
-}
-
-async function resolvesToPrivateAddress(
-  hostname: string,
-  dnsLookup: GateDnsLookup,
-): Promise<boolean> {
-  const bare = normalizeHostname(hostname)
-
-  if (isIP(bare) !== 0) return isPrivateOrLocalIp(bare)
-  try {
-    const addresses = await dnsLookup(bare)
-
-    if (addresses.length === 0) return true
-
-    return addresses.some((address) => isPrivateOrLocalIp(address))
-  } catch {
-    return true
-  }
-}
+const defaultLookup: HostLookup = async (hostname, options) => await dns.lookup(hostname, options)
 
 export async function runHttpGate(
   gate: HttpGate,
@@ -53,21 +35,11 @@ export async function runHttpGate(
   } catch {
     return errorSkip('invalid_url', startedAt)
   }
-  const protocolOk =
-    parsed.protocol === 'https:' || (options.allowPrivateHttpHosts && parsed.protocol === 'http:')
-
-  if (!protocolOk || parsed.username || parsed.password) {
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
     return errorSkip('invalid_url', startedAt)
   }
-  if (!options.allowPrivateHttpHosts) {
-    if (isPrivateOrLocalHostname(parsed.hostname)) {
-      return errorSkip('blocked_private_host', startedAt)
-    }
-    const resolveDns = options.dnsLookup ?? defaultDnsLookup
-
-    if (await resolvesToPrivateAddress(parsed.hostname, resolveDns)) {
-      return errorSkip('blocked_private_host', startedAt)
-    }
+  if (isPrivateOrLocalHostname(parsed.hostname) || privateHostReason(parsed)) {
+    return errorSkip('blocked_private_host', startedAt)
   }
   if (!tryAcquireGateSlot(options.maxConcurrent)) {
     return errorSkip('concurrency_limit', startedAt)
@@ -75,16 +47,27 @@ export async function runHttpGate(
 
   const timeoutMs = clampGateTimeoutMs(gate.timeoutMs)
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const timer = setTimeout(() => {
+    controller.abort()
+  }, timeoutMs)
   const method = gate.method ?? 'GET'
   const expectStatus = gate.expectStatus ?? 200
 
   try {
-    const response = await fetch(parsed.toString(), {
+    const target = await resolveCheckedTarget(
+      parsed,
+      options.lookup ?? defaultLookup,
+      controller.signal,
+    )
+    const response = await (options.request ?? pinnedRequest)({
+      url: parsed,
       method,
-      headers: gate.headers,
-      redirect: 'manual',
+      headers: new Headers({
+        'accept-encoding': 'identity',
+        'user-agent': 'Mexerica-Scheduled-Gate/1.0',
+      }),
       signal: controller.signal,
+      target,
     })
     const statusCode = response.status
 
@@ -125,9 +108,12 @@ export async function runHttpGate(
       truncated,
     }
   } catch (error) {
-    const isAbort = (error as { name?: string })?.name === 'AbortError'
+    if (controller.signal.aborted) return errorSkip('timeout', startedAt)
+    if (error instanceof OutboundBlockedError && error.status === 400) {
+      return errorSkip('blocked_private_host', startedAt)
+    }
 
-    return errorSkip(isAbort ? 'timeout' : 'http_error', startedAt)
+    return errorSkip('http_error', startedAt)
   } finally {
     clearTimeout(timer)
     releaseGateSlot()

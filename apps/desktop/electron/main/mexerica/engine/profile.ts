@@ -10,7 +10,7 @@ const digest = (data: string | Buffer) => createHash('sha256').update(data).dige
 
 export function scopeOf(identity: Identity | null): string {
   if (!identity?.owner || !identity.device || !identity.server)
-    throw new Error('Sign in on this computer to use Mexerica Engine.')
+    throw new Error('Sign in on this computer to use this AI.')
 
   return digest(JSON.stringify([identity.server, identity.owner, identity.device]))
 }
@@ -51,7 +51,7 @@ export function verifiedProgram(file: string): Buffer {
   } catch {
     // All operations use the same unavailable state. There is no installer here.
   }
-  throw new Error('Mexerica Engine is missing or could not be verified.')
+  throw new Error('The built-in engine is missing or could not be verified.')
 }
 
 function record(scope: string, instanceId: string) {
@@ -81,7 +81,7 @@ export function createProfile(root: string, scope: string) {
     })
   } catch {
     rmSync(folder, { recursive: true, force: true })
-    throw new Error('Could not create a Mexerica Engine profile.')
+    throw new Error('Could not set up the built-in engine.')
   }
 
   return instanceId
@@ -103,6 +103,6 @@ export function engineProfile(root: string, scope: string, instanceId: string) {
       account: `${engineProvider}.${scope}.${instanceId}`,
     }
   } catch {
-    throw new Error('The local Mexerica Engine profile is unavailable.')
+    throw new Error('The built-in engine profile on this computer is unavailable.')
   }
 }

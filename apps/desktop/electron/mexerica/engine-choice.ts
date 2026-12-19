@@ -158,7 +158,7 @@ async function borrow(account: SignedIn, team: string, source: string, model?: s
   const profile =
     value ??
     (await engineCatalog.connect(
-      { card: card?.card ?? 'mexerica', label: saved?.name || 'Mexerica Engine' },
+      { card: card?.card ?? 'mexerica', label: saved?.name || 'Mexerica AI' },
       selected,
       instance,
     ))

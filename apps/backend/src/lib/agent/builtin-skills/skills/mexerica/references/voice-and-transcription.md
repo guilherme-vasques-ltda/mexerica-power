@@ -1,32 +1,39 @@
-# Voice, Live Calls, TTS, Dictation & Mamute Transcription
+# Voice, Live Calls, TTS, Dictation & Audio/Video Transcription
 
-Open **Settings → Voice** (availability of BYOK voice features depends on server flags such as `MEXERICA_VOICE`, `MEXERICA_VOICE_REALTIME`, `MEXERICA_VOICE_TTS`, `MEXERICA_VOICE_STT`, and `MEXERICA_TRANSCRIPTION`).
+Open **Settings → Voice**. Which voice features appear (dictation with your own key, live calls, read aloud, transcription) depends on what the server administrator turned on; check the live server flags before promising one.
 
 ## Dictation (Speech-to-Text in the Composer)
-- **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses server OpenAI `whisper-1` when configured. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
-- **BYOK dictation (own API key):**
+- **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `whisper-1` when configured. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
+- **Dictation with your own key:** in **Settings → Voice → Dictation**, **Who turns your speech into text** lists each provider with its state (Included / Paid to the provider, with your key / Needs connecting) and one sentence on what the provider does with the audio:
   - **OpenAI:** `gpt-transcribe` (max 25 MiB)
   - **Google:** `gemini-3.5-transcribe` (max **14 MiB** base64)
   - **Grok (xAI):** `grok-voice-transcribe-2.0` (max 25 MiB)
-  - Note: Deepgram is **not** used in Voice/Dictation (it is used only for Recall.ai meeting bots).
+  - **Deepgram:** Nova-3 with language detection. Uses the same Deepgram key saved under **Transcribe audio and video**, so one key serves both; **Connected accounts** shows it is also used for Dictation. Deepgram keeps the audio only while it transcribes, and Mexerica asks it not to use the audio to improve its service.
+  - **ElevenLabs:** Scribe, with the ElevenLabs key saved for voice. ElevenLabs may keep the audio and the text under its own terms.
+  - **Muse (Meta):** uses a Meta key (**Get a Meta key** links to Meta's key page). Before the first use you must read and accept the **Notice about Meta for Muse** in **Settings → Voice**: your audio goes to Meta, which may keep it with no set time limit, and if the key came from a Meta coding subscription, Meta may use your data for training. Recordings up to **10 minutes**. If the server has a newer notice than your app knows, the app asks you to update it first.
+  - Every provider used with your own key is billed to your own account with that provider. The server administrator chooses which of these providers are offered; a provider that is not offered is neither shown nor called. Audio is never kept on the server.
+- **Dictation keeps going when you switch conversations (Desktop):** a recording stays tied to the conversation where it started. If you open another conversation or tab, it keeps recording and the text goes into the original conversation's draft, never into the one you are looking at. A small floating pill shows the conversation name and elapsed time, with **Go to conversation**, **Stop and save draft**, and **Discard recording**. Only one recording runs at a time: starting another one elsewhere does not replace it.
 
 ## Bot Voice / Read Aloud (Text-to-Speech)
-- **Device voice (OS):** free, built-in `window.speechSynthesis`, runs locally.
-- **BYOK TTS (up to 4,000 chars / 32 MiB per request):**
+- **Device voice (OS):** free, built-in, runs locally.
+- **Own-key read aloud (up to 4,000 chars / 32 MiB per request):**
   - **Google:** `gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts` (30 voices)
   - **Grok (xAI):** 28 voices
   - **ElevenLabs:** `eleven_v4_turbo` / `eleven_v4`
   - **OpenAI TTS (`gpt-4o-mini-tts`):** currently **disabled** in Mexerica.
 
-## Live Voice Calls & Berga by Voice
-- **Live calls (BYOK relay):** real-time voice conversations over **OpenAI** (`gpt-live-1.2` default) or **Google** (`gemini-live-1` default; requires accepting Gemini terms and disconnects after ~10 min). Costs more than text.
-- **Limits:** requires **HTTPS** (or loopback), default **30 min** max duration (1–120 min), **60 s** silence timeout, 1 live call per person (20 per server).
-- **Berga by voice:** lets you check status (read-only overview, omitting sensitive IDs/titles) and — when `MEXERICA_VOICE_BERGA_ACTS` is enabled — delegate with spoken confirmation or use **Drive mode** (pre-authorized 15/30/60 min window, up to 12 Bots, requires recent login).
+- **Per-Bot voice (Bot panel → Voice, for the Bot's maker):** "This Bot can speak" lets people hear its replies (off = text only). "Which voice" uses the account's choices in Settings → Voice or a voice just for this Bot. With its own voice, "Takes calls (costs more)" lets people call the Bot and talk to it out loud. The tag next to the title says "Reads aloud and takes calls", "Reads aloud, no calls" or "No voice". Reading aloud plays a reply the Bot already wrote; a call is a live spoken conversation. Whoever listens or calls uses their own voice key.
 
-## Audio Tools for Bots (ElevenLabs BYOK)
+## Live Voice Calls & Berga by Voice
+- **Live calls (own key):** real-time voice conversations over **OpenAI** (`gpt-live-1.2` default) or **Google** (`gemini-live-1` default; requires accepting Gemini terms and disconnects after ~10 min). Costs more than text.
+- **Limits:** requires **HTTPS** (or loopback), default **30 min** max duration (1–120 min), **60 s** silence timeout, 1 live call per person (20 per server).
+- **Berga by voice:** lets you check status (read-only overview, omitting sensitive IDs/titles) and, on by default (the server administrator can turn it off or limit it to listed people), act by voice inside **Before you drive** (iPhone, Settings → Voice): a permission the person gives before the call for 15/30/60 min and one call, naming up to 12 of their Bots, with a recent sign-in. In that call the Berga can forward one short request to one of those Bots, and that Bot can create one simple event on the person's own Google calendar; each is read aloud and needs a spoken yes (3 per call). Messages, deleting, inviting and anything sensitive stay in the app.
+
+## Audio Tools for Bots (ElevenLabs, own key)
 When enabled, Bots can generate speech (up to 2,500 chars), sound effects (up to 450 chars, 0.5–30 s), and clean audio (up to 25 MiB) using the creator's ElevenLabs key. Cap: **20 calls per Bot per day** (up to 200 Bots).
 
-## Mamute Audio & Video Transcription and Translation
-- **What it is and what it's for:** async cloud transcription and translation service (**Mamute Cloud**, `api.mamutecloud.com`) for turning long audio or video recordings (meetings, interviews, voice memos, classes) into clean text and translated transcripts (1–10 target languages) inside Mexerica.
-- **How it works:** uploads audio/video via signed upload URLs and returns transcripts asynchronously.
-- **Limits & retention:** default max **60 minutes** (server-configurable 1–360 min), **100 MiB** (1–2,048 MiB), up to **200,000 chars** transcript / **500,000 chars** translation. Uploaded files are retained on Mamute for **7 days**. Controlled by `MEXERICA_TRANSCRIPTION` and `MEXERICA_TRANSLATION`.
+## Audio & Video Transcription and Translation
+- **What it is for:** turning long audio or video recordings (meetings, interviews, voice memos, classes, WhatsApp audio) into clean text and translated transcripts (1–10 target languages) inside Mexerica.
+- **Who transcribes:** in **Settings → Voice → Transcribe audio and video**, pick **Mamute** (default; Mamute Cloud, may use the minutes this server includes) or **Deepgram** (uses only your own Deepgram account and key, saved in **Connected accounts** via **Get a Deepgram key**). Nothing falls back to the other provider: with Deepgram picked and no key saved, nothing is transcribed until you save the key.
+- **One switch per source:** **WhatsApp**, **Files in chats**, and **Meetings**. On WhatsApp, Deepgram transcribes only audio and video your Bot keeps in its files. Meeting text comes live from the meeting bot service (see the WhatsApp & meetings doc), so the provider choice does not change it; turning meetings off makes Bots refuse to join meetings for you. Anyone who changes nothing keeps Mamute with every source on.
+- **Limits & retention:** default max **60 minutes** (server-configurable 1–360 min), **100 MiB** (1–2,048 MiB), up to **200,000 chars** transcript / **500,000 chars** translation. Mamute keeps audio and text for **7 days**. Transcription and translation are available when the server administrator turns them on.
