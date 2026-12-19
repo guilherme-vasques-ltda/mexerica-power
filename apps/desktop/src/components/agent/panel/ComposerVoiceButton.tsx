@@ -12,11 +12,21 @@ const SHORTCUT = comboParts('mod+shift+u', isMac).join(isMac ? '' : '+')
 const keepCaret = (event: MouseEvent) => event.preventDefault()
 
 /** The microphone that starts a voice take; the take itself is the recording bar. */
-export function ComposerVoiceButton({ hero, onStart }: { hero: boolean; onStart: () => void }) {
+export function ComposerVoiceButton({
+  hero,
+  onStart,
+  onPrewarm,
+}: {
+  hero: boolean
+  onStart: () => void
+  onPrewarm?: () => void
+}) {
   return (
     <button
       type="button"
       onMouseDown={keepCaret}
+      onMouseEnter={onPrewarm}
+      onFocus={onPrewarm}
       onClick={onStart}
       className={clsx(
         hero ? 'w-8 h-8 rounded-full' : 'w-7 h-7 rounded-md',

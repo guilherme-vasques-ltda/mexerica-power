@@ -100,7 +100,7 @@ test('listening and speaking show the microphone and the screen exactly as main 
   assert.equal(listening.canInterrupt, false)
   assert.equal(speaking.phase, 'speaking')
   assert.equal(speaking.canInterrupt, true)
-  assert.equal(openai.origin, 'OpenAI Realtime · Chave própria')
+  assert.equal(openai.origin, 'OpenAI · Chave própria')
   // Muted by the person: the microphone is off the air and the screen still goes.
   const muted = liveView(
     { ...snapshots.listening, broadcast: { ...snapshots.listening.broadcast, micLive: false } },
@@ -218,8 +218,10 @@ test('each of the twenty-one closed errors has honest words in both languages', 
     }
   assert.match(
     pt(LIVE_ERROR_COPY.live_consent_revoked.lines[0]),
-    /A permissão do Jev não vale aqui/,
+    /Dê a permissão do Modo Live em Configurações › Skyberga\./,
   )
+  // No internal name reaches the person.
+  assert.doesNotMatch(pt(LIVE_ERROR_COPY.live_consent_revoked.lines[0]), /Jev/)
 })
 
 test('an error that is not about this stream is shown as a lost connection', () => {
@@ -249,7 +251,7 @@ test('the question before Live turns on names what goes live, the provider and t
   )
   assert.equal(
     liveQuestion({ ...configs.openai, videoEnabled: false, maxFps: 0 }, pt),
-    'O seu microfone vai ao vivo para o OpenAI Realtime, com a sua chave, até você parar.',
+    'O seu microfone vai ao vivo para o OpenAI, com a sua chave, até você parar.',
   )
   assert.equal(
     liveQuestion({ ...configs.gemini, voiceEnabled: false }, pt),
@@ -285,7 +287,7 @@ test('a Live choice becomes a config only when all of it was chosen, and nothing
   assert.equal(liveConfigOf(NO_LIVE_CHOICE), null)
   assert.deepEqual(
     liveMissing(NO_LIVE_CHOICE).map((part) => pt(part)),
-    ['o provedor', 'de onde vem a credencial', 'voz ou tela'],
+    ['o provedor', 'de onde vem a chave', 'voz ou tela'],
   )
   const partial = [
     { ...NO_LIVE_CHOICE, provider: 'gemini_live' },
@@ -390,7 +392,7 @@ test('the status line says ready only with a config, its own permission and its 
   assert.deepEqual(status({}), {
     tone: 'neutral',
     ready: false,
-    line: 'Falta: o provedor, de onde vem a credencial, voz ou tela.',
+    line: 'Falta: o provedor, de onde vem a chave, voz ou tela.',
   })
   assert.equal(status({ liveConfig: configs.gemini }).ready, false)
   assert.equal(
@@ -408,10 +410,7 @@ test('the status line says ready only with a config, its own permission and its 
 
   assert.equal(noKey.ready, false)
   assert.equal(noKey.tone, 'warning')
-  assert.match(
-    noKey.line,
-    /Falta a chave\. O Live não começa sem ela, e nenhuma outra credencial é usada\./,
-  )
+  assert.match(noKey.line, /Falta a chave\. Adicione uma para usar o Modo Live\./)
   // The Gemini key does not count for OpenAI Realtime, nor a key Mexerica holds for anything.
   assert.equal(status({ liveConfig: byok, liveConsent: true, geminiKeySaved: true }).ready, false)
   assert.equal(

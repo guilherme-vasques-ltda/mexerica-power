@@ -7,6 +7,7 @@ import {
   buildDecisionFallbackText,
   isSensitiveSecretRequest,
 } from './slack-decision-blocks'
+import { resolveVerifiedBotForTarget } from './slack-decision-bot-access'
 import { extractRetryAfterMs, isDefinitiveSlackApiRefusal } from './slack-decision-errors'
 import {
   handOffOrphan,
@@ -27,7 +28,6 @@ import {
 import { enqueueSlackDecisionReconcileRetry, reconcileJobId } from './slack-decision-retry-store'
 import {
   noteCardProgress,
-  resolveVerifiedBotForTarget,
   runSerializedForSessionAndRequest,
   slackCardKey,
 } from './slack-decision-sync'

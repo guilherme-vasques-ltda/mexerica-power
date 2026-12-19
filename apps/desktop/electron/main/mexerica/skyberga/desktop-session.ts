@@ -255,10 +255,11 @@ export function createDesktopSession(state: PanelState) {
       },
     },
     decisionSettings: decision,
+    startMode: () => (values().allowAct ? 'act' : 'show'),
   })
   const { controller } = runtime
   const inkEnabled = (grant: SkybergaGrant) =>
-    grant.mode === 'show' && current(grant) && effectiveQuickSettings(values()).ink
+    grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
   const ink = createBotInk({
     overlay,
     enabled: inkEnabled,

@@ -74,7 +74,11 @@ test('what BERGA cannot do is shown off, with the reason, and opens nothing', ()
   for (const why of ['it never uses a computer', 'Berga keeps no files', 'Berga runs no tools'])
     assert.ok(html.includes(why), `explains: ${why}`)
   // Files is a plain row, not a button that opens its screen.
-  assert.equal(html.match(/<button/g)?.length, 4, 'only Close, Task, Desktop and the switch')
+  assert.equal(
+    html.match(/<button/g)?.length,
+    5,
+    'only Close, Replay guide, Task, Desktop and the switch',
+  )
 })
 
 test('a section the server does not offer Bots stays out for BERGA too', () => {

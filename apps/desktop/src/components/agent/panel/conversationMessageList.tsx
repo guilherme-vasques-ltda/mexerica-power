@@ -4,7 +4,8 @@ import { Fragment, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
-import { BergaAssistantMessage, BergaTyping } from '../../../mexerica/berga/BergaSpeech'
+import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
 import {
@@ -18,7 +19,7 @@ import { CardConversationContext } from './connectCardContext'
 import { DecisionCardsProvider } from './DecisionCardsProvider'
 import { AgentHomeAnimation } from './homeAnimation'
 import { OpenQuestionCards } from './OpenQuestionCards'
-import { CollapsedWorkView, LoadingText } from './partChrome'
+import { CollapsedWorkView } from './partChrome'
 import { collapseRepeatedFailures } from './repeatedFailures'
 import { DEFERRED_MESSAGE_STYLE } from './status'
 import { TabSignInCard } from './TabSignInCard'
@@ -250,19 +251,14 @@ function MessageList({
       ))}
       <OpenQuestionCards tab={tab} now={now} />
       {tab.movingTo && <MovingSessionLine label={tab.movingTo} />}
-      {statusLabel && !tab.agentSetupRequired && (
-        <BergaTyping tab={tab} className="text-[13.5px] flex items-center gap-2">
-          {sendingFeedback ? (
-            <span role="status" className="text-tertiary">
-              {statusLabel}
-            </span>
-          ) : runtimeIsExecuting(tab.runtimeState) ? (
-            <LoadingText>{statusLabel}</LoadingText>
-          ) : (
-            <span role="status">{statusLabel}</span>
-          )}
-        </BergaTyping>
-      )}
+      <InlineBackgroundWork
+        tab={tab}
+        teamId={teamId}
+        statusLabel={statusLabel}
+        sendingFeedback={sendingFeedback}
+        now={now}
+        onOpenNuphosLink={onOpenNuphosLink}
+      />
       <TabSignInCard
         tab={tab}
         teamId={teamId}

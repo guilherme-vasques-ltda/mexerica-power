@@ -361,6 +361,7 @@ app.use('/teams/:teamId/*', async (c, next) => {
   c.set('teamId' as never, c.req.param('teamId'))
   c.set('teamRole' as never, 'ADMINISTRATOR')
   c.set('userId' as never, ADMIN)
+  c.set('sessionId' as never, 'test-admin-session')
   await next()
 })
 app.route('/teams/:teamId/github-installations', githubInstallationsRoutes)

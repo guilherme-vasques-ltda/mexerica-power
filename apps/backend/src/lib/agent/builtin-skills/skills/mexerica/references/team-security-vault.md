@@ -1,0 +1,48 @@
+# Team Settings, Members, Security, Vault, Incognito, Privacy & Audit
+
+## Team Settings (`Settings → General`)
+- Edit team icon (preset or uploaded avatar) and name (up to 80 chars, Admin/Editor), and copy the Team ID.
+- **Allowed email domains (Admin):** lets anyone with a verified e-mail on your company domain find and join the team (blocks public e-mail providers like `gmail.com`).
+- **Google OAuth client (Admin):** optionally bring your own Google Cloud OAuth credentials for Gmail, Drive, and Calendar.
+- **Link previews in chat (Admin, on by default):** fetched by the server (never from user devices).
+- **Danger Zone:**
+  - **Leave team:** revokes your access, unshares your shared computers, and transfers team Boxes to the owner.
+  - **Delete team (Owner):** cloud Boxes are deleted immediately; WhatsApp history and Mexerica Plugins sign-ins begin immediate removal; remaining team data is kept **30 days** before permanent deletion.
+
+## Adding New Members & Roles (`Settings → Members`)
+- **How to invite:** Admin opens **Settings → Members → Invite member**, enters the person's e-mail, picks a role (default **Editor**), and sends the invite or copies the **invite link** (valid only for that e-mail address). Private conversations remain private even after someone joins.
+- **Roles:**
+  - **Viewer:** view team, Boards, dashboards, and accounts; chat with Bots/Tasks; read-only database queries.
+  - **Editor:** everything Viewer has + use cloud/K8s/Git credentials, edit Boards/Maps/Screens/dashboards, approve/run DB changes, manage monitors, edit team Skills/Instructions/Memories, create Triggers, rename team/icon.
+  - **Administrator:** everything Editor has + connect/remove integrations, invite/change/remove members, manage webhooks, custom MCP servers, runtimes, and allowed e-mail domains.
+
+## Data Migration (`Settings → General`)
+- **Export ZIP (Admin):** exports settings, knowledge, conversation text, and work items plus a reconnect checklist. **Excludes** credentials, running sessions, and files.
+- **Import ZIP:** always creates a **new team**; accounts and computers must be reconnected.
+
+## Authentication & Security (`Settings → Security`)
+- **Email OTP:** 6-digit code valid **10 min** (60 s resend, max 5 attempts, 10/day per e-mail, 30/h per IP). Works for both new and existing accounts.
+- **Google:** new account creation via Google is allowed for `@gmail.com` / `@googlemail.com` addresses; other domains sign in with e-mail OTP first and can link Google in Security.
+- **Apple & OIDC:** supported when configured on the server. Linking/unlinking social providers requires a recent sign-in (10 min); e-mail sign-in cannot be removed.
+- **2FA (TOTP):** standard 6-digit 30 s authenticator app + **10 single-use recovery codes** shown once (rate limit 10 failures/15 min).
+- **Passkeys:** up to **10 passkeys** per account in official Desktop builds (registered via `https://web.mexerica.app/passkey` through a local Desktop loopback callback). **Requires 2FA (TOTP) enabled first** — passkeys act as an additional second factor, not standalone passwordless login.
+
+## Signed-in Devices (`Settings → Signed-in devices`)
+Lists every device signed in to your account with name, approximate city/country (IP on hover), and last activity. Tokens expire after **14 days idle** or **30 days absolute**. **Sign out** or **Sign out all other devices** revokes sessions and closes tunnels immediately.
+
+## Vault (`Settings → Vault`)
+End-to-end encrypted store for API keys, tokens, and passwords — the server stores only ciphertext and cannot open items.
+- **Crypto:** per-device **X25519** keys (private key stays in OS keychain), **HPKE (RFC 9180)** key wrapping, **AES-256-GCM** payloads (max **64 KiB**/item). Item **names are not encrypted** (`[A-Za-z0-9][A-Za-z0-9._-]{0,127}`). Bots see `[vault:NAME]` in outputs instead of raw values.
+- **Device enrollment & Vault Password:** the first device enrolls directly; additional devices are approved by comparing fingerprints (`XXXX-XXXX-XXXX-XXXX-XXXX`) from an existing device or entering your **Vault Password** (Argon2id, min 12 chars, optional 24-char Base32 recovery key).
+- **Safety invariant:** an item can never be saved for Bots/Boxes only — at least one confirmed personal device must remain a reader.
+
+## Incognito (Private E2E Conversation)
+Parallel side chat between you and one Bot (**New incognito conversation**, also `mexerica private` in CLI).
+- End-to-end encrypted with **HPKE** between your device and the Bot's computer (requires verifying the Vault fingerprint the first time).
+- **Text-only, zero tools, outside history:** the server never opens it, nothing enters Memory, and the Bot runs no tools.
+
+## Privacy, Audit Log, Billing & Server Administration
+- **Privacy (`Settings → Privacy`):** single toggle **"Send crash reports and usage data"**, **OFF by default (opt-in)** in local `diagnostics.json`. There is no global screen-blurring Broadcast Mode in Mexerica (only OS content protection on sensitive Skyberga HUD/credential and Windows Vault TOTP windows).
+- **Audit log (`Settings → Audit log`):** tamper-evident journal + resource mutations, tabs `Tasks` / `All events`, filter by `Team` / `Mine`, `Mutations only`, and time range (`24h`, `7d`, `30d`, `all`), plus verifiable compliance export.
+- **Billing (`Settings → Billing`):** tool credits, free credits, and monthly Box plans via Stripe (Admin manages plans/cards).
+- **Server administration:** visible only to operators when `MEXERICA_GESTAO_ENABLED=true` (8 tabs, requires passkey).

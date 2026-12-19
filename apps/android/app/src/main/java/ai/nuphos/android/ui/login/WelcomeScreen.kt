@@ -120,7 +120,9 @@ fun SignedOutEntry() {
     var signingIn by rememberSaveable { mutableStateOf(false) }
     var showServer by remember { mutableStateOf(false) }
     val failed = (auth.state as? AuthSession.State.SignedOut)?.error != null
-    val screen = if (!MobileOnboardingSwitch.enabled) SignedOutGate.Screen.SignIn(backToWelcome = false) else SignedOutGate.screen(
+    // Signed-out Cloud users always start on the welcome with its language picker (as on iOS),
+    // while `MobileOnboardingSwitch.CLOUD_TOUR_ENABLED` continues gating the post-login tour.
+    val screen = SignedOutGate.screen(
         onCloud = BackendOrigin.isCloud(auth.serverOrigin), anyServer = MobileOnboardingSwitch.anyServer,
         signingIn = signingIn || auth.state is AuthSession.State.SigningIn, failed = failed, addingAccount = auth.addingFrom != null)
     AnimatedContent(screen, transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(350)) }, label = "signed-out") { current ->

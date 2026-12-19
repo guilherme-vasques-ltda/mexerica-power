@@ -4,7 +4,7 @@ import { Collection } from 'mongodb'
 import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-format'
-import { reconcileSlackDecisionCards } from '@/mexerica/slack-decision-reconcile'
+import { slackDecisionCardHooks } from '@/mexerica/slack-decision-hooks'
 import { getHeldRequestLease, runSerializedForRequest } from '@/mexerica/slack-decision-sync'
 
 import {
@@ -191,10 +191,11 @@ export async function closeInputRequestRecord(
   ) {
     const req = { id, sessionId, ownerUserId, teamId, question: closed.question }
 
-    void reconcileSlackDecisionCards(
-      { ...req, slackMessages: actualRefs, sensitive },
-      effectiveResolution,
-    ).catch((error: unknown) => {
+    void (async () =>
+      slackDecisionCardHooks().reconcile(
+        { ...req, slackMessages: actualRefs, sensitive },
+        effectiveResolution,
+      ))().catch((error: unknown) => {
       logError('agent.decision.slack_reconcile_failed', error, { request_id: id })
     })
   }
