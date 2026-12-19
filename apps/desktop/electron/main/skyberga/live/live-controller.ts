@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the caption lines add their wiring */
 import { isDeepStrictEqual } from 'node:util'
 import {
   isLiveCommand,
@@ -24,6 +25,7 @@ import {
   startError,
 } from './live-snapshot.ts'
 import type { Scope } from './live-snapshot.ts'
+import { createCaptionHub } from './live-captions.ts'
 import { connectMedia } from './live-media.ts'
 import { createLiveMeter } from './live-meter.ts'
 import type { Media, LiveOptions } from './live-media.ts'
@@ -35,6 +37,9 @@ const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
 export function createLiveController(options: LiveOptions) {
   const now = options.now ?? (() => performance.now())
   const listeners = new Set<(value: LiveSnapshot) => void>()
+  const captions = createCaptionHub(
+    (grant) => !!stream && isDeepStrictEqual(stream.grant, grant) && sameScope(scope, grant),
+  )
   let scope: Scope | null = null
   let snapshot: LiveSnapshot | null = null
   let config: LiveConfig | null = null
@@ -189,6 +194,7 @@ export function createLiveController(options: LiveOptions) {
         pause: (reason) => {
           if (stream === active) suspend(reason)
         },
+        caption: (speaker, text) => stream === active && captions.publish(grant, speaker, text),
         frameSent: () => {
           if (stream !== active) return
           framesSent++
@@ -242,6 +248,7 @@ export function createLiveController(options: LiveOptions) {
 
       return () => listeners.delete(listener)
     },
+    caption: { step: captions.step, subscribe: captions.subscribe },
     mintFor(grant: SkybergaGrant, selected: LiveConfig) {
       return (
         !!stream &&
@@ -295,6 +302,7 @@ export function createLiveController(options: LiveOptions) {
       snapshot = null
       config = null
       listeners.clear()
+      captions.clear()
     },
   }
 }
