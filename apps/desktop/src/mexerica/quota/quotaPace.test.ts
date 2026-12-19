@@ -174,10 +174,28 @@ test('calculateQuotaPace returns null for invalid, missing, expired, or out-of-r
     }),
     null,
   )
+  assert.deepEqual(
+    calculateQuotaPace({
+      usedPercent: 20,
+      resetsAt: new Date(NOW.getTime() + 5 * HOUR + 30_000).toISOString(),
+      windowDurationMs: 5 * HOUR,
+      now: NOW,
+    }),
+    { status: 'ahead', positionPercent: 100, timeLeftPercent: 100, quotaLeftPercent: 80 },
+  )
   assert.equal(
     calculateQuotaPace({
       usedPercent: 20,
-      resetsAt: new Date(NOW.getTime() + 5 * HOUR + 1000).toISOString(),
+      resetsAt: new Date(NOW.getTime() + 5 * HOUR + 61_000).toISOString(),
+      windowDurationMs: 5 * HOUR,
+      now: NOW,
+    }),
+    null,
+  )
+  assert.equal(
+    calculateQuotaPace({
+      usedPercent: Number.NaN,
+      resetsAt: validReset,
       windowDurationMs: 5 * HOUR,
       now: NOW,
     }),
@@ -245,4 +263,37 @@ test('quotaWindowPace, quotaPaceLabel, and quotaPaceSummary compose cleanly', ()
   assert.equal(quotaPaceLabel('ahead'), 'Ahead of pace')
   assert.equal(quotaPaceSummary(pace), 'Ahead of pace · 50% of window left')
   assert.equal(quotaWindowPace(win({ label: 'Monthly' }), NOW), null)
+})
+
+test('clamps over-100 usedPercent and applies normal tolerance at exact 5% elapsed boundary', () => {
+  // Exact 5% elapsed in a 5-hour window = 4h 45m remaining.
+  const atBoundary = new Date(NOW.getTime() + 4.75 * HOUR).toISOString()
+
+  assert.equal(
+    calculateQuotaPace({
+      usedPercent: 11,
+      resetsAt: atBoundary,
+      windowDurationMs: 5 * HOUR,
+      now: NOW,
+    })?.status,
+    'ahead',
+  )
+  assert.equal(
+    calculateQuotaPace({
+      usedPercent: 10,
+      resetsAt: atBoundary,
+      windowDurationMs: 5 * HOUR,
+      now: NOW,
+    })?.status,
+    'on',
+  )
+  assert.deepEqual(
+    calculateQuotaPace({
+      usedPercent: 120,
+      resetsAt: new Date(NOW.getTime() + 2.5 * HOUR).toISOString(),
+      windowDurationMs: 5 * HOUR,
+      now: NOW,
+    }),
+    { status: 'ahead', positionPercent: 50, timeLeftPercent: 50, quotaLeftPercent: 0 },
+  )
 })

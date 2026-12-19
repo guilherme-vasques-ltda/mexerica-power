@@ -43,6 +43,7 @@ export function RuntimeUsageBar({ quota, chip = false }: { quota?: RuntimeQuota;
             window={window}
             label={t('Usage remaining')}
             valueText={[quotaSummary(quota), reset].filter(Boolean).join(' · ') || undefined}
+            showPace
             className="h-1.5 w-10 shrink-0"
           />
           <ResetsIn
@@ -71,25 +72,23 @@ function UsageTooltip({
   children: ReactNode
 }) {
   const windows = quota?.available ? quota.windows : []
+  const content = (
+    <span className="flex flex-col gap-0.5">
+      {windows.map((window) => {
+        const pace = quotaWindowPace(window, now)
+
+        return (
+          <span key={window.id} className="flex flex-col">
+            <span>{quotaWindowLine(window, now)}</span>
+            {pace && <span className="text-tertiary">{quotaPaceSummary(pace)}</span>}
+          </span>
+        )
+      })}
+    </span>
+  )
 
   return (
-    <Tooltip
-      triggerClassName={triggerClassName}
-      content={
-        <span className="flex flex-col gap-0.5">
-          {windows.map((window) => {
-            const pace = quotaWindowPace(window, now)
-
-            return (
-              <span key={window.id} className="flex flex-col">
-                <span>{quotaWindowLine(window, now)}</span>
-                {pace && <span className="text-tertiary">{quotaPaceSummary(pace)}</span>}
-              </span>
-            )
-          })}
-        </span>
-      }
-    >
+    <Tooltip triggerClassName={triggerClassName} content={content}>
       {children}
     </Tooltip>
   )
@@ -125,6 +124,7 @@ function ChipRows({ quota }: { quota?: RuntimeQuota }) {
               window={window}
               label={t('Usage remaining')}
               valueText={quotaWindowLine(window, new Date())}
+              showPace
               className="h-1.5 w-10 shrink-0"
             />
             <span className={QUOTA_LABEL_CLASS[tone]}>{String(quotaLeftPercent(window))}%</span>
@@ -188,6 +188,7 @@ export function RuntimeUsageRows({
                 window={window}
                 label={t('Usage remaining')}
                 valueText={quotaWindowLine(window, new Date())}
+                showPace
                 className="h-1.5"
               />
               <span className={`text-right ${QUOTA_LABEL_CLASS[tone]}`}>
@@ -223,21 +224,22 @@ export function QuotaBar({
   label,
   valueText,
   now = new Date(),
+  showPace = false,
   className,
 }: {
   window: RuntimeQuotaWindow
   label: string
   valueText?: string
   now?: Date
+  showPace?: boolean
   className: string
 }) {
   const left = quotaLeftPercent(window)
   const tone = quotaWindowTone(window)
-  const pace = quotaWindowPace(window, now)
+  const pace = showPace ? quotaWindowPace(window, now) : null
   const paceSummary = pace ? quotaPaceSummary(pace) : null
-  const baseText = valueText ?? t('{percent}% left', { percent: left })
-  const ariaValueText =
-    paceSummary && !baseText.includes(paceSummary) ? `${baseText} · ${paceSummary}` : baseText
+  const baseText = valueText ?? (paceSummary ? t('{percent}% left', { percent: left }) : undefined)
+  const ariaValueText = paceSummary ? `${baseText} · ${paceSummary}` : baseText
 
   return (
     <span
@@ -257,8 +259,8 @@ export function QuotaBar({
         <span
           aria-hidden
           data-pace-marker={pace.status}
-          className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-current text-primary/70"
-          style={{ left: `clamp(1px, ${String(pace.positionPercent)}%, calc(100% - 1px))` }}
+          className="pointer-events-none absolute inset-y-0 w-px bg-current text-primary/70"
+          style={{ left: `clamp(2px, ${String(pace.positionPercent)}%, calc(100% - 3px))` }}
         />
       )}
     </span>
@@ -276,8 +278,6 @@ export function ResetsIn({
   resetsAt: string | null | undefined
   className?: string
 }) {
-  // Every reset takes the room of the widest, even an unknown one, so bars stacked above
-  // one another end at the same x and the text never moves a bar as it ticks.
   const widest = WIDEST_MINUTES.map((minutes) =>
     formatResetsIn(new Date(minutes * 60_000).toISOString(), new Date(0)),
   )

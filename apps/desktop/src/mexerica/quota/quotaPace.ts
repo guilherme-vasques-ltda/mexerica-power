@@ -1,5 +1,5 @@
-// Adapted from MIT-licensed paceOf / paceRemainingPercent in pingdotgg/t3code.
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Pace calculation inspired by paceOf / paceRemainingPercent in pingdotgg/t3code (MIT License).
+// Copyright (c) Ping Labs, Inc. — adapted by Guilherme Vasques Ltda for Mexerica.
 
 import { t } from '../../i18n/index.ts'
 import { quotaLeftPercent as windowQuotaLeftPercent } from '../../lib/runtimeQuota.ts'
@@ -9,6 +9,7 @@ import type { RuntimeQuotaWindow } from '../../types/runtime.ts'
 const HOUR_MS = 3_600_000
 const DAY_MS = 24 * HOUR_MS
 const WEEK_MS = 7 * DAY_MS
+const CLOCK_SKEW_TOLERANCE_MS = 60_000
 
 const EARLY_WINDOW_ELAPSED_SHARE = 0.05
 const EARLY_WINDOW_AHEAD_USED_PERCENT = 15
@@ -63,6 +64,7 @@ export function calculateQuotaPace({
   windowDurationMs,
   now,
 }: CalculateQuotaPaceInput): QuotaPace | null {
+  if (!Number.isFinite(usedPercent)) return null
   if (windowDurationMs == null || !Number.isFinite(windowDurationMs) || windowDurationMs <= 0) {
     return null
   }
@@ -73,13 +75,16 @@ export function calculateQuotaPace({
 
   if (!Number.isFinite(nowMs) || !Number.isFinite(resetsAtMs)) return null
 
-  const remainingMs = resetsAtMs - nowMs
+  const rawRemainingMs = resetsAtMs - nowMs
 
-  if (remainingMs <= 0 || remainingMs > windowDurationMs) return null
+  if (rawRemainingMs <= 0 || rawRemainingMs > windowDurationMs + CLOCK_SKEW_TOLERANCE_MS) {
+    return null
+  }
 
+  const remainingMs = Math.min(rawRemainingMs, windowDurationMs)
   const elapsedShare = 1 - remainingMs / windowDurationMs
   const timeLeftPercent = clampPercent(Math.round((remainingMs / windowDurationMs) * 100))
-  const used = clampPercent(Number.isFinite(usedPercent) ? usedPercent : 0)
+  const used = clampPercent(usedPercent)
   const quotaLeftPercent = windowQuotaLeftPercent({
     id: '',
     label: '',

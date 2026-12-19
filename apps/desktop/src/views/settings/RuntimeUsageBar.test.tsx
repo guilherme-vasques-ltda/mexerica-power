@@ -279,7 +279,7 @@ test('Claude keeps its general Weekly line while a model has a tighter one', asy
   }
 })
 
-test('QuotaBar renders pace marker and accessible text for fixed-duration windows', async () => {
+test('QuotaBar renders pace marker and accessible text when showPace is enabled', async () => {
   const now = new Date('2026-12-19T12:00:00Z')
   const fiveHour = {
     id: 'five_hour',
@@ -297,11 +297,24 @@ test('QuotaBar renders pace marker and accessible text for fixed-duration window
     createElement(
       'div',
       null,
-      createElement(QuotaBar, { window: fiveHour, label: 'Session', now, className: 'h-1.5 w-10' }),
+      createElement(QuotaBar, {
+        window: fiveHour,
+        label: 'Session',
+        now,
+        showPace: true,
+        className: 'h-1.5 w-10',
+      }),
       createElement(QuotaBar, {
         window: weekly,
         label: 'Weekly',
-        valueText: '80% left · Under pace · 50% of window left',
+        valueText: '80% left',
+        now,
+        showPace: true,
+        className: 'h-1.5 w-10',
+      }),
+      createElement(QuotaBar, {
+        window: fiveHour,
+        label: 'Compact',
         now,
         className: 'h-1.5 w-10',
       }),
@@ -312,8 +325,8 @@ test('QuotaBar renders pace marker and accessible text for fixed-duration window
     const bars = container.querySelectorAll('[role="progressbar"]')
     const markers = container.querySelectorAll('[data-pace-marker]')
 
-    assert.equal(bars.length, 2)
-    assert.equal(markers.length, 2)
+    assert.equal(bars.length, 3)
+    assert.equal(markers.length, 2, 'omits marker when showPace is not enabled')
     assert.equal(markers[0].getAttribute('data-pace-marker'), 'ahead')
     assert.equal(
       bars[0].getAttribute('aria-valuetext'),
@@ -324,12 +337,19 @@ test('QuotaBar renders pace marker and accessible text for fixed-duration window
       bars[1].getAttribute('aria-valuetext'),
       '80% left · Under pace · 50% of window left',
     )
+    assert.equal(bars[2].getAttribute('aria-valuetext'), null)
     // happy-dom strips clamp()/calc() when assigning el.style.left, so verify the style attribute via SSR.
     const markup = renderToStaticMarkup(
-      createElement(QuotaBar, { window: fiveHour, label: 'Session', now, className: 'h-1.5 w-10' }),
+      createElement(QuotaBar, {
+        window: fiveHour,
+        label: 'Session',
+        now,
+        showPace: true,
+        className: 'h-1.5 w-10',
+      }),
     )
 
-    assert.match(markup, /style="left:clamp\(1px, 50%, calc\(100% - 1px\)\)"/u)
+    assert.match(markup, /style="left:clamp\(2px, 50%, calc\(100% - 3px\)\)"/u)
   } finally {
     await unmount()
   }
@@ -354,7 +374,9 @@ test('QuotaBar omits pace marker for monthly, rolling, missing, or expired windo
           key: window.id,
           window,
           label: window.label,
+          valueText: '60% left',
           now,
+          showPace: true,
           className: 'h-1.5 w-10',
         }),
       ),
@@ -363,10 +385,10 @@ test('QuotaBar omits pace marker for monthly, rolling, missing, or expired windo
 
   try {
     assert.equal(container.querySelectorAll('[data-pace-marker]').length, 0)
-    assert.equal(
-      container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuetext'),
-      '60% left',
-    )
+    const bars = [...container.querySelectorAll('[role="progressbar"]')]
+
+    assert.equal(bars.length, 4)
+    for (const bar of bars) assert.equal(bar.getAttribute('aria-valuetext'), '60% left')
   } finally {
     await unmount()
   }
