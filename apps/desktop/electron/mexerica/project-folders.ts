@@ -13,8 +13,11 @@ import { JsonStore } from '../project-workspaces/store.ts'
 import {
   defaultProjectFolder,
   deviceRef,
+  findPicked,
   isPickedFolders,
+  ownerRef,
   pickedState,
+  setPicked,
   thisComputer,
   tooBroad,
 } from './project-folders-core.ts'
@@ -43,10 +46,14 @@ function projectIdOf(value: unknown): string {
   return value
 }
 
-const pickedFor = (teamId: string, projectId: string) =>
-  picked()
-    .read()
-    .folders.find((item) => item.teamId === teamId && item.projectId === projectId)
+/** The pick of the signed-in account for one project of one team. */
+async function keyFor(teamId: string, projectId: string) {
+  const account = await agentAccount()
+
+  if (!account.userId) throw new Error('Not signed in')
+
+  return { owner: ownerRef(account.api, account.userId), teamId, projectId }
+}
 
 function device() {
   const identity = readDeviceIdentity()
@@ -75,7 +82,8 @@ async function report(
 
 async function look(teamId: string, op: { projectId: unknown; folder: unknown; repos: unknown }) {
   const projectId = projectIdOf(op.projectId)
-  const state = await thisComputer(pickedFor(teamId, projectId), op.folder, op.repos, device())
+  const key = await keyFor(teamId, projectId)
+  const state = await thisComputer(findPicked(picked().read(), key), op.folder, op.repos, device())
 
   await report(teamId, projectId, state)
 
@@ -83,11 +91,11 @@ async function look(teamId: string, op: { projectId: unknown; folder: unknown; r
 }
 
 async function choose(teamId: string, op: { projectId: unknown; folder: unknown; repos: unknown }) {
-  const projectId = projectIdOf(op.projectId)
+  const key = await keyFor(teamId, projectIdOf(op.projectId))
   const parent = BrowserWindow.getFocusedWindow()
   const options = {
     properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[],
-    defaultPath: pickedFor(teamId, projectId)?.path ?? defaultProjectFolder(op.folder),
+    defaultPath: findPicked(picked().read(), key)?.path ?? defaultProjectFolder(op.folder),
   }
   const chosen = parent
     ? await dialog.showOpenDialog(parent, options)
@@ -98,12 +106,7 @@ async function choose(teamId: string, op: { projectId: unknown; folder: unknown;
     const identity = await folderIdentity(folder)
 
     if (tooBroad(identity.path)) throw new Error('Choose a folder for this project only')
-    picked().update((data) => {
-      data.folders = data.folders.filter(
-        (item) => !(item.teamId === teamId && item.projectId === projectId),
-      )
-      data.folders.push({ teamId, projectId, ...identity })
-    })
+    picked().update((data) => setPicked(data, key, identity))
   }
 
   return look(teamId, op)
@@ -112,7 +115,8 @@ async function choose(teamId: string, op: { projectId: unknown; folder: unknown;
 /** Where a task here works: the chosen folder while it is the same, else the default one. */
 async function localFolder(teamId: string, op: { folder: unknown; projectId?: unknown }) {
   if (op.projectId === undefined) return defaultProjectFolder(op.folder)
-  const state = await pickedState(pickedFor(teamId, projectIdOf(op.projectId)))
+  const key = await keyFor(teamId, projectIdOf(op.projectId))
+  const state = await pickedState(findPicked(picked().read(), key))
 
   if (state.folder === 'moved') return null
 
@@ -142,13 +146,9 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
     case 'chooseFolder':
       return { ok: true, value: await choose(teamId, op) }
     case 'defaultFolder': {
-      const projectId = projectIdOf(op.projectId)
+      const key = await keyFor(teamId, projectIdOf(op.projectId))
 
-      picked().update((data) => {
-        data.folders = data.folders.filter(
-          (item) => !(item.teamId === teamId && item.projectId === projectId),
-        )
-      })
+      picked().update((data) => setPicked(data, key))
 
       return { ok: true, value: await look(teamId, op) }
     }

@@ -9,10 +9,15 @@ import { folderIdentity } from '../project-workspaces/paths.ts'
 import {
   defaultProjectFolder,
   deviceRef,
+  findPicked,
   isPickedFolders,
+  ownerRef,
+  setPicked,
   thisComputer,
   tooBroad,
 } from './project-folders-core.ts'
+
+import type { PickedFolders } from './project-folders-core.ts'
 
 const device = { ref: deviceRef('device-1'), label: 'Notebook' }
 const repos = ['acme/site', 'acme/api', '../evil', 'not a repo']
@@ -75,7 +80,7 @@ test('a chosen folder holds while it is the same one, and reads as moved once re
 
     mkdirSync(path.join(chosen, 'api'), { recursive: true })
     writeFileSync(path.join(chosen, 'api', '.git'), 'gitdir: elsewhere')
-    const picked = { teamId: 't', projectId: 'p', ...(await folderIdentity(chosen)) }
+    const picked = { owner: 'o', teamId: 't', projectId: 'p', ...(await folderIdentity(chosen)) }
     const same = await thisComputer(picked, 'Mexerica/loja', repos, device, home)
 
     assert.equal(same.folder, 'chosen')
@@ -103,9 +108,32 @@ test('a chosen folder holds while it is the same one, and reads as moved once re
 test('the local file is read only when every entry is well formed', () => {
   assert.equal(isPickedFolders({ folders: [] }), true)
   assert.equal(
-    isPickedFolders({ folders: [{ teamId: 't', projectId: 'p', path: '/x', identity: 'i' }] }),
+    isPickedFolders({
+      folders: [{ owner: 'o', teamId: 't', projectId: 'p', path: '/x', identity: 'i' }],
+    }),
     true,
   )
-  for (const bad of [null, {}, { folders: [{ teamId: 't' }] }, { folders: 'x' }])
+  const unowned = { folders: [{ teamId: 't', projectId: 'p', path: '/x', identity: 'i' }] }
+
+  for (const bad of [null, {}, { folders: [{ teamId: 't' }] }, { folders: 'x' }, unowned])
     assert.equal(isPickedFolders(bad), false)
+})
+
+test('a folder one account picks is never another account’s, on this or another server', () => {
+  const ana = ownerRef('https://a.example', 'user-ana')
+  const bruno = ownerRef('https://a.example', 'user-bruno')
+  const anaElsewhere = ownerRef('https://b.example', 'user-ana')
+  const data: PickedFolders = { folders: [] }
+  const key = (owner: string) => ({ owner, teamId: 't', projectId: 'p' })
+
+  assert.equal(new Set([ana, bruno, anaElsewhere]).size, 3)
+  assert.match(ana, /^[a-f0-9]{32}$/u)
+  setPicked(data, key(ana), { path: '/ana/loja', identity: 'i' })
+  assert.equal(findPicked(data, key(ana))?.path, '/ana/loja')
+  assert.equal(findPicked(data, key(bruno)), undefined)
+  assert.equal(findPicked(data, key(anaElsewhere)), undefined)
+  setPicked(data, key(bruno), { path: '/bruno/loja', identity: 'j' })
+  setPicked(data, key(ana))
+  assert.equal(findPicked(data, key(ana)), undefined)
+  assert.equal(findPicked(data, key(bruno))?.path, '/bruno/loja')
 })

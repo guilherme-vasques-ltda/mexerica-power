@@ -41,7 +41,8 @@ export function renderProjectBlock(
   workspacePath?: string,
   notes: ProjectNote[] = [],
 ): string {
-  const root = workspacePath ?? `~/${homeFolder(project.folder)}`
+  const root = workspacePath ? '.' : `~/${homeFolder(project.folder)}`
+  const where = workspacePath ? 'your working directory' : `\`${root}\``
   const repos = reposForBots(project.repos).map(
     (repo) =>
       `- ${repo.fullName}, branch \`${repo.branch}\` → \`${root}/${repoFolder(repo.fullName)}\``,
@@ -50,7 +51,7 @@ export function renderProjectBlock(
 
   return [
     '<mexerica_project>',
-    `This conversation belongs to the project ${JSON.stringify(inert(project.name))}. Its folder on the computer you run on is \`${root}\`; work there.`,
+    `This conversation belongs to the project ${JSON.stringify(inert(project.name))}. Its folder on the computer you run on is ${where}; work there.`,
     ...(repos.length
       ? [
           'Its repositories, one folder each:',

@@ -14,14 +14,21 @@ import type {
   ThisComputer,
 } from '../../src/mexerica/projects/folders-contract.ts'
 
-/** A folder picked for one project of one team, and what it was when picked. */
-export type PickedFolder = { teamId: string; projectId: string; path: string; identity: string }
+/** A folder picked by one account for one project of one team, and what it was when picked. */
+export type PickedFolder = {
+  owner: string
+  teamId: string
+  projectId: string
+  path: string
+  identity: string
+}
 export type PickedFolders = { folders: PickedFolder[] }
 
 export const isPickedFolders = (value: unknown): value is PickedFolders =>
   Array.isArray((value as PickedFolders | null)?.folders) &&
   (value as PickedFolders).folders.every(
     (item) =>
+      typeof item.owner === 'string' &&
       typeof item.teamId === 'string' &&
       typeof item.projectId === 'string' &&
       typeof item.path === 'string' &&
@@ -38,6 +45,32 @@ export function defaultProjectFolder(folder: unknown, home = os.homedir()): stri
 /** The opaque reference the server knows this computer by, for project folders only. */
 export const deviceRef = (deviceId: string) =>
   createHash('sha256').update(`mexerica-project-folders\0${deviceId}`).digest('hex').slice(0, 32)
+
+/** Who picked a folder: the server and the signed-in person, so accounts sharing the app never share one. */
+export const ownerRef = (api: string, userId: string) =>
+  createHash('sha256')
+    .update(`mexerica-project-folders\0${api}\0${userId}`)
+    .digest('hex')
+    .slice(0, 32)
+
+type Key = { owner: string; teamId: string; projectId: string }
+
+const sameKey = (item: Key, key: Key) =>
+  item.owner === key.owner && item.teamId === key.teamId && item.projectId === key.projectId
+
+/** The folder this account picked for the project here, if any. */
+export const findPicked = (data: PickedFolders, key: Key) =>
+  data.folders.find((item) => sameKey(item, key))
+
+/** Replaces this account's pick for the project, or drops it when there is none. */
+export function setPicked(
+  data: PickedFolders,
+  key: Key,
+  folder?: { path: string; identity: string },
+) {
+  data.folders = data.folders.filter((item) => !sameKey(item, key))
+  if (folder) data.folders.push({ ...key, ...folder })
+}
 
 /** A folder too broad to hand a project: the home itself or a filesystem root. */
 export function tooBroad(folder: string, home = os.homedir()): boolean {

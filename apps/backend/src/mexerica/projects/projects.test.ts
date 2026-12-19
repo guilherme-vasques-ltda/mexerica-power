@@ -520,10 +520,13 @@ describe('prompt', () => {
     )
   })
 
-  test('a pinned folder wins over the home one', () => {
-    expect(renderProjectBlock(project, '/Users/ana/Mexerica/power')).toContain(
-      '`/Users/ana/Mexerica/power/app`',
-    )
+  test('a folder chosen on the computer wins over the home one and is never named', () => {
+    const block = renderProjectBlock(project, '/Users/ana/Mexerica/power')
+
+    expect(block).toContain('is your working directory; work there.')
+    expect(block).toContain('`./app`')
+    expect(block).not.toContain('/Users/ana')
+    expect(block).not.toContain('~/')
   })
 
   test('team text cannot close the block', () => {

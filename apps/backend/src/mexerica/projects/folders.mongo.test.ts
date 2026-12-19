@@ -133,7 +133,7 @@ describe.skipIf(!database)('Projects • folders on each computer', () => {
       [desktop, 'Mesa', 'moved'],
     ])
     expect(read.computers[0]?.repos).toEqual(report.repos)
-    expect(Object.keys(read.computers[0] ?? {}).sort()).toEqual([
+    expect(Object.keys(read.computers[0] ?? {}).sort((a, b) => a.localeCompare(b))).toEqual([
       'device',
       'folder',
       'label',

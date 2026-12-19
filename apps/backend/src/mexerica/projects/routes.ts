@@ -13,19 +13,11 @@ import { zv } from '@/lib/validate'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
-import { keepAreaOfViewers, removeProjectArea } from './area'
 import { createAreaRoutes } from './area-routes'
-import { keepFoldersOfViewers, removeProjectFolders } from './folders'
+import { keepProjectDataOfViewers, removeProjectData } from './cleanup'
 import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
-import {
-  NOTE_LIMITS,
-  changeNote,
-  createNote,
-  listNotes,
-  noteSchema,
-  removeProjectNotes,
-} from './notes'
+import { NOTE_LIMITS, changeNote, createNote, listNotes, noteSchema } from './notes'
 import { PROJECT_ID, createProjectSchema, linkBotSchema, updateProjectSchema } from './schema'
 import {
   createSealed,
@@ -67,15 +59,8 @@ const liveDeps: ProjectDeps = {
   store: mongoProjectStore,
   memberIds: async (teamId) => (await getTeamMembers(teamId)).map((member) => member.id),
   now: () => new Date(),
-  keepAreaOfViewers: async (project) => {
-    await keepAreaOfViewers(project)
-    await keepFoldersOfViewers(project)
-  },
-  removeNotes: async (teamId, projectId) => {
-    await removeProjectNotes(teamId, projectId)
-    await removeProjectArea(teamId, projectId)
-    await removeProjectFolders(teamId, projectId)
-  },
+  keepAreaOfViewers: keepProjectDataOfViewers,
+  removeNotes: removeProjectData,
 }
 
 const liveOwns: OwnsThread = (scope, connection, thread) =>
