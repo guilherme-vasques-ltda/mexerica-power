@@ -17,7 +17,6 @@ import type { Sharing } from './conversation'
 import type { ProjectDoc } from './schema'
 import type { ProjectStore } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
-import type { NuphosTeamRole } from '@/lib/identity/types'
 
 type Placed = Pick<AgentConversation, 'userId' | 'teamId' | 'workspace'> &
   Partial<
@@ -111,17 +110,18 @@ export function notesReachEveryReader(
   )
 }
 
-async function trustedWriter(
-  writer: string,
-  readers: Set<string>,
-  project: ProjectDoc,
-  roles: () => Promise<Map<string, NuphosTeamRole>>,
-): Promise<boolean> {
-  if (!writer) return false
-  if (readers.has(writer) || writer === project.createdBy) return true
-  const role = (await roles()).get(writer)
+/**
+ * Who may put text in this turn (MEP-532): its own readers and whoever may edit the project now.
+ * A colleague who only writes notes must not reach someone else's private task.
+ */
+async function trustedWriters(conversation: Placed, project: ProjectDoc, writers: string[]) {
+  const readers = new Set([conversation.userId, ...(conversation.participantIds ?? [])])
 
-  return role !== undefined && canEditProject(project, writer, role)
+  if (writers.every((id) => readers.has(id))) return readers
+  for (const member of await getTeamMembers(project.teamId))
+    if (canEditProject(project, member.id, member.role)) readers.add(member.id)
+
+  return readers
 }
 
 async function readNotes(conversation: Placed, project: ProjectDoc): Promise<ProjectNote[]> {
@@ -143,32 +143,18 @@ async function readNotes(conversation: Placed, project: ProjectDoc): Promise<Pro
     .sort({ kind: 1, updatedAt: -1 })
     .limit(48)
     .toArray()
-  const readers = new Set([conversation.userId, ...(conversation.participantIds ?? [])])
-  const trusted = new Set<string>()
-  const notes: ProjectNote[] = []
-  let roleCache: Promise<Map<string, NuphosTeamRole>> | undefined
-  const roleMap = () => {
-    if (roleCache) return roleCache
-    const loading = getTeamMembers(project.teamId).then(
-      (members) => new Map(members.map((member) => [member.id, member.role])),
-    )
+  const notes = rows.flatMap((row) =>
+    (row.kind === 'note' || row.kind === 'decision') && row.text
+      ? [{ kind: row.kind, text: row.text, writer: row.editorId ?? row.authorId }]
+      : [],
+  )
+  const trusted = await trustedWriters(
+    conversation,
+    project,
+    notes.map((note) => note.writer),
+  )
 
-    roleCache = loading
-
-    return loading
-  }
-
-  for (const row of rows) {
-    if ((row.kind !== 'note' && row.kind !== 'decision') || !row.text) continue
-    const writer = row.editorId ?? row.authorId
-
-    if (!trusted.has(writer)) {
-      if (await trustedWriter(writer, readers, project, roleMap)) trusted.add(writer)
-    }
-    if (trusted.has(writer)) notes.push({ kind: row.kind, text: row.text })
-  }
-
-  return notes
+  return notes.flatMap(({ kind, text, writer }) => (trusted.has(writer) ? [{ kind, text }] : []))
 }
 
 /** The project block for a conversation, or '' when it has none or its owner cannot see it. */
