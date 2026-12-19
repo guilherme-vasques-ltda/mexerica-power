@@ -6,6 +6,7 @@ import { ownBody, withQuestionsInBody } from '@/lib/agent/tools-skilled/decision
 import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
+import { slackDecisionCardHooks } from '@/mexerica/slack-decision-hooks'
 import {
   enqueueSlackDecisionReconcileRetry,
   ensureSlackDecisionRetryIndexes,
@@ -533,11 +534,11 @@ function triggerReopenedSlackCardRefresh(args: {
   teamId?: string
   refs: readonly SlackDecisionMessageRef[]
 }): void {
-  void import('@/mexerica/slack-decision-refresh')
-    .then(({ refreshSingleSlackDecisionCard }) =>
+  void Promise.resolve()
+    .then(() =>
       Promise.all(
         args.refs.map((ref) =>
-          refreshSingleSlackDecisionCard({
+          slackDecisionCardHooks().refresh({
             sessionId: args.sessionId,
             ownerUserId: args.userId,
             requestId: args.requestId,

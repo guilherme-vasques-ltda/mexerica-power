@@ -56562,6 +56562,64 @@
         }
       }
     },
+    "Meet Berga and your team of Bots.\nSign in with your account to stay in sync." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conoce a Berga y tu equipo de Bots.\nInicia sesión con tu cuenta para mantener todo sincronizado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Découvrez Berga et votre équipe de Bots.\nConnectez-vous avec votre compte pour tout synchroniser."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenali Berga dan tim Bot Anda.\nMasuk dengan akun Anda agar semuanya tetap tersinkron."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga とあなたの Bot チームをご紹介。\n同じアカウントでサインインして同期を保ちましょう。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berga와 나만의 Bot 팀을 만나보세요.\n같은 계정으로 로그인해 모든 기기를 동기화하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conheça o Berga e sua equipe de Bots.\nEntre com sua conta para manter tudo sincronizado."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พบกับ Berga และทีม Bot ของคุณ\nลงชื่อเข้าใช้ด้วยบัญชีของคุณเพื่อซิงก์ทุกอย่าง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "认识 Berga 和你的 Bot 团队。\n使用你的账号登录以保持同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "認識 Berga 與你的 Bot 團隊。\n使用你的帳號登入以保持同步。"
+          }
+        }
+      }
+    },
     "Members" : {
       "localizations" : {
         "es" : {
@@ -104409,6 +104467,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用你自己的 %@ 帳號，並適用你方案的用量上限。"
+          }
+        }
+      }
+    },
+    "Use the same account from Desktop to sync Berga, your Bots, and your computers." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa la misma cuenta del Desktop para sincronizar a Berga, tus Bots y tus ordenadores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez le même compte que sur Desktop pour synchroniser Berga, vos Bots et vos ordinateurs."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan akun yang sama dari Desktop untuk menyinkronkan Berga, Bot, dan komputer Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop と同じアカウントでサインインすると、Berga・Bot・パソコンが自動同期されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop과 같은 계정으로 로그인하면 Berga, Bot, 컴퓨터가 자동으로 동기화됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a mesma conta do Desktop para sincronizar o Berga, seus Bots e seus computadores."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้บัญชีเดียวกับบน Desktop เพื่อซิงก์ Berga, Bot และคอมพิวเตอร์ของคุณ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用与 Desktop 相同的账号登录，即可同步 Berga、你的 Bot 和电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用與 Desktop 相同的帳號登入，即可同步 Berga、你的 Bot 與電腦。"
           }
         }
       }

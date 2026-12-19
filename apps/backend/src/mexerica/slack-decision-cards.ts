@@ -10,16 +10,13 @@ import { postSlackMessage } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
 import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
+import { hasActiveSlackTeamAccess } from './slack-decision-bot-access'
 import { extractRetryAfterMs, isDefinitiveSlackApiRefusal } from './slack-decision-errors'
 import { PUBLISH_INTENT_DELAY_MS, enqueuePublishIntent } from './slack-decision-publish-intent'
 import { reconcileOrphanedPost, refreshSingleSlackDecisionCard } from './slack-decision-refresh'
 import { bumpPublishIntentDelay } from './slack-decision-retry-schedule'
 import { deleteSlackDecisionReconcileJob } from './slack-decision-retry-store'
-import {
-  hasActiveSlackTeamAccess,
-  runSerializedForSessionAndRequest,
-  slackCardKey,
-} from './slack-decision-sync'
+import { runSerializedForSessionAndRequest, slackCardKey } from './slack-decision-sync'
 
 import type { DecisionCardRequest } from './slack-decision-blocks'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
@@ -36,12 +33,11 @@ export {
   updateVerifiedSlackDecisionMessages,
 } from './slack-decision-reconcile'
 export { refreshSingleSlackDecisionCard } from './slack-decision-refresh'
+export { hasActiveSlackTeamAccess, resolveVerifiedBotForTarget } from './slack-decision-bot-access'
 export {
   canApplyOpenCardUpdate,
-  hasActiveSlackTeamAccess,
   isTransientSlackUpdateError,
   noteCardProgress,
-  resolveVerifiedBotForTarget,
   runSerializedForCard,
   slackCardKey,
 } from './slack-decision-sync'

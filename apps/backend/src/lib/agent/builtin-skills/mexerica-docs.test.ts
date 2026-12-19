@@ -1,0 +1,38 @@
+import { readdirSync, readFileSync } from 'node:fs'
+
+import { expect, test } from 'bun:test'
+import { parse } from 'yaml'
+
+import { BUNDLED_DOCS } from '@/mexerica/berga/docs-tool'
+
+const SKILL_DIR = new URL('./skills/mexerica/', import.meta.url)
+const REFS_DIR = new URL('./skills/mexerica/references/', import.meta.url)
+const CORE_BERGA = new URL('../../../mexerica/agent-prompt/core-berga.md', import.meta.url)
+
+test('the mexerica product skill stays synchronized across references, SKILL.md, core-berga.md and docs-tool', () => {
+  const skillMd = readFileSync(new URL('SKILL.md', SKILL_DIR), 'utf8')
+  const frontMatter = skillMd.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
+  const { name, description } = parse(frontMatter) as { name: string; description: string }
+
+  expect(name).toBe('mexerica')
+  expect(description.length).toBeLessThanOrEqual(100)
+
+  const files = readdirSync(REFS_DIR)
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => file.replace(/\.md$/u, ''))
+    .sort((a, b) => a.localeCompare(b))
+  const declared = [...BUNDLED_DOCS].sort((a, b) => a.localeCompare(b))
+
+  expect(files).toEqual(declared)
+
+  const coreBerga = readFileSync(CORE_BERGA, 'utf8')
+
+  for (const doc of declared) {
+    expect(skillMd).toContain(`references/${doc}.md`)
+    expect(coreBerga).toContain(doc)
+    const body = readFileSync(new URL(`${doc}.md`, REFS_DIR), 'utf8')
+
+    expect(body.trim().length).toBeGreaterThan(200)
+    expect(body).not.toMatch(/nuphos|mcp__/iu)
+  }
+})
