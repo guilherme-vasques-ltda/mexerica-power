@@ -106,7 +106,7 @@ struct MexericaRailDrawer: View {
                 }
                 .scrollIndicators(.hidden)
             }
-            .frame(width: 236)
+            .frame(width: 272)
             .frame(maxHeight: .infinity, alignment: .top)
             .glass(interactive: true, in: panelShape)
             .overlay(panelShape.strokeBorder(Theme.hairline, lineWidth: 0.75))
@@ -155,7 +155,7 @@ struct MexericaRailDrawer: View {
                 Text(title)
                     .font(.subheadline.weight(selected ? .semibold : .regular))
                     .foregroundStyle(selected ? Theme.actionPrimary : Theme.heading)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Spacer(minLength: 4)
                 if badge > 0 {
                     Text(badge, format: .number)
