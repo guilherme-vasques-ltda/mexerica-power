@@ -5,6 +5,8 @@ import { api } from '../../../api'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n/index.ts'
 import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
+import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversation'
+import { handleQuickSendKeyDown } from '../../../mexerica/quick-send/shortcuts'
 import { toast } from '../../ui/toast'
 
 import { handleComposerKeyDown } from './composerKeyDown'
@@ -23,7 +25,7 @@ import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
 import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { AgentMessageMention } from '../../../api/agent-types'
-import type { ComposerSend } from './composerMentionChips'
+import type { ComposerSend, ComposerSendMode } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
 import type { ComposerState } from './useComposerState'
@@ -35,6 +37,8 @@ export function useComposerActions(
     draftKey,
     readOnly,
     sendBlocked = false,
+    canSendNow = false,
+    hasNextPending = false,
     clearStoredDraft,
     streaming,
     onSend,
@@ -48,6 +52,8 @@ export function useComposerActions(
     draftKey?: string
     readOnly: boolean
     sendBlocked?: boolean
+    canSendNow?: boolean
+    hasNextPending?: boolean
     clearStoredDraft: () => void
     streaming: boolean
     onSend: ComposerSend
@@ -83,8 +89,6 @@ export function useComposerActions(
     state.syncEmpty()
   }
 
-  // Stable, so the drop handler registered once still numbers new images
-  // against the latest attachment list.
   const addFiles = useStableCallback((paths: string[]) => {
     const el = state.ref.current
 
@@ -115,7 +119,7 @@ export function useComposerActions(
     insertMention,
   })
 
-  const submit = useComposerSubmit({
+  const rawSubmit = useComposerSubmit({
     state,
     draftKey,
     readOnly,
@@ -124,6 +128,9 @@ export function useComposerActions(
     hold: secretGuard.hold,
     clearDraft,
   })
+  const submit = (mode?: ComposerSendMode) => {
+    Promise.resolve(rawSubmit(mode)).catch(() => {})
+  }
 
   async function selectFile() {
     if (readOnly) return
@@ -136,15 +143,11 @@ export function useComposerActions(
       toast.error(t('Could not open file picker'))
     }
   }
-
   function selectAttachment() {
     state.setAttachmentMenuOpen(false)
     void selectFile()
   }
-
   async function selectFolder() {
-    // Match selectFile: attachments can be picked while a turn streams and are
-    // queued for the next send — don't silently no-op when streaming.
     if (readOnly) return
     try {
       const nextPaths = await api.selectLocalFolder()
@@ -156,7 +159,6 @@ export function useComposerActions(
       toast.apiError(t('Could not open folder picker'), err)
     }
   }
-
   function selectFolderAttachment() {
     state.setAttachmentMenuOpen(false)
     void selectFolder()
@@ -197,14 +199,21 @@ export function useComposerActions(
       recallsOnKeyDown: recalls.onKeyDown,
       insertText,
       submit,
+      onQuickSendKeyDown: (event) =>
+        handleQuickSendKeyDown(event, {
+          composing: state.composingRef.current,
+          readOnly,
+          sendBlocked,
+          hasPayload: !(state.isEmpty && state.filePaths.length === 0),
+          canSendNow,
+          hasNextPending,
+          onSendNow: () => submit('steer'),
+          onSendAndNext: () => runSendAndNext(() => rawSubmit()),
+        }),
       onSendFirstQueued,
     })
   }
 
-  // Append attachments and mark which are directories so the chip
-  // shows a folder icon + "FOLDER" type instead of "FILE". Pickers set
-  // folderPaths directly; pasted/dropped paths don't know their kind, so we ask
-  // the main process to stat them.
   function attachPaths(paths: string[]) {
     if (paths.length === 0) return
     addFiles(paths)
@@ -213,16 +222,9 @@ export function useComposerActions(
       .then((dirs) => {
         if (dirs.length > 0) state.setFolderPaths((prev) => new Set([...prev, ...dirs]))
       })
-      .catch(() => {
-        // Non-fatal — the attachment is still usable, just labeled as a file.
-      })
+      .catch(() => {})
   }
 
-  // Publish an "attach these dropped files" handler so the panel-level drop zone
-  // can route a drop here. A drop's DataTransfer is the same shape as
-  // a paste's, so we reuse saveClipboardAttachments — local Finder drops carry a
-  // path; anything else saves via bytes. Every attachment uploads through the
-  // transfer store at send time. null while read-only so the panel no-ops.
   useEffect(() => {
     if (!dropRegisterRef) return
     const handler = readOnly
@@ -269,6 +271,8 @@ export function useComposerActions(
 
   return {
     submit,
+    submitNow: () => submit('steer'),
+    submitAndNext: () => runSendAndNext(() => rawSubmit()),
     submitOffline,
     secretDialog: secretGuard.dialog,
     selectAttachment,

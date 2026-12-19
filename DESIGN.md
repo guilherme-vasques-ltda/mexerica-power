@@ -248,6 +248,7 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Nat
 - A mensagem da pessoa fica numa bolha (`.user-message-bubble`); a resposta do agente é texto corrido na folha, sem bolha.
 - Chamada de ferramenta aparece como uma linha com rótulo traduzido e estado (`ToolPartView`, `ToolRunView`). Nunca nome cru de ferramenta nem prefixo `mcp__`. Use `tool-labels.ts`.
 - O compositor é `surface.raised` com `--composer-shadow`; em foco ganha a sombra elevada e o contorno de foco.
+- Atalhos rápidos de envio (`mexerica/quick-send/QuickSendKeycaps.tsx`) aparecem como botões `ghost` `xs` com `Kbd` e `Tooltip` ao lado do botão de enviar só quando a mensagem tem conteúdo e o envio está livre (`⌘↵` para enviar agora furando a fila durante turno ativo, nunca quando há cartão de decisão aberto no mesmo painel; `⌥⌘↵` para enviar e ir para a próxima conversa pendente).
 - Menção e recurso viram chips (`atlas-mention`, `chat-resource-chip`).
 - Texto longo de raciocínio fica recolhido.
 - Tarefas e comandos em segundo plano no chat (`mexerica/chat/InlineBackgroundWork.tsx`): quando há sub-tarefas paralelas (ativas ou recém-concluídas) ou comandos rodando no runtime, a linha de status abaixo do chat vira um controle expansível **inline** (sem modal) com contagem em `tabular-nums`, lista limitada em altura com rolagem interna (`max-h-72`), paginação incremental a partir de 12 itens e saída de comando carregada sob demanda e truncada (com teto de 32 KB). Esc fecha o painel e devolve o foco ao botão.

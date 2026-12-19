@@ -178,20 +178,28 @@ export function useComposerSubmit({
     )
   }
 
-  function submit(mode?: ComposerSendMode, anyway = false) {
-    if (pendingSubmit.current) return
+  // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
+  // eslint-disable-next-line sonarjs/function-return-type
+  function submit(mode?: ComposerSendMode, anyway = false): boolean | Promise<boolean> {
+    if (pendingSubmit.current) return false
     // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
-    if (readOnly || (sendBlocked && mode !== 'computerWait')) return
-    if (state.composingRef.current) return
+    if (readOnly || (sendBlocked && mode !== 'computerWait')) return false
+    if (state.composingRef.current) return false
     const v = state.readText().trim()
 
-    if (!v && state.filePaths.length === 0) return
+    if (!v && state.filePaths.length === 0) return false
     // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
-    if (!anyway && hold(v, () => submit(mode, true))) return
+    if (
+      !anyway &&
+      hold(v, () => {
+        Promise.resolve(submit(mode, true)).catch(() => {})
+      })
+    )
+      return false
     if (mode === 'computerWait') {
       holdForComputer(v)
 
-      return
+      return true
     }
     // A send that reports false refused the draft before it went anywhere, so
     // the text, its attachments and its folder chips stay for another try.
@@ -203,12 +211,15 @@ export function useComposerSubmit({
     if (typeof accepted === 'boolean') {
       if (accepted) clearDraft()
 
-      return
+      return accepted
     }
     pendingSubmit.current = true
-    void accepted
+
+    return accepted
       .then((sent) => {
         if (sent) clearAsyncDraft(sentFromKey, v, sentMentions, attached)
+
+        return sent
       })
       .finally(() => {
         pendingSubmit.current = false
