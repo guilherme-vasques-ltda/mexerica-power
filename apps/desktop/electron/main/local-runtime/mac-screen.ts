@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- kept line for line with the upstream file, so its updates still apply */
 // A Mac's own screen as a conversation's desktop. The bundle's mac-screen-host
 // serves it as display 0 on a unix socket in the pool: ScreenCaptureKit and
 // VideoToolbox H.264 over RFB with security None, so no Mac account is asked
@@ -17,14 +18,16 @@
 // Linux/X11 uses TigerVNC; Windows serves its screen in-process. Wayland is not supported.
 
 import { spawn } from 'node:child_process'
-import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import path from 'node:path'
 
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 import { screenHostPermissionError } from '../../mexerica/desktop-permission-error.ts'
+import { desktopWebrtcEnabled } from '../mexerica/desktop-webrtc.ts'
 
 import { onPath, sessionFile, watchDesktops, withDesktopRequests } from './desktop-pool.ts'
+import { RtcHost } from './rtc-host.ts'
 import { VncStream } from './vnc-stream.ts'
 import { WindowsScreen } from './windows-screen.ts'
 
@@ -274,6 +277,9 @@ export function macScreenDeps(
   // Windows serves its screen in this process: there is no host to start, and a viewer's
   // connection is that screen itself.
   const windows = platform === 'win32'
+  // A Mac's screen host sends H.264, which the bundle's rtc-host offers over WebRTC as it is.
+  const rtcHost = () => path.join(path.dirname(host.binary()), 'rtc-host')
+  const webrtc = () => platform === 'darwin' && desktopWebrtcEnabled() && existsSync(rtcHost())
 
   return {
     instances: withDesktopRequests(
@@ -293,7 +299,8 @@ export function macScreenDeps(
         () => (windows ? new WindowsScreen(host.binary()) : connect(screenSocket(pool))),
         host.handOver,
         host.owner,
+        webrtc() ? () => new RtcHost(rtcHost()) : undefined,
       ),
-    status: () => ({ ...status(), ...macScreenStatus(pool) }),
+    status: () => ({ ...status(), ...macScreenStatus(pool), webrtc: webrtc() }),
   }
 }
