@@ -1,7 +1,9 @@
+/* eslint-disable max-lines -- DeliverablesOperation joins the project operations here */
 // Projects (MEP-500), mounted by the server at /teams/:teamId/mexerica-projects: GitHub
 // repositories, one branch each, with instructions and who sees them. The renderer names an
 // operation; only main turns it into a path (`projectRequest`), so no free path crosses IPC.
 import type { RoutedElsewhere } from './area-contract.ts'
+import type { DeliverablesOperation } from '../projects-area/deliverables/contract.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 
@@ -40,6 +42,7 @@ export type ProjectOperation =
   | { kind: 'dropNote'; projectId: string; noteId: string; version: number; purge: boolean }
   /** Answered by main itself: where the project's folder is on this computer. */
   | { kind: 'localFolder'; folder: string }
+  | DeliverablesOperation
   | RoutedElsewhere
 
 export type NoteKind = 'note' | 'decision'
@@ -225,6 +228,11 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
         method: 'DELETE',
         path: `${base}/${projectId(unchecked.projectId)}/notes/${projectId(unchecked.noteId)}?version=${String(version(unchecked.version))}${unchecked.purge ? '&purge=true' : ''}`,
       }
+    case 'deliverables':
+    case 'deliverable':
+    case 'createDeliverable':
+    case 'updateDeliverable':
+    case 'removeDeliverable':
     case 'localFolder':
     case undefined:
       break

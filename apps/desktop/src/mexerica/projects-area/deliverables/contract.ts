@@ -1,0 +1,293 @@
+// Project deliverables (MEP-1296) as the server sends them: specs, plans, tasks, reviews,
+// walkthroughs and files a person or a Bot leaves inside a project. Unknown fields are ignored.
+import { z } from 'zod'
+
+export const DELIVERABLE_KINDS = ['spec', 'plan', 'task', 'review', 'walkthrough', 'file'] as const
+export const DELIVERABLE_STATUSES = ['todo', 'in_progress', 'done'] as const
+
+export type DeliverableKind = (typeof DELIVERABLE_KINDS)[number]
+export type DeliverableStatus = (typeof DELIVERABLE_STATUSES)[number]
+
+export const DELIVERABLE_LIMITS = {
+  title: 120,
+  contentBytes: 200 * 1024,
+  folderDepth: 3,
+  folderPart: 64,
+  link: 2_048,
+} as const
+
+const sourceSchema = z.object({
+  by: z.enum(['person', 'bot']),
+  userId: z.string(),
+  botId: z.string().optional(),
+  sessionId: z.string().optional(),
+})
+
+const summarySchema = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  folder: z.string(),
+  kind: z.enum(DELIVERABLE_KINDS),
+  title: z.string(),
+  status: z.enum(DELIVERABLE_STATUSES),
+  link: z.string().nullable(),
+  source: sourceSchema,
+  revision: z.number().int().positive(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  canManage: z.boolean(),
+})
+
+const itemSchema = summarySchema.extend({ content: z.string() })
+
+export type DeliverableSource = z.infer<typeof sourceSchema>
+export type DeliverableSummary = z.infer<typeof summarySchema>
+export type Deliverable = z.infer<typeof itemSchema>
+export type DeliverableFilter = {
+  kind?: DeliverableKind
+  status?: DeliverableStatus
+  folder?: string
+}
+export type DeliverableDraft = {
+  kind: DeliverableKind
+  title: string
+  folder?: string
+  status?: DeliverableStatus
+  content?: string
+  link?: string | null
+}
+export type DeliverableChanges = {
+  kind?: DeliverableKind
+  title?: string
+  folder?: string
+  status?: DeliverableStatus
+  content?: string
+  link?: string | null
+}
+
+export type DeliverablesOperation =
+  | { kind: 'deliverables'; projectId: string; filter?: DeliverableFilter }
+  | { kind: 'deliverable'; projectId: string; deliverableId: string }
+  | { kind: 'createDeliverable'; projectId: string; draft: DeliverableDraft }
+  | {
+      kind: 'updateDeliverable'
+      projectId: string
+      deliverableId: string
+      expectedRevision: number
+      changes: DeliverableChanges
+    }
+  | {
+      kind: 'removeDeliverable'
+      projectId: string
+      deliverableId: string
+      expectedRevision: number
+    }
+
+const OPERATION_KINDS = new Set([
+  'deliverables',
+  'deliverable',
+  'createDeliverable',
+  'updateDeliverable',
+  'removeDeliverable',
+])
+
+export const isDeliverablesOperation = (
+  op: { kind?: unknown } | null | undefined,
+): op is DeliverablesOperation => typeof op?.kind === 'string' && OPERATION_KINDS.has(op.kind)
+
+const SEGMENT = /^[\w.:-]{1,128}$/u
+const ID = /^[a-f0-9-]{36}$/u
+const PART = /^[^/\\\p{Cc}]+$/u
+const KIND = new Set<string>(DELIVERABLE_KINDS)
+const STATUS = new Set<string>(DELIVERABLE_STATUSES)
+
+const fail = (message: string): never => {
+  throw new Error(message)
+}
+
+const uuid = (value: unknown): string =>
+  typeof value === 'string' && ID.test(value) ? value : fail('Invalid id')
+
+const teamIdValue = (value: unknown): string =>
+  typeof value === 'string' && SEGMENT.test(value) ? value : fail('Invalid id')
+
+export const isFolder = (value: string): boolean =>
+  value === '' ||
+  (value.split('/').length <= DELIVERABLE_LIMITS.folderDepth &&
+    value
+      .split('/')
+      .every(
+        (part) =>
+          part.length <= DELIVERABLE_LIMITS.folderPart &&
+          part.trim() === part &&
+          PART.test(part) &&
+          part !== '.' &&
+          part !== '..',
+      ))
+
+const folderValue = (value: unknown, fallback = ''): string => {
+  if (value === undefined) return fallback
+
+  return typeof value === 'string' && isFolder(value) ? value : fail('Invalid folder')
+}
+
+const titleValue = (value: unknown): string => {
+  const title = typeof value === 'string' ? value.trim() : ''
+
+  return title && title.length <= DELIVERABLE_LIMITS.title ? title : fail('Invalid title')
+}
+
+const kindValue = (value: unknown): DeliverableKind =>
+  typeof value === 'string' && KIND.has(value) ? (value as DeliverableKind) : fail('Invalid kind')
+
+const statusValue = (value: unknown): DeliverableStatus =>
+  typeof value === 'string' && STATUS.has(value)
+    ? (value as DeliverableStatus)
+    : fail('Invalid status')
+
+const contentValue = (value: unknown): string => {
+  const text = value === undefined ? '' : value
+
+  return typeof text === 'string' &&
+    new TextEncoder().encode(text).length <= DELIVERABLE_LIMITS.contentBytes
+    ? text
+    : fail('Invalid content')
+}
+
+export const isWebLink = (value: string): boolean => {
+  if (value.length > DELIVERABLE_LIMITS.link) return false
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol)
+  } catch {
+    return false
+  }
+}
+
+const linkValue = (value: unknown): string | null => {
+  if (value === undefined || value === null) return null
+
+  return typeof value === 'string' && isWebLink(value) ? value : fail('Invalid link')
+}
+
+const revisionValue = (value: unknown): number =>
+  Number.isSafeInteger(value) && (value as number) >= 1
+    ? (value as number)
+    : fail('Invalid revision')
+
+const clean = (value: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined))
+
+/** The authenticated route for a deliverables operation; the renderer's value is checked. */
+export function deliverablesRequest(
+  teamId: string,
+  op: DeliverablesOperation,
+): { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; path: string; body?: unknown } {
+  const team = teamIdValue(teamId)
+  const base = `/teams/${encodeURIComponent(team)}/mexerica-project-deliverables`
+  const unchecked = op as DeliverablesOperation | null | undefined
+
+  if (!unchecked) throw new Error('Invalid deliverables request')
+  switch (unchecked.kind) {
+    case 'deliverables': {
+      const project = uuid(unchecked.projectId)
+      const query = new URLSearchParams()
+      const filter = unchecked.filter ?? {}
+
+      if (filter.kind !== undefined) query.set('kind', kindValue(filter.kind))
+      if (filter.status !== undefined) query.set('status', statusValue(filter.status))
+      if (filter.folder !== undefined && filter.folder !== '')
+        query.set('folder', folderValue(filter.folder))
+      const tail = query.toString()
+      const suffix = tail ? `?${tail}` : ''
+
+      return { method: 'GET', path: `${base}/${project}${suffix}` }
+    }
+    case 'deliverable':
+      return {
+        method: 'GET',
+        path: `${base}/${uuid(unchecked.projectId)}/${uuid(unchecked.deliverableId)}`,
+      }
+    case 'createDeliverable': {
+      const draft = unchecked.draft as Partial<DeliverableDraft> | null
+
+      if (!draft) throw new Error('Invalid deliverable')
+      const kind = kindValue(draft.kind)
+      const link = linkValue(draft.link)
+
+      if (link !== null && kind !== 'file') throw new Error('Only a file has a link')
+
+      return {
+        method: 'POST',
+        path: `${base}/${uuid(unchecked.projectId)}`,
+        body: clean({
+          kind,
+          title: titleValue(draft.title),
+          folder: folderValue(draft.folder),
+          status: draft.status === undefined ? 'todo' : statusValue(draft.status),
+          content: contentValue(draft.content),
+          ...(link === null ? {} : { link }),
+        }),
+      }
+    }
+    case 'updateDeliverable': {
+      const changes = unchecked.changes as Partial<DeliverableChanges> | null
+
+      if (!changes) throw new Error('Invalid deliverable')
+      const built: Record<string, unknown> = {}
+      let kind: DeliverableKind | undefined
+
+      if (changes.kind !== undefined) {
+        const nextKind = kindValue(changes.kind)
+
+        kind = nextKind
+        built.kind = nextKind
+      }
+      if (changes.title !== undefined) built.title = titleValue(changes.title)
+      if (changes.folder !== undefined) built.folder = folderValue(changes.folder)
+      if (changes.status !== undefined) built.status = statusValue(changes.status)
+      if (changes.content !== undefined) built.content = contentValue(changes.content)
+      if (changes.link !== undefined) {
+        const link = linkValue(changes.link)
+
+        if (link !== null && kind !== undefined && kind !== 'file')
+          throw new Error('Only a file has a link')
+        built.link = link
+      }
+
+      return {
+        method: 'PATCH',
+        path: `${base}/${uuid(unchecked.projectId)}/${uuid(unchecked.deliverableId)}`,
+        body: { expectedRevision: revisionValue(unchecked.expectedRevision), ...built },
+      }
+    }
+    case 'removeDeliverable':
+      return {
+        method: 'DELETE',
+        path: `${base}/${uuid(unchecked.projectId)}/${uuid(unchecked.deliverableId)}?expectedRevision=${String(revisionValue(unchecked.expectedRevision))}`,
+      }
+  }
+  throw new Error('Invalid deliverables request')
+}
+
+/** A deliverable as the server sent it, or null for anything else. Extra fields are dropped. */
+export function parseDeliverable(value: unknown): Deliverable | null {
+  const parsed = itemSchema.safeParse(value)
+
+  return parsed.success ? parsed.data : null
+}
+
+/** A deliverable from a `{ item }` answer, or null when it does not fit. */
+export function parseDeliverableAnswer(value: unknown): Deliverable | null {
+  return parseDeliverable((value as { item?: unknown } | null)?.item)
+}
+
+/** The list a server sent, keeping only well-formed summaries. Unknown fields are dropped. */
+export function parseDeliverableList(value: unknown): DeliverableSummary[] {
+  const items = (value as { items?: unknown } | null)?.items
+
+  return (Array.isArray(items) ? items : []).flatMap((item: unknown) => {
+    const parsed = summarySchema.safeParse(item)
+
+    return parsed.success ? [parsed.data] : []
+  })
+}

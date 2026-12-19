@@ -1,8 +1,9 @@
+/* eslint-disable max-lines -- the Deliverables entry adds lines to the project page */
 // A project's page (MEP-500), opened from Tasks or a project's row: a name, the team's GitHub
 // repositories with one branch each, the instructions every task and Bot in it follows, and who
 // sees it.
 import { useMutation } from '@tanstack/react-query'
-import { FolderGit2 } from 'lucide-react'
+import { FileText, FolderGit2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
@@ -18,6 +19,8 @@ import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
 import { leaveProjectPage, openProjectPage } from './project-page'
 import { ProjectNotes } from './ProjectNotes'
+import { openDeliverablesPage } from '../projects-area/deliverables/navigation'
+import { useDeliverablesEnabled } from '../projects-area/deliverables/queries'
 import {
   refreshProjects,
   useProjectManagementEnabled,
@@ -126,6 +129,7 @@ function ProjectForm({
   const userId = useCurrentUser()?.id ?? ''
   const editable = !project || project.canEdit
   const notesEnabled = useProjectNotesEnabled(teamId)
+  const deliverablesEnabled = useDeliverablesEnabled(teamId)
   const [draft, setDraft] = useState<ProjectDraft>(
     project
       ? {
@@ -183,6 +187,18 @@ function ProjectForm({
           )}
         </p>
       </header>
+      {project && deliverablesEnabled && (
+        <div className="mb-4">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => openDeliverablesPage(teamId, project.id)}
+          >
+            <FileText className="size-3.5" aria-hidden />
+            {t('Deliverables')}
+          </Button>
+        </div>
+      )}
       <fieldset disabled={!editable || busy} className="space-y-4 text-[13px] text-main">
         <label className="block space-y-1">
           {t('Project name')}
