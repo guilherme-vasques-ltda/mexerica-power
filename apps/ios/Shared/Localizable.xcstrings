@@ -37685,10 +37685,16 @@
     },
     "Change Linear issue labels" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alterar etiquetas da issue no Linear"
+            "value" : "Linear সমস্যার লেবেল পরিবর্তন করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Labels eines Linear-Problems ändern"
           }
         },
         "es" : {
@@ -37697,16 +37703,40 @@
             "value" : "Cambiar etiquetas de la issue en Linear"
           }
         },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar las etiquetas de la issue en Linear"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changer les libellés de l’issue Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoambue etiqueta mba’e’oka Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear समस्या के लेबल बदलें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ubah label issue Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia le etichette del problema Linear"
           }
         },
         "ja" : {
@@ -37721,10 +37751,46 @@
             "value" : "Linear 이슈 라벨 변경"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień etykiety problemu Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar etiquetas da issue no Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar os rótulos da issue no Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить метки задачи Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "เปลี่ยนป้ายของ issue Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити мітки проблеми Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear مسئلے کے لیبل تبدیل کریں"
           }
         },
         "zh-Hans" : {
@@ -37743,10 +37809,16 @@
     },
     "Change Linear issue status" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alterar status da issue no Linear"
+            "value" : "Linear সমস্যার অবস্থা পরিবর্তন করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status eines Linear-Problems ändern"
           }
         },
         "es" : {
@@ -37755,16 +37827,40 @@
             "value" : "Cambiar estado de la issue en Linear"
           }
         },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar el estado de la issue en Linear"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changer le statut de l’issue Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoambue estado mba’e’oka Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear समस्या की स्थिति बदलें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ubah status issue Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia lo stato del problema Linear"
           }
         },
         "ja" : {
@@ -37779,10 +37875,46 @@
             "value" : "Linear 이슈 상태 변경"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień status problemu Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar status da issue no Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar o estado da issue no Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить статус задачи Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "เปลี่ยนสถานะ issue ของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити статус проблеми Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear مسئلے کی حیثیت تبدیل کریں"
           }
         },
         "zh-Hans" : {
@@ -37801,13 +37933,25 @@
     },
     "Change a Linear issue" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alterar uma issue do Linear"
+            "value" : "Linear সমস্যা পরিবর্তন করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Linear-Problem ändern"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar una issue de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambiar una issue de Linear"
@@ -37819,10 +37963,28 @@
             "value" : "Modifier une issue Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoambue peteĩ mba’e’oka Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear समस्या बदलें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ubah issue Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica un problema Linear"
           }
         },
         "ja" : {
@@ -37837,10 +37999,46 @@
             "value" : "Linear 이슈 변경"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień problem Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar uma issue do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar uma issue do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить задачу Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "แก้ไข issue ของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити проблему Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear مسئلہ تبدیل کریں"
           }
         },
         "zh-Hans" : {
@@ -47816,13 +48014,25 @@
     },
     "Comment on a Linear issue" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comentar em uma issue do Linear"
+            "value" : "Linear সমস্যায় মন্তব্য করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Linear-Problem kommentieren"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentar en una issue de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comentar en una issue de Linear"
@@ -47834,10 +48044,28 @@
             "value" : "Commenter une issue Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ecomenta peteĩ mba’e’oka Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear समस्या पर टिप्पणी करें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Komentari issue Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commenta un problema Linear"
           }
         },
         "ja" : {
@@ -47852,10 +48080,46 @@
             "value" : "Linear 이슈에 댓글 달기"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skomentuj problem Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentar em uma issue do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentar numa issue do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прокомментировать задачу Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "แสดงความคิดเห็นใน issue ของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прокоментувати проблему Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear مسئلے پر تبصرہ کریں"
           }
         },
         "zh-Hans" : {
@@ -58556,13 +58820,25 @@
     },
     "Create a Linear issue" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Criar uma issue no Linear"
+            "value" : "Linear-এ সমস্যা তৈরি করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Linear-Problem erstellen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear una issue en Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crear una issue en Linear"
@@ -58574,10 +58850,28 @@
             "value" : "Créer une issue Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoheñói peteĩ mba’e’oka Linear-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear में समस्या बनाएँ"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buat issue Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un problema Linear"
           }
         },
         "ja" : {
@@ -58592,10 +58886,46 @@
             "value" : "Linear 이슈 만들기"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz problem Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar uma issue no Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar uma issue no Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать задачу Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "สร้าง issue ใน Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створити проблему Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear میں مسئلہ بنائیں"
           }
         },
         "zh-Hans" : {
@@ -58614,13 +58944,25 @@
     },
     "Create a Linear label" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Criar uma etiqueta no Linear"
+            "value" : "Linear-এ লেবেল তৈরি করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Linear-Label erstellen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear una etiqueta en Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crear una etiqueta en Linear"
@@ -58632,10 +58974,28 @@
             "value" : "Créer un libellé Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoheñói peteĩ etiqueta Linear-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear में लेबल बनाएँ"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buat label Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea un’etichetta Linear"
           }
         },
         "ja" : {
@@ -58650,10 +59010,46 @@
             "value" : "Linear 라벨 만들기"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz etykietę Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar uma etiqueta no Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar um rótulo no Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать метку Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "สร้างป้ายใน Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створити мітку Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear میں لیبل بنائیں"
           }
         },
         "zh-Hans" : {
@@ -58672,13 +59068,25 @@
     },
     "Link Linear issue to conversation" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vincular issue do Linear à conversa"
+            "value" : "Linear সমস্যাকে কথোপকথনের সাথে লিঙ্ক করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear-Problem mit Unterhaltung verknüpfen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular issue de Linear a la conversación"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vincular issue de Linear a la conversación"
@@ -58690,10 +59098,28 @@
             "value" : "Lier l’issue Linear à la conversation"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embojoaju mba’e’oka Linear ñemongeta ndive"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear समस्या को बातचीत से जोड़ें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tautkan issue Linear ke percakapan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega il problema Linear alla conversazione"
           }
         },
         "ja" : {
@@ -58708,10 +59134,46 @@
             "value" : "Linear 이슈를 대화에 연결"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powiąż problem Linear z rozmową"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular issue do Linear à conversa"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar a issue do Linear à conversa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привязать задачу Linear к беседе"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "เชื่อม issue ของ Linear กับบทสนทนา"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прив’язати проблему Linear до бесіди"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear مسئلے کو گفتگو سے منسلک کریں"
           }
         },
         "zh-Hans" : {
@@ -58730,10 +59192,16 @@
     },
     "Link a pull request to Linear" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vincular pull request ao Linear"
+            "value" : "পুল অনুরোধকে Linear-এর সাথে লিঙ্ক করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull Request mit Linear verknüpfen"
           }
         },
         "es" : {
@@ -58742,16 +59210,40 @@
             "value" : "Vincular pull request a Linear"
           }
         },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular un pull request a Linear"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lier une pull request à Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embojoaju peteĩ pull request Linear-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पुल अनुरोध को Linear से जोड़ें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tautkan pull request ke Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega una pull request a Linear"
           }
         },
         "ja" : {
@@ -58766,10 +59258,46 @@
             "value" : "풀 리퀘스트를 Linear에 연결"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powiąż pull request z Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vincular pull request ao Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar pull request ao Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привязать pull request к Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "เชื่อม pull request กับ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прив’язати pull request до Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پل کی درخواست کو Linear سے منسلک کریں"
           }
         },
         "zh-Hans" : {
@@ -58788,10 +59316,16 @@
     },
     "Move Linear issue" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mover issue do Linear"
+            "value" : "Linear সমস্যা সরান"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear-Problem verschieben"
           }
         },
         "es" : {
@@ -58800,16 +59334,40 @@
             "value" : "Mover issue de Linear"
           }
         },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover la issue de Linear"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déplacer l’issue Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emongu’e mba’e’oka Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear समस्या ले जाएँ"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pindahkan issue Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta il problema Linear"
           }
         },
         "ja" : {
@@ -58824,10 +59382,46 @@
             "value" : "Linear 이슈 이동"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś problem Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover issue do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a issue do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переместить задачу Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ย้าย issue ของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемістити проблему Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear مسئلہ منتقل کریں"
           }
         },
         "zh-Hans" : {
@@ -58846,10 +59440,16 @@
     },
     "Post a Linear project update" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Publicar atualização de projeto no Linear"
+            "value" : "Linear প্রকল্প আপডেট পোস্ট করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projektupdate in Linear veröffentlichen"
           }
         },
         "es" : {
@@ -58858,16 +59458,40 @@
             "value" : "Publicar actualización de proyecto en Linear"
           }
         },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicar una actualización de proyecto en Linear"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publier une mise à jour de projet Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoherakuã peteĩ actualización proyecto Linear-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear प्रोजेक्ट अपडेट पोस्ट करें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kirim pembaruan proyek Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pubblica un aggiornamento del progetto Linear"
           }
         },
         "ja" : {
@@ -58882,10 +59506,46 @@
             "value" : "Linear 프로젝트 업데이트 게시"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opublikuj aktualizację projektu Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicar atualização de projeto no Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publicar atualização de projeto no Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опубликовать обновление проекта Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "โพสต์อัปเดตโปรเจกต์ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опублікувати оновлення проєкту Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear پروجیکٹ اپ ڈیٹ شائع کریں"
           }
         },
         "zh-Hans" : {
@@ -58904,13 +59564,25 @@
     },
     "Relate Linear issues" : {
       "localizations" : {
-        "pt-BR" : {
+        "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Relacionar issues do Linear"
+            "value" : "Linear সমস্যাগুলোকে সম্পর্কিত করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear-Probleme verknüpfen"
           }
         },
         "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relacionar issues de Linear"
+          }
+        },
+        "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Relacionar issues de Linear"
@@ -58922,10 +59594,28 @@
             "value" : "Relier des issues Linear"
           }
         },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embojoaju umi mba’e’oka Linear"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear समस्याओं को आपस में जोड़ें"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hubungkan issue Linear"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega problemi Linear"
           }
         },
         "ja" : {
@@ -58940,10 +59630,46 @@
             "value" : "Linear 이슈 연결"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powiąż problemy Linear"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relacionar issues do Linear"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relacionar issues do Linear"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Связать задачи Linear"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "เชื่อมโยง issue ของ Linear"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пов’язати проблеми Linear"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linear مسائل کو آپس میں جوڑیں"
           }
         },
         "zh-Hans" : {
@@ -318131,7 +318857,6 @@
         }
       }
     }
-
   },
   "version" : "1.0"
 }

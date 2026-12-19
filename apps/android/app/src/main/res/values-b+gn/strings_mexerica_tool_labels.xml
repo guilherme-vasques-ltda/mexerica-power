@@ -20,4 +20,15 @@
     <string name="mexerica_tool_linear_list_projects">Eliste umi proyecto Linear</string>
     <string name="mexerica_tool_linear_get_project">Emoñe’ẽ peteĩ proyecto Linear</string>
     <string name="mexerica_tool_linear_list_cycles">Eliste umi ciclo Linear</string>
+    <string name="mexerica_tool_linear_create_issue">Emoheñói peteĩ mba’e’oka Linear-pe</string>
+    <string name="mexerica_tool_linear_create_label">Emoheñói peteĩ etiqueta Linear-pe</string>
+    <string name="mexerica_tool_linear_project_update">Emoherakuã peteĩ actualización proyecto Linear-pe</string>
+    <string name="mexerica_tool_linear_comment">Ecomenta peteĩ mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_update_issue">Emoambue peteĩ mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_set_status">Emoambue estado mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_set_labels">Emoambue etiqueta mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_set_cycle_project">Emongu’e mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_link_pr">Embojoaju peteĩ pull request Linear-pe</string>
+    <string name="mexerica_tool_linear_relate_issues">Embojoaju umi mba’e’oka Linear</string>
+    <string name="mexerica_tool_linear_link_conversation">Embojoaju mba’e’oka Linear ñemongeta ndive</string>
 </resources>
