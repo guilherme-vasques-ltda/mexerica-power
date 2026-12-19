@@ -71,4 +71,5 @@
     <string name="mexerica_my_storage_step_mamute_1">Buat bucket di Object Storage.</string>
     <string name="mexerica_my_storage_step_mamute_2">Buat kunci akses untuk bucket itu.</string>
     <string name="mexerica_my_storage_step_mamute_3">Salin nama bucket, alamat S3 regionnya, dan kedua kunci ke sini.</string>
+    <string name="mexerica_my_storage_where">Di mana saya menemukannya?</string>
 </resources>
