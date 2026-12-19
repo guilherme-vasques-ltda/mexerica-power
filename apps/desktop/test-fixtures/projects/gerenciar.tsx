@@ -62,12 +62,51 @@ const projects = [
 
 Object.assign(window, {
   api: {
-    mexericaProjects: (_team: string, op: { kind: string }) =>
-      Promise.resolve(
-        op.kind === 'capabilities'
-          ? { ok: true, value: { projects: 1, projectManagement: 1, reposForBots: 1 } }
-          : { ok: true, value: { projects: params.has('empty') ? [] : projects } },
-      ),
+    mexericaProjects: (_team: string, op: { kind: string }) => {
+      const moved = params.has('movida')
+      const here = {
+        device: 'a'.repeat(32),
+        label: 'Notebook da Ana',
+        folder: moved ? 'moved' : 'chosen',
+        path: moved ? null : '/Users/ana/Projetos/loja-aurora',
+        repos: [
+          { fullName: 'exemplo-ltda/loja-web', state: moved ? 'missing' : 'ready' },
+          { fullName: 'exemplo-ltda/loja-api', state: moved ? 'missing' : 'ready' },
+          { fullName: 'exemplo-ltda/loja-legado', state: 'missing' },
+        ],
+      }
+      const answers: Record<string, unknown> = {
+        capabilities: {
+          projects: 1,
+          projectManagement: 1,
+          reposForBots: 1,
+          projectFolders: 1,
+        },
+        list: { projects: params.has('empty') ? [] : projects },
+        thisComputer: here,
+        folders: {
+          computers: [
+            { ...here, updatedAt: new Date().toISOString() },
+            {
+              device: 'b'.repeat(32),
+              label: 'Computador do escritório',
+              folder: 'default',
+              repos: here.repos.map((repo) => ({ ...repo, state: 'ready' })),
+              updatedAt: day(1),
+            },
+            {
+              device: 'c'.repeat(32),
+              label: 'Mac mini',
+              folder: 'moved',
+              repos: here.repos.map((repo) => ({ ...repo, state: 'missing' })),
+              updatedAt: day(6),
+            },
+          ],
+        },
+      }
+
+      return Promise.resolve({ ok: true, value: answers[op.kind] ?? null })
+    },
     atlasListGithubInstallations: () => Promise.resolve([{ installationId: 1 }]),
     atlasListGithubRepositories: () =>
       Promise.resolve([{ fullName: 'exemplo-ltda/site', defaultBranch: 'main', archived: false }]),
