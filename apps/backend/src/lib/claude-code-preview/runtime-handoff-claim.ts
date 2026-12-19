@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Which replica adopts a handed-off turn, and which handoffs are refused
 // instead. Split out of runtime-handoff.ts, which had reached the file line
 // limit, so the age policy below has somewhere to be explained.
+import { randomUUID } from 'node:crypto'
+
 import { getConversationBySessionId, markConversationWorkLost } from '@/lib/agent/db'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -22,6 +25,28 @@ export const HANDOFF_SETTLE_MS = 1_000
  * with their credentials, long after it was written.
  */
 export const HANDOFF_MAX_AGE_MS = 15 * 60_000
+/** How long an in-flight adoption claim holds a Redis handoff before another replica may recover it. */
+export const HANDOFF_CLAIM_LEASE_MS = 30_000
+
+const CAS_HDEL = `if redis.call('HGET', KEYS[1], ARGV[1]) == ARGV[2] then
+  return redis.call('HDEL', KEYS[1], ARGV[1])
+end
+return 0`
+
+const CAS_HSET = `if redis.call('HGET', KEYS[1], ARGV[1]) == ARGV[2] then
+  redis.call('HSET', KEYS[1], ARGV[1], ARGV[3])
+  return 1
+end
+return 0`
+
+/** Tracks the exact claimed Redis wire payload per claimed RuntimeHandoff for CAS ACK/requeue. */
+const claimedWire = new WeakMap<RuntimeHandoff, { key: string; raw: string }>()
+
+function stripClaimFields(handoff: RuntimeHandoff): RuntimeHandoff {
+  const { claimToken: _tok, claimExpiresAt: _exp, ...clean } = handoff
+
+  return clean
+}
 
 function parse(raw: string): RuntimeHandoff | null {
   try {
@@ -40,7 +65,11 @@ function parse(raw: string): RuntimeHandoff | null {
   }
 }
 
-/** Each handoff is claimed by exactly one replica: the one whose HDEL removed it. */
+/**
+ * Claims due handoffs using an in-place Redis CAS lease instead of deleting them before adoption.
+ * Stale/moved entries are atomically removed; live entries remain recoverable in Redis until
+ * explicitly acknowledged (`ackRuntimeHandoff`) or requeued (`requeueRuntimeHandoff`).
+ */
 export async function claimRuntimeHandoffs(now = Date.now()): Promise<RuntimeHandoff[]> {
   const all = await withRedis((redis) => redis.hgetall(HANDOFFS_KEY))
   const claimed: RuntimeHandoff[] = []
@@ -49,12 +78,10 @@ export async function claimRuntimeHandoffs(now = Date.now()): Promise<RuntimeHan
     const handoff = parse(raw)
 
     if (handoff && now - handoff.at < HANDOFF_SETTLE_MS) continue
-    // A handoff nobody adopted while its turn was still current is refused
-    // rather than resumed: adoption is unattended and runs as the teammate who
-    // wrote the turn, so hours later nobody is there to watch or confirm it.
     const stale = handoff !== null && now - handoff.at >= HANDOFF_MAX_AGE_MS
     let moved = stale
 
+    if (!stale && handoff?.claimExpiresAt && now < handoff.claimExpiresAt) continue
     if (!stale && handoff?.retryAfter && now < handoff.retryAfter) continue
 
     // An offline computer is waited for, not tried: the handoff stays as it is,
@@ -71,25 +98,76 @@ export async function claimRuntimeHandoffs(now = Date.now()): Promise<RuntimeHan
       if (sameRuntimeUrl(liveAttachment(conversation)?.runtimeUrl, handoff.runtimeUrl)) continue
       moved = true
     }
-    const removed = await withRedis((redis) =>
-      redis.eval(
-        `if redis.call('HGET', KEYS[1], ARGV[1]) == ARGV[2] then
-           return redis.call('HDEL', KEYS[1], ARGV[1])
-         end
-         return 0`,
-        1,
-        HANDOFFS_KEY,
-        key,
-        raw,
-      ),
+
+    if (!handoff || moved) {
+      const removed = await withRedis((redis) => redis.eval(CAS_HDEL, 1, HANDOFFS_KEY, key, raw))
+
+      if (removed === 1 && handoff && stale) await refuseStaleRuntimeHandoff(handoff, now)
+      continue
+    }
+
+    const clean = stripClaimFields(handoff)
+    const claimedRaw = JSON.stringify({
+      ...clean,
+      claimToken: randomUUID(),
+      claimExpiresAt: now + HANDOFF_CLAIM_LEASE_MS,
+    })
+    const leased = await withRedis((redis) =>
+      redis.eval(CAS_HSET, 1, HANDOFFS_KEY, key, raw, claimedRaw),
     )
 
-    if (removed !== 1 || !handoff) continue
-    if (stale) await refuseStaleRuntimeHandoff(handoff, now)
-    else if (!moved) claimed.push(handoff)
+    if (leased !== 1) continue
+    claimedWire.set(clean, { key, raw: claimedRaw })
+    claimed.push(clean)
   }
 
   return claimed
+}
+
+/** Atomically removes a claimed handoff from Redis after adoption, definitive skip, or exhaustion. */
+export async function ackRuntimeHandoff(handoff: RuntimeHandoff): Promise<boolean> {
+  const entry = claimedWire.get(handoff)
+
+  if (!entry) return false
+  const removed = await withRedis((redis) =>
+    redis.eval(CAS_HDEL, 1, HANDOFFS_KEY, entry.key, entry.raw),
+  )
+
+  if (removed === 1) claimedWire.delete(handoff)
+
+  return removed === 1
+}
+
+/**
+ * Transitions a claimed handoff back to retryable state (clearing claim lease and recording
+ * backoff/attempts). Returns `true` ONLY when Redis explicitly confirms persistence (`1`);
+ * on failure, the claimed lease remains in Redis so another sweep recovers it after lease expiry.
+ */
+export async function requeueRuntimeHandoff(
+  handoff: RuntimeHandoff,
+  next: RuntimeHandoff,
+): Promise<boolean> {
+  const cleanNext = JSON.stringify(stripClaimFields(next))
+  const entry = claimedWire.get(handoff)
+
+  if (entry) {
+    const updated = await withRedis((redis) =>
+      redis.eval(CAS_HSET, 1, HANDOFFS_KEY, entry.key, entry.raw, cleanNext),
+    )
+
+    if (updated === 1) {
+      claimedWire.delete(handoff)
+
+      return true
+    }
+
+    return false
+  }
+  const inserted = await withRedis((redis) =>
+    redis.hsetnx(HANDOFFS_KEY, `${next.teamId}:${next.conversationId}`, cleanNext),
+  )
+
+  return inserted === 1
 }
 
 /**

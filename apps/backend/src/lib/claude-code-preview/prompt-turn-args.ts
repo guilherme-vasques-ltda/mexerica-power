@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AcpHttpMcpServer, PreviewAgentUpdate } from './openab-acp-client'
 import type { OpenAbPermissionHandler, OpenAbSessionRuntime } from './openab-acp-session'
 import type { ProjectMemoryGrant } from './private-task'
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { ComputerWaitDelivery } from '@/mexerica/computer-wait/dispatch'
 import type { RuntimeAttachment } from './runtime-attachments'
 import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
@@ -12,6 +14,9 @@ export type PromptTurnArgs = {
   userId: string
   /** Durable conversation owner, when it differs from the turn's actor. */
   conversationOwnerUserId?: string
+  /** Immutable turn key and origin for this turn; carried into handoffs. */
+  turnKey?: string
+  turnOrigin?: AgentSessionOrigin
   locale: string
   /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */
   message: string

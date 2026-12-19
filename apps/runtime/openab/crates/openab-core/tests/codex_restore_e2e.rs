@@ -1,3 +1,4 @@
+//! Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! A real codex-acp session survives the pool dropping its agent and restoring it (#3371).
 //! Runs when `OPENAB_E2E_CODEX_ACP` (patched adapter) and `OPENAB_E2E_CODEX` (Codex CLI) are
 //! set. Codex talks to a local server that answers 401, which still records the turn.
@@ -113,7 +114,7 @@ async fn a_codex_session_is_restored_after_its_agent_is_dropped() {
         .unwrap();
 
     // Drop the agent and keep its session id, the way the pool suspends a session.
-    pool.suspend_session(key).await;
+    pool.suspend_session(key).await.expect("suspend session");
 
     pool.get_or_create(key, None, &[], None)
         .await
