@@ -558,15 +558,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.ts",
-          "version": "repo-file-v1:sha256:90eddad780b66463b0d25970a5de6a9fe290e1d2bfb794ad30ce5ab83712c865"
+          "version": "repo-file-v1:sha256:d82ac79912c252037d75ee84cadc86c314ab48cb9fced7a0ea9ac3176492dda1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/flow.mongo.test.ts",
-          "version": "repo-file-v1:sha256:9681dcf6ee1829287971bd1f98e2aa73740e9dc10fb355eb92a8cabc0b9e0277"
+          "version": "repo-file-v1:sha256:38bad67b6d3bc9cb3228772b2041a58f2bfdeb4dcbb8b3033142680761153ee3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/official-mcp/departures.ts",
-          "version": "repo-file-v1:sha256:a0f258d4192c5ac24ed296c9d2430bbbd1ad704506d60c3046002b58a81b642b"
+          "version": "repo-file-v1:sha256:33c83598e08c1b18907e3c423fb4344cc887a6e30d9821c4f1b5a7317ce3576c"
         }
       ]
     },
