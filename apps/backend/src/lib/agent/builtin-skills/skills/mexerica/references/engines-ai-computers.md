@@ -26,7 +26,7 @@ Connect and manage all AI sources in one screen:
     - *Keep bots out of browsers* (off by default): when off, bots can read and type in web browsers on your computer. Password, verification-code and card fields stay locked either way, and bots never control Mexerica's own windows.
     - *Ask before each app* (off by default): when off, **your own** bots, in a chat you are in, use apps without an approval card per app. Guests, other people's bots, and automatic tasks (triggers, automations, delegations) still get the card every time.
     - *Resume from your phone* (on by default): after you pause the bots on this computer, you, as its owner, can resume them from your phone as well as from the computer. A teammate who manages the computer can pause, never resume. Needs a phone app that offers Resume; until then, resume on the computer.
-    - An older Desktop that does not send these switches keeps the previous, stricter behavior (browsers refused, a card per app, resume only on the computer).
+    - These defaults are for a new install. A computer that already had Mexerica Desktop, and an older Desktop that does not send these switches, keep the previous, stricter behavior (browsers refused, a card per app, resume only on the computer) until you change them here.
   - **Sleep prevention (macOS only):** Off, While local tasks are running, or While signed in (+ only on power / keep screen on).
   - **Workspace folder** and **Local ports** (refreshes every 10 s, shows PID and allows stopping allowed processes).
 

@@ -161,9 +161,9 @@ export const OWN_COMPUTER_ACCESS: ComputerAccess = {
 }
 
 /**
- * The first switches of a computer that has none saved yet. Saved access switches, even an
- * unreadable file, are never touched: an existing install keeps what it had. A readable file
- * that predates the freer switches only gains those.
+ * The first switches of a computer that has none saved yet. A saved file, even an unreadable
+ * one, is never touched: an existing install keeps what it had, and the stricter mode until the
+ * person changes it here.
  */
 export function seedComputerAccess(
   dataDir: string,
@@ -172,14 +172,7 @@ export function seedComputerAccess(
 ): boolean {
   const file = computerAccessFile(dataDir)
 
-  if (existsSync(file)) {
-    const saved = accessFile(dataDir).settings
-
-    if (saved && COMPUTER_PREFERENCE_KEYS.every((key) => saved[key] === undefined))
-      storeComputerAccess(dataDir, preferences)
-
-    return false
-  }
+  if (existsSync(file)) return false
   mkdirSync(dataDir, { recursive: true, mode: 0o700 })
   try {
     writeFileSync(file, JSON.stringify({ ...access, ...preferences }), {

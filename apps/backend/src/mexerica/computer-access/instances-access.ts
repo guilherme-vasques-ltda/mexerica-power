@@ -15,7 +15,7 @@ export type ComputerAccessRequest = ComputerAccessSwitches & { paused?: boolean 
 export async function setLocalComputerAccess(
   target: Target,
   access: ComputerAccessRequest,
-  options?: { timeoutMs?: number },
+  options?: Parameters<typeof requestInstances>[2],
 ): Promise<{ screen: boolean; apps: boolean; terminal: boolean }> {
   const answer = await requestInstances(
     target,

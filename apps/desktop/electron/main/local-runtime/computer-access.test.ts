@@ -163,11 +163,11 @@ test('an existing install keeps its saved switches, and an unreadable file stays
   writeComputerAccess(saved, { apps: true })
   assert.equal(seedComputerAccess(saved, OWN_COMPUTER_ACCESS), false)
   assert.deepEqual(readComputerAccess(saved), { screen: false, apps: true, terminal: false })
-  // It only gains the freer switches it never had, and a later choice is kept.
-  assert.deepEqual(readComputerPreferences(saved), OWN_COMPUTER_PREFERENCES)
-  writeComputerPreferences(saved, { avoidBrowsers: true })
+  // It keeps the stricter mode until the person changes it here, and that choice is kept.
+  assert.deepEqual(readComputerPreferences(saved), DEFAULT_COMPUTER_PREFERENCES)
+  writeComputerPreferences(saved, { avoidBrowsers: false })
   seedComputerAccess(saved, OWN_COMPUTER_ACCESS)
-  assert.equal(readComputerPreferences(saved).avoidBrowsers, true)
+  assert.equal(readComputerPreferences(saved).avoidBrowsers, false)
   writeFileSync(path.join(broken, 'computer-access.json'), '{not json')
   assert.equal(seedComputerAccess(broken, OWN_COMPUTER_ACCESS), false)
   assert.deepEqual(readComputerAccess(broken), { screen: false, apps: false, terminal: false })
