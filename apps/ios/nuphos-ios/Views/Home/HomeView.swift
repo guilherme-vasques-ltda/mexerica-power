@@ -502,7 +502,7 @@ struct HomeView: View {
             // chat, and on Inbox, which lists neither, any of them.
             if page == .agent {
                 Button { showNewTask = true } label: {
-                    LucideIcon("plus", size: 16).frame(width: 36, height: 44)
+                    LucideIcon("plus", size: 16).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("New Task")
                 .disabled(store?.canStartTask != true)
@@ -529,7 +529,7 @@ struct HomeView: View {
                         }
                     }
                 } label: {
-                    LucideIcon("plus", size: 16).frame(width: 36, height: 44)
+                    LucideIcon("plus", size: 16).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Create")
                 .disabled(store?.canStartTask != true)
@@ -537,12 +537,12 @@ struct HomeView: View {
             // On an iPhone both live in the account, in the floating bar.
             if !usesMexericaBar {
             Button { workspacePage = .runtimes } label: {
-                LucideIcon("monitor", size: 16).frame(width: 36, height: 44)
+                LucideIcon("monitor", size: 16).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Computers & runtimes")
             .disabled(store == nil)
             Button { showProfile = true } label: {
-                AvatarView(user: user, size: 24).frame(width: 36, height: 44)
+                AvatarView(user: user, size: 24).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Account")
             }

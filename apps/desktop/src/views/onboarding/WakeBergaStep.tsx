@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Check, Loader2, Sparkles } from 'lucide-react'
+import { Bot, Check, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
@@ -75,7 +75,7 @@ function ManagedAiComingSoon() {
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-line-control bg-surface-muted px-3.5 py-2.5">
       <div className="flex min-w-0 items-center gap-2.5">
-        <Sparkles className="size-4 shrink-0 text-tertiary" strokeWidth={1.8} aria-hidden />
+        <Bot className="size-4 shrink-0 text-tertiary" strokeWidth={1.8} aria-hidden />
         <div className="min-w-0">
           <p className="truncate text-[13px] font-medium text-primary">{t('Mexerica AI')}</p>
           <p className="truncate text-[12px] text-tertiary">

@@ -48,6 +48,18 @@ test('each known service may only call its own host, over https', () => {
   expect(connectionTarget(settings, { service: 'aws', region: 'sa-east-1' })).toEqual({
     region: 'sa-east-1',
   })
+  expect(
+    connectionTarget(settings, {
+      service: 'bunny',
+      endpoint: 'https://de-s3.storage.bunnycdn.com',
+    }),
+  ).toEqual({ endpoint: 'https://de-s3.storage.bunnycdn.com', region: 'de' })
+  expect(
+    connectionTarget(settings, {
+      service: 'bunny',
+      endpoint: 'https://syd-s3.storage.bunnycdn.com',
+    }),
+  ).toEqual({ endpoint: 'https://syd-s3.storage.bunnycdn.com', region: 'syd' })
 
   for (const bad of [
     { service: 'r2', endpoint: R2.replace('https', 'http') },
@@ -62,6 +74,11 @@ test('each known service may only call its own host, over https', () => {
     { service: 'r2' },
     { service: 'b2', endpoint: 'https://127.0.0.1' },
     { service: 'bunny', endpoint: 'https://storage.bunnycdn.com.evil.test' },
+    { service: 'bunny', endpoint: 'https://de-s3.storage.bunnycdn.com.evil.test' },
+    // The plain storage hosts speak only Bunny's own API, never S3.
+    { service: 'bunny', endpoint: 'https://storage.bunnycdn.com' },
+    { service: 'bunny', endpoint: 'https://ny.storage.bunnycdn.com' },
+    { service: 'bunny', endpoint: 'http://de-s3.storage.bunnycdn.com' },
     { service: 'mamute', endpoint: 'https://s3-us-east-1.mamutecloud.com.evil.test' },
     { service: 'mamute', endpoint: 'http://s3-us-east-1.mamutecloud.com' },
     { service: 'mamute', endpoint: 'https://api.mamutecloud.com' },

@@ -188,7 +188,7 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
 
     expect(missing.status).toBe(400)
     expect(await missing.json()).toMatchObject({
-      error: { code: 'storage_connection_failed', message: 'This bucket does not exist' },
+      error: { code: 'storage_bucket_not_found', message: 'This bucket does not exist' },
     })
     expect(
       (await call(connection, 'PUT', { ...keys, endpoint: 'https://s3.example.test' })).status,
