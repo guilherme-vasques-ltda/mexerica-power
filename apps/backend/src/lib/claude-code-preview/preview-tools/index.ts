@@ -32,6 +32,7 @@ import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
+import { projectDeliverablesToolModule } from '@/mexerica/projects/deliverables/tool'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
@@ -225,6 +226,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionCheckpointToolModule()),
   (ctx) => voiceAudioToolModule(ctx),
   (ctx) => personalAreasToolModule(ctx),
+  (ctx) => projectDeliverablesToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(loopToolModule()),
   () => Promise.resolve(supportReportToolModule()),
