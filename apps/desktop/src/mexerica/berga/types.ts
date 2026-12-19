@@ -2,6 +2,7 @@
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
 import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
 import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
+import type { BergaProposal } from './proposal-types.ts'
 
 export const TOWER_STATUSES = [
   'attention',
@@ -104,19 +105,7 @@ export type BergaBot = {
   }
 }
 
-export type BergaProposal = {
-  id: string
-  /** The Bot suggested (a new one, or the one a handoff goes to). */
-  name: string
-  /** What it would do, or what the handoff asks. */
-  role: string
-  summary?: string
-  avatar?: string
-  createdAt: string
-  kind?: 'bot' | 'handoff'
-  botId?: string
-  originSessionId?: string
-}
+export * from './proposal-types.ts'
 
 export * from './autopilot-types.ts'
 export const AUTONOMY_ID = /^[a-f0-9]{64}$/iu

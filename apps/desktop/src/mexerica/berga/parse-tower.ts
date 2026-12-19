@@ -1,3 +1,4 @@
+import { parseLoopProposal, parseProposal } from './parse-proposal.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
 import { withRowExtras } from './parse-tower-row.ts'
 import { AUTONOMY_ID, AUTONOMY_READS, AUTONOMY_STATUSES, TOWER_STATUSES } from './types.ts'
@@ -8,7 +9,6 @@ import type {
   AutonomyRule,
   BergaAttentionItem,
   BergaBot,
-  BergaProposal,
   BergaRequest,
   TowerItem,
   TowerPage,
@@ -167,23 +167,6 @@ export function parseBot(raw: Raw): BergaBot | null {
   )
 }
 
-function parseProposal(raw: Raw): BergaProposal | null {
-  const proposalId = text(raw.id)
-
-  if (!proposalId) return null
-  const proposal: BergaProposal = {
-    id: proposalId,
-    name: text(raw.name) ?? '',
-    role: text(raw.role) ?? '',
-    createdAt: text(raw.createdAt) ?? '',
-    ...(raw.kind === 'bot' || raw.kind === 'handoff'
-      ? { kind: raw.kind === 'bot' ? 'bot' : 'handoff' }
-      : {}),
-  }
-
-  return optional(proposal, raw, ['botId', 'originSessionId', 'avatar', 'summary'])
-}
-
 function parseCriterion(raw: Raw, status: AutonomyRule['status']) {
   if (raw.kind === 'read') {
     const tool = AUTONOMY_READS.find((entry) => entry === raw.tool)
@@ -264,7 +247,10 @@ export function parseTower(value: unknown): TowerPage {
       .map((raw) => parseRequest(raw, value.requestPause === 1))
       .filter(present),
     bots: list(value.bots).map(parseBot).filter(present),
-    proposals: list(value.proposals).map(parseProposal).filter(present),
+    proposals: [
+      ...list(value.proposals).map(parseProposal).filter(present),
+      ...list(value.loopProposals).map(parseLoopProposal).filter(present),
+    ],
     asOf: text(value.asOf) ?? '',
   }
 }

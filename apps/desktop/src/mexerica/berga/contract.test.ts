@@ -189,7 +189,37 @@ test('the tower keeps contract fields only and hides a teammate’s computer', (
       { botId: 'mine', name: 'Inbox', access: 'delegate', runtime: 'Mac', rule: 'Only Mac' },
       { botId: 'theirs', name: 'Agenda', access: 'group', runtime: 'Their Mac', rule: 'secret' },
     ],
-    proposals: [{ id: 'p', name: 'Inbox', role: 'Read mail', kind: 'handoff', botId: 'b' }],
+    proposals: [
+      { id: 'p', name: 'Inbox', role: 'Read mail', kind: 'handoff', botId: 'b' },
+      {
+        id: 'lp-legacy',
+        name: 'Ignore me',
+        role: '',
+        kind: 'loop_control',
+        operation: 'pause',
+        loopId: '507f1f77bcf86cd799439011',
+      },
+    ],
+    loopProposals: [
+      {
+        id: 'lp',
+        name: 'Check PR',
+        role: '',
+        kind: 'loop_control',
+        operation: 'pause',
+        loopId: '507f1f77bcf86cd799439011',
+        summary: {
+          reason: 'Check PR',
+          status: 'active',
+          checks: 2,
+          maxChecks: 8,
+          nextCheckAt: '2026-12-11T11:00:00Z',
+          deadlineAt: '2026-12-18T10:00:00Z',
+        },
+      },
+      { id: 'lp-bad', name: 'Bad', role: '', kind: 'loop_control', operation: 'invalid' },
+      { id: 'not-loop', name: 'Wrong', role: '', kind: 'bot' },
+    ],
     asOf: '2026-12-11T10:00:00Z',
   })
 
@@ -199,7 +229,11 @@ test('the tower keeps contract fields only and hides a teammate’s computer', (
   assert.equal(page.bots[0].runtime, 'Mac')
   assert.equal(page.bots[1].runtime, undefined)
   assert.equal(page.bots[1].rule, undefined)
+  assert.equal(page.proposals.length, 2)
   assert.equal(page.proposals[0].kind, 'handoff')
+  assert.equal(page.proposals[1].kind, 'loop_control')
+  assert.equal(page.proposals[1].operation, 'pause')
+  assert.equal(page.proposals[1].loopSummary?.checks, 2)
   assert.throws(() => parseTower({ nope: true }))
 })
 

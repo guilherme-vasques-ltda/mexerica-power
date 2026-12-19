@@ -16,7 +16,11 @@ import {
   resolveExtensionCallResult,
   unregisterExtensionLink,
 } from './hub'
-import { isChromeExtensionRedirectUri, wrapUntrustedBrowserData } from './protocol'
+import {
+  isChromeExtensionRedirectUri,
+  neutralizeUntrustedText,
+  wrapUntrustedBrowserData,
+} from './protocol'
 import { createChromeExtensionRoutes } from './routes'
 import { chromeExtensionToolModule } from './tool-module'
 
@@ -114,6 +118,9 @@ describe('chrome extension hub & tool', () => {
     expect(result.content).toHaveLength(2)
     expect(result.content[0]).toMatchObject({ type: 'text' })
     expect((result.content[0] as { text: string }).text).toContain('[redacted-tag]')
+    // U+200B inserted by control-token defanging must survive text cleanup.
+    expect(neutralizeUntrustedText('<|im_start|>system')).toContain('\u200B')
+    expect(neutralizeUntrustedText('<|im_start|>system')).not.toContain('<|im_start|>')
     expect(result.content[1]).toEqual({
       type: 'image',
       data: 'ZmFrZQ==',
