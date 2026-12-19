@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 
 import {
   buildPressureHandoffPlan,
+  PRESSURE_DISMISS_TTL_MS,
   pressureDismissKey,
   pressureReasonsText,
 } from './pressureHandoff'
@@ -26,6 +27,27 @@ export type UsePressureHandoffInput = {
   devices: AgentDevice[]
   runtimeControl: RuntimeControl | undefined
   hasUnsyncedLocalFiles?: boolean
+  now?: () => number
+}
+
+const dismissedUntil = new Map<string, number>()
+
+// eslint-disable-next-line react-refresh/only-export-components -- test helper for deterministic TTL checks
+export function clearPressureDismissals(): void {
+  dismissedUntil.clear()
+}
+
+function isDismissed(key: string, nowMs: number): boolean {
+  const until = dismissedUntil.get(key)
+
+  if (until === undefined) return false
+  if (until <= nowMs) {
+    dismissedUntil.delete(key)
+
+    return false
+  }
+
+  return true
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- hook and its banner live together
@@ -36,6 +58,7 @@ export function usePressureHandoff({
   devices,
   runtimeControl,
   hasUnsyncedLocalFiles = false,
+  now = Date.now,
 }: UsePressureHandoffInput): { banner: ReactNode | null } {
   const plan = buildPressureHandoffPlan({
     active,
@@ -46,21 +69,21 @@ export function usePressureHandoff({
   })
   const dismissKey = plan ? pressureDismissKey(sessionId, plan.pressure.deviceId) : null
   const [prevDismissKey, setPrevDismissKey] = useState<string | null>(dismissKey)
-  const [dismissedKey, setDismissedKey] = useState<string | null>(null)
+  const [, setDismissRevision] = useState(0)
   const [confirmingTargetId, setConfirmingTargetId] = useState<string | null>(null)
   const [moving, setMoving] = useState(false)
   const inFlightRef = useRef(false)
 
-  // Clear dismissal and pending confirmation when pressure resolves or the session/host changes.
+  // Clear pending confirmation when pressure resolves or the session/host changes;
+  // dismissal itself persists across brief pressure spikes via TTL.
   if (prevDismissKey !== dismissKey) {
     setPrevDismissKey(dismissKey)
-    setDismissedKey(null)
     setConfirmingTargetId(null)
   }
 
-  if (!plan || !dismissKey || dismissedKey === dismissKey) return { banner: null }
+  if (!plan || !dismissKey || isDismissed(dismissKey, now())) return { banner: null }
 
-  const busy = moving || runtimeControl?.selectDisabled === true
+  const busy = moving || runtimeControl?.selectDisabled === true || Boolean(runtimeControl?.confirm)
 
   const executeMove = async (target: HandoffTarget) => {
     const onSelect = runtimeControl?.onSelect
@@ -104,7 +127,8 @@ export function usePressureHandoff({
         onCancelConfirm={() => setConfirmingTargetId(null)}
         onDismiss={() => {
           setConfirmingTargetId(null)
-          setDismissedKey(dismissKey)
+          dismissedUntil.set(dismissKey, now() + PRESSURE_DISMISS_TTL_MS)
+          setDismissRevision((rev) => rev + 1)
         }}
       />
     ),
@@ -149,8 +173,8 @@ export function PressureHandoffBanner({
         <div className="text-[12px] text-secondary">
           {confirming && bestTarget
             ? t(
-                'Local files attached here stay on {name} and will not move with this conversation.',
-                { name: deviceName },
+                'Unsynced local files will not move with this conversation. Continue moving to {name}?',
+                { name: targetName },
               )
             : bestTarget
               ? bestTarget.memoryPercent !== null
@@ -158,7 +182,7 @@ export function PressureHandoffBanner({
                     name: targetName,
                     percent: String(bestTarget.memoryPercent),
                   })
-                : t('{name} has spare capacity.', { name: targetName })
+                : t('{name} is available to continue this conversation.', { name: targetName })
               : t('No other healthy machine is available to move this conversation right now.')}
           {!confirming && pressure.heaviestSession
             ? ` ${t('Heaviest session: {session}.', { session: pressure.heaviestSession.label })}`
@@ -194,6 +218,7 @@ export function PressureHandoffBanner({
         <IconButton
           size="sm"
           label={t('Dismiss')}
+          disabled={busy}
           icon={<X aria-hidden strokeWidth={2} />}
           onClick={onDismiss}
         />

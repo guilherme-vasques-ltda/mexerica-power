@@ -35,7 +35,8 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { createRoot } = await import('react-dom/client')
-const { usePressureHandoff } = await import('./PressureHandoffBanner')
+const { clearPressureDismissals, usePressureHandoff } = await import('./PressureHandoffBanner')
+const { PRESSURE_DISMISS_TTL_MS } = await import('./pressureHandoff')
 
 const GB = 1024 ** 3
 
@@ -225,7 +226,10 @@ test('requires explicit confirmation before moving when local files are unsynced
     moveBtn.click()
   })
   assert.equal(calls.length, 0)
-  assert.match(view.container.textContent ?? '', /Local files attached here stay on Mac A/)
+  assert.match(
+    view.container.textContent ?? '',
+    /Unsynced local files will not move with this conversation\. Continue moving to Mac B\?/,
+  )
 
   const confirmBtn = findButton(view.container, 'Move anyway')
 
@@ -299,27 +303,67 @@ test('ignores double-click while transfer is in flight', async () => {
     moveBtn.click()
   })
   assert.equal(callCount, 1)
+  assert.equal((findButton(view.container, 'Moving…') as HTMLButtonElement).disabled, true)
+  assert.equal(
+    (view.container.querySelector('button[aria-label="Dismiss"]') as HTMLButtonElement).disabled,
+    true,
+  )
   await act(async () => {
     resolveMove()
   })
   await view.unmount()
 })
 
-test('dismiss hides the banner for the current session', async () => {
+test('stays disabled while runtimeControl.confirm dialog is open', async () => {
+  clearPressureDismissals()
   const current = pressuredDevice()
   const target = healthyDevice('mac-b', 'Mac B', 4)
   const view = await mount({
     active: true,
-    sessionId: 's1',
+    sessionId: 's-confirm',
     device: current,
     devices: [current, target],
     runtimeControl: {
-      sessionId: 's1',
+      sessionId: 's-confirm',
+      value: { id: 'rt-a', provider: 'claude-code', label: 'A' },
+      options: [runtime('rt-a', 'mac-a', 'Mac A'), runtime('rt-b', 'mac-b', 'Mac B')],
+      onSelect: () => {},
+      confirm: {
+        title: 'Move to Mac B?',
+        description: 'Folder missing.',
+        confirmLabel: 'Move',
+        onConfirm: () => {},
+        onCancel: () => {},
+      },
+    },
+  })
+
+  const moveBtn = findButton(view.container, 'Moving…') as HTMLButtonElement
+
+  assert.ok(moveBtn)
+  assert.equal(moveBtn.disabled, true)
+  await view.unmount()
+})
+
+test('dismiss persists across brief pressure oscillation and expires after TTL', async () => {
+  clearPressureDismissals()
+  let clock = 1_000_000
+  const current = pressuredDevice()
+  const target = healthyDevice('mac-b', 'Mac B', 4)
+  const baseProps = {
+    active: true,
+    sessionId: 's-ttl',
+    device: current,
+    devices: [current, target],
+    now: () => clock,
+    runtimeControl: {
+      sessionId: 's-ttl',
       value: { id: 'rt-a', provider: 'claude-code', label: 'A' },
       options: [runtime('rt-a', 'mac-a', 'Mac A'), runtime('rt-b', 'mac-b', 'Mac B')],
       onSelect: () => {},
     },
-  })
+  }
+  const view = await mount(baseProps)
 
   const dismissBtn = view.container.querySelector(
     'button[aria-label="Dismiss"]',
@@ -331,4 +375,19 @@ test('dismiss hides the banner for the current session', async () => {
   })
   assert.equal(view.container.querySelector('[role=region]'), null)
   await view.unmount()
+
+  // Pressure returns within TTL: stays dismissed.
+  clock += 5_000
+  const second = await mount(baseProps)
+
+  assert.equal(second.container.querySelector('[role=region]'), null)
+  await second.unmount()
+
+  // After TTL expires, banner is allowed to show again.
+  clock += PRESSURE_DISMISS_TTL_MS
+  const third = await mount(baseProps)
+
+  assert.ok(third.container.querySelector('[role=region]'))
+  await third.unmount()
+  clearPressureDismissals()
 })

@@ -3,7 +3,10 @@
 import { t } from '../../i18n/index.ts'
 import { diskWarning } from '../../views/settings/boxMetricsPresentation.ts'
 
-import { MEMORY_WARN_PERCENT } from '../../../shared/mexerica/machine-memory.ts'
+import {
+  DEFAULT_MEMORY_LIMIT,
+  MEMORY_WARN_PERCENT,
+} from '../../../shared/mexerica/machine-memory.ts'
 import { machineMemory, sessionLabel } from './presentation.ts'
 
 import type { AgentDevice } from '../../api/device-types.ts'
@@ -11,7 +14,7 @@ import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelecto
 import type { AgentProvider, RuntimeInstance } from '../../types/runtime.ts'
 
 export const CPU_PRESSURE_PERCENT = 90
-export const DISK_PRESSURE_PERCENT = 90
+export const PRESSURE_DISMISS_TTL_MS = 15 * 60 * 1000
 
 export type PressureReason = 'memory' | 'disk' | 'cpu'
 
@@ -91,7 +94,7 @@ export function detectHostPressure(device: AgentDevice | undefined): HostPressur
     reasons,
     memoryBlocked: memory?.blocked === true,
     memoryPercent: memory?.percent ?? null,
-    memoryLimitPercent: memory?.limit.percent ?? 90,
+    memoryLimitPercent: memory?.limit.percent ?? DEFAULT_MEMORY_LIMIT.percent,
     diskPercent: disk?.percent ?? null,
     cpuPercent,
     heaviestSession: heaviest
@@ -125,29 +128,23 @@ export function rankHandoffTargets({
 
       const candidateDevice = deviceById.get(localDeviceId)
 
-      if (candidateDevice?.online === false) continue
+      // Require live metrics on local targets so stale or offline hosts are never offered as spare capacity.
+      if (!candidateDevice || candidateDevice.online === false) continue
+      if (candidateDevice.metricsStatus !== 'live') continue
+      if (detectHostPressure(candidateDevice) !== null) continue
+      const candidateMemory = machineMemory(candidateDevice)
 
-      let memoryPercent: number | null = null
-
-      if (candidateDevice) {
-        if (detectHostPressure(candidateDevice) !== null) continue
-        const candidateMemory = machineMemory(candidateDevice)
-
-        if (candidateMemory?.blocked) continue
-        if (candidateMemory?.percent !== null && candidateMemory?.percent !== undefined) {
-          if (candidateMemory.percent >= MEMORY_WARN_PERCENT) continue
-          memoryPercent = candidateMemory.percent
-        }
-      }
+      if (!candidateMemory || candidateMemory.blocked || candidateMemory.percent === null) continue
+      if (candidateMemory.percent >= MEMORY_WARN_PERCENT) continue
 
       targets.push({
         runtimeId: option.id,
         label: option.label,
         provider: option.provider,
         deviceId: localDeviceId,
-        deviceLabel: candidateDevice?.label ?? option.local?.deviceLabel ?? null,
-        memoryPercent,
-        access: candidateDevice?.access,
+        deviceLabel: candidateDevice.label ?? option.local?.deviceLabel ?? null,
+        memoryPercent: candidateMemory.percent,
+        access: candidateDevice.access,
       })
       continue
     }
@@ -217,18 +214,14 @@ export function buildPressureHandoffPlan({
 export function pressureReasonsText(pressure: HostPressureState): string {
   const parts: string[] = []
 
-  if (pressure.reasons.includes('memory')) {
-    parts.push(t('RAM {percent}%', { percent: String(pressure.memoryPercent ?? 100) }))
+  if (pressure.reasons.includes('memory') && pressure.memoryPercent !== null) {
+    parts.push(t('RAM {percent}%', { percent: String(pressure.memoryPercent) }))
   }
-  if (pressure.reasons.includes('disk')) {
-    parts.push(
-      t('Disk {percent}%', { percent: String(pressure.diskPercent ?? DISK_PRESSURE_PERCENT) }),
-    )
+  if (pressure.reasons.includes('disk') && pressure.diskPercent !== null) {
+    parts.push(t('Disk {percent}%', { percent: String(pressure.diskPercent) }))
   }
-  if (pressure.reasons.includes('cpu')) {
-    parts.push(
-      t('CPU {percent}%', { percent: String(pressure.cpuPercent ?? CPU_PRESSURE_PERCENT) }),
-    )
+  if (pressure.reasons.includes('cpu') && pressure.cpuPercent !== null) {
+    parts.push(t('CPU {percent}%', { percent: String(pressure.cpuPercent) }))
   }
 
   return parts.join(' · ')

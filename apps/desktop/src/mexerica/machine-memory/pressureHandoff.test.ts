@@ -142,6 +142,7 @@ test('rankHandoffTargets excludes unhealthy, same-host, offline, disabled, and e
     },
   })
   const offlineMac = makeDevice({ deviceId: 'mac-e', label: 'Mac E', online: false })
+  const staleMac = makeDevice({ deviceId: 'mac-g', label: 'Mac G', metricsStatus: 'stale' })
   const spareCodex = makeDevice({
     deviceId: 'mac-f',
     label: 'Mac F',
@@ -155,7 +156,7 @@ test('rankHandoffTargets excludes unhealthy, same-host, offline, disabled, and e
     currentRuntimeId: 'rt-a',
     currentDeviceId: 'mac-a',
     currentProvider: 'claude-code',
-    devices: [makeDevice(), healthyMac, busyMac, hotCpuMac, offlineMac, spareCodex],
+    devices: [makeDevice(), healthyMac, busyMac, hotCpuMac, offlineMac, staleMac, spareCodex],
     options: [
       makeLocalRuntime('rt-a', 'mac-a', 'Mac A'),
       makeLocalRuntime('rt-a-2', 'mac-a', 'Mac A'),
@@ -163,6 +164,8 @@ test('rankHandoffTargets excludes unhealthy, same-host, offline, disabled, and e
       makeLocalRuntime('rt-c', 'mac-c', 'Mac C'),
       makeLocalRuntime('rt-d', 'mac-d', 'Mac D'),
       makeLocalRuntime('rt-e', 'mac-e', 'Mac E'),
+      makeLocalRuntime('rt-g', 'mac-g', 'Mac G'),
+      makeLocalRuntime('rt-unknown', 'mac-missing', 'Mac Missing'),
       makeLocalRuntime('rt-f', 'mac-f', 'Mac F', { provider: 'codex' }),
       makeLocalRuntime('rt-off', 'mac-b', 'Mac B', {
         local: {
