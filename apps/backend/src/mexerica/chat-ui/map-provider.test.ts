@@ -1,7 +1,6 @@
 import { MAX_MAP_IMAGE_LENGTH } from '@mexerica/chat-ui'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-
 import {
   cachedTile,
   clearStaticMaps,
