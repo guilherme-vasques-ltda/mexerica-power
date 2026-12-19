@@ -1,7 +1,10 @@
 import type { Recording } from './dictation-take.ts'
 
-/** The rate Muse reads natively; it also takes 16 kHz, never anything else. */
-export const MUSE_RATE = 24_000
+/**
+ * Muse reads 16 or 24 kHz; 16 kHz keeps ten minutes, its longest take, near 19 MB, under the
+ * server's upload limit.
+ */
+export const MUSE_RATE = 16_000
 
 /** Mono 16-bit PCM samples in a RIFF/WAVE file, the only audio Muse reads. */
 export function pcmWav(samples: Float32Array, rate = MUSE_RATE): Uint8Array<ArrayBuffer> {
@@ -34,7 +37,7 @@ export function pcmWav(samples: Float32Array, rate = MUSE_RATE): Uint8Array<Arra
 }
 
 /**
- * The take decoded and mixed down to mono at 24 kHz by the browser's own audio engine, on this
+ * The take decoded and mixed down to mono at 16 kHz by the browser's own audio engine, on this
  * computer, so Muse gets the WAV it reads without any other program.
  */
 export async function museWav(file: Recording): Promise<Recording> {

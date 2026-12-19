@@ -5,9 +5,15 @@ import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { voiceCapabilities } from './capabilities'
-import { MUSE_TERMS_VERSION, dictationTranscriptOf, museWavSeconds } from './dictation'
+import {
+  MUSE_MAX_SECONDS,
+  MUSE_TERMS_VERSION,
+  dictationTranscriptOf,
+  museWavSeconds,
+} from './dictation'
 import { createMexericaVoiceRoutes } from './routes'
 import { memoryDeps } from './test-doubles'
+import { TRANSCRIPTION_MAX_AUDIO_BYTES } from './transcription-upload'
 
 import type { StoredVoiceKey } from './keys'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
@@ -303,11 +309,23 @@ test('Muse needs its notice accepted first, then only a mono PCM WAV up to ten m
   expect(await code(long)).toBe('voice_recording_too_long')
   expect(h.providerCalls()).toHaveLength(0)
   expect((await h.dictate('meta', new Blob([wav(2)], { type: 'audio/wav' }))).status).toBe(200)
+  expect((await h.dictate('meta', new Blob([wav(2, 16_000)], { type: 'audio/wav' }))).status).toBe(
+    200,
+  )
+})
+
+test("ten minutes of Muse WAV fit the upload limit at 16 kHz, the app's rate, not at 24 kHz", () => {
+  const tenMinutes = (rate: number) => 44 + MUSE_MAX_SECONDS * rate * 2
+
+  expect(tenMinutes(16_000)).toBeLessThanOrEqual(TRANSCRIPTION_MAX_AUDIO_BYTES)
+  expect(tenMinutes(24_000)).toBeGreaterThan(TRANSCRIPTION_MAX_AUDIO_BYTES)
 })
 
 test('a WAV is read by its header, and each answer shape gives only its text', () => {
   expect(museWavSeconds(wav(2.5))).toBe(2.5)
   expect(museWavSeconds(wav(1, 24_000, 2))).toBeNull()
+  expect(museWavSeconds(wav(2, 16_000))).toBe(2)
+  for (const rate of [8000, 22_050, 44_100, 48_000]) expect(museWavSeconds(wav(1, rate))).toBeNull()
   expect(museWavSeconds(WEBM)).toBeNull()
   expect(dictationTranscriptOf('meta', { text: 'x' })).toBeNull()
   expect(dictationTranscriptOf('elevenlabs', { text: 'oi', language_code: '<b>' })).toEqual({
