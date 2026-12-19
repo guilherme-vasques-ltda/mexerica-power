@@ -85,6 +85,13 @@ enum LiveCallModelTests {
               "a server before the choice still offers Gemini")
         check(!LiveCallModel.readsGeminiBot(provider: "google", offer: offer?.relay) && !LiveCallModel.readsGeminiBot(provider: "google", offer: nil),
               "a server before the choice is never asked for it: its Gemini calls open as before")
+        // What a person may let Berga do by voice in one call: read only as a whole number, absent on servers before it.
+        let actsOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"bergaActs":1"#).utf8))
+        check(actsOffer?.relay?.bergaActs == 1 && offer?.relay?.bergaActs == nil, "bergaActs is read when announced, and absent on a server before it")
+        for wrong in ["true", #""1""#, "1.5"] {
+            let read = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"bergaActs":"# + wrong).utf8))
+            check(read?.relay != nil && read?.relay?.bergaActs == nil, "bergaActs that is not a whole number is not an offer: \(wrong)")
+        }
         let botOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"geminiBot":1"#).utf8))
         check(botOffer?.relay?.geminiBot == 1 && botOffer?.relay?.geminiTerms == 1, "the choice's version is read beside the terms'")
         let bergaOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"berga":1"#).utf8))

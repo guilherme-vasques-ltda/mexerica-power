@@ -376,7 +376,7 @@ test('a row opens its details, its work session and its Inbox question', async (
   await view.click('Revisar resposta à Aurora')
   assert.match(view.text(), /Contrato conferido\. Nada foi enviado\./)
   assert.match(view.text(), /Mac · Claude Code/)
-  await view.click('Open work session')
+  await view.click('Open work conversation')
   assert.deepEqual(view.opened, ['needs-1'])
   await view.click('Answer in Inbox')
   assert.deepEqual(selected, ['question-7'])

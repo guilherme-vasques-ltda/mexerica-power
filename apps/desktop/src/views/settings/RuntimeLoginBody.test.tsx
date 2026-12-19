@@ -91,14 +91,14 @@ test('a fast setup moves through its steps with no bar or count', async () => {
 
   try {
     await view.show(null)
-    assert.match(view.text(), /Starting the runtime on Atlas Studio/)
+    assert.match(view.text(), /Starting the AI on Atlas Studio/)
     assert.equal(view.container.querySelector('.setup-bar'), null)
 
     view.clock.now += 1_500
     await view.wait(250)
     await view.show(installing)
     // The started step keeps its check before the install shows.
-    assert.match(view.text(), /Runtime started on Atlas Studio/)
+    assert.match(view.text(), /AI started on Atlas Studio/)
     assert.doesNotMatch(view.text(), /cursor\.com/)
     await view.wait(700)
     assert.match(view.text(), /Installing Cursor/)
@@ -185,7 +185,7 @@ test('a failed install turns its own step red, with the command and the raw erro
     await view.wait(250)
     await view.show({ attemptId: 'a', state: 'failed', error })
 
-    assert.match(view.text(), /Runtime started on Atlas Studio/)
+    assert.match(view.text(), /AI started on Atlas Studio/)
     assert.match(view.text(), /Cursor’s installer stopped/)
     assert.match(view.text(), /0:09/)
     assert.match(view.text(), /curl -fsSL https:\/\/cursor\.com\/install \| bash/)
@@ -316,7 +316,7 @@ test('a saved key is removed after a confirmation, or swapped for the account', 
 
     click(view.container, 'Back')
     click(view.container, 'Claude account with subscriptionPro, Max, Team, or Enterprise')
-    assert.match(view.text(), /The key is removed from the runtime first/)
+    assert.match(view.text(), /The key is removed from the AI first/)
     assert.doesNotMatch(view.text(), /ABCD–1234/)
     click(view.container, 'Continue with Claude')
     assert.deepEqual(calls, [false, true])

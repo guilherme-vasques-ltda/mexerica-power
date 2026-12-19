@@ -14,6 +14,7 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
+import type { ChatPreviewsWindowApi } from './chat-ui/window-api'
 import type { CatalogWindowApi } from './composio/window-bridge'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
@@ -98,6 +99,7 @@ export type MexericaWindowApi = SealedWindowApi &
   PersonalAreasWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
+  ChatPreviewsWindowApi &
   MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
