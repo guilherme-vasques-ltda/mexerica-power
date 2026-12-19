@@ -99,6 +99,7 @@ export type Observation = {
   /** Native capability, private to main and obtained again after approval. */
   elementToken?: string
   redactedSummary?: string
+  lock?: ApprovalChallenge['lock'] | null
 }
 export type DriverResult =
   | 'verified'
@@ -1491,7 +1492,8 @@ export class SkybergaSessionController {
     }
     if (read) return this.dispatch(job, initial, signal)
     if (!initial.redactedSummary || !initial.identity) return this.failJob(job, 'policy_denied')
-    const challenge = this.slot.issue(initial.intent, initial.redactedSummary)
+    if (initial.lock === null) return this.dispatch(job, observed, signal)
+    const challenge = this.slot.issue(initial.intent, initial.redactedSummary, initial.lock)
     const answer = new Promise<ReturnType<typeof this.slot.respond>>((wake) => {
       this.approval = { challenge, initial, wake }
     })
