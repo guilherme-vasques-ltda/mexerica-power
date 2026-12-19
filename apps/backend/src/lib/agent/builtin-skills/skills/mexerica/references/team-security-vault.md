@@ -8,6 +8,7 @@
 - **Danger Zone:**
   - **Leave team:** revokes your access, unshares your shared computers, and transfers team Boxes to the owner.
   - **Delete team (Owner):** cloud Boxes are deleted immediately; WhatsApp history and Mexerica Plugins sign-ins begin immediate removal; remaining team data is kept **30 days** before permanent deletion.
+- **AI run records:** the technical log of each Bot run (steps, tool calls and results) is kept for **30 days** on the Mexerica server (a self-hosted server sets its own period) and then deleted; it also goes with the team or the account when they are deleted. Archiving a conversation does not delete it.
 
 ## Adding New Members & Roles (`Settings → Members`)
 - **How to invite:** Admin opens **Settings → Members → Invite member**, enters the person's e-mail, picks a role (default **Editor**), and sends the invite or copies the **invite link** (valid only for that e-mail address). Private conversations remain private even after someone joins.
@@ -22,6 +23,7 @@
 
 ## Authentication & Security (`Settings → Security`)
 - **Email OTP:** 6-digit code valid **10 min** (60 s resend, max 5 attempts, 10/day per e-mail, 30/h per IP). Works for both new and existing accounts.
+- **Delete account (profile on iPhone and Android):** confirm with `DELETE` plus your password or an e-mail code. Your personal GitHub/Linear sign-ins and your photo are removed right away. After **30 days** the account is disabled and its sign-ins, vault, personal memories and instructions, phones, unfinished sign-ins to other services, the AI run records of your work and Mexerica's own data about you are deleted automatically. Teams you own alone are deleted too (their data 30 days later); if a team you own has other members, ownership must be transferred first. Conversations and some integration records are removed in a later step that is still being completed.
 - **Google:** new account creation via Google is allowed for `@gmail.com` / `@googlemail.com` addresses; other domains sign in with e-mail OTP first and can link Google in Security.
 - **Apple & OIDC:** supported when configured on the server. Linking/unlinking social providers requires a recent sign-in (10 min); e-mail sign-in cannot be removed.
 - **2FA (TOTP):** standard 6-digit 30 s authenticator app + **10 single-use recovery codes** shown once (rate limit 10 failures/15 min).
