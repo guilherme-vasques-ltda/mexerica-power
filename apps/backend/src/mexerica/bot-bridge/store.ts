@@ -11,7 +11,7 @@ import { teams, users } from '@/lib/identity/shared'
 
 import { externalLinks, internal } from '../internal-audience'
 
-import type { Bell } from './bell'
+import type { Bell } from './bell-rules'
 import type { BridgeProvider } from './providers'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
