@@ -96,7 +96,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt",
-          "version": "repo-file-v1:sha256:cb335caad6d29804ec6be2ae0d402c69a788ae8627f1414ff6230426c6d37d01"
+          "version": "repo-file-v1:sha256:044e0ea77efbe20c88620192f07f1c6529f7196ff045535817fb35bc54e544bc"
         }
       ]
     },

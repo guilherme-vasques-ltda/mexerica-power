@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
+          "version": "repo-file-v1:sha256:6137b3c22827959430f03e7aa8365fb33ca8d772374f56fb7cba482c79e52556"
         }
       ]
     },
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
+          "version": "repo-file-v1:sha256:6137b3c22827959430f03e7aa8365fb33ca8d772374f56fb7cba482c79e52556"
         }
       ]
     },
@@ -284,7 +284,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
+          "version": "repo-file-v1:sha256:6137b3c22827959430f03e7aa8365fb33ca8d772374f56fb7cba482c79e52556"
         }
       ]
     },
@@ -304,7 +304,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:74045a0252395418ee78d1db4a0e17f82a6325b1bee786c1e7d70800360d4f0c"
+          "version": "repo-file-v1:sha256:6137b3c22827959430f03e7aa8365fb33ca8d772374f56fb7cba482c79e52556"
         }
       ]
     },
