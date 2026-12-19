@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -123,6 +124,7 @@ internal sealed interface Confirm {
 @Composable
 private fun BotFilesView(api: BotStorageApi, token: String, capabilities: StorageCapabilities, onConnectStorage: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var place by remember { mutableStateOf<Place>(BOT_FOLDERS.first()) }
     var loaded by remember { mutableStateOf<Loaded?>(null) }
@@ -199,7 +201,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
             uploading = picked.name
             runCatching { api.upload(folder, picked.name, picked.size, picked.type) { context.contentResolver.openInputStream(uri) } }
                 .onSuccess {
-                    android.widget.Toast.makeText(context, context.getString(R.string.mexerica_files_uploaded, picked.name),
+                    android.widget.Toast.makeText(context, resources.getString(R.string.mexerica_files_uploaded, picked.name),
                         android.widget.Toast.LENGTH_SHORT).show()
                 }
                 .onFailure { uploadRefused = Refusal(refusalText(it)) }
