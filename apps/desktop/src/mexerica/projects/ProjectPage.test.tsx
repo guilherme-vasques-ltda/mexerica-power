@@ -287,3 +287,31 @@ test('the management list has its own address, apart from a project page', () =>
   for (const other of [undefined, '', 'settings/new', 'settings/p1', 'p1'])
     assert.equal(isProjectListPage(other), false)
 })
+
+test('a repository is turned off for Bots and stays linked, only where the server keeps the choice', async () => {
+  await render(saved)
+  assert.equal(body.querySelector('[aria-label="Use acme/loja with Bots"]'), null)
+  await act(async () => root.unmount())
+  queryClient.clear()
+  capabilities = { projects: 1, reposForBots: 1 }
+  await render(saved)
+  const toggle = body.querySelector('[aria-label="Use acme/loja with Bots"]') as HTMLElement
+
+  assert.equal(toggle.getAttribute('aria-checked'), 'true')
+  await act(async () => toggle.click())
+  assert.match(body.textContent ?? '', /does not block files or accounts/)
+  await click('Save')
+  assert.deepEqual(
+    sent().map((op) => op.kind === 'update' && op.project.repos),
+    [[{ fullName: 'acme/loja', branch: 'main', useWithBots: false }]],
+  )
+})
+
+test('someone who reads only sees the choice without changing it', async () => {
+  capabilities = { projects: 1, reposForBots: 1 }
+  await render({ ...saved, canEdit: false, repos: [{ ...saved.repos[0]!, useWithBots: false }] })
+  const toggle = body.querySelector('[aria-label="Use acme/loja with Bots"]') as HTMLButtonElement
+
+  assert.equal(toggle.getAttribute('aria-checked'), 'false')
+  assert.equal(toggle.disabled, true)
+})
