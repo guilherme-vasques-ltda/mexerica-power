@@ -12,9 +12,9 @@ Desktop organizes settings into clear groups:
 - **Team:** General, Members, Billing, Instructions, Skills, Memories, Archived, Audit log.
 - **Bots:** Bot settings, Automatic approvals (when Berga is active).
 - **AI and voice:** AI for Bots, Voice.
-- **Computers:** This computer, Device apps (macOS when enabled), Skyberga (Desktop), Computers & runtimes.
+- **Computers:** This computer, Device apps (macOS when enabled), Skyberga (Desktop), and the team's computers.
 - **Connections:** Webhooks.
-- **Privacy and security:** Security, Signed-in devices, Vault, Privacy.
+- **Privacy and security:** Security, Signed-in devices, Vault, Privacy (includes Broadcast mode).
 - **Updates** and **Help** (plus **Server administration** only for server operators when enabled).
 
 ## Profile
@@ -36,7 +36,7 @@ In **Settings → Personal instructions**, write standing preferences that apply
 ## Sync my setup
 In **Settings → Sync my setup**, mirror local skill folders (e.g. `~/.claude/skills`, quick add for `~/.codex/skills`, or any custom folder) and `~/.claude/CLAUDE.md` read-only into your personal Skills and Personal instructions for this team.
 - Toggle **Keep in sync while open** or click **Sync now**.
-- Skills over **4 MB** are skipped; runtime file/byte budgets sync smaller skills first. When two folders share a skill name, the first folder wins. Editing a synced skill inside the app will be overwritten on the next sync.
+- Skills over **4 MB** are skipped; each AI loads a limited number of files and MB of personal skills, so smaller skills sync first. When two folders share a skill name, the first folder wins. Editing a synced skill inside the app will be overwritten on the next sync.
 - Skills with symlinks pointing outside their folder stay blocked until you review and allow them manually.
 
 ## App updates & Help
