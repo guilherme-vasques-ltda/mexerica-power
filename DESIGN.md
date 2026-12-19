@@ -289,6 +289,8 @@ Todo diálogo do Desktop usa o `Modal` (`components/Modal.tsx`) com as partes de
 - **Nada para fazer:** a lista vazia vira `ModalEmpty` (título e uma frase) ou uma frase de status no corpo; a ação principal fica desabilitada e o botão de sair diz "Fechar" em vez de "Cancelar".
 - Uma ação principal por diálogo. Esc e o X fecham, a não ser que algo esteja em andamento; o foco volta para quem abriu.
 - `modalLayout.test.ts` barra rodapé ou corpo de `Modal` sem margem e diálogo novo montado com o Base UI fora de `components/ui`.
+- **Janela de chave (Desktop, Skyberga):** quando a chave não pode passar pela tela do app, ela é colada numa janela nativa separada (`electron/main/mexerica/skyberga/credential-page.ts`). Essa janela segue a mesma moldura do diálogo, com as cores lidas dos tokens (claro do Desktop e Ardósia): título com o nome do provedor ("Chave da OpenAI"), uma frase, o campo com colar e mostrar dentro dele como botões de ícone, Cancelar (`ghost`) e Salvar (primário), que confere a chave com o provedor antes de guardar. Se a pessoa já salvou a chave do mesmo provedor em Conecte sua IA, a janela oferece "Usar a chave já salva" antes do campo.
+- **Detalhe técnico recolhido:** nas telas de ajustes, modelo, nome de variável, regra de segurança e explicação longa ficam atrás de "Saiba mais" (`<details>`), nunca em caixa de aviso aberta.
 
 ## 6. Padrões de tela e estados
 

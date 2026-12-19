@@ -168,3 +168,71 @@ test('the cost cap is kept per account and survives a restart', (t) => {
   assert.equal(preferences(dir).load('person').liveCapCents, 500)
   assert.equal(preferences(dir).load('other').liveCapCents, undefined)
 })
+
+test('the key saved in Connect your AI is offered for Live, tested and copied only in main', async () => {
+  const keys = new Map<string, string>()
+  const probed: string[] = []
+  let offered: boolean | undefined
+  let available = true
+  const existing = {
+    hasExisting: async (source: 'gemini' | 'openai') => available && source === 'openai',
+    existingKey: async (source: 'gemini' | 'openai', current: () => boolean) =>
+      source === 'openai' && current() ? 'fixture-connect-ai-key' : null,
+  }
+  const prompt = createLiveKeyPrompt(
+    {
+      set: async (account, value) => {
+        keys.set(account, value)
+      },
+    },
+    () => {},
+    async (_sender, options) => {
+      offered = options.reuse !== undefined
+      if (!options.reuse) return false
+      const flow = createCredentialFlow(options)
+
+      assert.equal(await flow.run('reuse', 'fixture-from-page'), 'denied')
+
+      return (await flow.run('reuse')) === 'saved'
+    },
+    async (_provider, key) => {
+      probed.push(key)
+
+      return true
+    },
+    existing,
+  )
+
+  assert.deepEqual(await prompt('openai_realtime', () => true, {} as WebContents), { saved: true })
+  assert.equal(offered, true)
+  assert.deepEqual(probed, ['fixture-connect-ai-key'])
+  assert.equal(keys.get(liveAccounts.openai_realtime), 'fixture-connect-ai-key')
+  // Google has nothing saved there: nothing is offered and nothing is read.
+  assert.deepEqual(await prompt('gemini_live', () => true, {} as WebContents), { saved: false })
+  assert.equal(offered, false)
+  available = false
+  assert.deepEqual(await prompt('openai_realtime', () => true, {} as WebContents), { saved: false })
+  assert.equal(offered, false)
+  assert.equal(keys.size, 1)
+})
+
+test('a saved key the provider refuses is not copied for Live', async () => {
+  const keys = new Map<string, string>()
+  const prompt = createLiveKeyPrompt(
+    {
+      set: async (account, value) => {
+        keys.set(account, value)
+      },
+    },
+    () => {},
+    async (_sender, options) => (await createCredentialFlow(options).run('reuse')) === 'saved',
+    async () => false,
+    {
+      hasExisting: async () => true,
+      existingKey: async () => 'fixture-refused-key',
+    },
+  )
+
+  assert.deepEqual(await prompt('gemini_live', () => true, {} as WebContents), { saved: false })
+  assert.equal(keys.size, 0)
+})

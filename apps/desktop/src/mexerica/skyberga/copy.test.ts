@@ -84,7 +84,7 @@ test('the copy follows the product words: no "agent", and the mode names never c
   assert.equal(SKY_PT_BR.Act, 'Agir')
   assert.equal(SKY_PT_BR.Stop, 'Parar')
   assert.equal(SKY_PT_BR.Resume, 'Retomar')
-  assert.equal(SKY_PT_BR['No silent switching.'], 'Sem troca silenciosa.')
+  assert.equal(SKY_PT_BR['No silent switching.'], 'Nada muda sozinho.')
 })
 
 test('no component keeps or draws a piece of the TypeSafe key', () => {

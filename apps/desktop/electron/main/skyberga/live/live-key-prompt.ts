@@ -36,28 +36,52 @@ export async function testLiveKey(
   return !request.aborted && validLiveKey(grant.token)
 }
 
+/** The key the person already keeps in Connect your AI, read and copied only in main. */
+export type ExistingProviderKeys = {
+  hasExisting(source: 'gemini' | 'openai'): Promise<boolean>
+  existingKey(source: 'gemini' | 'openai', current: () => boolean): Promise<string | null>
+}
+
 export function createLiveKeyPrompt(
   keychain: { set(account: string, value: string): Promise<void> },
   revoke: (provider: LiveProvider) => void,
   prompt: OpenCredentialDialog,
   probe = testLiveKey,
+  existing?: ExistingProviderKeys,
 ) {
   return async (provider: unknown, trusted: () => boolean, sender: WebContents) => {
     if ((provider !== 'gemini_live' && provider !== 'openai_realtime') || !trusted())
       return { saved: false }
+    const source = provider === 'gemini_live' ? 'gemini' : 'openai'
+    const store = async (key: string, current: () => boolean) => {
+      if (!validLiveKey(key) || !current()) return false
+      revoke(provider)
+      await keychain.set(liveAccounts[provider], key)
+      revoke(provider)
+
+      return true
+    }
+
     try {
+      const reusable = (await existing?.hasExisting(source).catch(() => false)) === true
       const saved = await prompt(sender, {
         slot: provider,
         current: trusted,
         test: async (key, signal) => validLiveKey(key) && (await probe(provider, key, signal)),
-        async save(key, current) {
-          if (!validLiveKey(key) || !current()) return false
-          revoke(provider)
-          await keychain.set(liveAccounts[provider], key)
-          revoke(provider)
+        save: store,
+        ...(reusable &&
+          existing && {
+            async reuse(current, signal) {
+              const key = await existing.existingKey(source, current)
 
-          return true
-        },
+              return (
+                key !== null &&
+                validLiveKey(key) &&
+                (await probe(provider, key, signal)) &&
+                (await store(key, current))
+              )
+            },
+          }),
       })
 
       return { saved: saved && trusted() }
