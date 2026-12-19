@@ -6,6 +6,7 @@ import { createMiddleware } from 'hono/factory'
 import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
+import { meterVoiceUse } from '@/mexerica/metering/sources'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { accountVoicesFor } from './account-voices'
@@ -15,6 +16,8 @@ import { mongoBotVoiceStore } from './bot-voice-store'
 import { botVoiceRoutes, ownedBot } from './bot-voice-routes'
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { requireVoiceConsent, savedConsent } from './consent'
+import { mongoVoiceCostDeps, refuseOverCap } from './cost/cap'
+import { voiceCostRoutes } from './cost/routes'
 import { requireKeyOwner } from './key-owner'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
@@ -32,6 +35,7 @@ import type { BotVoiceDeps } from './bot-voice-routes'
 import type { BergaDriveOptions } from './relay/berga-drive'
 import type { VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
+import type { VoiceCostDeps } from './cost/cap'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { SpeechChoiceStore } from './speech-voices'
 import type { DictationDeps } from './transcription-route'
@@ -69,6 +73,10 @@ export type VoiceRouteDeps = {
   /** Each person's audio tools for their Bots; offered only while Bots can keep files. */
   audioTools: AudioToolsStore
   botStorage: () => boolean
+  /** The cost screen's reads and the monthly cap; without it no cap is applied. */
+  cost?: VoiceCostDeps
+  /** Keeps a read-aloud or a dictation in the usage record, counts only. */
+  meterVoice?: typeof meterVoiceUse
 } & Omit<BotVoiceDeps, 'store'> &
   BergaDriveOptions &
   DictationDeps
@@ -94,6 +102,8 @@ const defaultDeps = (): VoiceRouteDeps => ({
   ownedBot,
   audioTools: mongoAudioToolsStore(),
   botStorage: () => config.mexericaBotStorage.enabled,
+  cost: mongoVoiceCostDeps(),
+  meterVoice: meterVoiceUse,
 })
 
 export function createMexericaVoiceRoutes(
@@ -168,6 +178,18 @@ export function createMexericaVoiceRoutes(
   ])
     app.use(path, refuseWhileDeleting)
 
+  // Once the month's estimate reaches the cap the person set, a new spend on their key is refused;
+  // a call already running goes on. Bots' audio tools and file transcription are not stopped here.
+  const costOn = () => settings.enabled && settings.cost === true
+  const overCap = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+    if (c.req.method === 'POST' && costOn() && deps.cost)
+      await refuseOverCap(deps.cost, c.get('userId'), deps.now())
+    await next()
+  })
+
+  for (const path of ['/speech', '/transcription', '/relay/calls', '/realtime/*'])
+    app.use(path, overCap)
+
   const offered = () => ({ ...settings, audioTools: settings.audioTools && deps.botStorage() })
   const offer = () =>
     voiceCapabilities(
@@ -182,6 +204,12 @@ export function createMexericaVoiceRoutes(
     return c.json(voice ? { voice } : {})
   })
   const account = accountVoicesFor(deps)
+
+  if (deps.cost)
+    app.route(
+      '/cost',
+      voiceCostRoutes(costOn, { ...deps.cost, ownedBot: deps.ownedBot, now: deps.now }),
+    )
 
   app.route('/bots', botVoiceRoutes(offer, { ...deps, account }))
   mountBergaDrive(app, () => offer()?.relay?.bergaActs === 1, deps)

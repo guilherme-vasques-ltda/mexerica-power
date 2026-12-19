@@ -1,0 +1,87 @@
+import { describe, expect, test } from 'bun:test'
+
+import { CAP_WARNING_SHARE, capState, costSummary } from './estimate'
+import { PRICES_CHECKED_AT, VOICE_PRICES, priceFor, pricePerUnit } from './prices'
+
+describe('the price table', () => {
+  test('every row names its public source and the day it was read', () => {
+    for (const row of VOICE_PRICES) {
+      expect(row.source).toStartWith('https://')
+      expect(row.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(row.checkedAt <= PRICES_CHECKED_AT).toBe(true)
+      expect(row.usd).toBeGreaterThan(0)
+    }
+  })
+
+  test('a use the providers price by another unit has no row', () => {
+    expect(priceFor('readAloud', 'google', 'gemini-3.8-flash-tts')).toBeNull()
+    expect(priceFor('audioTools', 'elevenlabs', null)).toBeNull()
+    expect(priceFor('live', 'openai', 'gpt-live-9')).toBeNull()
+    expect(priceFor('dictation', 'elevenlabs', 'scribe_v3')?.usd).toBe(0.2)
+  })
+})
+
+describe('the estimate', () => {
+  test('is the measured use times the table price', () => {
+    const summary = costSummary('2026-12', [
+      { block: 'dictation', provider: 'openai', model: 'gpt-transcribe', amount: 600, uses: 4 },
+      { block: 'readAloud', provider: 'elevenlabs', model: 'eleven_v4', amount: 5000, uses: 3 },
+      { block: 'live', provider: 'openai', model: 'gpt-live-1.2', amount: 120, uses: 1 },
+    ])
+
+    expect(summary.blocks.dictation).toEqual({
+      seconds: 600,
+      chars: 0,
+      uses: 4,
+      estimateUsd: 0.045,
+    })
+    expect(summary.blocks.readAloud.estimateUsd).toBe(0.4)
+    expect(summary.blocks.live).toMatchObject({ seconds: 120, estimateUsd: 0.1, upTo: true })
+    expect(summary.estimateUsd).toBe(0.545)
+    expect(summary.checkedAt).toBe(PRICES_CHECKED_AT)
+    const xai = VOICE_PRICES.find((row) => row.block === 'readAloud' && row.provider === 'xai')!
+
+    expect(pricePerUnit(xai) * 1_000_000).toBeCloseTo(15)
+  })
+
+  test('a provider without a price shows no estimate, and a mix is marked partial', () => {
+    const summary = costSummary('2026-12', [
+      {
+        block: 'readAloud',
+        provider: 'google',
+        model: 'gemini-3.8-flash-tts',
+        amount: 900,
+        uses: 2,
+      },
+      { block: 'audioTools', provider: 'elevenlabs', model: null, amount: 7, uses: 7 },
+      {
+        block: 'dictation',
+        provider: 'meta',
+        model: 'muse-voice-transcribe-1.0',
+        amount: 3600,
+        uses: 1,
+      },
+      { block: 'dictation', provider: 'someone', model: null, amount: 60, uses: 1 },
+    ])
+
+    expect(summary.blocks.readAloud).toEqual({ seconds: 0, chars: 900, uses: 2, estimateUsd: null })
+    expect(summary.blocks.audioTools).toEqual({ seconds: 0, chars: 0, uses: 7, estimateUsd: null })
+    expect(summary.blocks.dictation).toMatchObject({ estimateUsd: 0.18, partial: true })
+    expect(summary.estimateUsd).toBe(0.18)
+  })
+
+  test('with no use at all there is no estimate', () => {
+    expect(costSummary('2026-12', []).estimateUsd).toBeNull()
+  })
+})
+
+describe('the monthly cap', () => {
+  test('is off with none set, warns from 80% and is reached at 100%', () => {
+    expect(CAP_WARNING_SHARE).toBe(0.8)
+    expect(capState(50, null)).toBe('none')
+    expect(capState(null, 10)).toBe('ok')
+    expect(capState(7.99, 10)).toBe('ok')
+    expect(capState(8, 10)).toBe('near')
+    expect(capState(10, 10)).toBe('reached')
+  })
+})

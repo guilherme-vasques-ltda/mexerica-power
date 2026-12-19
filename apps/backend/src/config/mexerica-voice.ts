@@ -102,6 +102,12 @@ export type MexericaVoiceSettings = {
    * call (voice/relay/berga-drive.ts). A switch of its own, off by default, and only with `berga`.
    */
   bergaActs?: boolean
+  /**
+   * Shows each person their month of voice use on their own keys, its approximate cost at the
+   * providers' list prices, and an optional monthly cap. On by default; off, the apps show none of
+   * it and no cap is applied, as with a server that predates it.
+   */
+  cost?: boolean
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
@@ -149,5 +155,6 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
     bergaActs:
       enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', false),
+    cost: enabled && bool('MEXERICA_VOICE_COST', true),
   }
 }
