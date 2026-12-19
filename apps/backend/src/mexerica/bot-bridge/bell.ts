@@ -98,7 +98,11 @@ export async function setBell(scope: Scope, id: string, rawUrl: string, rawKey: 
   await member(scope)
   const bell: Bell = { url, key: sealer.seal(key) }
   const changed = await bridgeLinks().updateOne(
-    { ...live(scope), _id: id, bearer: { $exists: true }, $or: [{ provider: { $exists: false } }, { provider: 'grok' }],
+    {
+      ...live(scope),
+      _id: id,
+      bearer: { $exists: true },
+      $or: [{ provider: { $exists: false } }, { provider: 'grok' }],
     },
     { $set: { bell } },
   )
