@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { mintDashboardPanelToken } from '@/lib/dashboards/panel-principal'
 import { AppError } from '@/lib/errors'
+import { personalGithubToken } from '@/lib/personal-credentials'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useByosAccount } from '@/lib/test/doubles/byos-account'
 import { useByosGithub } from '@/lib/test/doubles/byos-github'
@@ -35,13 +38,52 @@ useByosAccount({
   findGithubInstallation: () =>
     Promise.resolve({ installationId: INSTALLATION, accountLogin: 'acme' } as never),
 })
+let livePermissions: Record<string, string> = {
+  contents: 'write',
+  issues: 'write',
+  pull_requests: 'write',
+  metadata: 'read',
+  actions: 'read',
+  administration: 'write',
+}
+let tokenCalls: { installationId: number; permissions?: Record<string, string> }[] = []
+
 useByosGithub({
-  getInstallationToken: () => Promise.resolve({ token: 'ghs_team', expiresAt: new Date() }),
+  getInstallation: () =>
+    Promise.resolve({
+      id: INSTALLATION,
+      account: { login: 'acme', type: 'Organization', id: 1 },
+      repositorySelection: 'all',
+      permissions: livePermissions,
+      suspendedAt: null,
+    }),
+  getInstallationToken: (installationId: number, permissions?: Record<string, string>) => {
+    tokenCalls.push({ installationId, permissions })
+
+    return Promise.resolve({
+      token: permissions ? 'ghs_team_downscoped' : 'ghs_team',
+      expiresAt: new Date(),
+    })
+  },
 })
 useIdentity({ getNuphosUserById: () => Promise.resolve(null) })
+let conversationContext: Record<string, unknown> = {
+  activeTurnKey: 'exec-1',
+  directTurnNonce: 'exec-1',
+  activeTurnOrigin: 'user',
+  activeTurnHuman: true,
+  ownerRequestId: 'msg-1',
+}
+
 useAgentDb({
   getConversationBySessionId: (sessionId: string) =>
-    Promise.resolve({ sessionId } as unknown as AgentConversation),
+    Promise.resolve({
+      sessionId,
+      userId: MEMBER,
+      teamId: TEAM,
+      metadata: { source: 'app' },
+      claudeCodePreviewContext: conversationContext,
+    } as unknown as AgentConversation),
   credentialSource: (conversation: unknown) => Promise.resolve(conversation),
 })
 useByosSecrets({
@@ -67,11 +109,13 @@ useModels({
 })
 
 const app = new Hono()
+let testPrincipal: Record<string, unknown> = { sessionId: 'human-session-1' }
 
 app.use('/teams/:teamId/*', async (c, next) => {
   c.set('teamId' as never, c.req.param('teamId'))
   c.set('teamRole' as never, 'ADMINISTRATOR')
   c.set('userId' as never, MEMBER)
+  for (const [k, v] of Object.entries(testPrincipal)) c.set(k as never, v as never)
   await next()
 })
 app.route('/teams/:teamId/github-installations', githubInstallationsRoutes)
@@ -81,13 +125,17 @@ app.onError((err, c) =>
     : c.text('boom', 500),
 )
 
-async function requestToken() {
+async function requestToken(
+  overrides: { humanTurn?: boolean; provenance?: 'owner_direct' | 'trigger'; req?: string } = {},
+) {
   const authorization = `Bearer ${await mintPreviewMcpToken({
     apiOrigin: 'https://unit-test.invalid',
     userId: MEMBER,
     sessionId: 'conv-1',
     teamId: TEAM,
-    humanTurn: true,
+    humanTurn: overrides.humanTurn ?? true,
+    provenance: overrides.provenance ?? 'owner_direct',
+    ownerRequestId: overrides.req ?? 'exec-1',
   })}`
 
   return app.request(`/teams/${TEAM}/github-installations/${String(INSTALLATION)}/token`, {
@@ -95,22 +143,52 @@ async function requestToken() {
   })
 }
 
+function requestNonConversationToken() {
+  return app.request(`/teams/${TEAM}/github-installations/${String(INSTALLATION)}/token`, {
+    headers: { Authorization: 'Bearer user-session-jwt' },
+  })
+}
+
 beforeEach(() => {
+  testPrincipal = { sessionId: 'human-session-1' }
+  tokenCalls = []
+  livePermissions = {
+    contents: 'write',
+    issues: 'write',
+    pull_requests: 'write',
+    metadata: 'read',
+    actions: 'read',
+    administration: 'write',
+  }
+  conversationContext = {
+    activeTurnKey: 'exec-1',
+    directTurnNonce: 'exec-1',
+    activeTurnOrigin: 'user',
+    activeTurnHuman: true,
+    ownerRequestId: 'msg-1',
+  }
   installations = () => Response.json({ installations: [{ id: INSTALLATION }] })
 })
 
 describe('GET /github-installations/:id/token for a member with a Personal Credential', () => {
-  test('acts as the member when GitHub lists the installation for them', async () => {
-    const res = await requestToken()
+  test('returns the full team App installation token for direct human session calls and resolves personalGithubToken directly', async () => {
+    const res = await requestNonConversationToken()
 
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({
+      token: 'ghs_team',
+      actor: { kind: 'team' },
+    })
+    expect(tokenCalls.at(-1)?.permissions).toBeUndefined()
+
+    // Server-side personalGithubToken helper resolves the member's personal token when GitHub lists the installation.
+    await expect(personalGithubToken(MEMBER, INSTALLATION)).resolves.toMatchObject({
       token: 'ghu_member',
-      actor: { kind: 'personal', login: 'octocat' },
+      login: 'octocat',
     })
   })
 
-  test('fails instead of handing out the team App when GitHub refuses the lookup', async () => {
+  test('personalGithubToken fails instead of falling back when GitHub refuses the lookup', async () => {
     // What GitHub answers once the member's hourly REST quota, shared by every
     // token of that user, runs out.
     installations = () =>
@@ -119,12 +197,88 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
         { status: 403, headers: { 'X-RateLimit-Remaining': '0' } },
       )
 
-    const res = await requestToken()
-
-    expect(res.status).toBe(502)
-    expect(await res.json()).toMatchObject({
-      code: 'github_api_error',
+    await expect(personalGithubToken(MEMBER, INSTALLATION)).rejects.toMatchObject({
+      status: 403,
       message: expect.stringContaining('API rate limit exceeded'),
+    })
+  })
+
+  test('hands out a downscoped team App token (contents:write + read-only scopes, NEVER issues/pull_requests write or personal fallback) for conversation/runtime callers (MEP-900)', async () => {
+    const expectedDownscoped = {
+      contents: 'write',
+      issues: 'read',
+      pull_requests: 'read',
+      metadata: 'read',
+      actions: 'read',
+    }
+
+    for (const req of [
+      () => requestToken(),
+      () => requestToken({ humanTurn: false, provenance: 'trigger' }),
+    ]) {
+      const res = await req()
+
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as Record<string, unknown>
+
+      expect(body).toMatchObject({
+        token: 'ghs_team_downscoped',
+        actor: { kind: 'team' },
+        downscoped: true,
+        permissions: expectedDownscoped,
+      })
+      expect(tokenCalls.at(-1)?.permissions).toEqual(expectedDownscoped)
+      expect((body.permissions as Record<string, string>).administration).toBeUndefined()
+      expect((body.permissions as Record<string, string>).issues).toBe('read')
+      expect((body.permissions as Record<string, string>).pull_requests).toBe('read')
+    }
+
+    // Dashboard panel JWT and non-human middleware principals also receive ONLY downscoped team App tokens.
+    const panelJwt = mintDashboardPanelToken({
+      teamId: TEAM,
+      panelId: new ObjectId().toHexString(),
+      userId: new ObjectId().toHexString(),
+      ttlSec: 60,
+    })
+    const panelRes = await app.request(
+      `/teams/${TEAM}/github-installations/${String(INSTALLATION)}/token`,
+      { headers: { Authorization: `Bearer ${panelJwt}` } },
+    )
+
+    expect(panelRes.status).toBe(200)
+    expect(await panelRes.json()).toMatchObject({
+      token: 'ghs_team_downscoped',
+      actor: { kind: 'team' },
+      downscoped: true,
+      permissions: expectedDownscoped,
+    })
+
+    for (const principal of [
+      {},
+      { sessionId: 'human-session-1', conversationAgent: { sessionId: 'panel:panel-1' } },
+      { sessionId: 'human-session-1', cliToken: { kind: 'cli' } },
+      { sessionId: 'human-session-1', agentRun: true },
+    ]) {
+      testPrincipal = principal
+      const res = await requestNonConversationToken()
+
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({
+        token: 'ghs_team_downscoped',
+        actor: { kind: 'team' },
+        downscoped: true,
+        permissions: expectedDownscoped,
+      })
+    }
+
+    // Fails closed with 403 if the installation grants no downscopable contents/read permissions.
+    testPrincipal = { sessionId: 'human-session-1' }
+    livePermissions = { administration: 'write' }
+    const emptyRes = await requestToken()
+
+    expect(emptyRes.status).toBe(403)
+    expect(await emptyRes.json()).toMatchObject({
+      code: 'github_installation_insufficient_permissions',
     })
   })
 })

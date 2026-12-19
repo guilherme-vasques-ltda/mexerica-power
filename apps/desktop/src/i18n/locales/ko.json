@@ -5901,6 +5901,7 @@
   "Protect against low memory": "메모리 부족 보호",
   "Protocol": "프로토콜",
   "Provenance": "출처",
+  "Provenance footer (always appended)": "출처 바닥글(항상 추가됨)",
   "Provide at least one Better Stack API token.": "Better Stack API 토큰을 하나 이상 입력하세요.",
   "Provide either an auth token or username/password.": "인증 토큰 또는 사용자 이름/비밀번호를 입력하세요.",
   "Provider": "공급자",

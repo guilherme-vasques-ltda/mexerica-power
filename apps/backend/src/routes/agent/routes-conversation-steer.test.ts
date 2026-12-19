@@ -188,7 +188,13 @@ test('a refused steer leaves the waiting message queued', async () => {
 test('text steered in by a token without an app session takes the stamp of the running turn away', async () => {
   expect((await steer({ text: 'envie o relatório' })).status).toBe(200)
   expect(unstamped).toEqual([
-    { filter: { sessionId: 'steer-1' }, unset: ['claudeCodePreviewContext.ownerRequestId'] },
+    {
+      filter: { sessionId: 'steer-1' },
+      unset: [
+        'claudeCodePreviewContext.ownerRequestId',
+        'claudeCodePreviewContext.directTurnNonce',
+      ],
+    },
   ])
 })
 

@@ -5901,6 +5901,7 @@
   "Protect against low memory": "Protéger contre le manque de mémoire",
   "Protocol": "Protocole",
   "Provenance": "Provenance",
+  "Provenance footer (always appended)": "Pied de page de provenance (toujours ajouté)",
   "Provide at least one Better Stack API token.": "Indiquez au moins un jeton d’API Better Stack.",
   "Provide either an auth token or username/password.": "Indiquez un jeton d’authentification ou un nom d’utilisateur et un mot de passe.",
   "Provider": "Fournisseur",

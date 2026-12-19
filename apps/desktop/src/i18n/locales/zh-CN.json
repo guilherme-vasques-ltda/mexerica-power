@@ -5901,6 +5901,7 @@
   "Protect against low memory": "低内存自动保护",
   "Protocol": "协议",
   "Provenance": "来源",
+  "Provenance footer (always appended)": "来源页脚（始终附加）",
   "Provide at least one Better Stack API token.": "请至少提供一个 Better Stack API 令牌。",
   "Provide either an auth token or username/password.": "请提供认证令牌或用户名/密码。",
   "Provider": "提供商",
