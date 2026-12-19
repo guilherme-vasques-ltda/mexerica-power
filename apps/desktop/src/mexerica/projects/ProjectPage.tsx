@@ -18,7 +18,7 @@ import { PROJECT_LIMITS, isBranchName } from './contract'
 import { FormActions } from './FormActions'
 import { leaveProjectPage, openProjectPage } from './project-page'
 import { ProjectNotes } from './ProjectNotes'
-import { ProjectSections, SectionNav, useFolderSection } from './ProjectSections'
+import { ProjectSections, SectionNav } from './ProjectSections'
 import {
   refreshProjects,
   useProjectManagementEnabled,
@@ -28,6 +28,7 @@ import {
 } from './queries'
 import { RepoList } from './RepoList'
 import { projectSaveFailed } from './save-error'
+import { useFolderSection } from './useProjectSections'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'

@@ -1,29 +1,10 @@
 // A saved project's page: a row of its sections on top, and the sections after the form.
-import { useQuery } from '@tanstack/react-query'
-
-import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
-import { queryClient } from '../../lib/query/client'
 
-import { PROJECT_SECTIONS, sectionAnchor } from './project-sections'
-import { projectCapabilitiesQuery } from './queries'
+import { sectionAnchor } from './project-sections'
+import { useSections } from './useProjectSections'
 
 import type { ProjectSection, ProjectSectionProps } from './project-sections'
-
-/** The sections this server has, in the order of the list. */
-function useSections(teamId: string): ProjectSection[] {
-  const userId = useCurrentUser()?.id ?? ''
-  const check = useQuery(
-    { ...projectCapabilitiesQuery(teamId, userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return PROJECT_SECTIONS.filter((section) => !section.needs || check.data?.[section.needs])
-}
-
-/** Whether this server keeps a folder per computer, so the page names the default one. */
-export const useFolderSection = (teamId: string) =>
-  useSections(teamId).some((section) => section.id === 'folders')
 
 function jump(id: string) {
   const target = document.getElementById(sectionAnchor(id))
