@@ -22,6 +22,22 @@ export const BERGA_CALL_INSTRUCTIONS = [
   'Say a thing is done only when the overview shows it. Answer in the language of the spoken request.',
 ].join('\n\n')
 
+/** The one line that changes where the server lets a call forward a request (berga-delegate-voice.ts). */
+const NOTHING_BY_VOICE = BERGA_CALL_INSTRUCTIONS.split('\n\n')[3] ?? ''
+const FORWARD_BY_VOICE = [
+  'One thing can be done by voice here: forwarding one short request to one of the person’s Bots, with `berga_delegate`. Use it only when the person asks for it now, in their own words: one step, the Bot they named, no `dependsOn`, and as `prompt` what they asked in at most 100 characters, with nothing added.',
+  'The server reads the request to the person and waits for their yes; you never ask for it yourself and never take a yes as said. If the tool answers that it was not forwarded, say this has to be sent from the app, and do not try again or look for another way.',
+  'Forwarded is not done: say it was forwarded, and nothing more about it until the overview shows it. Everything else, such as stopping, approving, creating a Bot or changing anything, has to be typed in the app.',
+].join(' ')
+
+/** What the Berga is told in a call on this server, by its switches. */
+export const bergaCallInstructions = () =>
+  config.mexericaVoice.berga === true && config.mexericaVoice.bergaActs === true
+    ? BERGA_CALL_INSTRUCTIONS.replace(NOTHING_BY_VOICE, FORWARD_BY_VOICE)
+        .replace('In a call you only tell', 'In a call you tell')
+        .replace(', the only tool you have here,', '')
+    : BERGA_CALL_INSTRUCTIONS
+
 type Row = Record<string, unknown>
 
 const rows = (value: unknown): Row[] =>

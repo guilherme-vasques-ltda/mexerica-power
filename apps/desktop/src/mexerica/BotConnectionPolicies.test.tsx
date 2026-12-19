@@ -182,7 +182,7 @@ test('one row per connection: the service named once with its origin, the e-mail
   assert.ok(text.includes('Notion catalog:1 · b@example.test'))
   assert.ok(text.includes('Mexerica Native'))
   assert.ok(text.includes('Mexerica Plugins'))
-  assert.ok(text.includes('MCP servers'))
+  assert.ok(text.includes('Own connectors (MCP)'))
   assert.equal(text.includes('Composio'), false)
   assert.equal(text.split('does not tell its actions apart').length - 1, 1)
   await view.unmount()
@@ -196,7 +196,7 @@ test('all-or-nothing connections offer only Nothing and Everything; unset presse
       b.getAttribute('aria-pressed'),
     ])
 
-  assert.deepEqual(levels('What this Bot may do with MCP servers · Docs server'), [
+  assert.deepEqual(levels('What this Bot may do with Own connectors (MCP) · Docs server'), [
     ['Nothing', 'true'],
     ['Everything', 'false'],
   ])

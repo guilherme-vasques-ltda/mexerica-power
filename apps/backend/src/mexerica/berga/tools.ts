@@ -11,7 +11,9 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { overviewQueues } from './agent-queues'
 import { alwaysLoaded } from './always-loaded'
 import { directorTools } from './director-tools'
+import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
+import { ownerAsked } from './owner-asked'
 import { TOWER_TOOL } from './tower-tool'
 
 import type {
@@ -43,7 +45,7 @@ const request = noEdit.extend({ steps: z.array(delegation).min(1).max(6) })
 const proposedBot = noEdit.extend({ name: text(80), role: text(1500) })
 const consult = noEdit.extend(step.shape)
 const stop = noEdit.extend({ requestId: text(128) })
-const LEADER_READS = new Set(['berga_overview', TOWER_TOOL.name])
+const LEADER_READS = new Set(['berga_overview', TOWER_TOOL.name, MEXERICA_DOCS_TOOL.name])
 
 async function privateTurn(ctx: PreviewToolContext) {
   // The owner's one-to-one Bot channel is a resource event. memoryAudience verifies that channel.
@@ -95,7 +97,7 @@ function tool<T extends z.ZodType>(
           const { userId, teamId, locale, sessionId } = ctx
           const turnKey = ctx.ownerRequestId ?? ctx.turnKey
 
-          if (ctx.bergaRole === 'leader' && !LEADER_READS.has(name) && !ctx.ownerRequestId) {
+          if (ctx.bergaRole === 'leader' && !LEADER_READS.has(name) && !ownerAsked(ctx, name)) {
             return toolError(
               'A new request from the owner is required. Check the existing request instead.',
             )
@@ -207,34 +209,29 @@ export function leaderTools() {
     ),
     tool(TOWER_TOOL.name, TOWER_TOOL.description, TOWER_TOOL.input, TOWER_TOOL.read),
     tool(
+      MEXERICA_DOCS_TOOL.name,
+      MEXERICA_DOCS_TOOL.description,
+      MEXERICA_DOCS_TOOL.input,
+      (ctx, args) => MEXERICA_DOCS_TOOL.read(ctx, args),
+    ),
+    tool(
       'berga_delegate',
       'Start one durable request per user turn. Group up to six independent or dependent steps. Use only owned bots. The combined result returns here in the background. Never infer approval.',
       request,
-      async ({ actor, turnKey }, { steps }) => {
-        const { dispatchBerga } = berga()
-
-        return dispatchBerga(actor, turnKey, steps)
-      },
+      ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
     ),
     tool(
       'berga_propose_bot',
       'Propose a new private specialist. Include the exact standing instructions in role. Only the owner can approve creation in the control tower. No connections granted.',
       proposedBot,
-      async ({ actor, turnKey }, { name, role }) => {
-        const { proposeBerga } = berga()
-
-        return proposeBerga(actor, turnKey, { kind: 'bot', name, role })
-      },
+      ({ actor, turnKey }, { name, role }) =>
+        berga().proposeBerga(actor, turnKey, { kind: 'bot', name, role }),
     ),
     tool(
       'berga_stop',
       'Stop a request after the owner asks. Does not undo completed work.',
       stop,
-      async ({ scope }, { requestId }) => {
-        const { stopBerga } = berga()
-
-        return stopBerga(scope, requestId)
-      },
+      ({ scope }, { requestId }) => berga().stopBerga(scope, requestId),
     ),
     ...directorTools(tool),
   ]

@@ -1,0 +1,46 @@
+# Automations, Automation Calendar, Triggers & Loops
+
+## Automation Calendar
+Open **Automation calendar** from the sidebar to see scheduled work across **Day**, **Week**, or **Month** views (with **Today**, mini-month picker, and time zone).
+- **Combined sources:**
+  - **Google Calendar** (connected calendars — Bots only touch your calendar when you ask in a direct chat; **inviting guests and deleting events with guests can only be done by you in the app**, never by Bots).
+  - **Linked calendars** (iCal / URL feeds).
+  - **Automations** (upcoming scheduled trigger runs).
+  - **Loops** (next scheduled check-ins).
+  - **My tasks** (personal tasks with dates).
+- Filter by Bots, Channels & groups, Personal, or Other.
+
+## Triggers (Automations)
+Triggers wake an existing Bot or Task conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
+
+### Three trigger types
+1. **Scheduled (`cron`):** runs on a cron schedule with an explicit time zone.
+2. **Webhook (`webhook`):** runs when an external service calls its unique URL (`POST /webhooks/:triggerId`) with `X-Webhook-Secret` (or `?secret=`). The secret is shown once at creation and can be rotated. Also verifies **AWS SNS** signatures and CloudWatch notifications.
+3. **Connected account event (`composio`):** reacts to events on the owner's personal connected Google account:
+   - `GMAIL_NEW_GMAIL_MESSAGE`
+   - `GOOGLECALENDAR_EVENT_STARTING_SOON_TRIGGER`
+   - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_CREATED_TRIGGER`
+   - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_UPDATED_TRIGGER`
+   - `GOOGLECALENDAR_EVENT_CANCELED_DELETED_TRIGGER`
+
+### Safety rules & limits
+- **Draft off by default:** any trigger created by a Bot (or shipped with a Bot template) starts as a **disabled draft** (`enabled: false`). A Bot can **never** enable a trigger on its own, and once you arm a trigger it becomes read-only to Bots.
+- **No user-editable gate scripts:** gating is declarative only:
+  - **Payload filters** (`webhook` and `composio`): `{ path, in, notIn }` dot-path exact string checks; non-matching payloads return `200 skipped`.
+  - **Minimum interval (`minIntervalSeconds`, webhooks):** holds and coalesces up to **20 deliveries** into one run (`202 held`; returns `429 Retry-After` if the queue is unavailable).
+  - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
+  - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).
+- **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter.
+
+## Loops
+Loops let a Bot schedule a future check on itself when waiting for something external (a PR merge, an approval, a reply) so you do not have to ask again.
+- **Backoff schedule:** `15 min → 1 hour → 4 hours → 1 day` (repeating every 1 day thereafter).
+- **Limits:**
+  - Minimum first interval: **10 min** (default **15 min**).
+  - Deadline: **1 hour to 30 days** (default **7 days**).
+  - Maximum checks: **1 to 20** (default **8**).
+  - Active loops cap: **10 per Bot**, **30 per person**.
+  - **Might be forgotten** badge appears after **3 checks** without resolution.
+  - Ended loops are kept for **30 days**.
+- **Controls & cost:** pause, resume, or remove any loop from the Loops panel, and view **This week** token usage and top spenders.
+- **Safety:** waking a loop never approves new actions; normal permission cards still apply.

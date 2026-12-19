@@ -12,7 +12,7 @@ const shimFailure =
 
 test('the tools-start failure is said in the app’s language on the error banner', () => {
   const localized =
-    'As ferramentas da Mexerica não conseguiram iniciar. Verifique as configurações de proxy (HTTPS_PROXY) e certificado (NODE_EXTRA_CA_CERTS) do ambiente de execução e tente de novo.'
+    'As ferramentas da Mexerica não conseguiram iniciar. Verifique as configurações de proxy (HTTPS_PROXY) e certificado (NODE_EXTRA_CA_CERTS) da IA e tente de novo.'
 
   assert.equal(normalizeAgentError(shimFailure), localized)
   assert.equal(normalizeAgentError(`${shimFailure}\ncontext=phase=run streamId=s1`), localized)

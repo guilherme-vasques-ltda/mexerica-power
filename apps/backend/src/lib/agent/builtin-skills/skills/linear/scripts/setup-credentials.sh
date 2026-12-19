@@ -14,6 +14,9 @@ binding_id="$2"
 base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:?Set NUPHOS_BACKEND_URL or NUPHOS_API_URL}}"
 base="${base%/}"
 
+# Purge any previously persisted raw Linear bearer so tokens never outlive a turn (MEP-900).
+rm -f -- "$HOME/.mexerica/skills/linear.env"
+
 urlencode() {
   python3 - "$1" <<'PY'
 import sys, urllib.parse
@@ -28,10 +31,8 @@ auth_token="$(nuphos_token)" || exit 1
 
 team_enc="$(urlencode "$team_id")"
 binding_enc="$(urlencode "$binding_id")"
-# `personal`: the conversation owner's own Linear account, when this conversation selected it.
 if [ "$binding_id" = personal ]; then
   path="/teams/${team_enc}/personal-credentials/linear/token"
-  # With several connected accounts, LINEAR_CONNECTION_ID names the one for this call.
   [ -z "${LINEAR_CONNECTION_ID:-}" ] || path="${path}?connectionId=${LINEAR_CONNECTION_ID}"
 else
   path="/teams/${team_enc}/linear-workspaces/${binding_enc}/credentials${3:+?identity=team}"
@@ -50,34 +51,12 @@ status="$(curl -sSL -o "$tmp" -w '%{http_code}' \
   -H "Accept: application/json" \
   "${base}${path}")"
 
-# Print the body on failure: a 409 personal_credential_account_required lists the accounts.
 if [ "$status" != "200" ]; then
   echo "Credential fetch failed with HTTP $status:" >&2
   cat "$tmp" >&2
   exit 1
 fi
 
-mkdir -p "$HOME/.mexerica/skills"
-chmod 700 "$HOME/.mexerica/skills"
-
-python3 - "$tmp" "$HOME/.mexerica/skills/linear.env" "$team_id" <<'PY'
-import json, shlex, sys
-src, dst = sys.argv[1], sys.argv[2]
-data = json.load(open(src))
-with open(dst, "w") as f:
-    token = (data.get("accessToken") or "").strip()
-    if not token:
-        raise SystemExit("Credentials response missing accessToken; re-bind the Linear workspace.")
-    f.write("unset LINEAR_ACCESS_TOKEN\n")
-    f.write(f"export LINEAR_ACCESS_TOKEN={shlex.quote(token)}\n")
-    f.write(f"export LINEAR_NUPHOS_TEAM_ID={shlex.quote(sys.argv[3])}\n")
-    f.write(f"export LINEAR_WORKSPACE_ID={shlex.quote(str(data.get('workspaceId', '')))}\n")
-    f.write(f"export LINEAR_WORKSPACE_NAME={shlex.quote(str(data.get('workspaceName', '')))}\n")
-    f.write(f"export LINEAR_ORG_URL_KEY={shlex.quote(str(data.get('organizationUrlKey') or ''))}\n")
-    f.write(f"export LINEAR_BINDING_ID={shlex.quote(str(data.get('bindingId', '')))}\n")
-actor = data.get("actor") or {}
-print(f"Acting as {actor['login']} (Personal Credential)" if actor.get("kind") == "personal" else "Acting as the team's Linear app")
-PY
-
-chmod 600 "$HOME/.mexerica/skills/linear.env"
-echo "Wrote Linear credentials to ~/.mexerica/skills/linear.env"
+echo "Raw Linear write bearer tokens are never persisted in the runtime (MEP-900)." >&2
+echo "Use the server-side proxy instead: POST ${base}/teams/${team_enc}/personal-credentials/linear/graphql" >&2
+exit 1

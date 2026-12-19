@@ -174,7 +174,7 @@ test('Connect a model opens the sign-in; a new chat with no credit switches runt
     action: { label: 'Connect a model', run: connect },
   })
   assert.deepEqual(creditCopy('creditOut', 'Pied Piper Box', { connect, switchAgent })?.action, {
-    label: 'Switch runtime',
+    label: 'Switch AI',
     run: switchAgent,
   })
   assert.equal(creditCopy('creditLow', 'Pied Piper Box', {}).action, null)

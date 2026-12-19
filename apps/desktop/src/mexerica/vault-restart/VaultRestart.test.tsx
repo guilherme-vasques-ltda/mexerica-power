@@ -148,7 +148,7 @@ test('the loss is read and accepted before confirming, then a password, then the
   await click(button(host, 'Start the Vault again'))
   assert.deepEqual(calls.at(-1), ['finish', true])
   assert.ok(
-    host.textContent?.includes('2 other sessions were signed out. You are still signed in here.'),
+    host.textContent?.includes('2 other devices were signed out. You are still signed in here.'),
   )
   root.unmount()
 })

@@ -80,7 +80,11 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { label: t('Select effort'), combos: ['ctrl+shift+m'] },
       { label: t('Recall sent message'), combos: ['up', 'down'] },
       { label: t('Voice input'), combos: ['mod+shift+u'] },
-      { label: t('Approve tool or plan'), combos: ['mod+enter'] },
+      {
+        label: `${t('Approve tool or plan, or send first queued message')} / ${t('Send now')}`,
+        combos: ['mod+enter'],
+      },
+      { label: t('Send and go to next pending'), combos: ['mod+alt+enter'] },
       { label: t('Deny tool'), combos: ['mod+backspace'] },
       { label: t('Pick option 1–9'), combos: ['mod+alt+1'] },
       { label: t('Stop response'), combos: ['esc'] },

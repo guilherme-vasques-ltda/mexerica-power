@@ -6,7 +6,11 @@ import { test } from 'node:test'
 import { LOCALES } from '../../i18n/languages.ts'
 
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
+import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
+import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
+import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
+import { SETTINGS_KEYS, SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
 
 const here = import.meta.dirname
@@ -69,6 +73,69 @@ test('the engine card strings exist in all 10 app locales with matching placehol
   assert.equal(sky('Skyberga engine', undefined, 'pt-BR'), 'Motor do Skyberga')
 })
 
+test('the Settings page strings exist in all 10 app locales, with no internal name (MEP-1212)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en' && item.code !== 'pt-BR')) {
+    const table = SETTINGS_LOCALES[code as keyof typeof SETTINGS_LOCALES]
+
+    assert.ok(table, `Missing Settings locale table for ${code}`)
+    for (const key of SETTINGS_KEYS) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(
+        sky(key, undefined, code),
+        table[key].replace(/\{\w+\}/g, (m) => m),
+      )
+      assert.doesNotMatch(table[key], /\bJev\b|Decisions|Realtime/, `${code}: ${key}`)
+    }
+    assert.notEqual(sky('Quick decisions (Jev)', undefined, code), 'Quick decisions (Jev)')
+  }
+  for (const key of SETTINGS_KEYS) {
+    assert.ok(Object.hasOwn(SKY_PT_BR, key), key)
+    assert.doesNotMatch(SKY_PT_BR[key], /\bJev\b|Decisions|Realtime/, key)
+  }
+})
+
+test('what Live and Act do on their own reads in all 10 app locales (MEP-1217)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = LIVE_ACT_LOCALES[code as keyof typeof LIVE_ACT_LOCALES]
+
+    assert.ok(table, `Missing Live act locale table for ${code}`)
+    for (const key of Object.keys(LIVE_ACT_PT_BR) as (keyof typeof LIVE_ACT_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+    }
+  }
+})
+
+test('why the card asks at the fixed lock reads in all 10 app locales (MEP-1220)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = LOCK_LOCALES[code as keyof typeof LOCK_LOCALES]
+
+    assert.ok(table, `Missing lock locale table for ${code}`)
+    for (const key of Object.keys(LOCK_PT_BR) as (keyof typeof LOCK_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+    }
+  }
+  assert.equal(sky('Payment|lock', undefined, 'en'), 'Payment')
+})
+
+test('the Live caption labels exist in all 10 app locales and name no internal part', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = LIVE_CAPTION_LOCALES[code as keyof typeof LIVE_CAPTION_LOCALES]
+
+    assert.ok(table, `Missing Live caption locale table for ${code}`)
+    for (const key of Object.keys(LIVE_CAPTION_PT_BR) as (keyof typeof LIVE_CAPTION_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+      assert.doesNotMatch(table[key], /engine|runtime|mcp__|composio|nuphos/i, `${code}: ${key}`)
+    }
+  }
+  assert.equal(sky('You|caption', undefined, 'en'), 'You')
+  assert.equal(sky('Now|caption', undefined, 'pt-BR'), 'Agora')
+})
+
 // The app's own i18n test reads every source file for `t(`: a literal there must exist in all
 // nine locales, and anything else fails as a key it cannot read. Not even a comment may say it.
 test('these files stay out of the app catalog until their keys are in every locale', () => {
@@ -84,7 +151,7 @@ test('the copy follows the product words: no "agent", and the mode names never c
   assert.equal(SKY_PT_BR.Act, 'Agir')
   assert.equal(SKY_PT_BR.Stop, 'Parar')
   assert.equal(SKY_PT_BR.Resume, 'Retomar')
-  assert.equal(SKY_PT_BR['No silent switching.'], 'Sem troca silenciosa.')
+  assert.equal(SKY_PT_BR['No silent switching.'], 'Nada muda sozinho.')
 })
 
 test('no component keeps or draws a piece of the TypeSafe key', () => {

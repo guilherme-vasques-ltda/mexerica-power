@@ -376,7 +376,7 @@ test('a row opens its details, its work session and its Inbox question', async (
   await view.click('Revisar resposta à Aurora')
   assert.match(view.text(), /Contrato conferido\. Nada foi enviado\./)
   assert.match(view.text(), /Mac · Claude Code/)
-  await view.click('Open work session')
+  await view.click('Open work conversation')
   assert.deepEqual(view.opened, ['needs-1'])
   await view.click('Answer in Inbox')
   assert.deepEqual(selected, ['question-7'])
@@ -1198,8 +1198,11 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
   await settle()
   assert.equal(savedPatches.length, 0)
   assert.match(dom.document.body.textContent ?? '', /Turn on bounded automatic replies\?/)
-  assert.match(dom.document.body.textContent ?? '', /fixed safe continuation or retry message/)
-  assert.match(dom.document.body.textContent ?? '', /never sends AI-written instructions/)
+  assert.match(
+    dom.document.body.textContent ?? '',
+    /sends a fixed “continue” or “try again” message/,
+  )
+  assert.match(dom.document.body.textContent ?? '', /never sends text written by AI/)
   assert.match(dom.document.body.textContent ?? '', /3 replies per day/)
   assert.match(dom.document.body.textContent ?? '', /Full Access/)
 

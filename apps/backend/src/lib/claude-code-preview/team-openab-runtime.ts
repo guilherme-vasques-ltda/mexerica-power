@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { conversationTurnInFlight } from '@/lib/agent/run-admission'
 import { logEvent } from '@/lib/observability'
 
@@ -11,6 +12,7 @@ import {
 import type { AcpHttpMcpServer, OpenAbAcpClient, OpenAbSessionUpdate } from './openab-acp-client'
 import type { OpenAbSessionRuntime } from './openab-acp-session'
 import type { OpenAbProvider } from './runtime-provider'
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 
 type RuntimeBuildInfo = ReturnType<typeof runtimeBuildInfo>
 
@@ -82,16 +84,20 @@ export type TeamSession = {
   /** ACP async-task id → the existing command card it belongs to. */
   asyncTaskToolCalls?: Map<string, string>
   stopObserving?: () => void
-  /**
-   * A resume outside a turn found the inner agent gone. Consumed by the next
-   * prompt so the loss is reported instead of dying with the old process.
-   */
+  /** A resume outside a turn found the inner agent gone; reported on the next prompt. */
   innerSessionLost?: boolean
   /** The lost transport a background re-attach is currently replacing. */
   reattaching?: TeamPreviewClient
-  /** Outcome of the latest background re-attach; true once the session is back on the air. */
   reattached?: Promise<boolean>
-  activeTurn?: { cancelled: boolean; client?: TeamPreviewClient }
+  turnKey?: string
+  turnOrigin?: AgentSessionOrigin
+  handoffAdoptionId?: string
+  activeTurn?: {
+    cancelled: boolean
+    client?: TeamPreviewClient
+    turnKey?: string
+    turnOrigin?: AgentSessionOrigin
+  }
 }
 
 /**

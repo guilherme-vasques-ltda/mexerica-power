@@ -118,12 +118,13 @@ export function isVoiceKeyOwnerRequest(method: string, path: string): boolean {
       '/mexerica-voice/keys',
       `${TRANSCRIPTION_PATH}/keys`,
       `${TRANSCRIPTION_PATH}/usage`,
+      `${TRANSCRIPTION_PATH}/preferences`,
     ].includes(path)
 
   return (
     method === 'DELETE' &&
     (VOICE_PROVIDERS.some((provider) => path === `/mexerica-voice/keys/${provider}`) ||
-      path === `${TRANSCRIPTION_PATH}/keys/mamute`)
+      ['mamute', 'deepgram'].some((provider) => path === `${TRANSCRIPTION_PATH}/keys/${provider}`))
   )
 }
 

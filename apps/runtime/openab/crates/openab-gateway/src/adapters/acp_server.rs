@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! ACP (Agent Client Protocol) Server adapter.
 //!
 //! Exposes OAB as an ACP-compliant server over WebSocket at `GET /acp`.
@@ -869,6 +870,419 @@ pub type AcpReplyRegistry = Arc<std::sync::Mutex<HashMap<String, ReplySink>>>;
 
 pub fn new_reply_registry() -> AcpReplyRegistry {
     Arc::new(std::sync::Mutex::new(HashMap::new()))
+}
+
+/// Wire fencing payload extracted from `_meta["dev.openab/resumeFence"]`.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+struct ResumeFenceParam {
+    generation: u64,
+    #[serde(default)]
+    handoff_epoch: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reservation_token: Option<String>,
+}
+
+/// Persisted monotonic fence record for one channel.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+struct ResumeFenceRecord {
+    generation: u64,
+    #[serde(default)]
+    handoff_epoch: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reservation_token: Option<String>,
+    #[serde(default)]
+    closed: bool,
+    #[serde(skip)]
+    seal: u64,
+}
+
+impl ResumeFenceRecord {
+    fn rank(&self) -> (u64, u64) {
+        (self.generation, self.handoff_epoch)
+    }
+}
+
+#[derive(Default)]
+struct ResumeFencesInner {
+    entries: HashMap<String, ResumeFenceRecord>,
+    next_seal: u64,
+    load_failed: bool,
+    active_closes: HashMap<String, (u64, tokio::sync::watch::Receiver<bool>)>,
+    next_close_guard_id: u64,
+}
+
+/// Active pool-close barrier returned by [`ResumeFences::begin_pool_close`].
+/// Dropping it notifies any concurrent `session/resume` awaiting close completion.
+pub struct PoolCloseGuard {
+    inner: Arc<std::sync::Mutex<ResumeFencesInner>>,
+    channel_id: String,
+    guard_id: u64,
+    done_tx: tokio::sync::watch::Sender<bool>,
+}
+
+impl Drop for PoolCloseGuard {
+    fn drop(&mut self) {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard
+            .active_closes
+            .get(&self.channel_id)
+            .is_some_and(|(id, _)| *id == self.guard_id)
+        {
+            guard.active_closes.remove(&self.channel_id);
+        }
+        drop(guard);
+        let _ = self.done_tx.send(true);
+    }
+}
+
+/// Process-wide, optionally disk-persisted monotonic fencing ledger for `session/new`,
+/// `session/resume`, and `session/close`.
+///
+/// Compares `(generation, handoff_epoch)` lexicographically across all WebSocket connections
+/// (multiple backend replicas):
+/// - Higher `(generation, handoff_epoch)` transfers ownership (enabling authorized same-generation re-handoffs).
+/// - Equal `(generation, handoff_epoch)` requires matching `reservation_token` and `!closed`.
+/// - Lower `(generation, handoff_epoch)` or unfenced resumes on fenced channels are rejected with `-32001`.
+/// - Corrupt/unreadable persisted fence files or persistence write failures fail closed.
+#[derive(Clone)]
+pub struct ResumeFences {
+    inner: Arc<std::sync::Mutex<ResumeFencesInner>>,
+    path: Option<std::path::PathBuf>,
+    #[cfg(test)]
+    fail_persist: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Default for ResumeFences {
+    fn default() -> Self {
+        Self::in_memory()
+    }
+}
+
+impl ResumeFences {
+    pub fn in_memory() -> Self {
+        Self {
+            inner: Arc::new(std::sync::Mutex::new(ResumeFencesInner::default())),
+            path: None,
+            #[cfg(test)]
+            fail_persist: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        }
+    }
+
+    #[cfg(test)]
+    fn set_fail_persist(&self, fail: bool) {
+        self.fail_persist.store(fail, Ordering::Release);
+    }
+
+    pub fn open(path: std::path::PathBuf) -> Self {
+        let (entries, load_failed) = match std::fs::read(&path) {
+            Ok(bytes) => match serde_json::from_slice::<HashMap<String, ResumeFenceRecord>>(&bytes)
+            {
+                Ok(map) => (map, false),
+                Err(error) => {
+                    tracing::error!(
+                        path = %path.display(),
+                        error = %error,
+                        "ACP: failed to parse persisted resume fences; failing closed"
+                    );
+                    (HashMap::new(), true)
+                }
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => (HashMap::new(), false),
+            Err(error) => {
+                tracing::error!(
+                    path = %path.display(),
+                    error = %error,
+                    "ACP: failed to read persisted resume fences; failing closed"
+                );
+                (HashMap::new(), true)
+            }
+        };
+        Self {
+            inner: Arc::new(std::sync::Mutex::new(ResumeFencesInner {
+                entries,
+                next_seal: 0,
+                load_failed,
+                active_closes: HashMap::new(),
+                next_close_guard_id: 0,
+            })),
+            path: Some(path),
+            #[cfg(test)]
+            fail_persist: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        }
+    }
+
+    pub fn from_env() -> Self {
+        Self::open(super::runtime_credentials::state_dir().join("resume-fences.json"))
+    }
+
+    fn persist(&self, entries: &HashMap<String, ResumeFenceRecord>) -> Result<(), &'static str> {
+        #[cfg(test)]
+        if self.fail_persist.load(Ordering::Acquire) {
+            return Err("Failed to persist resume fence state");
+        }
+        let Some(ref path) = self.path else {
+            return Ok(());
+        };
+        let bytes = serde_json::to_vec(entries).map_err(|error| {
+            tracing::error!(error = %error, "ACP: failed to serialize resume fences");
+            "Failed to persist resume fence state"
+        })?;
+        super::runtime_credentials::write_private_atomic(path, &bytes).map_err(|error| {
+            tracing::error!(
+                path = %path.display(),
+                error = %error,
+                "ACP: failed to persist resume fences"
+            );
+            "Failed to persist resume fence state"
+        })
+    }
+
+    fn verify_seal_locked(
+        guard: &ResumeFencesInner,
+        channel_id: &str,
+        expected: Option<u64>,
+    ) -> Result<(), &'static str> {
+        if guard.load_failed {
+            return Err("Resume fence state is corrupted or unreadable");
+        }
+        match (expected, guard.entries.get(channel_id)) {
+            (Some(seal), Some(entry)) if !entry.closed && entry.seal == seal => Ok(()),
+            (Some(_), _) => Err("Stale resume fence: superseded during resume"),
+            (None, Some(_)) => Err("Stale resume fence: fenced session superseded unfenced resume"),
+            (None, None) => Ok(()),
+        }
+    }
+
+    fn admit(
+        &self,
+        channel_id: &str,
+        incoming: Option<&ResumeFenceParam>,
+    ) -> Result<Option<u64>, &'static str> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.load_failed {
+            return Err("Resume fence state is corrupted or unreadable");
+        }
+        let Some(fence) = incoming else {
+            if guard.entries.contains_key(channel_id) {
+                return Err("Stale resume fence: missing fence for fenced session");
+            }
+            return Ok(None);
+        };
+        let incoming_rank = (fence.generation, fence.handoff_epoch);
+        if let Some(existing) = guard.entries.get(channel_id) {
+            let existing_rank = existing.rank();
+            if incoming_rank < existing_rank {
+                return Err("Stale resume fence: generation/epoch superseded");
+            }
+            if incoming_rank == existing_rank {
+                if existing.closed {
+                    return Err(
+                        "Stale resume fence: session closed; newer generation or epoch required",
+                    );
+                }
+                if existing.reservation_token.is_some()
+                    && fence.reservation_token != existing.reservation_token
+                {
+                    return Err("Stale resume fence: conflicting reservation token");
+                }
+            }
+        }
+        let prev_entry = guard.entries.get(channel_id).cloned();
+        let prev_next_seal = guard.next_seal;
+        guard.next_seal = guard.next_seal.wrapping_add(1).max(1);
+        let seal = guard.next_seal;
+        guard.entries.insert(
+            channel_id.to_string(),
+            ResumeFenceRecord {
+                generation: fence.generation,
+                handoff_epoch: fence.handoff_epoch,
+                reservation_token: fence.reservation_token.clone(),
+                closed: false,
+                seal,
+            },
+        );
+        if let Err(err) = self.persist(&guard.entries) {
+            guard.next_seal = prev_next_seal;
+            match prev_entry {
+                Some(entry) => {
+                    guard.entries.insert(channel_id.to_string(), entry);
+                }
+                None => {
+                    guard.entries.remove(channel_id);
+                }
+            }
+            return Err(err);
+        }
+        Ok(Some(seal))
+    }
+
+    fn verify_seal(&self, channel_id: &str, expected: Option<u64>) -> Result<(), &'static str> {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        Self::verify_seal_locked(&guard, channel_id, expected)
+    }
+
+    fn verify_and_run<T>(
+        &self,
+        channel_id: &str,
+        expected: Option<u64>,
+        f: impl FnOnce() -> T,
+    ) -> Result<T, &'static str> {
+        let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        Self::verify_seal_locked(&guard, channel_id, expected)?;
+        Ok(f())
+    }
+
+    fn record(
+        &self,
+        channel_id: &str,
+        incoming: Option<&ResumeFenceParam>,
+    ) -> Result<Option<u64>, &'static str> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.load_failed {
+            return Err("Resume fence state is corrupted or unreadable");
+        }
+        let Some(fence) = incoming else {
+            if guard.entries.contains_key(channel_id) {
+                return Err("Stale resume fence: missing fence for fenced session");
+            }
+            return Ok(None);
+        };
+        let incoming_rank = (fence.generation, fence.handoff_epoch);
+        let should_update = guard
+            .entries
+            .get(channel_id)
+            .is_none_or(|existing| incoming_rank >= existing.rank());
+        if !should_update {
+            return Err("Stale resume fence: generation/epoch superseded");
+        }
+        let prev_entry = guard.entries.get(channel_id).cloned();
+        let prev_next_seal = guard.next_seal;
+        guard.next_seal = guard.next_seal.wrapping_add(1).max(1);
+        let seal = guard.next_seal;
+        guard.entries.insert(
+            channel_id.to_string(),
+            ResumeFenceRecord {
+                generation: fence.generation,
+                handoff_epoch: fence.handoff_epoch,
+                reservation_token: fence.reservation_token.clone(),
+                closed: false,
+                seal,
+            },
+        );
+        if let Err(err) = self.persist(&guard.entries) {
+            guard.next_seal = prev_next_seal;
+            match prev_entry {
+                Some(entry) => {
+                    guard.entries.insert(channel_id.to_string(), entry);
+                }
+                None => {
+                    guard.entries.remove(channel_id);
+                }
+            }
+            return Err(err);
+        }
+        Ok(Some(seal))
+    }
+
+    fn mark_closed_fenced(
+        &self,
+        channel_id: &str,
+        caller_seal: Option<Option<u64>>,
+    ) -> Result<Option<u64>, &'static str> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.load_failed {
+            return Err("Resume fence state is corrupted or unreadable");
+        }
+        if let Some(expected_seal) = caller_seal {
+            Self::verify_seal_locked(&guard, channel_id, expected_seal)?;
+        }
+        let Some(prev_entry) = guard.entries.get(channel_id).cloned() else {
+            return Ok(None);
+        };
+        let prev_next_seal = guard.next_seal;
+        let next_seal = guard.next_seal.wrapping_add(1).max(1);
+        if let Some(entry) = guard.entries.get_mut(channel_id) {
+            entry.closed = true;
+            entry.seal = next_seal;
+        }
+        guard.next_seal = next_seal;
+        if let Err(err) = self.persist(&guard.entries) {
+            guard.next_seal = prev_next_seal;
+            guard.entries.insert(channel_id.to_string(), prev_entry);
+            return Err(err);
+        }
+        Ok(Some(next_seal))
+    }
+
+    /// Validates that a queued pool close/reset request still matches the channel's active
+    /// closed fence seal and acquires an in-flight close barrier for the duration of
+    /// `reset_session`. Returns `None` if a newer epoch has already resumed the channel.
+    pub fn begin_pool_close(&self, req: &crate::AcpPoolCloseRequest) -> Option<PoolCloseGuard> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.load_failed {
+            return None;
+        }
+        let allowed = match (req.close_seal, guard.entries.get(&req.channel_id)) {
+            (Some(seal), Some(entry)) => entry.closed && entry.seal == seal,
+            (None, None) => true,
+            (None, Some(_)) | (Some(_), None) => false,
+        };
+        if !allowed {
+            return None;
+        }
+        guard.next_close_guard_id = guard.next_close_guard_id.wrapping_add(1).max(1);
+        let guard_id = guard.next_close_guard_id;
+        let (done_tx, done_rx) = tokio::sync::watch::channel(false);
+        guard
+            .active_closes
+            .insert(req.channel_id.clone(), (guard_id, done_rx));
+        Some(PoolCloseGuard {
+            inner: self.inner.clone(),
+            channel_id: req.channel_id.clone(),
+            guard_id,
+            done_tx,
+        })
+    }
+
+    /// Waits for any actively executing pool `reset_session` on `channel_id` to finish so a
+    /// subsequent epoch's `session/resume` cannot race with an older epoch's teardown.
+    async fn wait_for_active_close(&self, channel_id: &str) {
+        loop {
+            let rx = {
+                let guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+                guard
+                    .active_closes
+                    .get(channel_id)
+                    .map(|(_, rx)| rx.clone())
+            };
+            let Some(mut rx) = rx else {
+                return;
+            };
+            let _ = rx.wait_for(|done| *done).await;
+        }
+    }
+}
+
+fn parse_resume_fence(params: Option<&Value>) -> Option<ResumeFenceParam> {
+    let fence = params?
+        .get("_meta")?
+        .get("dev.openab/resumeFence")?
+        .as_object()?;
+    let generation = fence.get("generation")?.as_u64()?;
+    let handoff_epoch = fence
+        .get("handoffEpoch")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let reservation_token = fence
+        .get("reservationToken")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(ToString::to_string);
+    Some(ResumeFenceParam {
+        generation,
+        handoff_epoch,
+        reservation_token,
+    })
 }
 
 /// Install an idle connection-level route for `channel_id` without displacing an active turn.
@@ -1785,6 +2199,7 @@ async fn inner_mcp_handshake(
 /// MUST run in a spawned task, never inline in the connection read loop: `mcp_connect` awaits
 /// the client's response, which only that same read loop can deliver — awaiting it inline
 /// would deadlock.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 async fn establish_and_register_tunnel(
     out_tx: mpsc::UnboundedSender<String>,
@@ -1798,6 +2213,38 @@ async fn establish_and_register_tunnel(
     owner: String,
     connection_generation: u64,
     connection_closed: Arc<std::sync::atomic::AtomicBool>,
+) -> Result<(), String> {
+    establish_and_register_tunnel_fenced(
+        out_tx,
+        pending,
+        next_id,
+        acp_id,
+        acp_name,
+        channel_id,
+        registry,
+        timeout_secs,
+        owner,
+        connection_generation,
+        connection_closed,
+        None,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn establish_and_register_tunnel_fenced(
+    out_tx: mpsc::UnboundedSender<String>,
+    pending: Arc<tokio::sync::Mutex<HashMap<u64, oneshot::Sender<Value>>>>,
+    next_id: Arc<AtomicU64>,
+    acp_id: String,
+    acp_name: String,
+    channel_id: String,
+    registry: AcpTunnelRegistry,
+    timeout_secs: u64,
+    owner: String,
+    connection_generation: u64,
+    connection_closed: Arc<std::sync::atomic::AtomicBool>,
+    fence_guard: Option<(ResumeFences, Option<u64>)>,
 ) -> Result<(), String> {
     // Observability: reaching here means the client DID declare a "type":"acp" server, so this
     // line in the log answers "did the browser extension advertise itself?" for a live session.
@@ -1860,93 +2307,44 @@ async fn establish_and_register_tunnel(
         Superseded(TunnelHandle),
     }
     let outcome = {
-        let mut reg = registry.lock().unwrap_or_else(|e| e.into_inner());
-        // Last-attach-wins (ADR §6.1). The client mints a fresh `id` on every connection, so a
-        // reconnect would otherwise leave the dead tunnel registered beside the live one under
-        // the same declared name. Answering "ambiguous — pass a server_id" there would wedge the
-        // client out of its own tools on every reconnect, so the newest attach evicts its stale
-        // same-name predecessors instead — which is also what bounds registry growth.
-        //
-        // Take the stale handles OUT rather than dropping them: the client still believes those
-        // connections are open, so each one is owed an `mcp/disconnect` (review R7). They are
-        // collected here and disconnected after the lock is released — `disconnect` is async and
-        // this is a std mutex, so awaiting under it is not an option.
-        //
-        // Deliberately NOT scoped to the attaching connection. A reconnecting client arrives on a
-        // NEW socket with a fresh `server_id`, so its predecessor's handle is owned by the old
-        // connection — restricting eviction to one owner would leave that dead tunnel registered
-        // beside the live one under the same declared name, which is the ambiguity
-        // last-attach-wins exists to prevent (ADR §6.1). Teardown is owner-scoped; eviction is
-        // not, and they are different questions.
-        let own_key = (channel_id.clone(), acp_id.clone());
-        let same_name = |c: &String, id: &String, h: &TunnelHandle| {
-            c == &channel_id && h.server_name == acp_name && id != &acp_id
-        };
-        // Ordering is by generation, not by who reached this lock first. A slow establish that
-        // started EARLIER but finished later must not evict the newer tunnel that beat it here:
-        // it lost the race the client actually cares about, so it stands down and closes its own
-        // connection instead of installing a stale handle over a live one.
-        //
-        // OUR OWN KEY is checked separately and must be, because `same_name` excludes it: a client
-        // is free to reuse the same `server_id` across a reconnect — nothing in the protocol
-        // requires a fresh one, and a stable id is the more natural implementation for a generic
-        // peer. When it does, both establishes land on this one key, `same_name` never sees the
-        // newer entry, and the older arrival would `insert` straight over a live handle. Ordering
-        // has to hold per key, not just per declared name.
-        // The closed flag is read HERE, under the registry lock, because that is the only place it
-        // can be decisive. `abort()` cannot close this race: it takes effect at an await point and
-        // there is none between the handshake completing and the insert below, so on a
-        // multi-thread runtime this section runs concurrently with teardown's `retain`. The flag is
-        // set BEFORE that retain, so whichever takes the lock first the outcome is right — insert
-        // first and the retain removes it; retain first and we never insert at all. Without it a
-        // late establish drops a handle owned by a dead connection into an empty slot, where
-        // nothing will ever remove it.
-        // Ordering is LEXICOGRAPHIC on (connection age, attach order), and it has to be both.
-        //
-        // Attach order alone repeats the mistake the sweep already had to fix: it is stamped when an
-        // establish starts, so an older connection's LATE resume spawns an establish with a HIGHER
-        // number — precisely because it ran later — and then outranks the newer connection whose
-        // tunnel it must not take. Connection age is what says which declaration set is current.
-        //
-        // Attach order is still needed as the tiebreak: within ONE connection the ages are equal, and
-        // there last-attach-wins is exactly right.
-        let rank = (connection_generation, generation);
-        let superseded = connection_closed.load(std::sync::atomic::Ordering::Acquire)
-            || reg
-                .get(&own_key)
-                .is_some_and(|h| (h.connection_generation, h.generation) > rank)
-            || reg.iter().any(|((c, id), h)| {
-                same_name(c, id, h) && (h.connection_generation, h.generation) > rank
-            });
-        if superseded {
+        // Lock `ResumeFences` BEFORE `registry` (matching tunnel-withdrawal lock order) so
+        // an old-epoch async handshake cannot register a tunnel after a newer epoch or close
+        // superseded its fence seal.
+        let fence_lock = fence_guard.as_ref().map(|(fences, expected_seal)| {
+            let guard = fences.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let valid =
+                ResumeFences::verify_seal_locked(&guard, &channel_id, *expected_seal).is_ok();
+            (guard, valid)
+        });
+        if fence_lock.as_ref().is_some_and(|(_, valid)| !*valid) {
             Registered::Superseded(handle)
         } else {
-            // No rank comparison here, deliberately. Everything ranking ABOVE this establish has
-            // already returned through `superseded`, and ranks are unique, so every surviving
-            // same-name entry necessarily ranks below — the comparison would be true every time.
-            //
-            // It was written out rather than left in place because a condition that looks like a
-            // check, is in fact always true, and becomes WRONG if it ever stops matching the
-            // comparison above is worse than no condition at all. Held as lexicographic it was
-            // redundant; changed on its own to attach-order it silently stopped evicting an incumbent
-            // that was older by connection but later by attach, leaving two tunnels under one
-            // declared name. Both readings of it misled me inside two hours.
-            //
-            // INVARIANT: the eviction set is "same declared name, not me". Anything that should have
-            // won is filtered out earlier by `superseded`; if that check is ever weakened, this is
-            // where the damage shows up, so change the two together.
-            let stale: Vec<(String, String)> = reg
-                .iter()
-                .filter(|((c, id), h)| same_name(c, id, h))
-                .map(|(k, _)| k.clone())
-                .collect();
-            let mut replaced: Vec<TunnelHandle> =
-                stale.iter().filter_map(|k| reg.remove(k)).collect();
-            // Whatever this insert displaces is owed a disconnect too. Discarding the return value
-            // leaked the previous holder of this exact key: it left the registry, so no cleanup
-            // path could reach it, while its client still believed the connection was open.
-            replaced.extend(reg.insert(own_key, handle));
-            Registered::Done(replaced)
+            let mut reg = registry.lock().unwrap_or_else(|e| e.into_inner());
+            let own_key = (channel_id.clone(), acp_id.clone());
+            let same_name = |c: &String, id: &String, h: &TunnelHandle| {
+                c == &channel_id && h.server_name == acp_name && id != &acp_id
+            };
+            let rank = (connection_generation, generation);
+            let superseded = connection_closed.load(std::sync::atomic::Ordering::Acquire)
+                || reg
+                    .get(&own_key)
+                    .is_some_and(|h| (h.connection_generation, h.generation) > rank)
+                || reg.iter().any(|((c, id), h)| {
+                    same_name(c, id, h) && (h.connection_generation, h.generation) > rank
+                });
+            if superseded {
+                Registered::Superseded(handle)
+            } else {
+                let stale: Vec<(String, String)> = reg
+                    .iter()
+                    .filter(|((c, id), h)| same_name(c, id, h))
+                    .map(|(k, _)| k.clone())
+                    .collect();
+                let mut replaced: Vec<TunnelHandle> =
+                    stale.iter().filter_map(|k| reg.remove(k)).collect();
+                replaced.extend(reg.insert(own_key, handle));
+                Registered::Done(replaced)
+            }
         }
     };
     let replaced = match outcome {
@@ -1993,6 +2391,7 @@ async fn establish_and_register_tunnel(
 /// now; a re-declared *name* is resolved last-attach-wins inside `establish_and_register_tunnel`
 /// (ADR §6.1). Spawned (not awaited inline) because that function awaits the client's
 /// `mcp/connect` response, which only the read loop delivers — awaiting inline would deadlock.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn spawn_acp_tunnels(
     servers: Vec<AcpMcpServer>,
@@ -2006,6 +2405,35 @@ fn spawn_acp_tunnels(
     connection_generation: u64,
     connection_closed: &Arc<std::sync::atomic::AtomicBool>,
 ) {
+    spawn_acp_tunnels_fenced(
+        servers,
+        channel_id,
+        registry,
+        out_tx,
+        pending,
+        next_id,
+        establish_tasks,
+        owner,
+        connection_generation,
+        connection_closed,
+        None,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn spawn_acp_tunnels_fenced(
+    servers: Vec<AcpMcpServer>,
+    channel_id: String,
+    registry: AcpTunnelRegistry,
+    out_tx: &mpsc::UnboundedSender<String>,
+    pending: &Arc<tokio::sync::Mutex<HashMap<u64, oneshot::Sender<Value>>>>,
+    next_id: &Arc<AtomicU64>,
+    establish_tasks: &mut Vec<tokio::task::JoinHandle<()>>,
+    owner: &str,
+    connection_generation: u64,
+    connection_closed: &Arc<std::sync::atomic::AtomicBool>,
+    fence_guard: Option<(ResumeFences, Option<u64>)>,
+) {
     // Drop finished handles first so a long-lived connection does not accumulate them, then bound
     // what is still running. Over the cap the declaration is dropped with a warning rather than
     // refusing the whole request: the session itself is valid and its other servers still attach.
@@ -2018,6 +2446,7 @@ fn spawn_acp_tunnels(
         let channel_id = channel_id.clone();
         let owner = owner.to_string();
         let connection_closed = connection_closed.clone();
+        let fence_guard = fence_guard.clone();
         if establish_tasks.len() >= MAX_INFLIGHT_ESTABLISHES {
             warn!(
                 max = MAX_INFLIGHT_ESTABLISHES,
@@ -2026,7 +2455,7 @@ fn spawn_acp_tunnels(
             break;
         }
         establish_tasks.push(tokio::spawn(async move {
-            if let Err(e) = establish_and_register_tunnel(
+            if let Err(e) = establish_and_register_tunnel_fenced(
                 out_tx,
                 pending,
                 next_id,
@@ -2038,6 +2467,7 @@ fn spawn_acp_tunnels(
                 owner,
                 connection_generation,
                 connection_closed,
+                fence_guard,
             )
             .await
             {
@@ -2155,6 +2585,7 @@ async fn handle_acp_connection(
     // Session state for this connection
     let sessions: Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>> =
         Arc::new(tokio::sync::Mutex::new(HashMap::new()));
+    let mut session_fence_seals: HashMap<String, Option<u64>> = HashMap::new();
     // Pending server-initiated requests (T1): id → oneshot for the client's response. The
     // base had only client→server requests + server→client notifications; the MCP-over-ACP
     // tunnel adds the server→client REQUEST direction, correlated through this map by
@@ -2526,6 +2957,19 @@ async fn handle_acp_connection(
                 if let Some(session) = sessions.lock().await.get_mut(&session_id) {
                     session.permission_relay = permission_relay_handle.clone();
                 }
+                let new_fence_seal = match state.acp_resume_fences.record(
+                    &channel_id,
+                    parse_resume_fence(req.params.as_ref()).as_ref(),
+                ) {
+                    Ok(seal) => seal,
+                    Err(msg) => {
+                        sessions.lock().await.remove(&session_id);
+                        let resp = JsonRpcResponse::error(id, -32001, msg);
+                        let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
+                        continue;
+                    }
+                };
+                session_fence_seals.insert(channel_id.clone(), new_fence_seal);
                 if let Some(ref registry) = state.acp_reply_registry {
                     install_reply_sink(
                         registry,
@@ -2548,7 +2992,7 @@ async fn handle_acp_connection(
                 // inline: `establish_and_register_tunnel` awaits `mcp/connect`, whose response
                 // only THIS read loop delivers — awaiting inline would deadlock.
                 if let Some(registry) = state.acp_tunnel_registry.clone() {
-                    spawn_acp_tunnels(
+                    spawn_acp_tunnels_fenced(
                         acp_mcp_servers,
                         channel_id.clone(),
                         registry,
@@ -2559,6 +3003,7 @@ async fn handle_acp_connection(
                         &connection_id,
                         connection_generation,
                         &connection_closed,
+                        Some((state.acp_resume_fences.clone(), new_fence_seal)),
                     );
                 }
             }
@@ -2599,6 +3044,10 @@ async fn handle_acp_connection(
                         let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
                         continue;
                     }
+                    state
+                        .acp_resume_fences
+                        .wait_for_active_close(&channel)
+                        .await;
                 }
                 let permission_relay = permission_relay_requested(req.params.as_ref());
                 let permission_relay_handle = permission_relay.then(|| ClientRequestHandle {
@@ -2606,47 +3055,82 @@ async fn handle_acp_connection(
                     pending: pending_requests.clone(),
                     next_id: next_req_id.clone(),
                 });
-                let (mut resp, resumed_channel) =
-                    handle_session_resume(&sessions, id.clone(), req.params.as_ref(), mcp_enabled)
-                        .await;
+                let (session_id, channel_id, fence_seal) = match preflight_session_resume(
+                    &sessions,
+                    &state.acp_resume_fences,
+                    id.clone(),
+                    req.params.as_ref(),
+                )
+                .await
+                {
+                    Ok(ok) => ok,
+                    Err(resp) => {
+                        let _ = out_tx.send(serde_json::to_string(&*resp).unwrap());
+                        continue;
+                    }
+                };
                 // Report whether the pool's inner agent session actually
                 // survived. Gateway-side resume is bookkeeping and always
                 // succeeds; without this signal a client cannot tell a live
                 // continuation from a session the pool has already evicted,
                 // and skips its own recovery (e.g. a history preamble).
-                if let Some(ref channel_id) = resumed_channel {
-                    if let Some(alive) = query_pool_liveness(&state, channel_id).await {
-                        if let Some(result) =
-                            resp.result.as_mut().and_then(|value| value.as_object_mut())
-                        {
-                            result.insert(
-                                "_meta".into(),
-                                json!({ "dev.openab/sessionAlive": alive }),
-                            );
-                        }
+                let alive = query_pool_liveness(&state, &channel_id).await;
+                let commit_result = {
+                    let mut sessions_guard = sessions.lock().await;
+                    if sessions_guard.get(&session_id).is_some_and(|s| s.busy) {
+                        Err("Session busy: a prompt is in progress; cannot resume")
+                    } else {
+                        state
+                            .acp_resume_fences
+                            .verify_and_run(&channel_id, fence_seal, || {
+                                commit_session_resume_entry(
+                                    &mut sessions_guard,
+                                    &session_id,
+                                    &channel_id,
+                                    req.params.as_ref(),
+                                    mcp_enabled,
+                                    permission_relay_handle.clone(),
+                                );
+                                if let Some(registry) = state.acp_reply_registry.as_ref() {
+                                    install_reply_sink(
+                                        registry,
+                                        &channel_id,
+                                        ReplySink {
+                                            turn_id: None,
+                                            tx: None,
+                                            session_id: session_id.clone(),
+                                            out_tx: out_tx.clone(),
+                                            owner: connection_id.clone(),
+                                            generation: connection_generation,
+                                            permission_relay: permission_relay_handle.clone(),
+                                        },
+                                    );
+                                }
+                            })
+                    }
+                };
+                if let Err(msg) = commit_result {
+                    let resp = JsonRpcResponse::error(id, -32001, msg);
+                    let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
+                    continue;
+                }
+                session_fence_seals.insert(channel_id.clone(), fence_seal);
+                debug!(session = %redact_id(&session_id), "ACP session resumed");
+                let mut resp = JsonRpcResponse::success(
+                    id,
+                    serde_json::to_value(
+                        crate::adapters::acp_schema::ResumeSessionResponse::default(),
+                    )
+                    .unwrap(),
+                );
+                if let Some(alive) = alive {
+                    if let Some(result) =
+                        resp.result.as_mut().and_then(|value| value.as_object_mut())
+                    {
+                        result.insert("_meta".into(), json!({ "dev.openab/sessionAlive": alive }));
                     }
                 }
-                if let (Some(registry), Some(channel_id)) =
-                    (state.acp_reply_registry.as_ref(), resumed_channel.as_ref())
-                {
-                    let session_id = channel_id.replacen("acp_", "sess_", 1);
-                    if let Some(session) = sessions.lock().await.get_mut(&session_id) {
-                        session.permission_relay = permission_relay_handle.clone();
-                    }
-                    install_reply_sink(
-                        registry,
-                        channel_id,
-                        ReplySink {
-                            turn_id: None,
-                            tx: None,
-                            session_id,
-                            out_tx: out_tx.clone(),
-                            owner: connection_id.clone(),
-                            generation: connection_generation,
-                            permission_relay: permission_relay_handle,
-                        },
-                    );
-                }
+                let resumed_channel = Some(channel_id);
                 let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
 
                 // Retire tunnels for declarations this resume withdrew.
@@ -2702,24 +3186,27 @@ async fn handle_acp_connection(
                     if declared_servers {
                         let keep: std::collections::HashSet<&str> =
                             resumed_servers.iter().map(|s| s.id.as_str()).collect();
-                        let dropped: Vec<TunnelHandle> = {
-                            let mut reg = registry.lock().unwrap_or_else(|e| e.into_inner());
-                            let stale: Vec<(String, String)> = reg
-                                .iter()
-                                .filter(|((c, id), h)| {
-                                    c == channel_id
-                                        && !keep.contains(id.as_str())
-                                        // Never retire a tunnel a NEWER connection installed. An
-                                        // older connection's late resume carries an out-of-date
-                                        // declaration set, so its silence about a newer
-                                        // connection's server is not a withdrawal — it simply
-                                        // never knew about it.
-                                        && h.connection_generation <= connection_generation
-                                })
-                                .map(|(k, _)| k.clone())
-                                .collect();
-                            stale.iter().filter_map(|k| reg.remove(k)).collect()
-                        };
+                        let dropped: Vec<TunnelHandle> = state
+                            .acp_resume_fences
+                            .verify_and_run(channel_id, fence_seal, || {
+                                let mut reg = registry.lock().unwrap_or_else(|e| e.into_inner());
+                                let stale: Vec<(String, String)> = reg
+                                    .iter()
+                                    .filter(|((c, id), h)| {
+                                        c == channel_id
+                                            && !keep.contains(id.as_str())
+                                            // Never retire a tunnel a NEWER connection installed. An
+                                            // older connection's late resume carries an out-of-date
+                                            // declaration set, so its silence about a newer
+                                            // connection's server is not a withdrawal — it simply
+                                            // never knew about it.
+                                            && h.connection_generation <= connection_generation
+                                    })
+                                    .map(|(k, _)| k.clone())
+                                    .collect();
+                                stale.iter().filter_map(|k| reg.remove(k)).collect()
+                            })
+                            .unwrap_or_default();
                         if !dropped.is_empty() {
                             info!(
                                 channel = %redact_id(channel_id), retired = dropped.len(),
@@ -2750,18 +3237,25 @@ async fn handle_acp_connection(
                 if let (Some(registry), Some(channel_id)) =
                     (state.acp_tunnel_registry.clone(), resumed_channel)
                 {
-                    spawn_acp_tunnels(
-                        resumed_servers,
-                        channel_id,
-                        registry,
-                        &out_tx,
-                        &pending_requests,
-                        &next_req_id,
-                        &mut establish_tasks,
-                        &connection_id,
-                        connection_generation,
-                        &connection_closed,
-                    );
+                    if state
+                        .acp_resume_fences
+                        .verify_seal(&channel_id, fence_seal)
+                        .is_ok()
+                    {
+                        spawn_acp_tunnels_fenced(
+                            resumed_servers,
+                            channel_id,
+                            registry,
+                            &out_tx,
+                            &pending_requests,
+                            &next_req_id,
+                            &mut establish_tasks,
+                            &connection_id,
+                            connection_generation,
+                            &connection_closed,
+                            Some((state.acp_resume_fences.clone(), fence_seal)),
+                        );
+                    }
                 }
             }
             "_openab/runtime/state" => {
@@ -3062,6 +3556,11 @@ async fn handle_acp_connection(
                             .filter(|id| Uuid::parse_str(id).is_ok());
                         let channel = params["sessionId"].as_str().and_then(derive_channel_id);
                         let prompt = steering_prompt(params);
+                        let expected_execution_id = params
+                            .get("executionId")
+                            .and_then(|v| v.as_str())
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty());
                         if let (Some(channel), Some(prompt), Some(steer), Some(message_id)) = (
                             channel,
                             prompt,
@@ -3073,41 +3572,110 @@ async fn handle_acp_connection(
                                 .as_ref()
                                 .is_some_and(|s| s["actions"]["steer"] == true)
                             {
-                                JsonRpcResponse::error(
+                                JsonRpcResponse::success(
                                     id,
-                                    -32004,
-                                    "Runtime cannot accept steering now",
+                                    json!({
+                                        "outcome": "refused",
+                                        "preDeliveryRefusal": true,
+                                        "reason": "Runtime cannot accept steering now",
+                                    }),
                                 )
                             } else {
-                                let _steering =
-                                    state.acp_session_operations.steering(channel.clone());
-                                publish_runtime_snapshot(&state, &channel).await;
-                                match steer(channel.clone(), Value::Array(prompt.clone())).await {
-                                    Ok(result) => {
-                                        if result["outcome"] == "injected" {
-                                            let route = state.acp_reply_registry.as_ref().and_then(
-                                                |registry| {
-                                                    registry
-                                                        .lock()
-                                                        .unwrap_or_else(|e| e.into_inner())
-                                                        .get(&channel)
-                                                        .map(|sink| {
-                                                            (
-                                                                sink.session_id.clone(),
-                                                                sink.out_tx.clone(),
-                                                            )
-                                                        })
-                                                },
-                                            );
-                                            if let Some((session_id, output)) = route {
-                                                let text = steering_receipt_text(prompt);
-                                                let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":{"sessionUpdate":"steering_message","id":message_id,"text":text}}}).to_string());
+                                match state
+                                    .acp_session_operations
+                                    .try_steering(channel.clone(), expected_execution_id)
+                                {
+                                    Err(reason) => JsonRpcResponse::success(
+                                        id,
+                                        json!({
+                                            "outcome": "refused",
+                                            "preDeliveryRefusal": true,
+                                            "reason": reason,
+                                        }),
+                                    ),
+                                    Ok((_steering, steer_generation, confirmed_execution_id)) => {
+                                        publish_runtime_snapshot(&state, &channel).await;
+                                        let ops_check = state.acp_session_operations.clone();
+                                        let channel_check = channel.clone();
+                                        let expected_check = confirmed_execution_id.clone();
+                                        let still_valid: crate::SteerDeliveryGuard =
+                                            Arc::new(move || {
+                                                ops_check.execution_matches(
+                                                    &channel_check,
+                                                    steer_generation,
+                                                    expected_check.as_deref(),
+                                                )
+                                            });
+                                        if !still_valid() {
+                                            JsonRpcResponse::success(
+                                                id,
+                                                json!({
+                                                    "outcome": "refused",
+                                                    "preDeliveryRefusal": true,
+                                                    "reason": "execution_mismatch",
+                                                }),
+                                            )
+                                        } else {
+                                            match steer(
+                                                channel.clone(),
+                                                Value::Array(prompt.clone()),
+                                                still_valid,
+                                            )
+                                            .await
+                                            {
+                                                Ok(mut result) => {
+                                                    if result["outcome"] == "injected" {
+                                                        let execution_still_bound = state
+                                                            .acp_session_operations
+                                                            .execution_matches(
+                                                                &channel,
+                                                                steer_generation,
+                                                                confirmed_execution_id.as_deref(),
+                                                            );
+                                                        if let Some(obj) = result.as_object_mut() {
+                                                            if execution_still_bound {
+                                                                if let Some(exec_id) =
+                                                                    confirmed_execution_id
+                                                                {
+                                                                    obj.insert(
+                                                                        "executionId".into(),
+                                                                        json!(exec_id),
+                                                                    );
+                                                                }
+                                                            } else {
+                                                                obj.remove("executionId");
+                                                            }
+                                                        }
+                                                        let route = state
+                                                            .acp_reply_registry
+                                                            .as_ref()
+                                                            .and_then(|registry| {
+                                                                registry
+                                                                    .lock()
+                                                                    .unwrap_or_else(|e| {
+                                                                        e.into_inner()
+                                                                    })
+                                                                    .get(&channel)
+                                                                    .map(|sink| {
+                                                                        (
+                                                                            sink.session_id.clone(),
+                                                                            sink.out_tx.clone(),
+                                                                        )
+                                                                    })
+                                                            });
+                                                        if let Some((session_id, output)) = route {
+                                                            let text =
+                                                                steering_receipt_text(prompt);
+                                                            let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session_id,"update":{"sessionUpdate":"steering_message","id":message_id,"text":text}}}).to_string());
+                                                        }
+                                                    }
+                                                    JsonRpcResponse::success(id, result)
+                                                }
+                                                Err((code, message)) => {
+                                                    JsonRpcResponse::error(id, code, message)
+                                                }
                                             }
                                         }
-                                        JsonRpcResponse::success(id, result)
-                                    }
-                                    Err((code, message)) => {
-                                        JsonRpcResponse::error(id, code, message)
                                     }
                                 }
                             }
@@ -3381,7 +3949,25 @@ async fn handle_acp_connection(
                 {
                     JsonRpcResponse::error(id, -32003, "Session is not attached to this connection")
                 } else {
-                    handle_session_close(&state, &sessions, id, session_id).await
+                    let channel = session_id.and_then(derive_channel_id);
+                    let caller_seal = if runtime_control {
+                        None
+                    } else {
+                        Some(
+                            channel
+                                .as_ref()
+                                .and_then(|c| session_fence_seals.get(c).copied().flatten()),
+                        )
+                    };
+                    let resp =
+                        handle_session_close_fenced(&state, &sessions, id, session_id, caller_seal)
+                            .await;
+                    if resp.error.is_none() {
+                        if let Some(ref c) = channel {
+                            session_fence_seals.remove(c);
+                        }
+                    }
+                    resp
                 };
                 let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
             }
@@ -3674,57 +4260,61 @@ async fn handle_session_new(
 /// `accepted` is the deduplicated, capped list, threaded in exactly as `session/new` receives it.
 /// Re-parsing the raw params here instead stored an unbounded list in the session record while the
 /// tunnels were opened from the accepted one, so the two disagreed about what the client declared.
-async fn handle_session_resume(
+/// Validates `session/resume` parameters, busy state, and monotonic fence admission BEFORE
+/// any async pool liveness check or state mutation.
+async fn preflight_session_resume(
     sessions: &Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>>,
+    resume_fences: &ResumeFences,
     id: Value,
     params: Option<&Value>,
-    // OPENAB_ACP_MCP_SERVERS gate, read by the caller so tests never mutate env.
-    mcp_enabled: bool,
-) -> (JsonRpcResponse, Option<String>) {
+) -> Result<(String, String, Option<u64>), Box<JsonRpcResponse>> {
     let session_id = match params
         .and_then(|p| p.get("sessionId"))
         .and_then(|v| v.as_str())
     {
         Some(s) => s.to_string(),
         None => {
-            return (
-                JsonRpcResponse::error(id, -32602, "Missing sessionId"),
-                None,
-            )
+            return Err(Box::new(JsonRpcResponse::error(
+                id,
+                -32602,
+                "Missing sessionId",
+            )));
         }
     };
-
     let channel_id = match derive_channel_id(&session_id) {
         Some(cid) => cid,
         None => {
-            return (
-                JsonRpcResponse::error(
-                    id,
-                    -32602,
-                    "Invalid sessionId: expected the form sess_<uuid>",
-                ),
-                None,
-            );
+            return Err(Box::new(JsonRpcResponse::error(
+                id,
+                -32602,
+                "Invalid sessionId: expected the form sess_<uuid>",
+            )));
         }
     };
-
-    let mut guard = sessions.lock().await;
-    // R16-F2: refuse to resume a session that currently has a prompt in flight. The insert
-    // below unconditionally rewrites AcpSession{busy:false,cancel:None}, which would drop the
-    // active turn's cancel handle — and then that turn's cleanup would clobber the resumed
-    // state / registry entry, losing its replies. A busy session is already live on this
-    // connection, so reject deterministically instead of stomping it.
+    let guard = sessions.lock().await;
     if guard.get(&session_id).is_some_and(|s| s.busy) {
-        return (
-            JsonRpcResponse::error(
-                id,
-                -32001,
-                "Session busy: a prompt is in progress; cannot resume",
-            ),
-            None,
-        );
+        return Err(Box::new(JsonRpcResponse::error(
+            id,
+            -32001,
+            "Session busy: a prompt is in progress; cannot resume",
+        )));
     }
-    // Same ABSENT-vs-EMPTY reading as the tunnel withdrawal below: only a real
+    drop(guard);
+    let seal = resume_fences
+        .admit(&channel_id, parse_resume_fence(params).as_ref())
+        .map_err(|msg| Box::new(JsonRpcResponse::error(id, -32001, msg)))?;
+    Ok((session_id, channel_id, seal))
+}
+
+fn commit_session_resume_entry(
+    guard: &mut HashMap<String, AcpSession>,
+    session_id: &str,
+    channel_id: &str,
+    params: Option<&Value>,
+    mcp_enabled: bool,
+    permission_relay: Option<ClientRequestHandle>,
+) {
+    // Same ABSENT-vs-EMPTY reading as the tunnel withdrawal: only a real
     // `mcpServers` ARRAY replaces the stored http entries; absent/null/malformed
     // keeps them. Gate off → store nothing.
     let declared_array = matches!(
@@ -3737,13 +4327,13 @@ async fn handle_session_resume(
         parse_http_mcp_servers(params)
     } else {
         guard
-            .get(&session_id)
+            .get(session_id)
             .map(|s| s.mcp_servers.clone())
             .unwrap_or_default()
     };
     // Likewise for `_meta`: only a real OBJECT replaces the stored one (an
     // oversized one is dropped, not a withdrawal); absent/null/malformed keeps it.
-    let stored_meta = guard.get(&session_id).and_then(|s| s.session_meta.clone());
+    let stored_meta = guard.get(session_id).and_then(|s| s.session_meta.clone());
     let declared_object = matches!(params.and_then(|p| p.get("_meta")), Some(Value::Object(_)));
     let session_meta = if !mcp_enabled {
         None
@@ -3753,22 +4343,55 @@ async fn handle_session_resume(
         stored_meta
     };
     guard.insert(
-        session_id.clone(),
+        session_id.to_string(),
         AcpSession {
-            channel_id: channel_id.clone(),
+            channel_id: channel_id.to_string(),
             busy: false,
             cancel: None,
             mcp_servers,
             session_meta,
-            permission_relay: None,
+            permission_relay,
         },
     );
+}
+
+#[cfg(test)]
+async fn handle_session_resume(
+    sessions: &Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>>,
+    id: Value,
+    params: Option<&Value>,
+    mcp_enabled: bool,
+) -> (JsonRpcResponse, Option<String>) {
+    handle_session_resume_fenced(sessions, &ResumeFences::default(), id, params, mcp_enabled).await
+}
+
+#[cfg(test)]
+async fn handle_session_resume_fenced(
+    sessions: &Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>>,
+    resume_fences: &ResumeFences,
+    id: Value,
+    params: Option<&Value>,
+    mcp_enabled: bool,
+) -> (JsonRpcResponse, Option<String>) {
+    let (session_id, channel_id, seal) =
+        match preflight_session_resume(sessions, resume_fences, id.clone(), params).await {
+            Ok(ok) => ok,
+            Err(resp) => return (*resp, None),
+        };
+    let mut guard = sessions.lock().await;
+    if let Err(msg) = resume_fences.verify_and_run(&channel_id, seal, || {
+        commit_session_resume_entry(
+            &mut guard,
+            &session_id,
+            &channel_id,
+            params,
+            mcp_enabled,
+            None,
+        );
+    }) {
+        return (JsonRpcResponse::error(id, -32001, msg), None);
+    }
     drop(guard);
-
-    debug!(session = %redact_id(&session_id), "ACP session resumed");
-
-    // ACP session/resume response is an empty object (no history replay) — the generated
-    // ResumeSessionResponse default serializes to {} (T2.1, type-checked against acp_schema).
     let resp = crate::adapters::acp_schema::ResumeSessionResponse::default();
     (
         JsonRpcResponse::success(id, serde_json::to_value(&resp).unwrap()),
@@ -3782,11 +4405,22 @@ async fn handle_session_resume(
 /// per conversation it served until the connection closed, which is the growth #4986
 /// measured, and the idle reply route the binding's session cap counts as in use (#5002).
 /// A close the pool could not take keeps both, so the session is still this connection's.
+#[cfg(test)]
 async fn handle_session_close(
     state: &crate::AppState,
     sessions: &Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>>,
     id: Value,
     session_id: Option<&str>,
+) -> JsonRpcResponse {
+    handle_session_close_fenced(state, sessions, id, session_id, None).await
+}
+
+async fn handle_session_close_fenced(
+    state: &crate::AppState,
+    sessions: &Arc<tokio::sync::Mutex<HashMap<String, AcpSession>>>,
+    id: Value,
+    session_id: Option<&str>,
+    caller_seal: Option<Option<u64>>,
 ) -> JsonRpcResponse {
     let Some(channel) = session_id.and_then(derive_channel_id) else {
         return JsonRpcResponse::error(id, -32602, "Invalid sessionId");
@@ -3798,9 +4432,30 @@ async fn handle_session_close(
             "Closing a session requires the unified runtime",
         );
     };
-    if tx.try_send(format!("acp:{channel}")).is_err() {
-        return JsonRpcResponse::error(id, ACP_OVERLOADED, "Close queue is full");
+    if let Some(expected_seal) = caller_seal {
+        if let Err(msg) = state.acp_resume_fences.verify_seal(&channel, expected_seal) {
+            return JsonRpcResponse::error(id, -32001, msg);
+        }
     }
+    let permit = match tx.try_reserve() {
+        Ok(permit) => permit,
+        Err(_) => return JsonRpcResponse::error(id, ACP_OVERLOADED, "Close queue is full"),
+    };
+    let close_seal = match state
+        .acp_resume_fences
+        .mark_closed_fenced(&channel, caller_seal)
+    {
+        Ok(seal) => seal,
+        Err(msg) => {
+            drop(permit);
+            return JsonRpcResponse::error(id, -32001, msg);
+        }
+    };
+    permit.send(crate::AcpPoolCloseRequest {
+        thread_key: format!("acp:{channel}"),
+        channel_id: channel.clone(),
+        close_seal,
+    });
     if let Some(session_id) = session_id {
         sessions.lock().await.remove(session_id);
     }
@@ -4228,11 +4883,10 @@ async fn handle_session_prompt(
     let _operation = state.acp_session_operations.prompt(channel_id.clone());
     if let Some(read) = &state.acp_session_snapshot {
         let provider = read(channel_id.clone()).await;
-        if state.acp_session_operations.snapshot(&channel_id)["cancelling"] == true
-            || state.acp_session_operations.snapshot(&channel_id)["configuring"]
-                .as_u64()
-                .unwrap_or(0)
-                > 0
+        let op_snap = state.acp_session_operations.snapshot(&channel_id);
+        if op_snap["cancelling"] == true
+            || op_snap["configuring"].as_u64().unwrap_or(0) > 0
+            || op_snap["steering"].as_u64().unwrap_or(0) > 0
             || !matches!(
                 provider["state"].as_str(),
                 Some("idle" | "dormant" | "interrupted")
@@ -4303,6 +4957,13 @@ async fn handle_session_prompt(
             return;
         }
     };
+    let execution_id = params
+        .and_then(|p| p.pointer("/_meta/ai.mexerica~1executionId"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    let mut _execution_guard = None;
     let mut admitted = false;
     let dispatch = state.acp_session_automation.dispatch(
         &channel_id,
@@ -4310,7 +4971,8 @@ async fn handle_session_prompt(
         automation_context,
         &turn_id,
         || {
-            if state.acp_session_operations.snapshot(&channel_id)["cancelling"] == true {
+            let op_snap = state.acp_session_operations.snapshot(&channel_id);
+            if op_snap["cancelling"] == true || op_snap["steering"].as_u64().unwrap_or(0) > 0 {
                 return Err("Runtime session is busy".into());
             }
             if let Some(registry) = &state.acp_reply_registry {
@@ -4332,12 +4994,16 @@ async fn handle_session_prompt(
             }
             let payload =
                 serde_json::to_string(&event).map_err(|_| "Internal error".to_string())?;
+            let exec_guard = state
+                .acp_session_operations
+                .try_accept_execution(&channel_id, execution_id.clone())
+                .map_err(str::to_string)?;
             if let Some(delivery) = &delivery {
                 delivery.admit().map_err(str::to_string)?;
             }
             admitted = true;
             state.acp_session_requests.open(&channel_id);
-            state.acp_session_operations.accepted(&channel_id);
+            _execution_guard = Some(exec_guard);
             let ack = (params
                 .and_then(|p| p.pointer("/_meta/ai.nuphos~1acknowledgePrompt"))
                 .and_then(Value::as_bool)
@@ -8462,12 +9128,13 @@ mod acp_ws_integration {
         let count = calls.clone();
         let release = Arc::new(tokio::sync::Notify::new());
         let provider_release = release.clone();
-        state.acp_session_steer = Some(Arc::new(move |channel, prompt| {
+        state.acp_session_steer = Some(Arc::new(move |channel, prompt, still_valid| {
             let count = count.clone();
             let release = provider_release.clone();
             Box::pin(async move {
                 assert_eq!(channel, "acp_173201f5-7973-4186-ae78-e63c2988d1b9");
                 assert_eq!(prompt, json!([{"type":"text","text":"Focus on tests"}]));
+                assert!(still_valid());
                 count.fetch_add(1, Ordering::SeqCst);
                 release.notified().await;
                 Ok(json!({"outcome":"injected"}))
@@ -8510,6 +9177,121 @@ mod acp_ws_integration {
         }
         assert_eq!(calls.load(Ordering::SeqCst), 1);
         assert!(events.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn steering_enforces_execution_id_and_returns_typed_pre_delivery_refusals() {
+        let (tx, _events) = tokio::sync::broadcast::channel(16);
+        let mut state = crate::AppState::test_default(tx);
+        state.acp = Some(AcpConfig {
+            auth_key: None,
+            control_key: Some("operator-fixture-key".into()),
+            allowed_origins: vec![],
+            login_command: None,
+            auth_file: None,
+            auth_command: None,
+            runtime_jobs: RuntimeJobs::default(),
+            disk_paths: vec![],
+            credentials: None,
+            console: None,
+        });
+        let steerable = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let steerable_flag = steerable.clone();
+        state.acp_session_snapshot = Some(Arc::new(move |_| {
+            let allow = steerable_flag.load(Ordering::SeqCst);
+            Box::pin(async move { json!({"state":"active","steeringSupported":allow}) })
+        }));
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = calls.clone();
+        let ops = state.acp_session_operations.clone();
+        let rotate_mid_flight = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let rotate_flag = rotate_mid_flight.clone();
+        let fail_post_write = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let fail_flag = fail_post_write.clone();
+        let ops_in_steer = ops.clone();
+        state.acp_session_steer = Some(Arc::new(move |channel, _prompt, still_valid| {
+            let count = count.clone();
+            let rotate = rotate_flag.clone();
+            let fail = fail_flag.clone();
+            let ops_in_steer = ops_in_steer.clone();
+            Box::pin(async move {
+                if !still_valid() {
+                    return Ok(json!({
+                        "outcome": "refused",
+                        "preDeliveryRefusal": true,
+                        "reason": "execution_mismatch",
+                    }));
+                }
+                count.fetch_add(1, Ordering::SeqCst);
+                if fail.swap(false, Ordering::SeqCst) {
+                    return Err((-32004, "Runtime cannot accept steering now".into()));
+                }
+                if rotate.swap(false, Ordering::SeqCst) {
+                    // Simulate an out-of-band execution rotation while steer is in flight.
+                    let _rotated = ops_in_steer.accepted_execution(&channel, Some("turn-99".into()));
+                }
+                Ok(json!({"outcome":"injected"}))
+            })
+        }));
+        let app = axum::Router::new()
+            .route("/acp", axum::routing::get(ws_upgrade))
+            .with_state(Arc::new(state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+        let mut request = format!("ws://{addr}/acp").into_client_request().unwrap();
+        request.headers_mut().insert(
+            "Authorization",
+            "Bearer operator-fixture-key".parse().unwrap(),
+        );
+        let (mut ws, _) = tokio_tungstenite::connect_async(request).await.unwrap();
+        send(&mut ws, json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"clientCapabilities":{"_meta":{"dev.openab/sessionSnapshots":true}}}})).await;
+        let _ = recv(&mut ws).await;
+
+        let channel = "acp_173201f5-7973-4186-ae78-e63c2988d1b9";
+        let _exec_guard = ops.accepted_execution(channel, Some("turn-42".into()));
+
+        // 1) actions.steer == false -> typed pre-delivery refusal, adapter never called.
+        send(&mut ws, json!({"jsonrpc":"2.0","id":2,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"turn-42","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let refused_not_steerable = recv(&mut ws).await;
+        assert_eq!(refused_not_steerable["result"]["outcome"], "refused");
+        assert_eq!(refused_not_steerable["result"]["preDeliveryRefusal"], true);
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+
+        // 2) executionId mismatch -> typed pre-delivery refusal, adapter never called.
+        steerable.store(true, Ordering::SeqCst);
+        send(&mut ws, json!({"jsonrpc":"2.0","id":3,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"stale-turn","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let refused_mismatch = recv(&mut ws).await;
+        assert_eq!(refused_mismatch["result"]["outcome"], "refused");
+        assert_eq!(refused_mismatch["result"]["preDeliveryRefusal"], true);
+        assert_eq!(refused_mismatch["result"]["reason"], "execution_mismatch");
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+
+        // 3) matching executionId -> injects and echoes confirmed executionId.
+        send(&mut ws, json!({"jsonrpc":"2.0","id":4,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"turn-42","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let injected = recv(&mut ws).await;
+        assert_eq!(injected["result"]["outcome"], "injected");
+        assert_eq!(injected["result"]["executionId"], "turn-42");
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+        // 4) post-write provider -32004 error is relayed as JSON-RPC error (never preDeliveryRefusal).
+        fail_post_write.store(true, Ordering::SeqCst);
+        send(&mut ws, json!({"jsonrpc":"2.0","id":5,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"turn-42","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let provider_err = recv(&mut ws).await;
+        assert_eq!(provider_err["error"]["code"], -32004);
+        assert!(provider_err.get("result").is_none());
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+
+        // 5) if execution rotates mid-flight, confirmed executionId is stripped (backend latches uncertain).
+        rotate_mid_flight.store(true, Ordering::SeqCst);
+        send(&mut ws, json!({"jsonrpc":"2.0","id":6,"method":"_openab/session/steer","params":{"sessionId":"sess_173201f5-7973-4186-ae78-e63c2988d1b9","messageId":"173201f5-7973-4186-ae78-e63c2988d1b8","executionId":"turn-42","prompt":[{"type":"text","text":"Hi"}]}})).await;
+        let rotated = recv(&mut ws).await;
+        assert_eq!(rotated["result"]["outcome"], "injected");
+        assert!(rotated["result"].get("executionId").is_none());
+        assert_eq!(calls.load(Ordering::SeqCst), 3);
     }
 
     #[tokio::test]
@@ -12141,6 +12923,1158 @@ mod acp_ws_integration {
         .await;
         assert_ne!(recv(&mut operator).await["error"]["code"], -32003);
     }
+
+    #[tokio::test]
+    async fn resume_fence_rejects_stale_generation_and_token_conflict_across_connections() {
+        // Mexerica (MEP-902): prove cross-replica monotonic fencing in OpenAB gateway.
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let binding = store
+            .create_pending("team-fence".into(), Default::default())
+            .unwrap();
+        let reply_registry = new_reply_registry();
+        let reg_for_state = reply_registry.clone();
+        let url = serve_with_credentials_and(store, move |state| {
+            state.acp_reply_registry = Some(reg_for_state.clone());
+        })
+        .await;
+
+        let mut replica_a = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        let mut replica_b = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut replica_a).await;
+        initialize(&mut replica_b).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+        let channel_id = derive_channel_id(&sess_id).unwrap();
+
+        // Replica B resumes with generation 2 and reservationToken tok-2 -> succeeds and owns idle sink.
+        let gen2 = call(
+            &mut replica_b,
+            2,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-2" },
+                    "ai.nuphos/session": { "env": { "TOKEN": "gen2-cred" } }
+                }
+            }),
+        )
+        .await;
+        assert!(gen2["result"].is_object(), "gen2 must succeed: {gen2}");
+        let owner_after_gen2 = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| sink.owner.clone())
+            .expect("replica B must install idle reply sink");
+
+        // Replica A sends stale generation 1 -> MUST be rejected BEFORE altering idle reply sink or session state.
+        let stale_gen1 = call(
+            &mut replica_a,
+            3,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 1, "reservationToken": "tok-1" },
+                    "ai.nuphos/session": { "env": { "TOKEN": "gen1-stale" } }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(stale_gen1["error"]["code"], -32001, "{stale_gen1}");
+        assert_eq!(
+            reply_registry
+                .lock()
+                .unwrap()
+                .get(&channel_id)
+                .map(|sink| sink.owner.clone())
+                .as_deref(),
+            Some(owner_after_gen2.as_str()),
+            "stale gen1 resume must not overwrite idle reply sink"
+        );
+
+        // Replica A sends same generation 2 with a conflicting reservationToken -> MUST be rejected.
+        let conflict_tok = call(
+            &mut replica_a,
+            4,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-rival" }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(conflict_tok["error"]["code"], -32001, "{conflict_tok}");
+        assert_eq!(
+            reply_registry
+                .lock()
+                .unwrap()
+                .get(&channel_id)
+                .map(|sink| sink.owner.clone())
+                .as_deref(),
+            Some(owner_after_gen2.as_str()),
+            "conflicting reservationToken at same generation must not overwrite idle reply sink"
+        );
+
+        // Replica A sends an unfenced resume on an already-fenced channel -> MUST be rejected.
+        let unfenced = call(
+            &mut replica_a,
+            40,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp"
+            }),
+        )
+        .await;
+        assert_eq!(unfenced["error"]["code"], -32001, "{unfenced}");
+
+        // Reconnect from the same holder carrying matching (generation: 2, reservationToken: tok-2) succeeds.
+        let mut replica_b_reconnected = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut replica_b_reconnected).await;
+        let reconnect_ok = call(
+            &mut replica_b_reconnected,
+            5,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-2" }
+                }
+            }),
+        )
+        .await;
+        assert!(
+            reconnect_ok["result"].is_object(),
+            "same-owner reconnect must succeed: {reconnect_ok}"
+        );
+        let owner_after_reconnect = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| sink.owner.clone())
+            .expect("reconnected replica B must update idle reply sink");
+        assert_ne!(owner_after_reconnect, owner_after_gen2);
+
+        // Authorized re-handoff on the SAME generation 2 with a strictly newer handoffEpoch transfers ownership.
+        let rehandoff_same_gen = call(
+            &mut replica_a,
+            55,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-2-rehandoff"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(
+            rehandoff_same_gen["result"].is_object(),
+            "same-generation re-handoff with higher handoffEpoch must succeed: {rehandoff_same_gen}"
+        );
+        let owner_after_epoch1 = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| sink.owner.clone())
+            .expect("replica A epoch 1 must install idle reply sink");
+        assert_ne!(owner_after_epoch1, owner_after_reconnect);
+
+        // Old epoch 0 at generation 2 is now rejected even with its original reservationToken.
+        let stale_epoch0 = call(
+            &mut replica_b_reconnected,
+            56,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 0,
+                        "reservationToken": "tok-2"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(stale_epoch0["error"]["code"], -32001, "{stale_epoch0}");
+        assert_eq!(
+            reply_registry
+                .lock()
+                .unwrap()
+                .get(&channel_id)
+                .map(|sink| sink.owner.clone())
+                .as_deref(),
+            Some(owner_after_epoch1.as_str()),
+            "superseded handoffEpoch must not displace current owner's reply sink"
+        );
+
+        // Strictly newer generation 3 supersedes generation 2; then generation 2 reconnect is rejected.
+        let gen3 = call(
+            &mut replica_a,
+            6,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 3, "reservationToken": "tok-3" }
+                }
+            }),
+        )
+        .await;
+        assert!(gen3["result"].is_object(), "gen3 must succeed: {gen3}");
+        let owner_after_gen3 = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| sink.owner.clone())
+            .expect("replica A gen3 must install idle reply sink");
+
+        let late_gen2 = call(
+            &mut replica_b_reconnected,
+            7,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-2" }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(late_gen2["error"]["code"], -32001, "{late_gen2}");
+        assert_eq!(
+            reply_registry
+                .lock()
+                .unwrap()
+                .get(&channel_id)
+                .map(|sink| sink.owner.clone())
+                .as_deref(),
+            Some(owner_after_gen3.as_str()),
+            "superseded gen2 reconnect must not displace gen3 reply sink"
+        );
+    }
+
+    #[tokio::test]
+    async fn handle_session_resume_fenced_preserves_session_meta_and_credentials_on_rejection() {
+        let sessions = Arc::new(tokio::sync::Mutex::new(HashMap::new()));
+        let fences = ResumeFences::default();
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+
+        let gen2 = json!({
+            "sessionId": sess_id,
+            "cwd": "/w",
+            "mcpServers": [{ "name": "s2", "type": "http", "url": "https://gen2.example/mcp", "headers": [] }],
+            "_meta": {
+                "dev.openab/resumeFence": { "generation": 2, "reservationToken": "tok-2" },
+                "ai.nuphos/session": { "env": { "SECRET": "gen2" } }
+            }
+        });
+        let (resp2, chan2) =
+            handle_session_resume_fenced(&sessions, &fences, json!(1), Some(&gen2), true).await;
+        assert!(resp2.error.is_none());
+        assert!(chan2.is_some());
+
+        let stale_gen1 = json!({
+            "sessionId": sess_id,
+            "cwd": "/w",
+            "mcpServers": [{ "name": "s1", "type": "http", "url": "https://gen1.example/mcp", "headers": [] }],
+            "_meta": {
+                "dev.openab/resumeFence": { "generation": 1, "reservationToken": "tok-1" },
+                "ai.nuphos/session": { "env": { "SECRET": "gen1" } }
+            }
+        });
+        let (resp1, chan1) =
+            handle_session_resume_fenced(&sessions, &fences, json!(2), Some(&stale_gen1), true)
+                .await;
+        assert_eq!(resp1.error.as_ref().map(|e| e.code), Some(-32001));
+        assert!(chan1.is_none());
+
+        // Stored session_meta and mcp_servers MUST still be gen2's — untouched by the rejected gen1 call.
+        let stored = sessions.lock().await;
+        let entry = stored.get(&sess_id).expect("gen2 session must remain");
+        assert_eq!(entry.mcp_servers.len(), 1);
+        assert_eq!(entry.mcp_servers[0]["url"], "https://gen2.example/mcp");
+        assert_eq!(
+            entry
+                .session_meta
+                .as_ref()
+                .and_then(|m| m.pointer("/ai.nuphos~1session/env/SECRET"))
+                .and_then(Value::as_str),
+            Some("gen2")
+        );
+    }
+
+    #[tokio::test]
+    async fn stale_resume_delayed_in_pool_liveness_cannot_overwrite_newer_sink_or_tunnels() {
+        // Mexerica (MEP-902): prove post-await seal revalidation before mutating sink/relay/tunnels.
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let binding = store
+            .create_pending("team-liveness-race".into(), Default::default())
+            .unwrap();
+        let reply_registry = new_reply_registry();
+        let tunnel_registry = new_tunnel_registry();
+        let (liveness_tx, mut liveness_rx) =
+            tokio::sync::mpsc::channel::<(String, tokio::sync::oneshot::Sender<bool>)>(8);
+
+        let reg_state = reply_registry.clone();
+        let tun_state = tunnel_registry.clone();
+        let url = serve_with_credentials_and(store, move |state| {
+            state.acp_reply_registry = Some(reg_state.clone());
+            state.acp_tunnel_registry = Some(tun_state.clone());
+            state.acp_pool_liveness = Some(liveness_tx.clone());
+        })
+        .await;
+
+        let mut replica_old = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        let mut replica_new = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut replica_old).await;
+        initialize(&mut replica_new).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+        let channel_id = derive_channel_id(&sess_id).unwrap();
+
+        // Replica OLD starts gen 1 resume and pauses inside query_pool_liveness.
+        send(
+            &mut replica_old,
+            json!({
+                "jsonrpc": "2.0",
+                "id": 10,
+                "method": "session/resume",
+                "params": {
+                    "sessionId": sess_id,
+                    "cwd": "/tmp",
+                    "mcpServers": [],
+                    "_meta": {
+                        "dev.openab/permissionRelay": true,
+                        "dev.openab/resumeFence": {
+                            "generation": 1,
+                            "handoffEpoch": 0,
+                            "reservationToken": "tok-old"
+                        }
+                    }
+                }
+            }),
+        )
+        .await;
+        let (_chan_old, old_liveness_reply) =
+            tokio::time::timeout(std::time::Duration::from_secs(5), liveness_rx.recv())
+                .await
+                .expect("old resume must reach pool liveness")
+                .expect("liveness channel open");
+
+        // While OLD is paused in pool liveness, Replica NEW completes gen 2 resume.
+        send(
+            &mut replica_new,
+            json!({
+                "jsonrpc": "2.0",
+                "id": 11,
+                "method": "session/resume",
+                "params": {
+                    "sessionId": sess_id,
+                    "cwd": "/tmp",
+                    "_meta": {
+                        "dev.openab/resumeFence": {
+                            "generation": 2,
+                            "handoffEpoch": 0,
+                            "reservationToken": "tok-new"
+                        }
+                    }
+                }
+            }),
+        )
+        .await;
+        let (_chan_new, new_liveness_reply) =
+            tokio::time::timeout(std::time::Duration::from_secs(5), liveness_rx.recv())
+                .await
+                .expect("new resume must reach pool liveness")
+                .expect("liveness channel open");
+        let _ = new_liveness_reply.send(true);
+        let new_resp = recv(&mut replica_new).await;
+        assert!(
+            new_resp["result"].is_object(),
+            "gen2 must succeed: {new_resp}"
+        );
+
+        let owner_after_new = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| (sink.owner.clone(), sink.permission_relay.is_some()))
+            .expect("gen2 must install idle reply sink");
+        assert!(!owner_after_new.1, "gen2 did not request permission relay");
+
+        // Now wake OLD from pool liveness: it MUST fail closed (-32001) and MUST NOT clobber NEW's sink.
+        let _ = old_liveness_reply.send(true);
+        let old_resp = recv(&mut replica_old).await;
+        assert_eq!(old_resp["error"]["code"], -32001, "{old_resp}");
+        let owner_after_old = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| (sink.owner.clone(), sink.permission_relay.is_some()))
+            .expect("gen2 sink must remain installed");
+        assert_eq!(
+            owner_after_old, owner_after_new,
+            "delayed gen1 resume must not overwrite gen2 reply sink or permission relay"
+        );
+    }
+
+    #[tokio::test]
+    async fn resume_fence_survives_session_close_and_gateway_restart() {
+        // Mexerica (MEP-902): prove session/close retains monotonic floor and disk persistence survives restart.
+        let temp_dir =
+            std::env::temp_dir().join(format!("openab-resume-fence-test-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&temp_dir).unwrap();
+        let fence_path = temp_dir.join("resume-fences.json");
+
+        let store1 = Arc::new(CredentialStore::in_memory(None, None));
+        let binding1 = store1
+            .create_pending("team-persist".into(), Default::default())
+            .unwrap();
+        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<crate::AcpPoolCloseRequest>(4);
+        let path1 = fence_path.clone();
+        let url1 = serve_with_credentials_and(store1, move |state| {
+            state.acp_resume_fences = ResumeFences::open(path1.clone());
+            state.acp_pool_close = Some(close_tx.clone());
+        })
+        .await;
+
+        let mut ws1 = connect_bearer(&url1, &binding1.transport_key)
+            .await
+            .unwrap();
+        initialize(&mut ws1).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+        let admitted = call(
+            &mut ws1,
+            1,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 3,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-3"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(admitted["result"].is_object(), "{admitted}");
+
+        // session/close must mark the fence closed without erasing the monotonic floor.
+        let closed = call(
+            &mut ws1,
+            2,
+            "session/close",
+            json!({ "sessionId": sess_id }),
+        )
+        .await;
+        assert!(closed["result"].is_object(), "{closed}");
+        assert!(close_rx.try_recv().is_ok());
+
+        let unfenced_after_close = call(
+            &mut ws1,
+            3,
+            "session/resume",
+            json!({ "sessionId": sess_id, "cwd": "/tmp" }),
+        )
+        .await;
+        assert_eq!(
+            unfenced_after_close["error"]["code"], -32001,
+            "unfenced resume after close must be rejected: {unfenced_after_close}"
+        );
+        let replay_same_after_close = call(
+            &mut ws1,
+            4,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 3,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-3"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(
+            replay_same_after_close["error"]["code"], -32001,
+            "same rank after close must be rejected: {replay_same_after_close}"
+        );
+        drop(ws1);
+
+        // Simulate full gateway restart: fresh AppState reloading the persisted resume-fences.json.
+        let store2 = Arc::new(CredentialStore::in_memory(None, None));
+        let binding2 = store2
+            .create_pending("team-persist".into(), Default::default())
+            .unwrap();
+        let path2 = fence_path.clone();
+        let url2 = serve_with_credentials_and(store2, move |state| {
+            state.acp_resume_fences = ResumeFences::open(path2.clone());
+        })
+        .await;
+        let mut ws2 = connect_bearer(&url2, &binding2.transport_key)
+            .await
+            .unwrap();
+        initialize(&mut ws2).await;
+
+        let stale_after_restart = call(
+            &mut ws2,
+            10,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 9,
+                        "reservationToken": "tok-stale"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(
+            stale_after_restart["error"]["code"], -32001,
+            "stale generation after restart must be rejected: {stale_after_restart}"
+        );
+        let same_closed_after_restart = call(
+            &mut ws2,
+            11,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 3,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-3"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(
+            same_closed_after_restart["error"]["code"], -32001,
+            "closed rank after restart must remain rejected: {same_closed_after_restart}"
+        );
+
+        let newer_epoch_after_restart = call(
+            &mut ws2,
+            12,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 3,
+                        "handoffEpoch": 2,
+                        "reservationToken": "tok-4"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(
+            newer_epoch_after_restart["result"].is_object(),
+            "newer handoffEpoch after close/restart must be admitted: {newer_epoch_after_restart}"
+        );
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[tokio::test]
+    async fn old_epoch_mcp_tunnel_handshake_aborts_and_disconnects_after_newer_epoch_removes_it() {
+        // Mexerica (MEP-902): pausing epoch-1 mcp/connect while epoch-2 withdraws tunnels must
+        // refuse to register the stale epoch-1 tunnel and immediately send mcp/disconnect.
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let binding = store
+            .create_pending("team-tunnel-fence".into(), Default::default())
+            .unwrap();
+        let tunnel_registry = new_tunnel_registry();
+        let tun_for_state = tunnel_registry.clone();
+        let url = serve_with_credentials_and(store, move |state| {
+            state.acp_tunnel_registry = Some(tun_for_state.clone());
+        })
+        .await;
+
+        let mut replica1 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        let mut replica2 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut replica1).await;
+        initialize(&mut replica2).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+        let channel_id = derive_channel_id(&sess_id).unwrap();
+
+        // Replica 1 resumes at (gen: 2, epoch: 1) declaring an ACP MCP server, then PAUSES mcp/connect.
+        send(
+            &mut replica1,
+            json!({
+                "jsonrpc": "2.0",
+                "id": 10,
+                "method": "session/resume",
+                "params": {
+                    "sessionId": sess_id,
+                    "cwd": "/tmp",
+                    "mcpServers": [
+                        { "type": "acp", "id": "srv-epoch1", "name": "browser" }
+                    ],
+                    "_meta": {
+                        "dev.openab/resumeFence": {
+                            "generation": 2,
+                            "handoffEpoch": 1,
+                            "reservationToken": "tok-epoch1"
+                        }
+                    }
+                }
+            }),
+        )
+        .await;
+        let mut resume1_ok = false;
+        let mut paused_connect_id: Option<Value> = None;
+        for _ in 0..10 {
+            if resume1_ok && paused_connect_id.is_some() {
+                break;
+            }
+            let frame = recv(&mut replica1).await;
+            if frame.get("id") == Some(&json!(10)) {
+                assert!(frame["result"].is_object(), "epoch1 resume failed: {frame}");
+                resume1_ok = true;
+            } else if frame.get("method").and_then(Value::as_str) == Some("mcp/connect") {
+                paused_connect_id = Some(frame["id"].clone());
+            }
+        }
+        let connect_req_id = paused_connect_id.expect("server must send mcp/connect for epoch 1");
+
+        // While epoch-1 mcp/connect is paused, Replica 2 takes ownership at (gen: 2, epoch: 2) with empty mcpServers.
+        let epoch2_resp = call(
+            &mut replica2,
+            20,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "mcpServers": [],
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 2,
+                        "reservationToken": "tok-epoch2"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(
+            epoch2_resp["result"].is_object(),
+            "epoch2 resume failed: {epoch2_resp}"
+        );
+
+        // Now Replica 1 finishes its delayed mcp/connect + inner MCP initialize handshake.
+        send(
+            &mut replica1,
+            json!({
+                "jsonrpc": "2.0",
+                "id": connect_req_id,
+                "result": { "connectionId": "conn-epoch1-stale" }
+            }),
+        )
+        .await;
+        let mut disconnected_conn: Option<String> = None;
+        for _ in 0..20 {
+            let Ok(frame) =
+                tokio::time::timeout(std::time::Duration::from_secs(2), recv(&mut replica1)).await
+            else {
+                break;
+            };
+            if handled_inner_lifecycle(&mut replica1, &frame)
+                .await
+                .is_some()
+            {
+                continue;
+            }
+            if frame.get("method").and_then(Value::as_str) == Some("mcp/disconnect") {
+                disconnected_conn = frame["params"]["connectionId"]
+                    .as_str()
+                    .map(ToString::to_string);
+                break;
+            }
+        }
+        assert_eq!(
+            disconnected_conn.as_deref(),
+            Some("conn-epoch1-stale"),
+            "superseded epoch-1 tunnel must be disconnected immediately"
+        );
+        let remaining: Vec<String> = tunnel_registry
+            .lock()
+            .unwrap()
+            .keys()
+            .filter(|(c, _)| c == &channel_id)
+            .map(|(_, id)| id.clone())
+            .collect();
+        assert!(
+            remaining.is_empty(),
+            "superseded epoch-1 tunnel must never enter registry: {remaining:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn resume_fence_fails_closed_on_persist_write_error_and_corrupt_file() {
+        // Mexerica (MEP-902): prove both persist write errors and corrupt persisted JSON fail closed.
+        let temp_dir =
+            std::env::temp_dir().join(format!("openab-fence-failclosed-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&temp_dir).unwrap();
+        let fence_path = temp_dir.join("resume-fences.json");
+
+        let fences = ResumeFences::open(fence_path.clone());
+        let reply_registry = new_reply_registry();
+        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<crate::AcpPoolCloseRequest>(4);
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let binding = store
+            .create_pending("team-failclosed".into(), Default::default())
+            .unwrap();
+        let fences_for_state = fences.clone();
+        let reg_for_state = reply_registry.clone();
+        let url = serve_with_credentials_and(store, move |state| {
+            state.acp_resume_fences = fences_for_state.clone();
+            state.acp_reply_registry = Some(reg_for_state.clone());
+            state.acp_pool_close = Some(close_tx.clone());
+        })
+        .await;
+
+        let mut ws = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut ws).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+        let channel_id = derive_channel_id(&sess_id).unwrap();
+        let ok = call(
+            &mut ws,
+            1,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 3,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-3"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(ok["result"].is_object(), "{ok}");
+
+        // Inject persistence write/rename failure: session/close and session/resume MUST fail closed!
+        fences.set_fail_persist(true);
+        let failed_close = call(&mut ws, 2, "session/close", json!({ "sessionId": sess_id })).await;
+        assert_eq!(
+            failed_close["error"]["code"], -32001,
+            "session/close must fail closed when fence persistence fails: {failed_close}"
+        );
+        assert!(
+            close_rx.try_recv().is_err(),
+            "pool close must not be dispatched when fence persistence fails"
+        );
+        assert!(
+            reply_registry.lock().unwrap().contains_key(&channel_id),
+            "reply sink must remain intact when session/close fails closed"
+        );
+
+        let failed_gen4 = call(
+            &mut ws,
+            3,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 4,
+                        "handoffEpoch": 0,
+                        "reservationToken": "tok-4"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(
+            failed_gen4["error"]["code"], -32001,
+            "session/resume must fail closed when fence persistence fails: {failed_gen4}"
+        );
+
+        // Once persistence recovers, in-memory rollback kept (3, 1, tok-3) valid until closed.
+        fences.set_fail_persist(false);
+        let recovered_close =
+            call(&mut ws, 4, "session/close", json!({ "sessionId": sess_id })).await;
+        assert!(recovered_close["result"].is_object(), "{recovered_close}");
+        assert!(close_rx.try_recv().is_ok());
+
+        // Corrupt persisted JSON on disk: fresh gateway MUST fail closed on fenced AND unfenced resumes.
+        let corrupt_path = temp_dir.join("corrupt-fences.json");
+        std::fs::write(&corrupt_path, b"{not valid json").unwrap();
+        let store_corrupt = Arc::new(CredentialStore::in_memory(None, None));
+        let binding_corrupt = store_corrupt
+            .create_pending("team-corrupt".into(), Default::default())
+            .unwrap();
+        let corrupt_for_state = corrupt_path.clone();
+        let url_corrupt = serve_with_credentials_and(store_corrupt, move |state| {
+            state.acp_resume_fences = ResumeFences::open(corrupt_for_state.clone());
+        })
+        .await;
+
+        let mut ws_corrupt = connect_bearer(&url_corrupt, &binding_corrupt.transport_key)
+            .await
+            .unwrap();
+        initialize(&mut ws_corrupt).await;
+
+        let unfenced_on_corrupt = call(
+            &mut ws_corrupt,
+            10,
+            "session/resume",
+            json!({ "sessionId": sess_id, "cwd": "/tmp" }),
+        )
+        .await;
+        assert_eq!(
+            unfenced_on_corrupt["error"]["code"], -32001,
+            "corrupt fence file must reject unfenced resume: {unfenced_on_corrupt}"
+        );
+        let fenced_on_corrupt = call(
+            &mut ws_corrupt,
+            11,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 9,
+                        "handoffEpoch": 0,
+                        "reservationToken": "tok-9"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(
+            fenced_on_corrupt["error"]["code"], -32001,
+            "corrupt fence file must reject fenced resume: {fenced_on_corrupt}"
+        );
+        assert_eq!(
+            std::fs::read(&corrupt_path).unwrap(),
+            b"{not valid json",
+            "corrupt fence file on disk must not be overwritten with an empty map"
+        );
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
+    }
+
+    #[tokio::test]
+    async fn superseded_epoch1_connection_cannot_session_close_epoch2_active_session() {
+        // Mexerica (MEP-902): prove an old epoch-1 WebSocket cannot close an active epoch-2 session.
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let binding = store
+            .create_pending("team-close-fence".into(), Default::default())
+            .unwrap();
+        let reply_registry = new_reply_registry();
+        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<crate::AcpPoolCloseRequest>(4);
+        let reg_for_state = reply_registry.clone();
+        let url = serve_with_credentials_and(store, move |state| {
+            state.acp_reply_registry = Some(reg_for_state.clone());
+            state.acp_pool_close = Some(close_tx.clone());
+        })
+        .await;
+
+        let mut ws_epoch1 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        let mut ws_epoch2 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut ws_epoch1).await;
+        initialize(&mut ws_epoch2).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+        let channel_id = derive_channel_id(&sess_id).unwrap();
+
+        // Epoch 1 adopts session.
+        let r1 = call(
+            &mut ws_epoch1,
+            1,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-e1"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(r1["result"].is_object(), "{r1}");
+
+        // Epoch 2 supersedes epoch 1 on the same generation.
+        let r2 = call(
+            &mut ws_epoch2,
+            2,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 2,
+                        "reservationToken": "tok-e2"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(r2["result"].is_object(), "{r2}");
+        let epoch2_owner = reply_registry
+            .lock()
+            .unwrap()
+            .get(&channel_id)
+            .map(|sink| sink.owner.clone())
+            .expect("epoch 2 must own idle reply sink");
+
+        // Epoch 1 resume is rejected AND epoch 1 session/close MUST also be rejected with -32001!
+        let stale_resume = call(
+            &mut ws_epoch1,
+            3,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-e1"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert_eq!(stale_resume["error"]["code"], -32001, "{stale_resume}");
+
+        let stale_close = call(
+            &mut ws_epoch1,
+            4,
+            "session/close",
+            json!({ "sessionId": sess_id }),
+        )
+        .await;
+        assert_eq!(
+            stale_close["error"]["code"], -32001,
+            "superseded epoch-1 connection must not close epoch-2 session: {stale_close}"
+        );
+        assert!(
+            close_rx.try_recv().is_err(),
+            "superseded epoch-1 close must not dispatch pool close"
+        );
+        assert_eq!(
+            reply_registry
+                .lock()
+                .unwrap()
+                .get(&channel_id)
+                .map(|sink| sink.owner.clone())
+                .as_deref(),
+            Some(epoch2_owner.as_str()),
+            "epoch-2 idle reply sink must stay intact after rejected epoch-1 close"
+        );
+
+        // Epoch 2 remains alive and usable (same-owner resume still succeeds, and epoch 2 can close).
+        let epoch2_still_live = call(
+            &mut ws_epoch2,
+            5,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 2,
+                        "reservationToken": "tok-e2"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(
+            epoch2_still_live["result"].is_object(),
+            "epoch 2 must stay live after rejected epoch-1 close: {epoch2_still_live}"
+        );
+
+        let owner_close = call(
+            &mut ws_epoch2,
+            6,
+            "session/close",
+            json!({ "sessionId": sess_id }),
+        )
+        .await;
+        assert!(owner_close["result"].is_object(), "{owner_close}");
+        assert!(close_rx.try_recv().is_ok());
+    }
+
+    #[tokio::test]
+    async fn queued_epoch1_pool_close_is_ignored_after_epoch2_resumes_and_active_close_completes_before_resume(
+    ) {
+        // Mexerica (MEP-902): prove a queued Epoch-1 close cannot reset Epoch-2's active pool
+        // session after Epoch-2 resumes, and an actively executing close finishes before resume.
+        let store = Arc::new(CredentialStore::in_memory(None, None));
+        let binding = store
+            .create_pending("team-pool-close-race".into(), Default::default())
+            .unwrap();
+        let fences = ResumeFences::in_memory();
+        let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<crate::AcpPoolCloseRequest>(8);
+        let fences_state = fences.clone();
+        let url = serve_with_credentials_and(store, move |state| {
+            state.acp_resume_fences = fences_state.clone();
+            state.acp_pool_close = Some(close_tx.clone());
+        })
+        .await;
+
+        let mut ws1 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        let mut ws2 = connect_bearer(&url, &binding.transport_key).await.unwrap();
+        initialize(&mut ws1).await;
+        initialize(&mut ws2).await;
+
+        let sess_id = format!("sess_{}", Uuid::new_v4());
+
+        // Scenario A: Epoch 1 resumes and legitimately closes, queueing a pool reset.
+        let r1 = call(
+            &mut ws1,
+            1,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 1,
+                        "reservationToken": "tok-e1"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(r1["result"].is_object(), "{r1}");
+        let c1 = call(
+            &mut ws1,
+            2,
+            "session/close",
+            json!({ "sessionId": sess_id }),
+        )
+        .await;
+        assert!(c1["result"].is_object(), "{c1}");
+        let queued_epoch1_close = close_rx.try_recv().expect("epoch 1 close must be queued");
+
+        // Before the pool consumer runs that queued reset, Epoch 2 resumes the session.
+        let r2 = call(
+            &mut ws2,
+            3,
+            "session/resume",
+            json!({
+                "sessionId": sess_id,
+                "cwd": "/tmp",
+                "_meta": {
+                    "dev.openab/resumeFence": {
+                        "generation": 2,
+                        "handoffEpoch": 2,
+                        "reservationToken": "tok-e2"
+                    }
+                }
+            }),
+        )
+        .await;
+        assert!(r2["result"].is_object(), "{r2}");
+
+        // Now the pool consumer checks Epoch 1's queued close -> MUST be dropped (None) so Epoch 2 is NOT reset!
+        assert!(
+            fences.begin_pool_close(&queued_epoch1_close).is_none(),
+            "stale queued epoch-1 pool close must be ignored after epoch-2 resumed"
+        );
+
+        // Scenario B: Epoch 2 closes and the pool consumer begins reset_session; Epoch 3 resume
+        // MUST wait for the active reset_session guard to drop before completing.
+        let c2 = call(
+            &mut ws2,
+            4,
+            "session/close",
+            json!({ "sessionId": sess_id }),
+        )
+        .await;
+        assert!(c2["result"].is_object(), "{c2}");
+        let queued_epoch2_close = close_rx.try_recv().expect("epoch 2 close must be queued");
+        let active_guard = fences
+            .begin_pool_close(&queued_epoch2_close)
+            .expect("current closed epoch-2 request must be allowed to reset pool");
+
+        send(
+            &mut ws1,
+            json!({
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "session/resume",
+                "params": {
+                    "sessionId": sess_id,
+                    "cwd": "/tmp",
+                    "_meta": {
+                        "dev.openab/resumeFence": {
+                            "generation": 2,
+                            "handoffEpoch": 3,
+                            "reservationToken": "tok-e3"
+                        }
+                    }
+                }
+            }),
+        )
+        .await;
+        // While active_guard is held, Epoch 3's resume must stay blocked behind the active close.
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(80), recv(&mut ws1))
+                .await
+                .is_err(),
+            "epoch-3 resume must wait until active epoch-2 pool reset finishes"
+        );
+        // Once active_guard drops, Epoch 3 resumes immediately.
+        drop(active_guard);
+        let r3 = tokio::time::timeout(std::time::Duration::from_secs(5), recv(&mut ws1))
+            .await
+            .expect("epoch-3 resume must complete once active close finishes");
+        assert!(r3["result"].is_object(), "{r3}");
+    }
 }
 
 /// Teardown ownership (canonical item 2).
@@ -12389,7 +14323,7 @@ mod session_close_tests {
         let (sessions, sid) = attached().await;
         let unified = handle_session_close(&state, &sessions, json!(1), Some(&sid)).await;
         assert_eq!(unified.error.unwrap().code, -32601);
-        let (tx, mut rx) = mpsc::channel::<String>(1);
+        let (tx, mut rx) = mpsc::channel::<crate::AcpPoolCloseRequest>(1);
         state.acp_pool_close = Some(tx);
         let bad = handle_session_close(&state, &sessions, json!(2), Some("bad")).await;
         assert_eq!(bad.error.unwrap().code, -32602);
@@ -12397,7 +14331,7 @@ mod session_close_tests {
         let closed = handle_session_close(&state, &sessions, json!(3), Some(&sid)).await;
         assert!(closed.error.is_none());
         let channel = derive_channel_id(&sid).unwrap();
-        assert_eq!(rx.try_recv().unwrap(), format!("acp:{channel}"));
+        assert_eq!(rx.try_recv().unwrap().thread_key, format!("acp:{channel}"));
         // #5002: the connection kept an entry per conversation it served until it closed.
         // A close is the connection saying it is done with one, so the entry goes too.
         assert!(!sessions.lock().await.contains_key(&sid));
@@ -12410,9 +14344,14 @@ mod session_close_tests {
         let (events, _) = tokio::sync::broadcast::channel(1);
         let mut state = crate::AppState::test_default(events);
         let (sessions, sid) = attached().await;
-        let (tx, _rx) = mpsc::channel::<String>(1);
+        let (tx, _rx) = mpsc::channel::<crate::AcpPoolCloseRequest>(1);
 
-        tx.try_send("acp:filler".into()).unwrap();
+        tx.try_send(crate::AcpPoolCloseRequest {
+            thread_key: "acp:filler".into(),
+            channel_id: "filler".into(),
+            close_seal: None,
+        })
+        .unwrap();
         state.acp_pool_close = Some(tx);
         let full = handle_session_close(&state, &sessions, json!(1), Some(&sid)).await;
 
@@ -12449,7 +14388,7 @@ mod session_close_tests {
         let (sessions, sid) = attached().await;
         let channel = derive_channel_id(&sid).unwrap();
         let registry = new_reply_registry();
-        let (tx, _rx) = mpsc::channel::<String>(2);
+        let (tx, _rx) = mpsc::channel::<crate::AcpPoolCloseRequest>(2);
 
         state.acp_pool_close = Some(tx);
         state.acp_reply_registry = Some(registry.clone());

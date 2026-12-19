@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Local runner for Skyberga Quick instant commands and macOS exact-label clicks.
 // Enforces mode/flag policy (Option B: light navigation in Show me when instantInShow is on),
-// SafetyGate checks, protected-app/HUD/lock boundaries, single-use label approval and pixel revalidation.
+// SafetyGate checks, protected-app/HUD/lock boundaries, label approval at the fixed lock only and pixel revalidation.
 /* eslint max-lines: ['error', { max: 380 }] */
 import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 import { frameChanged } from './capture-adapter.ts'
+import { confirmReason } from './confirm-policy.ts'
 import { instantScope, parseInstantCommand } from './instant.ts'
 import { createLabelCache, matchExactLabel, validateOcrLabels } from './label-match.ts'
 import { shortcutFor } from './quick-runner-types.ts'
@@ -120,14 +121,23 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
     const beforePixels = deps.captureRegion
       ? await deps.captureRegion(surface, matched.label.rect, signal)
       : null
-    const decision = await deps.requestLabelApproval({
-      label: matched.label.text,
-      rect: matched.label.rect,
+    const locked = confirmReason({
       role: matched.label.role,
-      surface,
-      grant,
-      signal,
+      label: matched.label.text,
+      appName: surface.appName,
+      bundleId: surface.bundleId,
+      windowTitle: surface.windowTitle,
     })
+    const decision = locked
+      ? await deps.requestLabelApproval({
+          label: matched.label.text,
+          rect: matched.label.rect,
+          role: matched.label.role,
+          surface,
+          grant,
+          signal,
+        })
+      : 'approved'
 
     if (decision !== 'approved' || signal.aborted) {
       cache.invalidate()
@@ -211,8 +221,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
       const intent = parseInstantCommand(text)
 
       if (!intent) return { handled: false }
-      if (deps.supports && !deps.supports(intent.kind))
-        return fail(intent.kind, 'none', start, 'quick_unsupported')
+      if (deps.supports && !deps.supports(intent.kind)) return { handled: false }
       const current = deps.session()
 
       if (!current) return fail(intent.kind, 'none', start, 'quick_not_allowed')

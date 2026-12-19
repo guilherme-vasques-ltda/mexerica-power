@@ -5,7 +5,7 @@
     <string name="chat_dock_browser">Navegador</string>
     <string name="chat_dock_files">Archivos</string>
     <string name="chat_dock_local_terminal">Terminal local</string>
-    <string name="chat_dock_runtime_terminal">Terminal del entorno de ejecución</string>
+    <string name="chat_dock_runtime_terminal">Terminal de la computadora</string>
     <string name="chat_dock_architecture">Arquitectura</string>
     <string name="chat_dock_designs">Diseños</string>
     <string name="chat_dock_dashboards">Paneles</string>
