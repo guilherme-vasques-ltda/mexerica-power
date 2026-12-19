@@ -8993,6 +8993,7 @@
   "Watching the runtime’s desktop.": "Memantau desktop runtime.",
   "Ways to start": "Cara memulai",
   "We couldn't run an authoritative check (e.g. AWS iam:SimulatePrincipalPolicy was denied) and fell back to inferring from the policy documents.": "Kami tidak dapat menjalankan pemeriksaan otoritatif (mis. AWS iam:SimulatePrincipalPolicy ditolak) sehingga beralih ke inferensi dari dokumen kebijakan.",
+  "We couldn’t create your team. Try again.": "Kami tidak dapat membuat tim Anda. Coba lagi.",
   "We found the {name} CLI on this computer. Nuphos can walk through setup with you, right in a new task.": "Kami menemukan CLI {name} di komputer ini. Nuphos dapat memandu Anda melakukan penyiapan, langsung di tugas baru.",
   "We sent a code to your email.": "Kami mengirim kode ke email Anda.",
   "Weak": "Lemah",

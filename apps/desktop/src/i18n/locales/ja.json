@@ -8993,6 +8993,7 @@
   "Watching the runtime’s desktop.": "ランタイムのデスクトップを表示中です。",
   "Ways to start": "始め方",
   "We couldn't run an authoritative check (e.g. AWS iam:SimulatePrincipalPolicy was denied) and fell back to inferring from the policy documents.": "確実なチェックを実行できなかったため（例：AWS iam:SimulatePrincipalPolicy が拒否された）、ポリシードキュメントからの推定にフォールバックしました。",
+  "We couldn’t create your team. Try again.": "チームを作成できませんでした。もう一度お試しください。",
   "We found the {name} CLI on this computer. Nuphos can walk through setup with you, right in a new task.": "このコンピューターで {name} CLI が見つかりました。新しいタスクで、Nuphos がセットアップを一緒に進めます。",
   "We sent a code to your email.": "メールにコードを送信しました。",
   "Weak": "弱い",
