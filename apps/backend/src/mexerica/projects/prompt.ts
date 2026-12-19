@@ -2,11 +2,12 @@
 // to get them there with the github skill, and the project's own instructions.
 import { config } from '@/config'
 import { generalAccessOf } from '@/lib/agent/db/access'
+import { getTeamMembers } from '@/lib/identity/teams'
 import { logEvent } from '@/lib/observability'
 import { externalLinks } from '@/mexerica/internal-audience'
 import { entries } from '@/mexerica/notebooks/store'
 
-import { canSeeProject } from './access'
+import { canEditProject, canSeeProject } from './access'
 import { othersTalkTo } from './conversation'
 import { noteTarget } from './notes'
 import { homeFolder, repoFolder } from './schema'
@@ -16,6 +17,7 @@ import type { Sharing } from './conversation'
 import type { ProjectDoc } from './schema'
 import type { ProjectStore } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
+import type { NuphosTeamRole } from '@/lib/identity/types'
 
 type Placed = Pick<AgentConversation, 'userId' | 'teamId' | 'workspace'> &
   Partial<
@@ -109,6 +111,19 @@ export function notesReachEveryReader(
   )
 }
 
+async function trustedWriter(
+  writer: string,
+  readers: Set<string>,
+  project: ProjectDoc,
+  roles: () => Promise<Map<string, NuphosTeamRole>>,
+): Promise<boolean> {
+  if (!writer) return false
+  if (readers.has(writer) || writer === project.createdBy) return true
+  const role = (await roles()).get(writer)
+
+  return role !== undefined && canEditProject(project, writer, role)
+}
+
 async function readNotes(conversation: Placed, project: ProjectDoc): Promise<ProjectNote[]> {
   if (!config.projectNotes || !conversation.sessionId) return []
   const links = await externalLinks([conversation.sessionId])
@@ -123,17 +138,37 @@ async function readNotes(conversation: Placed, project: ProjectDoc): Promise<Pro
         purged: { $ne: true },
         forgottenAt: null,
       },
-      { projection: { kind: 1, text: 1 } },
+      { projection: { kind: 1, text: 1, authorId: 1, editorId: 1 } },
     )
     .sort({ kind: 1, updatedAt: -1 })
     .limit(48)
     .toArray()
+  const readers = new Set([conversation.userId, ...(conversation.participantIds ?? [])])
+  const trusted = new Set<string>()
+  const notes: ProjectNote[] = []
+  let roleCache: Promise<Map<string, NuphosTeamRole>> | undefined
+  const roleMap = () => {
+    if (roleCache) return roleCache
+    const loading = getTeamMembers(project.teamId).then(
+      (members) => new Map(members.map((member) => [member.id, member.role])),
+    )
 
-  return rows.flatMap((row) =>
-    (row.kind === 'note' || row.kind === 'decision') && row.text
-      ? [{ kind: row.kind, text: row.text }]
-      : [],
-  )
+    roleCache = loading
+
+    return loading
+  }
+
+  for (const row of rows) {
+    if ((row.kind !== 'note' && row.kind !== 'decision') || !row.text) continue
+    const writer = row.editorId ?? row.authorId
+
+    if (!trusted.has(writer)) {
+      if (await trustedWriter(writer, readers, project, roleMap)) trusted.add(writer)
+    }
+    if (trusted.has(writer)) notes.push({ kind: row.kind, text: row.text })
+  }
+
+  return notes
 }
 
 /** The project block for a conversation, or '' when it has none or its owner cannot see it. */

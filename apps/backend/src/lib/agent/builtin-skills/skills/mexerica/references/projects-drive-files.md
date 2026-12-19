@@ -5,7 +5,7 @@ Group related GitHub repositories, team instructions, memory, and visibility int
 - **Limits:** up to **20 GitHub repositories** per project (cloned under `Mexerica/<folder>/<repo>`; renaming the project does not change the folder), up to **8,000 characters** of team instructions.
 - **Linking repositories:** in New project or Edit project, open **Link a GitHub repository** and type part of the name in the search at the top; the list narrows as you type (capitals and accents don't matter). Use the arrow keys and Enter to pick.
 - **Visibility:** `team` (everyone in the team), `private` (owner only), or `members` (selected members).
-- **Shared project memory:** up to **24 notes** (max 800 chars each) and **24 decisions** (max 500 chars each), searchable with hybrid search. Plaintext credentials are rejected automatically.
+- **Shared project memory:** up to **24 notes** (max 800 chars each) and **24 decisions** (max 500 chars each), searchable with hybrid search. Plaintext credentials are rejected automatically. In a task's turn, only notes written by someone who can edit the project or by someone taking part in the task enter.
 - **Private project notes ("Only me"):** end-to-end encrypted with **`A256GCM`** using your **Vault** key — the server never reads or indexes them. Requires this computer to be enrolled in your Vault.
 - **Project connectors** (when enabled): scope supported toolkits (such as Sentry or PostHog with organization/region/project ID) directly to a project.
 - **Project Area** (personal grouping inside a project, visible only to you): up to **50 groups** (80 chars name) and **2,000 positioned items**; ungrouped items appear in **Loose** (*Soltas*).
