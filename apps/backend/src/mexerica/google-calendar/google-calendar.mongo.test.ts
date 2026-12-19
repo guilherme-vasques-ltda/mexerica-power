@@ -8,6 +8,7 @@ import { errorHandler } from '@/lib/errors'
 import { Hono } from 'hono'
 
 import { managedConnections } from '../connection-policy-routes'
+import { mongoConnectionPolicyStore } from '../connection-policy-store'
 
 import { disconnectAccount, listAccounts, retryRevocations, updateAccount } from './connections'
 import { reconcileDepartures, revokeGoogleCalendarOnDeparture } from './departures'
@@ -456,6 +457,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Google Calendar on MongoDB', () 
         account: 'ana@trabalho.example',
       }),
     ])
+    await mongoConnectionPolicyStore.save(
+      { teamId, botId: 'bot-session-1', connection: calendars[0]?.connection ?? '' },
+      { mode: 'none', effects: [] },
+      0,
+      userId,
+    )
+    const seen = await eventsFor(owner(), { from: iso(18, 0), to: iso(25, 0) }, BOT, deps())
+
+    expect(seen.sources.map((source) => source.id)).toEqual([work.id])
     expect(
       (await managedConnections(otherId, teamId, 'MEMBER')).some(
         ({ service }) => service === 'google-calendar',

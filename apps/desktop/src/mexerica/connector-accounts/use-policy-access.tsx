@@ -10,15 +10,20 @@ import { levelOf, levelsOf, writeFor } from '../connection-policy-view'
 import { ConnectionPolicyConfirm } from '../ConnectionPolicyConfirm'
 import { connectionPolicyKey } from '../use-connection-policies'
 
-import type { ConnectionEffect, ConnectionPolicyChange } from '../connection-policy-contract'
+import type {
+  ConnectionEffect,
+  ConnectionPolicyChange,
+  ConnectionPolicyEntry,
+} from '../connection-policy-contract'
 import type { PolicyLevel } from '../connection-policy-view'
 import type { PendingChoice } from '../ConnectionPolicyConfirm'
 import type { BotAccess, OwnBot } from './types'
 
 /**
  * Per Bot access to the person's connections through the Bots' saved permissions, read once per
- * Bot. Each change writes one Bot and one connection with the revision it was read at, so other
- * Bots and connections never change with it; every action and chosen actions ask first. Only a
+ * Bot. Each change writes one Bot and one connection with the revision shown when it was picked
+ * (after a confirmation too), so a change made meanwhile is refused; other Bots and connections
+ * never change with it, and every action and chosen actions ask first. Only a
  * Mexerica Plugins account starts closed; the others stay open to the Bots until a choice is saved.
  */
 export function usePolicyAccess(teamId: string, bots: OwnBot[]) {
@@ -50,14 +55,13 @@ export function usePolicyAccess(teamId: string, bots: OwnBot[]) {
     )
   const send = (
     botId: string,
-    connection: string,
+    entry: ConnectionPolicyEntry,
     level: PolicyLevel,
     chosen?: ConnectionEffect[],
   ) => {
-    const entry = entryOf(botId, connection)
-    const write = entry && writeFor(entry, level, chosen)
+    const write = writeFor(entry, level, chosen)
 
-    if (write) save.mutate({ botId, connection, write })
+    if (write) save.mutate({ botId, connection: entry.connection, write })
   }
 
   /** Whether any Bot's permissions list this connection; otherwise the page says where to go. */
@@ -85,7 +89,7 @@ export function usePolicyAccess(teamId: string, bots: OwnBot[]) {
             botId: bot.sessionId,
             choice: { level: next, entries: [entry], fitting: [entry], name: entry.name },
           })
-        } else send(bot.sessionId, connection, next)
+        } else send(bot.sessionId, entry, next)
       }
 
       const toggle = (on: boolean) => pick(on ? (levels.includes('read') ? 'read' : 'all') : 'none')
@@ -115,11 +119,9 @@ export function usePolicyAccess(teamId: string, bots: OwnBot[]) {
       onEffects={setEffects}
       onConfirm={() => {
         if (pending) {
-          const connection = pending.choice.entries[0].connection
-
           send(
             pending.botId,
-            connection,
+            pending.choice.entries[0],
             pending.choice.level,
             pending.choice.level === 'custom' ? effects : undefined,
           )
