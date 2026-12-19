@@ -182,7 +182,7 @@ struct SelectorBoxHeader: View {
                         }
                         Group {
                             if offline { Text("Offline · open Mexerica on that computer") }
-                            else { Text("\(box.agents.count) \(box.agents.count == 1 ? "runtime" : "runtimes")") }
+                            else { Text("\(box.agents.count) runtimes") }
                         }
                         .font(.system(size: 12)).foregroundStyle(Theme.muted)
                     }
