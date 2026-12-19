@@ -264,7 +264,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.test.tsx",
-          "version": "repo-file-v1:sha256:154142fa1a6173da617311e7fe198cdec410810eb9e734591576bb5012d13faa"
+          "version": "repo-file-v1:sha256:7df25820bfae149395587d06987cdbe41dd526bde774b05c53c70f44e4a816fb"
         }
       ]
     },
@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:484ec4f058d2056c0cd694145bc878cff5868118267876c587f7bf93bea5fd87"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/tools.test.ts",
@@ -434,7 +434,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/session-controller.test.ts",
-          "version": "repo-file-v1:sha256:ed4548633fd63f54d7b99d6011537ae01563cb3ffb4c738449ed7bae3b2ecd94"
+          "version": "repo-file-v1:sha256:83da050427ff8524a156501087d9c5ada325a072399dceef1174c159a4c11c38"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/decision-credentials.test.ts",
@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:49239e1eff34dd1ba83d5faef52a6d1c2edc67ea0bce888dfe8ee41a0e66f983"
+          "version": "repo-file-v1:sha256:4daadf06ee67c8fb19f1d7b0308d5195b23c552a0bc78f1641e045a3e397d9fa"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:74fb5a19a8447a8ada3761fdc903c383721325c5650e1d0fffe3120edea74fe0"
+          "version": "repo-file-v1:sha256:ebd5c86a0d5b3e72c1c12ced9fce8f2e1484064c5d75eb347f889dbd8051efa6"
         }
       ]
     },

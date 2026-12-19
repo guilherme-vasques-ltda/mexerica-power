@@ -72,6 +72,7 @@ export const TASK_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'render_chart',
   'report_task',
   'rename_conversation',
+  'update_session_checkpoint',
 ])
 
 /**

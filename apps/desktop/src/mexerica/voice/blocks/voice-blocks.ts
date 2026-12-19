@@ -10,6 +10,7 @@ export function keyUses(voice: VoiceCapabilities, provider: VoiceProvider): stri
     voice.stt.includes(provider) && t('Dictation'),
     voice.tts.includes(provider) && t('Bot voice'),
     voice.relay?.providers.includes(provider) && t('Live conversation'),
+    voice.audioTools?.services.includes(provider) && t('Audio tools for Bots'),
   ].filter((use): use is string => Boolean(use))
 }
 

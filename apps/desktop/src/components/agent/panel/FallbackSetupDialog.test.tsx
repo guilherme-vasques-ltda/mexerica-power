@@ -46,9 +46,9 @@ test('with no other runtime to take over, the dialog says so and leads to the ru
   )
   const body = dom.document.body.textContent ?? ''
 
-  assert.match(body, /No other runtime can take over\./)
+  assert.match(body, /No other AI can take over\./)
   const manage = [...dom.document.body.querySelectorAll('button')].find(
-    (button) => button.textContent === 'Manage runtimes',
+    (button) => button.textContent === 'Manage AIs',
   )
 
   assert.ok(manage)

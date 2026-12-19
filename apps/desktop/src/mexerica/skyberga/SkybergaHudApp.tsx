@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { scopeOf } from './bridge.ts'
 import { sky } from './copy.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
@@ -84,6 +85,12 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     feed: api.live,
     session: snapshot,
     settings: settings.live,
+    actAllowed: settings.actAllowed,
+    enterAct: async () => {
+      const reply = await hud.scoped((scope) => ({ ...scope, type: 'setMode', mode: 'act' }))
+
+      return reply?.ok ? scopeOf(reply.snapshot) : null
+    },
     onOpenSettings: props.onOpenLiveSettings ?? (() => onOpenSettings('jev')),
   })
 

@@ -9,6 +9,7 @@ import { runSendAndNext } from '../../../mexerica/quick-send/nextPendingConversa
 import { handleQuickSendKeyDown } from '../../../mexerica/quick-send/shortcuts'
 import { toast } from '../../ui/toast'
 
+import { handleComposerKeyDown } from './composerKeyDown'
 import {
   handleComposerPasteText,
   insertImageRefs,
@@ -41,6 +42,7 @@ export function useComposerActions(
     clearStoredDraft,
     streaming,
     onSend,
+    onSendFirstQueued,
     onSendWhenOnline,
     pendingSeed,
     onSeedConsumed,
@@ -55,6 +57,7 @@ export function useComposerActions(
     clearStoredDraft: () => void
     streaming: boolean
     onSend: ComposerSend
+    onSendFirstQueued?: () => void
     onSendWhenOnline?: (text: string) => Promise<boolean>
     pendingSeed?: AgentPromptSeed | null
     onSeedConsumed?: () => void
@@ -191,39 +194,24 @@ export function useComposerActions(
   )
 
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
-    const native = e.nativeEvent as globalThis.KeyboardEvent & { keyCode?: number }
-
-    if (recalls.onKeyDown(e)) return
-
-    if (state.canCompleteSuggestion && e.key === 'Tab' && !e.shiftKey) {
-      e.preventDefault()
-      insertText(state.suggestedPrompt, { appendToEnd: true })
-
-      return
-    }
-    const quickOpts = {
-      composing: state.composingRef.current,
+    handleComposerKeyDown(e, state, {
       readOnly,
-      sendBlocked,
-      hasPayload: !(state.isEmpty && state.filePaths.length === 0),
-      canSendNow,
-      hasNextPending,
-      onSendNow: () => submit('steer'),
-      onSendAndNext: () => runSendAndNext(() => rawSubmit()),
-    }
-
-    if (handleQuickSendKeyDown(e, quickOpts)) return
-    if (
-      e.key === 'Enter' &&
-      !e.shiftKey &&
-      !readOnly &&
-      !state.composingRef.current &&
-      !native.isComposing &&
-      native.keyCode !== 229
-    ) {
-      e.preventDefault()
-      submit()
-    }
+      recallsOnKeyDown: recalls.onKeyDown,
+      insertText,
+      submit,
+      onQuickSendKeyDown: (event) =>
+        handleQuickSendKeyDown(event, {
+          composing: state.composingRef.current,
+          readOnly,
+          sendBlocked,
+          hasPayload: !(state.isEmpty && state.filePaths.length === 0),
+          canSendNow,
+          hasNextPending,
+          onSendNow: () => submit('steer'),
+          onSendAndNext: () => runSendAndNext(() => rawSubmit()),
+        }),
+      onSendFirstQueued,
+    })
   }
 
   function attachPaths(paths: string[]) {
@@ -244,9 +232,7 @@ export function useComposerActions(
       : (dt: DataTransfer) => {
           void dropAttachmentPaths(dt)
             .then(attachPaths)
-            .catch((err: unknown) => {
-              toast.apiError(t('Could not attach files'), err)
-            })
+            .catch((err: unknown) => toast.apiError(t('Could not attach files'), err))
         }
 
     dropRegisterRef.current = handler

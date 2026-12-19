@@ -77,6 +77,39 @@ describe('capabilities', () => {
     })
   })
 
+  test('the provider choice is a new optional key: Deepgram only with a personal key', () => {
+    const both = ['mamute', 'deepgram'] as const
+    const sources = ['whatsapp', 'files', 'meetings'] as const
+
+    expect(
+      transcriptionCapabilities(
+        { enabled: true, managedKey: undefined, overageUsdPerHour: null },
+        true,
+        both,
+      ).transcription?.choice,
+    ).toEqual({ version: 1, providers: ['mamute', 'deepgram'], sources })
+    expect(
+      transcriptionCapabilities(
+        { enabled: true, managedKey: 'operator-key', overageUsdPerHour: null },
+        false,
+        both,
+      ).transcription?.choice,
+    ).toEqual({ version: 1, providers: ['mamute'], sources })
+    expect(
+      transcriptionCapabilities(
+        { enabled: true, managedKey: 'operator-key', overageUsdPerHour: null },
+        false,
+        ['deepgram'],
+      ).transcription,
+    ).not.toHaveProperty('choice')
+    expect(
+      transcriptionCapabilities(
+        { enabled: true, managedKey: undefined, overageUsdPerHour: null },
+        true,
+      ).transcription,
+    ).not.toHaveProperty('choice')
+  })
+
   test('the managed service and buying more appear only where the operator set them', async () => {
     current = { ...off, enabled: true, managedKey: 'operator-key' }
     const response = await capabilities()

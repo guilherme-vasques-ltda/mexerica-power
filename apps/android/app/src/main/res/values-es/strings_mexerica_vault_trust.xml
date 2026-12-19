@@ -5,9 +5,9 @@
     <string name="vault_confirm_title">Confirmar %1$s</string>
     <string name="vault_confirm_body">Abre la Bóveda en %1$s y comprueba que muestra este mismo código:\n\n%2$s\n\nConfirma solo si coinciden: desde entonces, lo que guardes aquí también se podrá abrir allí.</string>
     <string name="vault_confirm_match">Coinciden</string>
-    <string name="vault_remove_elsewhere">Tus otros dispositivos dejan de confiar en él cuando abran la Bóveda. Si se perdió o lo robaron, cierra también sus sesiones.</string>
-    <string name="vault_removed_session_ended">%1$s salió de la Bóveda y su sesión se cerró. Si tenía la sesión iniciada de otra forma, ciérrala en Dispositivos con sesión iniciada.</string>
-    <string name="vault_removed_session_kept">%1$s salió de la Bóveda, pero su sesión no se cerró. Si se perdió o lo robaron, cierra su sesión en Dispositivos con sesión iniciada.</string>
+    <string name="vault_remove_elsewhere">Tus otros dispositivos dejan de confiar en él al abrir la Bóveda. Si se perdió o lo robaron, sácalo también de tu cuenta.</string>
+    <string name="vault_removed_session_ended">%1$s salió de la Bóveda y de tu cuenta. Si sigue conectado de otra forma, desconéctalo en Dispositivos con sesión iniciada.</string>
+    <string name="vault_removed_session_kept">%1$s salió de la Bóveda, pero sigue en tu cuenta. Si se perdió o lo robaron, desconéctalo en Dispositivos con sesión iniciada.</string>
     <string name="vault_removed_this_device">Este dispositivo salió de la Bóveda. Sigues con la sesión iniciada en esta cuenta.</string>
     <string name="vault_error_approver_required">Hazlo desde otro dispositivo que ya esté en tu Bóveda</string>
     <string name="vault_error_proof_failed">No se pudo confirmar este dispositivo; inténtalo de nuevo</string>

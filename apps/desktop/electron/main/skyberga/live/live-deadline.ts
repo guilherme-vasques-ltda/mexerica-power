@@ -1,10 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { ToolCall } from './live-transport.ts'
+import type { ToolCall, ToolOutcome, ToolRefusal } from './live-transport.ts'
 
 /** A duplex model may claim a result it never got after about 15 to 20 s without an answer. */
 export const DUPLEX_TOOL_DEADLINE_MS = 15_000
 
-export type ToolAnswer = { ok: boolean; status: 'done' | 'failed' | 'timed_out' | 'cancelled' }
+export type ToolAnswer = {
+  ok: boolean
+  status: 'done' | 'failed' | 'timed_out' | 'cancelled'
+  reason?: ToolRefusal
+}
 
 /**
  * Answers a tool call for a provider that cannot cancel one. The answer always comes, by the
@@ -12,7 +16,7 @@ export type ToolAnswer = { ok: boolean; status: 'done' | 'failed' | 'timed_out' 
  * or a stop is reported as cancelled, never as done, and a late result is dropped.
  */
 export function guardedTool(
-  run: (call: ToolCall) => Promise<boolean>,
+  run: (call: ToolCall) => Promise<ToolOutcome>,
   epoch: () => number,
   deadlineMs = DUPLEX_TOOL_DEADLINE_MS,
 ) {
@@ -24,10 +28,12 @@ export function guardedTool(
       timer.unref?.()
     })
     const done = run(call).then(
-      (ok): ToolAnswer =>
+      (outcome): ToolAnswer =>
         epoch() !== asked
           ? { ok: false, status: 'cancelled' }
-          : { ok, status: ok ? 'done' : 'failed' },
+          : outcome.ok
+            ? { ok: true, status: 'done' }
+            : { ok: false, status: 'failed', reason: outcome.reason },
       (): ToolAnswer => ({ ok: false, status: 'failed' }),
     )
 

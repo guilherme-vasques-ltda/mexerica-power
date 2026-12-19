@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { retryQueuedTurn, sessionReleased } from '@/lib/agent/session-released'
 import { RUNTIME_HANDOFFS_KEY } from '@/lib/claude-code-preview/runtime-handoff-store'
 import { logError, logEvent } from '@/lib/observability'
@@ -31,6 +32,7 @@ export function startAgentRunOwnership(
     heartbeatMs?: number
     actorUserId?: string
     teamId?: string
+    turnKey?: string
     runtimeOwned?: boolean
   } = {},
 ): () => void {
@@ -60,6 +62,7 @@ export function startAgentRunOwnership(
         [setField](aKey, 'streamId', streamId)
         [setField](aKey, 'actorUserId', options.actorUserId ?? userId)
         [setField](aKey, 'teamId', options.teamId ?? '')
+        [setField](aKey, 'turnKey', options.turnKey ?? '')
         [setField](aKey, 'runtimeOwned', options.runtimeOwned ? '1' : '0')
         .hsetnx(aKey, 'startedAt', String(Date.now()))
         // The hash rides the heartbeat, so a live run keeps refreshing it; only
@@ -231,9 +234,11 @@ async function sweepAbandonedGuard(
           local team = redis.call('HGET', KEYS[1], 'teamId')
           if team and team ~= '' then
             local actor = redis.call('HGET', KEYS[1], 'actorUserId')
+            local turnKey = redis.call('HGET', KEYS[1], 'turnKey')
             redis.call('HSETNX', KEYS[3], team .. ':' .. ARGV[4], cjson.encode({
               teamId = team, conversationId = ARGV[4], ownerUserId = ARGV[3],
               actorUserId = actor or ARGV[3], locale = 'en-US',
+              turnKey = (turnKey and turnKey ~= '') and turnKey or nil,
               at = tonumber(ARGV[5]), abandonedStreamId = ARGV[1]
             }))
           end

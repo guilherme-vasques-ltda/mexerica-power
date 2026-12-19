@@ -112,6 +112,9 @@ fun LoginScreen(
                             Spacer(Modifier.height(8.dp))
                             Text(stringResource(R.string.welcome_body), style = LoginText.Subheadline,
                                 color = palette.body, textAlign = TextAlign.Center)
+                            Spacer(Modifier.height(4.dp))
+                            Text(stringResource(R.string.welcome_sync_hint), style = LoginText.Footnote,
+                                color = palette.body.copy(alpha = 0.8f), textAlign = TextAlign.Center)
                             if (auth.savedAccounts.isNotEmpty()) {
                                 Spacer(Modifier.height(LoginMetrics.SectionSpacing))
                                 Surface(shape = RoundedCornerShape(16.dp), color = palette.surface) {

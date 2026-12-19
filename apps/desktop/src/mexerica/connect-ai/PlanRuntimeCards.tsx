@@ -21,28 +21,35 @@ import type { AgentDevice, LocalRuntimeState } from '../../api/device-types'
 import type { ThisComputer } from '../../lib/agentName'
 import type { RuntimeInstance } from '../../types/runtime'
 
-/** The subscription programs of this computer; `connected` lists only those already signed in. */
+/** A subscription about to be added or signed in on this computer. */
+export type PlanOpening = {
+  teamId: string
+  provider: Program
+  device: AgentDevice
+  agents: RuntimeInstance[]
+  signIn?: RuntimeInstance
+}
+
 export function PlanRuntimeCards({
   teamId,
   programs = PLAN_PROGRAMS,
-  connected = false,
+  onOpen,
 }: {
   teamId?: string
   programs?: readonly Program[]
-  connected?: boolean
+  /** Shows the sign-in on a page of its own instead of in a dialog. */
+  onOpen?: (opening: PlanOpening) => void
 }) {
   const local = useLocalRuntimeState()
 
   if (!teamId || !local?.userId || !local.deviceId)
-    return connected ? null : (
-      <PlanList programs={programs} status={() => ({ connected: false, available: false })} />
-    )
+    return <PlanList programs={programs} status={() => ({ connected: false, available: false })} />
   const here = { userId: local.userId, deviceId: local.deviceId }
 
   return (
     <LocalPlanRuntimeCards
       key={JSON.stringify([teamId, here.userId, here.deviceId])}
-      {...{ teamId, here, local, programs, connected }}
+      {...{ teamId, here, local, programs, onOpen }}
     />
   )
 }
@@ -52,13 +59,13 @@ function LocalPlanRuntimeCards({
   here,
   local,
   programs,
-  connected: onlyConnected,
+  onOpen,
 }: {
   teamId: string
   here: NonNullable<ThisComputer>
   local: LocalRuntimeState
   programs: readonly Program[]
-  connected: boolean
+  onOpen?: (opening: PlanOpening) => void
 }) {
   const { list, reload } = useAgentDevices(() => 5_000, teamId, { teamId })
   const { instances } = useRuntimeInstances(teamId)
@@ -67,11 +74,7 @@ function LocalPlanRuntimeCards({
     isThisComputer(here, { userId: row.ownerUserId, deviceId: row.deviceId }),
   )
   const canConnect = Boolean(device?.online && canManage(device))
-  const [opening, setOpening] = useState<{
-    provider: Program
-    device: AgentDevice
-    signIn?: RuntimeInstance
-  }>()
+  const [opening, setOpening] = useState<PlanOpening>()
   const agents = instances.filter(
     (row) =>
       row.kind === 'local' &&
@@ -114,7 +117,10 @@ function LocalPlanRuntimeCards({
       accountAgents.find((row) => row.provider === provider && row.local?.signedIn === true) ??
       ('signIn' in action ? accountAgents.find((row) => row.id === action.signIn) : undefined)
 
-    setOpening({ provider, device, signIn })
+    const next = { teamId, provider, device, agents, ...(signIn ? { signIn } : {}) }
+
+    if (onOpen) onOpen(next)
+    else setOpening(next)
   }
   const done = () => {
     setOpening(undefined)
@@ -124,16 +130,7 @@ function LocalPlanRuntimeCards({
 
   return (
     <>
-      {onlyConnected ? (
-        <PlanList
-          programs={programs.filter((item) => status(item).connected)}
-          status={status}
-          open={open}
-          canConnect
-        />
-      ) : (
-        <PlanList programs={programs} status={status} open={open} canConnect={canConnect} />
-      )}
+      <PlanList programs={programs} status={status} open={open} canConnect={canConnect} />
       {opening &&
         (opening.signIn ? (
           <RuntimeLoginDialog

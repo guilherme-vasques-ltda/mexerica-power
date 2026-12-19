@@ -50,6 +50,7 @@ export function Composer({
   variant = 'compact',
   newChat = false,
   onSend,
+  onSendFirstQueued,
   outbox,
   onStop,
   canStop,
@@ -84,6 +85,8 @@ export function Composer({
   variant?: 'compact' | 'hero'
   newChat?: boolean // a new chat fixes an unusable agent by picking another
   onSend: ComposerSend
+  /** Sends the first eligible queued message when Cmd/Ctrl+Enter is pressed on an empty composer. */
+  onSendFirstQueued?: () => void
   outbox?: OfflineComposer
   onStop: () => void
   /** Something is ahead of this person (canStopTurn); without it, what the runtime can cancel. */
@@ -190,6 +193,7 @@ export function Composer({
     streaming,
     clearStoredDraft,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
+    onSendFirstQueued,
     onSendWhenOnline: outbox?.queue,
     pendingSeed,
     onSeedConsumed,

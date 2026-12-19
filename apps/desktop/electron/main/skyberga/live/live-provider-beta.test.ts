@@ -6,7 +6,7 @@ import { GEMINI_DUPLEX_MODEL } from './gemini-duplex.ts'
 import { liveOffered, setLiveOffer } from './live-offer.ts'
 import { createLiveProvider, liveAccounts } from './live-provider.ts'
 import { OPENAI_LIVE_MODEL } from './openai-live.ts'
-import type { Events, Socket, ToolCall } from './live-transport.ts'
+import type { Events, Socket, ToolCall, ToolOutcome } from './live-transport.ts'
 
 class MockSocket extends EventTarget {
   readonly sent: Record<string, unknown>[] = []
@@ -52,7 +52,7 @@ const gptLive: LiveConfig = {
   maxFps: 0,
 }
 
-function events(tool: (call: ToolCall) => Promise<boolean> = async () => true) {
+function events(tool: (call: ToolCall) => Promise<ToolOutcome> = async () => ({ ok: true })) {
   const log = { audio: 0, tools: [] as ToolCall[] }
   const value: Events = {
     audio() {
@@ -168,7 +168,7 @@ test('duplex answers every tool call honestly and never runs a click', async () 
 
 test('after Esc, duplex drops the audio already on its way, and a tool from before is cancelled', async () => {
   const socket = new MockSocket()
-  let finish: (ok: boolean) => void = () => {}
+  let finish: (outcome: ToolOutcome) => void = () => {}
   const seen = events(
     () =>
       new Promise((resolve) => {
@@ -190,7 +190,7 @@ test('after Esc, duplex drops the audio already on its way, and a tool from befo
   transport.interrupt()
   socket.receive(audio)
   assert.equal(seen.log.audio, 1)
-  finish(true)
+  finish({ ok: true })
   await tick()
   assert.deepEqual(socket.sent.at(-1)?.result, { ok: false, status: 'cancelled' })
   transport.close()

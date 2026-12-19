@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9852b622faa37482dde25975e42b748d7f0986d5823866b97ba980ff8bcbbb36",
+  "pageVersion": "sha256:5daa6db0ad7858774f25b60e26fb431ca4f76376ea0d6d6114b872a8071c96fe",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:4257c409cecc7b6651ff12bdf9c4333d7611a7f789188c0c552dc54f34cd72ff"
+          "version": "repo-file-v1:sha256:fd2aa59e12e1e4bba69181856e7e7fae1292c9605a960ce2f5fa32dd149862f3"
         }
       ]
     },
@@ -577,10 +577,6 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-card/VaultSecretCard.tsx#L110-L120",
           "version": "repo-lines-v1:sha256:35b6806556980cbbb6a291723d156dd5cf4c131d5b5fe22ece6720b56df1f977:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZjNjZmQxMWRhNjE1MDE5N2FjZWVkMDg0MDZhYzY0YjA1MDM0MGRlN2JjMDQxMjRhNGNiN2VmYTY3MTM0MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4YWQwZTgwYTdlNWE3YWZkOTVmNjcwYWY3MDFiYjAxODdhNzc2YTkzZTg4MTc1NjgyYzY5OTE5ZGQ1MjMxY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiYWRjZTZjNmE5ODc4YjcwNWRkZjVlZWM3ZWFkYjRjYzk4ZTQwMTkwMzE0OWQzYTM3NTM2MTZkN2FlMWUwZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkZWJiYWU0OTA0YzgxYmFkYzkxNGFmNTcwYzY0Njc1NzNjZGRhOWY2YmQ0MTJhMDRlM2E3MjcyYjEyYWJhNjAifQ"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/agent/panel/ConnectCard.test.tsx#L30-L72",
-          "version": "repo-lines-v1:sha256:351ec1f1da8840cec1b9a5f44c8d3bc9e1a753d1c60d09f7a93dae23d86a0d62:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNjhkNTA3MWQyMTc5OGFjNWZiZWZhOWQ4NWRkZDMxZjI5ZGNmZDFkZmU1M2ZjNzY4OTg0NDVlZmJhNWFhMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNWZhODAwMTRjYzRjZGQzYzQwMDViMmMzYWU2MWRmMjAyNzI0NjhlZjk1YWJiMmRjOTRjNzg2MDNlN2IzZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwNGM5ZWE3N2M0ZTE4YjhhMjkxNTU5YzA1MjllYmMwYWMxMGUxOWNkODQxZjVmYmUyYzA3ZGMzNGZkYzA2NjkifQ"
         }
       ]
     },
@@ -626,7 +622,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:4257c409cecc7b6651ff12bdf9c4333d7611a7f789188c0c552dc54f34cd72ff"
+          "version": "repo-file-v1:sha256:fd2aa59e12e1e4bba69181856e7e7fae1292c9605a960ce2f5fa32dd149862f3"
         }
       ]
     },
