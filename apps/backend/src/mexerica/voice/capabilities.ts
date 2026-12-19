@@ -1,5 +1,7 @@
 import { DEFAULT_READ_ALOUD_PROVIDERS, DEFAULT_REALTIME_PROVIDERS } from '@/config/mexerica-voice'
 
+import { AUDIO_TOOLS } from './audio-tools/limits'
+
 import {
   GEMINI_BOT_VERSION,
   GEMINI_TERMS_VERSION,
@@ -7,6 +9,8 @@ import {
   RELAY_PROTOCOL,
   SILENCE_CHOICES,
 } from './relay/protocol'
+
+import type { AudioTool } from './audio-tools/limits'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
@@ -32,6 +36,8 @@ export const VOICE_IMPLEMENTED: {
   relay?: readonly VoiceProvider[]
   /** The moment a provider stops reading aloud, when it shuts down the models this build calls. */
   ttsEnds?: Partial<Record<VoiceProvider, Date>>
+  /** Providers whose audio tools a Bot may use, on its maker's key. */
+  audioTools?: readonly VoiceProvider[]
 } = {
   call: [],
   keys: VOICE_PROVIDERS,
@@ -44,6 +50,7 @@ export const VOICE_IMPLEMENTED: {
   // OpenAI shuts down tts-1, tts-1-hd and gpt-4o-mini-tts on this day, with no replacement on its
   // speech endpoint; the apps read with the device's voice from then on.
   ttsEnds: { openai: new Date('2027-01-06T00:00:00Z') },
+  audioTools: ['elevenlabs'],
 }
 
 /**
@@ -103,6 +110,8 @@ export type VoiceCapabilities = {
   settingsV2?: true
   /** The version of each Bot's own voice, under /voice/bots; absent on servers before it or off. */
   botVoice?: 1
+  /** Audio tools a person gives their Bots, per service; absent on servers before them or off. */
+  audioTools?: { services: VoiceProvider[]; tools: AudioTool[]; dailyLimit: number }
 }
 
 /**
@@ -134,12 +143,15 @@ export function voiceCapabilities(
   }
   const tts = settings.tts ? withKey(implemented.tts).filter(reads) : []
   const relay = settings.maxCalls > 0 ? forLive(implemented.relay ?? []) : []
+  const audio = settings.audioTools ? withKey(implemented.audioTools ?? []) : []
 
   return {
     version: 1,
     call,
-    // A key that only reads aloud is asked for only while it may read.
-    keys: implemented.keys.filter((p) => p !== 'elevenlabs' || tts.includes(p)),
+    // A key that only reads aloud or runs audio tools is asked for only while it may.
+    keys: implemented.keys.filter(
+      (p) => p !== 'elevenlabs' || tts.includes(p) || audio.includes(p),
+    ),
     realtime,
     tts,
     stt: settings.stt ? withKey(implemented.stt) : [],
@@ -147,6 +159,15 @@ export function voiceCapabilities(
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
     ...(settings.settingsV2 ? { settingsV2: true as const } : {}),
     ...(settings.botVoice ? { botVoice: 1 as const } : {}),
+    ...(audio.length
+      ? {
+          audioTools: {
+            services: audio,
+            tools: [...AUDIO_TOOLS],
+            dailyLimit: settings.audioToolsDailyLimit ?? 20,
+          },
+        }
+      : {}),
     ...(relay.length
       ? {
           relay: {

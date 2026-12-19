@@ -114,7 +114,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/views/settings/TwoFactorSection.tsx",
-          "version": "repo-file-v1:sha256:e54865547912bf8ff0b0d97b8d6a3a098fa28c8e1d0ebdd106e3f09ddec0af45"
+          "version": "repo-file-v1:sha256:420e9527cd222a65188c80f121b7d8a142786f4753991277d907f787cae668ac"
         }
       ]
     },

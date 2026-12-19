@@ -47,4 +47,5 @@ export const VOICE_ERRORS: Record<string, string> = {
   voice_relay_busy: 'The server has no room for another call; try again in a moment',
   voice_call_not_found: 'This call is no longer open',
   voice_relay_upgrade: 'Update the app to call your Bot',
+  voice_audio_tools_off: 'Turn the service on in Settings > Voice first',
 }

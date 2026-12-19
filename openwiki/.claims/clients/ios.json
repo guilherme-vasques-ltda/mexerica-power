@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:5b62def47f4f2edfc086f658739393377c7cc3590d7bd13a65809c7ecd70bc72"
+          "version": "repo-file-v1:sha256:f2c85e5427545ed076f1fe3b949273c7644e27109f5156961863f46c07855b88"
         }
       ]
     },
@@ -406,7 +406,7 @@
         },
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
-          "version": "repo-file-v1:sha256:5b62def47f4f2edfc086f658739393377c7cc3590d7bd13a65809c7ecd70bc72"
+          "version": "repo-file-v1:sha256:f2c85e5427545ed076f1fe3b949273c7644e27109f5156961863f46c07855b88"
         }
       ]
     }

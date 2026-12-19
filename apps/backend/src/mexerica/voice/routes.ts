@@ -9,6 +9,8 @@ import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { accountVoicesFor } from './account-voices'
+import { audioToolRoutes } from './audio-tools/routes'
+import { mongoAudioToolsStore } from './audio-tools/store'
 import { mongoBotVoiceStore } from './bot-voice-store'
 import { botVoiceRoutes, ownedBot } from './bot-voice-routes'
 import { STT_PROVIDERS, VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
@@ -31,6 +33,7 @@ import {
 
 export { VOICE_SPEECH_PER_HOUR } from './speech-route'
 
+import type { AudioToolsStore } from './audio-tools/store'
 import type { BotVoiceDeps } from './bot-voice-routes'
 import type { SttProvider, VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
@@ -67,6 +70,9 @@ export type VoiceRouteDeps = {
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
+  /** Each person's audio tools for their Bots; offered only while Bots can keep files. */
+  audioTools: AudioToolsStore
+  botStorage: () => boolean
 } & Omit<BotVoiceDeps, 'store'>
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
@@ -88,6 +94,8 @@ const defaultDeps = (): VoiceRouteDeps => ({
   removeAll: deleteAllVoiceKeys,
   bots: mongoBotVoiceStore(),
   ownedBot,
+  audioTools: mongoAudioToolsStore(),
+  botStorage: () => config.mexericaBotStorage.enabled,
 })
 
 export function createMexericaVoiceRoutes(
@@ -163,12 +171,14 @@ export function createMexericaVoiceRoutes(
     '/transcription',
     '/bots',
     '/bots/*',
+    '/audio-tools/*',
   ])
     app.use(path, refuseWhileDeleting)
 
+  const offered = () => ({ ...settings, audioTools: settings.audioTools && deps.botStorage() })
   const offer = () =>
     voiceCapabilities(
-      settings,
+      offered(),
       canSeal(deps.sealer) ? deps.implemented : { ...deps.implemented, keys: [] },
       deps.now(),
     )
@@ -182,6 +192,10 @@ export function createMexericaVoiceRoutes(
 
   app.route('/bots', botVoiceRoutes(offer, { ...deps, account }))
   app.route(
+    '/audio-tools',
+    audioToolRoutes(offer, { choices: deps.audioTools, ownedBot: deps.ownedBot }),
+  )
+  app.route(
     '/speech/voices',
     speechVoiceRoutes(() => offer()?.speechVoices ?? [], providerOf, deps.choices, account),
   )
@@ -191,7 +205,7 @@ export function createMexericaVoiceRoutes(
     const provider = providerOf(c.req.param('provider'))
 
     // A key only a provider that reads aloud takes is asked for only while it reads.
-    if (!voiceCapabilities(settings, deps.implemented, deps.now())?.keys.includes(provider))
+    if (!voiceCapabilities(offered(), deps.implemented, deps.now())?.keys.includes(provider))
       throw new AppError(404, 'not_found', 'Unknown voice provider')
     const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null
     const key = voiceKeyText(body?.key)

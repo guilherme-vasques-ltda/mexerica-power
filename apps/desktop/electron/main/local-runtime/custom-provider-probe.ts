@@ -174,6 +174,26 @@ export async function checkWithKey(
   }
 }
 
+// Mexerica: what a model makes, when the list says it (OpenRouter's output_modalities).
+// Text is the default, so only the other kinds are kept.
+function outputKinds(
+  rows: { id?: unknown; architecture?: { output_modalities?: unknown } }[] | undefined,
+  ids: Set<string>,
+) {
+  const kinds: Record<string, 'image' | 'video' | 'audio'> = {}
+
+  for (const row of rows ?? []) {
+    const made = row?.architecture?.output_modalities
+
+    if (typeof row?.id !== 'string' || !ids.has(row.id) || !Array.isArray(made)) continue
+    if (made.includes('video')) kinds[row.id] = 'video'
+    else if (made.includes('image')) kinds[row.id] = 'image'
+    else if (made.includes('audio') && !made.includes('text')) kinds[row.id] = 'audio'
+  }
+
+  return kinds
+}
+
 export async function compatibleModels(
   response: Response,
   key: string,
@@ -207,7 +227,13 @@ export async function compatibleModels(
     next,
     nextPageToken,
   } = JSON.parse(body + decoder.decode()) as {
-    data?: { id?: unknown; api?: unknown; owned_by?: unknown; endpoints?: unknown }[]
+    data?: {
+      id?: unknown
+      api?: unknown
+      owned_by?: unknown
+      endpoints?: unknown
+      architecture?: { output_modalities?: unknown }
+    }[]
     result?: { name?: unknown; task?: { name?: unknown } }[]
     models?: { name?: unknown; supportedGenerationMethods?: string[] }[]
     has_more?: unknown
@@ -263,5 +289,9 @@ export async function compatibleModels(
       models.add(id)
   }
 
-  return { ids: models, partial: has_more === true || Boolean(next) || Boolean(nextPageToken) }
+  return {
+    ids: models,
+    kinds: outputKinds(format === 'workers' || format === 'google' ? undefined : data, models),
+    partial: has_more === true || Boolean(next) || Boolean(nextPageToken),
+  }
 }
