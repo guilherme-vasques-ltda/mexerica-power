@@ -3,7 +3,7 @@ import { FolderGit2 } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { openProjectDialog } from './dialog-store'
+import { openProjectPage } from './project-page'
 import { useProjectsEnabled } from './queries'
 
 /** In Add project: a team project with GitHub repositories, when the server keeps them. */
@@ -18,7 +18,7 @@ export function NewProjectButton({ teamId, onOpen }: { teamId: string; onOpen: (
       variant="secondary"
       onClick={() => {
         onOpen()
-        openProjectDialog({ teamId })
+        openProjectPage(teamId)
       }}
     >
       <FolderGit2 className="size-3.5" />
