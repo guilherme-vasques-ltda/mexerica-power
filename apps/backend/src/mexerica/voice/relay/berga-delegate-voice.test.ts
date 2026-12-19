@@ -375,6 +375,9 @@ describe('a request made on a call and the permission of that call', () => {
       Object.assign(config.mexericaVoice, on)
       expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(true)
     }
+    // With no list, as it ships, the switch alone decides.
+    Object.assign(config.mexericaVoice, { bergaActsFor: undefined })
+    expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(true)
     // The call ended: its permission ended with it.
     await store.end(PERSON, 'call-1')
     expect(await voiceRequestLive(request, 'bot-1', deps)).toBe(false)

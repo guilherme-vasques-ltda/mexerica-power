@@ -57,7 +57,6 @@ describe('mexericaVoiceConfig', () => {
       audioToolsDailyLimit: 20,
       berga: false,
       bergaActs: false,
-      bergaActsFor: [],
     })
   })
 
@@ -83,40 +82,45 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig().berga).toBe(false)
   })
 
-  test('what the Berga may do by voice has a switch of its own, off by default, which needs the call to reach it', () => {
+  test('what the Berga may do by voice has a switch of its own, on by default, which needs the call to reach it', () => {
+    const [team, person] = ['a'.repeat(24), 'b'.repeat(24)]
+    const pair = `${team}:${person}`
+
     process.env.MEXERICA_VOICE = 'true'
     delete process.env.MEXERICA_VOICE_BERGA
     delete process.env.MEXERICA_VOICE_BERGA_ACTS
-    expect(mexericaVoiceConfig().bergaActs).toBe(false)
-    process.env.MEXERICA_VOICE_BERGA_ACTS = 'true'
-    // The switch alone serves nobody: it needs who it is for.
-    delete process.env.MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST
-    expect(mexericaVoiceConfig()).toMatchObject({ bergaActs: false, bergaActsFor: [] })
-    const pair = `${'a'.repeat(24)}:${'b'.repeat(24)}`
+    // With no list, or an empty one, it is on for everyone.
+    for (const everyone of [undefined, '', '  ']) {
+      if (everyone === undefined) delete process.env.MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST
+      else process.env.MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST = everyone
+      const all = mexericaVoiceConfig()
 
-    for (const none of [
-      '',
-      ' , ',
-      'everyone',
-      '*',
-      'a'.repeat(24),
-      `${pair}:x`,
-      `${'A'.repeat(24)}:${'b'.repeat(24)}`,
-    ]) {
+      expect(all.bergaActs).toBe(true)
+      expect(all.bergaActsFor).toBeUndefined()
+      expect(bergaActsAllowed(all, team, person)).toBe(true)
+      expect(bergaActsAllowed(all, undefined, 'anyone')).toBe(true)
+    }
+    process.env.MEXERICA_VOICE_BERGA_ACTS = 'false'
+    expect(mexericaVoiceConfig().bergaActs).toBe(false)
+    expect(bergaActsAllowed(mexericaVoiceConfig(), team, person)).toBe(false)
+    delete process.env.MEXERICA_VOICE_BERGA_ACTS
+    // A list that was written and holds no valid pair is nobody, never everyone.
+    for (const none of [' , ', 'everyone', '*', team, `${pair}:x`, `${'A'.repeat(24)}:${person}`]) {
       process.env.MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST = none
-      expect(mexericaVoiceConfig()).toMatchObject({ bergaActs: false, bergaActsFor: [] })
+      const nobody = mexericaVoiceConfig()
+
+      expect(nobody).toMatchObject({ bergaActs: true, bergaActsFor: [] })
+      expect(bergaActsAllowed(nobody, team, person)).toBe(false)
     }
     process.env.MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST = ` ${pair}, nobody ,${pair}`
-    expect(mexericaVoiceConfig()).toMatchObject({ bergaActs: true, bergaActsFor: [pair] })
-    const on = mexericaVoiceConfig()
+    const some = mexericaVoiceConfig()
 
-    expect(bergaActsAllowed(on, 'a'.repeat(24), 'b'.repeat(24))).toBe(true)
-    expect(bergaActsAllowed(on, 'b'.repeat(24), 'a'.repeat(24))).toBe(false)
-    expect(bergaActsAllowed(on, undefined, 'b'.repeat(24))).toBe(false)
-    expect(bergaActsAllowed({ ...on, bergaActs: false }, 'a'.repeat(24), 'b'.repeat(24))).toBe(
-      false,
-    )
-    expect(bergaActsAllowed({ ...on, berga: false }, 'a'.repeat(24), 'b'.repeat(24))).toBe(false)
+    expect(some).toMatchObject({ bergaActs: true, bergaActsFor: [pair] })
+    expect(bergaActsAllowed(some, team, person)).toBe(true)
+    expect(bergaActsAllowed(some, person, team)).toBe(false)
+    expect(bergaActsAllowed(some, undefined, person)).toBe(false)
+    expect(bergaActsAllowed({ ...some, bergaActs: false }, team, person)).toBe(false)
+    expect(bergaActsAllowed({ ...some, berga: false }, team, person)).toBe(false)
     process.env.MEXERICA_VOICE_BERGA = 'false'
     expect(mexericaVoiceConfig().bergaActs).toBe(false)
   })

@@ -99,12 +99,13 @@ export type MexericaVoiceSettings = {
   berga?: boolean
   /**
    * Lets a person give, in the app and before a call, what the Berga may do by voice in that one
-   * call (voice/relay/berga-drive.ts). A switch of its own, off by default, and only with `berga`.
+   * call (voice/relay/berga-drive.ts). A switch of its own, on by default, and only with `berga`.
    */
   bergaActs?: boolean
   /**
-   * Who that switch serves: `team:person` pairs, as their 24-character ids. An empty list is nobody,
-   * so the switch alone turns nothing on; anything in the list that is not such a pair is dropped.
+   * Narrows that switch to some people, for an emergency: `team:person` pairs, as their
+   * 24-character ids. Not set, it is on for everyone. Set, it is on for those pairs only; anything
+   * in it that is not such a pair is dropped, so a list with nothing valid is nobody, never everyone.
    */
   bergaActsFor?: readonly string[]
 }
@@ -127,12 +128,12 @@ export const bergaActsAllowed = (
 ) =>
   settings.berga === true &&
   settings.bergaActs === true &&
-  Boolean(teamId) &&
-  (settings.bergaActsFor ?? []).includes(`${teamId}:${userId}`)
+  (settings.bergaActsFor === undefined ||
+    (Boolean(teamId) && settings.bergaActsFor.includes(`${teamId}:${userId}`)))
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
   const enabled = bool('MEXERICA_VOICE', false)
-  const bergaActsFor = pairs(optional('MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST'))
+  const listed = optional('MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST')?.trim()
 
   return {
     enabled,
@@ -175,10 +176,7 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     }),
     berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
     bergaActs:
-      enabled &&
-      bool('MEXERICA_VOICE_BERGA', true) &&
-      bool('MEXERICA_VOICE_BERGA_ACTS', false) &&
-      bergaActsFor.length > 0,
-    bergaActsFor,
+      enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', true),
+    ...(listed ? { bergaActsFor: pairs(listed) } : {}),
   }
 }

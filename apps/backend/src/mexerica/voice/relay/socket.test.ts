@@ -285,9 +285,11 @@ describe('relay routes', () => {
     expect(reads).not.toHaveProperty('bergaActs')
     expect(await relay({ ...on, berga: false, bergaActs: true })).not.toHaveProperty('bergaActs')
     expect(await relay({ ...on, berga: false, bergaActs: true })).not.toHaveProperty('berga')
-    // On for nobody, or asked outside the team it is on for, it is not announced either.
-    expect(await relay({ ...on, berga: true, bergaActs: true })).toEqual(reads)
+    // Narrowed to nobody, or asked outside the team it is narrowed to, it is not announced either.
+    expect(await relay({ ...acts, bergaActsFor: [] })).toEqual(reads)
     expect(await relay({ ...acts, bergaActsFor: [`team-2:${person}`] })).toEqual(reads)
+    // With no list, as it ships, it is announced to everyone.
+    expect(await relay({ ...on, berga: true, bergaActs: true })).toHaveProperty('bergaActs', 1)
     const { bergaActs, ...rest } = (await relay(acts)) as { bergaActs?: number }
 
     expect(bergaActs).toBe(1)

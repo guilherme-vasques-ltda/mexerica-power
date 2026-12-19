@@ -182,6 +182,13 @@ describe('what the Berga may do by voice in one call', () => {
       404,
     )
     expect((await ask('GET', { settings: onlyOwner })).status).toBe(200)
+    // With no list, as it ships, it is offered to everyone and the routes are there for everyone.
+    const { bergaActsFor: _list, ...everyone } = on
+
+    for (const token of ['owner', 'teammate']) {
+      expect(await offered(token, TEAM, everyone)).toMatchObject({ bergaActs: 1 })
+      expect((await ask('GET', { token, settings: everyone })).status).toBe(200)
+    }
     expect(kept.size).toBe(0)
   })
 
