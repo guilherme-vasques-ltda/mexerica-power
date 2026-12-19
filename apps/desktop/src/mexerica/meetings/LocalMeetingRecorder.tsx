@@ -107,7 +107,7 @@ export function LocalMeetingSetup({
         </label>
       </div>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="secondary" onClick={close}>
+        <Button size="sm" variant="ghost" onClick={close}>
           {t('Cancel')}
         </Button>
         <Button
