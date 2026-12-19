@@ -3,6 +3,7 @@ import { projectRequest } from '../../src/mexerica/projects/contract.ts'
 import { isFolderOperation } from '../../src/mexerica/projects/folders-contract.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
+import { answerProjectFolders } from '../main/mexerica/conversation-move/folder.ts'
 
 import { defaultProjectFolder } from './project-folders-core.ts'
 import { privateOperation } from './project-notes/private-notes.ts'
@@ -46,6 +47,10 @@ export async function runProjects(
     return { ok: false, status: 0, message: 'Projects unavailable' }
   }
 }
+
+answerProjectFolders(async (teamId, projectId, folder) =>
+  (await import('./project-folders.ts')).projectFolderHere(teamId, projectId, folder),
+)
 
 export const projectChannels = {
   'mexerica:projects': (_e: unknown, teamId: string, op: AnyProjectOperation) =>

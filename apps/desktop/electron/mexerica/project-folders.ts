@@ -123,6 +123,10 @@ async function localFolder(teamId: string, op: { folder: unknown; projectId?: un
   return state.root ?? defaultProjectFolder(op.folder)
 }
 
+/** Where a project conversation moving onto this computer works, resolved here; null when it moved. */
+export const projectFolderHere = (teamId: string, projectId: string, folder: string) =>
+  localFolder(teamId, { projectId, folder })
+
 /** A folder operation of a project; local ones never leave this computer. */
 export async function runFolders(teamId: string, op: FolderOperation): Promise<ProjectResponse> {
   if (op.kind === 'folders' || op.kind === 'forgetComputer') {
