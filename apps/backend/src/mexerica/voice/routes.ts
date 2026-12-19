@@ -20,7 +20,7 @@ import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from '
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { openProviderSocket } from './provider-socket'
 import { mountRealtimeRoutes } from './realtime-routes'
-import { bergaDriveRoutes, mongoBergaDriveStore } from './relay/berga-drive'
+import { mountBergaDrive } from './relay/berga-drive'
 import { mountSpeechRoute } from './speech-route'
 import { mongoSpeechChoiceStore, speechVoiceRoutes } from './speech-voices'
 import { transcribe } from './transcription'
@@ -72,7 +72,6 @@ export type VoiceRouteDeps = {
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
-  /** What each person lets the Berga do by voice in one call; kept in the database unless a test passes its own. */
   drive?: BergaDriveStore
   /** Each person's audio tools for their Bots; offered only while Bots can keep files. */
   audioTools: AudioToolsStore
@@ -196,14 +195,7 @@ export function createMexericaVoiceRoutes(
   const account = accountVoicesFor(deps)
 
   app.route('/bots', botVoiceRoutes(offer, { ...deps, account }))
-  app.route(
-    '/relay/berga-drive',
-    bergaDriveRoutes(() => offer()?.relay?.bergaActs === 1, {
-      drive: deps.drive ?? mongoBergaDriveStore(),
-      ownedBot: deps.ownedBot,
-      now: deps.now,
-    }),
-  )
+  mountBergaDrive(app, () => offer()?.relay?.bergaActs === 1, deps)
   app.route(
     '/audio-tools',
     audioToolRoutes(offer, { choices: deps.audioTools, ownedBot: deps.ownedBot }),

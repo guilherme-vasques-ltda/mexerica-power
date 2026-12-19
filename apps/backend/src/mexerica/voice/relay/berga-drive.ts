@@ -200,3 +200,15 @@ export function bergaDriveRoutes(released: () => boolean, deps: BergaDriveDeps) 
 
   return app
 }
+
+/** Mounts the routes on the voice app; the permission is kept in the database unless a test passes its own store. */
+export function mountBergaDrive(
+  app: { route: (path: string, routes: Hono<AuthedEnv>) => unknown },
+  released: () => boolean,
+  deps: Omit<BergaDriveDeps, 'drive'> & { drive?: BergaDriveStore },
+) {
+  app.route(
+    '/relay/berga-drive',
+    bergaDriveRoutes(released, { ...deps, drive: deps.drive ?? mongoBergaDriveStore() }),
+  )
+}
