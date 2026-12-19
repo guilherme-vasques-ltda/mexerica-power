@@ -39,7 +39,6 @@ Object.assign(dom, {
 })
 
 const { createRoot } = await import('react-dom/client')
-const { QueryClientProvider } = await import('@tanstack/react-query')
 const { queryClient } = await import('../../lib/query/client')
 const { ConnectionList } = await import('./ConnectionList')
 const { runtimeFallbackQuery } = await import('../../lib/query/runtime')
@@ -68,19 +67,17 @@ test('the list follows the team fallback chain, shows what is left, and a move s
   try {
     await act(async () =>
       root.render(
-        <QueryClientProvider client={queryClient}>
-          <ConnectionList
-            rows={['a', 'b', 'c'].map(row)}
-            quotas={new Map([['b', quota]])}
-            canAdd
-            teamId="team"
-            saving={false}
-            bare
-            empty={false}
-            notice={null}
-            onAdd={() => {}}
-          />
-        </QueryClientProvider>,
+        <ConnectionList
+          rows={['a', 'b', 'c'].map(row)}
+          quotas={new Map([['b', quota]])}
+          canAdd
+          teamId="team"
+          saving={false}
+          bare
+          empty={false}
+          notice={null}
+          onAdd={() => {}}
+        />,
       ),
     )
     await act(async () => queryClient.refetchQueries())

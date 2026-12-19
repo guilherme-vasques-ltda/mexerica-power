@@ -25,7 +25,7 @@ let role = 'ADMINISTRATOR'
 let stored: unknown = { defaultModel: null }
 const saves: unknown[] = []
 
-mock.module('../../hooks/useTeamRole', () => ({ useTeamRole: () => role }))
+mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'ana' }) }))
 mock.module('../../components/ui/select', () => ({
   AppSelect: (props: {
     value: string
@@ -50,6 +50,7 @@ mock.module('../../components/ui/select', () => ({
 }))
 Object.assign(dom, {
   api: {
+    atlasListTeamMembers: async () => [{ id: 'ana', role }],
     mexericaTeamDefaultModel: async () => stored,
     mexericaSaveTeamDefaultModel: async (_team: string, value: unknown) => {
       saves.push(value)

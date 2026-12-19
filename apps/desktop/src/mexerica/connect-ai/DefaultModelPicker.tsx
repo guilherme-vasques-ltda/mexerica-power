@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { api } from '../../api'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
-import { useTeamRole } from '../../hooks/useTeamRole'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { teamMembersQuery } from '../../lib/query/team'
 
 import { choiceOf, choiceValue, parseTeamDefaultModel } from './teamDefaultModel'
 
@@ -24,7 +25,11 @@ async function modelChoices(teamId: string, runtimeId: string) {
 
 /** The model a new Bot starts with when nobody picks one; set by a team administrator. */
 export function DefaultModelPicker({ teamId, rows }: { teamId: string; rows: ConnectionRow[] }) {
-  const admin = useTeamRole(teamId) === 'ADMINISTRATOR'
+  const me = useCurrentUser()
+  const { data: members } = useQuery(teamMembersQuery(teamId), queryClient)
+  const admin = members?.some(
+    (member) => member.id === me?.id && !member.removedAt && member.role === 'ADMINISTRATOR',
+  )
   const [saving, setSaving] = useState(false)
   const { data } = useQuery(
     {
