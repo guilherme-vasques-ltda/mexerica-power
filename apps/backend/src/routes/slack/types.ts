@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type SlackEventEnvelope = {
   type?: string
   challenge?: string
@@ -82,6 +83,12 @@ export type SlackInteractionPayload = {
   user?: { id?: string }
   team?: { id?: string }
   channel?: { id?: string }
+  container?: {
+    type?: string
+    message_ts?: string
+    channel_id?: string
+    thread_ts?: string
+  }
   message?: { ts?: string; thread_ts?: string }
   // Signed, short-lived callback (valid ~30 min, up to 5 posts) for updating or
   // replacing the message the interaction came from. Present for message-based
