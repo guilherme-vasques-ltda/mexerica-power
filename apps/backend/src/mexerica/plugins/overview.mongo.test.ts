@@ -26,6 +26,7 @@ const teamId = randomUUID()
 const token = 'only-in-the-test-vault'
 const oldKey = process.env.LINEAR_TOKEN_ENCRYPTION_KEY
 const oldConfigKey = config.byos.linear.encryptionKey
+const oldArea = config.projectsArea
 const PERSONAL_AREA_TOOLS = [
   'personal_tasks_list',
   'personal_task_create',
@@ -151,12 +152,14 @@ describe.skipIf(!database)('Plugins • project overview', () => {
       throw new Error('Use an isolated test database')
     process.env.LINEAR_TOKEN_ENCRYPTION_KEY = 'aa'.repeat(32)
     config.byos.linear.encryptionKey = process.env.LINEAR_TOKEN_ENCRYPTION_KEY
+    config.projectsArea = false
     await connectDb()
   })
   afterAll(async () => {
     if (oldKey === undefined) delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY
     else process.env.LINEAR_TOKEN_ENCRYPTION_KEY = oldKey
     config.byos.linear.encryptionKey = oldConfigKey
+    config.projectsArea = oldArea
     await pluginConnections().deleteMany({ teamId })
     await pluginPlans().deleteMany({ teamId })
     await pluginReads().deleteMany({ teamId })

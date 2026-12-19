@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="mexerica_engine_builtin_name">IA incluída</string>
     <string name="mexerica_engine_bundled">IA incluída — já vem testada</string>
     <string name="mexerica_external_opencode">OpenCode — instalado neste computador</string>
     <string name="mexerica_legacy_opencode">OpenCode — configuração anterior</string>

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Preview of the project management list with made-up projects: /gerenciar.html, ?dark.
+// Preview of the project management list with made-up projects: /gerenciar.html, ?dark, ?empty,
+// and ?projeto for one project's page.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -27,9 +28,11 @@ const projects = [
   project(1, {
     name: 'Loja Aurora',
     repos: [
-      { fullName: 'exemplo-ltda/loja-web', branch: 'main' },
-      { fullName: 'exemplo-ltda/loja-api', branch: 'main' },
+      { fullName: 'exemplo-ltda/loja-web', branch: 'main', useWithBots: true },
+      { fullName: 'exemplo-ltda/loja-api', branch: 'main', useWithBots: true },
+      { fullName: 'exemplo-ltda/loja-legado', branch: 'release', useWithBots: false },
     ],
+    instructions: 'Use pnpm. Rode os testes antes de abrir o PR.',
     updatedAt: new Date().toISOString(),
   }),
   project(2, {
@@ -62,15 +65,19 @@ Object.assign(window, {
     mexericaProjects: (_team: string, op: { kind: string }) =>
       Promise.resolve(
         op.kind === 'capabilities'
-          ? { ok: true, value: { projects: 1, projectManagement: 1 } }
+          ? { ok: true, value: { projects: 1, projectManagement: 1, reposForBots: 1 } }
           : { ok: true, value: { projects: params.has('empty') ? [] : projects } },
       ),
+    atlasListGithubInstallations: () => Promise.resolve([{ installationId: 1 }]),
+    atlasListGithubRepositories: () =>
+      Promise.resolve([{ fullName: 'exemplo-ltda/site', defaultBranch: 'main', archived: false }]),
   },
 })
 
 const { queryClient } = await import('../../src/lib/query/client')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ProjectManagement } = await import('../../src/mexerica/projects/ProjectManagement')
+const { ProjectPage } = await import('../../src/mexerica/projects/ProjectPage')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
@@ -85,7 +92,11 @@ createRoot(root).render(
     >
       <div className="flex min-h-screen bg-appBg text-main">
         <main className="m-2 flex flex-1 rounded-2xl border border-main bg-main">
-          <ProjectManagement teamId="demo" />
+          {params.has('projeto') ? (
+            <ProjectPage teamId="demo" projectId={projects[0]?.id} />
+          ) : (
+            <ProjectManagement teamId="demo" />
+          )}
         </main>
       </div>
     </CurrentUserContext.Provider>
