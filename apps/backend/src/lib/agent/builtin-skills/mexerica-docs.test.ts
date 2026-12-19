@@ -33,6 +33,6 @@ test('the mexerica product skill stays synchronized across references, SKILL.md,
     const body = readFileSync(new URL(`${doc}.md`, REFS_DIR), 'utf8')
 
     expect(body.trim().length).toBeGreaterThan(200)
-    expect(body).not.toMatch(/mcp__/u)
+    expect(body).not.toMatch(/nuphos|mcp__/iu)
   }
 })

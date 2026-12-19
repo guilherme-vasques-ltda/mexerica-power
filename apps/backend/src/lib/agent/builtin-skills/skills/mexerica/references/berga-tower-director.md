@@ -14,7 +14,7 @@ Open from Berga's chat header. Shows **Overview** and **Work** with status filte
 
 ## Automatic Approvals (the exact 5-approval rule)
 - **Trigger:** After **5 consecutive manual approvals** within **30 days** of the **exact same request**, Berga suggests an automatic rule in **Automatic approvals** — it never activates on its own.
-- **Allowed scope only:** an identical Bot-to-Bot **handoff** (same origin chat, target Bot, title, and prompt) or **3 parameter-free internal reads** (`berga_overview`, `berga_directory`, `list_agent_runtimes`, only on providers that identify calls verifiably — not Codex).
+- **Allowed scope only:** an identical Bot-to-Bot **handoff** (same origin chat, target Bot, title, and prompt) or **3 parameter-free internal reads** (team overview, directory, and runtime list — only on providers that identify calls verifiably, not Codex).
 - **Rule limits:** valid for **10 uses** or **30 days**, whichever comes first. Never grants Full Access, payments, publishing, or external messaging.
 - **Revocation:** Turn off anytime. Declining a matching request automatically revokes the rule, and any context/permission change pauses it immediately. Dismissing or revoking resets the 5-approval counter.
 

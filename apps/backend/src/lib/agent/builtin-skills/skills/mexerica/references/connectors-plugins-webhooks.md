@@ -20,7 +20,7 @@ The **Plugins** page (`Installed`, `Available`, `Updates`) groups three things:
 ## Webhooks (`Settings → Webhooks`)
 
 ### Outbound Team Webhooks (Admin only)
-- Triggered only on conversations started via `nuphos_ask` with a `webhook_id` (and non-Bot child tasks) — not a global broadcast of every chat.
+- Triggered only on conversations started via the Bot ask API with a `webhook_id` (and non-Bot child tasks) — not a global broadcast of every chat.
 - **4 events:** `session.turn.completed`, `session.turn.failed`, `session.input_required`, `task.reported` (plus `webhook.test`).
 - Requires `https://` URL (SSRF-protected, 10 s timeout). **No HMAC body signature** — authenticate using encrypted custom headers (write-only; changing the URL clears headers).
 - Retries exponentially for **24 hours**; HTTP `410 Gone` disables the webhook automatically. Delivery logs expire after **7 days**. Limits: **20 webhooks/team**, **10 headers/webhook**.

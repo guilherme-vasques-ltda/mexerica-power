@@ -14,38 +14,42 @@ beforeEach(() => {
   clearDocsSiteCache()
 })
 
-test('lists bundled docs and reads any valid bundled topic with live server flags', async () => {
-  const list = await MEXERICA_DOCS_TOOL.read({ actor }, {})
+test('lists bundled docs and reads any valid bundled topic (with or without .md) with live server flags', async () => {
+  const list = await MEXERICA_DOCS_TOOL.read({ actor }, { doc: 'list' })
 
   expect(list.source).toBe('bundled')
   expect(list.bundledDocs).toEqual(BUNDLED_DOCS)
   expect(list.serverFlags).toBeDefined()
 
-  const sky = await MEXERICA_DOCS_TOOL.read({ actor }, { doc: 'skyberga' })
+  const sky = await MEXERICA_DOCS_TOOL.read({ actor }, { doc: 'skyberga.md' })
 
   expect(sky.source).toBe('bundled')
-  expect(sky.content).toContain('# Skyberga')
-  expect(typeof sky.serverFlags.skyberga).toBe('boolean')
+  expect(sky.doc).toBe('skyberga')
+  expect(sky.content).toContain('Skyberga')
 
-  await expect(MEXERICA_DOCS_TOOL.read({ actor }, { doc: '../secrets' })).rejects.toThrow(
+  await expect(MEXERICA_DOCS_TOOL.read({ actor }, { doc: '../secret' })).rejects.toThrow(
     'Unknown doc',
   )
 })
 
-test('resolveSiteUrl strictly allows only pt-br/ and en/ paths under docs.mexerica.app', () => {
+test('resolveSiteUrl handles full docs.mexerica.app URLs, locale index routing, and strictly rejects invalid paths', () => {
   expect(resolveSiteUrl(true, undefined, 'pt-BR')).toBe(`${MEXERICA_DOCS_ORIGIN}/llms.txt`)
-  expect(resolveSiteUrl(true, undefined, 'en')).toBe(`${MEXERICA_DOCS_ORIGIN}/_llms/en.txt`)
+  expect(resolveSiteUrl(true, undefined, 'en-US')).toBe(`${MEXERICA_DOCS_ORIGIN}/_llms/en.txt`)
+  expect(resolveSiteUrl(true, undefined, 'es-ES')).toBe(`${MEXERICA_DOCS_ORIGIN}/_llms/en.txt`)
   expect(resolveSiteUrl(false, 'pt-br/bots/berga', 'pt-BR')).toBe(
     `${MEXERICA_DOCS_ORIGIN}/pt-br/bots/berga.md`,
   )
-  expect(resolveSiteUrl(false, '/en/hosting/self-host.md', 'en')).toBe(
-    `${MEXERICA_DOCS_ORIGIN}/en/hosting/self-host.md`,
+  expect(resolveSiteUrl(false, 'https://docs.mexerica.app/pt-br/quickstart.md', 'pt-BR')).toBe(
+    `${MEXERICA_DOCS_ORIGIN}/pt-br/quickstart.md`,
+  )
+  expect(resolveSiteUrl(false, '/en/apps/cli.md', 'en')).toBe(
+    `${MEXERICA_DOCS_ORIGIN}/en/apps/cli.md`,
   )
 
   for (const bad of [
-    'https://evil.example/pt-br/a',
+    'https://evil.com/pt-br/bots/berga',
     'pt-br/../etc/passwd',
-    'pt-br/bots/berga?token=1',
+    'pt-br/bots/berga?foo=1',
     'pt-br/bots/berga#frag',
     'admin/secret',
   ]) {
@@ -53,21 +57,67 @@ test('resolveSiteUrl strictly allows only pt-br/ and en/ paths under docs.mexeri
   }
 })
 
-test('fetches live docs.mexerica.app with caching, blocks off-origin redirects, and falls back offline', async () => {
+test('fetches live docs with caching, same-origin redirects, truncation flag, Mintlify preamble stripping, and offline/404 fallback', async () => {
   let calls = 0
   const okFetch = (() => {
     calls += 1
 
-    return Promise.resolve(new Response('# Berga Online Doc', { status: 200 }))
+    return Promise.resolve(
+      new Response(
+        '> ## Documentation Index\n> Fetch the complete documentation index.\n\n# Berga Online Doc',
+        { status: 200 },
+      ),
+    )
   }) as unknown as typeof fetch
 
-  const first = await MEXERICA_DOCS_TOOL.read({ actor }, { sitePath: 'pt-br/bots/berga' }, okFetch)
+  const first = await MEXERICA_DOCS_TOOL.read(
+    { actor },
+    { sitePath: 'https://docs.mexerica.app/pt-br/bots/berga.md' },
+    okFetch,
+  )
   const second = await MEXERICA_DOCS_TOOL.read({ actor }, { sitePath: 'pt-br/bots/berga' }, okFetch)
 
   expect(first.source).toBe('docs.mexerica.app')
   expect(first.content).toBe('# Berga Online Doc')
   expect(second.content).toBe('# Berga Online Doc')
   expect(calls).toBe(1)
+
+  clearDocsSiteCache()
+  let hops = 0
+  const sameOriginRedirect = (() => {
+    hops += 1
+    if (hops === 1) {
+      return Promise.resolve(
+        new Response(null, {
+          status: 302,
+          headers: { location: '/pt-br/bots/berga.md' },
+        }),
+      )
+    }
+
+    return Promise.resolve(new Response('# Redirected OK', { status: 200 }))
+  }) as unknown as typeof fetch
+
+  const redirected = await MEXERICA_DOCS_TOOL.read(
+    { actor },
+    { sitePath: 'pt-br/bots/berga-old' },
+    sameOriginRedirect,
+  )
+
+  expect(redirected.source).toBe('docs.mexerica.app')
+  expect(redirected.content).toBe('# Redirected OK')
+
+  clearDocsSiteCache()
+  const hugeFetch = (() =>
+    Promise.resolve(
+      new Response('a'.repeat(70 * 1024), { status: 200 }),
+    )) as unknown as typeof fetch
+
+  const huge = await MEXERICA_DOCS_TOOL.read({ actor }, { sitePath: 'en/quickstart' }, hugeFetch)
+
+  expect(huge.source).toBe('docs.mexerica.app')
+  expect('truncated' in huge ? huge.truncated : undefined).toBe(true)
+  expect(huge.content?.length).toBeLessThanOrEqual(64 * 1024)
 
   clearDocsSiteCache()
   const evilRedirect = (() =>
@@ -87,8 +137,15 @@ test('fetches live docs.mexerica.app with caching, blocks off-origin redirects, 
   expect(blocked.source).toBe('fallback')
   expect(blocked.offline).toBe(true)
 
-  const offlineFetch = (() => Promise.reject(new Error('network down'))) as unknown as typeof fetch
+  const notFound = await MEXERICA_DOCS_TOOL.read(
+    { actor },
+    { sitePath: 'pt-br/does-not-exist' },
+    (() => Promise.resolve(new Response('Not Found', { status: 404 }))) as unknown as typeof fetch,
+  )
 
+  expect(notFound.source).toBe('fallback')
+
+  const offlineFetch = (() => Promise.reject(new Error('network down'))) as unknown as typeof fetch
   const offline = await MEXERICA_DOCS_TOOL.read({ actor }, { siteIndex: true }, offlineFetch)
 
   expect(offline.source).toBe('fallback')

@@ -25,7 +25,7 @@
 - **Google:** new account creation via Google is allowed for `@gmail.com` / `@googlemail.com` addresses; other domains sign in with e-mail OTP first and can link Google in Security.
 - **Apple & OIDC:** supported when configured on the server. Linking/unlinking social providers requires a recent sign-in (10 min); e-mail sign-in cannot be removed.
 - **2FA (TOTP):** standard 6-digit 30 s authenticator app + **10 single-use recovery codes** shown once (rate limit 10 failures/15 min).
-- **Passkeys (`PASSKEYS_ENABLED=true`):** up to **10 passkeys** per account (registered via `https://web.mexerica.app/passkey` through a local Desktop loopback callback). **Requires 2FA (TOTP) enabled first** — passkeys act as an additional second factor, not standalone passwordless login.
+- **Passkeys:** up to **10 passkeys** per account in official Desktop builds (registered via `https://web.mexerica.app/passkey` through a local Desktop loopback callback). **Requires 2FA (TOTP) enabled first** — passkeys act as an additional second factor, not standalone passwordless login.
 
 ## Signed-in Devices (`Settings → Signed-in devices`)
 Lists every device signed in to your account with name, approximate city/country (IP on hover), and last activity. Tokens expire after **14 days idle** or **30 days absolute**. **Sign out** or **Sign out all other devices** revokes sessions and closes tunnels immediately.

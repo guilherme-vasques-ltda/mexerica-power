@@ -4,6 +4,7 @@ import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
 import * as systemPrompt from '@/lib/agent/system-prompt'
+import { BUNDLED_DOCS } from '@/mexerica/berga/docs-tool'
 import { leaderTools } from '@/mexerica/berga/tools'
 import { loopToolModule } from '@/mexerica/loops/tools'
 
@@ -94,22 +95,7 @@ describe('the Berga core', () => {
       'loop_list',
       'loop_resolve',
     ])
-    const docNames = new Set([
-      'mexerica',
-      'client-surfaces',
-      'berga-tower-director',
-      'bots-sessions-tasks',
-      'automations-calendar-loops',
-      'personal-areas',
-      'projects-drive-files',
-      'memories-and-skills',
-      'engines-ai-computers',
-      'connectors-plugins-webhooks',
-      'voice-and-transcription',
-      'skyberga',
-      'whatsapp-meetings-channels',
-      'team-security-vault',
-    ])
+    const docNames = new Set<string>(BUNDLED_DOCS)
 
     expect(named.filter((name) => !BERGA_TOOLS.includes(name!) && !docNames.has(name!))).toEqual([])
     for (const absent of ['create_thread', 'list_credentials', 'memory_get', 'report_task'])
