@@ -25,6 +25,10 @@ const listed = [
   entry('composio:c1', 'composio', ['read', 'create', 'edit', 'delete']),
   entry('composio:c2', 'composio', []),
   entry('personal:p1', 'personal', []),
+  {
+    ...entry('composio:c3', 'composio', ['read', 'create', 'edit', 'delete']),
+    policy: { mode: 'selected', effects: ['read', 'create'], revision: 5 },
+  },
 ]
 
 mock.module('../../api', () => ({
@@ -136,7 +140,7 @@ test('a Mexerica Plugins account starts closed; turning a Bot on writes read onl
   const row = view.toggle('composio:c1')
 
   assert.equal(row?.getAttribute('aria-checked'), 'false')
-  assert.ok(row?.parentElement?.textContent?.includes('Not chosen yet'))
+  assert.ok(row?.parentElement?.textContent?.includes('Cannot use'))
   await view.click(row)
   assert.deepEqual(writes, [
     {
@@ -174,6 +178,28 @@ test('an own account stays open until chosen, and turning a Bot off closes only 
   await view.click(row)
   assert.deepEqual(writes, [
     { botId: 'bot-ana', connection: 'personal:p1', write: { mode: 'none', revision: 3 } },
+  ])
+  await view.unmount()
+})
+
+test('chosen actions show in words, and changing them asks again with the revision shown', async () => {
+  const view = await render()
+  const row = view.toggle('composio:c3')?.parentElement
+
+  assert.ok(row?.textContent?.includes('Read, Create'))
+  const change = [...(row?.querySelectorAll('button') ?? [])].find(
+    (button) => button.textContent === 'Change actions',
+  )
+
+  await view.click(change)
+  assert.deepEqual(writes, [])
+  await view.click(view.dom.document.querySelector('[data-confirm] button'))
+  assert.deepEqual(writes, [
+    {
+      botId: 'bot-ana',
+      connection: 'composio:c3',
+      write: { mode: 'selected', effects: ['read', 'create'], revision: 5 },
+    },
   ])
   await view.unmount()
 })

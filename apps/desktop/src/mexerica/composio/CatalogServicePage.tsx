@@ -2,10 +2,12 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { catalogConnectionKey } from '../chat-connect/contract'
 import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
+import { LogoFrame } from '../connector-accounts/LogoFrame'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 import { usePolicyAccess } from '../connector-accounts/use-policy-access'
 import { useConnectionRename } from '../use-connection-names'
 
+import { catalogServiceText } from './catalog-text'
 import { ConnectionLogo } from './ConnectionLogo'
 import { useCatalogActions, useCatalogNames } from './use-catalog-actions'
 import { useCatalogConnections } from './use-catalog'
@@ -126,14 +128,23 @@ export function CatalogServicePage({
   const bots = useOwnBots(teamId)
   const access = usePolicyAccess(teamId, rows.length > 0 ? bots : [])
   const { views, dialogs, busy: acting } = useAccountViews(teamId, caps, rows, access)
-  const logo = <ConnectionLogo teamId={teamId} toolkit={slug} name={name} logoUrl={logoUrl} />
+  const logo = (size: number) => (
+    <LogoFrame size={size}>
+      {(inner) => (
+        <ConnectionLogo teamId={teamId} toolkit={slug} name={name} logoUrl={logoUrl} size={inner} />
+      )}
+    </LogoFrame>
+  )
 
   return (
     <ConnectorAccountsPage
-      logo={logo}
-      smallLogo={logo}
+      logo={logo(40)}
+      smallLogo={logo(28)}
       name={name}
-      description={t('Connected through {name}.', { name: t('Mexerica Plugins') })}
+      description={
+        catalogServiceText({ slug, authState: 'composio_managed' }) ||
+        t('Connected through {name}.', { name: t('Mexerica Plugins') })
+      }
       notice={notice}
       accounts={views}
       bots={bots}

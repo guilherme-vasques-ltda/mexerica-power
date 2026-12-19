@@ -1,11 +1,12 @@
-import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 
 import { LABEL_MAX } from '../../../shared/mexerica/google-calendar'
+import { CloudLogo } from '../../components/CloudLogo'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
+import { LogoFrame } from '../connector-accounts/LogoFrame'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 import { usePolicyAccess } from '../connector-accounts/use-policy-access'
 
@@ -24,12 +25,9 @@ import type {
 import type { AccountView } from '../connector-accounts/types'
 
 const Logo = ({ size }: { size: number }) => (
-  <span
-    className="flex flex-none items-center justify-center rounded-lg border border-line-control/55 bg-surface text-secondary"
-    style={{ width: size, height: size }}
-  >
-    <CalendarDays size={Math.round(size * 0.55)} aria-hidden />
-  </span>
+  <LogoFrame size={size}>
+    {(inner) => <CloudLogo provider="google-calendar" size={inner} />}
+  </LogoFrame>
 )
 
 /**

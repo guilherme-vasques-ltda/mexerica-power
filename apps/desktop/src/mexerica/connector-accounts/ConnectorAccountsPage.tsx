@@ -42,8 +42,26 @@ function BotRow({ bot, account }: { bot: OwnBot; account: Pick<AccountView, 'nam
           onChange={access.level.onChange}
         />
       )}
-      <span className="text-[12px] text-tertiary">
-        {access.allowed === null ? t('Not chosen yet') : on ? t('Allowed') : t('No access')}
+      {on && access.level?.summary && (
+        <span className="flex items-center gap-1.5 text-[12px] text-secondary">
+          {access.level.summary}
+          <Button
+            type="button"
+            size="xs"
+            variant="secondary"
+            disabled={access.disabled}
+            aria-label={t('Change what {bot} may do in {name}', {
+              bot: bot.title,
+              name: account.name,
+            })}
+            onClick={() => access.level?.onChange('custom')}
+          >
+            {t('Change actions')}
+          </Button>
+        </span>
+      )}
+      <span className={on ? 'text-[12px] text-main' : 'text-[12px] text-tertiary'}>
+        {on ? t('Can use') : t('Cannot use')}
       </span>
       <Switch
         checked={on}
@@ -63,11 +81,22 @@ export function AccountBots({
   account: Pick<AccountView, 'name' | 'access'>
   bots: OwnBot[]
 }) {
+  const levels = bots.some((bot) => {
+    const access = account.access?.(bot)
+
+    return access?.allowed === true && (access.level?.choices.length ?? 0) > 1
+  })
+
   return (
     <div className="space-y-1.5">
-      <p className="text-[12.5px] font-medium text-secondary">
-        {t('Bots that can use this account')}
-      </p>
+      <h4 className="text-[12.5px] font-medium text-main">{t('Bots that can use this account')}</h4>
+      {levels && (
+        <p className="text-[12px] text-tertiary">
+          {t(
+            'Read only looks things up. Custom lets you pick the actions. Everything allows every action, new ones included.',
+          )}
+        </p>
+      )}
       {bots.length === 0 ? (
         <p className="text-[12.5px] text-tertiary">{t('You have no Bots in this team yet.')}</p>
       ) : (
@@ -113,15 +142,12 @@ export function AccountCard({
               onSave={(label) => rename?.onSave(label) ?? Promise.resolve()}
             />
           </span>
-          <span
-            className={
-              account.status.attention
-                ? 'block truncate text-[12px] text-warning'
-                : 'block truncate text-[12px] text-secondary'
-            }
-          >
-            {[account.detail, account.status.text].filter(Boolean).join(' · ')}
-          </span>
+          {account.detail && (
+            <span className="block truncate text-[12px] text-secondary">{account.detail}</span>
+          )}
+          {account.status.attention && (
+            <span className="block truncate text-[12px] text-warning">{account.status.text}</span>
+          )}
         </span>
         <span className="flex flex-wrap items-center gap-2">
           {account.actions}
@@ -150,9 +176,11 @@ export function AccountCard({
           )}
         </span>
       </div>
-      {account.extra}
+      {account.extra && <div className="border-t border-line-control/45 pt-3">{account.extra}</div>}
       {account.access ? (
-        <AccountBots account={account} bots={bots} />
+        <div className="border-t border-line-control/45 pt-3">
+          <AccountBots account={account} bots={bots} />
+        </div>
       ) : (
         account.note && <p className="text-[12.5px] text-tertiary">{account.note}</p>
       )}
@@ -173,8 +201,13 @@ type SectionProps = {
 export function AccountsSection({ smallLogo, accounts, bots, add, empty, footnote }: SectionProps) {
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-control/55 pb-2.5">
-        <h3 className="text-[13px] font-medium text-main">{t('Connected accounts')}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-[13px] font-medium text-main">{t('Connected accounts')}</h3>
+          {accounts.length > 0 && footnote && (
+            <p className="text-[12px] text-tertiary">{footnote}</p>
+          )}
+        </div>
         {add && (
           <Button
             type="button"
@@ -196,7 +229,6 @@ export function AccountsSection({ smallLogo, accounts, bots, add, empty, footnot
           ))}
         </ul>
       )}
-      {accounts.length > 0 && footnote && <p className="text-[12px] text-tertiary">{footnote}</p>}
     </section>
   )
 }
@@ -228,7 +260,7 @@ export function ConnectorAccountsPage({
         {logo}
         <div className="min-w-0 space-y-1">
           <h2 className="text-[18px] font-semibold text-main">{name}</h2>
-          {description && <p className="text-[13.5px] text-secondary">{description}</p>}
+          {description && <p className="text-[13px] text-secondary">{description}</p>}
         </div>
       </div>
       {notice}

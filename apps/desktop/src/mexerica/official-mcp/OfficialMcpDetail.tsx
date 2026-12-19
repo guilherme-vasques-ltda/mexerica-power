@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
+import { LogoFrame } from '../connector-accounts/LogoFrame'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 
 import { officialMcpDescription } from './copy'
@@ -96,8 +97,16 @@ export function OfficialMcpDetail({
 
   return (
     <ConnectorAccountsPage
-      logo={<OfficialMcpLogo id={provider.id} size={40} />}
-      smallLogo={<OfficialMcpLogo id={provider.id} size={28} />}
+      logo={
+        <LogoFrame size={40}>
+          {(inner) => <OfficialMcpLogo id={provider.id} size={inner} />}
+        </LogoFrame>
+      }
+      smallLogo={
+        <LogoFrame size={28}>
+          {(inner) => <OfficialMcpLogo id={provider.id} size={inner} />}
+        </LogoFrame>
+      }
       name={provider.name}
       description={officialMcpDescription(provider.id)}
       notice={

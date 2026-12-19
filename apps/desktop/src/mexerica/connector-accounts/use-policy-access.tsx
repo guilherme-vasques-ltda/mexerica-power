@@ -5,7 +5,7 @@ import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { levelLabel } from '../connection-policy-labels'
+import { effectLabel, levelLabel } from '../connection-policy-labels'
 import { levelOf, levelsOf, writeFor } from '../connection-policy-view'
 import { ConnectionPolicyConfirm } from '../ConnectionPolicyConfirm'
 import { connectionPolicyKey } from '../use-connection-policies'
@@ -107,6 +107,9 @@ export function usePolicyAccess(teamId: string, bots: OwnBot[]) {
           choices: levels
             .filter((each) => each !== 'none')
             .map((each) => ({ value: each, label: levelLabel(each) })),
+          ...(level === 'custom' && {
+            summary: entry.policy.effects.map(effectLabel).join(', '),
+          }),
           onChange: (value) => pick(value as PolicyLevel),
         },
       }

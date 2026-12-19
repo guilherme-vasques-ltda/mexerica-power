@@ -19,6 +19,8 @@ export type BotAccess = {
   level?: {
     value: string | null
     choices: { value: string; label: string }[]
+    /** The chosen actions in words, when they were picked one by one. */
+    summary?: string
     onChange: (value: string) => void
   }
 }
