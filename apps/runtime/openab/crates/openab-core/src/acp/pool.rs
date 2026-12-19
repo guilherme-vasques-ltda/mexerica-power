@@ -444,6 +444,58 @@ fn read_json_map_strict<T: serde::de::DeserializeOwned>(
     }
 }
 
+fn quarantine_corrupt_side_file(path: &Path, error: &dyn std::fmt::Display) {
+    static QUARANTINE_SEQ: AtomicU64 = AtomicU64::new(0);
+    let seq = QUARANTINE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let epoch_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("sidecar");
+    let quarantine_path = path.with_file_name(format!(
+        "{file_name}.corrupt.{epoch_ms}.{}.{seq}",
+        std::process::id()
+    ));
+    match std::fs::rename(path, &quarantine_path) {
+        Ok(()) => {
+            tracing::error!(
+                path = %path.display(),
+                quarantine = %quarantine_path.display(),
+                %error,
+                "quarantined corrupt sidecar file; continuing with empty state for this file"
+            );
+        }
+        Err(rename_err) => {
+            tracing::error!(
+                path = %path.display(),
+                quarantine = %quarantine_path.display(),
+                %error,
+                %rename_err,
+                "failed to quarantine corrupt sidecar file; continuing with empty state for this file"
+            );
+        }
+    }
+}
+
+fn read_side_json_map_quarantining_corrupt<T: serde::de::DeserializeOwned>(
+    path: &Path,
+) -> std::io::Result<HashMap<String, T>> {
+    match std::fs::read_to_string(path) {
+        Ok(raw) => match serde_json::from_str::<HashMap<String, T>>(&raw) {
+            Ok(map) => Ok(map),
+            Err(error) => {
+                quarantine_corrupt_side_file(path, &error);
+                Ok(HashMap::new())
+            }
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(HashMap::new()),
+        Err(error) => Err(error),
+    }
+}
+
 fn reconciled_state_for_restored_pre_commit(
     mapping_path: &Path,
     record: &PendingMapRollbackRecord,
@@ -480,8 +532,8 @@ fn reconciled_state_from_active_disk(mapping_path: &Path) -> std::io::Result<Rec
         })
         .collect();
     let (authoritative_workdirs, _) =
-        load_session_workdirs_strict(&meta_path_for(mapping_path), &authoritative_map)?;
-    let authoritative_fresh = load_fresh_markers_strict(mapping_path, &authoritative_map)?;
+        load_session_workdirs_tolerant(&meta_path_for(mapping_path), &authoritative_map)?;
+    let authoritative_fresh = load_fresh_markers_tolerant(mapping_path, &authoritative_map)?;
     Ok(ReconciledDiskState {
         expected_stale_map: None,
         authoritative_map,
@@ -1175,6 +1227,23 @@ struct ActiveSessionCommit {
     prev_persisted_workdir: Option<(Option<String>, String)>,
 }
 
+enum ActivePersistError {
+    /// `thread_fresh.json` could not be written (`EISDIR` / `PermissionDenied`)
+    /// so the new SID was intentionally not published to `thread_map.json`
+    /// (and any pre-written `session_meta.json` was rolled back). Unrelated
+    /// live sessions remain usable without deadlocking the pool.
+    FreshSidecarBlocked(std::io::Error),
+    Io(std::io::Error),
+}
+
+impl ActivePersistError {
+    fn into_io(self) -> std::io::Error {
+        match self {
+            Self::FreshSidecarBlocked(err) | Self::Io(err) => err,
+        }
+    }
+}
+
 /// Promotes staged `.tmp` files onto `thread_map.json` (when changed) and
 /// `thread_resumable.json` inside `spawn_blocking` without holding `PoolState`
 /// or `order.written` across disk I/O. If both files change and the second
@@ -1500,7 +1569,8 @@ fn reconcile_pending_meta_resets_blocking(mapping_path: &Path) -> std::io::Resul
     }
     let current_map: HashMap<String, String> = read_json_map_strict(mapping_path)?;
     let meta_path = meta_path_for(mapping_path);
-    let mut raw: HashMap<String, PersistedWorkdirValue> = read_json_map_strict(&meta_path)?;
+    let mut raw: HashMap<String, PersistedWorkdirValue> =
+        read_side_json_map_quarantining_corrupt(&meta_path)?;
     let mut changed = false;
     for (key, old_sid) in &pending_entries {
         // If `old_sid` is still the active persisted SID in `thread_map.json`,
@@ -1566,7 +1636,8 @@ fn reconcile_pending_fresh_markers_blocking(mapping_path: &Path) -> std::io::Res
         return Ok(());
     }
     let fresh_path = fresh_path_for(mapping_path);
-    let mut fresh_map: HashMap<String, String> = read_json_map_strict(&fresh_path)?;
+    let mut fresh_map: HashMap<String, String> =
+        read_side_json_map_quarantining_corrupt(&fresh_path)?;
     for (k, sid) in pending {
         fresh_map.insert(k, sid);
     }
@@ -1589,13 +1660,11 @@ type PreCommitMetaRollback = (
     Option<Option<String>>,
 );
 
-fn load_session_workdirs_strict(
-    meta_path: &Path,
+fn filter_session_workdirs(
+    raw: HashMap<String, PersistedWorkdirValue>,
+    pending_resets: &HashMap<String, Option<String>>,
     persisted: &HashMap<String, String>,
-) -> std::io::Result<LoadedSessionWorkdirs> {
-    let raw: HashMap<String, PersistedWorkdirValue> = read_json_map_strict(meta_path)?;
-    let pending_resets: HashMap<String, Option<String>> =
-        read_json_map_strict(&meta_reset_pending_path_for(meta_path))?;
+) -> LoadedSessionWorkdirs {
     let mut session_workdirs = HashMap::new();
     let mut persisted_workdirs = HashMap::new();
     for (k, val) in raw {
@@ -1628,7 +1697,38 @@ fn load_session_workdirs_strict(
             }
         }
     }
-    Ok((session_workdirs, persisted_workdirs))
+    (session_workdirs, persisted_workdirs)
+}
+
+fn load_session_workdirs_strict(
+    meta_path: &Path,
+    persisted: &HashMap<String, String>,
+) -> std::io::Result<LoadedSessionWorkdirs> {
+    let raw: HashMap<String, PersistedWorkdirValue> = read_json_map_strict(meta_path)?;
+    let pending_resets: HashMap<String, Option<String>> =
+        read_json_map_strict(&meta_reset_pending_path_for(meta_path))?;
+    Ok(filter_session_workdirs(raw, &pending_resets, persisted))
+}
+
+fn load_session_workdirs_tolerant(
+    meta_path: &Path,
+    persisted: &HashMap<String, String>,
+) -> std::io::Result<LoadedSessionWorkdirs> {
+    let pending_resets: HashMap<String, Option<String>> =
+        read_json_map_strict(&meta_reset_pending_path_for(meta_path))?;
+    let raw: HashMap<String, PersistedWorkdirValue> =
+        match read_side_json_map_quarantining_corrupt(meta_path) {
+            Ok(map) => map,
+            Err(error) => {
+                tracing::error!(
+                    path = %meta_path.display(),
+                    %error,
+                    "failed to read session_meta.json; continuing with empty workdirs"
+                );
+                HashMap::new()
+            }
+        };
+    Ok(filter_session_workdirs(raw, &pending_resets, persisted))
 }
 
 #[cfg(test)]
@@ -1654,6 +1754,34 @@ fn load_fresh_markers_strict(
     let mut raw: HashMap<String, String> = read_json_map_strict(&fresh_path)?;
     let pending: HashMap<String, String> =
         read_json_map_strict(&fresh_pending_path_for(mapping_path))?;
+    for (k, sid) in pending {
+        raw.insert(k, sid);
+    }
+    Ok(raw
+        .into_iter()
+        .filter(|(k, sid)| persisted.get(k) == Some(sid))
+        .collect())
+}
+
+fn load_fresh_markers_tolerant(
+    mapping_path: &Path,
+    persisted: &HashMap<String, String>,
+) -> std::io::Result<HashMap<String, String>> {
+    let fresh_path = fresh_path_for(mapping_path);
+    let pending: HashMap<String, String> =
+        read_json_map_strict(&fresh_pending_path_for(mapping_path))?;
+    let mut raw: HashMap<String, String> =
+        match read_side_json_map_quarantining_corrupt(&fresh_path) {
+            Ok(map) => map,
+            Err(error) => {
+                tracing::error!(
+                    path = %fresh_path.display(),
+                    %error,
+                    "failed to read thread_fresh.json; continuing with empty fresh markers"
+                );
+                HashMap::new()
+            }
+        };
     for (k, sid) in pending {
         raw.insert(k, sid);
     }
@@ -1777,20 +1905,20 @@ pub struct SessionPool {
 type TestPauseEntry = (String, Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>);
 
 #[cfg(test)]
-static CONTEXT_RESPAWN_PAUSE: std::sync::Mutex<Option<TestPauseEntry>> =
-    std::sync::Mutex::new(None);
+static CONTEXT_RESPAWN_PAUSE: std::sync::Mutex<Vec<TestPauseEntry>> =
+    std::sync::Mutex::new(Vec::new());
 
 #[cfg(test)]
-static DEAD_CONN_REBUILD_PAUSE: std::sync::Mutex<Option<TestPauseEntry>> =
-    std::sync::Mutex::new(None);
+static DEAD_CONN_REBUILD_PAUSE: std::sync::Mutex<Vec<TestPauseEntry>> =
+    std::sync::Mutex::new(Vec::new());
 
 #[cfg(test)]
-static CLEANUP_IDLE_BEFORE_WRITE_PAUSE: std::sync::Mutex<Option<TestPauseEntry>> =
-    std::sync::Mutex::new(None);
+static CLEANUP_IDLE_BEFORE_WRITE_PAUSE: std::sync::Mutex<Vec<TestPauseEntry>> =
+    std::sync::Mutex::new(Vec::new());
 
 #[cfg(test)]
-static SHUTDOWN_BEFORE_PERSIST_PAUSE: std::sync::Mutex<Option<TestPauseEntry>> =
-    std::sync::Mutex::new(None);
+static SHUTDOWN_BEFORE_PERSIST_PAUSE: std::sync::Mutex<Vec<TestPauseEntry>> =
+    std::sync::Mutex::new(Vec::new());
 
 #[cfg(test)]
 static FAIL_SIDECAR_INVALIDATE_PATHS: std::sync::Mutex<Option<std::collections::HashSet<PathBuf>>> =
@@ -1805,8 +1933,22 @@ type MappingWritePauseEntry = (
 );
 
 #[cfg(test)]
-static BEFORE_WRITE_MAPPING_PAUSE: std::sync::Mutex<Option<MappingWritePauseEntry>> =
-    std::sync::Mutex::new(None);
+static BEFORE_WRITE_MAPPING_PAUSE: std::sync::Mutex<Vec<MappingWritePauseEntry>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_mapping_write_pause(
+    path: PathBuf,
+    seq: u64,
+    reached: Arc<tokio::sync::Notify>,
+    resume: std::sync::mpsc::Receiver<()>,
+) {
+    let mut guard = BEFORE_WRITE_MAPPING_PAUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, s, _, _)| !(p == &path && *s == seq));
+    guard.push((path, seq, reached, resume));
+}
 
 #[cfg(test)]
 type RollbackReconcilePauseEntry = (
@@ -1816,8 +1958,21 @@ type RollbackReconcilePauseEntry = (
 );
 
 #[cfg(test)]
-static ROLLBACK_RECONCILE_PAUSE: std::sync::Mutex<Option<RollbackReconcilePauseEntry>> =
-    std::sync::Mutex::new(None);
+static ROLLBACK_RECONCILE_PAUSE: std::sync::Mutex<Vec<RollbackReconcilePauseEntry>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_rollback_reconcile_pause(
+    path: PathBuf,
+    reached: Arc<tokio::sync::Notify>,
+    resume: std::sync::mpsc::Receiver<()>,
+) {
+    let mut guard = ROLLBACK_RECONCILE_PAUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _, _)| p != &path);
+    guard.push((path, reached, resume));
+}
 
 #[cfg(test)]
 fn take_rollback_reconcile_pause(
@@ -1826,11 +1981,9 @@ fn take_rollback_reconcile_pause(
     let mut guard = ROLLBACK_RECONCILE_PAUSE
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if guard.as_ref().is_some_and(|(p, _, _)| p == path) {
-        guard.take().map(|(_, reached, resume)| (reached, resume))
-    } else {
-        None
-    }
+    let pos = guard.iter().position(|(p, _, _)| p == path)?;
+    let (_, reached, resume) = guard.remove(pos);
+    Some((reached, resume))
 }
 
 #[cfg(test)]
@@ -1841,8 +1994,21 @@ type RollbackBackupReadPauseEntry = (
 );
 
 #[cfg(test)]
-static ROLLBACK_BACKUP_READ_PAUSE: std::sync::Mutex<Option<RollbackBackupReadPauseEntry>> =
-    std::sync::Mutex::new(None);
+static ROLLBACK_BACKUP_READ_PAUSE: std::sync::Mutex<Vec<RollbackBackupReadPauseEntry>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_rollback_backup_read_pause(
+    path: PathBuf,
+    reached: Arc<tokio::sync::Notify>,
+    resume: std::sync::mpsc::Receiver<()>,
+) {
+    let mut guard = ROLLBACK_BACKUP_READ_PAUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _, _)| p != &path);
+    guard.push((path, reached, resume));
+}
 
 #[cfg(test)]
 fn take_rollback_backup_read_pause(
@@ -1851,59 +2017,90 @@ fn take_rollback_backup_read_pause(
     let mut guard = ROLLBACK_BACKUP_READ_PAUSE
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if guard.as_ref().is_some_and(|(p, _, _)| p == path) {
-        guard.take().map(|(_, reached, resume)| (reached, resume))
-    } else {
-        None
-    }
+    let pos = guard.iter().position(|(p, _, _)| p == path)?;
+    let (_, reached, resume) = guard.remove(pos);
+    Some((reached, resume))
 }
 
 #[cfg(test)]
 type StageConsumePauseEntry = (PathBuf, Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>);
 
 #[cfg(test)]
-static AFTER_STAGE_BEFORE_CONSUME_PAUSE: std::sync::Mutex<Option<StageConsumePauseEntry>> =
-    std::sync::Mutex::new(None);
+static AFTER_STAGE_BEFORE_CONSUME_PAUSE: std::sync::Mutex<Vec<StageConsumePauseEntry>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_stage_consume_pause(
+    path: PathBuf,
+    reached: Arc<tokio::sync::Notify>,
+    resume: Arc<tokio::sync::Notify>,
+) {
+    let mut guard = AFTER_STAGE_BEFORE_CONSUME_PAUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _, _)| p != &path);
+    guard.push((path, reached, resume));
+}
 
 #[cfg(test)]
 type CommitAfterMapRenameHook = Box<dyn FnOnce(&Path, &Path) + Send>;
 
 #[cfg(test)]
-static COMMIT_AFTER_MAP_RENAME_HOOK: std::sync::Mutex<Option<(PathBuf, CommitAfterMapRenameHook)>> =
-    std::sync::Mutex::new(None);
+static COMMIT_AFTER_MAP_RENAME_HOOK: std::sync::Mutex<Vec<(PathBuf, CommitAfterMapRenameHook)>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_commit_after_map_rename_hook(path: PathBuf, hook: CommitAfterMapRenameHook) {
+    let mut guard = COMMIT_AFTER_MAP_RENAME_HOOK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _)| p != &path);
+    guard.push((path, hook));
+}
 
 #[cfg(test)]
 static BEFORE_CAP_COMMIT_PREFLIGHT_HOOK: std::sync::Mutex<
-    Option<(PathBuf, CommitAfterMapRenameHook)>,
-> = std::sync::Mutex::new(None);
+    Vec<(PathBuf, CommitAfterMapRenameHook)>,
+> = std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_before_cap_commit_preflight_hook(path: PathBuf, hook: CommitAfterMapRenameHook) {
+    let mut guard = BEFORE_CAP_COMMIT_PREFLIGHT_HOOK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _)| p != &path);
+    guard.push((path, hook));
+}
 
 #[cfg(test)]
 fn take_before_cap_commit_preflight_hook(path: &Path) -> Option<CommitAfterMapRenameHook> {
     let mut guard = BEFORE_CAP_COMMIT_PREFLIGHT_HOOK
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if guard.as_ref().is_some_and(|(p, _)| p == path) {
-        guard.take().map(|(_, hook)| hook)
-    } else {
-        None
-    }
+    let pos = guard.iter().position(|(p, _)| p == path)?;
+    Some(guard.remove(pos).1)
 }
 
 #[cfg(test)]
-static BEFORE_RESET_META_RENAME_HOOK: std::sync::Mutex<
-    Option<(PathBuf, CommitAfterMapRenameHook)>,
-> = std::sync::Mutex::new(None);
+static BEFORE_RESET_META_RENAME_HOOK: std::sync::Mutex<Vec<(PathBuf, CommitAfterMapRenameHook)>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_before_reset_meta_rename_hook(path: PathBuf, hook: CommitAfterMapRenameHook) {
+    let mut guard = BEFORE_RESET_META_RENAME_HOOK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _)| p != &path);
+    guard.push((path, hook));
+}
 
 #[cfg(test)]
 fn take_before_reset_meta_rename_hook(path: &Path) -> Option<CommitAfterMapRenameHook> {
     let mut guard = BEFORE_RESET_META_RENAME_HOOK
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if guard.as_ref().is_some_and(|(p, _)| p == path) {
-        guard.take().map(|(_, hook)| hook)
-    } else {
-        None
-    }
+    let pos = guard.iter().position(|(p, _)| p == path)?;
+    Some(guard.remove(pos).1)
 }
 
 #[cfg(test)]
@@ -1911,11 +2108,8 @@ fn take_commit_after_map_rename_hook(path: &Path) -> Option<CommitAfterMapRename
     let mut guard = COMMIT_AFTER_MAP_RENAME_HOOK
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if guard.as_ref().is_some_and(|(p, _)| p == path) {
-        guard.take().map(|(_, hook)| hook)
-    } else {
-        None
-    }
+    let pos = guard.iter().position(|(p, _)| p == path)?;
+    Some(guard.remove(pos).1)
 }
 
 #[cfg(test)]
@@ -1925,11 +2119,9 @@ fn take_stage_consume_pause(
     let mut guard = AFTER_STAGE_BEFORE_CONSUME_PAUSE
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if guard.as_ref().is_some_and(|(p, _, _)| p == path) {
-        guard.take().map(|(_, reached, resume)| (reached, resume))
-    } else {
-        None
-    }
+    let pos = guard.iter().position(|(p, _, _)| p == path)?;
+    let (_, reached, resume) = guard.remove(pos);
+    Some((reached, resume))
 }
 
 #[cfg(test)]
@@ -1940,8 +2132,21 @@ type FreshClearPauseEntry = (
 );
 
 #[cfg(test)]
-static AFTER_FRESH_CLEAR_PAUSE: std::sync::Mutex<Option<FreshClearPauseEntry>> =
-    std::sync::Mutex::new(None);
+static AFTER_FRESH_CLEAR_PAUSE: std::sync::Mutex<Vec<FreshClearPauseEntry>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_after_fresh_clear_pause(
+    path: PathBuf,
+    reached: Arc<tokio::sync::Notify>,
+    resume: std::sync::mpsc::Receiver<()>,
+) {
+    let mut guard = AFTER_FRESH_CLEAR_PAUSE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _, _)| p != &path);
+    guard.push((path, reached, resume));
+}
 
 #[cfg(test)]
 fn take_after_fresh_clear_pause(
@@ -1950,30 +2155,34 @@ fn take_after_fresh_clear_pause(
     let mut guard = AFTER_FRESH_CLEAR_PAUSE
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if guard.as_ref().is_some_and(|(p, _, _)| p == path) {
-        guard.take().map(|(_, reached, resume)| (reached, resume))
-    } else {
-        None
-    }
+    let pos = guard.iter().position(|(p, _, _)| p == path)?;
+    let (_, reached, resume) = guard.remove(pos);
+    Some((reached, resume))
 }
 
 #[cfg(test)]
 type PathHook = Box<dyn FnOnce(&Path) + Send>;
 
 #[cfg(test)]
-static BEFORE_PENDING_FRESH_CLEAR_HOOK: std::sync::Mutex<Option<(PathBuf, PathHook)>> =
-    std::sync::Mutex::new(None);
+static BEFORE_PENDING_FRESH_CLEAR_HOOK: std::sync::Mutex<Vec<(PathBuf, PathHook)>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_before_pending_fresh_clear_hook(path: PathBuf, hook: PathHook) {
+    let mut guard = BEFORE_PENDING_FRESH_CLEAR_HOOK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _)| p != &path);
+    guard.push((path, hook));
+}
 
 #[cfg(test)]
 fn take_before_pending_fresh_clear_hook(path: &Path) -> Option<PathHook> {
     let mut guard = BEFORE_PENDING_FRESH_CLEAR_HOOK
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if guard.as_ref().is_some_and(|(p, _)| p == path) {
-        guard.take().map(|(_, hook)| hook)
-    } else {
-        None
-    }
+    let pos = guard.iter().position(|(p, _)| p == path)?;
+    Some(guard.remove(pos).1)
 }
 
 #[cfg(test)]
@@ -1986,10 +2195,11 @@ fn arm_after_active_meta_write_pause(
     reached: Arc<tokio::sync::Notify>,
     resume: std::sync::mpsc::Receiver<()>,
 ) {
-    AFTER_ACTIVE_META_WRITE_PAUSE
+    let mut guard = AFTER_ACTIVE_META_WRITE_PAUSE
         .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .push((path, reached, resume));
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _, _)| p != &path);
+    guard.push((path, reached, resume));
 }
 
 #[cfg(test)]
@@ -2005,9 +2215,17 @@ fn take_after_active_meta_write_pause(
 }
 
 #[cfg(test)]
-static AFTER_FRESH_READY_SENT_NOTIFY: std::sync::Mutex<
-    Option<(PathBuf, Arc<tokio::sync::Notify>)>,
-> = std::sync::Mutex::new(None);
+static AFTER_FRESH_READY_SENT_NOTIFY: std::sync::Mutex<Vec<(PathBuf, Arc<tokio::sync::Notify>)>> =
+    std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn arm_after_fresh_ready_sent_notify(path: PathBuf, notify: Arc<tokio::sync::Notify>) {
+    let mut guard = AFTER_FRESH_READY_SENT_NOTIFY
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(p, _)| p != &path);
+    guard.push((path, notify));
+}
 
 #[cfg(test)]
 fn notify_fresh_ready_sent(path: &Path) {
@@ -2015,11 +2233,10 @@ fn notify_fresh_ready_sent(path: &Path) {
         let mut guard = AFTER_FRESH_READY_SENT_NOTIFY
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        if guard.as_ref().is_some_and(|(p, _)| p == path) {
-            guard.take().map(|(_, n)| n)
-        } else {
-            None
-        }
+        guard
+            .iter()
+            .position(|(p, _)| p == path)
+            .map(|pos| guard.remove(pos).1)
     };
     if let Some(notify) = notify {
         notify.notify_one();
@@ -2034,16 +2251,11 @@ fn take_mapping_write_pause(
     let mut guard = BEFORE_WRITE_MAPPING_PAUSE
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if guard
-        .as_ref()
-        .is_some_and(|(p, s, _, _)| p == path && *s == seq)
-    {
-        guard
-            .take()
-            .map(|(_, _, reached, resume)| (reached, resume))
-    } else {
-        None
-    }
+    let pos = guard
+        .iter()
+        .position(|(p, s, _, _)| p == path && *s == seq)?;
+    let (_, _, reached, resume) = guard.remove(pos);
+    Some((reached, resume))
 }
 
 /// Writes a selectively-invalidated `thread_resumable.json` payload to a
@@ -2120,40 +2332,39 @@ fn selectively_invalidate_resumable_sidecar(
 
 #[cfg(test)]
 fn arm_pause(
-    slot: &std::sync::Mutex<Option<TestPauseEntry>>,
+    slot: &std::sync::Mutex<Vec<TestPauseEntry>>,
     thread_id: &str,
     reached: Arc<tokio::sync::Notify>,
     resume: Arc<tokio::sync::Notify>,
 ) {
-    *slot.lock().unwrap_or_else(|e| e.into_inner()) =
-        Some((thread_id.to_string(), reached, resume));
+    let mut guard = slot.lock().unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(key, _, _)| key != thread_id);
+    guard.push((thread_id.to_string(), reached, resume));
 }
 
 #[cfg(test)]
 fn take_pause(
-    slot: &std::sync::Mutex<Option<TestPauseEntry>>,
+    slot: &std::sync::Mutex<Vec<TestPauseEntry>>,
     thread_id: &str,
 ) -> Option<(Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>)> {
     let mut guard = slot.lock().unwrap_or_else(|e| e.into_inner());
-    if guard.as_ref().is_some_and(|(key, _, _)| key == thread_id) {
-        guard.take().map(|(_, reached, resume)| (reached, resume))
-    } else {
-        None
-    }
+    let pos = guard.iter().position(|(key, _, _)| key == thread_id)?;
+    let (_, reached, resume) = guard.remove(pos);
+    Some((reached, resume))
 }
 
 #[cfg(test)]
 fn take_matching_pause(
-    slot: &std::sync::Mutex<Option<TestPauseEntry>>,
+    slot: &std::sync::Mutex<Vec<TestPauseEntry>>,
     keys: impl IntoIterator<Item = impl AsRef<str>>,
 ) -> Option<(Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>)> {
+    let key_list: Vec<String> = keys.into_iter().map(|k| k.as_ref().to_string()).collect();
     let mut guard = slot.lock().unwrap_or_else(|e| e.into_inner());
-    let registered_key = guard.as_ref().map(|(key, _, _)| key.as_str())?;
-    if keys.into_iter().any(|k| k.as_ref() == registered_key) {
-        guard.take().map(|(_, reached, resume)| (reached, resume))
-    } else {
-        None
-    }
+    let pos = guard
+        .iter()
+        .position(|(registered_key, _, _)| key_list.iter().any(|k| k == registered_key))?;
+    let (_, reached, resume) = guard.remove(pos);
+    Some((reached, resume))
 }
 
 /// `meta` plus, under `ai.nuphos/spawnEnv`, what the session's spawn env adds to the pool's:
@@ -3204,8 +3415,8 @@ impl SessionPool {
             let reconcile_res = reconcile_pending_meta_resets_blocking(mapping_path)
                 .and_then(|()| reconcile_pending_fresh_markers_blocking(mapping_path));
             let load_res = reconcile_res.and_then(|()| {
-                let (sw, pw) = load_session_workdirs_strict(meta_path, &suspended)?;
-                let fresh = load_fresh_markers_strict(mapping_path, &suspended)?;
+                let (sw, pw) = load_session_workdirs_tolerant(meta_path, &suspended)?;
+                let fresh = load_fresh_markers_tolerant(mapping_path, &suspended)?;
                 Ok((sw, pw, fresh))
             });
             match load_res {
@@ -3218,7 +3429,7 @@ impl SessionPool {
                     warn!(
                         path = %meta_path.display(),
                         %error,
-                        "failed to load session metadata or fresh markers at startup; blocking writes until reconciled"
+                        "failed to reconcile pending metadata or fresh journals at startup; blocking writes until reconciled"
                     );
                     suspended.clear();
                     persisted_resumable.clear();
@@ -3946,7 +4157,7 @@ impl SessionPool {
         snapshot: Option<PersistedMappingSnapshot>,
         mut meta: Option<WorkdirMetaSnapshot>,
         commit: ActiveSessionCommit,
-    ) -> std::io::Result<()> {
+    ) -> Result<(), ActivePersistError> {
         let (done_tx, done_rx) = tokio::sync::oneshot::channel();
         let path = self.mapping_path.clone();
         let order = Arc::clone(&self.mapping_order);
@@ -3954,7 +4165,7 @@ impl SessionPool {
         let meta_order = Arc::clone(&self.meta_order);
         let state_arc = Arc::clone(&self.state);
         tokio::spawn(async move {
-            let mut final_res: std::io::Result<()> = Ok(());
+            let mut final_res: Result<(), ActivePersistError> = Ok(());
             let mut wrote_meta = false;
             let mut staged: Option<StagedMappingFiles> = None;
             let mut target_fresh: HashMap<String, String> = HashMap::new();
@@ -4057,13 +4268,13 @@ impl SessionPool {
                         staged = Some(staged_files);
                     }
                     Ok(None) => {
-                        final_res = Err(std::io::Error::new(
+                        final_res = Err(ActivePersistError::Io(std::io::Error::new(
                             std::io::ErrorKind::Interrupted,
                             "active-session mapping stage superseded before commit",
-                        ));
+                        )));
                     }
                     Err(error) => {
-                        final_res = Err(error);
+                        final_res = Err(ActivePersistError::Io(error));
                     }
                 }
             }
@@ -4136,7 +4347,7 @@ impl SessionPool {
                                 })
                                 .await;
                             }
-                            final_res = Err(error);
+                            final_res = Err(ActivePersistError::Io(error));
                         }
                     }
                 }
@@ -4163,7 +4374,14 @@ impl SessionPool {
                         })
                         .await;
                     }
-                    final_res = Err(error);
+                    final_res = if matches!(
+                        error.kind(),
+                        std::io::ErrorKind::IsADirectory | std::io::ErrorKind::PermissionDenied
+                    ) {
+                        Err(ActivePersistError::FreshSidecarBlocked(error))
+                    } else {
+                        Err(ActivePersistError::Io(error))
+                    };
                 }
             }
 
@@ -4230,7 +4448,7 @@ impl SessionPool {
                             }
                         }
                         Err(error) => {
-                            final_res = Err(error);
+                            final_res = Err(ActivePersistError::Io(error));
                             let _ = &commit.prev_persisted_workdir;
                         }
                     }
@@ -4242,10 +4460,10 @@ impl SessionPool {
         });
         match done_rx.await {
             Ok(res) => res,
-            Err(_) => Err(std::io::Error::new(
+            Err(_) => Err(ActivePersistError::Io(std::io::Error::new(
                 std::io::ErrorKind::Interrupted,
                 "shielded active-session mapping writer terminated unexpectedly",
-            )),
+            ))),
         }
     }
 
@@ -4391,7 +4609,7 @@ impl SessionPool {
         )
         .await
         .map_err(|error| {
-            anyhow::Error::new(error)
+            anyhow::Error::new(error.into_io())
                 .context("Failed to persist session state")
                 .into()
         })
@@ -4507,21 +4725,64 @@ impl SessionPool {
                         .cloned()
                         .map(|claimed_sid| {
                             let origin_epoch = state.reset_epoch(&thread_key);
+                            let sid_is_persisted = claimed_sid.is_some()
+                                && state.persisted.get(&thread_key) == claimed_sid.as_ref();
                             let mut remaining = state.unclaimed_fresh_sids.clone();
                             remaining.remove(&thread_key);
                             let next_markers = collect_fresh_markers(&remaining, &state.persisted);
-                            (claimed_sid, origin_epoch, next_markers)
+                            (claimed_sid, origin_epoch, sid_is_persisted, next_markers)
                         })
                 } else {
                     None
                 }
             };
-            let Some((claimed_sid, origin_epoch, next_markers)) = claim_info else {
+            let Some((claimed_sid, origin_epoch, sid_is_persisted, next_markers)) = claim_info
+            else {
                 drop(_counter_guard);
                 drop(_persist_guard);
                 let _ = ready_tx.send(Ok(false));
                 return;
             };
+
+            // If this new session was NOT published to `thread_map.json` (e.g.
+            // `thread_fresh.json` is obstructed by `EISDIR`) and there is no
+            // regular `thread_fresh.json` or pending journal to clear on disk,
+            // complete the single-delivery claim in memory so unrelated threads
+            // stay unblocked without risking duplicate `is_fresh` on restart.
+            let in_memory_only_claim = !sid_is_persisted
+                && next_markers.is_empty()
+                && !fresh_path_for(&path).is_file()
+                && !fresh_pending_path_for(&path).exists();
+            if in_memory_only_claim {
+                {
+                    let mut state = state_arc.write().await;
+                    if state.reset_epoch(&thread_key) == origin_epoch
+                        && state.unclaimed_fresh_sids.get(&thread_key) == Some(&claimed_sid)
+                    {
+                        state.unclaimed_fresh_sids.remove(&thread_key);
+                    }
+                }
+                let delivered = if ready_tx.send(Ok(true)).is_ok() {
+                    #[cfg(test)]
+                    notify_fresh_ready_sent(&path);
+                    accept_rx.await.is_ok()
+                } else {
+                    false
+                };
+                if !delivered {
+                    let mut state = state_arc.write().await;
+                    if state.reset_epoch(&thread_key) == origin_epoch
+                        && state.active.contains_key(&thread_key)
+                    {
+                        state
+                            .unclaimed_fresh_sids
+                            .insert(thread_key.clone(), claimed_sid.clone());
+                    }
+                }
+                drop(_counter_guard);
+                drop(_persist_guard);
+                return;
+            }
 
             let write_path = path.clone();
             let pending_key = thread_key.clone();
@@ -7339,7 +7600,7 @@ impl SessionPool {
         };
 
         if mapping.is_some() || meta.is_some() {
-            if let Err(error) = self
+            match self
                 .save_active_session_mapping_owned(
                     persist_guard,
                     mapping,
@@ -7356,11 +7617,22 @@ impl SessionPool {
                 )
                 .await
             {
-                drop(guard);
-                drop_connections_blocking(conns_to_drop).await;
-                return Err(anyhow::Error::new(error)
-                    .context("Failed to persist session state")
-                    .into());
+                Ok(()) => {}
+                Err(ActivePersistError::FreshSidecarBlocked(error)) if !restore_only => {
+                    warn!(
+                        thread_id = %crate::redact::redact_session_ids(thread_id),
+                        path = %fresh_path_for(&self.mapping_path).display(),
+                        %error,
+                        "fresh sidecar obstructed; keeping live session active without publishing SID to thread_map.json yet"
+                    );
+                }
+                Err(error) => {
+                    drop(guard);
+                    drop_connections_blocking(conns_to_drop).await;
+                    return Err(anyhow::Error::new(error.into_io())
+                        .context("Failed to persist session state")
+                        .into());
+                }
             }
         } else {
             drop(persist_guard);
@@ -8826,6 +9098,11 @@ fn meta_working_dir(meta: Option<&serde_json::Value>) -> Option<&str> {
 
 #[cfg(test)]
 mod tests {
+    async fn wait_notified(notify: &tokio::sync::Notify, label: &str) {
+        tokio::time::timeout(std::time::Duration::from_secs(10), notify.notified())
+            .await
+            .unwrap_or_else(|_| panic!("timed out waiting for test notification: {label}"));
+    }
     /// A turn that ends within the grace has dropped its connection, which ended and reaped the
     /// agent's group; the delayed kill must then signal nothing, as that pgid may be reused.
     #[cfg(target_os = "linux")]
@@ -12234,7 +12511,7 @@ for raw in sys.stdin:
                 .acquire_session(key, None, &new_mcp_task, None)
                 .await
         });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // 4. While `ctx_task` is paused right before `suspend_for_context_change`,
         //    simulate `-32002` `SessionGone` calling `suspend_session_with_guard`.
@@ -12409,7 +12686,7 @@ for raw in sys.stdin:
         let pool_acq = Arc::clone(&pool);
         let acq_task =
             tokio::spawn(async move { pool_acq.acquire_session(key_a, None, &[], None).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // While `acq_task` is paused right after `!conn.alive()`, `suspend_session_with_guard`
         // removes the dead entry and installs the `InProgress` barrier.
@@ -13530,15 +13807,17 @@ for raw in sys.stdin:
             let seq_n = pool.mapping_order.latest_seq() + 1;
             let reached = Arc::new(tokio::sync::Notify::new());
             let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-            *super::BEFORE_WRITE_MAPPING_PAUSE
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()) =
-                Some((mapping_path.clone(), seq_n, Arc::clone(&reached), resume_rx));
+            super::arm_mapping_write_pause(
+                mapping_path.clone(),
+                seq_n,
+                Arc::clone(&reached),
+                resume_rx,
+            );
 
             let pool_a = Arc::clone(&pool);
             let task_a =
                 tokio::spawn(async move { pool_a.restore_for_config(key_a, &[], None).await });
-            reached.notified().await;
+            wait_notified(&reached, "reached").await;
 
             // Interleaved Task B captures `N+1` from pre-mutation state (still
             // carrying A = false!) and persists it before A writes `N`.
@@ -13593,15 +13872,17 @@ for raw in sys.stdin:
             let seq_n = pool.mapping_order.latest_seq() + 1;
             let reached = Arc::new(tokio::sync::Notify::new());
             let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-            *super::BEFORE_WRITE_MAPPING_PAUSE
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()) =
-                Some((mapping_path.clone(), seq_n, Arc::clone(&reached), resume_rx));
+            super::arm_mapping_write_pause(
+                mapping_path.clone(),
+                seq_n,
+                Arc::clone(&reached),
+                resume_rx,
+            );
 
             let pool_a = Arc::clone(&pool);
             let task_a =
                 tokio::spawn(async move { pool_a.restore_for_config(key_a, &[], None).await });
-            reached.notified().await;
+            wait_notified(&reached, "reached").await;
 
             let snap_b = {
                 let state = pool.state.read().await;
@@ -13673,15 +13954,17 @@ for raw in sys.stdin:
             let seq_n = pool.mapping_order.latest_seq() + 1;
             let reached = Arc::new(tokio::sync::Notify::new());
             let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-            *super::BEFORE_WRITE_MAPPING_PAUSE
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()) =
-                Some((mapping_path.clone(), seq_n, Arc::clone(&reached), resume_rx));
+            super::arm_mapping_write_pause(
+                mapping_path.clone(),
+                seq_n,
+                Arc::clone(&reached),
+                resume_rx,
+            );
 
             let pool_a = Arc::clone(&pool);
             let task_a =
                 tokio::spawn(async move { pool_a.restore_for_config(key_a, &[], None).await });
-            reached.notified().await;
+            wait_notified(&reached, "reached").await;
 
             // Spawn a concurrent real pool mapping writer (`reset_session(key_b)`):
             // it must block on `mapping_persist_mu` and cannot mint `N+1` with A's
@@ -13921,7 +14204,7 @@ for raw in sys.stdin:
 
         let pool_shut = Arc::clone(&pool);
         let shut_task = tokio::spawn(async move { pool_shut.shutdown().await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Reset `key` after `shutdown()` inspected its connection but before
         // `shutdown()` acquires `mapping_persist_mu` + `state.write()`.
@@ -14034,15 +14317,17 @@ for raw in sys.stdin:
         let seq_n = pool.mapping_order.latest_seq() + 1;
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), seq_n, Arc::clone(&reached), resume_rx));
+        super::arm_mapping_write_pause(
+            mapping_path.clone(),
+            seq_n,
+            Arc::clone(&reached),
+            resume_rx,
+        );
 
         let pool_a = Arc::clone(&pool);
         let restore_task =
             tokio::spawn(async move { pool_a.restore_for_config(key_a, &[], None).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Abort the caller future while `spawn_blocking` is paused before disk write.
         restore_task.abort();
@@ -14104,15 +14389,17 @@ for raw in sys.stdin:
         let seq_n = pool.mapping_order.latest_seq() + 1;
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), seq_n, Arc::clone(&reached), resume_rx));
+        super::arm_mapping_write_pause(
+            mapping_path.clone(),
+            seq_n,
+            Arc::clone(&reached),
+            resume_rx,
+        );
 
         let pool_s = Arc::clone(&pool);
         let suspend_task =
             tokio::spawn(async move { pool_s.suspend_session_with_guard(key, Some(g)).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Hold `handle.lock()` across the post-persist `state.write()` commit
         // so any second `try_lock()` would fail with `Err(_)`.
@@ -14170,15 +14457,17 @@ for raw in sys.stdin:
         let seq_n = pool.mapping_order.latest_seq() + 1;
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), seq_n, Arc::clone(&reached), resume_rx));
+        super::arm_mapping_write_pause(
+            mapping_path.clone(),
+            seq_n,
+            Arc::clone(&reached),
+            resume_rx,
+        );
 
         // Park Session A inside `reset_session` holding `mapping_persist_mu` across disk write.
         let pool_a = Arc::clone(&pool);
         let task_a = tokio::spawn(async move { pool_a.reset_session(key_a).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Session B has a free pool slot (`max_sessions = 2`) and must acquire
         // its admission permit immediately without blocking on `mapping_persist_mu`.
@@ -14279,18 +14568,16 @@ for raw in sys.stdin:
 
         let reached = Arc::new(tokio::sync::Notify::new());
         let resume = Arc::new(tokio::sync::Notify::new());
-        *super::AFTER_STAGE_BEFORE_CONSUME_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_stage_consume_pause(
             mapping_path.clone(),
             Arc::clone(&reached),
             Arc::clone(&resume),
-        ));
+        );
 
         let pool_a = Arc::clone(&pool);
         let restore_task =
             tokio::spawn(async move { pool_a.restore_for_config(key_a, &[], None).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Staging finished and `StagedTransitionGuard` is sitting unconsumed in `reply_rx`.
         // Since `thread_map.json` already matches disk, only the sidecar `.tmp` is staged.
@@ -14465,18 +14752,16 @@ for raw in sys.stdin:
         // with EISDIR without mutating `PoolState` and cleans up `.tmp` files.
         let reached = Arc::new(tokio::sync::Notify::new());
         let resume = Arc::new(tokio::sync::Notify::new());
-        *super::AFTER_STAGE_BEFORE_CONSUME_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_stage_consume_pause(
             mapping_path.clone(),
             Arc::clone(&reached),
             Arc::clone(&resume),
-        ));
+        );
 
         let pool_a = Arc::clone(&pool);
         let restore_task =
             tokio::spawn(async move { pool_a.restore_for_config(key_a, &[], None).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         std::fs::remove_file(&sidecar_path).unwrap();
         std::fs::create_dir(&sidecar_path).unwrap();
@@ -14540,14 +14825,16 @@ for raw in sys.stdin:
         let seq_n = pool.mapping_order.latest_seq() + 1;
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), seq_n, Arc::clone(&reached), resume_rx));
+        super::arm_mapping_write_pause(
+            mapping_path.clone(),
+            seq_n,
+            Arc::clone(&reached),
+            resume_rx,
+        );
 
         let pool_a = Arc::clone(&pool);
         let reset_task = tokio::spawn(async move { pool_a.reset_session(key_a).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Abort the caller while `save_mapping_owned`'s shielded worker is in `spawn_blocking`.
         reset_task.abort();
@@ -14663,18 +14950,16 @@ for raw in sys.stdin:
         // then turn `thread_resumable.json` into a directory to trigger `EISDIR`.
         let reached = Arc::new(tokio::sync::Notify::new());
         let resume = Arc::new(tokio::sync::Notify::new());
-        *super::AFTER_STAGE_BEFORE_CONSUME_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_stage_consume_pause(
             mapping_path.clone(),
             Arc::clone(&reached),
             Arc::clone(&resume),
-        ));
+        );
 
         let pool_a = Arc::clone(&pool);
         let restore_task =
             tokio::spawn(async move { pool_a.restore_for_config(key_a, &[], None).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         assert!(!map_tmp.exists());
         assert!(sidecar_tmp.exists());
@@ -14804,14 +15089,12 @@ for raw in sys.stdin:
         }
 
         // Case 1: Second rename fails with `ENOENT` right after `map_src -> map_dst` succeeds.
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(|sidecar_src, _sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_src);
             }),
-        ));
+        );
         let err_enoent = pool
             .restore_for_config(key_a, &[], None)
             .await
@@ -14850,15 +15133,13 @@ for raw in sys.stdin:
         );
 
         // Case 2: Second rename fails with `EISDIR` right after `map_src -> map_dst` succeeds.
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(|_sidecar_src, sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_dst);
                 let _ = std::fs::create_dir(sidecar_dst);
             }),
-        ));
+        );
         let err_eisdir = pool
             .restore_for_config(key_a, &[], None)
             .await
@@ -14897,14 +15178,12 @@ for raw in sys.stdin:
         std::fs::remove_dir(&sidecar_path).unwrap();
         std::fs::write(&sidecar_path, &prev_sidecar_bytes).unwrap();
         std::fs::remove_file(&mapping_path).unwrap();
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(|sidecar_src, _sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_src);
             }),
-        ));
+        );
         let err_absent = pool
             .restore_for_config(key_a, &[], None)
             .await
@@ -15036,9 +15315,7 @@ for raw in sys.stdin:
         // the second rename AND `rollback_map_dst()` fail with `PermissionDenied`.
         let hook_dir = dir.path().to_path_buf();
         let hook_map = mapping_path.clone();
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(move |_sidecar_src, _sidecar_dst| {
                 std::fs::set_permissions(&hook_map, std::fs::Permissions::from_mode(0o444))
@@ -15046,7 +15323,7 @@ for raw in sys.stdin:
                 std::fs::set_permissions(&hook_dir, std::fs::Permissions::from_mode(0o500))
                     .unwrap();
             }),
-        ));
+        );
 
         let err = pool
             .restore_for_config(key_a, &[], None)
@@ -15142,9 +15419,7 @@ for raw in sys.stdin:
         // needing `load_persisted_state` first.
         let hook_dir2 = dir.path().to_path_buf();
         let hook_map2 = mapping_path.clone();
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(move |_sidecar_src, _sidecar_dst| {
                 std::fs::set_permissions(&hook_map2, std::fs::Permissions::from_mode(0o444))
@@ -15152,7 +15427,7 @@ for raw in sys.stdin:
                 std::fs::set_permissions(&hook_dir2, std::fs::Permissions::from_mode(0o500))
                     .unwrap();
             }),
-        ));
+        );
         let _ = pool
             .restore_for_config(key_a, &[], None)
             .await
@@ -16379,17 +16654,14 @@ for raw in sys.stdin:
 
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::ROLLBACK_RECONCILE_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), Arc::clone(&reached), resume_rx));
+        super::arm_rollback_reconcile_pause(mapping_path.clone(), Arc::clone(&reached), resume_rx);
 
         // Caller enters `lock_mapping_persist_and_reconcile` and times out / cancels mid-I/O.
         let pool_c = Arc::clone(&pool);
         let caller = tokio::spawn(async move {
             let _ = pool_c.lock_mapping_persist_and_reconcile().await;
         });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
         caller.abort();
         assert!(caller.await.unwrap_err().is_cancelled());
 
@@ -16569,16 +16841,13 @@ for raw in sys.stdin:
         // rollback record on disk so `save_mapping_owned` fails.
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), 1, Arc::clone(&reached), resume_rx));
+        super::arm_mapping_write_pause(mapping_path.clone(), 1, Arc::clone(&reached), resume_rx);
 
         let pool_c = Arc::clone(&pool);
         let acquire_task =
             tokio::spawn(async move { pool_c.acquire_session(key, None, &[], None).await });
 
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
         std::fs::write(&rollback_record_path, "{corrupt_r22").unwrap();
         resume_tx.send(()).unwrap();
 
@@ -16714,26 +16983,25 @@ for raw in sys.stdin:
 
         // Force second rename (`sidecar_src -> sidecar_dst`) to fail with ENOENT
         // and pause inside `restore_map_from_record` (backup read/restore I/O).
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(|sidecar_src, _sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_src);
             }),
-        ));
+        );
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::ROLLBACK_BACKUP_READ_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), Arc::clone(&reached), resume_rx));
+        super::arm_rollback_backup_read_pause(
+            mapping_path.clone(),
+            Arc::clone(&reached),
+            resume_rx,
+        );
 
         let pool_c = Arc::clone(&pool);
         let restore_task =
             tokio::spawn(async move { pool_c.restore_for_config(key_a, &[], None).await });
 
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // 1. A short timer on the single-threaded Tokio runtime must complete promptly.
         tokio::time::timeout(
@@ -16871,21 +17139,19 @@ for raw in sys.stdin:
         let reached = Arc::new(tokio::sync::Notify::new());
         let reached_c = Arc::clone(&reached);
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(move |_sidecar_src, _sidecar_dst| {
                 reached_c.notify_one();
                 let _ = resume_rx.recv();
             }),
-        ));
+        );
 
         let pool_c = Arc::clone(&pool);
         let restore_task =
             tokio::spawn(async move { pool_c.restore_for_config(key_a, &[], None).await });
 
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Cancel caller between the two renames: `mapping_persist_mu` MUST stay
         // held until the shielded worker completes promotion AND syncs PoolState.
@@ -16944,16 +17210,13 @@ for raw in sys.stdin:
 
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), 1, Arc::clone(&reached), resume_rx));
+        super::arm_mapping_write_pause(mapping_path.clone(), 1, Arc::clone(&reached), resume_rx);
 
         let pool_1 = Arc::clone(&pool);
         let acquire_1 =
             tokio::spawn(async move { pool_1.acquire_session(key, None, &[], None).await });
 
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Immediately upon entering active, `unpersisted_active` MUST already
         // be set and `state.persisted` MUST NOT prematurely claim disk state.
@@ -17047,15 +17310,12 @@ for raw in sys.stdin:
         // Install an active connection whose initial disk write fails with EISDIR.
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), 1, Arc::clone(&reached), resume_rx));
+        super::arm_mapping_write_pause(mapping_path.clone(), 1, Arc::clone(&reached), resume_rx);
 
         let pool_c = Arc::clone(&pool);
         let acquire_1 =
             tokio::spawn(async move { pool_c.acquire_session(key, None, &[], None).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
         std::fs::create_dir(&map_tmp_dir).unwrap();
         resume_tx.send(()).unwrap();
         let err_1 = acquire_1
@@ -17185,15 +17445,13 @@ for raw in sys.stdin:
         // first rename (`map_src -> map_dst`) during active-session commit.
         std::fs::remove_dir(&sidecar_path).unwrap();
         std::fs::write(&sidecar_path, &prev_sidecar_json).unwrap();
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(|_sidecar_src, sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_dst);
                 let _ = std::fs::create_dir(sidecar_dst);
             }),
-        ));
+        );
 
         let err_mid = pool
             .acquire_session(key_new, None, &[], None)
@@ -17346,15 +17604,12 @@ for raw in sys.stdin:
         // 1. Initial acquisition creates a fresh session (`session/new`) but fails persist.
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), 1, Arc::clone(&reached), resume_rx));
+        super::arm_mapping_write_pause(mapping_path.clone(), 1, Arc::clone(&reached), resume_rx);
 
         let pool_c = Arc::clone(&pool);
         let acquire_1 =
             tokio::spawn(async move { pool_c.acquire_session(key, None, &[], None).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
         std::fs::create_dir(&map_tmp_dir).unwrap();
         resume_tx.send(()).unwrap();
 
@@ -17475,15 +17730,13 @@ for raw in sys.stdin:
         let prev_map_json_2 = std::fs::read_to_string(&mapping_path).unwrap();
         let prev_sidecar_json_2 = std::fs::read_to_string(&sidecar_path).unwrap();
 
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(|_sidecar_src, sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_dst);
                 let _ = std::fs::create_dir(sidecar_dst);
             }),
-        ));
+        );
 
         let err_mid = pool
             .reset_session(key)
@@ -17903,15 +18156,13 @@ for raw in sys.stdin:
         // Case 2: mid-commit EISDIR on `thread_resumable.json` right after first rename.
         std::fs::remove_dir(&sidecar_path).unwrap();
         std::fs::write(&sidecar_path, &prev_sidecar_json).unwrap();
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(|_sidecar_src, sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_dst);
                 let _ = std::fs::create_dir(sidecar_dst);
             }),
-        ));
+        );
         let err_mid = pool
             .reset_session(key)
             .await
@@ -17991,15 +18242,12 @@ for raw in sys.stdin:
         // shielded writer finish persisting `thread_map.json` + `thread_fresh.json`.
         let reached = Arc::new(tokio::sync::Notify::new());
         let (resume_tx, resume_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), 1, Arc::clone(&reached), resume_rx));
+        super::arm_mapping_write_pause(mapping_path.clone(), 1, Arc::clone(&reached), resume_rx);
 
         let pool_c = Arc::clone(&pool);
         let acquire_task =
             tokio::spawn(async move { pool_c.acquire_session(key, None, &[], None).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
         acquire_task.abort();
         let _ = acquire_task.await;
         resume_tx.send(()).unwrap();
@@ -18370,14 +18618,12 @@ for line in sys.stdin:
         let prev_map_json =
             serde_json::to_string_pretty(&HashMap::from([("other_key", "other_sid")])).unwrap();
         std::fs::write(&mapping_path, &prev_map_json).unwrap();
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(|sidecar_src, _sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_src);
             }),
-        ));
+        );
 
         let err_cap = pool_cap
             .acquire_session(key, Some(aborted_workdir_str.as_str()), &[], None)
@@ -18408,14 +18654,12 @@ for line in sys.stdin:
         let pool_upgrade = Arc::new(test_pool_with_mock_agent_restarted(
             &dir, 2, None, None, true,
         ));
-        *super::COMMIT_AFTER_MAP_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_commit_after_map_rename_hook(
             mapping_path.clone(),
             Box::new(|sidecar_src, _sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_src);
             }),
-        ));
+        );
 
         let err = pool_upgrade
             .acquire_session(key, Some(aborted_workdir_str.as_str()), &[], None)
@@ -18614,18 +18858,16 @@ for line in sys.stdin:
         // by cancelling initial acquire right before `claim_fresh_for_guard`.
         let reached_stage = Arc::new(tokio::sync::Notify::new());
         let (resume_stage_tx, resume_stage_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_mapping_write_pause(
             mapping_path.clone(),
             1,
             Arc::clone(&reached_stage),
             resume_stage_rx,
-        ));
+        );
         let pool_c = Arc::clone(&pool);
         let initial_task =
             tokio::spawn(async move { pool_c.acquire_session(key, None, &[], None).await });
-        reached_stage.notified().await;
+        wait_notified(&reached_stage, "reached_stage").await;
         initial_task.abort();
         let _ = initial_task.await;
         resume_stage_tx.send(()).unwrap();
@@ -18672,18 +18914,16 @@ for line in sys.stdin:
         // `unclaimed_fresh_sids` and `thread_fresh.json` before releasing `persist_guard`.
         let reached_clear = Arc::new(tokio::sync::Notify::new());
         let (resume_clear_tx, resume_clear_rx) = std::sync::mpsc::channel();
-        *super::AFTER_FRESH_CLEAR_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_after_fresh_clear_pause(
             mapping_path.clone(),
             Arc::clone(&reached_clear),
             resume_clear_rx,
-        ));
+        );
 
         let pool_c2 = Arc::clone(&pool);
         let cancel_task =
             tokio::spawn(async move { pool_c2.acquire_session(key, None, &[], None).await });
-        reached_clear.notified().await;
+        wait_notified(&reached_clear, "reached_clear").await;
         assert!(
             !fresh_path.exists(),
             "thread_fresh.json was already deleted when caller cancelled"
@@ -19011,14 +19251,12 @@ for line in sys.stdin:
             .config
             .env
             .insert("FIXED_SID".into(), old_sid.clone());
-        *super::BEFORE_CAP_COMMIT_PREFLIGHT_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_before_cap_commit_preflight_hook(
             mapping_path.clone(),
             Box::new(|sidecar_src, _sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_src);
             }),
-        ));
+        );
         let err_a = pool_a
             .acquire_session(key, Some(aborted_workdir_str.as_str()), &[], None)
             .await
@@ -19045,16 +19283,14 @@ for line in sys.stdin:
             .env
             .insert("FIXED_SID".into(), old_sid.clone());
         let meta_path_hook = meta_path.clone();
-        *super::BEFORE_CAP_COMMIT_PREFLIGHT_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_before_cap_commit_preflight_hook(
             mapping_path.clone(),
             Box::new(move |sidecar_src, _sidecar_dst| {
                 let _ = std::fs::remove_file(sidecar_src);
                 let _ = std::fs::remove_file(&meta_path_hook);
                 let _ = std::fs::create_dir(&meta_path_hook);
             }),
-        ));
+        );
         let err_b = pool_b
             .acquire_session(key, Some(aborted_workdir_str.as_str()), &[], None)
             .await
@@ -19132,14 +19368,12 @@ for line in sys.stdin:
         drop(guard_live);
 
         // 2. Force `ENOENT` on the final `rename(meta_tmp, meta_path)` in `reset_session()`.
-        *super::BEFORE_RESET_META_RENAME_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_before_reset_meta_rename_hook(
             mapping_path.clone(),
             Box::new(|meta_tmp, _meta_dst| {
                 let _ = std::fs::remove_file(meta_tmp);
             }),
-        ));
+        );
         let err = pool
             .reset_session(key)
             .await
@@ -19215,18 +19449,16 @@ for line in sys.stdin:
         // 1. Create an unclaimed fresh session (`thread_map.json` + `thread_fresh.json`).
         let reached_stage = Arc::new(tokio::sync::Notify::new());
         let (resume_stage_tx, resume_stage_rx) = std::sync::mpsc::channel();
-        *super::BEFORE_WRITE_MAPPING_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_mapping_write_pause(
             mapping_path.clone(),
             1,
             Arc::clone(&reached_stage),
             resume_stage_rx,
-        ));
+        );
         let pool_c = Arc::clone(&pool);
         let initial_task =
             tokio::spawn(async move { pool_c.acquire_session(key, None, &[], None).await });
-        reached_stage.notified().await;
+        wait_notified(&reached_stage, "reached_stage").await;
         initial_task.abort();
         let _ = initial_task.await;
         resume_stage_tx.send(()).unwrap();
@@ -19250,18 +19482,16 @@ for line in sys.stdin:
         // then cancel the caller and resume the worker.
         let reached_clear = Arc::new(tokio::sync::Notify::new());
         let (resume_clear_tx, resume_clear_rx) = std::sync::mpsc::channel();
-        *super::AFTER_FRESH_CLEAR_PAUSE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_after_fresh_clear_pause(
             mapping_path.clone(),
             Arc::clone(&reached_clear),
             resume_clear_rx,
-        ));
+        );
 
         let pool_c2 = Arc::clone(&pool);
         let cancel_task =
             tokio::spawn(async move { pool_c2.acquire_session(key, None, &[], None).await });
-        reached_clear.notified().await;
+        wait_notified(&reached_clear, "reached_clear").await;
         assert!(!fresh_path.exists());
         std::fs::create_dir(&fresh_path).unwrap();
         cancel_task.abort();
@@ -19440,7 +19670,7 @@ for raw in sys.stdin:
         let pool2_c = Arc::clone(&pool2);
         let task2 =
             tokio::spawn(async move { pool2_c.acquire_session(key, None, &[], None).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Verify exact crash window: `session_meta.json` already points to `sess_r29_2`,
         // `thread_map.json` still points to `sess_r29_1`, and `thread_map.rollback.json`
@@ -19777,9 +20007,7 @@ for raw in sys.stdin:
         // the state directory read-only (`0o500`) so removing `thread_fresh.pending.json`
         // fails with `PermissionDenied` while leaving `thread_fresh.pending.json` on disk.
         let hook_dir = dir.path().to_path_buf();
-        *super::BEFORE_PENDING_FRESH_CLEAR_HOOK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some((
+        super::arm_before_pending_fresh_clear_hook(
             mapping_path.clone(),
             Box::new(move |pending_path| {
                 assert!(
@@ -19789,7 +20017,7 @@ for raw in sys.stdin:
                 std::fs::set_permissions(&hook_dir, std::fs::Permissions::from_mode(0o500))
                     .unwrap();
             }),
-        ));
+        );
 
         let err = pool
             .acquire_session(key, None, &[], None)
@@ -19952,7 +20180,7 @@ for raw in sys.stdin:
                 .ensure_active_session_persisted(key, &conn_handle, Some(sid_c.as_str()), true)
                 .await
         });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Verify exact pre-promotion crash state: map & sidecar bytes are identical
         // to pre-commit, `session_meta.json` holds `prov_cwd`, and the rollback record
@@ -20244,7 +20472,7 @@ for raw in sys.stdin:
                 .acquire_session(key, Some(ws_c.as_str()), &[], None)
                 .await
         });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         std::fs::create_dir(&fresh_path).unwrap();
         acquire_task.abort();
@@ -20361,10 +20589,7 @@ for raw in sys.stdin:
         // called `ready_tx.send(Ok(true))`, then DROP the future WITHOUT
         // executing the final `poll` that would return `Ok(SessionGuard)`.
         let ready_sent = Arc::new(tokio::sync::Notify::new());
-        *super::AFTER_FRESH_READY_SENT_NOTIFY
-            .lock()
-            .unwrap_or_else(|e| e.into_inner()) =
-            Some((mapping_path.clone(), Arc::clone(&ready_sent)));
+        super::arm_after_fresh_ready_sent_notify(mapping_path.clone(), Arc::clone(&ready_sent));
 
         let wake_notify = Arc::new(tokio::sync::Notify::new());
         let waker = Waker::from(Arc::new(NotifyWaker(Arc::clone(&wake_notify))));
@@ -20373,15 +20598,22 @@ for raw in sys.stdin:
             if !fresh_path.exists() && !fresh_pending_path.exists() {
                 // Worker has cleared both disk files; wait for `ready_tx.send(Ok(true))`
                 // without polling `fut` again.
-                ready_sent.notified().await;
+                wait_notified(&ready_sent, "ready_sent").await;
                 break;
             }
             let mut cx = Context::from_waker(&waker);
             match fut.as_mut().poll(&mut cx) {
                 Poll::Pending => {
-                    tokio::select! {
-                        _ = ready_sent.notified() => break,
-                        _ = wake_notify.notified() => {}
+                    let branch = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+                        tokio::select! {
+                            _ = ready_sent.notified() => true,
+                            _ = wake_notify.notified() => false,
+                        }
+                    })
+                    .await
+                    .expect("timed out waiting for ready_sent or wake_notify");
+                    if branch {
+                        break;
                     }
                 }
                 Poll::Ready(_) => {
@@ -20425,6 +20657,123 @@ for raw in sys.stdin:
         let g2 = pool.acquire_session(key, None, &[], None).await.unwrap();
         assert!(!g2.is_fresh());
         drop(g2);
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Opus 5.5 Important #1 (case 1): a truncated/corrupt
+    /// `session_meta.json` (e.g. `"{"`) at startup must be quarantined to
+    /// `session_meta.json.corrupt.*` without clearing `thread_map.json` or
+    /// wedging unrelated threads (`get_or_create("B")`).
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn corrupt_session_meta_is_quarantined_and_unrelated_get_or_create_succeeds() {
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let meta_path = super::meta_path_for(&mapping_path);
+        let key_a = "acp:corrupt_meta_a";
+        let key_b = "acp:corrupt_meta_b";
+
+        std::fs::write(
+            &mapping_path,
+            serde_json::to_string_pretty(&HashMap::from([(key_a, "sid-a")])).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(&meta_path, "{").unwrap();
+
+        let pool = Arc::new(test_pool_with_mock_agent_restarted(
+            &dir, 2, None, None, true,
+        ));
+        assert!(
+            !pool.has_pending_rollback(),
+            "corrupt session_meta.json must not wedge the pool into pending rollback"
+        );
+        assert!(
+            !meta_path.exists(),
+            "corrupt session_meta.json must be moved out of the active path"
+        );
+        let quarantined: Vec<_> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| {
+                e.file_name()
+                    .to_string_lossy()
+                    .starts_with("session_meta.json.corrupt.")
+            })
+            .collect();
+        assert_eq!(
+            quarantined.len(),
+            1,
+            "corrupt session_meta.json must be quarantined as session_meta.json.corrupt.*"
+        );
+        assert_eq!(std::fs::read_to_string(quarantined[0].path()).unwrap(), "{");
+        assert_eq!(
+            pool.state.read().await.suspended.get(key_a),
+            Some(&"sid-a".to_string()),
+            "valid thread_map.json entries must survive corrupt sidecar quarantine"
+        );
+
+        let is_fresh_b1 = pool
+            .get_or_create(key_b, None, &[], None)
+            .await
+            .expect("unrelated get_or_create(\"B\") must succeed after quarantining corrupt session_meta.json");
+        assert!(is_fresh_b1);
+        let is_fresh_b2 = pool
+            .get_or_create(key_b, None, &[], None)
+            .await
+            .expect("second get_or_create(\"B\") must succeed");
+        assert!(!is_fresh_b2);
+
+        pool.shutdown().await;
+    }
+
+    /// Reproduces Opus 5.5 Important #1 (case 2): an `EISDIR` obstruction on
+    /// `thread_fresh.json` must NOT wedge the pool or block unrelated new
+    /// threads (`get_or_create("B")`).
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn fresh_sidecar_eisdir_does_not_block_unrelated_get_or_create() {
+        let dir = tempfile::tempdir().unwrap();
+        let mapping_path = dir.path().join("thread_map.json");
+        let fresh_path = super::fresh_path_for(&mapping_path);
+        let key_a = "acp:fresh_eisdir_a";
+        let key_b = "acp:fresh_eisdir_b";
+
+        std::fs::write(
+            &mapping_path,
+            serde_json::to_string_pretty(&HashMap::from([(key_a, "sid-a")])).unwrap(),
+        )
+        .unwrap();
+        std::fs::create_dir(&fresh_path).unwrap();
+
+        let pool = Arc::new(test_pool_with_mock_agent_restarted(
+            &dir, 2, None, None, true,
+        ));
+        assert!(
+            !pool.has_pending_rollback(),
+            "EISDIR on thread_fresh.json without pending journal must not wedge the pool"
+        );
+        assert_eq!(
+            pool.state.read().await.suspended.get(key_a),
+            Some(&"sid-a".to_string())
+        );
+
+        let is_fresh_b1 = pool
+            .get_or_create(key_b, None, &[], None)
+            .await
+            .expect("get_or_create(\"B\") must succeed even when thread_fresh.json is a directory");
+        assert!(is_fresh_b1);
+        assert_eq!(
+            super::SessionPool::load_mapping(&mapping_path).get(key_b),
+            None,
+            "new SID must not be published to thread_map.json before its fresh marker is durable or claimed"
+        );
+
+        let is_fresh_b2 = pool
+            .get_or_create(key_b, None, &[], None)
+            .await
+            .expect("second get_or_create(\"B\") must succeed");
+        assert!(!is_fresh_b2);
 
         pool.shutdown().await;
     }
@@ -20646,7 +20995,7 @@ for raw in sys.stdin:
 
         let pool_clean = Arc::clone(&pool);
         let clean_task = tokio::spawn(async move { pool_clean.cleanup_idle(1).await });
-        reached.notified().await;
+        wait_notified(&reached, "reached").await;
 
         // Simulate an autonomous `session/update` arriving on the reader loop
         // right before `cleanup_idle` acquires `state.write()`.
