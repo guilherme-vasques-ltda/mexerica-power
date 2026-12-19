@@ -54,6 +54,7 @@ export function LoginLanguageMenu() {
           <button
             key={option.code}
             type="button"
+            lang={option.code}
             aria-pressed={active}
             onClick={() => {
               if (!active) setLocale(option.code)
@@ -81,6 +82,7 @@ export function LoginLanguageMenu() {
           {LOCALES.map((option) => (
             <MenuItem
               key={option.code}
+              lang={option.code}
               hint={option.code === locale ? <Check className="size-3.5" /> : undefined}
               onClick={() => {
                 if (option.code !== locale) setLocale(option.code)

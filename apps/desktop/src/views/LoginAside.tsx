@@ -6,18 +6,18 @@ import type { ReactNode } from 'react'
 /** Left felt-illustration panel shown alongside the sign-in form on desktop widths. */
 export function LoginAside({ lockup }: { lockup: ReactNode }) {
   return (
-    <aside className="hidden lg:flex flex-col justify-between border-r border-line-control bg-surface-raised px-10 pb-10 pt-14">
+    <aside className="hidden min-h-0 overflow-y-auto lg:flex flex-col justify-between border-r border-line-control bg-surface-raised px-10 pb-10 pt-14">
       <div>{lockup}</div>
       <div className="my-auto flex flex-col items-start gap-6 py-6">
         <img
           src="/mexerica/login/ilustracao-entrada.png"
           alt=""
-          className="w-full max-w-[300px] self-center rounded-2xl object-contain"
+          className="max-h-[40vh] w-full max-w-[300px] self-center rounded-2xl object-contain"
         />
         <div className="space-y-2">
-          <h2 className="text-[20px] font-semibold leading-snug text-primary">
+          <p className="text-[20px] font-semibold leading-snug text-primary">
             {t('Meet Berga and your team of Bots')}
-          </h2>
+          </p>
           <p className="text-[13.5px] leading-relaxed text-secondary">
             {t(
               'Berga coordinates specialized Bots for your daily routine — always asking before sending anything out.',

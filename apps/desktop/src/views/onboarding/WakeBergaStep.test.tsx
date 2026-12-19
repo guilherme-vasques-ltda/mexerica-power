@@ -5,6 +5,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type { LocalRuntimeState } from '../../api/device-types'
+import type { ConnectAiLink } from '../../mexerica/connect-ai/links'
 import type { RuntimeInstance } from '../../types/runtime'
 
 const dom = new Window()
@@ -28,10 +29,21 @@ Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
   value: true,
 })
 
+class MockBergaError extends Error {
+  readonly status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
 let localState: LocalRuntimeState | null = null
 let instances: RuntimeInstance[] = []
+let connectLinks: ConnectAiLink[] = []
+let resolveTeamResult: () => Promise<string> = () => Promise.resolve('team-1')
 let openBergaResult: () => Promise<string> = () => Promise.resolve('berga-chat-1')
 const remembered: [string, string, string][] = []
+const needsComputerCalls: [string, string, boolean][] = []
 
 void mock.module('../../hooks/useLocalRuntimeState', () => ({
   useLocalRuntimeState: () => localState,
@@ -40,7 +52,7 @@ void mock.module('../../hooks/useRuntimeInstances', () => ({
   useRuntimeInstances: () => ({ instances, loading: false }),
 }))
 void mock.module('../../mexerica/connect-ai/state', () => ({
-  useLegacyAiLinks: () => ({ data: [], isLoading: false }),
+  useLegacyAiLinks: () => ({ data: connectLinks, isLoading: false }),
 }))
 void mock.module('../../mexerica/engine/useEngineEnabled', () => ({
   useEngineCapability: () => ({ available: false, checking: false }),
@@ -60,12 +72,16 @@ void mock.module('../../mexerica/connect-ai/ConnectAiSection', () => ({
     ),
 }))
 void mock.module('./tour/claimComputer', () => ({
-  resolveOwnTeam: () => Promise.resolve('team-1'),
+  resolveOwnTeam: () => resolveTeamResult(),
 }))
 void mock.module('../../mexerica/berga/client', () => ({
+  BergaError: MockBergaError,
   openBergaChat: () => openBergaResult(),
 }))
 void mock.module('../../mexerica/berga/shell', () => ({
+  markNeedsComputer: (teamId: string, userId: string, needs: boolean) => {
+    needsComputerCalls.push([teamId, userId, needs])
+  },
   rememberBergaSession: (teamId: string, userId: string, sessionId: string) => {
     remembered.push([teamId, userId, sessionId])
   },
@@ -81,12 +97,15 @@ const settle = () =>
 
 beforeEach(() => {
   remembered.length = 0
+  needsComputerCalls.length = 0
   instances = []
+  connectLinks = []
+  resolveTeamResult = () => Promise.resolve('team-1')
   openBergaResult = () => Promise.resolve('berga-chat-1')
   localState = {
     userId: 'user-1',
     connection: 'online',
-    instances: [],
+    instances: [{ instanceId: 'inst-1' }],
     agents: {
       'claude-code': { cli: { installed: false } },
       codex: { cli: { installed: false } },
@@ -130,29 +149,41 @@ async function render(opts: { dismissable?: boolean } = {}) {
   }
 }
 
-test('shows sleeping Berga, coming-soon IA do Mexerica, and lets user explore without connecting AI', async () => {
+test('shows sleeping Berga, localized Mexerica AI coming soon, and lets user explore without connecting AI', async () => {
+  // Unlinked OpenCode alone does NOT count as connected AI and must not auto-skip.
+  instances = [
+    {
+      id: 'rt-opencode-free',
+      provider: 'opencode',
+      status: 'active',
+      local: { signedIn: true },
+    } as unknown as RuntimeInstance,
+  ]
+
   const view = await render()
   const text = view.host.textContent ?? ''
 
   assert.match(text, /Wake up Berga/)
   assert.match(text, /CEO of your team/)
-  assert.match(text, /IA do Mexerica/)
+  assert.match(text, /Mexerica AI/)
   assert.match(text, /Coming soon/)
+  assert.deepEqual(view.finished, [])
 
   await view.click('Explore without connecting AI')
   assert.deepEqual(view.finished, [['team-1', undefined]])
   await view.unmount()
 })
 
-test('auto-skips straight into Berga chat when an AI is already connected on real first run', async () => {
+test('auto-skips straight into Berga chat when an OpenCode key link is already connected on real first run', async () => {
   instances = [
     {
-      id: 'rt-claude',
-      provider: 'claude-code',
+      id: 'rt-opencode-card',
+      provider: 'opencode',
       status: 'active',
       local: { signedIn: true },
     } as unknown as RuntimeInstance,
   ]
+  connectLinks = [{ instanceId: 'inst-1', runtimeId: 'rt-opencode-card', card: 'openrouter' }]
 
   const view = await render({ dismissable: false })
 
@@ -161,8 +192,8 @@ test('auto-skips straight into Berga chat when an AI is already connected on rea
   await view.unmount()
 })
 
-test('falls back cleanly to workspace when openBergaChat fails with 409', async () => {
-  openBergaResult = () => Promise.reject(new Error('no computer'))
+test('marks needsComputer and falls back cleanly when openBergaChat returns BergaError 409', async () => {
+  openBergaResult = () => Promise.reject(new MockBergaError(409, 'no computer'))
   instances = [
     {
       id: 'rt-claude',
@@ -174,14 +205,30 @@ test('falls back cleanly to workspace when openBergaChat fails with 409', async 
 
   const view = await render({ dismissable: false })
 
+  assert.deepEqual(needsComputerCalls, [['team-1', 'user-1', true]])
   assert.deepEqual(view.finished, [['team-1', undefined]])
   await view.unmount()
 })
 
-test('wakes Berga when connecting an API key in dev preview mode and opens Berga on click', async () => {
+test('shows retryable error when workspace resolution fails, then recovers on Retry', async () => {
+  let failOnce = true
+
+  resolveTeamResult = () => {
+    if (failOnce) {
+      failOnce = false
+
+      return Promise.reject(new Error('network blip'))
+    }
+
+    return Promise.resolve('team-1')
+  }
+
   const view = await render({ dismissable: true })
 
-  assert.match(view.host.textContent ?? '', /Wake up Berga/)
+  assert.match(view.host.textContent ?? '', /network blip/)
+  await view.click('Retry')
+  assert.doesNotMatch(view.host.textContent ?? '', /network blip/)
+
   await view.click('Mock connect key')
   assert.match(view.host.textContent ?? '', /Berga is awake/)
 

@@ -157,11 +157,12 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-[52px] flex-shrink-0 items-center justify-end gap-2 pl-4 pr-[calc(var(--caption-reserve)+0.75rem)] pt-2">
           <LoginLanguageMenu />
-          <LoginServerMenu server={server} />
+          {step === 'start' && <LoginServerMenu server={server} />}
         </div>
 
-        <div className="flex flex-1 min-h-0 items-center justify-center overflow-y-auto px-8 py-8">
-          <div className="flex w-full max-w-[380px] flex-col items-start text-left">
+        {/* Scrolls from the top, with my-auto centering when space allows, so a long account list never clips out of reach. */}
+        <div className="flex flex-1 min-h-0 items-start justify-center overflow-y-auto px-8 py-8">
+          <div className="my-auto flex w-full max-w-[380px] flex-col items-start text-left">
             <div className="mb-5 lg:hidden">{lockup}</div>
             <h1 className="mb-1.5 text-[22px] font-semibold leading-tight text-primary">
               {heading}
@@ -214,7 +215,7 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
                   </Button>
                 </form>
                 <LoginApiEndpoint server={server} inputClassName={inputClasses} />
-                {!addingAccount && !notice && (
+                {!onCancel && !notice && (
                   <p className="mt-6 text-[12px] leading-relaxed text-tertiary">
                     {t(
                       'Your Mexerica account is free. Next, you’ll connect an AI you already use to wake up Berga.',

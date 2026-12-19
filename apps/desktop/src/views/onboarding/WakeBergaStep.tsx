@@ -10,8 +10,8 @@ import {
 } from '../../components/agent/panel/newChatChoice'
 import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
-import { openBergaChat } from '../../mexerica/berga/client'
-import { rememberBergaSession } from '../../mexerica/berga/shell'
+import { BergaError, openBergaChat } from '../../mexerica/berga/client'
+import { markNeedsComputer, rememberBergaSession } from '../../mexerica/berga/shell'
 import { ConnectAiSection } from '../../mexerica/connect-ai/ConnectAiSection'
 import { useMexericaAiModels } from '../../mexerica/connect-ai/mexerica-ai-offer'
 import { useEngineCapability } from '../../mexerica/engine/useEngineEnabled'
@@ -77,7 +77,7 @@ function ManagedAiComingSoon() {
       <div className="flex min-w-0 items-center gap-2.5">
         <Sparkles className="size-4 shrink-0 text-tertiary" strokeWidth={1.8} aria-hidden />
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-medium text-primary">IA do Mexerica</p>
+          <p className="truncate text-[13px] font-medium text-primary">{t('Mexerica AI')}</p>
           <p className="truncate text-[12px] text-tertiary">
             {t('Built-in AI with no extra accounts needed')}
           </p>
@@ -127,14 +127,29 @@ export function WakeBergaStep({
   const enterBerga = useCallback(
     async (resolvedTeamId: string) => {
       setEntering(true)
+      let timeoutId: ReturnType<typeof setTimeout> | undefined
+
       try {
-        const sessionId = await openBergaChat(resolvedTeamId, locale)
+        const sessionId = await Promise.race([
+          openBergaChat(resolvedTeamId, locale),
+          new Promise<never>((_, reject) => {
+            timeoutId = setTimeout(() => reject(new Error('timeout')), 8_000)
+          }),
+        ])
 
         if (cancelled.current) return
-        if (userId) rememberBergaSession(resolvedTeamId, userId, sessionId)
+        if (userId) {
+          markNeedsComputer(resolvedTeamId, userId, false)
+          rememberBergaSession(resolvedTeamId, userId, sessionId)
+        }
         onFinish(resolvedTeamId, sessionId)
-      } catch {
+      } catch (err) {
+        if (userId && err instanceof BergaError && err.status === 409) {
+          markNeedsComputer(resolvedTeamId, userId, true)
+        }
         if (!cancelled.current) onFinish(resolvedTeamId)
+      } finally {
+        if (timeoutId !== undefined) clearTimeout(timeoutId)
       }
     },
     [onFinish, userId],
@@ -148,7 +163,11 @@ export function WakeBergaStep({
 
   if (entering) {
     return (
-      <div className="mx-auto flex w-full max-w-[420px] flex-col items-center gap-4 py-12 text-center">
+      <div
+        role="status"
+        aria-live="polite"
+        className="mx-auto flex w-full max-w-[420px] flex-col items-center gap-4 py-12 text-center"
+      >
         <MexeriquinhaImage
           art="berga"
           state="livre"
@@ -182,7 +201,10 @@ export function WakeBergaStep({
           </div>
 
           {error && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-line-control bg-surface-muted px-3.5 py-2.5 text-[12.5px] text-status-attention">
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 rounded-xl border border-line-control bg-surface-muted px-3.5 py-2.5 text-[12.5px] text-status-attention"
+            >
               <span>{error}</span>
               <Button size="xs" variant="secondary" onClick={retry}>
                 {t('Retry')}
