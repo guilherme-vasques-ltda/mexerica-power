@@ -31,8 +31,10 @@ const PERSONAL_AREA_TOOLS = [
   'personal_task_create',
   'personal_people_find',
   'personal_person_create',
+  'personal_person_update',
   'personal_notes_find',
   'personal_note_create',
+  'personal_note_update',
 ]
 /** Every other tool known today: refused after a read. */
 const REVIEWED_BLOCKED = new Set([
