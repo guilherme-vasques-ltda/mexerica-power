@@ -23,8 +23,19 @@ const loaders: Record<Exclude<Locale, 'en'>, Loader> = {
   th: () => import('../../src/i18n/locales/th.json'),
   id: () => import('../../src/i18n/locales/id.json'),
   es: () => import('../../src/i18n/locales/es.json'),
+  'es-AR': () => import('../../src/i18n/locales/es-AR.json'),
   'pt-BR': () => import('../../src/i18n/locales/pt-BR.json'),
+  'pt-PT': () => import('../../src/i18n/locales/pt-PT.json'),
   fr: () => import('../../src/i18n/locales/fr.json'),
+  hi: () => import('../../src/i18n/locales/hi.json'),
+  it: () => import('../../src/i18n/locales/it.json'),
+  bn: () => import('../../src/i18n/locales/bn.json'),
+  ru: () => import('../../src/i18n/locales/ru.json'),
+  ur: () => import('../../src/i18n/locales/ur.json'),
+  gn: () => import('../../src/i18n/locales/gn.json'),
+  de: () => import('../../src/i18n/locales/de.json'),
+  pl: () => import('../../src/i18n/locales/pl.json'),
+  uk: () => import('../../src/i18n/locales/uk.json'),
 }
 
 const localeFile = () => join(app.getPath('userData'), 'locale.json')

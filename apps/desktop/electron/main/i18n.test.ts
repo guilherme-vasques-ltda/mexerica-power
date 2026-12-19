@@ -14,12 +14,18 @@ test('menu text is English until a language is loaded, then translated', () => {
 
 test('only a supported language is accepted from a window', () => {
   assert.equal(parseLocale('zh-TW'), 'zh-TW')
+  assert.equal(parseLocale('de'), 'de')
+  assert.equal(parseLocale('pt-PT'), 'pt-PT')
+  assert.equal(parseLocale('es-AR'), 'es-AR')
   assert.equal(parseLocale('en'), 'en')
-  for (const value of ['de', '', null, 42]) assert.throws(() => parseLocale(value), /Invalid/u)
+  for (const value of ['xx-YY', 'sv', '', null, 42]) assert.throws(() => parseLocale(value), /Invalid/u)
 })
 
 test('with nothing saved, the first supported system language wins', () => {
-  assert.equal(systemLocale(['de-DE', 'zh-Hant-TW', 'en-US']), 'zh-TW')
-  assert.equal(systemLocale(['de-DE']), 'en')
+  assert.equal(systemLocale(['sv-SE', 'zh-Hant-TW', 'en-US']), 'zh-TW')
+  assert.equal(systemLocale(['de-DE', 'zh-Hant-TW', 'en-US']), 'de')
+  assert.equal(systemLocale(['pt_PT.UTF-8', 'en-US']), 'pt-PT')
+  assert.equal(systemLocale(['es_AR.UTF-8', 'en-US']), 'es-AR')
+  assert.equal(systemLocale(['sv-SE']), 'en')
   assert.equal(systemLocale([]), 'en')
 })

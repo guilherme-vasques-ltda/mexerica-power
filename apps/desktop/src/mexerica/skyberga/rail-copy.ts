@@ -139,6 +139,160 @@ export const RAIL_LOCALES: Record<Exclude<Locale, 'en'>, Record<RailKey, string>
     'Not now': '暫不',
     'Skyberga could not be switched. Try again.': '無法切換 Skyberga，請再試一次。',
   },
+  'es-AR': {
+    'Skyberga: on': 'Skyberga: activado',
+    'Skyberga: off': 'Skyberga: desactivado',
+    'Skyberga needs a permission on this Mac': 'Skyberga necesita un permiso en este Mac',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'Mexerica necesita Accesibilidad para actuar en otras apps por vos.',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'Mexerica necesita Grabación de pantalla para ver la ventana en la que trabaja.',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'Después de la actualización, macOS necesita que desactives y vuelvas a activar Mexerica en Grabación de pantalla.',
+    'Open System Settings': 'Abrir Ajustes del Sistema',
+    'Not now': 'Ahora no',
+    'Skyberga could not be switched. Try again.': 'No se pudo cambiar Skyberga. Intentá de nuevo.',
+  },
+  'pt-PT': {
+    'Skyberga: on': 'Skyberga: ligado',
+    'Skyberga: off': 'Skyberga: desligado',
+    'Skyberga needs a permission on this Mac': 'O Skyberga precisa de uma permissão neste Mac',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'O Mexerica precisa de Acessibilidade para agir noutras apps por si.',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'O Mexerica precisa de Gravação do ecrã para ver a janela em que trabalha.',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'Após a atualização, o macOS precisa que desligue e volte a ligar o Mexerica em Gravação do ecrã.',
+    'Open System Settings': 'Abrir Definições do Sistema',
+    'Not now': 'Agora não',
+    'Skyberga could not be switched. Try again.': 'Não foi possível mudar o Skyberga. Tente novamente.',
+  },
+  hi: {
+    'Skyberga: on': 'Skyberga: चालू',
+    'Skyberga: off': 'Skyberga: बंद',
+    'Skyberga needs a permission on this Mac': 'Skyberga को इस Mac पर एक अनुमति चाहिए',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'आपके लिए अन्य ऐप में काम करने हेतु Mexerica को एक्सेसिबिलिटी चाहिए।',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'जिस विंडो में वह काम करता है उसे देखने के लिए Mexerica को स्क्रीन रिकॉर्डिंग चाहिए।',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'अपडेट के बाद, macOS चाहता है कि आप स्क्रीन रिकॉर्डिंग में Mexerica को बंद करके फिर चालू करें।',
+    'Open System Settings': 'सिस्टम सेटिंग्स खोलें',
+    'Not now': 'अभी नहीं',
+    'Skyberga could not be switched. Try again.': 'Skyberga बदला नहीं जा सका। फिर कोशिश करें।',
+  },
+  it: {
+    'Skyberga: on': 'Skyberga: attivo',
+    'Skyberga: off': 'Skyberga: disattivato',
+    'Skyberga needs a permission on this Mac': 'Skyberga richiede un’autorizzazione su questo Mac',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'Mexerica richiede Accessibilità per agire in altre app per te.',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'Mexerica richiede Registrazione schermo per vedere la finestra in cui lavora.',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'Dopo l’aggiornamento, macOS richiede di disattivare e riattivare Mexerica in Registrazione schermo.',
+    'Open System Settings': 'Apri Impostazioni di Sistema',
+    'Not now': 'Non ora',
+    'Skyberga could not be switched. Try again.': 'Impossibile cambiare Skyberga. Riprova.',
+  },
+  bn: {
+    'Skyberga: on': 'Skyberga: চালু',
+    'Skyberga: off': 'Skyberga: বন্ধ',
+    'Skyberga needs a permission on this Mac': 'এই Mac-এ Skyberga-র একটি অনুমতি দরকার',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'আপনার হয়ে অন্য অ্যাপে কাজ করতে Mexerica-র অ্যাক্সেসিবিলিটি দরকার।',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'যে উইন্ডোতে কাজ করছে তা দেখতে Mexerica-র স্ক্রিন রেকর্ডিং দরকার।',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'আপডেটের পর macOS চায় আপনি স্ক্রিন রেকর্ডিং-এ Mexerica বন্ধ করে আবার চালু করুন।',
+    'Open System Settings': 'সিস্টেম সেটিংস খুলুন',
+    'Not now': 'এখন নয়',
+    'Skyberga could not be switched. Try again.': 'Skyberga বদলানো যায়নি। আবার চেষ্টা করুন।',
+  },
+  ru: {
+    'Skyberga: on': 'Skyberga: вкл.',
+    'Skyberga: off': 'Skyberga: выкл.',
+    'Skyberga needs a permission on this Mac': 'Skyberga нужно разрешение на этом Mac',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'Mexerica нужен Универсальный доступ, чтобы действовать в других приложениях за вас.',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'Mexerica нужна Запись экрана, чтобы видеть окно, в котором он работает.',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'После обновления macOS требует выключить и снова включить Mexerica в разделе «Запись экрана».',
+    'Open System Settings': 'Открыть Системные настройки',
+    'Not now': 'Не сейчас',
+    'Skyberga could not be switched. Try again.': 'Не удалось переключить Skyberga. Попробуйте ещё раз.',
+  },
+  ur: {
+    'Skyberga: on': 'Skyberga: آن',
+    'Skyberga: off': 'Skyberga: بند',
+    'Skyberga needs a permission on this Mac': 'Skyberga کو اس Mac پر ایک اجازت درکار ہے',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'آپ کے لیے دوسری ایپس میں کام کرنے کے لیے Mexerica کو رسائی درکار ہے۔',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'جس ونڈو میں یہ کام کرتا ہے اسے دیکھنے کے لیے Mexerica کو اسکرین ریکارڈنگ درکار ہے۔',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'اپ ڈیٹ کے بعد، macOS چاہتا ہے کہ آپ اسکرین ریکارڈنگ میں Mexerica کو بند کر کے دوبارہ آن کریں۔',
+    'Open System Settings': 'سسٹم ترتیبات کھولیں',
+    'Not now': 'ابھی نہیں',
+    'Skyberga could not be switched. Try again.': 'Skyberga تبدیل نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
+  },
+  gn: {
+    'Skyberga: on': 'Skyberga: myendy',
+    'Skyberga: off': 'Skyberga: ogue',
+    'Skyberga needs a permission on this Mac': 'Skyberga oikotevẽ ñemoneĩ ko Mac-pe',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'Mexerica oikotevẽ Jeikeha omba’apo haguã ambue app-pe nderehehápe.',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'Mexerica oikotevẽ Pantálla ñongatu ohecha haguã ventana omba’apohápe.',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'Oñembohekopyahu rire, macOS oipota embogue ha emyendy jey Mexerica Pantálla ñongatúpe.',
+    'Open System Settings': 'Eipe’a Sistema Ñemohenda',
+    'Not now': 'Ko’ágã nahániri',
+    'Skyberga could not be switched. Try again.': 'Ndaikatúi oñemoambue Skyberga. Eñeha’ã jey.',
+  },
+  de: {
+    'Skyberga: on': 'Skyberga: ein',
+    'Skyberga: off': 'Skyberga: aus',
+    'Skyberga needs a permission on this Mac': 'Skyberga benötigt eine Berechtigung auf diesem Mac',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'Mexerica benötigt Bedienungshilfen, um in anderen Apps für dich zu handeln.',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'Mexerica benötigt Bildschirmaufnahme, um das Fenster zu sehen, in dem es arbeitet.',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'Nach dem Update musst du Mexerica in Bildschirmaufnahme aus- und wieder einschalten.',
+    'Open System Settings': 'Systemeinstellungen öffnen',
+    'Not now': 'Nicht jetzt',
+    'Skyberga could not be switched. Try again.': 'Skyberga konnte nicht umgeschaltet werden. Versuch es erneut.',
+  },
+  pl: {
+    'Skyberga: on': 'Skyberga: wł.',
+    'Skyberga: off': 'Skyberga: wył.',
+    'Skyberga needs a permission on this Mac': 'Skyberga wymaga uprawnienia na tym Macu',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'Mexerica potrzebuje Dostępności, aby działać w innych aplikacjach za ciebie.',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'Mexerica potrzebuje Nagrywania ekranu, aby widzieć okno, w którym pracuje.',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'Po aktualizacji macOS wymaga wyłączenia i ponownego włączenia Mexerica w Nagrywaniu ekranu.',
+    'Open System Settings': 'Otwórz Ustawienia systemowe',
+    'Not now': 'Nie teraz',
+    'Skyberga could not be switched. Try again.': 'Nie udało się przełączyć Skyberga. Spróbuj ponownie.',
+  },
+  uk: {
+    'Skyberga: on': 'Skyberga: увімк.',
+    'Skyberga: off': 'Skyberga: вимк.',
+    'Skyberga needs a permission on this Mac': 'Skyberga потрібен дозвіл на цьому Mac',
+    'Mexerica needs Accessibility to act in other apps for you.':
+      'Mexerica потрібна Доступність, щоб діяти в інших застосунках за вас.',
+    'Mexerica needs Screen Recording to see the window it works in.':
+      'Mexerica потрібен Запис екрана, щоб бачити вікно, у якому він працює.',
+    'After the update, macOS needs you to turn Mexerica off and on again in Screen Recording.':
+      'Після оновлення macOS потребує вимкнути й знову ввімкнути Mexerica у «Записі екрана».',
+    'Open System Settings': 'Відкрити Системні параметри',
+    'Not now': 'Не зараз',
+    'Skyberga could not be switched. Try again.': 'Не вдалося перемкнути Skyberga. Спробуйте ще раз.',
+  },
 }
 
 export function railText(key: RailKey, language: Locale = locale): string {

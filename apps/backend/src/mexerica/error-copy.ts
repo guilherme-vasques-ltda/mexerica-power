@@ -15,8 +15,19 @@ import errorCopyJson from '@/mexerica/error-copy.json'
 export const SUPPORTED_LANGUAGES = [
   'en',
   'pt-BR',
+  'pt-PT',
   'es',
+  'es-AR',
   'fr',
+  'it',
+  'de',
+  'pl',
+  'ru',
+  'uk',
+  'hi',
+  'bn',
+  'ur',
+  'gn',
   'id',
   'ja',
   'ko',
@@ -32,6 +43,15 @@ const LANGUAGE_BY_TAG: Record<string, SupportedLanguage> = {
   pt: 'pt-BR',
   es: 'es',
   fr: 'fr',
+  it: 'it',
+  de: 'de',
+  pl: 'pl',
+  ru: 'ru',
+  uk: 'uk',
+  hi: 'hi',
+  bn: 'bn',
+  ur: 'ur',
+  gn: 'gn',
   id: 'id',
   in: 'id',
   ja: 'ja',
@@ -40,16 +60,31 @@ const LANGUAGE_BY_TAG: Record<string, SupportedLanguage> = {
   zh: 'zh-Hans',
 }
 
-/** One BCP-47-ish tag ("pt-BR", "zh-TW", "es-ES") to a shipped language. */
+const RTL_LANGUAGES = new Set<string>(['ur'])
+
+/** True when a BCP-47-ish tag or supported language is right-to-left. */
+export function isRtlLanguage(tag: string | null | undefined): boolean {
+  if (!tag) return false
+  const primary = tag.trim().toLowerCase().split(/[-_]/)[0] ?? ''
+
+  return RTL_LANGUAGES.has(primary)
+}
+
+/** One BCP-47-ish tag ("pt-BR", "pt-PT", "es-AR", "zh-TW", "ur-PK") to a shipped language. */
 export function normalizeLanguage(tag: string | null | undefined): SupportedLanguage | null {
   if (!tag) return null
-  const value = tag.trim().toLowerCase()
+  const value = tag.trim().toLowerCase().replace(/[.@].*$/, '')
 
   if (!value) return null
-  if (value.startsWith('zh-hant') || /(^|[-_])(tw|hk|mo)([-_]|$)/.test(value)) return 'zh-Hant'
-  if (value.startsWith('pt')) return 'pt-BR'
-  if (value.startsWith('zh')) return 'zh-Hans'
-  const primary = value.split(/[-_]/)[0] ?? ''
+  const parts = value.split(/[-_]/)
+  const primary = parts[0] ?? ''
+  const subtags = parts.slice(1)
+
+  if (value.startsWith('zh-hant') || subtags.some((p) => p === 'tw' || p === 'hk' || p === 'mo'))
+    return 'zh-Hant'
+  if (primary === 'pt') return subtags.includes('pt') ? 'pt-PT' : 'pt-BR'
+  if (primary === 'es') return subtags.includes('ar') ? 'es-AR' : 'es'
+  if (primary === 'zh') return 'zh-Hans'
 
   return LANGUAGE_BY_TAG[primary] ?? null
 }

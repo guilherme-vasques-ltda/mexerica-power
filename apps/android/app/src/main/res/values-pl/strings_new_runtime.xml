@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_runtime_title">Nowe narzędzie AI</string>
+    <string name="new_runtime_sign_in">Zaloguj się do %1$s</string>
+    <string name="new_runtime_preview">%1$s · Podgląd</string>
+    <string name="new_runtime_on_computer">Na %1$s. Zalogujesz się w kolejnym kroku.</string>
+    <string name="new_runtime_name">Nazwa narzędzia AI</string>
+    <string name="new_runtime_name_taken">Inne narzędzie AI na tym komputerze ma już tę nazwę.</string>
+    <string name="new_runtime_name_help">Tak ten silnik AI wygląda na komputerze i przy wyborze.</string>
+    <string name="new_runtime_ask_owner">Brak silnika AI. Poproś właściciela o dodanie.</string>
+    <string name="new_runtime_install">Brak silnika AI. Zainstaluj Claude Code lub Codex na %1$s i zaloguj się.</string>
+    <string name="new_runtime_request_failed">Nie udało się potwierdzić żądania. Spróbuj ponownie.</string>
+</resources>

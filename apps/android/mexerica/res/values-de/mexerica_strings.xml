@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reply_file_unavailable">Datei nicht verfügbar</string>
+    <string name="mexerica_mfa_verifying">Überprüfen…</string>
+    <string name="mexerica_mfa_use_authenticator">Verwende deine Authentifizierungs-App</string>
+    <string name="mexerica_mfa_use_recovery">Verwende einen Wiederherstellungscode</string>
+    <string name="mexerica_mfa_confirm_title">Bestätige, dass du es sind</string>
+    <string name="mexerica_mfa_confirm_body">Gib einen Code aus deiner Authentifizierungs-App ein, um fortzufahren.</string>
+    <string name="mexerica_mfa_continue">Weiter</string>
+    <string name="mexerica_github_account_organization">Organisation</string>
+    <string name="mexerica_github_account_user">Benutzer</string>
+</resources>

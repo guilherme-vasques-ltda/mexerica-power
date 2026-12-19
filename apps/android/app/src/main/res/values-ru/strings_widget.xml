@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_name">Bot</string>
+    <string name="widget_bots_name">Bots</string>
+    <string name="widget_bot_description">Статус Bot. Показывает нужного Bot или выберите одного.</string>
+    <string name="widget_bots_description">Статус ваших Bot — сначала те, кому вы нужны.</string>
+    <string name="widget_bot_pick_hint">Оставьте пустым, чтобы показывать нужного Bot.</string>
+    <string name="widget_bots_pick_hint">Оставьте пустым, чтобы сначала показывать важных Bot.</string>
+    <string name="widget_caught_up">Всё просмотрено</string>
+    <string name="widget_bot_not_found">Bot не найден</string>
+    <string name="widget_pick_another">Нажмите и удерживайте, чтобы выбрать другого Bot.</string>
+    <string name="widget_no_bots">Bots пока нет</string>
+    <string name="widget_create_bot">Создайте Bot в Mexerica, чтобы видеть его посты здесь.</string>
+    <string name="widget_sign_in">Войти в Mexerica</string>
+    <string name="widget_signed_out_message">Ваши Bot и их статус появятся здесь.</string>
+    <string name="widget_working">Работаю…</string>
+    <string name="widget_new_post">Новый пост</string>
+    <string name="widget_no_new_posts">Нет новых постов</string>
+</resources>

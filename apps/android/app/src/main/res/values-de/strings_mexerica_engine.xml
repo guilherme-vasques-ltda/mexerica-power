@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_engine_bundled">Mexerica – enthalten und getestet</string>
+    <string name="mexerica_external_opencode">OpenCode – auf diesem Computer installiert</string>
+    <string name="mexerica_legacy_opencode">OpenCode – vorherige Konfiguration</string>
+    <string name="mexerica_external_pi">Pi – auf diesem Computer installiert</string>
+</resources>

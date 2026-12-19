@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">Транскрипція аудіо та відео</string>
+    <string name="mexerica_transcription_usage">%1$s з %2$s використано цього місяця</string>
+    <string name="mexerica_translation_usage">Переклад: %1$s з %2$s символів</string>
+    <string name="mexerica_translation_quota_exceeded">Ви використовували символи перекладу цього місяця.</string>
+    <string name="mexerica_transcription_quota_exceeded">Ви використали %1$s безкоштовної розшифровки за місяць. Використовуйте власний ключ.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">Ви використали %1$s безкоштовної розшифровки. Використовуйте власний ключ або докупіть.</string>
+    <string name="mexerica_transcription_key_title">Ваш ключ розшифровки</string>
+    <string name="mexerica_transcription_key_privacy">Mamute зберігає аудіо та текст протягом 7 днів, а потім видаляє їх самостійно; їх неможливо видалити раніше.</string>
+    <string name="mexerica_transcription_key_unreachable">Не вдалося зв’язатися з постачальником транскрипції. Спробуйте знову.</string>
+    <string name="mexerica_transcription_hours">%1$d год</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d год %2$d хв</string>
+    <string name="mexerica_transcription_minutes">%1$d хв</string>
+    <string name="mexerica_transcription_usage_failed">Не вдалося завантажити витрати за місяць.</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">Ви використали %1$s безкоштовної розшифровки за цей місяць.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">Ви використали %1$s безкоштовної розшифровки. Докупіть ще.</string>
+    <string name="mexerica_transcription_key_off">Розшифровка власним ключем зараз вимкнена. Ключ усе одно можна видалити.</string>
+</resources>

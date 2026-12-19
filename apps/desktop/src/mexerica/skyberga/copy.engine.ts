@@ -194,4 +194,224 @@ export const ENGINE_LOCALES: Record<Exclude<Locale, 'en'>, Record<EngineKey, str
     Accessibility: '輔助使用',
     'Screen Recording': '螢幕錄製',
   },
+  'es-AR': {
+    'Skyberga engine': 'Motor de Skyberga',
+    'I could not check the engine on this computer.': 'No pude revisar el motor en esta computadora.',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Cua Driver {version}, incluido en Mexerica, está listo en esta computadora.',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} está acá, pero macOS todavía no permitió {grants}. Activalo en Ajustes del Sistema › Privacidad y seguridad.',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'Esta copia tiene Cua Driver {version}; Skyberga necesita {required} o más nuevo. Actualizá Mexerica.',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'El motor no está en la carpeta de desarrollo. Volvé a prepararla.',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'El motor no está dentro de esta copia de Mexerica. Actualizá o reinstalá Mexerica.',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'El motor está acá, pero no arrancó. Reiniciá Mexerica; si sigue fallando, reinstalalo.',
+    'The engine runs on macOS and Windows only.': 'El motor solo funciona en macOS y Windows.',
+    'Checking the engine…': 'Revisando el motor…',
+    Accessibility: 'Accesibilidad',
+    'Screen Recording': 'Grabación de pantalla',
+  },
+  'pt-PT': {
+    'Skyberga engine': 'Motor do Skyberga',
+    'I could not check the engine on this computer.': 'Não foi possível verificar o motor neste computador.',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'O Cua Driver {version}, incluído no Mexerica, está pronto neste computador.',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'O Cua Driver {version} está aqui, mas o macOS ainda não permitiu {grants}. Ative em Definições do Sistema › Privacidade e Segurança.',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'Esta cópia tem o Cua Driver {version}; o Skyberga precisa do {required} ou mais recente. Atualize o Mexerica.',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'O motor não está na pasta de desenvolvimento. Prepare-a novamente.',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'O motor não está dentro desta cópia do Mexerica. Atualize ou reinstale o Mexerica.',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'O motor está aqui, mas não iniciou. Reinicie o Mexerica; se continuar a falhar, reinstale.',
+    'The engine runs on macOS and Windows only.': 'O motor funciona apenas no macOS e no Windows.',
+    'Checking the engine…': 'A verificar o motor…',
+    Accessibility: 'Acessibilidade',
+    'Screen Recording': 'Gravação do ecrã',
+  },
+  hi: {
+    'Skyberga engine': 'Skyberga इंजन',
+    'I could not check the engine on this computer.': 'मैं इस कंप्यूटर पर इंजन की जाँच नहीं कर सका।',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Mexerica में बना Cua Driver {version} इस कंप्यूटर पर तैयार है।',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} यहाँ है, लेकिन macOS ने अभी {grants} की अनुमति नहीं दी है। इसे सिस्टम सेटिंग्स › गोपनीयता और सुरक्षा में चालू करें।',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'इस कॉपी में Cua Driver {version} है; Skyberga को {required} या नया चाहिए। Mexerica अपडेट करें।',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'इंजन डेवलपर फ़ोल्डर में नहीं है। उसे फिर से तैयार करें।',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'इंजन Mexerica की इस कॉपी में नहीं है। Mexerica को अपडेट या फिर से इंस्टॉल करें।',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'इंजन यहाँ है लेकिन शुरू नहीं हुआ। Mexerica को फिर से शुरू करें; फिर भी न चले तो फिर से इंस्टॉल करें।',
+    'The engine runs on macOS and Windows only.': 'इंजन केवल macOS और Windows पर चलता है।',
+    'Checking the engine…': 'इंजन की जाँच हो रही है…',
+    Accessibility: 'एक्सेसिबिलिटी',
+    'Screen Recording': 'स्क्रीन रिकॉर्डिंग',
+  },
+  it: {
+    'Skyberga engine': 'Motore Skyberga',
+    'I could not check the engine on this computer.': 'Impossibile controllare il motore su questo computer.',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Cua Driver {version}, integrato in Mexerica, è pronto su questo computer.',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} è presente, ma macOS non ha ancora consentito {grants}. Attivalo in Impostazioni di Sistema › Privacy e sicurezza.',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'Questa copia ha Cua Driver {version}; Skyberga richiede {required} o successivo. Aggiorna Mexerica.',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'Il motore non è nella cartella di sviluppo. Preparala di nuovo.',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'Il motore non è in questa copia di Mexerica. Aggiorna o reinstalla Mexerica.',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'Il motore è presente ma non si è avviato. Riavvia Mexerica; se continua a fallire, reinstallalo.',
+    'The engine runs on macOS and Windows only.': 'Il motore funziona solo su macOS e Windows.',
+    'Checking the engine…': 'Controllo del motore…',
+    Accessibility: 'Accessibilità',
+    'Screen Recording': 'Registrazione schermo',
+  },
+  bn: {
+    'Skyberga engine': 'Skyberga ইঞ্জিন',
+    'I could not check the engine on this computer.': 'আমি এই কম্পিউটারে ইঞ্জিন পরীক্ষা করতে পারিনি।',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Mexerica-এর ভেতরের Cua Driver {version} এই কম্পিউটারে প্রস্তুত।',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} এখানে আছে, কিন্তু macOS এখনো {grants} অনুমতি দেয়নি। সিস্টেম সেটিংস › গোপনীয়তা ও নিরাপত্তা থেকে চালু করুন।',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'এই কপিতে Cua Driver {version} আছে; Skyberga-র {required} বা নতুন সংস্করণ দরকার। Mexerica আপডেট করুন।',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'ইঞ্জিন ডেভেলপার ফোল্ডারে নেই। আবার প্রস্তুত করুন।',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'ইঞ্জিন Mexerica-এর এই কপিতে নেই। Mexerica আপডেট বা পুনরায় ইনস্টল করুন।',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'ইঞ্জিন আছে কিন্তু চালু হয়নি। Mexerica রিস্টার্ট করুন; বারবার ব্যর্থ হলে পুনরায় ইনস্টল করুন।',
+    'The engine runs on macOS and Windows only.': 'ইঞ্জিন শুধু macOS এবং Windows-এ চলে।',
+    'Checking the engine…': 'ইঞ্জিন পরীক্ষা করা হচ্ছে…',
+    Accessibility: 'অ্যাক্সেসিবিলিটি',
+    'Screen Recording': 'স্ক্রিন রেকর্ডিং',
+  },
+  ru: {
+    'Skyberga engine': 'Движок Skyberga',
+    'I could not check the engine on this computer.': 'Не удалось проверить движок на этом компьютере.',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Cua Driver {version}, встроенный в Mexerica, готов к работе на этом компьютере.',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} на месте, но macOS ещё не разрешила {grants}. Включите это в Системных настройках › Конфиденциальность и безопасность.',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'В этой копии установлен Cua Driver {version}; Skyberga нужен {required} или новее. Обновите Mexerica.',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'Движка нет в папке разработки. Подготовьте её снова.',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'Движка нет в этой копии Mexerica. Обновите или переустановите Mexerica.',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'Движок на месте, но не запустился. Перезапустите Mexerica; если ошибка повторится, переустановите приложение.',
+    'The engine runs on macOS and Windows only.': 'Движок работает только на macOS и Windows.',
+    'Checking the engine…': 'Проверка движка…',
+    Accessibility: 'Универсальный доступ',
+    'Screen Recording': 'Запись экрана',
+  },
+  ur: {
+    'Skyberga engine': 'Skyberga انجن',
+    'I could not check the engine on this computer.': 'اس کمپیوٹر پر انجن چیک نہیں ہو سکا۔',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Mexerica میں شامل Cua Driver {version} اس کمپیوٹر پر تیار ہے۔',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} موجود ہے، لیکن macOS نے ابھی {grants} کی اجازت نہیں دی۔ اسے سسٹم ترتیبات › رازداری اور سیکیورٹی میں آن کریں۔',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'اس کاپی میں Cua Driver {version} ہے؛ Skyberga کو {required} یا نیا چاہیے۔ Mexerica اپ ڈیٹ کریں۔',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'انجن ڈیولپر فولڈر میں نہیں ہے۔ اسے دوبارہ تیار کریں۔',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'انجن Mexerica کی اس کاپی میں نہیں ہے۔ Mexerica اپ ڈیٹ یا دوبارہ انسٹال کریں۔',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'انجن موجود ہے لیکن شروع نہیں ہوا۔ Mexerica دوبارہ شروع کریں؛ اگر مسئلہ رہے تو دوبارہ انسٹال کریں۔',
+    'The engine runs on macOS and Windows only.': 'انجن صرف macOS اور Windows پر چلتا ہے۔',
+    'Checking the engine…': 'انجن چیک ہو رہا ہے…',
+    Accessibility: 'رسائی',
+    'Screen Recording': 'اسکرین ریکارڈنگ',
+  },
+  gn: {
+    'Skyberga engine': 'Skyberga motor',
+    'I could not check the engine on this computer.': 'Ndaikatúi ahechajey motor ko komputadórpe.',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Cua Driver {version}, oĩva Mexerica ndive, oĩma ko komputadórpe.',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} oĩ ápe, hákatu macOS nomoneĩri gueteri {grants}. Emyendy Sistema Ñemohenda › Ñemi ha Tekorosãme.',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'Ko kópiape oĩ Cua Driver {version}; Skyberga oikotevẽ {required} térã ipyahuvéva. Embohekopyahu Mexerica.',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'Motor ndaipóri ñemohenda rendápe. Embosako’i jey.',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'Motor ndaipóri ko Mexerica kópiape. Embohekopyahu térã emohenda jey Mexerica.',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'Motor oĩ ápe hákatu noñepyrũi. Emoñepyrũ jey Mexerica; noĩporãi ramo gueteri, emohenda jey.',
+    'The engine runs on macOS and Windows only.': 'Motor omba’apo macOS ha Windows-pe añoite.',
+    'Checking the engine…': 'Ojehechajeyhína motor…',
+    Accessibility: 'Jeikeha',
+    'Screen Recording': 'Pantálla ñongatu',
+  },
+  de: {
+    'Skyberga engine': 'Skyberga-Engine',
+    'I could not check the engine on this computer.': 'Die Engine konnte auf diesem Computer nicht geprüft werden.',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Cua Driver {version}, integriert in Mexerica, ist auf diesem Computer bereit.',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} ist vorhanden, aber macOS hat {grants} noch nicht erlaubt. Aktiviere es in Systemeinstellungen › Datenschutz & Sicherheit.',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'Diese Kopie hat Cua Driver {version}; Skyberga benötigt {required} oder neuer. Aktualisiere Mexerica.',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'Die Engine fehlt im Entwicklerordner. Bereite ihn erneut vor.',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'Die Engine ist nicht in dieser Kopie von Mexerica enthalten. Aktualisiere oder installiere Mexerica neu.',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'Die Engine ist da, wurde aber nicht gestartet. Starte Mexerica neu; wenn es weiter fehlschlägt, installiere es neu.',
+    'The engine runs on macOS and Windows only.': 'Die Engine läuft nur unter macOS und Windows.',
+    'Checking the engine…': 'Engine wird geprüft…',
+    Accessibility: 'Bedienungshilfen',
+    'Screen Recording': 'Bildschirmaufnahme',
+  },
+  pl: {
+    'Skyberga engine': 'Silnik Skyberga',
+    'I could not check the engine on this computer.': 'Nie udało się sprawdzić silnika na tym komputerze.',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Cua Driver {version}, wbudowany w Mexerica, jest gotowy na tym komputerze.',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} jest obecny, ale macOS nie zezwolił jeszcze na {grants}. Włącz to w Ustawieniach systemowych › Prywatność i ochrona.',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'Ta kopia ma Cua Driver {version}; Skyberga wymaga {required} lub nowszej wersji. Zaktualizuj Mexerica.',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'Silnika nie ma w folderze deweloperskim. Przygotuj go ponownie.',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'Silnika nie ma w tej kopii Mexerica. Zaktualizuj lub zainstaluj ponownie Mexerica.',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'Silnik jest obecny, ale nie uruchomił się. Uruchom ponownie Mexerica; jeśli problem nadal występuje, zainstaluj go ponownie.',
+    'The engine runs on macOS and Windows only.': 'Silnik działa tylko na macOS i Windows.',
+    'Checking the engine…': 'Sprawdzanie silnika…',
+    Accessibility: 'Dostępność',
+    'Screen Recording': 'Nagrywanie ekranu',
+  },
+  uk: {
+    'Skyberga engine': 'Рушій Skyberga',
+    'I could not check the engine on this computer.': 'Не вдалося перевірити рушій на цьому комп’ютері.',
+    'Cua Driver {version}, built into Mexerica, is ready on this computer.':
+      'Cua Driver {version}, вбудований у Mexerica, готовий до роботи на цьому комп’ютері.',
+    'Cua Driver {version} is here, but macOS has not allowed {grants} yet. Turn it on in System Settings › Privacy & Security.':
+      'Cua Driver {version} на місці, але macOS ще не дозволила {grants}. Увімкніть це в Системних параметрах › Приватність і безпека.',
+    'This copy has Cua Driver {version}; Skyberga needs {required} or newer. Update Mexerica.':
+      'У цій копії встановлено Cua Driver {version}; Skyberga потрібен {required} або новіший. Оновіть Mexerica.',
+    'The engine is not in the developer runtime folder. Prepare the runtime again.':
+      'Рушія немає в теці розробки. Підготуйте її ще раз.',
+    'The engine is not inside this copy of Mexerica. Update or reinstall Mexerica.':
+      'Рушія немає в цій копії Mexerica. Оновіть або перевстановіть Mexerica.',
+    'The engine is here but did not start. Restart Mexerica; if it keeps failing, reinstall it.':
+      'Рушій на місці, але не запустився. Перезапустіть Mexerica; якщо помилка повторюється, перевстановіть застосунок.',
+    'The engine runs on macOS and Windows only.': 'Рушій працює лише на macOS і Windows.',
+    'Checking the engine…': 'Перевірка рушія…',
+    Accessibility: 'Доступність',
+    'Screen Recording': 'Запис екрана',
+  },
 }

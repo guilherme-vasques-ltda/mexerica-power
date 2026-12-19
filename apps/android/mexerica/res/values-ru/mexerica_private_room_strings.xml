@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">Личный чат</string>
+    <string name="mexerica_private_warning">Перед началом: эта беседа хранится только на ваших устройствах и компьютере Bot.</string>
+    <string name="mexerica_private_warning_body">При потере всех устройств и компьютера Bot история не восстановится. Только текст — без фото, файлов и реакций.</string>
+    <string name="mexerica_private_understand">Понятно</string>
+    <string name="mexerica_private_new">Новый личный чат</string>
+    <string name="mexerica_private_no_bot">Нет доступного Bot.</string>
+    <string name="mexerica_private_no_bot_device">Компьютера Bot ещё нет в сейфе. Откройте там Mexerica и одобрите его.</string>
+    <string name="mexerica_private_approve_first">Сначала одобрите это устройство в Mexerica Desktop (устройства сейфа).</string>
+    <string name="mexerica_private_failed">Не удалось выполнить. Попробуйте снова.</string>
+    <string name="mexerica_private_message_hint">Сообщение</string>
+    <string name="mexerica_private_notification">Новое сообщение</string>
+    <string name="mexerica_private_host_confirm_title">Подтвердите компьютер Bot</string>
+    <string name="mexerica_private_host_confirm_body">Имя: %1$s\nID: %2$s\nОтпечаток: %3$s\n\nПроверьте, что отпечаток совпадает с компьютером Bot.</string>
+    <string name="mexerica_private_host_confirm_use">Использовать этот компьютер</string>
+    <string name="mexerica_private_host_pin_changed">Ключ компьютера Bot изменился. Ничего не отправлено. Проверьте устройства сейфа.</string>
+    <string name="mexerica_private_host_ambiguous">Не удалось безопасно определить компьютер Bot. Ничего не отправлено.</string>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="members_title">ٹیم کے اراکین</string>
+    <string name="members_entry">ممبران</string>
+    <string name="members_section_members">ممبران</string>
+    <string name="members_section_invitations">زیر التواء دعوتیں</string>
+    <string name="members_invite_title">ای میل سے دعوت دیں</string>
+    <string name="members_email">ای میل پتہ</string>
+    <string name="members_role">کردار</string>
+    <string name="members_invite">دعوت دیں</string>
+    <string name="members_owner">مالک</string>
+    <string name="members_actions">%1$s کے لیے کارروائیاں</string>
+    <string name="members_resend">دوبارہ بھیجیں</string>
+    <string name="members_cancel_invite">دعوت منسوخ کریں</string>
+    <string name="members_remove">ٹیم سے ہٹا دیں</string>
+    <string name="members_remove_confirm">%1$s کو ٹیم سے ہٹائیں؟ ان کی رسائی فوراً ختم ہو جائے گی۔</string>
+    <string name="members_cancel_confirm">%1$s کی دعوت منسوخ کریں؟</string>
+    <string name="members_leave">ٹیم چھوڑ دو</string>
+    <string name="members_leave_confirm">یہ ٹیم چھوڑیں؟ دوبارہ دعوت ملنے تک رسائی ختم ہو جائے گی۔</string>
+    <string name="members_invited">%1$s کو دعوت بھیجی گئی۔</string>
+    <string name="members_invited_no_email">%1$s کی دعوت بنی، مگر ای میل نہیں گئی۔</string>
+    <string name="members_resent">%1$s کو دعوت دوبارہ بھیجی گئی۔</string>
+    <string name="members_resent_no_email">%1$s کی دعوت کھلی ہے، مگر ای میل نہیں گئی۔</string>
+    <string name="members_cancelled">%1$s کی دعوت منسوخ ہو گئی۔</string>
+    <string name="members_role_changed">%1$s اب %2$s ہیں۔</string>
+    <string name="members_removed">%1$s کو ٹیم سے ہٹا دیا گیا۔</string>
+    <string name="members_load_failed">ٹیم کے اراکین لوڈ نہیں ہو سکے۔</string>
+    <string name="members_err_invalid_email">ایک درست ای میل ایڈریس درج کریں۔</string>
+    <string name="members_err_invite">دعوت نہیں بھیجی جا سکی۔</string>
+    <string name="members_err_member">رکن اپ ڈیٹ نہیں ہو سکا۔</string>
+    <string name="members_err_leave">ٹیم نہیں چھوڑی جا سکی۔</string>
+    <string name="members_err_owner_role">مالک کا کردار نہیں بدلا جا سکتا۔</string>
+    <string name="members_err_self_role">آپ اپنا کردار نہیں بدل سکتے۔</string>
+    <string name="members_err_owner_remove">مالک کو ہٹایا نہیں جا سکتا۔</string>
+    <string name="members_err_self_remove">آپ خود کو نہیں ہٹا سکتے۔ ٹیم چھوڑیں استعمال کریں۔</string>
+    <string name="members_err_last_admin">ٹیم میں کم از کم ایک ایڈمن ضروری ہے۔</string>
+    <string name="members_err_owner_leave">مالک ٹیم نہیں چھوڑ سکتے۔ پہلے ٹیم منتقل یا حذف کریں۔</string>
+    <string name="members_err_last_admin_leave">آپ آخری ایڈمن ہیں۔ پہلے کسی اور کو ایڈمن بنائیں۔</string>
+    <string name="members_err_member_gone">وہ رکن اب نہیں ہے۔</string>
+    <string name="members_err_invite_gone">وہ دعوت اب نہیں ہے۔</string>
+    <string name="members_err_already_invited">یہ ای میل پہلے ہی مدعو ہے۔</string>
+    <string name="members_err_resend_too_soon">یہ دعوت ابھی بھیجی گئی تھی۔ چند منٹ بعد کوشش کریں۔</string>
+    <string name="members_err_forbidden">یہ صرف ٹیم ایڈمن کر سکتے ہیں۔</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">Kirim sekarang</string>
+    <string name="mexerica_queue_send_now_hint">Kirim sekarang akan bergabung ke giliran yang sedang berjalan dan dapat menghentikan alat yang aktif.</string>
+    <string name="mexerica_queue_reorder_failed">Tidak dapat mengubah urutan. Antrean kembali ke urutan server.</string>
+    <string name="mexerica_queue_drag">Tekan dan tahan, lalu seret untuk mengubah urutan</string>
+    <string name="mexerica_queue_edit">Edit</string>
+</resources>

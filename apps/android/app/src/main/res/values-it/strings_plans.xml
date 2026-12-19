@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plans_title_fallback">Piano</string>
+    <string name="plans_back">Indietro</string>
+    <string name="plans_actions">Azioni</string>
+    <string name="plans_mark_unplanned">Segna come non pianificato</string>
+    <string name="plans_plan_number">Piano %1$s</string>
+    <string name="plans_untitled">Piano senza titolo</string>
+    <string name="plans_still_building">L’IA sta ancora creando questo piano: passaggi, costi e rischi arriveranno prima dell’approvazione.</string>
+    <string name="plans_decisions">Decisioni</string>
+    <string name="plans_steps">Passi</string>
+    <string name="plans_cost">Costo</string>
+    <string name="plans_cost_one_time">Una tantum %1$s</string>
+    <string name="plans_cost_monthly">Mensile %1$s</string>
+    <string name="plans_cost_savings">Risparmio %1$s</string>
+    <string name="plans_risk">Rischio</string>
+    <string name="plans_risk_worst_case">Caso peggiore %1$s</string>
+    <string name="plans_approval">Approvazione</string>
+    <string name="plans_approval_requester">Richiedente %1$s</string>
+    <string name="plans_approval_team">Team %1$d/%2$d</string>
+    <string name="plans_loading">Caricamento piano...</string>
+    <string name="plans_unplan_confirm_title">Segnare il piano %1$s come non pianificato?</string>
+    <string name="plans_unplan_confirm_body">Il piano resta come riferimento ma non verrà più eseguito.</string>
+    <string name="plans_error_title">Qualcosa è andato storto</string>
+    <string name="plans_ok">Va bene</string>
+    <string name="plans_approval_notice_title">Approvazione del piano</string>
+    <string name="plans_approval_already_recorded">La tua approvazione per questo piano è già registrata.</string>
+    <string name="plans_approve_failed">Impossibile approvare il piano.</string>
+    <plurals name="plans_step_count">
+        <item quantity="one">%1$d passaggio</item>
+        <item quantity="other">%1$d passaggi</item>
+    </plurals>
+    <plurals name="plans_job_count">
+        <item quantity="one">%1$d attività</item>
+        <item quantity="other">%1$d attività</item>
+    </plurals>
+    <plurals name="plans_command_count">
+        <item quantity="one">%1$d comando</item>
+        <item quantity="other">%1$d comandi</item>
+    </plurals>
+    <plurals name="plans_approvals_recorded">
+        <item quantity="one">%1$d approvazione registrata.</item>
+        <item quantity="other">%1$d approvazioni registrate.</item>
+    </plurals>
+</resources>

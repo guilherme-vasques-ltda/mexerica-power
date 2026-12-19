@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { catalogJSON, desktopTranslator, fillCatalog, fillStrings } from './fill-mobile-locales.mjs'
+import {
+  ANDROID_QUALIFIER,
+  catalogJSON,
+  desktopTranslator,
+  fillCatalog,
+  fillStrings,
+  IOS_LANGUAGE,
+} from './fill-mobile-locales.mjs'
 
 const ja = desktopTranslator({
   'New task': '新しいタスク',
@@ -100,3 +107,19 @@ test('Android plurals, escaped percent signs and untranslatable strings are left
     '<resources>\n</resources>\n',
   )
 })
+
+test('IOS_LANGUAGE and ANDROID_QUALIFIER map regional and BCP-47 Desktop locales', () => {
+  assert.deepEqual(IOS_LANGUAGE, {
+    'zh-TW': 'zh-Hant',
+    'zh-CN': 'zh-Hans',
+  })
+  assert.deepEqual(ANDROID_QUALIFIER, {
+    'zh-TW': 'zh-rTW',
+    'zh-CN': 'zh-rCN',
+    id: 'in',
+    'pt-PT': 'pt-rPT',
+    'es-AR': 'es-rAR',
+    gn: 'b+gn',
+  })
+})
+

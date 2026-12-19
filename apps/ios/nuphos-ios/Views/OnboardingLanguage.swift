@@ -8,15 +8,28 @@ enum OnboardingLanguage {
     static let options = [
         ("en", "English"), ("zh-Hant", "繁體中文"), ("zh-Hans", "简体中文"),
         ("ja", "日本語"), ("ko", "한국어"), ("th", "ไทย"),
-        ("id", "Bahasa Indonesia"), ("es", "Español"), ("fr", "Français"),
-        ("pt-BR", "Português (Brasil)"),
+        ("id", "Bahasa Indonesia"), ("es", "Español"), ("es-AR", "Español (Argentina)"),
+        ("fr", "Français"), ("pt-BR", "Português (Brasil)"), ("pt-PT", "Português (Portugal)"),
+        ("de", "Deutsch"), ("it", "Italiano"), ("pl", "Polski"),
+        ("ru", "Русский"), ("uk", "Українська"), ("hi", "हिन्दी"),
+        ("bn", "বাংলা"), ("ur", "اردو"), ("gn", "Avañe'ẽ"),
     ]
 
     static func effectiveCode(_ selection: String) -> String {
         if !selection.isEmpty { return selection }
         for preferred in Locale.preferredLanguages {
-            if preferred == "pt" || preferred.hasPrefix("pt-") { return "pt-BR" }
-            if let match = options.first(where: { preferred == $0.0 || preferred.hasPrefix($0.0 + "-") }) {
+            let lower = preferred.lowercased()
+            if lower == "pt-pt" || lower.hasPrefix("pt-pt-") { return "pt-PT" }
+            if lower == "pt" || lower.hasPrefix("pt-") { return "pt-BR" }
+            if lower == "es-ar" || lower.hasPrefix("es-ar-") { return "es-AR" }
+            if lower == "es" || lower.hasPrefix("es-") { return "es" }
+            if lower == "zh-hant" || lower.hasPrefix("zh-hant-") || lower == "zh-tw" || lower == "zh-hk" || lower == "zh-mo" {
+                return "zh-Hant"
+            }
+            if lower == "zh-hans" || lower.hasPrefix("zh-hans-") || lower == "zh" || lower.hasPrefix("zh-") {
+                return "zh-Hans"
+            }
+            if let match = options.first(where: { lower == $0.0.lowercased() || lower.hasPrefix($0.0.lowercased() + "-") }) {
                 return match.0
             }
         }

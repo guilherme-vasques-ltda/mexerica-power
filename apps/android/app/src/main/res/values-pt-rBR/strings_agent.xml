@@ -43,6 +43,8 @@
         <item quantity="one">Ocultar %1$d subtarefa</item>
         <item quantity="other">Ocultar %1$d subtarefas</item>
     </plurals>
+    <string name="agent_needs_your_input">Precisa da sua resposta</string>
+    <string name="agent_background_task_running">Tarefa em segundo plano em andamento</string>
     <string name="agent_unread_reply">Resposta não lida</string>
     <string name="agent_archived">Arquivada</string>
     <string name="agent_no_project">Sem projeto</string>
@@ -105,6 +107,9 @@
     <string name="agent_resets_in_minutes">reinicia em %1$dmin</string>
     <string name="agent_resets_in_hours">reinicia em %1$dh %2$dmin</string>
     <string name="agent_resets_in_days">reinicia em %1$dd %2$dh</string>
+    <string name="agent_duration_minutes">%1$d min</string>
+    <string name="agent_duration_hours">%1$d h %2$d min</string>
+    <string name="agent_duration_days">%1$d d %2$d h</string>
     <string name="agent_usage_unavailable">Uso indisponível</string>
     <string name="agent_sign_in">Entrar</string>
     <string name="agent_runtime_unavailable">IA indisponível</string>
@@ -151,12 +156,10 @@
     <string name="agent_redirect_address">Endereço de redirecionamento</string>
     <string name="agent_authorization_code">Código de autorização</string>
     <string name="agent_continue">Continuar</string>
+    <string name="agent_signin_secret_footer">O Mexerica criptografa isso no caminho até o runtime, que guarda; o Mexerica não fica com cópia.</string>
     <string name="agent_sign_in_unavailable">O login está indisponível. Atualize a lista de runtimes e confira o acesso ao seu computador.</string>
     <string name="agent_admins_only_create">Só um administrador atual da equipe pode criar runtimes.</string>
     <string name="agent_close">Fechar</string>
-    <string name="agent_needs_your_input">Precisa da sua resposta</string>
-    <string name="agent_background_task_running">Tarefa em segundo plano em andamento</string>
-    <string name="agent_signin_secret_footer">O Mexerica criptografa isso no caminho até o runtime, que guarda; o Mexerica não fica com cópia.</string>
     <string name="agent_signin_title">Entrar no %1$s</string>
     <string name="agent_signin_connected">Conectado</string>
     <string name="agent_signin_own_account">Use sua própria conta do %1$s. Os limites de uso do seu plano valem.</string>

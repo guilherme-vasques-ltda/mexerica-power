@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_official_mcp_text_titanos">Anuncios, investigación producto, Amazon, Mercado Livre, Shopee ha umi Titanos ERP. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_text_otto">Otto Doti contenido ha borradores. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_text_visor">Nde cuenta, tarjeta, gasto ha presupuesto Finanzas Abiertas rupive. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_text_higgsfield">Ne proyectos Higgsfield ha ta’anga/video. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_text_helium10">Amazon palabras clave, productos ha ganancias Helium 10-pe. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_text_junglescout">Amazon categorías, marcas ha ventas Jungle Scout-pe. Moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_unavailable">Ndojeguerekói gueteri ko servidor-pe</string>
+    <string name="mexerica_official_mcp_reconnect">Eike jey</string>
+    <string name="mexerica_official_mcp_connected_line">Ojoaju · nde añónte</string>
+    <string name="mexerica_official_mcp_reconnect_line">Eike jey reiporu hag̃ua</string>
+    <string name="mexerica_official_mcp_closing">Ojepe’a hína…</string>
+    <string name="mexerica_official_mcp_own_sign_in">Reike servicio roguépe. Mexerica araka’eve ndohechái nde contraseña.</string>
+    <string name="mexerica_official_mcp_broad_title">Permiso amplio</string>
+    <string name="mexerica_official_mcp_broad_body">%1$s ome’ẽ peteĩ permiso tuicháva añónte. Mexerica omokirirĩ moñe’ẽrãnte.</string>
+    <string name="mexerica_official_mcp_broad_accept">Aikuaa ha ahase tenonde</string>
+    <string name="mexerica_official_mcp_disconnect">Ojedesconecta haguã</string>
+    <string name="mexerica_official_mcp_disconnect_title">Ojedesconecta %1$s?</string>
+    <string name="mexerica_official_mcp_disconnect_body">Mexerica opytáma oiporu’ỹre %1$s ha ojerure ojepe’a hag̃ua jeike.</string>
+    <string name="mexerica_official_mcp_connected">%1$s ojoaju.</string>
+    <string name="mexerica_official_mcp_disconnected">%1$s ojepe’a.</string>
+    <string name="mexerica_official_mcp_not_revoked">%1$s ojepe’a ápe, pero servicio nomoneĩri. Eipe’a avei %1$s-pe.</string>
+    <string name="mexerica_official_mcp_error_broad">Emoneĩ permiso tuicháva reku’e hag̃ua.</string>
+    <string name="mexerica_official_mcp_error_changed">Servicio omoambue jeike. Eha’ã upéi.</string>
+    <string name="mexerica_official_mcp_error_expired">Jeike opáma. Eha’ã jey.</string>
+    <string name="mexerica_official_mcp_error_cancelled">Oñemboyke pe jeike.</string>
+    <string name="mexerica_official_mcp_error_failed">Ndaikatúi ojoaju. Eha’ã jey.</string>
+</resources>

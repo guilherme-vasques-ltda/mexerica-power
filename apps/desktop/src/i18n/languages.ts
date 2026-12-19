@@ -13,23 +13,51 @@ export const LOCALES = [
   { code: 'th', name: 'ไทย' },
   { code: 'id', name: 'Bahasa Indonesia' },
   { code: 'es', name: 'Español' },
+  { code: 'es-AR', name: 'Español (Argentina)' },
   { code: 'pt-BR', name: 'Português (Brasil)' },
+  { code: 'pt-PT', name: 'Português (Portugal)' },
   { code: 'fr', name: 'Français' },
+  { code: 'hi', name: 'हिन्दी' },
+  { code: 'it', name: 'Italiano' },
+  { code: 'bn', name: 'বাংলা' },
+  { code: 'ru', name: 'Русский' },
+  { code: 'ur', name: 'اردو' },
+  { code: 'gn', name: "Avañe'ẽ" },
+  { code: 'de', name: 'Deutsch' },
+  { code: 'pl', name: 'Polski' },
+  { code: 'uk', name: 'Українська' },
 ] as const
 
 export type Locale = (typeof LOCALES)[number]['code']
 
+const RTL_LOCALES: ReadonlySet<Locale> = new Set(['ur'])
+
+/** Returns true for right-to-left locales (currently Urdu). */
+export function isRtlLocale(code: Locale): boolean {
+  return RTL_LOCALES.has(code)
+}
+
 /** Maps a BCP 47 tag (e.g. from navigator.languages) to a supported locale. */
 export function matchLocale(tag: string): Locale | undefined {
-  const lower = tag.toLowerCase()
+  const lower = tag.trim().toLowerCase().replace(/[.@].*$/, '').replaceAll('_', '-')
+  const parts = lower.split('-')
+  const base = parts[0]
 
-  if (lower.startsWith('zh')) {
+  if (base === 'zh') {
     return /-(tw|hk|mo|hant)\b/.test(lower) ? 'zh-TW' : 'zh-CN'
   }
 
-  if (lower.startsWith('pt')) return 'pt-BR'
+  if (base === 'pt') {
+    return parts.slice(1).includes('pt') ? 'pt-PT' : 'pt-BR'
+  }
 
-  return LOCALES.find((l) => l.code === lower.split('-')[0])?.code
+  if (base === 'es') {
+    return parts.slice(1).includes('ar') ? 'es-AR' : 'es'
+  }
+
+  if (base === 'in') return 'id'
+
+  return LOCALES.find((l) => l.code === base)?.code
 }
 
 const plain: Record<string, string> = plainEnglish

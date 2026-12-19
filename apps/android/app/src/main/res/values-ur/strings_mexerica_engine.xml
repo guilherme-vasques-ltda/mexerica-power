@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_engine_bundled">بلٹ ان انجن - شامل اور تجربہ کیا گیا</string>
+    <string name="mexerica_external_opencode">OpenCode — اس کمپیوٹر پر انسٹال ہے</string>
+    <string name="mexerica_legacy_opencode">OpenCode - پچھلی ترتیب</string>
+    <string name="mexerica_external_pi">Pi — اس کمپیوٹر پر انسٹال ہے</string>
+</resources>

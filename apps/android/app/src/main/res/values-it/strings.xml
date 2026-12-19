@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="welcome_body">Accedi o crea un account.</string>
+    <string name="sign_in">Accedi</string>
+    <string name="signing_in">Accesso in corso…</string>
+    <string name="sign_out">Esci</string>
+    <string name="account">Conto</string>
+    <string name="profile_close_account">Chiudi account</string>
+    <string name="done">Fatto</string>
+    <string name="cancel">Annulla</string>
+    <string name="try_again">Riprova</string>
+    <string name="search_plans">Cerca piani</string>
+    <string name="filter_chats">Filtra attività</string>
+    <string name="filter_plans">Filtra piani</string>
+    <string name="team_chats">Attività del team</string>
+    <string name="show_dismissed">Mostra ignorati</string>
+    <string name="ask_nuphos">Chiedi qualsiasi cosa a Nuphos…</string>
+    <string name="queue_message">Metti in coda un messaggio…</string>
+    <string name="send">Invia</string>
+    <string name="stop">Fermare</string>
+    <string name="no_chats">Nessuna attività ancora</string>
+    <string name="no_chats_body">Le attività che avvii appaiono qui. Tocca + per iniziare.</string>
+    <string name="couldnt_load_chats">Impossibile caricare le attività</string>
+    <string name="couldnt_load_plans">Impossibile caricare i piani</string>
+    <string name="couldnt_load_teams">Impossibile caricare i team</string>
+    <string name="loading_chats">Caricamento attività…</string>
+    <string name="page_agent">Compiti</string>
+    <string name="page_triggers">Trigger</string>
+    <string name="switch_page">Cambia pagina</string>
+    <string name="approve">Approvare</string>
+    <string name="approve_once">Approvare una volta</string>
+    <string name="deny">Negare</string>
+    <string name="auto_mode">Modalità automatica</string>
+    <string name="bypass_permissions">Accesso completo</string>
+    <string name="shell_desktop_trackpad">Trascina per muovere il puntatore. Tocca per cliccare, due dita per scorrere.</string>
+    <string name="reply_failed_tools">Questo modello non accetta strumenti. Scegli un altro modello.</string>
+    <string name="reply_failed_offline">Il computer del bot è spento o non connesso.</string>
+    <string name="reply_failed_auth">La chiave o il fornitore del Bot è stato rifiutato.</string>
+    <string name="reply_failed_usage">Limite di utilizzo raggiunto.</string>
+    <string name="reply_failed_timeout">Il Bot ha impiegato troppo a rispondere.</string>
+    <string name="reply_failed_opencode_config">Mexerica su questo computer non è aggiornato. Aggiorna l’app.</string>
+    <string name="reply_failed_no_model">Nessun modello scelto. Collega un’IA o scegli un modello per questo Bot.</string>
+    <string name="reply_failed_unknown">Il Bot non ha potuto rispondere.</string>
+</resources>

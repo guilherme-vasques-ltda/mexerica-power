@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_insecure_server">وائس کو HTTPS والے سرور کی ضرورت ہے۔ یہ سرور سادہ HTTP استعمال کرتا ہے، لہذا آپ کی کلیدوں اور پیغامات کو نجی رکھنے کے لیے یہاں آواز بند ہے۔</string>
+</resources>

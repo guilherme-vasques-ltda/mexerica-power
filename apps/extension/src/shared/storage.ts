@@ -4,8 +4,33 @@ import { DEFAULT_X_HANDLES_SETTING, migrateXHandlesSetting } from './x-mentions'
 
 import type { BackgroundMode, DriverMode } from './protocol'
 
+export const SUPPORTED_LOCALES = [
+  'en',
+  'pt-BR',
+  'pt-PT',
+  'es',
+  'es-AR',
+  'fr',
+  'id',
+  'ja',
+  'ko',
+  'th',
+  'zh-CN',
+  'zh-TW',
+  'hi',
+  'it',
+  'bn',
+  'ru',
+  'ur',
+  'gn',
+  'de',
+  'pl',
+  'uk',
+] as const
+
+export type ExtensionLocale = (typeof SUPPORTED_LOCALES)[number]
 export type ThemePref = 'system' | 'light' | 'dark'
-export type LanguagePref = 'auto' | 'pt-BR' | 'en'
+export type LanguagePref = 'auto' | ExtensionLocale
 
 export type StoredAuth = {
   serverUrl: string

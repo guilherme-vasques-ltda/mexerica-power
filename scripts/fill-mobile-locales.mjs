@@ -10,10 +10,17 @@ const iosCatalog = new URL('../apps/ios/Shared/Localizable.xcstrings', import.me
 const androidRes = new URL('../apps/android/app/src/main/res/', import.meta.url)
 
 /** Desktop locale code to the code iOS uses for the same language. */
-const IOS_LANGUAGE = { 'zh-TW': 'zh-Hant', 'zh-CN': 'zh-Hans' }
+export const IOS_LANGUAGE = { 'zh-TW': 'zh-Hant', 'zh-CN': 'zh-Hans' }
 
 /** Desktop locale code to the Android resource qualifier of the same language. */
-const ANDROID_QUALIFIER = { 'zh-TW': 'zh-rTW', 'zh-CN': 'zh-rCN', id: 'in' }
+export const ANDROID_QUALIFIER = {
+  'zh-TW': 'zh-rTW',
+  'zh-CN': 'zh-rCN',
+  id: 'in',
+  'pt-PT': 'pt-rPT',
+  'es-AR': 'es-rAR',
+  gn: 'b+gn',
+}
 
 // Any placeholder, so `{name} answered` and `%@ answered` compare equal.
 export const SLOT = '\u0000'

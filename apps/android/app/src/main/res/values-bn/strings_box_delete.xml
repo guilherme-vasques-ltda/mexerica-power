@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_delete">কম্পিউটার মুছুন</string>
+    <string name="box_delete_named">%1$s মুছবেন?</string>
+    <string name="box_delete_failed">কম্পিউটার মুছে ফেলা যায়নি</string>
+    <string name="box_delete_body">এটি স্থায়ীভাবে কম্পিউটার, এর ফাইল এবং এর AI এর সাইন-ইন মুছে দেয় এবং এতে চলমান কাজগুলি বন্ধ করে দেয়। আপনার টাস্ক ইতিহাস Nuphos এ থাকে।</string>
+</resources>

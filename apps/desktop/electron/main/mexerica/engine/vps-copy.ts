@@ -56,6 +56,61 @@ const messages: Record<Locale, Record<Problem, string>> = {
       '無法使用內建引擎。請為代理程式帳號解鎖 Secret Service，並將保管庫中的「mexerica-engine」項目分享給這部電腦。',
     package: '無法使用內建引擎。請檢查 Linux 代理程式的安裝狀態。',
   },
+  'es-AR': {
+    vault:
+      'El motor integrado no está disponible. Desbloqueá Secret Service en la cuenta del asistente y compartí el elemento «mexerica-engine» de la bóveda con este equipo.',
+    package: 'El motor integrado no está disponible. Revisá la instalación del asistente en Linux.',
+  },
+  'pt-PT': {
+    vault:
+      'O motor integrado não está disponível. Desbloqueie o Secret Service na conta do assistente e partilhe o item “mexerica-engine” do cofre com este computador.',
+    package: 'O motor integrado não está disponível. Verifique a instalação do assistente no Linux.',
+  },
+  hi: {
+    vault:
+      'बिल्ट-इन इंजन उपलब्ध नहीं है। सहायक खाते के लिए Secret Service अनलॉक करें और वॉल्ट से “mexerica-engine” आइटम इस कंप्यूटर के साथ साझा करें।',
+    package: 'बिल्ट-इन इंजन उपलब्ध नहीं है। Linux सहायक इंस्टॉलेशन की जाँच करें।',
+  },
+  it: {
+    vault:
+      'Il motore integrato non è disponibile. Sblocca Secret Service per l’account dell’assistente e condividi l’elemento “mexerica-engine” del caveau con questo computer.',
+    package: 'Il motore integrato non è disponibile. Controlla l’installazione dell’assistente su Linux.',
+  },
+  bn: {
+    vault:
+      'বিল্ট-ইন ইঞ্জিন অনুপলব্ধ। সহায়ক অ্যাকাউন্টের জন্য Secret Service আনলক করুন এবং ভল্ট থেকে “mexerica-engine” আইটেমটি এই কম্পিউটারের সাথে শেয়ার করুন।',
+    package: 'বিল্ট-ইন ইঞ্জিন অনুপলব্ধ। Linux সহায়ক ইনস্টলেশন পরীক্ষা করুন।',
+  },
+  ru: {
+    vault:
+      'Встроенный движок недоступен. Разблокируйте Secret Service для аккаунта помощника и поделитесь элементом «mexerica-engine» из хранилища с этим компьютером.',
+    package: 'Встроенный движок недоступен. Проверьте установку помощника в Linux.',
+  },
+  ur: {
+    vault:
+      'ان بلٹ انجن دستیاب نہیں ہے۔ اسسٹنٹ اکاؤنٹ کے لیے Secret Service ان لاک کریں اور والٹ کا “mexerica-engine” آئٹم اس کمپیوٹر کے ساتھ شیئر کریں۔',
+    package: 'ان بلٹ انجن دستیاب نہیں ہے۔ Linux اسسٹنٹ کی انسٹالیشن چیک کریں۔',
+  },
+  gn: {
+    vault:
+      'Motor oĩva hyepýpe ndaipóri. Eipe’a Secret Service pytyvõhára mba’etégui ha emoherakuã “mexerica-engine” ryru ko komputador ndive.',
+    package: 'Motor oĩva hyepýpe ndaipóri. Ehechajey Linux pytyvõhára ñemohenda.',
+  },
+  de: {
+    vault:
+      'Die integrierte Engine ist nicht verfügbar. Entsperre Secret Service für das Assistentenkonto und teile den Tresoreintrag „mexerica-engine“ mit diesem Computer.',
+    package: 'Die integrierte Engine ist nicht verfügbar. Prüfe die Linux-Assistenteninstallation.',
+  },
+  pl: {
+    vault:
+      'Wbudowany silnik jest niedostępny. Odblokuj Secret Service dla konta asystenta i udostępnij element „mexerica-engine” z sejfu temu komputerowi.',
+    package: 'Wbudowany silnik jest niedostępny. Sprawdź instalację asystenta w systemie Linux.',
+  },
+  uk: {
+    vault:
+      'Вбудований рушій недоступний. Розблокуйте Secret Service для облікового запису помічника та поділіться елементом «mexerica-engine» зі сховища з цим комп’ютером.',
+    package: 'Вбудований рушій недоступний. Перевірте інсталяцію помічника в Linux.',
+  },
 }
 
 export function vpsMessage(problem: Problem): string {

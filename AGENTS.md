@@ -12,6 +12,21 @@ Every agent that touches UI on any surface (Desktop, iOS, Android, CLI, Chrome e
 - Fill in the UI review checklist from `DESIGN.md` (section 13) in the PR description.
 - `design/inventario.md` lists the known inconsistencies; a PR that fixes one removes it from the list.
 
+## Localization / i18n (all 21 languages)
+
+Every new feature, UI string, error message, notification, email, or user-facing documentation change **must** include complete translations in **all 21 supported languages** across every affected surface (Desktop, iOS, Android, Chrome extension, CLI, Backend, and Mintlify `docs.mexerica.app` — noting `ur`/`gn` Mintlify platform schema support where applicable):
+
+- **Existing (10):** `en`, `pt-BR`, `es`, `fr`, `id`, `ja`, `ko`, `th`, `zh-CN`/`zh-Hans`, `zh-TW`/`zh-Hant`
+- **Additional (11):** `hi`, `pt-PT`, `it`, `bn`, `ru`, `ur` (RTL), `gn`, `es-AR`, `de`, `pl`, `uk`
+
+Rules for all translations:
+
+- **Plain, natural native language:** write simple, everyday language that is easy to understand for non-technical readers in each native language. Avoid unnecessary technical jargon.
+- **Do-not-translate AI/product glossary:** keep natural AI and product terms in English/original (`Skills`, `MCP`, `API`, `CLI`, `prompt`, `token`, `webhook`, `OAuth`, `SDK`, `URL`, `Bot`, `Berga`, `Mexerica`, and proper model/brand names). Translate only the surrounding text naturally.
+- **Forbidden product terms:** never output `"Mexerica Engine"`, `"runtime"`, `"harness"`, or bare `"Agent"` in user-facing copy in any language. Use the locale equivalent of "AI" (or "engine" where grammar requires it, per `DESIGN.md` §7.3) and `"Bot"`.
+- **RTL support (`ur`):** Urdu requires right-to-left layout (`dir="rtl"` on Desktop, Chrome extension, and HTML server pages; logical CSS properties and native RTL handling on iOS/Android).
+- **Placeholders and syntax:** preserve `{var}`, `{{var}}`, `%@`, `%1$s`, `%d`, HTML/JSX/MDX tags, frontmatter, URLs, and code blocks verbatim.
+
 ## Product documentation (OpenWiki + User docs & Berga skills)
 
 Mexerica keeps two documentation layers always up to date:
@@ -20,7 +35,7 @@ Mexerica keeps two documentation layers always up to date:
 - **User & Bot product manual (`apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md` and `docs.mexerica.app`):** plain-language documentation for end users, Berga (`mexerica_docs`), and all Bots.
   - Any PR that adds, changes, renames, adjusts limits, or changes feature flags of a user-facing capability **must update the matching file in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md` in the same PR** (and update `SKILL.md`, `core-berga.md`, and `docs-tool.ts` if adding a new doc).
   - Never leak internal IDs (`nuphos-*`, `mcp__*`) into user-facing guides, and clearly note when a feature is gated behind a flag or coming soon.
-  - Note in the PR description whether `docs.mexerica.app` (`guilherme-vasques-ltda/docs`, `pt-br/` and `en/`) needs a matching user-guide update.
+  - Note in the PR description whether `docs.mexerica.app` (`guilherme-vasques-ltda/docs`) needs a matching user-guide update across all 21 supported languages (noting `ur`/`gn` Mintlify platform schema status where applicable).
 
 <!-- OPENWIKI:START -->
 

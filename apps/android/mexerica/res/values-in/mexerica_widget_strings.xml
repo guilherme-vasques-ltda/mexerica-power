@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">Status Bot. Menampilkan Bot yang membutuhkan Anda, atau pilih satu.</string>
+    <string name="widget_bots_description">Status Bot Anda, dimulai dari yang paling membutuhkan Anda.</string>
+    <string name="widget_signed_out_message">Bot Anda dan statusnya muncul di sini.</string>
+</resources>
