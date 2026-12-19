@@ -1,4 +1,4 @@
-import { fitMapView, MAP_SIZE, projectToWorld } from '@mexerica/chat-ui'
+import { fitMapView, MAP_SIZE, MAX_MAP_IMAGE_LENGTH, projectToWorld } from '@mexerica/chat-ui'
 
 import { config } from '@/config'
 
@@ -32,7 +32,9 @@ export type MapProvider = {
 
 export const MAP_FETCH = Object.freeze({
   timeoutMs: 5_000,
-  maxTileBytes: 192 * 1024,
+  /** 12 tiles this size, base64 inside the SVG and the SVG base64 again, stay under
+   * MAX_MAP_IMAGE_LENGTH; a bigger image is not sent (the app keeps the list). */
+  maxTileBytes: 160 * 1024,
   maxTiles: 12,
   parallel: 2,
   userAgent: 'MexericaMaps/1 (+https://mexerica.app)',
@@ -169,8 +171,12 @@ export function tileMapProvider(
         '</svg>',
       ].join('')
 
+      const image = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+
+      if (image.length > MAX_MAP_IMAGE_LENGTH) return null
+
       return {
-        image: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
+        image,
         width,
         height,
         zoom: view.zoom,

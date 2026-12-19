@@ -4,8 +4,11 @@ import { test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { MAX_MAP_IMAGE_LENGTH as SERVER_MAX_MAP_IMAGE_LENGTH } from '@mexerica/chat-ui'
+
 import {
   chatPreviewSettingsPatch,
+  MAX_MAP_IMAGE_LENGTH,
   parseChatPreviewSettings,
   parseStaticMapAnswer,
 } from '../../../shared/mexerica/chat-previews.ts'
@@ -74,6 +77,13 @@ test('Open in map goes to openstreetmap.org, with a marker for one place', () =>
     card(null, one),
     /href="https:\/\/www\.openstreetmap\.org\/\?mlat=-23\.5505&amp;mlon=-46\.6333#map=12\/-23\.5505\/-46\.6333"/,
   )
+})
+
+test('the app accepts the same map image size the server caps it at', () => {
+  assert.equal(MAX_MAP_IMAGE_LENGTH, SERVER_MAX_MAP_IMAGE_LENGTH)
+  const image = `data:image/svg+xml;base64,${'A'.repeat(MAX_MAP_IMAGE_LENGTH - 26)}`
+  assert.equal(image.length, MAX_MAP_IMAGE_LENGTH)
+  assert.notEqual(parseStaticMapAnswer({ enabled: true, map: { ...SERVER_MAP, image } })?.map, null)
 })
 
 test("the server's map answer is read only as an inline SVG with sane sizes", () => {

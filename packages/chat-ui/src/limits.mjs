@@ -34,6 +34,8 @@ export const MAX_SOURCE_SNIPPET_LENGTH = 300
 
 export const MAX_MAP_PINS = 50
 export const MAX_MAP_PIN_LABEL_LENGTH = 60
+/** The longest map image (a `data:` URL) the server sends and the apps accept. */
+export const MAX_MAP_IMAGE_LENGTH = 4_000_000
 
 export const CATALOG_LIMITS = Object.freeze({
   catalogVersion: CATALOG_VERSION,

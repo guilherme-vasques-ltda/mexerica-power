@@ -1,4 +1,6 @@
+import { MAX_MAP_IMAGE_LENGTH } from '@mexerica/chat-ui'
 import { beforeEach, describe, expect, test } from 'bun:test'
+
 
 import {
   cachedTile,
@@ -64,6 +66,29 @@ describe('tile map provider', () => {
     expect(svg).not.toContain('Loja')
     expect(svg).not.toContain('<script')
     expect(svg).not.toContain('https://tile.openstreetmap.org')
+  })
+
+  test('twelve tiles at the size limit still fit the image cap; a bigger image is not sent', async () => {
+    const tile = (size: number) => {
+      const bytes = new Uint8Array(size)
+
+      bytes.set(PNG)
+      for (let i = PNG.length; i < size; i += 1) bytes[i] = (i * 31) % 251
+
+      return bytes
+    }
+    const pin = [{ lat: -23.5, lng: -46.615, label: 'Loja' }]
+    const full = fakeTiles(() => tile(MAP_FETCH.maxTileBytes))
+    const map = await tileMapProvider(OSM, full.fetch).renderStaticMap(pin, 13)
+
+    expect(full.asked).toHaveLength(MAP_FETCH.maxTiles)
+    expect(map).not.toBeNull()
+    expect(map!.image.length).toBeLessThanOrEqual(MAX_MAP_IMAGE_LENGTH)
+
+    const over = fakeTiles(() => tile(MAP_FETCH.maxTileBytes + 32 * 1024))
+
+    expect(await tileMapProvider(OSM, over.fetch).renderStaticMap(pin, 13)).toBeNull()
+    expect(over.asked).toHaveLength(MAP_FETCH.maxTiles)
   })
 
   test("keeps the Bot's zoom", async () => {

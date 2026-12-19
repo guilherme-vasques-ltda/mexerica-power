@@ -61,7 +61,8 @@ export type FetchedStaticMap = {
 export type StaticMapAnswer = { enabled: boolean; map: FetchedStaticMap | null }
 
 const SVG_IMAGE = /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/
-const MAX_MAP_IMAGE_LENGTH = 4_000_000
+/** The same as @mexerica/chat-ui's MAX_MAP_IMAGE_LENGTH (a test keeps them equal). */
+export const MAX_MAP_IMAGE_LENGTH = 4_000_000
 
 const dimension = (raw: unknown, max: number) =>
   typeof raw === 'number' && Number.isInteger(raw) && raw > 0 && raw <= max ? raw : null

@@ -25,6 +25,7 @@ export const MAX_SOURCE_FILE_NAME_LENGTH: number
 export const MAX_SOURCE_SNIPPET_LENGTH: number
 export const MAX_MAP_PINS: number
 export const MAX_MAP_PIN_LABEL_LENGTH: number
+export const MAX_MAP_IMAGE_LENGTH: number
 
 export const CATALOG_LIMITS: Readonly<{
   catalogVersion: number
