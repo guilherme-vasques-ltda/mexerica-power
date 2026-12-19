@@ -60,9 +60,16 @@ export function VoiceCostCard({ userId, cost }: { userId: string; cost: VoiceCos
       </SettingsCard>
       <SettingsCard
         title={t('Monthly cap')}
-        footer={t(
-          'When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.',
-        )}
+        footer={
+          <>
+            {t(
+              'When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.',
+            )}{' '}
+            {t(
+              'The cap is a help, not a guarantee: it works from estimates, and the real spend can go a little over the amount you pick.',
+            )}
+          </>
+        }
       >
         <SettingsRow label={t('Stop voice at')} description={<CapStatus cost={cost} />}>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Monthly cap')}>

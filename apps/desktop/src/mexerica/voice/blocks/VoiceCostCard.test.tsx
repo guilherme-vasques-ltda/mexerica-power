@@ -95,6 +95,7 @@ test('a server that offers cost shows each block, the month approximate and the 
   assert.ok(html.includes('No cap: cost never stops your voice.'), html)
   assert.match(html, /aria-pressed="true"[^>]*><span[^>]*>No cap</u)
   assert.ok(html.includes('only count toward the estimate: they are not stopped'), html)
+  assert.ok(html.includes('The cap is a help, not a guarantee'), 'the cap is not a promise')
   assert.ok(html.includes('Calculator'), html)
 })
 

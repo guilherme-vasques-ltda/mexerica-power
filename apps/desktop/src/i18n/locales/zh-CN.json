@@ -7927,6 +7927,7 @@
   "The call reached its time limit.": "通话已达到时长上限。",
   "The call reaches its time limit in {seconds} s.": "通话将在 {seconds} 秒后达到时长上限。",
   "The call starts once you accept.": "你接受后通话即开始。",
+  "The cap is a help, not a guarantee: it works from estimates, and the real spend can go a little over the amount you pick.": "上限只是辅助，不是保证：它依据估算运作，实际花费可能略超出你选择的金额。",
   "The change could not be saved.": "无法保存更改。",
   "The change was not confirmed. Checking the current settings.": "更改未得到确认，正在检查当前设置。",
   "The change was not made.|chat settings": "未进行更改。",

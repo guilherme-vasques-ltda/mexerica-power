@@ -7927,6 +7927,7 @@
   "The call reached its time limit.": "A ligação chegou ao tempo máximo.",
   "The call reaches its time limit in {seconds} s.": "A ligação chega ao tempo máximo em {seconds} s.",
   "The call starts once you accept.": "A ligação começa assim que você aceitar.",
+  "The cap is a help, not a guarantee: it works from estimates, and the real spend can go a little over the amount you pick.": "O teto é uma ajuda, não uma garantia: a conta usa estimativas, e o gasto real pode passar um pouco do valor escolhido.",
   "The change could not be saved.": "Não foi possível salvar a alteração.",
   "The change was not confirmed. Checking the current settings.": "A alteração não foi confirmada. Verificando as configurações atuais.",
   "The change was not made.|chat settings": "A mudança não foi feita.",

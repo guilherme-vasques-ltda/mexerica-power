@@ -7927,6 +7927,7 @@
   "The call reached its time limit.": "การโทรถึงเวลาสูงสุดแล้ว",
   "The call reaches its time limit in {seconds} s.": "การโทรจะถึงเวลาสูงสุดใน {seconds} วินาที",
   "The call starts once you accept.": "การโทรจะเริ่มทันทีที่คุณยอมรับ",
+  "The cap is a help, not a guarantee: it works from estimates, and the real spend can go a little over the amount you pick.": "เพดานเป็นตัวช่วย ไม่ใช่การรับประกัน: ระบบคำนวณจากค่าประมาณ และค่าใช้จ่ายจริงอาจเกินจำนวนที่คุณเลือกไปเล็กน้อย",
   "The change could not be saved.": "ไม่สามารถบันทึกการเปลี่ยนแปลงได้",
   "The change was not confirmed. Checking the current settings.": "ยังไม่ได้รับการยืนยันการเปลี่ยนแปลง กำลังตรวจสอบการตั้งค่าปัจจุบัน",
   "The change was not made.|chat settings": "ไม่ได้ทำการเปลี่ยนแปลง",

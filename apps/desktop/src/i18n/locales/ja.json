@@ -7927,6 +7927,7 @@
   "The call reached its time limit.": "通話が上限時間に達しました。",
   "The call reaches its time limit in {seconds} s.": "通話は {seconds} 秒後に上限時間に達します。",
   "The call starts once you accept.": "同意するとすぐに通話が始まります。",
+  "The cap is a help, not a guarantee: it works from estimates, and the real spend can go a little over the amount you pick.": "上限は目安であり、保証ではありません。見積もりをもとに動くため、実際の支出が選んだ金額を少し超えることがあります。",
   "The change could not be saved.": "変更を保存できませんでした。",
   "The change was not confirmed. Checking the current settings.": "変更が確認できませんでした。現在の設定を確認しています。",
   "The change was not made.|chat settings": "変更は行われませんでした。",
