@@ -18,7 +18,7 @@ export const ERROR_CATEGORIES = [
 export type ErrorCategory = (typeof ERROR_CATEGORIES)[number]
 
 export const ERROR_CATEGORY_LITERALS: Record<ErrorCategory, readonly string[]> = {
-  timeout: ['timed out', 'timeout', 'etimedout', 'deadline exceeded', 'abort_err'],
+  timeout: ['timed out', 'etimedout', 'deadline exceeded', 'abort_err'],
   permission_denied: [
     'permission denied',
     'eacces',

@@ -30,6 +30,7 @@ import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MEMORY_DATA } from './memory-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
+import { POST_TOOL_CHECKS_TEAM_DATA } from './post-tool-checks-data'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
@@ -91,6 +92,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CONNECTION_NAMES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
+  ...POST_TOOL_CHECKS_TEAM_DATA,
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,
@@ -223,9 +225,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Internal upgrade marker',
     eraseTeam: (teamId) =>
-      collection('mexerica_gmail_policy_migrations').deleteMany({
-        _id: teamPrefix(`${teamId}:`),
-      }),
+      collection('mexerica_gmail_policy_migrations').deleteMany({ _id: teamPrefix(`${teamId}:`) }),
   },
   {
     collection: 'mexerica_ai_gateway_usage',

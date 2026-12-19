@@ -21,7 +21,7 @@ let indexPromise: Promise<unknown> | undefined
 
 export function ensurePostToolCheckIndexes(): Promise<unknown> {
   indexPromise ??= postToolChecks()
-    .createIndex({ teamId: 1, userId: 1, sessionId: 1 }, { unique: true }, {})
+    .createIndex({ teamId: 1, userId: 1, sessionId: 1 }, { unique: true })
     .catch((error: unknown) => {
       indexPromise = undefined
       throw error
@@ -66,4 +66,11 @@ export async function writePostToolConfig(
   )
 
   return saved ?? { ...filter, config: normalized, updatedAt: now }
+}
+
+export async function deletePostToolConfig(scope: PostToolCheckScope): Promise<boolean> {
+  await ensurePostToolCheckIndexes()
+  const result = await postToolChecks().deleteOne(ownerFilter(scope))
+
+  return result.deletedCount > 0
 }

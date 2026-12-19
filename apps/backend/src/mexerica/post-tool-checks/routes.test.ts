@@ -112,6 +112,7 @@ function harness(authOverrides: Partial<TestAuth> = {}) {
 
         return Promise.resolve(doc)
       },
+      deleteConfig: (scope) => Promise.resolve(configs.delete(scopeKey(scope))),
     }),
   )
 
@@ -126,6 +127,8 @@ function harness(authOverrides: Partial<TestAuth> = {}) {
         headers: { 'content-type': 'application/json', viewer },
         body: JSON.stringify(body),
       }),
+    del: (sessionId = 'sess-1', viewer = 'owner') =>
+      app.request(`/${sessionId}`, { method: 'DELETE', headers: { viewer } }),
     evaluate: (body: unknown, sessionId = 'sess-1', viewer = 'owner') =>
       app.request(`/${sessionId}/evaluate`, {
         method: 'POST',
@@ -143,13 +146,13 @@ test('interactive session fence blocks non-app callers with 403 and sets private
     { previewConversationOwnerUserId: 'owner' },
   ]) {
     const api = harness(auth)
-
     const catRes = await api.catalog()
 
     expect(catRes.status).toBe(403)
     expect(catRes.headers.get('cache-control')).toBe('private, no-store')
     expect((await api.get()).status).toBe(403)
     expect((await api.put(DEFAULT_POST_TOOL_CONFIG)).status).toBe(403)
+    expect((await api.del()).status).toBe(403)
     expect((await api.evaluate({ toolName: 'write_file', ok: true })).status).toBe(403)
   }
 })
@@ -179,6 +182,7 @@ test('unreadable, cross-team, archived, or external sessions return 404', async 
   expect((await api.get('sess-archived')).status).toBe(404)
   expect((await api.get('sess-external')).status).toBe(404)
   expect((await api.put(DEFAULT_POST_TOOL_CONFIG, 'sess-1', 'outsider')).status).toBe(404)
+  expect((await api.del('sess-1', 'outsider')).status).toBe(404)
   expect((await api.evaluate({ toolName: 'write_file', ok: true }, 'sess-archived')).status).toBe(
     404,
   )
@@ -188,7 +192,7 @@ test('unreadable, cross-team, archived, or external sessions return 404', async 
   expect((await otherTeam.get('sess-1')).status).toBe(404)
 })
 
-test('config defaults to opt-in, validates strict rule allowlist, and dry-run evaluate respects saved config without writing', async () => {
+test('non-owner shared reader gets 404 on PUT and DELETE while owner manages config and dry-run evaluate reads it', async () => {
   const api = harness()
 
   const initialRes = await api.get()
@@ -224,18 +228,27 @@ test('config defaults to opt-in, validates strict rule allowlist, and dry-run ev
     repeatThreshold: 3,
     maxHintsPerTurn: 2,
   }
+
+  expect((await api.put(nextConfig, 'sess-1', 'collaborator')).status).toBe(404)
+  expect((await api.del('sess-1', 'collaborator')).status).toBe(404)
+  expect(api.getWriteCount()).toBe(0)
+
   const putRes = await api.put(nextConfig)
 
   expect(putRes.status).toBe(200)
   expect((await jsonBody<{ config: PostToolConfig }>(putRes)).config).toEqual(nextConfig)
   expect(api.getWriteCount()).toBe(1)
 
-  const dryRunOn = await api.evaluate({
-    toolName: 'write_file',
-    path: 'data.json',
-    content: '{bad',
-    ok: true,
-  })
+  const dryRunOn = await api.evaluate(
+    {
+      toolName: 'write_file',
+      path: 'data.json',
+      content: '{bad',
+      ok: true,
+    },
+    'sess-1',
+    'collaborator',
+  )
 
   expect(dryRunOn.status).toBe(200)
   const evaluated = await jsonBody<{ hints: { ruleId: string }[] }>(dryRunOn)
@@ -244,10 +257,11 @@ test('config defaults to opt-in, validates strict rule allowlist, and dry-run ev
   expect(evaluated.hints[0]?.ruleId).toBe('file_syntax_json')
   expect(api.getWriteCount()).toBe(1)
 
-  const otherViewerGet = await api.get('sess-1', 'collaborator')
+  const delRes = await api.del()
 
-  expect(otherViewerGet.status).toBe(200)
-  expect((await jsonBody<{ config: PostToolConfig }>(otherViewerGet)).config).toEqual(
-    DEFAULT_POST_TOOL_CONFIG,
-  )
+  expect(delRes.status).toBe(200)
+  expect(await jsonBody<{ deleted: boolean; config: PostToolConfig }>(delRes)).toMatchObject({
+    deleted: true,
+    config: DEFAULT_POST_TOOL_CONFIG,
+  })
 })

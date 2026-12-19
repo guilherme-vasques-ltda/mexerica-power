@@ -117,6 +117,7 @@
   "DELETE /teams/:teamId/mcp-servers/:id": "admin",
   "DELETE /teams/:teamId/meetings/recall-account": "admin",
   "DELETE /teams/:teamId/members/:memberId": "admin",
+  "DELETE /teams/:teamId/mexerica-post-tool-checks/:sessionId": "member",
   "DELETE /teams/:teamId/mexerica-projects/:projectId": "member",
   "DELETE /teams/:teamId/mexerica-projects/:projectId/area/groups/:groupId": "member",
   "DELETE /teams/:teamId/mexerica-projects/:projectId/notes/:noteId": "member",

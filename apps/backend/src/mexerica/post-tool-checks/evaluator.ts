@@ -2,6 +2,7 @@ import { parse as parseYaml } from 'yaml'
 
 import { ERROR_CATEGORY_LITERALS, ERROR_RECOVERY_GUIDANCE, POST_TOOL_RULE_IDS } from './catalog'
 import { MAX_CONTENT_BYTES, normalizeErrorCounts, sanitizeHint } from './policy'
+import { MAX_YAML_ALIAS_COUNT, exceedsYamlSafetyBounds } from './yaml-bounds'
 
 import type { ErrorCategory, PostToolRuleId } from './catalog'
 import type { ErrorCounts, PostToolConfig, PostToolEvent } from './policy'
@@ -21,13 +22,18 @@ export type PostToolEvaluationResult = {
   nextErrorCounts: ErrorCounts
 }
 
-const MAX_YAML_LINES = 4_000
-const MAX_YAML_NESTING = 64
-const MAX_YAML_ALIAS_COUNT = 25
 const MAX_FRONTMATTER_LINES = 200
 const MAX_SKILL_DESCRIPTION_CHARS = 100
 
-const WRITE_TOOL_TOKENS = ['write', 'edit', 'create', 'patch', 'replace', 'save', 'update'] as const
+// Closed allowlist of full-file write tool names (never partial-edit or unrelated tools).
+const FULL_FILE_WRITE_TOOLS = new Set([
+  'write',
+  'write_file',
+  'writefile',
+  'create_file',
+  'save_file',
+  'overwrite_file',
+])
 const DELIVERABLE_EXTENSIONS = ['.md', '.txt', '.csv', '.html'] as const
 const PLACEHOLDER_EXACT_MARKERS = ['TODO:', 'FIXME:', '[INSERT '] as const
 const PLACEHOLDER_LOWER_MARKERS = ['{{placeholder}}'] as const
@@ -38,43 +44,20 @@ const ERROR_CHECK_ORDER: readonly ErrorCategory[] = [
   'syntax_error',
 ]
 
-function fileBasename(filePath: string): string {
+export function fileBasename(filePath: string): string {
   const normalized = filePath.replaceAll('\\', '/')
   const idx = normalized.lastIndexOf('/')
+  const rawName = idx === -1 ? normalized : normalized.slice(idx + 1)
 
-  return idx === -1 ? normalized : normalized.slice(idx + 1)
+  return sanitizeHint(rawName)
 }
 
-function isWriteEvent(event: PostToolEvent): boolean {
+function isFullFileWriteEvent(event: PostToolEvent): boolean {
   if (!event.ok || typeof event.path !== 'string' || typeof event.content !== 'string') {
     return false
   }
-  const lowerTool = event.toolName.toLowerCase()
 
-  return WRITE_TOOL_TOKENS.some((token) => lowerTool.includes(token))
-}
-
-function exceedsYamlSafetyBounds(content: string): boolean {
-  let lines = 1
-  let depth = 0
-
-  for (const ch of content) {
-    if (ch === '\n') {
-      lines += 1
-      if (lines > MAX_YAML_LINES) return true
-    } else if (ch === '[' || ch === '{') {
-      depth += 1
-      if (depth > MAX_YAML_NESTING) return true
-    } else if ((ch === ']' || ch === '}') && depth > 0) {
-      depth -= 1
-    }
-  }
-
-  return false
-}
-
-function errorMessageOf(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : 'malformed syntax'
+  return FULL_FILE_WRITE_TOOLS.has(event.toolName.trim().toLowerCase())
 }
 
 function checkJsonSyntax(filePath: string, content: string): PostToolHint | null {
@@ -83,11 +66,13 @@ function checkJsonSyntax(filePath: string, content: string): PostToolHint | null
     JSON.parse(content)
 
     return null
-  } catch (error: unknown) {
+  } catch {
     return {
       ruleId: 'file_syntax_json',
       severity: 'warning',
-      message: sanitizeHint(`Invalid JSON in ${fileBasename(filePath)}: ${errorMessageOf(error)}`),
+      message: sanitizeHint(
+        `Invalid JSON syntax in ${fileBasename(filePath)}. Check brackets, quotes, and commas.`,
+      ),
     }
   }
 }
@@ -101,11 +86,13 @@ function checkYamlSyntax(filePath: string, content: string): PostToolHint | null
     parseYaml(content, { logLevel: 'error', maxAliasCount: MAX_YAML_ALIAS_COUNT })
 
     return null
-  } catch (error: unknown) {
+  } catch {
     return {
       ruleId: 'file_syntax_yaml',
       severity: 'warning',
-      message: sanitizeHint(`Invalid YAML in ${fileBasename(filePath)}: ${errorMessageOf(error)}`),
+      message: sanitizeHint(
+        `Invalid YAML syntax in ${fileBasename(filePath)}. Check indentation, colons, and quoting.`,
+      ),
     }
   }
 }
@@ -258,14 +245,13 @@ export function evaluatePostToolEvent(
   const maxHints = Math.min(5, Math.max(1, Math.trunc(config.maxHintsPerTurn)))
   const threshold = Math.min(5, Math.max(1, Math.trunc(config.repeatThreshold)))
   const canRunContent =
-    isWriteEvent(event) &&
+    isFullFileWriteEvent(event) &&
     typeof event.content === 'string' &&
     Buffer.byteLength(event.content, 'utf8') <= MAX_CONTENT_BYTES
   const hints: PostToolHint[] = []
 
   for (const ruleId of POST_TOOL_RULE_IDS) {
     if (!enabled.has(ruleId)) continue
-    if (hints.length >= maxHints) break
 
     try {
       let hint: PostToolHint | null = null
@@ -273,13 +259,14 @@ export function evaluatePostToolEvent(
       if (ruleId === 'recurring_error_hint') {
         hint = checkRecurringError(event, nextErrorCounts, threshold)
       } else if (
+        hints.length < maxHints &&
         canRunContent &&
         typeof event.path === 'string' &&
         typeof event.content === 'string'
       ) {
         hint = runContentRule(ruleId, event.path, event.content)
       }
-      if (hint && hint.message.length > 0) hints.push(hint)
+      if (hint && hint.message.length > 0 && hints.length < maxHints) hints.push(hint)
     } catch {
       // Fail-open: skip any unexpectedly failing rule without disrupting the turn.
     }

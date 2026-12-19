@@ -9,7 +9,7 @@ import { zv } from '@/lib/validate'
 import { POST_TOOL_RULE_CATALOG } from './catalog'
 import { evaluatePostToolEvent } from './evaluator'
 import { defaultPostToolConfig, postToolConfigSchema, postToolEventSchema } from './policy'
-import { readPostToolConfig, writePostToolConfig } from './store'
+import { deletePostToolConfig, readPostToolConfig, writePostToolConfig } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { Context } from 'hono'
@@ -38,6 +38,7 @@ export type PostToolCheckRouteDeps = {
   ) => Promise<ReadableSession | null>
   readConfig: typeof readPostToolConfig
   writeConfig: typeof writePostToolConfig
+  deleteConfig: typeof deletePostToolConfig
 }
 
 const sessionParam = zv(
@@ -45,20 +46,26 @@ const sessionParam = zv(
   z.object({ sessionId: z.string().regex(/^[\w:-][\w.:-]{0,127}$/u) }),
 )
 
-async function requireReadableSession(
+async function requireSession(
   c: Context<Env>,
   sessionId: string,
   deps: PostToolCheckRouteDeps,
+  ownerOnly = false,
 ) {
   const userId = c.get('userId')
   const teamId = c.get('teamId')
   const session = await deps.readConversation(sessionId, userId, teamId)
 
-  if (session?.teamId !== teamId || session.external || session.archivedAt) {
+  if (
+    session?.teamId !== teamId ||
+    session.external ||
+    session.archivedAt ||
+    (ownerOnly && session.userId !== userId)
+  ) {
     throw new AppError(404, 'not_found', 'Session not found')
   }
 
-  return { teamId, userId, sessionId }
+  return { teamId, userId: session.userId, sessionId }
 }
 
 /** Mounted under /teams/:teamId/mexerica-post-tool-checks after team membership checks. */
@@ -67,6 +74,7 @@ export function createPostToolCheckRoutes(
     readConversation: getReadableConversation,
     readConfig: readPostToolConfig,
     writeConfig: writePostToolConfig,
+    deleteConfig: deletePostToolConfig,
   },
 ) {
   const app = new Hono<Env>()
@@ -83,7 +91,7 @@ export function createPostToolCheckRoutes(
     }
     await next()
   })
-  app.use('*', bodyLimit({ maxSize: 300_000 }))
+  app.use('*', bodyLimit({ maxSize: 512_000 }))
 
   app.get('/catalog', (c) =>
     c.json({
@@ -94,14 +102,14 @@ export function createPostToolCheckRoutes(
   )
 
   app.get('/:sessionId', sessionParam, async (c) => {
-    const scope = await requireReadableSession(c, c.req.valid('param').sessionId, deps)
+    const scope = await requireSession(c, c.req.valid('param').sessionId, deps)
     const config = await deps.readConfig(scope)
 
     return c.json({ version: 1, sessionId: scope.sessionId, config })
   })
 
   app.put('/:sessionId', sessionParam, zv('json', postToolConfigSchema), async (c) => {
-    const scope = await requireReadableSession(c, c.req.valid('param').sessionId, deps)
+    const scope = await requireSession(c, c.req.valid('param').sessionId, deps, true)
     const saved = await deps.writeConfig(scope, c.req.valid('json'))
 
     return c.json({
@@ -112,8 +120,20 @@ export function createPostToolCheckRoutes(
     })
   })
 
+  app.delete('/:sessionId', sessionParam, async (c) => {
+    const scope = await requireSession(c, c.req.valid('param').sessionId, deps, true)
+    const deleted = await deps.deleteConfig(scope)
+
+    return c.json({
+      version: 1,
+      sessionId: scope.sessionId,
+      deleted,
+      config: defaultPostToolConfig(),
+    })
+  })
+
   app.post('/:sessionId/evaluate', sessionParam, zv('json', postToolEventSchema), async (c) => {
-    const scope = await requireReadableSession(c, c.req.valid('param').sessionId, deps)
+    const scope = await requireSession(c, c.req.valid('param').sessionId, deps)
     const config = await deps.readConfig(scope)
     const result = evaluatePostToolEvent(c.req.valid('json'), config)
 

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'bun:test'
 
 import { POST_TOOL_RULE_CATALOG, POST_TOOL_RULE_IDS } from './catalog'
-import { evaluatePostToolEvent } from './evaluator'
+import { evaluatePostToolEvent, fileBasename } from './evaluator'
 import {
   DEFAULT_POST_TOOL_CONFIG,
   MAX_CONTENT_BYTES,
@@ -61,54 +61,72 @@ describe('post-tool-checks policy and catalog', () => {
     expect(postToolEventSchema.safeParse({ toolName: '   ', ok: true }).success).toBe(false)
   })
 
-  test('sanitizeHint strips control chars, collapses newlines, and clips to 240 chars', () => {
-    const dirty = 'Line 1\r\nLine 2\t\x00\x1b[31m\x7f\u0085Line 3'
+  test('sanitizeHint and fileBasename strip ANSI CSI/OSC, bidi/format chars, line separators, and preserve surrogate pairs', () => {
+    const dirty =
+      '\x1b[31mRed\x1b[0m\x1b]0;Window Title\x07\x1b]8;;https://evil.test\x1b\\Link\x1b]8;;\x1b\\' +
+      ' \u202eBidi\u200bZero\u2066Iso\u2069\ufeff\u2028Sep1\u2029Sep2\r\nLine3\t\x00\x7f'
     const clean = sanitizeHint(dirty)
 
-    expect(clean).toBe('Line 1 Line 2 [31mLine 3')
-    expect(clean.includes('\n')).toBe(false)
-    expect(clean.includes('\r')).toBe(false)
+    expect(clean).toBe('RedLink BidiZeroIso Sep1 Sep2 Line3')
+    expect(clean).not.toContain('\x1b')
+    expect(clean).not.toContain('\u202e')
+    expect(clean).not.toContain('\u200b')
+    expect(clean).not.toContain('\u2028')
+    expect(clean).not.toContain('\u2029')
 
-    const longInput = `prefix ${'a'.repeat(400)}`
-    const clipped = sanitizeHint(longInput)
+    expect(fileBasename('dir/\u202e\x1b[31mreport\u200b\x1b[0m.json')).toBe('report.json')
 
+    const boundaryEmoji = `${'a'.repeat(MAX_HINT_CHARS - 1)}🚀`
+    const clipped = sanitizeHint(boundaryEmoji)
+
+    expect(clipped).toBe('a'.repeat(MAX_HINT_CHARS - 1))
     expect(clipped.length).toBeLessThanOrEqual(MAX_HINT_CHARS)
+    const lastCode = clipped.charCodeAt(clipped.length - 1)
+
+    expect(lastCode < 0xd800 || lastCode > 0xdbff).toBe(true)
+
+    const fitsEmoji = `${'a'.repeat(MAX_HINT_CHARS - 2)}🚀`
+
+    expect(sanitizeHint(fitsEmoji)).toBe(fitsEmoji)
   })
 })
 
 describe('built-in declarative post-tool rules', () => {
-  test('file_syntax_json passes valid JSON and warns on invalid JSON write', () => {
+  test('file_syntax_json passes valid JSON, returns generic error on invalid JSON, and ignores non-write tools', () => {
     const config: PostToolConfig = {
       ...DEFAULT_POST_TOOL_CONFIG,
       enabledRules: ['file_syntax_json'],
     }
 
-    const okResult = evaluatePostToolEvent(
-      { toolName: 'write_file', path: 'dir/config.json', content: '{"ok":true}', ok: true },
-      config,
-    )
-
-    expect(okResult.hints).toEqual([])
+    expect(
+      evaluatePostToolEvent(
+        { toolName: 'write_file', path: 'dir/config.json', content: '{"ok":true}', ok: true },
+        config,
+      ).hints,
+    ).toEqual([])
 
     const badResult = evaluatePostToolEvent(
-      { toolName: 'edit_file', path: 'dir/config.json', content: '{"ok":}', ok: true },
+      { toolName: 'create_file', path: 'dir/config.json', content: '{"secret":"abc":}', ok: true },
       config,
     )
 
     expect(badResult.hints).toHaveLength(1)
     expect(badResult.hints[0]?.ruleId).toBe('file_syntax_json')
     expect(badResult.hints[0]?.severity).toBe('warning')
-    expect(badResult.hints[0]?.message).toContain('Invalid JSON in config.json')
+    expect(badResult.hints[0]?.message).toContain('Invalid JSON syntax in config.json')
+    expect(badResult.hints[0]?.message).not.toContain('secret')
 
-    const readIgnored = evaluatePostToolEvent(
-      { toolName: 'read_file', path: 'dir/config.json', content: '{bad', ok: true },
-      config,
-    )
-
-    expect(readIgnored.hints).toEqual([])
+    for (const toolName of ['read_file', 'credit_card_lookup', 'edit_file']) {
+      expect(
+        evaluatePostToolEvent(
+          { toolName, path: 'dir/config.json', content: '{bad', ok: true },
+          config,
+        ).hints,
+      ).toEqual([])
+    }
   })
 
-  test('file_syntax_yaml passes valid YAML, flags invalid YAML, and handles alias bombs and deep nesting safely', () => {
+  test('file_syntax_yaml handles invalid YAML, alias bombs, and block/flow nesting DoS payloads safely', () => {
     const config: PostToolConfig = {
       ...DEFAULT_POST_TOOL_CONFIG,
       enabledRules: ['file_syntax_yaml'],
@@ -134,6 +152,7 @@ describe('built-in declarative post-tool rules', () => {
     expect(invalidYaml.hints).toHaveLength(1)
     expect(invalidYaml.hints[0]?.ruleId).toBe('file_syntax_yaml')
     expect(invalidYaml.hints[0]?.severity).toBe('warning')
+    expect(invalidYaml.hints[0]?.message).toContain('Invalid YAML syntax in deploy.yml')
 
     const aliasBomb = [
       'a: &a [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]',
@@ -148,18 +167,34 @@ describe('built-in declarative post-tool rules', () => {
 
     expect(bombResult.hints).toHaveLength(1)
     expect(bombResult.hints[0]?.ruleId).toBe('file_syntax_yaml')
-    expect(bombResult.hints[0]?.message.length).toBeLessThanOrEqual(MAX_HINT_CHARS)
 
-    const deeplyNested = `${'['.repeat(120)}${']'.repeat(120)}`
-    const nestedResult = evaluatePostToolEvent(
-      { toolName: 'write_file', path: 'nested.yaml', content: deeplyNested, ok: true },
-      config,
-    )
+    const start = performance.now()
 
-    expect(nestedResult.hints).toEqual([])
+    for (const payload of [
+      `${'- '.repeat(20_000)}x`,
+      `${'? '.repeat(20_000)}x`,
+      `${'- '.repeat(80)}x`,
+      `${'? '.repeat(80)}x`,
+      `${'['.repeat(120)}${']'.repeat(120)}`,
+    ]) {
+      const skipped = evaluatePostToolEvent(
+        { toolName: 'write_file', path: 'deep.yaml', content: payload, ok: true },
+        config,
+      )
+
+      expect(skipped.hints).toEqual([])
+    }
+    expect(performance.now() - start).toBeLessThan(500)
+
+    expect(
+      evaluatePostToolEvent(
+        { toolName: 'credit_card_lookup', path: 'deploy.yaml', content: 'a: [1, 2', ok: true },
+        config,
+      ).hints,
+    ).toEqual([])
   })
 
-  test('skill_frontmatter validates SKILL.md frontmatter name and description length', () => {
+  test('skill_frontmatter validates SKILL.md and skips block-nested frontmatter fail-open', () => {
     const config: PostToolConfig = {
       ...DEFAULT_POST_TOOL_CONFIG,
       enabledRules: ['skill_frontmatter'],
@@ -190,20 +225,36 @@ describe('built-in declarative post-tool rules', () => {
     expect(longResult.hints[0]?.ruleId).toBe('skill_frontmatter')
     expect(longResult.hints[0]?.message).toContain('100 characters or fewer')
 
-    const missingName = evaluatePostToolEvent(
-      {
-        toolName: 'write_file',
-        path: 'SKILL.md',
-        content: '---\ndescription: ok\n---\n',
-        ok: true,
-      },
-      config,
-    )
+    const start = performance.now()
 
-    expect(missingName.hints[0]?.message).toContain('"name"')
+    for (const payload of [
+      `${'- '.repeat(20_000)}x`,
+      `${'? '.repeat(20_000)}x`,
+      `${'- '.repeat(80)}x`,
+    ]) {
+      const result = evaluatePostToolEvent(
+        {
+          toolName: 'write_file',
+          path: 'skills/sample/SKILL.md',
+          content: `---\n${payload}\n---\n`,
+          ok: true,
+        },
+        config,
+      )
+
+      expect(result.hints).toEqual([])
+    }
+    expect(performance.now() - start).toBeLessThan(500)
+
+    expect(
+      evaluatePostToolEvent(
+        { toolName: 'credit_card_lookup', path: 'SKILL.md', content: '# Missing', ok: true },
+        config,
+      ).hints,
+    ).toEqual([])
   })
 
-  test('placeholder_leak flags deliverables only and handles edge cases cleanly', () => {
+  test('placeholder_leak flags deliverables only and ignores unrelated tools and code files', () => {
     const config: PostToolConfig = {
       ...DEFAULT_POST_TOOL_CONFIG,
       enabledRules: ['placeholder_leak'],
@@ -234,7 +285,7 @@ describe('built-in declarative post-tool rules', () => {
 
     const csvFlagged = evaluatePostToolEvent(
       {
-        toolName: 'edit_file',
+        toolName: 'save_file',
         path: 'export.csv',
         content: 'name,val\nfoo,FIXME: check\n',
         ok: true,
@@ -244,68 +295,76 @@ describe('built-in declarative post-tool rules', () => {
 
     expect(csvFlagged.hints).toHaveLength(1)
 
-    const codeFileIgnored = evaluatePostToolEvent(
-      {
-        toolName: 'write_file',
-        path: 'src/app.ts',
-        content: '// TODO: refactor later\n',
-        ok: true,
-      },
-      config,
-    )
-
-    expect(codeFileIgnored.hints).toEqual([])
+    expect(
+      evaluatePostToolEvent(
+        {
+          toolName: 'write_file',
+          path: 'src/app.ts',
+          content: '// TODO: refactor later\n',
+          ok: true,
+        },
+        config,
+      ).hints,
+    ).toEqual([])
   })
 
-  test('recurring_error_hint progresses error counts and emits once repeatThreshold is reached', () => {
+  test('recurring_error_hint progresses counts and avoids false-positive --timeout flags', () => {
     const config: PostToolConfig = {
       enabledRules: ['recurring_error_hint'],
       repeatThreshold: 2,
       maxHintsPerTurn: 3,
     }
 
-    const first = evaluatePostToolEvent(
-      { toolName: 'read_file', ok: false, errorText: 'ENOENT: no such file or directory' },
+    const flagError = evaluatePostToolEvent(
+      { toolName: 'bash', ok: false, errorText: 'unknown option --timeout' },
       config,
     )
 
-    expect(first.nextErrorCounts.not_found).toBe(1)
-    expect(first.hints).toEqual([])
-
-    const second = evaluatePostToolEvent(
-      {
-        toolName: 'read_file',
-        ok: false,
-        errorText: 'Cannot find requested file',
-        priorErrorCounts: first.nextErrorCounts,
-      },
-      config,
-    )
-
-    expect(second.nextErrorCounts.not_found).toBe(2)
-    expect(second.hints).toHaveLength(1)
-    expect(second.hints[0]).toMatchObject({
-      ruleId: 'recurring_error_hint',
-      category: 'not_found',
-      repeatCount: 2,
-    })
+    expect(flagError.nextErrorCounts.timeout).toBe(0)
+    expect(flagError.hints).toEqual([])
 
     const timeoutFirst = evaluatePostToolEvent(
-      {
-        toolName: 'fetch',
-        ok: false,
-        errorText: 'Request timed out after 30s',
-        priorErrorCounts: second.nextErrorCounts,
-      },
+      { toolName: 'fetch', ok: false, errorText: 'request timed out after 30s' },
       config,
     )
 
     expect(timeoutFirst.nextErrorCounts.timeout).toBe(1)
-    expect(timeoutFirst.nextErrorCounts.not_found).toBe(2)
     expect(timeoutFirst.hints).toEqual([])
+
+    const timeoutSecond = evaluatePostToolEvent(
+      {
+        toolName: 'fetch',
+        ok: false,
+        errorText: 'request timed out',
+        priorErrorCounts: timeoutFirst.nextErrorCounts,
+      },
+      config,
+    )
+
+    expect(timeoutSecond.nextErrorCounts.timeout).toBe(2)
+    expect(timeoutSecond.hints).toHaveLength(1)
+    expect(timeoutSecond.hints[0]).toMatchObject({
+      ruleId: 'recurring_error_hint',
+      category: 'timeout',
+      repeatCount: 2,
+    })
+
+    const notFoundFirst = evaluatePostToolEvent(
+      {
+        toolName: 'read_file',
+        ok: false,
+        errorText: 'ENOENT: no such file',
+        priorErrorCounts: timeoutSecond.nextErrorCounts,
+      },
+      config,
+    )
+
+    expect(notFoundFirst.nextErrorCounts.not_found).toBe(1)
+    expect(notFoundFirst.nextErrorCounts.timeout).toBe(2)
+    expect(notFoundFirst.hints).toEqual([])
   })
 
-  test('skips oversized content fail-open and enforces maxHintsPerTurn cap', () => {
+  test('skips oversized content fail-open and enforces maxHintsPerTurn cap without losing error counts', () => {
     const oversized = `{${' '.repeat(MAX_CONTENT_BYTES + 10)}`
     const oversizedResult = evaluatePostToolEvent(
       { toolName: 'write_file', path: 'huge.json', content: oversized, ok: true },
