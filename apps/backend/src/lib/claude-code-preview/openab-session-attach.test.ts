@@ -1,6 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
+import { HandoffContentionError } from '@/mexerica/handoff-admission'
+import { StaleHandoffAbortError } from '@/mexerica/handoff-turn-fence'
+
 import { attachOpenAbSession } from './openab-session-attach'
 import { localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
@@ -194,6 +197,151 @@ test('confirmed model and effort override start defaults on resume and a fresh n
   )
   expect(calls[1]?.method).toBe('create')
   expect(calls[1]?.runtime?.defaults).toEqual({ model: 'chosen-model', effort: 'high' })
+})
+
+test('aborts pre-RPC with 0 loadSession calls if renewal signal aborts while loadFence.verify is suspended', async () => {
+  attachment = { openabSessionId: 'existing', runtimeUrl: endpoint.url }
+  const controller = new AbortController()
+  let verifyEntered!: () => void
+  let releaseVerify!: () => void
+  const verifyInFlight = new Promise<void>((resolve) => {
+    verifyEntered = resolve
+  })
+  const verifyGate = new Promise<void>((resolve) => {
+    releaseVerify = resolve
+  })
+  let released = 0
+
+  const attaching = attachOpenAbSession(
+    client(),
+    'team',
+    'conversation',
+    endpoint,
+    [],
+    undefined,
+    undefined,
+    undefined,
+    () =>
+      Promise.resolve({
+        release: () => {
+          released++
+        },
+        generation: 1,
+        handoffEpoch: 1,
+        signal: controller.signal,
+        verify: async () => {
+          verifyEntered()
+          await verifyGate
+
+          return true
+        },
+        isSuperseded: () => Promise.resolve(false),
+      }),
+  )
+
+  await verifyInFlight
+  controller.abort()
+  releaseVerify()
+
+  await expect(attaching).rejects.toBeInstanceOf(HandoffContentionError)
+  expect(calls).toHaveLength(0)
+  expect(released).toBe(1)
+
+  // When superseded instead of merely contended, throws StaleHandoffAbortError with 0 loadSession calls.
+  const controller2 = new AbortController()
+
+  controller2.abort()
+  await expect(
+    attachOpenAbSession(
+      client(),
+      'team',
+      'conversation',
+      endpoint,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      () =>
+        Promise.resolve({
+          release: () => {
+            released++
+          },
+          generation: 1,
+          handoffEpoch: 1,
+          signal: controller2.signal,
+          isSuperseded: () => Promise.resolve(true),
+        }),
+    ),
+  ).rejects.toBeInstanceOf(StaleHandoffAbortError)
+  expect(calls).toHaveLength(0)
+  expect(released).toBe(2)
+})
+
+test('createSession fallback aborts pre-RPC and before persisting binding when loadFence is aborted', async () => {
+  // No existing attachment -> fallback to createSession.
+  attachment = null
+  const aborted = new AbortController()
+
+  aborted.abort()
+  await expect(
+    attachOpenAbSession(
+      client(),
+      'team',
+      'conversation',
+      endpoint,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      () =>
+        Promise.resolve({
+          release: () => undefined,
+          generation: 1,
+          handoffEpoch: 1,
+          signal: aborted.signal,
+          isSuperseded: () => Promise.resolve(false),
+        }),
+    ),
+  ).rejects.toBeInstanceOf(HandoffContentionError)
+  expect(calls).toHaveLength(0)
+  expect(attachment).toBeNull()
+
+  // Abort occurring AFTER createSession resolves but BEFORE setConversationPreviewAttachment persists binding.
+  const midCreate = new AbortController()
+  const baseClient = client()
+  const slowCreateClient: TeamPreviewClient = {
+    ...baseClient,
+    createSession: async (...args) => {
+      const res = await baseClient.createSession(...args)
+
+      midCreate.abort()
+
+      return res
+    },
+  }
+
+  await expect(
+    attachOpenAbSession(
+      slowCreateClient,
+      'team',
+      'conversation',
+      endpoint,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      () =>
+        Promise.resolve({
+          release: () => undefined,
+          generation: 1,
+          handoffEpoch: 1,
+          signal: midCreate.signal,
+          isSuperseded: () => Promise.resolve(false),
+        }),
+    ),
+  ).rejects.toBeInstanceOf(HandoffContentionError)
+  expect(calls).toHaveLength(1)
+  expect(attachment).toBeNull()
 })
 
 // Mexerica (MEP-997): a machine above its RAM limit starts no new session; it resumes one.

@@ -23,6 +23,9 @@ export const MAX_SOURCES_ITEMS: number
 export const MAX_SOURCE_DOMAIN_LENGTH: number
 export const MAX_SOURCE_FILE_NAME_LENGTH: number
 export const MAX_SOURCE_SNIPPET_LENGTH: number
+export const MAX_MAP_PINS: number
+export const MAX_MAP_PIN_LABEL_LENGTH: number
+export const MAX_MAP_IMAGE_LENGTH: number
 
 export const CATALOG_LIMITS: Readonly<{
   catalogVersion: number
@@ -210,11 +213,48 @@ export const LINK_PREVIEW_LIMITS: Readonly<Record<string, number>>
 export function linkPreviewToMarkdown(block: LinkPreviewBlock): string
 export const linkPreviewBlockSpec: BlockSpec<'link-preview', LinkPreviewProps>
 
+export interface MapPin {
+  lat: number
+  lng: number
+  label: string
+}
+
+export interface MapProps {
+  pins: MapPin[]
+  zoom?: number
+  title?: string
+}
+
+export interface MapBlock {
+  v: 1
+  type: 'map'
+  props: MapProps
+  fallback?: string
+}
+
+export interface MapView {
+  lat: number
+  lng: number
+  zoom: number
+}
+
+export const mapPinSchema: z.ZodType<MapPin>
+export const mapPropsSchema: z.ZodType<MapProps>
+export const MAP_LIMITS: Readonly<Record<string, number>>
+export const MAP_SIZE: Readonly<{ width: number; height: number; padding: number }>
+export const MAP_MIN_ZOOM: number
+export const MAP_MAX_ZOOM: number
+export function projectToWorld(lat: number, lng: number, zoom: number): { x: number; y: number }
+export function fitMapView(pins: readonly MapPin[], zoom?: number): MapView
+export function openStreetMapUrl(view: MapView, marker?: boolean): string
+export function mapToMarkdown(block: MapBlock): string
+export const mapBlockSpec: BlockSpec<'map', MapProps>
+
 export type ChatUiBlock =
-  CalloutBlock | InfoCardBlock | DataTableBlock | SourcesBlock | LinkPreviewBlock
+  CalloutBlock | InfoCardBlock | DataTableBlock | SourcesBlock | LinkPreviewBlock | MapBlock
 export type ChatUiBlockType = ChatUiBlock['type']
 export type ChatUiCatalogId =
-  'callout@1' | 'info-card@1' | 'data-table@1' | 'sources@1' | 'link-preview@1'
+  'callout@1' | 'info-card@1' | 'data-table@1' | 'sources@1' | 'link-preview@1' | 'map@1'
 
 export interface BlockEnvelope<TType extends string = string, TProps = unknown> {
   v: 1
@@ -283,6 +323,7 @@ export const BUILTIN_BLOCK_SPECS: readonly [
   typeof dataTableBlockSpec,
   typeof sourcesBlockSpec,
   typeof linkPreviewBlockSpec,
+  typeof mapBlockSpec,
 ]
 
 export const CATALOG: Catalog<ChatUiBlock>

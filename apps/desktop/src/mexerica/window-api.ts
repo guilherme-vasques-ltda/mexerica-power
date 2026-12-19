@@ -68,13 +68,8 @@ import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
-import type { SavedKey } from './voice/saved-keys'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
-import type {
-  TranscriptionCapabilities,
-  TranscriptionProvider,
-  TranscriptionUsage,
-} from './voice/transcription'
+import type { TranscriptionWindowApi } from './voice/transcription-window-api'
 import type { WhatsappOp, WhatsappResult } from './whatsapp/client'
 import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 
@@ -91,6 +86,7 @@ export type MexericaWindowApi = SealedWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
   AudioToolsWindowApi &
+  TranscriptionWindowApi &
   ComputerUseWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
@@ -158,17 +154,14 @@ type MexericaBridge = AiBridge & {
   atlasUnshareConnection(teamId: string, connectionId: string): Promise<void>
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
+  /** The raw answer of the team's default model route; null when the server has none. */
+  mexericaTeamDefaultModel(teamId: string): Promise<unknown>
+  mexericaSaveTeamDefaultModel(teamId: string, value: unknown): Promise<unknown>
   mexericaVoiceCapabilities(): Promise<VoiceCapabilities | null>
   mexericaVoiceKeys(): Promise<VoiceKey[]>
   mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
   mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
   mexericaRemoveVoiceKey(provider: VoiceProvider): Promise<void>
-  mexericaTranscriptionCapabilities(): Promise<TranscriptionCapabilities | null>
-  mexericaTranscriptionKeys(): Promise<SavedKey<TranscriptionProvider>[]>
-  mexericaSaveTranscriptionKey(key: string): Promise<SavedKey<TranscriptionProvider>>
-  mexericaTestTranscriptionKey(): Promise<SavedKey<TranscriptionProvider>>
-  mexericaRemoveTranscriptionKey(): Promise<void>
-  mexericaTranscriptionUsage(): Promise<TranscriptionUsage | null>
   /** With a choice, reads in that model and voice without saving it, as the preview does. */
   mexericaSpeak(
     requestId: string,

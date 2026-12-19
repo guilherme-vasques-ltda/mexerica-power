@@ -1,14 +1,17 @@
 import {
+  chatPreviewSettingsPatch,
   parseChatPreviewSettings,
   parseLinkPreviewAnswer,
+  parseStaticMapAnswer,
 } from '../../shared/mexerica/chat-previews.ts'
 import { call } from '../atlas/client'
 
-import type { ChatPreviewSettings } from '../../shared/mexerica/chat-previews.ts'
+import type { ChatPreviewSettings, MapPinRequest } from '../../shared/mexerica/chat-previews.ts'
 
 const base = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/mexerica-chat-previews`
 
-/** Link previews' IPC channels (MEP-1100), spread into main.ts's (main-channels.ts). */
+/** Link previews' (MEP-1100) and maps' (MEP-1101) IPC channels, spread into main.ts's
+ * (main-channels.ts). */
 export const chatPreviewChannels = {
   /** What the server read from the page; null when it has no previews (an old server) or failed. */
   'mexerica:chatLinkPreview': async (_e: unknown, teamId: string, url: string) => {
@@ -23,7 +26,25 @@ export const chatPreviewChannels = {
       return null
     }
   },
-  /** The team's switch; null when the server has none. */
+  /** The map the server drew for these places; null when it has no maps (an old server) or failed. */
+  'mexerica:chatMap': async (
+    _e: unknown,
+    teamId: string,
+    pins: MapPinRequest[],
+    zoom: number | undefined,
+  ) => {
+    try {
+      const body = {
+        pins: pins.map(({ lat, lng, label }) => ({ lat, lng, label })),
+        ...(zoom === undefined ? {} : { zoom }),
+      }
+
+      return parseStaticMapAnswer(await call('POST', `${base(teamId)}/map`, body))
+    } catch {
+      return null
+    }
+  },
+  /** The team's switches; null when the server has none. */
   'mexerica:chatPreviewSettings': async (_e: unknown, teamId: string) => {
     try {
       return parseChatPreviewSettings(await call('GET', `${base(teamId)}/settings`))
@@ -34,12 +55,10 @@ export const chatPreviewChannels = {
   'mexerica:chatSavePreviewSettings': async (
     _e: unknown,
     teamId: string,
-    settings: ChatPreviewSettings,
+    settings: Partial<ChatPreviewSettings>,
   ) => {
     const saved = parseChatPreviewSettings(
-      await call('PUT', `${base(teamId)}/settings`, {
-        linkPreviews: settings.linkPreviews,
-      }),
+      await call('PUT', `${base(teamId)}/settings`, chatPreviewSettingsPatch(settings)),
     )
 
     if (!saved) throw new Error('The server sent settings this app cannot read')

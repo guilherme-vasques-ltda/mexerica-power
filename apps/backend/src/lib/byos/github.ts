@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { generateAppJwt } from '@/lib/byos/github-app-auth'
 import { GITHUB_API, GithubApiError, githubFetch, USER_AGENT } from '@/lib/byos/github-http'
 
@@ -112,40 +113,66 @@ export async function getInstallation(installationId: number): Promise<GithubIns
 }
 
 type InstallationToken = { token: string; expiresAt: Date }
-const installationTokenCache = new Map<number, InstallationToken>()
-const installationTokenInflight = new Map<number, Promise<InstallationToken>>()
+const installationTokenCache = new Map<string, InstallationToken>()
+const installationTokenInflight = new Map<string, Promise<InstallationToken>>()
 
-export async function getInstallationToken(installationId: number): Promise<InstallationToken> {
-  const cached = installationTokenCache.get(installationId)
+function tokenCacheKey(installationId: number, permissions?: Record<string, string>): string {
+  if (!permissions) return String(installationId)
+  const pairs = Object.entries(permissions)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join(',')
+
+  return `${String(installationId)}:${pairs}`
+}
+
+export async function getInstallationToken(
+  installationId: number,
+  permissions?: Record<string, string>,
+): Promise<InstallationToken> {
+  const key = tokenCacheKey(installationId, permissions)
+  const cached = installationTokenCache.get(key)
 
   if (cached && cached.expiresAt.getTime() - 60_000 > Date.now()) return cached
 
-  const inflight = installationTokenInflight.get(installationId)
+  const inflight = installationTokenInflight.get(key)
 
   if (inflight) return inflight
 
+  const init: GithubRequestInit = permissions
+    ? {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ permissions }),
+      }
+    : { method: 'POST' }
   const refresh = appRequest<{ token: string; expires_at: string }>(
     `/app/installations/${String(installationId)}/access_tokens`,
-    { method: 'POST' },
+    init,
   )
     .then((raw) => {
       const out = { token: raw.token, expiresAt: new Date(raw.expires_at) }
 
-      installationTokenCache.set(installationId, out)
+      installationTokenCache.set(key, out)
 
       return out
     })
     .finally(() => {
-      installationTokenInflight.delete(installationId)
+      installationTokenInflight.delete(key)
     })
 
-  installationTokenInflight.set(installationId, refresh)
+  installationTokenInflight.set(key, refresh)
 
   return refresh
 }
 
 export function invalidateInstallationToken(installationId: number): void {
-  installationTokenCache.delete(installationId)
+  const prefix = `${String(installationId)}:`
+
+  installationTokenCache.delete(String(installationId))
+  for (const key of installationTokenCache.keys()) {
+    if (key.startsWith(prefix)) installationTokenCache.delete(key)
+  }
 }
 
 async function installationRequest<T>(

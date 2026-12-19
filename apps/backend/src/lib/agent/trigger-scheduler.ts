@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Queue, UnrecoverableError, Worker } from 'bullmq'
 import { ObjectId } from 'mongodb'
 
@@ -9,11 +10,12 @@ import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { berga } from '@/mexerica/berga/hooks'
 import { countingTriggerFailures } from '@/mexerica/trigger-auto-pause'
+import { dispatchCronWithPrecheck } from '@/mexerica/trigger-precheck'
 
 import { taskReports } from './task-reports'
 import { closeThreadQueue } from './thread-queue'
 import { agentTriggers, liveTriggerShapeFilter } from './trigger-db'
-import { executeTrigger } from './trigger-executor'
+import { executeTrigger, fireTrigger } from './trigger-executor'
 import { TRIGGER_PAUSED } from './trigger-executor-authorization'
 import { whoseJob } from './trigger-job-owner'
 import { startMissedRunDetector, stopMissedRunDetector } from './trigger-missed-runs'
@@ -73,9 +75,12 @@ export async function initTriggerScheduler(): Promise<boolean> {
           const { executeResourceBatch } = await import('./resource-turn')
           const { runResourceJob } = await import('./resource-window')
 
-          await runResourceJob(job, token, executeResourceBatch)
+          return await runResourceJob(job, token, executeResourceBatch)
+        }
+        if (job.name === 'bot-dispatch-turn') {
+          const { executeBotDispatchTurn } = await import('@/mexerica/bot-dispatch/turn-executor')
 
-          return
+          return await executeBotDispatchTurn(job, token)
         }
         if (job.name === 'answer-delivery') {
           const { deliverWaitingAnswers } = await import('./deliver-waiting-answers')
@@ -110,6 +115,13 @@ export async function initTriggerScheduler(): Promise<boolean> {
         // fire that races it must not execute an already-expired trigger.
         if (trigger.expiresAt && trigger.expiresAt.getTime() <= Date.now()) return
         if (trigger.triggerType !== 'cron') return
+        if (trigger.precheck) {
+          await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
+            fireTrigger(trigger, undefined, { ...scheduledFireOf(job), fireId: deliveryKey }),
+          )
+
+          return
+        }
         // Recorded before the turn so a long or failing turn still counts as fired.
         // A missed run is over only once a turn has run (recordTriggerRan).
         await agentTriggers().updateOne({ _id: trigger._id }, { $set: { lastFiredAt: new Date() } })

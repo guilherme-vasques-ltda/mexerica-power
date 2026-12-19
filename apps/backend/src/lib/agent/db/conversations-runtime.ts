@@ -25,17 +25,34 @@ export async function clearConversationPreviewTurn(
   sessionId: string,
   teamId: string,
   turnKey: string,
+  options?: { preserveHandoff?: boolean },
 ): Promise<void> {
   await agentConversations().updateOne(
     { sessionId, teamId, 'claudeCodePreviewContext.activeTurnKey': turnKey },
     {
+      ...(options?.preserveHandoff
+        ? { $set: { 'claudeCodePreviewContext.handedOffTurnKey': turnKey } }
+        : {}),
       $unset: {
         'claudeCodePreviewContext.activeTurnKey': '',
         'claudeCodePreviewContext.activeTurnOrigin': '',
         'claudeCodePreviewContext.activeTurnHuman': '',
+        'claudeCodePreviewContext.ownerRequestId': '',
+        'claudeCodePreviewContext.directTurnNonce': '',
         'claudeCodePreviewContext.notebookSource': '',
         'claudeCodePreviewContext.pluginWake': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
+        pendingUnsignedSteers: '',
+        ...(options?.preserveHandoff
+          ? {
+              'claudeCodePreviewContext.handoffAdoptionId': '',
+              'claudeCodePreviewContext.handoffAdoptionExpiresAt': '',
+            }
+          : {
+              'claudeCodePreviewContext.handedOffTurnKey': '',
+              'claudeCodePreviewContext.handoffAdoptionId': '',
+              'claudeCodePreviewContext.handoffAdoptionExpiresAt': '',
+            }),
       },
     },
   )
@@ -200,7 +217,10 @@ export async function forgetConversationPreviewSession(
 
   await updateConversationSettings(
     { sessionId, teamId, 'claudeCodePreview.openabSessionId': openabSessionId },
-    { $unset: { claudeCodePreview: '' }, ...(pick ? { $set: { initialSessionConfig } } : {}) },
+    {
+      $unset: { claudeCodePreview: '', pendingUnsignedSteers: '' },
+      ...(pick ? { $set: { initialSessionConfig } } : {}),
+    },
     { actorId: 'system', via: 'session_lost' },
   )
 }

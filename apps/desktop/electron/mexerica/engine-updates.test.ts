@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { classifyEngineUpdateError } from './engine-update-error.ts'
 import {
   ENGINE_UPDATE_EVERY_MS,
   ENGINE_UPDATE_RELAUNCH_MS,
@@ -369,4 +370,40 @@ test('the time of the last look survives a relaunch', () => {
 
   assert.equal(scheduler.state().scannedAt, undefined)
   assert.equal(later.state().scannedAt, '2026-12-10T08:00:00.000Z')
+})
+
+test('a failed update exposes its classified error kind and clears on success', async () => {
+  const { scheduler, control } = setup([opencode], { opencode: ['1.14.25', '1.19.6'] })
+
+  control.failing.add('opencode')
+  scheduler.start()
+  await scheduler.tick()
+  const [failed] = scheduler.state().engines
+
+  assert.equal(failed?.status, 'failed')
+  assert.equal(failed?.errorKind, 'unknown')
+  assert.equal(failed?.version, '1.14.25')
+
+  control.failing.delete('opencode')
+  scheduler.retry('opencode')
+  await scheduler.tick()
+  const [recovered] = scheduler.state().engines
+
+  assert.equal(recovered?.status, 'current')
+  assert.equal(recovered?.errorKind, undefined)
+})
+
+test('classifyEngineUpdateError maps raw errors to safe categories without leaking paths', () => {
+  assert.equal(
+    classifyEngineUpdateError(new Error('Command failed: /Users/alice/.local/bin/codex\nEACCES')),
+    'permission',
+  )
+  assert.equal(
+    classifyEngineUpdateError('\u001b[31mrequest failed: ENOTFOUND registry.npmjs.org\u001b[0m'),
+    'network',
+  )
+  assert.equal(classifyEngineUpdateError(new Error('Command timed out after 120000ms')), 'timeout')
+  assert.equal(classifyEngineUpdateError(new Error('Install Node.js to update')), 'node_missing')
+  assert.equal(classifyEngineUpdateError(new Error('npm failed')), 'unknown')
+  assert.equal(classifyEngineUpdateError(null), 'unknown')
 })

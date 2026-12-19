@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import crypto from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -158,6 +159,12 @@ bindingScoped.get('/credentials', requireLinearMemberAccess(), async (c) => {
     binding,
     c.req.header('Authorization'),
     c.req.query('identity'),
+    {
+      sessionId: c.get('sessionId'),
+      conversationAgent: (c.var as Record<string, unknown>).conversationAgent,
+      cliToken: c.get('cliToken'),
+      agentRun: c.get('agentRun'),
+    },
   )
 
   if (expiresAt) c.header('X-Credentials-Expires-At', expiresAt.toISOString())

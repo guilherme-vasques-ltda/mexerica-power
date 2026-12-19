@@ -8,6 +8,7 @@ import { voicePreferenceCollection } from '../speech-voices'
 
 import { requestTeam } from './relay-deps'
 
+import type { DelegateWait } from './berga-delegate-store'
 import type { AuthedEnv, OwnedBot } from '@/mexerica/bot-storage/access'
 import type { Context } from 'hono'
 
@@ -25,6 +26,8 @@ import type { Context } from 'hono'
 export const BERGA_DRIVE_VERSION = 1
 /** The kinds of action that can be allowed: a private task, and a simple event of the person's own. */
 export const BERGA_DRIVE_ACTIONS = ['task', 'event'] as const
+/** The kinds offered and taken today. A private task has no voice path yet, so it is not offered. */
+export const BERGA_DRIVE_OFFERED: readonly BergaDriveAction[] = ['event']
 /** How long it may last, in minutes. */
 export const BERGA_DRIVE_MINUTES = [15, 30, 60] as const
 /** Bots one permission may name. */
@@ -41,6 +44,9 @@ export type BergaDrive = {
   expiresAt: Date
   /** The one call it serves, once a call took it. */
   callId?: string
+  /** The request waiting for that call's yes, and how many it confirmed (berga-delegate-store.ts). */
+  waiting?: DelegateWait
+  confirmed?: number
 }
 
 export type BergaDriveStore = {
@@ -124,7 +130,7 @@ export type BergaDriveDeps = {
 
 const view = (drive: BergaDrive | null) => ({
   version: BERGA_DRIVE_VERSION,
-  actions: BERGA_DRIVE_ACTIONS,
+  actions: BERGA_DRIVE_OFFERED,
   minutes: BERGA_DRIVE_MINUTES,
   ...(drive
     ? {
@@ -175,7 +181,7 @@ export function bergaDriveRoutes(released: () => boolean, deps: BergaDriveDeps) 
       !actions?.length ||
       !bots ||
       bots.length > BERGA_DRIVE_BOTS_MAX ||
-      !actions.every((action) => (BERGA_DRIVE_ACTIONS as readonly string[]).includes(action))
+      !actions.every((action) => (BERGA_DRIVE_OFFERED as readonly string[]).includes(action))
     )
       throw new AppError(
         400,

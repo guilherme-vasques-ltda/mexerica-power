@@ -33,6 +33,7 @@ import {
   chatSettingsReply,
   withChatSettings,
 } from '@/mexerica/chat-settings/card'
+import { publishDecisionToSlack } from '@/mexerica/slack-decision-cards'
 import { vaultDestination } from '@/mexerica/vault-secret-card'
 
 import { computerDesktop } from '../computer-desktop'
@@ -196,7 +197,8 @@ function requestHandler(
       })) as ExplicitUserDecision & Record<string, unknown>
       const { category, question, body, options: choices, multiSelect, questions } = output
 
-      await addInputRequest(ctx.sessionId, requestOwner(ctx), {
+      const ownerUserId = requestOwner(ctx)
+      const entry = {
         id: toolCallId,
         ...(await askInChannel(ctx, category, question)),
         category,
@@ -225,10 +227,24 @@ function requestHandler(
         ...(desktop ? { desktop } : {}),
         ...(typeof args.expiresAt === 'string' ? { expiresAt: new Date(args.expiresAt) } : {}),
         askedAt: new Date(),
-      }).catch((err: unknown) => {
-        // The card is already in the transcript; only the Inbox misses it.
-        logError('agent.pending_decision.persist_failed', err, { session_id: ctx.sessionId })
-      })
+      }
+      const persisted = await addInputRequest(ctx.sessionId, ownerUserId, entry)
+        .then(() => true)
+        .catch((err: unknown) => {
+          // The card is already in the transcript; only the Inbox misses it.
+          logError('agent.pending_decision.persist_failed', err, { session_id: ctx.sessionId })
+
+          return false
+        })
+
+      if (persisted) {
+        await publishDecisionToSlack({
+          sessionId: ctx.sessionId,
+          ownerUserId,
+          teamId: ctx.teamId,
+          request: { ...entry, status: 'open' },
+        })
+      }
 
       return {
         ...output,

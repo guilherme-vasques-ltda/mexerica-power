@@ -6,6 +6,7 @@ import { Switch } from '../../components/ui/Switch'
 import { SettingsRow } from '../voice/SettingsCard'
 
 import { sky } from './copy.ts'
+import { LearnMore } from './LearnMore'
 import { LIVE_CREDENTIAL_COPY, LIVE_PROVIDER_COPY, liveMediaWords } from './live-view.ts'
 import { mayTrainOnKey } from './live-settings.ts'
 
@@ -13,21 +14,16 @@ import type { SkyKey } from './copy.ts'
 import type { LiveConfig } from './live-bridge.ts'
 import type { LiveKeySource } from './live-settings.ts'
 
-const KEY_COPY: Record<
-  LiveKeySource,
-  { title: SkyKey; add: SkyKey; replace: SkyKey; same: SkyKey }
-> = {
+const KEY_COPY: Record<LiveKeySource, { title: SkyKey; add: SkyKey; replace: SkyKey }> = {
   gemini_live: {
     title: 'Gemini key',
     add: 'Add the Gemini key',
     replace: 'Replace the Gemini key',
-    same: 'This key is saved separately from the Gemini Decisions key.',
   },
   openai_realtime: {
     title: 'OpenAI key',
     add: 'Add the OpenAI key',
     replace: 'Replace the OpenAI key',
-    same: 'This key is saved separately from the OpenAI Decisions key.',
   },
 }
 
@@ -75,7 +71,6 @@ export function LiveKey({
           <p data-live-key-status={saved ? 'saved' : 'missing'} className="mt-0.5 text-tertiary">
             {sky(saved ? 'Saved in the macOS Keychain. It is never shown again.' : 'No key saved.')}
           </p>
-          <p className="mt-0.5 text-tertiary">{sky(copy.same)}</p>
         </div>
         <Button
           size="xs"
@@ -87,13 +82,19 @@ export function LiveKey({
           {sky(saved ? 'Replace' : 'Add key')}
         </Button>
       </div>
-      <p role={asking ? 'status' : undefined} className="text-[12px] text-tertiary">
-        {asking
-          ? sky('Type the key in the Mexerica window that opened.')
-          : sky(
+      {asking ? (
+        <p role="status" className="text-[12px] text-tertiary">
+          {sky('Type the key in the Mexerica window that opened.')}
+        </p>
+      ) : (
+        <LearnMore>
+          <p>
+            {sky(
               'Mexerica opens a window of its own for the key. It goes straight to the Keychain and never passes through this page.',
             )}
-      </p>
+          </p>
+        </LearnMore>
+      )}
     </div>
   )
 }

@@ -58,3 +58,31 @@ export function moved(order: readonly string[], index: number, step: -1 | 1) {
 
   return next
 }
+
+/** The rows in a chain: each points to a listed row or a listed row points to it. */
+export function inChain(ids: readonly string[], fallbacks: Fallbacks): Set<string> {
+  const listed = new Set(ids)
+  const chained = new Set<string>()
+
+  for (const id of ids) {
+    const next = fallbacks[id]
+
+    if (next && next !== id && listed.has(next)) chained.add(id).add(next)
+  }
+
+  return chained
+}
+
+/** The fallbacks to save so `id` leaves the chain: the row before it points past it. */
+export function leaveWrites(id: string, ids: readonly string[], fallbacks: Fallbacks) {
+  const listed = new Set(ids)
+  const after = fallbacks[id]
+  const next = after && listed.has(after) ? after : null
+  const writes: [string, string | null][] = ids
+    .filter((row) => row !== id && fallbacks[row] === id)
+    .map((row) => [row, next && next !== row ? next : null])
+
+  if (fallbacks[id]) writes.push([id, null])
+
+  return writes
+}
