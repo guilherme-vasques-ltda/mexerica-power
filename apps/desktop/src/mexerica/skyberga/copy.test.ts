@@ -7,6 +7,7 @@ import { LOCALES } from '../../i18n/languages.ts'
 
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
+import { SETTINGS_KEYS, SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
 
 const here = import.meta.dirname
@@ -67,6 +68,28 @@ test('the engine card strings exist in all 10 app locales with matching placehol
     }
   }
   assert.equal(sky('Skyberga engine', undefined, 'pt-BR'), 'Motor do Skyberga')
+})
+
+test('the Settings page strings exist in all 10 app locales, with no internal name (MEP-1212)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en' && item.code !== 'pt-BR')) {
+    const table = SETTINGS_LOCALES[code as keyof typeof SETTINGS_LOCALES]
+
+    assert.ok(table, `Missing Settings locale table for ${code}`)
+    for (const key of SETTINGS_KEYS) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.deepEqual(placeholders(table[key]), placeholders(key), `${code}: ${key}`)
+      assert.equal(
+        sky(key, undefined, code),
+        table[key].replace(/\{\w+\}/g, (m) => m),
+      )
+      assert.doesNotMatch(table[key], /\bJev\b|Decisions|Realtime/, `${code}: ${key}`)
+    }
+    assert.notEqual(sky('Quick decisions (Jev)', undefined, code), 'Quick decisions (Jev)')
+  }
+  for (const key of SETTINGS_KEYS) {
+    assert.ok(Object.hasOwn(SKY_PT_BR, key), key)
+    assert.doesNotMatch(SKY_PT_BR[key], /\bJev\b|Decisions|Realtime/, key)
+  }
 })
 
 // The app's own i18n test reads every source file for `t(`: a literal there must exist in all

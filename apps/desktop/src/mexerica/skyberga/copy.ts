@@ -15,6 +15,7 @@ import { LIVE_PROVIDERS_LOCALES, LIVE_PROVIDERS_PT_BR } from './copy.live-provid
 import { POINT_PT_BR } from './copy.point.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_PT_BR } from './copy.settings.ts'
+import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { V12_PT_BR } from './copy.v12.ts'
 import { V13_PT_BR } from './copy.v13.ts'
 
@@ -39,7 +40,7 @@ export type SkyKey = keyof typeof SKY_PT_BR
 export type SkyLanguage = Locale
 export type SkyVars = Record<string, string | number>
 
-/** Active app locale. Quick strings translate in all 10 locales; legacy keys fall back to en/pt-BR. */
+/** Active app locale. Quick and Settings strings translate in all 10 locales; the rest fall back to en/pt-BR. */
 export const skyLanguage = (): SkyLanguage => locale
 
 export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLanguage()): string {
@@ -60,6 +61,7 @@ export function sky(key: SkyKey, vars?: SkyVars, language: SkyLanguage = skyLang
     LIVE_PROVIDERS_LOCALES[language],
     LIVE_FREE_KEY_LOCALES[language],
     ENGINE_LOCALES[language],
+    language === 'pt-BR' ? {} : SETTINGS_LOCALES[language],
   ] as Record<string, string>[])
     if (Object.hasOwn(table, key)) return fillText(table[key]!, vars)
 

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { credentialServices } from '../../../../../../brand/credential-services.ts'
 import { secureStorageEnabled } from '../../../auth/token-store.ts'
+import { scopedItemName } from '../../mexerica/skyberga/byok-settings.ts'
 import { macKeyPresence } from '../../mexerica/skyberga/decision-credentials.ts'
 import { liveAccounts, validLiveKey } from './live-provider.ts'
 import { geminiClientToken } from './gemini-live.ts'
@@ -9,10 +10,21 @@ import type { LiveProvider } from '../../../../../../packages/skyberga/src/v1.4.
 import type { WebContents } from 'electron'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
 
-export async function liveKeyStatus() {
-  const has = (provider: LiveProvider) =>
-    secureStorageEnabled() &&
-    macKeyPresence(credentialServices.provider, liveAccounts[provider]).catch(() => false)
+/** Whether this account, on this server, saved a Live key. Another account's item never counts. */
+export async function liveKeyStatus(account: () => string) {
+  const has = async (provider: LiveProvider) => {
+    try {
+      return (
+        secureStorageEnabled() &&
+        (await macKeyPresence(
+          credentialServices.provider,
+          scopedItemName(liveAccounts[provider], account()),
+        ))
+      )
+    } catch {
+      return false
+    }
+  }
   const [geminiLiveKeySaved, openaiRealtimeKeySaved] = await Promise.all([
     has('gemini_live'),
     has('openai_realtime'),
