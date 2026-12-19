@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:a5019abb45a3c45bb45cf01fedd5ec4ab00ef610636392fbd241fc02979b83c0"
+          "version": "repo-file-v1:sha256:d0482e1fe0be623868f45aab1cc295a43c9666ffde7578cb20696f7a870e152e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+          "version": "repo-file-v1:sha256:1621c4188f7e42c6c583857acc80e3caccd4b8346628b6897d11ce3447125921"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
@@ -360,7 +360,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+          "version": "repo-file-v1:sha256:1621c4188f7e42c6c583857acc80e3caccd4b8346628b6897d11ce3447125921"
         }
       ]
     },
@@ -418,7 +418,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+          "version": "repo-file-v1:sha256:1621c4188f7e42c6c583857acc80e3caccd4b8346628b6897d11ce3447125921"
         }
       ]
     },
@@ -714,7 +714,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+          "version": "repo-file-v1:sha256:1621c4188f7e42c6c583857acc80e3caccd4b8346628b6897d11ce3447125921"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
@@ -780,7 +780,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:a5019abb45a3c45bb45cf01fedd5ec4ab00ef610636392fbd241fc02979b83c0"
+          "version": "repo-file-v1:sha256:d0482e1fe0be623868f45aab1cc295a43c9666ffde7578cb20696f7a870e152e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",

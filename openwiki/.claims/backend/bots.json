@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",
-          "version": "repo-file-v1:sha256:67e8890a285d1413802301fd6ba7419633e37f6d3170d415f4da4c7d40a7f3c6"
+          "version": "repo-file-v1:sha256:421c016efa160c27f54413f3363555707ba68a4df995290bd932badb930a4d36"
         }
       ]
     },
@@ -236,7 +236,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx",
-          "version": "repo-file-v1:sha256:e4a5a5f80b02326b93f6c8287e3505240b95137755f5bee81d1f93a5c8d0444b"
+          "version": "repo-file-v1:sha256:289698661e7b5bf67fbe7a2e012e2cf6badf8422abd050d2d786c88c1cb0369b"
         }
       ]
     },
