@@ -623,7 +623,9 @@ const { parseDecisionChoiceValue } = await import('./slack-decision-blocks')
 const { publishDecisionToSlack } = await import('./slack-decision-cards')
 const { withDistributedSlackCardLock } = await import('./slack-decision-lock')
 const { registerSlackDecisionCardHooks } = await import('./slack-decision-wiring')
+
 registerSlackDecisionCardHooks()
+
 const { reconcileSlackDecisionCards, updateVerifiedSlackDecisionMessages } =
   await import('./slack-decision-reconcile')
 const { reconcileOrphanedPost, refreshSingleSlackDecisionCard } =
