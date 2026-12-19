@@ -106,7 +106,9 @@ const button = (text: string) => {
   return found as unknown as HTMLButtonElement
 }
 const nameField = () =>
-  dom.document.body.querySelector('[role="dialog"] input') as unknown as HTMLInputElement
+  dom.document.body.querySelector(
+    '[role="dialog"] input, .personal-area-detail form input',
+  ) as unknown as HTMLInputElement
 
 async function addPerson(name: string) {
   await act(() => button('New person').click())
@@ -125,7 +127,7 @@ async function editRow(index: number) {
     ).click(),
   )
   await settle()
-  await act(() => button('Edit').click())
+  await act(() => button('Edit here').click())
   await settle()
 }
 const rowNames = () =>
@@ -143,14 +145,14 @@ afterEach(async () => {
   extras = false
 })
 
-test('adds in a dialog, edits dates and routines in a dialog, keeps them after reopening, filters and deletes', async () => {
+test('adds in a dialog, edits dates and routines on the page, keeps them after reopening, filters and deletes', async () => {
   await mount()
   assert.match(container.textContent ?? '', /No people yet/u)
   await addPerson('Pessoa A')
   assert.equal(nameField(), null, 'the dialog closes after saving')
   await addPerson('Pessoa A')
   assert.deepEqual(rowNames(), ['Pessoa A', 'Pessoa A'], 'same names stay apart by id')
-  await act(() => button('Edit').click())
+  await act(() => button('Edit here').click())
   await settle()
 
   await act(() => button('Add date').click())
@@ -238,7 +240,7 @@ test('arrow keys move between people and Escape closes the editor', async () => 
   await act(() => rows[1]?.click())
   await settle()
   assert.match(container.textContent ?? '', /Pessoa B/u)
-  await act(() => button('Edit').click())
+  await act(() => button('Edit here').click())
   await settle()
   const name = nameField()
 
@@ -400,9 +402,11 @@ test('a contact field shows and saves only when the server keeps it', async () =
   await act(() => button('New person').click())
   await settle()
   type(nameField(), 'Pessoa com contato')
-  const contact = [...dom.document.body.querySelectorAll('[role="dialog"] label')].find((el) =>
-    el.textContent?.startsWith('Contact'),
-  )
+  const contact = [
+    ...dom.document.body.querySelectorAll(
+      '[role="dialog"] label, .personal-area-detail form label',
+    ),
+  ].find((el) => el.textContent?.startsWith('Contact'))
 
   type(contact?.querySelector('input'), 'pessoa@example.test')
   await settle()

@@ -7,6 +7,7 @@ import { fenceRow } from '../fence'
 import { TEAM_RETENTION_MS } from '../retention'
 
 import { deletionRequests } from './account-teams'
+import { anonymizeAccount, scrubNameCopies } from './anonymize'
 
 import type { Parent } from './types'
 
@@ -73,5 +74,7 @@ export const accountParent: Parent = {
       { session },
     )
   },
+  anonymize: anonymizeAccount,
+  scrub: scrubNameCopies,
   residue: async (target) => ({ users: await users().countDocuments({ _id: target.oid }) }),
 }

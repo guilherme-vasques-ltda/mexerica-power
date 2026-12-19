@@ -3,6 +3,20 @@ package ai.nuphos.android.mexerica.files
 import ai.nuphos.android.R
 import ai.nuphos.android.ui.chat.SummaryCard
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.Dp
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -183,35 +198,29 @@ internal fun MyStorageForm(
     Text(stringResource(R.string.mexerica_my_storage_intro), style = MaterialTheme.typography.bodyMedium)
     Text(stringResource(R.string.mexerica_my_storage_choose), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.semantics { heading() })
-    Column(Modifier.selectableGroup()) {
+    Text(stringResource(R.string.mexerica_my_storage_no_account), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         services.forEach { offered ->
-            val selected = offered.service == form.service
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .selectable(selected = selected, enabled = !busy, role = Role.RadioButton) {
-                        if (!selected) onForm(form.copy(service = offered.service, address = ""))
-                    }
-                    .testTag("mexerica-my-storage-service-${offered.service.id}"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = selected, onClick = null, enabled = !busy)
-                Text(offered.label, Modifier.padding(start = 12.dp).weight(1f), style = MaterialTheme.typography.bodyLarge)
-                if (offered.testing) Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.small) {
-                    Text(stringResource(R.string.mexerica_my_storage_testing), Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                }
+            ServiceCard(offered, selected = offered.service == form.service, busy = busy) {
+                onForm(form.copy(service = offered.service, address = ""))
             }
         }
     }
     val help = helpOf(form.service)
+    val serviceLabel = services.firstOrNull { it.service == form.service }?.label ?: form.service.label
+    ConnectSteps(form.service, serviceLabel)
     if (form.service == StorageService.BUNNY) SummaryCard {
         Text(stringResource(R.string.mexerica_my_storage_help_bunny_warning), style = MaterialTheme.typography.bodySmall)
     }
-    Field(R.string.mexerica_my_storage_bucket, form.bucket, help.bucket, problems[FormField.BUCKET], busy, "bucket") { onForm(form.copy(bucket = it)) }
+    Field(R.string.mexerica_my_storage_bucket, form.bucket, help.bucket, problems[FormField.BUCKET], busy, "bucket",
+        example = StorageGuides.BUCKET_EXAMPLE) { onForm(form.copy(bucket = it)) }
     if (form.service.needsAddress) Field(R.string.mexerica_my_storage_address, form.address, help.place, problems[FormField.ADDRESS], busy, "address",
-        keyboard = KeyboardType.Uri, serviceLabel = services.firstOrNull { it.service == form.service }?.label ?: form.service.label) { onForm(form.copy(address = it)) }
-    else Field(R.string.mexerica_my_storage_region, form.region, help.place, problems[FormField.REGION], busy, "region") { onForm(form.copy(region = it)) }
-    Field(R.string.mexerica_my_storage_key_id, form.keyId, help.keys, problems[FormField.KEY_ID], busy, "key-id") { onForm(form.copy(keyId = it)) }
+        keyboard = KeyboardType.Uri, serviceLabel = serviceLabel, example = StorageGuides.placeExample(form.service)) { onForm(form.copy(address = it)) }
+    else Field(R.string.mexerica_my_storage_region, form.region, help.place, problems[FormField.REGION], busy, "region",
+        example = StorageGuides.placeExample(form.service)) { onForm(form.copy(region = it)) }
+    Field(R.string.mexerica_my_storage_key_id, form.keyId, help.keys, problems[FormField.KEY_ID], busy, "key-id",
+        example = StorageGuides.keyExample(form.service)) { onForm(form.copy(keyId = it)) }
     Field(R.string.mexerica_my_storage_secret, form.secret, if (form.changing) R.string.mexerica_my_storage_secret_again else null, problems[FormField.SECRET], busy, "secret", secret = true) { onForm(form.copy(secret = it)) }
     refusal?.let { RefusalNote(R.string.mexerica_my_storage_failed, it) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -228,22 +237,24 @@ internal fun MyStorageForm(
 @Composable
 private fun Field(
     label: Int, value: String, help: Int?, problem: FormProblem?, busy: Boolean, tag: String,
-    keyboard: KeyboardType = KeyboardType.Ascii, secret: Boolean = false, serviceLabel: String = "",
+    keyboard: KeyboardType = KeyboardType.Ascii, secret: Boolean = false, serviceLabel: String = "", example: String? = null,
     onChange: (String) -> Unit,
 ) {
     val error = problem?.let { problemWords(it, serviceLabel) }
+    val name = stringResource(label)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(name, style = MaterialTheme.typography.labelLarge)
         OutlinedTextField(
             value = value,
             onValueChange = onChange,
-            label = { Text(stringResource(label)) },
+            placeholder = example?.let { { Text(stringResource(R.string.mexerica_my_storage_example, it)) } },
             singleLine = true,
             enabled = !busy,
             isError = error != null,
             visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = if (secret) KeyboardType.Password else keyboard),
             supportingText = error?.let { { Text(it) } },
-            modifier = Modifier.fillMaxWidth().testTag("mexerica-my-storage-$tag"),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = name }.testTag("mexerica-my-storage-$tag"),
         )
         if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -277,7 +288,11 @@ internal fun MyStorageConnected(
     onChange: () -> Unit, onDisconnect: () -> Unit,
 ) = Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.testTag("mexerica-my-storage-connected")) {
     SummaryCard {
-        Text(stringResource(R.string.mexerica_my_storage_connected, connection.bucket, serviceLabel), style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            StorageService.of(connection.service)?.let { StorageLogo(it, 40.dp) }
+            Text(stringResource(R.string.mexerica_my_storage_connected, connection.bucket, serviceLabel), style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f))
+        }
         connection.keyTail?.let { Text(stringResource(R.string.mexerica_my_storage_key_tail, it), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (connection.needsReconnect) Text(stringResource(R.string.mexerica_my_storage_reconnect), color = MaterialTheme.colorScheme.error,
@@ -292,6 +307,92 @@ internal fun MyStorageConnected(
             Text(stringResource(R.string.mexerica_my_storage_disconnect), color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** A service as a card: its mark on a white tile, its name, who it is good for, and a radio. */
+@Composable
+private fun ServiceCard(offered: OfferedService, selected: Boolean, busy: Boolean, onSelect: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) colors.primary.copy(alpha = 0.06f) else colors.surface,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+            .selectable(selected = selected, enabled = !busy, role = Role.RadioButton) { if (!selected) onSelect() }
+            .testTag("mexerica-my-storage-service-${offered.service.id}"),
+    ) {
+        Row(Modifier.padding(12.dp).heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            StorageLogo(offered.service, 40.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(offered.label, style = MaterialTheme.typography.titleSmall)
+                    if (offered.testing) Surface(color = colors.secondaryContainer, shape = MaterialTheme.shapes.small) {
+                        Text(stringResource(R.string.mexerica_my_storage_testing), Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall, color = colors.onSecondaryContainer)
+                    }
+                }
+                Text(stringResource(pitchOf(offered.service)), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            RadioButton(selected = selected, onClick = null, enabled = !busy)
+        }
+    }
+}
+
+/** A service's mark on a white tile with a border, the same in light and dark. */
+@Composable
+internal fun StorageLogo(service: StorageService, size: Dp) {
+    val shape = RoundedCornerShape(size / 4)
+    Box(Modifier.size(size).clip(shape).background(Color.White).border(1.dp, Color(0x1F000000), shape),
+        contentAlignment = Alignment.Center) {
+        AsyncImage(model = StorageGuides.logo(service), imageLoader = ai.nuphos.android.ui.components.agentImageLoader(),
+            contentDescription = null, modifier = Modifier.size(size * 0.65f))
+    }
+}
+
+/** The three steps to connect the chosen service, and the link to its guide in the browser. */
+@Composable
+private fun ConnectSteps(service: StorageService, serviceLabel: String) {
+    val uri = LocalUriHandler.current
+    val locale = LocalConfiguration.current.locales[0]
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = RoundedCornerShape(12.dp), color = colors.surfaceVariant.copy(alpha = 0.5f),
+        modifier = Modifier.fillMaxWidth().testTag("mexerica-my-storage-steps")) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.mexerica_my_storage_how_to_connect, serviceLabel), style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { heading() })
+            stepsOf(service).forEachIndexed { index, step ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
+                        Text("${index + 1}", style = MaterialTheme.typography.labelMedium, color = colors.onPrimary)
+                    }
+                    Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 2.dp))
+                }
+            }
+            TextButton(onClick = { uri.openUri(StorageGuides.url(service, locale)) },
+                contentPadding = PaddingValues(horizontal = 0.dp),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-my-storage-guide")) {
+                Text(stringResource(R.string.mexerica_my_storage_get_keys))
+                Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.padding(start = 6.dp).size(16.dp))
+            }
+        }
+    }
+}
+
+private fun pitchOf(service: StorageService) = when (service) {
+    StorageService.R2 -> R.string.mexerica_my_storage_pitch_r2
+    StorageService.AWS -> R.string.mexerica_my_storage_pitch_aws
+    StorageService.B2 -> R.string.mexerica_my_storage_pitch_b2
+    StorageService.BUNNY -> R.string.mexerica_my_storage_pitch_bunny
+    StorageService.MAMUTE -> R.string.mexerica_my_storage_pitch_mamute
+}
+
+private fun stepsOf(service: StorageService) = when (service) {
+    StorageService.R2 -> listOf(R.string.mexerica_my_storage_step_r2_1, R.string.mexerica_my_storage_step_r2_2, R.string.mexerica_my_storage_step_r2_3)
+    StorageService.AWS -> listOf(R.string.mexerica_my_storage_step_aws_1, R.string.mexerica_my_storage_step_aws_2, R.string.mexerica_my_storage_step_aws_3)
+    StorageService.B2 -> listOf(R.string.mexerica_my_storage_step_b2_1, R.string.mexerica_my_storage_step_b2_2, R.string.mexerica_my_storage_step_b2_3)
+    StorageService.BUNNY -> listOf(R.string.mexerica_my_storage_step_bunny_1, R.string.mexerica_my_storage_step_bunny_2, R.string.mexerica_my_storage_step_bunny_3)
+    StorageService.MAMUTE -> listOf(R.string.mexerica_my_storage_step_mamute_1, R.string.mexerica_my_storage_step_mamute_2, R.string.mexerica_my_storage_step_mamute_3)
 }
 
 private class Help(val bucket: Int, val place: Int, val keys: Int)

@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
+import ai.nuphos.android.mexerica.removed.RemovedPersonAvatar
 import ai.nuphos.android.model.NuphosUser
 import ai.nuphos.android.ui.theme.LocalAvatarGradient
 import ai.nuphos.android.ui.theme.LocalAvatarForeground
@@ -27,6 +28,7 @@ fun NuphosAvatar(
     size: Dp = 40.dp,
     modifier: Modifier = Modifier,
 ) {
+    if (user.removed) return RemovedPersonAvatar(size, modifier)
     val shape = CircleShape
     Box(
         modifier

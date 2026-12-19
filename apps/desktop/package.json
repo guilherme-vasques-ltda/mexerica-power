@@ -165,7 +165,8 @@
         "Contents/Resources/local-runtime/cua-permission",
         "Contents/Resources/local-runtime/mac-screen-host",
         "Contents/Resources/local-runtime/skyberga-guard",
-        "Contents/Resources/local-runtime/skyberga-overlay"
+        "Contents/Resources/local-runtime/skyberga-overlay",
+        "Contents/Resources/local-runtime/rtc-host"
       ]
     },
     "win": {
