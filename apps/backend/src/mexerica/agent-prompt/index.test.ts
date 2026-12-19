@@ -194,4 +194,13 @@ describe('core.md', () => {
     expect(CORE).not.toContain('{{')
     expect(CORE).not.toMatch(ORIGIN_NAME)
   })
+
+  test('requires matching the requested format and reopening deliverables in # Truth', () => {
+    const start = CORE.indexOf('# Truth')
+    const next = CORE.indexOf('\n# ', start)
+    const truth = next === -1 ? CORE.slice(start) : CORE.slice(start, next)
+
+    expect(truth).toContain('exact requested format')
+    expect(truth).toContain('Reopen and read back')
+  })
 })
