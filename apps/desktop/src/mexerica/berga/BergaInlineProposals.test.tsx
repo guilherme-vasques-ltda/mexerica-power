@@ -28,6 +28,7 @@ Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
 })
 
 let proposals: BergaProposal[] = []
+let loopProposals: Record<string, unknown>[] = []
 let failIds = new Set<string>()
 const answered: { id: string; accept: boolean }[] = []
 const successToasts: { title: string; action?: { label: string; onClick: () => void } }[] = []
@@ -54,13 +55,22 @@ Object.assign(dom, {
       if (op.kind === 'tower') {
         return Promise.resolve({
           ok: true,
-          value: { items: [], nextCursor: null, requests: [], bots: [], proposals, asOf: '' },
+          value: {
+            items: [],
+            nextCursor: null,
+            requests: [],
+            bots: [],
+            proposals,
+            loopProposals,
+            asOf: '',
+          },
         })
       }
       if (op.kind === 'answer') {
         if (failIds.has(op.id)) return Promise.reject(new Error('boom'))
         answered.push({ id: op.id, accept: op.accept })
         proposals = proposals.filter((item) => item.id !== op.id)
+        loopProposals = loopProposals.filter((item) => item.id !== op.id)
 
         return Promise.resolve({ ok: true, value: { sessionId: `bot-${op.id}` } })
       }
@@ -86,6 +96,7 @@ beforeEach(() => {
   errorToasts.length = 0
   failIds = new Set()
   proposals = []
+  loopProposals = []
   dom.document.body.innerHTML = ''
 })
 
@@ -300,6 +311,8 @@ test('renders loop_control proposals separately and never includes them in Creat
       originSessionId: 'berga-1',
       createdAt: '2026-12-19T00:00:00Z',
     },
+  ]
+  loopProposals = [
     {
       id: 'l1',
       kind: 'loop_control',
@@ -307,7 +320,7 @@ test('renders loop_control proposals separately and never includes them in Creat
       loopId: '507f1f77bcf86cd799439011',
       name: 'PR semanal',
       role: '',
-      loopSummary: {
+      summary: {
         reason: 'PR semanal',
         status: 'active',
         checks: 2,
