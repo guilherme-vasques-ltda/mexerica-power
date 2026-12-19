@@ -19,6 +19,7 @@ import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory
 import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
+import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
@@ -33,7 +34,9 @@ import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
+import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
+import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
@@ -180,7 +183,7 @@ export async function previewAiSdkToolSets(
         : {}),
     }),
     chart: { render_chart: createChartTool({ allowedTypes: ctx.chartTypes }) },
-    ui: renderUiTools(ctx),
+    ui: renderUiTools({ ...ctx, uiCatalog: await teamUiCatalog(ctx.teamId, ctx.uiCatalog) }),
     artifact: { render_artifact: createArtifactTool() },
     sessions: createSessionTools(ctx.userId, ctx.sessionId, ctx.teamId),
     todos: createTodoTools(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId, ctx.teamId),
@@ -219,6 +222,8 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => driveToolModule(ctx),
   (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
+  () => Promise.resolve(sessionCheckpointToolModule()),
+  (ctx) => voiceAudioToolModule(ctx),
   (ctx) => personalAreasToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
   () => Promise.resolve(loopToolModule()),

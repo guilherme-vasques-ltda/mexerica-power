@@ -4,6 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
+import type { PlanOpening } from './PlanRuntimeCards'
 import type { RuntimeInstance } from '../../types/runtime'
 
 const dom = new Window()
@@ -95,14 +96,17 @@ mock.module('../../views/settings/RuntimeLoginDialog', () => ({
 const { createRoot } = await import('react-dom/client')
 const { PlanRuntimeCards } = await import('./PlanRuntimeCards')
 
-async function show(run: (node: ReturnType<typeof dom.document.createElement>) => Promise<void>) {
+async function show(
+  run: (node: ReturnType<typeof dom.document.createElement>) => Promise<void>,
+  onOpen?: (opening: PlanOpening) => void,
+) {
   const node = dom.document.createElement('div')
   const root = createRoot(node as unknown as HTMLElement)
 
   picked = undefined
   dom.document.body.append(node)
   try {
-    await act(async () => root.render(<PlanRuntimeCards teamId="team" />))
+    await act(async () => root.render(<PlanRuntimeCards teamId="team" onOpen={onOpen} />))
     await run(node)
   } finally {
     await act(async () => root.unmount())
@@ -115,7 +119,7 @@ test('plans show separate programs, not providers of API keys or their old runti
     assert.equal(node.querySelectorAll('li').length, 8)
     assert.doesNotMatch(node.textContent ?? '', /Maritaca|OpenRouter|\bPi\b|Engine/u)
     assert.match(node.textContent ?? '', /Claude CodeConnected/u)
-    assert.match(node.textContent ?? '', /OpenCodeOffline/u)
+    assert.match(node.textContent ?? '', /OpenCodeNot connected/u)
     assert.equal(picked, undefined)
     const button = node.querySelector<HTMLButtonElement>('button[aria-label="Connect OpenCode"]')
 
@@ -144,4 +148,30 @@ test('an existing runtime uses its own sign-in and an offline computer cannot st
   } finally {
     online = true
   }
+})
+
+test('on a page, a subscription opens there instead of in a dialog', async () => {
+  const opened: PlanOpening[] = []
+
+  await show(
+    async (node) => {
+      const grok = node.querySelector<HTMLButtonElement>('button[aria-label="Connect Grok Build"]')
+      const codex = node.querySelector<HTMLButtonElement>('button[aria-label="Connect Codex"]')
+
+      assert.ok(grok && codex)
+      await act(async () => grok.click())
+      await act(async () => codex.click())
+      assert.equal(picked, undefined)
+      assert.equal(node.querySelector('[role="dialog"]'), null)
+    },
+    (opening) => opened.push(opening),
+  )
+  assert.deepEqual(
+    opened.map(({ teamId, provider, signIn }) => [teamId, provider, signIn?.id]),
+    [
+      ['team', 'grok', 'owned-grok'],
+      ['team', 'codex', undefined],
+    ],
+  )
+  assert.equal(opened[1]?.device.deviceId, 'fixture')
 })

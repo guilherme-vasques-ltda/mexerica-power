@@ -11,6 +11,8 @@ import { linkClickMode } from '../../lib/linkClickMode'
 import { isSynthesizedAutolink } from '../../lib/markdownAutolink'
 import { markdownOnlyRehypePlugins, messageRehypePlugins } from '../../lib/messageRehypePlugins'
 import { isMac } from '../../lib/platform'
+import { ImageLinkPreview } from '../../mexerica/chat/ImageLinkPreview'
+import { replyImageGroupId } from '../../mexerica/chat/imageLinkTarget'
 import { Callout } from '../../mexerica/chat-ui/Callout'
 import { getMermaidTranslations } from '../../mexerica/chat-ui/mermaidTranslations'
 import { isCalloutType } from '../../mexerica/chat-ui/remarkCallouts'
@@ -40,7 +42,6 @@ const STREAMDOWN_CONTROLS = {
   table: { copy: true, download: true, fullscreen: true },
   mermaid: { download: true, copy: true, fullscreen: true, panZoom: true },
 }
-const REPLY_IMAGE_URL = /^https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/([a-f0-9]{24})$/ // either host
 
 function extractText(node: ReactNode): string {
   if (node == null || node === false || node === true) return ''
@@ -150,7 +151,7 @@ function createComponents(
   return {
     img: ({ src, alt, width, height }) => {
       const url = typeof src === 'string' ? src : undefined
-      const groupId = REPLY_IMAGE_URL.exec(url ?? '')?.[1]
+      const groupId = replyImageGroupId(url)
 
       return groupId ? (
         <ReplyImage
@@ -222,9 +223,11 @@ function createComponents(
       if (!link) return <>{children}</>
 
       return (
-        <ChatLink link={link} onLinkClick={onLinkClick}>
-          {children}
-        </ChatLink>
+        <ImageLinkPreview href={link} teamId={teamId}>
+          <ChatLink link={link} onLinkClick={onLinkClick}>
+            {children}
+          </ChatLink>
+        </ImageLinkPreview>
       )
     },
     blockquote: ({ children, ...props }) => {

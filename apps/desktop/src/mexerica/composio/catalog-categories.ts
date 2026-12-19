@@ -104,31 +104,6 @@ export function categoryOf(slug: string, server?: unknown): PluginCategoryId | n
   return serverCategory(server) ?? (Object.hasOwn(CATEGORY_OF, slug) ? CATEGORY_OF[slug] : null)
 }
 
-const categoryLines = (): Partial<Record<PluginCategoryId, string>> => ({
-  messaging: t('Messages and email.'),
-  'project-management': t('Tasks and projects.'),
-  document: t('Files and documents.'),
-  design: t('Designs and images.'),
-  meetings: t('Meetings and calendar.'),
-  sales: t('Customers and sales.'),
-  research: t('Web search and data.'),
-  social: t('Social networks and posts.'),
-  media: t('Video, audio and music.'),
-  maps: t('Maps, places and weather.'),
-  finance: t('Payments and accounting.'),
-  ai: t('AI models and tools.'),
-  yours: t('A plugin of your own.'),
-  'source-control': t('Code and repositories.'),
-  infrastructure: t('Cloud services.'),
-  observability: t('Errors and metrics.'),
-  databases: t('Data and databases.'),
-})
-
-/** A short line for a card we have no words of our own for. */
-export function categoryText(id: PluginCategoryId | null): string | null {
-  return (id && categoryLines()[id]) ?? null
-}
-
 /**
  * The grid's categories in order: the project's own plugins first, then each native one with ours
  * right after the one it follows.

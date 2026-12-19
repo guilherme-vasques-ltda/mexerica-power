@@ -128,6 +128,7 @@ export function loopToolModule(enabled = config.mexericaLoops): PreviewToolModul
         const loop = await scheduleLoop({
           ...scopeOf(ctx),
           requestedBy: ctx.userId,
+          agentCaller: true,
           request: data.data,
         })
 

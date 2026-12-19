@@ -1,6 +1,7 @@
 // Settings > Voice with made-up data, for screenshots: vite --config vite.voice-preview.config.mjs
 // ?theme=dark, ?lang=en, ?relay=1 (a server that carries live calls with OpenAI, its default), ?v1=1 (the earlier screen),
-// ?eleven=1 (reading aloud with Google, Grok and ElevenLabs, with the account's own voices).
+// ?eleven=1 (reading aloud with Google, Grok and ElevenLabs, with the account's own voices),
+// ?audio=on|off|some|connect (audio tools for Bots: in use for all, off, for some Bots, key missing).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -8,6 +9,19 @@ const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 const eleven = Boolean(params.get('eleven'))
 const readers = ['google', 'xai', 'elevenlabs']
+const audio = params.get('audio')
+const elevenKey = eleven || (audio !== null && audio !== 'connect')
+const audioChoice = {
+  enabled: audio === 'on' || audio === 'some',
+  tools: ['speech', 'sound_effects', 'clean_audio'],
+  skill: true,
+  bots: audio === 'some' ? { mode: 'some', ids: ['b1', 'b3'] } : { mode: 'all', except: [] },
+}
+const fixtureBots = [
+  ['b1', 'Bot de Suporte'],
+  ['b2', 'Bot de Notas'],
+  ['b3', 'Bot de Relatórios'],
+].map(([sessionId, title]) => ({ sessionId, title, avatar: 'a', isOwner: true }))
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 localStorage.setItem('nuphos.theme', theme)
@@ -17,7 +31,7 @@ if (eleven) localStorage.setItem('mexerica.voice.readAloud.u1', 'elevenlabs')
 const voice = {
   version: 1,
   call: [],
-  keys: eleven ? ['openai', ...readers] : ['openai', 'google', 'xai'],
+  keys: eleven || audio ? ['openai', ...readers] : ['openai', 'google', 'xai'],
   realtime: [],
   stt: ['openai', 'google', 'xai'],
   speechVoices: eleven ? readers : [],
@@ -25,6 +39,15 @@ const voice = {
   ...(params.get('v1') ? {} : { settingsV2: true }),
   tts: eleven ? readers : ['openai'],
   botVoice: 1,
+  ...(audio
+    ? {
+        audioTools: {
+          services: ['elevenlabs'],
+          tools: ['speech', 'sound_effects', 'clean_audio'],
+          dailyLimit: 20,
+        },
+      }
+    : {}),
   ...(params.get('relay')
     ? {
         relay: {
@@ -42,7 +65,7 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
   mexericaVoiceCapabilities: () => voice,
   mexericaVoiceKeys: () => [
     { provider: 'openai', last4: 'f1x7', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' },
-    ...(eleven
+    ...(elevenKey
       ? [{ provider: 'elevenlabs', last4: 'k9q2', status: 'ok', checkedAt: '2026-12-01T00:00:00Z' }]
       : []),
   ],
@@ -61,8 +84,30 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
     personalKey: true,
     managed: true,
     overage: false,
+    choice: { providers: ['mamute', 'deepgram'], sources: ['whatsapp', 'files', 'meetings'] },
   }),
-  mexericaTranscriptionKeys: () => [],
+  mexericaTranscriptionKeys: () =>
+    params.get('deepgram') === 'saved'
+      ? [{ provider: 'deepgram', last4: 'k9Q2', status: 'ok', checkedAt: '2026-12-18T12:00:00Z' }]
+      : [],
+  mexericaTranscriptionPreference: () => ({
+    preference: {
+      provider: params.get('deepgram') ? 'deepgram' : 'mamute',
+      sources: { whatsapp: true, files: true, meetings: params.get('meetings') !== 'off' },
+    },
+    providers: ['mamute', 'deepgram'],
+  }),
+  mexericaSaveTranscriptionPreference: (change: unknown) => ({
+    preference: {
+      provider: (change as { provider?: string }).provider ?? 'mamute',
+      sources: { whatsapp: true, files: true, meetings: true },
+    },
+    providers: ['mamute', 'deepgram'],
+  }),
+  mexericaAudioTools: (_team: unknown, target: unknown) =>
+    (target as { botId?: string }).botId
+      ? { services: { elevenlabs: { enabled: audioChoice.enabled, allowed: audio !== 'some' } } }
+      : { choice: audioChoice },
   mexericaBotVoice: () => ({
     voice: params.get('own')
       ? {
@@ -106,6 +151,11 @@ await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 document.documentElement.setAttribute('data-mexerica-style', 'classic')
 const { queryClient } = await import('../../src/lib/query/client')
+const { queryKeys } = await import('../../src/lib/query/keys')
+
+queryClient.setQueryDefaults(queryKeys.agentSessions('t1'), { staleTime: Infinity })
+queryClient.setQueryData(queryKeys.agentSessions('t1'), fixtureBots)
+const { BotAudioToolsSection } = await import('../../src/mexerica/voice/BotAudioToolsSection')
 const { VoiceSettingsSection } = await import('../../src/mexerica/voice/VoiceSettingsSection')
 const { BotVoiceSection } = await import('../../src/mexerica/voice/BotVoiceSection')
 const { BotVoiceBadge } = await import('../../src/mexerica/voice/BotVoiceBadge')
@@ -141,9 +191,10 @@ createRoot(root).render(
                   ))}
                 </ul>
                 <BotVoiceSection teamId="t1" bot="b1" owned />
+                <BotAudioToolsSection teamId="t1" bot="b2" owned />
               </CurrentUserContext.Provider>
             ) : (
-              <VoiceSettingsSection userId="u1" />
+              <VoiceSettingsSection userId="u1" teamId="t1" />
             )}
           </div>
         </main>

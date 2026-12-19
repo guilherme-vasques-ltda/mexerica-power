@@ -47,7 +47,7 @@ export type RuntimeControl = {
   /** Picks the agent: the one a new conversation starts on, or — for an open
    *  conversation — the one it moves to. Absent, the list still shows each agent's
    *  state and fixes, with nothing to pick. */
-  onSelect?: (runtimeId: string, access?: AgentDevice['access']) => void
+  onSelect?: (runtimeId: string, access?: AgentDevice['access']) => void | Promise<void>
   /** Nothing can be picked right now: a move is in flight. A running turn does not block one (#4619). */
   selectDisabled?: boolean
   unavailable?: boolean
@@ -232,7 +232,7 @@ export function RuntimeSelector({
                 updates={updates}
                 fixes={fixes}
                 selectDisabled={selectDisabled}
-                onSelect={onSelect}
+                onSelect={onSelect ? (id, access) => void onSelect(id, access) : undefined}
               />
             ))}
           </div>

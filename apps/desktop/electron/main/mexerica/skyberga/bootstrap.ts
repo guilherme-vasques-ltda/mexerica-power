@@ -135,7 +135,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   const settings = registerSkybergaSettingsIpc(ipcMain, {
     protocol: panelProtocol,
     trusted: settingsFrame,
-    liveKeys: liveKeyStatus,
+    liveKeys: () => liveKeyStatus(core.account),
     controller,
     keychain: core.keychain,
     load: async () => ({ ...values(), decision: decision() }),

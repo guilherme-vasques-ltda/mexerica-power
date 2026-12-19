@@ -31,7 +31,7 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
       'litellm.BadRequestError: Invalid model name passed in model=gpt-9 at https://llm.internal/v1',
       'The model isn’t available',
     ],
-    ['spawn /usr/local/bin/claude ENOENT', 'The runtime couldn’t start'],
+    ['spawn /usr/local/bin/claude ENOENT', 'The AI couldn’t start'],
     ["Internal error: You've hit your 5-hour limit · resets 3pm", 'Usage limit reached'],
     ['Insufficient Balance', 'Usage limit reached'],
     [
@@ -61,9 +61,9 @@ test("a Bot's own chat names why its last reply failed, never in the provider's 
     ['turn failed: Insufficient Balance Check Failed', 'Something went wrong'],
     [
       '**Internal Error** (code: -32603) Internal error > unexpected status 401 Unauthorized: Incorrect API key provided: sk-inval***-key., url: https://api.openai.com/v1/responses',
-      'The API key or sign-in was rejected',
+      'The provider rejected the access key or the sign-in',
     ],
-    ['Authentication required', 'The API key or sign-in was rejected'],
+    ['Authentication required', 'The provider rejected the access key or the sign-in'],
     // Anything else is not guessed at, and its text stays out of the chat.
     ['upstream request req_123 failed at https://proxy.internal', 'Something went wrong'],
     ['model gpt-x: tool use not supported', 'Something went wrong'],
@@ -79,7 +79,7 @@ test("the Bot's owner can switch its runtime from the notice, unless the chat is
   let opened = 0
   const notice = failedReplyNotice(failed('Authentication required'), true, () => opened++)
 
-  assert.equal(notice?.action?.label, 'Switch runtime')
+  assert.equal(notice?.action?.label, 'Switch AI')
   notice?.action?.run()
   assert.equal(opened, 1)
   assert.equal(failedReplyNotice(failed('Authentication required'), false, noop)?.action, null)

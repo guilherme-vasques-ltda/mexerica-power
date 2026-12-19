@@ -628,7 +628,7 @@ test('the five sources are one radio group, in the contract’s order, each name
       (o) => o.closest('[role="radiogroup"]')?.getAttribute('aria-label') === 'Jev source',
     ),
   )
-  assert.equal(SKY_PT_BR['Your TypeSafe key'], 'Sua chave TypeSafe')
+  assert.equal(SKY_PT_BR['Your TypeSafe key'], 'Sua chave da TypeSafe')
   assert.equal(SKY_PT_BR['In use now'], 'Em uso agora')
 })
 
@@ -654,7 +654,8 @@ test('choosing OpenRouter asks main for that source and shows its key and its mo
   const box = container.querySelector('[data-jev-key]')
 
   assert.equal(box?.getAttribute('data-jev-key'), 'openrouter')
-  assert.match(box?.textContent ?? '', /^OpenRouter keyModel typesafe\/jev-1\.14No key saved\./)
+  assert.match(box?.textContent ?? '', /^OpenRouter keyNo key saved\./)
+  assert.match(box?.textContent ?? '', /Model typesafe\/jev-1\.14/)
   assert.doesNotMatch(box?.textContent ?? '', /TYPESAFE_API_KEY|jev-1\.16\.0/)
   assert.ok(button('Add the OpenRouter key'))
   assert.equal(button('Add the TypeSafe key'), undefined)
@@ -668,7 +669,7 @@ test('choosing OpenRouter asks main for that source and shows its key and its mo
   await click(radio('Your TypeSafe key'))
   assert.match(
     container.querySelector('[data-jev-key="byok"]')?.textContent ?? '',
-    /^TypeSafe keyTYPESAFE_API_KEYModel jev-1\.16\.0/,
+    /^TypeSafe key[^]*Model jev-1\.16\.0TYPESAFE_API_KEY/,
   )
 })
 

@@ -293,6 +293,14 @@ single source of repository rules for people and agents alike.
 - Develop and check backend-only changes from `apps/backend` and desktop-only
   changes from `apps/desktop`. A contract change that affects both lands in one
   PR so the API and the desktop client stay compatible.
+- **Keep OpenWiki and User Docs always up to date:** OpenWiki (`openwiki/`) is
+  our regenerated technical reference for agents (do not hand-edit); the user
+  manual in `apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/*.md`
+  (consulted by Berga via `mexerica_docs` and all Bots) and `docs.mexerica.app`
+  (`guilherme-vasques-ltda/docs`, `pt-br/` and `en/`) serve end users in plain
+  language. Every PR that adds or changes user-facing behavior, limits, UI
+  labels, or flags must update the matching bundled reference doc in the same PR
+  and track the matching `docs.mexerica.app` update.
 
 ### CI and runners
 

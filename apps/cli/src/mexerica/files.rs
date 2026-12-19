@@ -413,7 +413,7 @@ pub fn saved_message(path: &Path, bytes: u64, language: Option<&str>) -> String 
 /// A network failure in `language`, without the link: the ticket in it never reaches a message.
 fn transport(error: reqwest::Error, language: Option<&str>) -> anyhow::Error {
     let error = error.without_url().to_string();
-    anyhow!(lang::tr_in(language, "Could not download the file: {error}", &[("error", &error)]))
+    anyhow!(lang::tr_in(language, "Could not download the file. Try again. Details: {error}", &[("error", &error)]))
 }
 
 /// Fetches the bytes without the sign-in and without following a redirect, into a temporary file
@@ -427,7 +427,7 @@ pub async fn save(link: url::Url, path: &Path, language: Option<&str>) -> Result
     let response = client.get(link).send().await.map_err(|e| transport(e, language))?;
     if !response.status().is_success() {
         let status = response.status().as_u16().to_string();
-        bail!(lang::tr_in(language, "Could not download the file (status {status}).", &[("status", &status)]));
+        bail!(lang::tr_in(language, "Could not download the file. Try again. (error {status})", &[("status", &status)]));
     }
     if tokio::fs::try_exists(path).await.unwrap_or(false) {
         bail!(lang::tr_in(language, "{path} already exists.", &[("path", &path.display().to_string())]));
@@ -453,19 +453,19 @@ async fn write_then_publish(
     // Private from the first byte: the published name is a hard link, so it keeps this mode.
     #[cfg(unix)]
     options.mode(0o600);
-    let mut out = options.open(temporary).await.map_err(|e| at("Could not create {path}: {error}", temporary, &e))?;
+    let mut out = options.open(temporary).await.map_err(|e| at("Could not create {path}. Check the folder and try again. Details: {error}", temporary, &e))?;
     let mut stream = response.bytes_stream();
     let mut written = 0u64;
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|e| transport(e, language))?;
-        out.write_all(&chunk).await.map_err(|e| at("Could not save {path}: {error}", path, &e))?;
+        out.write_all(&chunk).await.map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
         written += chunk.len() as u64;
     }
-    out.flush().await.map_err(|e| at("Could not save {path}: {error}", path, &e))?;
-    out.sync_all().await.map_err(|e| at("Could not save {path}: {error}", path, &e))?;
+    out.flush().await.map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
+    out.sync_all().await.map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
     drop(out);
     // A hard link publishes the whole file at once and fails if the name was taken meanwhile.
-    tokio::fs::hard_link(temporary, path).await.map_err(|e| at("Could not save {path}: {error}", path, &e))?;
+    tokio::fs::hard_link(temporary, path).await.map_err(|e| at("Could not save {path}. Check the folder and try again. Details: {error}", path, &e))?;
     Ok(written)
 }
 
@@ -792,7 +792,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let error =
             save(url::Url::parse(&format!("{base}/gone")).unwrap(), &dir.path().join("a.pdf"), pt).await.unwrap_err();
-        assert_eq!(error.to_string(), "Não foi possível baixar o arquivo (status 404).");
+        assert_eq!(error.to_string(), "Não foi possível baixar o arquivo. Tente de novo. (erro 404)");
         let refused = download_url(&json!({ "url": "https://outro.example/x" }), "https://app.example", pt);
         assert_eq!(refused.unwrap_err().to_string(), "O servidor respondeu sem um link de download.");
 
@@ -820,7 +820,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let link = url::Url::parse(&format!("{base}/mexerica-storage/objects/{ticket}")).unwrap();
         let cut = save(link, &dir.path().join("a.pdf"), Some("pt-BR")).await.unwrap_err().to_string();
-        assert!(cut.starts_with("Não foi possível baixar o arquivo: "), "{cut}");
+        assert!(cut.starts_with("Não foi possível baixar o arquivo. Tente de novo. Detalhes: "), "{cut}");
         assert!(!cut.contains(ticket) && !cut.contains("mexerica-storage") && !cut.contains(&base), "{cut}");
 
         let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -830,7 +830,7 @@ mod tests {
             .await
             .unwrap_err()
             .to_string();
-        assert!(refused.starts_with("Não foi possível baixar o arquivo: "), "{refused}");
+        assert!(refused.starts_with("Não foi possível baixar o arquivo. Tente de novo. Detalhes: "), "{refused}");
         assert!(!refused.contains(ticket) && !refused.contains("mexerica-storage"), "{refused}");
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }

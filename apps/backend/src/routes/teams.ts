@@ -23,6 +23,7 @@ import {
   mcpConnectionNameRoutes,
   teamConnectionNameRoutes,
 } from '@/mexerica/connection-name-routes'
+import { teamDefaultModelRoutes } from '@/mexerica/default-model/routes'
 import { createMcpConnectionIconRoutes } from '@/mexerica/mcp-connection-icon-routes'
 import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
 import { createPersonalTasksRoutes } from '@/mexerica/personal-tasks/routes'
@@ -31,6 +32,7 @@ import { createPersonalPeopleRoutes } from '@/mexerica/personal-people/routes'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
 import { createSkillLinkRoutes } from '@/mexerica/skill-links/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
+import { createChatPreviewRoutes } from '@/mexerica/chat-ui/previews-routes'
 import { createSkillsDiscoverRoutes } from '@/mexerica/skills-discover/routes'
 import { createTaskPlanRoutes } from '@/mexerica/task-plan/routes'
 import { createSharedTaskRoutes } from '@/mexerica/shared-tasks/routes'
@@ -253,6 +255,7 @@ teamScoped.post(
 teamScoped.route('/favorites', sidebarFavoritesRoutes)
 teamScoped.route('/home-layout', homeLayoutRoutes)
 teamScoped.route('/runtime-fallbacks', runtimeFallbackRoutes)
+teamScoped.route('/default-model', teamDefaultModelRoutes)
 teamScoped.route('/instructions', instructionsRoutes)
 teamScoped.route('/voice-transcriptions', voiceTranscriptionsRoutes)
 
@@ -329,6 +332,10 @@ teamScoped.route('/berga', createBergaRoutes())
 teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
 teamScoped.route('/mexerica-skill-links', createSkillLinkRoutes())
 teamScoped.route('/mexerica-skills-discover', createSkillsDiscoverRoutes())
+teamScoped.route(
+  '/mexerica-chat-previews',
+  createChatPreviewRoutes(requireTeamRole('ADMINISTRATOR')),
+)
 teamScoped.route('/mexerica-home', createMexericaHomeRoutes())
 teamScoped.route('/personal-tasks/v1', createPersonalTasksRoutes())
 teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())

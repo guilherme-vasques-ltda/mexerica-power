@@ -64,6 +64,7 @@ export function selectedDeviceId(control: RuntimeControl | undefined): string | 
 export function useMachineMemory(control: RuntimeControl | undefined): {
   memory: MachineMemory | null
   device: AgentDevice | undefined
+  devices: AgentDevice[]
 } {
   const deviceId = selectedDeviceId(control)
   const teamId = control?.teamId
@@ -80,5 +81,5 @@ export function useMachineMemory(control: RuntimeControl | undefined): {
     if (live) recordReading(live.deviceId, live.metrics)
   }, [live])
 
-  return { memory: machineMemory(device), device }
+  return { memory: machineMemory(device), device, devices: devices.list?.devices ?? [] }
 }

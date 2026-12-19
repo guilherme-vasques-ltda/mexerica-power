@@ -6,6 +6,8 @@ import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
+import { confirmedCall } from '@/mexerica/voice/relay/berga-delegate-voice'
+import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
@@ -169,6 +171,17 @@ export async function dispatchBerga(
     }
   })
   const first = parsed[0]?.title ?? ''
+  // Read before anything is kept: a chat whose mark cannot be read starts nothing.
+  const voice = await heldByVoice(origin.sessionId)
+  // The call that heard the yes, never whichever call holds the permission by now.
+  const voiceCallId = voice ? confirmedCall() : undefined
+
+  if (voice && !voiceCallId)
+    throw new AppError(
+      409,
+      'berga_origin_refused',
+      'In a live call this needs the yes of that call.',
+    )
 
   const raced = await reserveRequest({
     _id: id,
@@ -176,6 +189,7 @@ export async function dispatchBerga(
     teamId: actor.teamId,
     originSessionId: origin.sessionId,
     ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
+    ...(voice ? { voice: true as const, voiceCallId } : {}),
     turnKey,
     stepsHash,
     locale: actor.locale,

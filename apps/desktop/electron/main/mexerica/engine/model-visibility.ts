@@ -2,10 +2,15 @@ import { randomUUID } from 'node:crypto'
 import { lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+export type ModelKind = 'image' | 'video' | 'audio'
+/** What a model makes when it is not text; a model missing here makes text. */
+export type ModelKinds = Record<string, ModelKind>
+
 export type ModelVisibility = {
   showNew: boolean
   seen: { id: string; visible: boolean }[]
   available: string[]
+  kinds?: ModelKinds
 }
 
 const limit = 1000
@@ -14,16 +19,39 @@ const modelId = (id: unknown): id is string =>
 const ids = (items: unknown[]) => [...new Set(items.filter(modelId))].slice(0, limit)
 const pathOf = (folder: string) => join(folder, 'model-visibility.json')
 const invalid = () => new Error('The model list is unavailable.')
+// Batch, free and TEE copies, and models that do not answer in text, start hidden.
+// The same variants src/mexerica/connect-ai/modelFilters.ts hides in the list.
+const variant = (id: string) => /:(?:batch|free|tee)$/iu.test(id)
+const KINDS = new Set<unknown>(['image', 'video', 'audio'])
 
-export function observeModels(previous: ModelVisibility, listed: unknown[]): ModelVisibility {
+function kindsOf(available: string[], kinds: unknown): ModelKinds | undefined {
+  if (!kinds || typeof kinds !== 'object') return undefined
+  const listed = new Set(available)
+  const kept = Object.entries(kinds).filter(
+    (entry): entry is [string, ModelKind] => listed.has(entry[0]) && KINDS.has(entry[1]),
+  )
+
+  return kept.length ? Object.fromEntries(kept) : undefined
+}
+
+export function observeModels(
+  previous: ModelVisibility,
+  listed: unknown[],
+  kinds?: ModelKinds,
+): ModelVisibility {
   const available = ids(listed)
+  const made = kindsOf(available, kinds)
   const visibility = new Map(previous.seen.map(({ id, visible }) => [id, visible]))
   const seen = [...new Set([...available, ...visibility.keys()])].slice(0, limit * 2)
 
   return {
     showNew: previous.showNew,
     available,
-    seen: seen.map((id) => ({ id, visible: visibility.get(id) ?? previous.showNew })),
+    seen: seen.map((id) => ({
+      id,
+      visible: visibility.get(id) ?? (previous.showNew && !made?.[id] && !variant(id)),
+    })),
+    ...(made ? { kinds: made } : {}),
   }
 }
 
@@ -94,7 +122,10 @@ export function readModelVisibility(folder: string, initial: string[]): ModelVis
     if (seen.size !== value.seen.length || value.available.some((id) => !seen.has(id)))
       throw invalid()
 
-    return { showNew: value.showNew, seen: value.seen, available: ids(value.available) }
+    const available = ids(value.available)
+    const kinds = kindsOf(available, value.kinds)
+
+    return { showNew: value.showNew, seen: value.seen, available, ...(kinds ? { kinds } : {}) }
   } catch (cause) {
     if ((cause as NodeJS.ErrnoException).code !== 'ENOENT') throw invalid()
 

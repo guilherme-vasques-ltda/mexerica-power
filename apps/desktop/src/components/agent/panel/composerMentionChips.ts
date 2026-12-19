@@ -23,7 +23,7 @@ export {
   mentionedMembers,
 } from './messageMentionText'
 
-export type ComposerSendMode = 'queue' | 'computerWait'
+export type ComposerSendMode = 'queue' | 'steer' | 'computerWait'
 
 /** What a send carries besides its text: the teammates its chips mention.
  *  It answers whether it took the draft: false is a refusal, and the composer

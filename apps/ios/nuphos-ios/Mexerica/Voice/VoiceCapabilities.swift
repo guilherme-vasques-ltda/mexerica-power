@@ -103,6 +103,11 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
     var geminiTerms: Int?
     /// The version of the choice to let a Gemini call reach the Bot; nil on servers before it.
     var geminiBot: Int?
+    /// The version of a call that reaches the Berga, to be asked about the work; nil on servers before it or off.
+    var berga: Int?
+    static let bergaVersion = 1
+    /// The version of what a person may let Berga do by voice in one call; nil on servers before it or off.
+    var bergaActs: Int?
 
     static func parse(_ value: Any?) -> VoiceRelayOffer? {
         guard let relay = value as? [String: Any],
@@ -114,7 +119,16 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
         return VoiceRelayOffer(providers: offered, maxCallSeconds: max,
                                silenceChoices: [30, 60, 120, 300].filter(choices.contains),
                                geminiTerms: (relay["geminiTerms"] as? NSNumber)?.intValue,
-                               geminiBot: (relay["geminiBot"] as? NSNumber)?.intValue)
+                               geminiBot: (relay["geminiBot"] as? NSNumber)?.intValue,
+                               berga: whole(relay["berga"]), bergaActs: whole(relay["bergaActs"]))
+    }
+
+    /// A whole number sent as a number: never `true`, a fraction or a text read as one.
+    private static func whole(_ value: Any?) -> Int? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        let double = number.doubleValue
+        guard double == double.rounded(), abs(double) <= Double(Int32.max) else { return nil }
+        return Int(double)
     }
 }
 

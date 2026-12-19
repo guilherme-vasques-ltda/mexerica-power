@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_tagline">把你的 AI 訂閱帶到同一張桌子上，\n和 Bot 一起工作。</string>
+    <string name="welcome_tagline">認識 Berga 與你的 Bot 團隊。\n使用你的帳號登入以保持同步。</string>
     <string name="welcome_sign_in">登入或建立帳號</string>
     <string name="welcome_own_server">使用你自己的伺服器</string>
     <string name="welcome_art">Bot 坐在長桌旁的插畫</string>
     <string name="welcome_language">語言</string>
+    <string name="welcome_sync_hint">使用與 Desktop 相同的帳號登入，即可同步 Berga、你的 Bot 與電腦。</string>
 </resources>

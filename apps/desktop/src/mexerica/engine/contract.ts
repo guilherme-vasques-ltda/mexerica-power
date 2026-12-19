@@ -68,7 +68,11 @@ export type EngineApi = {
   engineModels(
     instance: string,
     action: 'read' | 'refresh' | { visible: string[]; showNew: boolean },
-  ): Promise<{ showNew: boolean; models: { id: string; visible: boolean }[] }>
+  ): Promise<{
+    showNew: boolean
+    /** `kind` is what the model makes when it is not text; older apps leave it out. */
+    models: { id: string; visible: boolean; kind?: 'image' | 'video' | 'audio' }[]
+  }>
   engineRemove(instance: string): Promise<void>
   engineChange(input: EngineSwitch): Promise<{ runtimeId: string }>
 }

@@ -34,6 +34,7 @@ export type AppShortcutAction =
   | 'open-computers'
   | 'open-updates'
   | 'toggle-sidebar'
+  | 'toggle-broadcast-mode'
   | 'toggle-dock'
   | 'toggle-dock-expanded'
   | 'shortcuts-help'

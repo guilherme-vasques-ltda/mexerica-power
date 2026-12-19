@@ -131,7 +131,7 @@ function LiveVoiceRow({
   )
 }
 
-export function VoiceSettingsSection({ userId }: { userId: string }) {
+export function VoiceSettingsSection({ userId, teamId }: { userId: string; teamId?: string }) {
   const voice = useVoiceCapabilities(userId)
   const keys = useVoiceKeys(userId, Boolean(voice?.keys.length))
   const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
@@ -149,6 +149,7 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
     return (
       <VoiceBlocksScreen
         userId={userId}
+        teamId={teamId}
         voice={voice}
         keys={keys}
         intro={<VoiceIntro voice={voice} />}
