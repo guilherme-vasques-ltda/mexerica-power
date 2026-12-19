@@ -34,7 +34,15 @@ for (const [key, value] of Object.entries({
   Object.defineProperty(globalThis, key, { configurable: true, value })
 
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
-mock.module('./ConnectionChecks', () => ({ ConnectionChecks: () => null }))
+const checksBlocked: boolean[] = []
+
+mock.module('./ConnectionChecks', () => ({
+  ConnectionChecks: ({ blocked }: { blocked?: boolean }) => {
+    checksBlocked.push(Boolean(blocked))
+
+    return null
+  },
+}))
 
 const { createRoot } = await import('react-dom/client')
 const { KeyForm } = await import('./KeyForm')
@@ -113,6 +121,10 @@ test('a key from another company is named, and Connect waits for the right one',
       'This key looks like it is from Anthropic, and this field is for OpenAI. Paste the right key or switch provider.',
     )
     assert.equal(view.connect()?.disabled, true)
+    const field = view.container.querySelector('input[type="password"]')
+
+    assert.equal(field?.getAttribute('aria-invalid'), 'true')
+    assert.equal(checksBlocked.at(-1), true)
     view.connect()?.click()
     assert.deepEqual(view.saved, [])
     assert.doesNotMatch(view.container.textContent ?? '', /SYNTHETIC-MARKER/u)
@@ -120,6 +132,11 @@ test('a key from another company is named, and Connect waits for the right one',
     await view.type('sk-proj-SYNTHETICfixture0123456789')
     assert.equal(view.alert(), '')
     assert.equal(view.connect()?.disabled, false)
+    assert.equal(
+      view.container.querySelector('input[type="password"]')?.getAttribute('aria-invalid'),
+      null,
+    )
+    assert.equal(checksBlocked.at(-1), false)
     view.connect()?.click()
     assert.deepEqual(view.saved, ['openai'])
   } finally {

@@ -8,8 +8,6 @@ import path from 'node:path'
 
 import { app } from 'electron'
 
-import { keyIssuerConflict } from '../../src/mexerica/connect-ai/apiKeyIssuer.ts'
-import { connectAiProviderFor } from '../../src/mexerica/connect-ai/catalog.ts'
 import { parseConnectAiLinks } from '../../src/mexerica/connect-ai/links.ts'
 import { stillCurrent } from '../account-request.ts'
 import { authSession } from '../auth-session.ts'
@@ -20,7 +18,7 @@ import { refreshBorrowed } from '../main/mexerica/engine/announcement.ts'
 import { provedKeyFailure } from '../main/mexerica/provider-key-proof.ts'
 
 import { appWindow } from './app-window.ts'
-import { modelCheck } from './model-check.ts'
+import { keyConflictAt, modelCheck } from './model-check.ts'
 
 import type { ConnectAiLink } from '../../src/mexerica/connect-ai/links.ts'
 import type { IpcMainInvokeEvent } from 'electron'
@@ -76,9 +74,8 @@ export const connectAiChannels = {
       typeof key !== 'string'
     )
       throw new Error('Invalid request.')
-    const card = connectAiProviderFor(baseUrl)
 
-    if (!/^\S{1,4096}$/u.test(key.trim()) || (card && keyIssuerConflict(card.id, key)))
+    if (!/^\S{1,4096}$/u.test(key.trim()) || keyConflictAt(baseUrl, key))
       return { failure: { reason: 'key', request: '' } }
 
     return provedKeyFailure(baseUrl, protocol, key.trim())

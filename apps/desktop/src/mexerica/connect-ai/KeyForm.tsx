@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react'
+import { CircleAlert, ExternalLink } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -50,9 +50,13 @@ export function KeyForm({
 
   return (
     <div className="max-w-xl space-y-4">
-      <ConnectionFields {...{ cards, saving, change, setKey, entry, apiKey }} />
+      <ConnectionFields
+        {...{ cards, saving, change, setKey, entry, apiKey }}
+        invalid={Boolean(conflict)}
+      />
       {conflict && (
-        <p role="alert" className="text-xs leading-5 text-error">
+        <p role="alert" className="flex items-start gap-1.5 text-xs leading-5 text-error">
+          <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {conflict}
         </p>
       )}
@@ -74,6 +78,7 @@ export function KeyForm({
         fixedModel={embedded?.model}
         fixedVisible={!embedded?.models || embedded.models.includes(embedded.model)}
         saving={saving}
+        blocked={Boolean(conflict)}
         other={cards.selected === 'other'}
         choose={(next) => change({ ...cards, model: next })}
       />

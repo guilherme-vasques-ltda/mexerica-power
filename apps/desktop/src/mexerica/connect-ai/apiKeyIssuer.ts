@@ -2,7 +2,7 @@
 // key pasted into another provider's field is caught before it is sent there. A bare "sk-" is
 // shared by many providers and stays unknown; gateways and compatible addresses take any key.
 
-import { CONNECT_AI_PROVIDERS } from './catalog.ts'
+import { CONNECT_AI_PROVIDERS, connectAiProviderFor } from './catalog.ts'
 
 import type { ConnectAiProvider } from './catalog.ts'
 
@@ -42,6 +42,13 @@ export function keyIssuerConflict(providerId: string, key: string): { issuer: Pr
   const issuer = detectIssuer(key)
 
   return issuer && issuer !== provider.id ? { issuer } : null
+}
+
+/** The same check for a request headed to a provider's address, as the app's main process sees it. */
+export function keyConflictAt(baseUrl: string, key: string): { issuer: ProviderId } | null {
+  const provider = connectAiProviderFor(baseUrl)
+
+  return provider ? keyIssuerConflict(provider.id, key) : null
 }
 
 export const issuerName = (issuer: ProviderId) =>

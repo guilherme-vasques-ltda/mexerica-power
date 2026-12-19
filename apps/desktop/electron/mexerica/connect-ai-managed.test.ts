@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mock, test } from 'node:test'
 
+import { keyConflictAt } from '../../src/mexerica/connect-ai/checks.ts'
 import { authSession } from '../auth-session.ts'
 
 import type { IpcMainInvokeEvent } from 'electron'
@@ -23,7 +24,7 @@ mock.module('../main/local-runtime/index.ts', {
 mock.module('../main/mexerica/engine/announcement.ts', {
   namedExports: { refreshBorrowed: assert.fail },
 })
-mock.module('./model-check.ts', { namedExports: { modelCheck: assert.fail } })
+mock.module('./model-check.ts', { namedExports: { modelCheck: assert.fail, keyConflictAt } })
 
 const { connectAiChannels } = await import('./connect-ai.ts')
 const { acceptEngineOffer } = await import('../main/mexerica/engine/activation.ts')
