@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { connectBody, connectDraft, connectProblems, parseConnectPage } from './connect.ts'
 import { parseStorageCapabilities } from './contract.ts'
+import { openUploadSlot } from './client.ts'
 import { runStoragePlace, storagePlaceRequest } from './places.ts'
 import { parsePendingUpload, uploadSlotRequest } from './upload.ts'
 
@@ -239,4 +240,36 @@ test('an upload asks the server for a slot in the open folder and takes only a P
   assert.equal(parsePendingUpload({ file, upload: { ...upload, method: 'GET' } }), null)
   assert.equal(parsePendingUpload({ file }), null)
   assert.equal(parsePendingUpload({ upload }), null)
+})
+
+test('an upload link outside the app server is never taken', async () => {
+  const file = {
+    id: 'f1',
+    folder: 'recebidos',
+    name: 'nota.pdf',
+    size: 1200,
+    state: 'pending',
+    createdAt: CONNECTION.createdAt,
+    updatedAt: CONNECTION.createdAt,
+  }
+  const answer = (url: string) => async () => ({ file, upload: { method: 'PUT', url } })
+  const server = 'https://servidor.test'
+  const slot = { folder: 'recebidos', name: 'nota.pdf', size: 1200, contentType: 'application/pdf' }
+
+  assert.deepEqual(
+    await openUploadSlot(
+      answer(`${server}/mexerica-storage/objects/t1`),
+      server,
+      'team1',
+      'bot1',
+      slot,
+    ),
+    { name: 'nota.pdf', url: `${server}/mexerica-storage/objects/t1` },
+  )
+  for (const url of [
+    'https://outro.test/mexerica-storage/objects/t1',
+    `${server}/mexerica-storage/objects/t1?x=1`,
+    `${server}/agent/files`,
+  ])
+    await assert.rejects(openUploadSlot(answer(url), server, 'team1', 'bot1', slot))
 })

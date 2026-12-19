@@ -3,6 +3,7 @@ import { BrowserWindow, dialog } from 'electron'
 
 import {
   botDownloadLink,
+  openUploadSlot,
   readStorageCapabilities,
   readStorageQuota,
   runBotStorage,
@@ -88,7 +89,12 @@ async function upload(
   const asAccount: StorageRequest = (method, route, body) =>
     callJson(method, route, body, undefined, account)
 
-  return uploadBotFile(account, asAccount, teamId, sessionId, folder, path)
+  return uploadBotFile(
+    account,
+    (file) => openUploadSlot(asAccount, account.api, teamId, sessionId, file),
+    folder,
+    path,
+  )
 }
 
 /** The most bytes of one media read into the app to be shown; a larger one is only downloaded. */

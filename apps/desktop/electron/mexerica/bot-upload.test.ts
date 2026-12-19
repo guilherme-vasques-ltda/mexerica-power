@@ -63,45 +63,35 @@ fs.writeFileSync(note, 'conteúdo do relatório')
 const size = fs.statSync(note).size
 
 function slot(url: string) {
-  const asked: unknown[][] = []
-  const request = async (...args: unknown[]) => {
-    asked.push(args)
+  const asked: unknown[] = []
+  const open = async (file: {
+    folder: string
+    name: string
+    size: number
+    contentType: string
+  }) => {
+    asked.push(file)
 
-    return {
-      file: {
-        id: 'f1',
-        folder: 'recebidos',
-        name: 'Relatório de dezembro.pdf',
-        size,
-        state: 'pending',
-        createdAt: '2026-12-19T10:00:00.000Z',
-        updatedAt: '2026-12-19T10:00:00.000Z',
-      },
-      upload: { method: 'PUT', url, expiresAt: '2026-12-19T10:15:00.000Z' },
-    }
+    return { name: 'Relatório de dezembro.pdf', url }
   }
 
-  return { asked, request }
+  return { asked, open }
 }
 
 test('the file streams from disk to the signed link, in the folder that is open', async () => {
   received.length = 0
   refuse = false
-  const { asked, request } = slot(`${base}/mexerica-storage/objects/ticket-1`)
-  const name = await uploadBotFile(account, request, 'team1', 'bot1', 'recebidos', note)
+  const { asked, open } = slot(`${base}/mexerica-storage/objects/ticket-1`)
+  const name = await uploadBotFile(account, open, 'recebidos', note)
 
   assert.equal(name, 'Relatório de dezembro.pdf')
   assert.deepEqual(asked, [
-    [
-      'POST',
-      '/agent/bots/bot1/mexerica-storage/files?teamId=team1',
-      {
-        folder: 'recebidos',
-        name: 'Relatório de dezembro.pdf',
-        size,
-        contentType: 'application/pdf',
-      },
-    ],
+    {
+      folder: 'recebidos',
+      name: 'Relatório de dezembro.pdf',
+      size,
+      contentType: 'application/pdf',
+    },
   ])
   assert.deepEqual(received, [
     {
@@ -114,26 +104,12 @@ test('the file streams from disk to the signed link, in the folder that is open'
   ])
 })
 
-test('a link outside the app server is never sent to', async () => {
-  received.length = 0
-  for (const url of [
-    'https://outro.test/mexerica-storage/objects/t1',
-    `${base}/mexerica-storage/objects/t1?x=1`,
-    `${base}/agent/files`,
-  ]) {
-    const { request } = slot(url)
-
-    await assert.rejects(uploadBotFile(account, request, 'team1', 'bot1', 'recebidos', note))
-  }
-  assert.equal(received.length, 0)
-})
-
 test("the server's refusal of the bytes comes back with its code and plain message", async () => {
   refuse = true
-  const { request } = slot(`${base}/mexerica-storage/objects/ticket-2`)
+  const { open } = slot(`${base}/mexerica-storage/objects/ticket-2`)
 
   await assert.rejects(
-    uploadBotFile(account, request, 'team1', 'bot1', 'recebidos', note),
+    uploadBotFile(account, open, 'recebidos', note),
     (error: Error & { code?: string; status?: number }) =>
       error.code === 'storage_file_too_large' &&
       error.status === 413 &&
