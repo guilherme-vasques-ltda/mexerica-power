@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { toolResult } from '@/lib/mcp/protocol'
 import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 
@@ -48,6 +49,7 @@ function guarded(
   held: () => Promise<boolean>,
   ownerChat = 'private',
   berga?: () => Promise<boolean>,
+  delegate?: NonNullable<Parameters<typeof guardVoiceTurn>[2]>['delegate'],
 ) {
   const calls: string[] = []
   const module = {
@@ -70,6 +72,7 @@ function guarded(
     held,
     ownerChat: async () => ownerChat,
     ...(berga ? { berga } : {}),
+    ...(delegate ? { delegate } : {}),
   })
 
   return { calls, handlers: only!.handlers(ctx as never) }
@@ -128,6 +131,64 @@ test('the Berga held by a call has one tool, its overview, and gets only names, 
   }
 })
 
+test('forwarding is the one action the held Berga may ask for, and only the spoken confirmation decides it', async () => {
+  const asked: { ctx: unknown; args: unknown }[] = []
+  let yes = false
+  const { calls, handlers } = guarded(
+    async () => true,
+    'private',
+    async () => true,
+    async (who, args, handler) => {
+      asked.push({ ctx: who, args })
+
+      return yes ? handler({ confirmed: true }) : { content: [], isError: true }
+    },
+  )
+  const args = { steps: [{ botId: 'b1', prompt: 'x' }] }
+  const switches = { ...config.mexericaVoice }
+
+  // With the server switch off, as it ships, it is refused as before and nothing is asked.
+  Object.assign(config.mexericaVoice, { berga: true, bergaActs: false })
+  expect(JSON.stringify((await handlers.berga_delegate!(args)).content)).toContain('live call')
+  expect(asked).toEqual([])
+  Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+
+  // Refused there: the tool itself never runs.
+  expect((await handlers.berga_delegate!(args)).isError).toBe(true)
+  expect(calls).toEqual([])
+  yes = true
+  expect((await handlers.berga_delegate!(args)).isError).toBeFalsy()
+  expect(calls).toEqual(['berga_delegate'])
+  expect(asked).toEqual([
+    { ctx, args },
+    { ctx, args },
+  ])
+  // Every other tool is refused as before, without asking anything.
+  for (const name of names.filter((n) => !['berga_delegate', 'berga_overview'].includes(n)))
+    expect([name, (await handlers[name]!(args)).isError]).toEqual([name, true])
+  expect(asked).toHaveLength(2)
+  // A Bot that is held, and a Berga that is not, never reach the confirmation.
+  const none = () => Promise.reject(new Error('never asked'))
+  const bot = guarded(
+    async () => true,
+    'private',
+    async () => false,
+    none,
+  )
+
+  expect((await bot.handlers.berga_delegate!(args)).isError).toBe(true)
+  expect(bot.calls).toEqual([])
+  const free = guarded(
+    async () => false,
+    'private',
+    async () => true,
+    none,
+  )
+
+  expect((await free.handlers.berga_delegate!(args)).isError).toBeFalsy()
+  Object.assign(config.mexericaVoice, switches)
+})
+
 test('the Berga that is not held, and a Bot that is, are as before', async () => {
   const free = guarded(
     async () => false,
@@ -182,4 +243,57 @@ test("the owner's private chat that cannot be found is no chat: the post is refu
   expect((await only!.handlers(ctx as never).channel_post!({ channelId: 'private' })).isError).toBe(
     true,
   )
+})
+
+test('one event is the one thing created in a held Bot’s turn, by its own path and never by the calendar’s tool', async () => {
+  const switches = { ...config.mexericaVoice }
+  const asked: unknown[] = []
+  const calls: string[] = []
+  const module = {
+    definitions: [],
+    handlers: () => ({
+      calendar_create_event: () => {
+        calls.push('calendar_create_event')
+
+        return Promise.resolve(toolResult({ from: 'the calendar’s own tool' }))
+      },
+    }),
+  } as unknown as PreviewToolModule
+  const tools = (held: boolean, berga: boolean) =>
+    guardVoiceTurn([module], ctx, {
+      held: () => Promise.resolve(held),
+      berga: () => Promise.resolve(berga),
+      ownerChat: () => Promise.resolve('private'),
+      event: (who, args) => {
+        asked.push({ who, args })
+
+        return Promise.resolve(toolResult({ created: true }))
+      },
+    })[0]!.handlers(ctx as never)
+  const args = { title: 'Dentista' }
+
+  try {
+    Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+    expect((await tools(true, false).calendar_create_event!(args)).structuredContent).toEqual({
+      created: true,
+    })
+    expect(asked).toEqual([{ who: ctx, args }])
+    expect(calls).toEqual([])
+    // The Berga's own conversation never creates one, held or not by a yes.
+    expect((await tools(true, true).calendar_create_event!(args)).isError).toBe(true)
+    // With the server switch off, as it ships: refused as every other tool is.
+    Object.assign(config.mexericaVoice, { berga: true, bergaActs: false })
+    expect(
+      JSON.stringify((await tools(true, false).calendar_create_event!(args)).content),
+    ).toContain('live call')
+    expect(asked).toHaveLength(1)
+    expect(calls).toEqual([])
+    // A conversation that is not held is not this guard's: the calendar's own tool and rule decide.
+    Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+    await tools(false, false).calendar_create_event!(args)
+    expect(calls).toEqual(['calendar_create_event'])
+    expect(asked).toHaveLength(1)
+  } finally {
+    Object.assign(config.mexericaVoice, switches)
+  }
 })

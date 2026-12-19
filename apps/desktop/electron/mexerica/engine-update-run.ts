@@ -7,7 +7,7 @@ import { readCliVersion } from '../main/local-runtime/agent-cli.ts'
 import type { EngineMode } from './engine-updates.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 
-const ANSI = new RegExp(`${String.fromCodePoint(27)}\\[[\\d;?]*[A-Za-z]`, 'gu')
+export const ANSI = new RegExp(`${String.fromCodePoint(27)}\\[[\\d;?]*[A-Za-z]`, 'gu')
 /** A release number from the registry, possibly with a prerelease tag. */
 const RELEASE = /^\d+\.\d+\.\d+[\w.-]{0,40}$/u
 const plain = (text: string) => text.replaceAll(ANSI, '')

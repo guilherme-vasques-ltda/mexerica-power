@@ -103,8 +103,13 @@ export type LocalAgentLoginState = {
   error?: string
 }
 
-export type SleepPreferences = { mode: 'off' | 'tasks' | 'host'; onlyOnAC: boolean }
+export type SleepPreferences = {
+  mode: 'off' | 'tasks' | 'host'
+  onlyOnAC: boolean
+  keepScreenOn?: boolean
+}
 export type SleepState = SleepPreferences & {
+  keepScreenOn?: boolean
   supported: boolean
   active: boolean
   reason: 'unsupported' | 'off' | 'battery' | 'signed-out' | 'idle' | 'active'

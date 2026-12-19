@@ -7,6 +7,7 @@ import { openJob } from './jobs'
 import { createTranscript, readTranscript, requestUpload } from './mamute'
 import { senderFor } from './media-upload'
 import { isManaged } from './usage'
+import { workDeepgram } from './worker-deepgram'
 import { allowed, settleFile } from './worker-deps'
 import { MAX_WAIT_MS, orphanBill } from './worker-orphan'
 
@@ -19,14 +20,7 @@ import type { MessageMedia, TranscriptState } from '@/mexerica/whatsapp/inbox-tr
 export { mongoJobQueue, mongoMinuteBook } from './worker-deps'
 export type { JobQueue, OwnerKey, WorkerDeps } from './worker-deps'
 
-/** Above the bridge's own upload deadline, so a lease never ends during an upload. */
-const LEASE_MS = 8 * 60_000
 const MAX_ATTEMPTS = 5
-/** The bridge sends at most two media at once. */
-const PARALLEL = 2
-const TICK_MS = 2_000
-/** How often holds left by a stopped server are looked for, in ticks. */
-const SWEEP_TICKS = 150
 /** Before the PUT: nothing reached the provider, so another try is safe. */
 const TRANSIENT = new Set([
   'transcription_provider_unreachable',
@@ -161,6 +155,22 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     if (!first.ok) return await end(first.state)
     // Saved before the work began and never finished: its outcome is unknown, so not repeated.
     if (job.step === 'uploading' || job.step === 'creating') return await end('failed')
+    if (first.provider === 'deepgram') {
+      const paid = (revision: string) => {
+        payer = revision
+      }
+
+      return await workDeepgram({
+        deps,
+        job,
+        opened,
+        target,
+        key: first.key,
+        fence,
+        paid,
+        end: (state, done) => end(state, done && { status: 'done', id: job._id, ...done }),
+      })
+    }
     if (job.step === 'transcribing' && job.transcriptId) {
       phase = 'poll'
 
@@ -249,47 +259,5 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     } catch {
       deps.log?.('transcription.step_not_saved')
     }
-  }
-}
-
-/** Polls the queue every few seconds, at most two records at once; returns its stop. */
-export function startTranscriptionWorker(deps: WorkerDeps): () => void {
-  const state = { running: 0, stopped: false, ticks: 0 }
-  const tick = async (onlyCancelled: boolean) => {
-    while (!state.stopped && state.running < PARALLEL) {
-      const job = await deps.queue
-        .claim((deps.now ?? (() => new Date()))(), LEASE_MS, { onlyCancelled })
-        .catch(() => {
-          deps.log?.('transcription.claim_failed')
-
-          return null
-        })
-
-      if (!job) return
-      state.running++
-      void workJob(deps, job)
-        .catch(() => undefined)
-        .finally(() => {
-          state.running--
-        })
-    }
-  }
-  const timer = setInterval(() => {
-    const settings = deps.settings()
-
-    // Without upload hosts nothing can be sent: records wait, and only cancelled ones end.
-    if (settings.enabled) void tick(settings.uploadHosts.length === 0)
-    if (settings.enabled && state.ticks++ % SWEEP_TICKS === 0) {
-      void deps.usage
-        .releaseStale((deps.now ?? (() => new Date()))())
-        .catch(() => deps.log?.('transcription.usage_sweep_failed'))
-    }
-  }, TICK_MS)
-
-  timer.unref?.()
-
-  return () => {
-    state.stopped = true
-    clearInterval(timer)
   }
 }

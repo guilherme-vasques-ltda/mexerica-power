@@ -1,3 +1,4 @@
+import { bodyLimit } from 'hono/body-limit'
 import { createMiddleware } from 'hono/factory'
 
 import { AppError } from '@/lib/errors'
@@ -12,6 +13,14 @@ import { SILENCE_CHOICES } from './protocol'
 import type { VoiceProvider } from '../capabilities'
 import type { EndReason } from './protocol'
 import type { Env, MiddlewareHandler } from 'hono'
+
+/** A call request is a few short fields. */
+export const callBodyLimit = bodyLimit({
+  maxSize: 4 * 1024,
+  onError: () => {
+    throw new AppError(413, 'payload_too_large', 'The call request is too large')
+  },
+})
 
 /**
  * The team the request was verified in must be the conversation's, and on the socket also the one

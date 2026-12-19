@@ -16,15 +16,20 @@ import { CONNECT_AI_PROVIDERS } from './catalog'
 import { ConnectAiCrumbs } from './ConnectAiCrumbs'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
 import { ConnectionDetail } from './ConnectAiParts'
+import { pageOf } from './connectAiView'
 import { ConnectionList } from './ConnectionList'
+import { KeysOff, Unavailable } from './ConnectNotices'
 import { useMexericaAiModels } from './mexerica-ai-offer'
+import { PlanSetupPage } from './PlanSetupPage'
 import { ProviderPage } from './ProviderPage'
 import { RemoveAiConnection } from './RemoveAiConnection'
 import { useCardProfiles } from './useCardProfiles'
+import { useConnectionRows } from './useConnectionRows'
 import { KeyForm } from './KeyForm'
 import { hostOf, useConnectionChecks } from './verifyKey'
 
 import type { CardId, CardsDraft } from './connectAiDraft'
+import type { View } from './connectAiView'
 import type { LocalEngine } from '../engine/contract'
 
 type Props = {
@@ -35,9 +40,6 @@ type Props = {
   /** A card was just connected, as the runtime it added. */
   onConnected?: (runtimeId: string) => void
 }
-
-/** Each part is its own page: the list, Add connection, one provider, one connection. */
-type View = 'list' | 'add' | 'connect' | { detail: string }
 
 const EMPTY: CardsDraft = { selected: null, url: '', model: '' }
 
@@ -63,16 +65,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
   const [saving, setSaving] = useState(false)
   const [removeId, setRemoveId] = useState<string>()
   const { selected, url, model } = cards
-  const detail =
-    typeof view === 'object' ? profiles.find((row) => row.instanceId === view.detail) : undefined
-  const page =
-    typeof view === 'object'
-      ? detail
-        ? 'detail'
-        : 'list'
-      : view === 'connect' && !enabled
-        ? 'list'
-        : view
+  const { page, detail } = pageOf(view, profiles, enabled)
   const managedModel = managedChoice || models[0] || ''
   const entry = CONNECT_AI_PROVIDERS.find((provider) => provider.id === selected)
   const managed = profiles.find((row) => row.card === 'mexerica')
@@ -117,6 +110,15 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
     setCards({ ...EMPTY, selected: profile.card })
     setView({ detail: profile.instanceId })
   }
+
+  const { rows, quotas } = useConnectionRows({
+    teamId,
+    here,
+    profiles: enabled ? profiles : [],
+    ready: (row) => confirmed.includes(row) || (pending && row.ready),
+    subscriptions: showPlans,
+    open: openDetail,
+  })
 
   const pick = (id: CardId) => {
     if (saving) return
@@ -176,25 +178,8 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
     />
   )
 
-  const unavailable = offer.isError && (
-    <p role="status" className="text-xs text-secondary">
-      {offer.unsupportedLinux
-        ? t(
-            'On Linux, connecting an AI with a key needs glibc 2.36 or later. Systems using musl are not supported.',
-          )
-        : t('Unavailable right now')}
-    </p>
-  )
-
-  const keysOff = !enabled && (
-    <p role="status" className="text-xs text-secondary">
-      {checking
-        ? t('Checking connection…')
-        : t(
-            'This computer can’t connect an AI with a key right now. Ask your server administrator to check that it is turned on for your system.',
-          )}
-    </p>
-  )
+  const unavailable = <Unavailable failed={offer.isError} linux={offer.unsupportedLinux} />
+  const keysOff = <KeysOff enabled={enabled} checking={checking} />
 
   const body = () => {
     if (page === 'add')
@@ -218,6 +203,7 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
             teamId={teamId}
             showPlans={showPlans}
             onPick={pick}
+            onPlan={(plan) => setView({ plan })}
           />
         </>
       )
@@ -249,6 +235,16 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
         </>
       )
 
+    if (page === 'plan' && typeof view === 'object' && 'plan' in view)
+      return (
+        <PlanSetupPage
+          opening={view.plan}
+          heading={Title}
+          onAdd={() => go('add')}
+          onDone={() => go('list')}
+        />
+      )
+
     if (page === 'detail' && detail)
       return (
         <>
@@ -270,8 +266,9 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
 
     return (
       <ConnectionList
-        {...{ profiles, confirmed, pending, enabled, showPlans, teamId, saving, bare }}
-        empty={enabled && profiles.length === 0 && !offer.isLoading}
+        {...{ rows, quotas, teamId, saving, bare }}
+        canAdd={enabled || showPlans}
+        empty={!rows.length && !offer.isLoading}
         notice={
           <>
             {keysOff}
@@ -279,7 +276,6 @@ function Cards({ teamId, bare = false, onConnected, showPlans = true }: Props) {
           </>
         }
         onAdd={() => go('add')}
-        onOpen={openDetail}
       />
     )
   }

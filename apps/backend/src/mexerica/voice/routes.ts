@@ -20,6 +20,7 @@ import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from '
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { openProviderSocket } from './provider-socket'
 import { mountRealtimeRoutes } from './realtime-routes'
+import { mountBergaDrive } from './relay/berga-drive'
 import { mountSpeechRoute } from './speech-route'
 import { mongoSpeechChoiceStore, speechVoiceRoutes } from './speech-voices'
 import { transcribe } from './transcription'
@@ -35,6 +36,7 @@ export { VOICE_SPEECH_PER_HOUR } from './speech-route'
 
 import type { AudioToolsStore } from './audio-tools/store'
 import type { BotVoiceDeps } from './bot-voice-routes'
+import type { BergaDriveOptions } from './relay/berga-drive'
 import type { SttProvider, VoiceProvider } from './capabilities'
 import type { VoiceConsent } from './consent'
 import type { StoredVoiceKey, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
@@ -73,7 +75,8 @@ export type VoiceRouteDeps = {
   /** Each person's audio tools for their Bots; offered only while Bots can keep files. */
   audioTools: AudioToolsStore
   botStorage: () => boolean
-} & Omit<BotVoiceDeps, 'store'>
+} & Omit<BotVoiceDeps, 'store'> &
+  BergaDriveOptions
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const VOICE_KEY_CHECKS_PER_HOUR = 30
@@ -171,6 +174,7 @@ export function createMexericaVoiceRoutes(
     '/transcription',
     '/bots',
     '/bots/*',
+    '/relay/berga-drive',
     '/audio-tools/*',
   ])
     app.use(path, refuseWhileDeleting)
@@ -191,6 +195,7 @@ export function createMexericaVoiceRoutes(
   const account = accountVoicesFor(deps)
 
   app.route('/bots', botVoiceRoutes(offer, { ...deps, account }))
+  mountBergaDrive(app, () => offer()?.relay?.bergaActs === 1, deps)
   app.route(
     '/audio-tools',
     audioToolRoutes(offer, { choices: deps.audioTools, ownedBot: deps.ownedBot }),

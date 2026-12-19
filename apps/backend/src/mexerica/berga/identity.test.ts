@@ -41,7 +41,7 @@ describe('BERGA prompt', () => {
       expect(role).toContain(tool)
     expect(role).toContain('0-based')
     expect(role).toContain('One request per turn')
-    expect(role).toContain('{ name, role }')
+    expect(role).toContain('{ name, role, avatar?, summary? }')
     expect(role).toContain('{ requestId }')
     expect(role).not.toContain('berga_consult')
     expect(role).not.toContain('berga_directory')

@@ -122,6 +122,7 @@ const leader = [
   'berga_propose_bot',
   'berga_stop',
   'berga_tower',
+  'mexerica_docs',
 ]
 const bergaModules = () => [...modules(), ...leaderTools()]
 const bergaDeclared = (runtime?: string) =>

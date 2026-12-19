@@ -63,7 +63,7 @@ test('the runtime row names it and, pressed, closes the models and opens the run
     )
     const row = container.querySelector('button')
 
-    assert.equal(row?.getAttribute('aria-label'), 'Switch runtime')
+    assert.equal(row?.getAttribute('aria-label'), 'Switch AI')
     assert.match(row?.textContent ?? '', /Where it runs.*Claude Code on a laptop/u)
     await act(() => (row as unknown as HTMLButtonElement).click())
     assert.deepEqual(steps, ['models closed', 'runtimes'])

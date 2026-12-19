@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
 
@@ -49,7 +50,7 @@ test('lists with the team scope, never retried past the account, and parses the 
   assert.deepEqual(calls, [
     {
       method: 'GET',
-      route: `/agent/conversations/chat%3A1/gmail-reviews?teamId=${TEAM}`,
+      route: `/agent/conversations/chat%3A1/gmail-reviews?teamId=${TEAM}&provenanceFooter=1`,
       body: undefined,
       opts: { noRedirect: true },
     },
@@ -84,7 +85,7 @@ test('decides with exactly the rebuilt decision, once, with no retry', async () 
   assert.deepEqual(calls, [
     {
       method: 'POST',
-      route: `/agent/conversations/c1/gmail-reviews/review-1/decision?teamId=${TEAM}`,
+      route: `/agent/conversations/c1/gmail-reviews/review-1/decision?teamId=${TEAM}&provenanceFooter=1`,
       body: {
         revision: 'gmail.send.v1:abc',
         decision: 'edit_allow',

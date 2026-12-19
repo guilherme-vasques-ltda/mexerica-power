@@ -5,7 +5,7 @@
 // an interactive preview turn, without inventing a synthetic user message.
 import { randomUUID } from 'node:crypto'
 
-import { appendAutonomousConversationTurn } from '@/lib/agent/db'
+import * as agentDb from '@/lib/agent/db'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/empty-turn'
 import {
@@ -14,6 +14,7 @@ import {
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
 import { logError } from '@/lib/observability'
+import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
@@ -67,6 +68,8 @@ function beginTurn(context: ClaudeCodeAutonomousContext, deps: AutonomousTurnDep
       userId: context.userId,
       conversationOwnerUserId: context.conversationOwnerUserId,
       locale: context.locale,
+      ...(context.handedOffTurnKey ? { handedOffTurnKey: context.handedOffTurnKey } : {}),
+      ...(context.handoffAdoptionId ? { handoffAdoptionId: context.handoffAdoptionId } : {}),
     },
     text: '',
     reasoning: '',
@@ -81,13 +84,41 @@ async function finishTurn(
 ): Promise<void> {
   // The transcript belongs to the conversation owner, not to whoever happened
   // to run the last interactive turn.
-  const { conversationId, teamId, conversationOwnerUserId: userId, locale } = turn.context
+  const {
+    conversationId,
+    teamId,
+    conversationOwnerUserId: userId,
+    locale,
+    handedOffTurnKey,
+    handoffAdoptionId,
+  } = turn.context
   const steps =
     interrupted || toolError ? interruptToolSteps(turn.toolSteps(), toolError) : turn.toolSteps()
   const parts = [
     ...withoutEmptyTurnSentinel(turn.orderedParts.materialize(steps)),
     ...(interrupted ? [interrupted as unknown as UIMessage['parts'][number]] : []),
   ]
+
+  // Clear handedOffTurnKey / adoption lease BEFORE releasing the run and BEFORE awaiting transcript storage,
+  // so no concurrent re-adoption can observe the completed handoff and call loadSession again.
+  if (!toolError && (handedOffTurnKey || handoffAdoptionId)) {
+    try {
+      await trackAgentProducer(() =>
+        clearOrReleaseHandoffTurn(
+          conversationId,
+          teamId,
+          handedOffTurnKey,
+          handoffAdoptionId,
+          agentDb,
+        ),
+      )
+    } catch (error) {
+      logError('agent.chat.preview_handoff_clear.error', error, {
+        session_id: conversationId,
+        team_id: teamId,
+      })
+    }
+  }
 
   // Runtime termination ends the stream and its lease immediately. Database
   // persistence must not keep an idle runtime displayed as Thinking.
@@ -96,7 +127,7 @@ async function finishTurn(
     if (parts.length > 0) {
       // Shutdown waits for this write: a closed tunnel ends the turn while storage is still open.
       await trackAgentProducer(() =>
-        appendAutonomousConversationTurn({
+        agentDb.appendAutonomousConversationTurn({
           sessionId: conversationId,
           userId,
           teamId,
@@ -160,7 +191,29 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
             ? openTurn(update)
             : turns.get(key)
 
-        if (!turn) return
+        if (!turn) {
+          if (
+            update.update.kind === 'complete' &&
+            (update.handedOffTurnKey || update.handoffAdoptionId)
+          ) {
+            void trackAgentProducer(() =>
+              clearOrReleaseHandoffTurn(
+                update.conversationId,
+                update.teamId,
+                update.handedOffTurnKey,
+                update.handoffAdoptionId,
+                agentDb,
+              ),
+            ).catch((error: unknown) => {
+              logError('agent.chat.preview_handoff_clear.error', error, {
+                session_id: update.conversationId,
+                team_id: update.teamId,
+              })
+            })
+          }
+
+          return
+        }
         if (update.update.runtimeSnapshot)
           turn.emit({ type: 'runtime-state', snapshot: update.update.runtimeSnapshot })
         turns.delete(key)

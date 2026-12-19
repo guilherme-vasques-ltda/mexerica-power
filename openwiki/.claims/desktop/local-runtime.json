@@ -152,7 +152,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:7624f37dd387db48ee13baf43dc1f65e764380c5e9b2dcae38429cc0f3f97ee9"
+          "version": "repo-file-v1:sha256:ea765a575e0cfe27a3772c39b94fb7e83705b7b8e17a0698248d98a48de21839"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
@@ -160,7 +160,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
-          "version": "repo-file-v1:sha256:3ec9125742fe5f656fee772211ab2aa202f676e2641270773ddf077a9a3c6005"
+          "version": "repo-file-v1:sha256:63500ed73f9d3d8bc384bd3bd7873729a20b7ff487361ad1be1381b9628983d5"
         }
       ]
     },
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         }
       ]
     },
@@ -266,7 +266,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx",
-          "version": "repo-file-v1:sha256:3db1bab84e96066d92b0f760012613c643a993680a51112be90dcbadce051a67"
+          "version": "repo-file-v1:sha256:113d5e960457e7b8298d25e03ed9df5382a92ecbca07a21507c41af589145979"
         }
       ]
     },
@@ -322,7 +322,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:7624f37dd387db48ee13baf43dc1f65e764380c5e9b2dcae38429cc0f3f97ee9"
+          "version": "repo-file-v1:sha256:ea765a575e0cfe27a3772c39b94fb7e83705b7b8e17a0698248d98a48de21839"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
@@ -330,7 +330,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
-          "version": "repo-file-v1:sha256:3ec9125742fe5f656fee772211ab2aa202f676e2641270773ddf077a9a3c6005"
+          "version": "repo-file-v1:sha256:63500ed73f9d3d8bc384bd3bd7873729a20b7ff487361ad1be1381b9628983d5"
         }
       ]
     },
@@ -344,7 +344,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:7624f37dd387db48ee13baf43dc1f65e764380c5e9b2dcae38429cc0f3f97ee9"
+          "version": "repo-file-v1:sha256:ea765a575e0cfe27a3772c39b94fb7e83705b7b8e17a0698248d98a48de21839"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/choice.ts",
@@ -376,7 +376,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:7624f37dd387db48ee13baf43dc1f65e764380c5e9b2dcae38429cc0f3f97ee9"
+          "version": "repo-file-v1:sha256:ea765a575e0cfe27a3772c39b94fb7e83705b7b8e17a0698248d98a48de21839"
         }
       ]
     },
@@ -422,7 +422,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/catalog-models.ts",
-          "version": "repo-file-v1:sha256:51c4f7d885dab953561992bb2dd8f152e810fa40aea88a302794b96539c73eb5"
+          "version": "repo-file-v1:sha256:dbfdeae08bcf7c31a79d056ed117a1edfd1ebf1942eb55229967379f774cd856"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/catalog.test.ts",
@@ -430,7 +430,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
-          "version": "repo-file-v1:sha256:7624f37dd387db48ee13baf43dc1f65e764380c5e9b2dcae38429cc0f3f97ee9"
+          "version": "repo-file-v1:sha256:ea765a575e0cfe27a3772c39b94fb7e83705b7b8e17a0698248d98a48de21839"
         }
       ]
     },
@@ -440,7 +440,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
@@ -464,7 +464,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts",
@@ -478,7 +478,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/skyberga-overlay.swift",
@@ -492,7 +492,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/instant.ts",
@@ -506,7 +506,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",
@@ -520,7 +520,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+          "version": "repo-file-v1:sha256:b07bc8728eb89a5213e5817c8e7eb7b3ede653580a91ccc078c83748a72a7e4d"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",

@@ -7,7 +7,7 @@ use crate::acp::protocol::{
 use anyhow::{anyhow, Result};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin};
@@ -142,12 +142,58 @@ impl ContentBlock {
     }
 }
 
+#[derive(Default)]
+struct HibernationFence {
+    activity_seq: u64,
+    hibernating: bool,
+    pending_approvals: usize,
+}
+
+/// RAII token embedded in a queued `session/request_permission` [`JsonRpcMessage`].
+/// Dropping the message anywhere — handled, rejected, cancelled mid-await, dropped
+/// unread from a closed channel, or dropped with no subscriber — idempotently
+/// releases its pending-approval count so session capacity can never leak.
+pub(crate) struct PendingApprovalToken {
+    activity: Arc<SessionActivity>,
+    released: AtomicBool,
+}
+
+impl std::fmt::Debug for PendingApprovalToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PendingApprovalToken")
+            .field("released", &self.released.load(Ordering::Relaxed))
+            .finish()
+    }
+}
+
+impl PendingApprovalToken {
+    pub(crate) fn release(&self) {
+        if !self.released.swap(true, Ordering::AcqRel) {
+            self.activity.decrement_pending_approval();
+        }
+    }
+}
+
+impl Drop for PendingApprovalToken {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+
 /// Lock-free view of session activity, readable without the connection mutex.
 pub struct SessionActivity {
     pub execution: super::session_state::SessionState,
     connection_ended: AtomicBool,
     /// Milliseconds since process boot (monotonic) of the last observed activity.
     last_active_ms: AtomicU64,
+    /// Milliseconds since process boot (monotonic) of the last autonomous reader
+    /// update or permission resolution since the most recent client prompt, or 0.
+    autonomous_activity_ms: AtomicU64,
+    /// Active RAII `SessionGuard` leases pinning this session between
+    /// `acquire_session` and prompt execution.
+    active_leases: AtomicUsize,
+    /// Serializes reader-loop activity arrival against proactive hibernation start.
+    fence: std::sync::Mutex<HibernationFence>,
     /// True while a prompt turn is in flight (mutex likely held).
     prompt_in_flight: AtomicBool,
     /// Milliseconds since process boot when a client prompt began waiting on a
@@ -286,6 +332,9 @@ impl SessionActivity {
             execution: Default::default(),
             connection_ended: AtomicBool::new(false),
             last_active_ms: AtomicU64::new(Self::now_ms()),
+            autonomous_activity_ms: AtomicU64::new(0),
+            active_leases: AtomicUsize::new(0),
+            fence: std::sync::Mutex::new(HibernationFence::default()),
             prompt_in_flight: AtomicBool::new(false),
             prompt_permission_wait_ms: AtomicU64::new(0),
             agent_relay_ms: AtomicU64::new(0),
@@ -332,8 +381,16 @@ impl SessionActivity {
         (!tail.is_empty()).then(|| tail.iter().cloned().collect::<Vec<_>>().join("\n"))
     }
 
+    fn clear_all_pending_approvals(&self) {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.pending_approvals = 0;
+        self.prompt_permission_wait_ms.store(0, Ordering::Release);
+        self.agent_permission_wait_ms.store(0, Ordering::Release);
+    }
+
     fn mark_connection_ended(&self) {
         self.connection_ended.store(true, Ordering::Release);
+        self.clear_all_pending_approvals();
         self.execution.set("interrupted");
     }
 
@@ -359,6 +416,8 @@ impl SessionActivity {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clear();
+            let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+            fence.activity_seq = fence.activity_seq.wrapping_add(1);
         }
         self.prompt_in_flight.store(in_flight, Ordering::Release);
         self.execution
@@ -384,6 +443,8 @@ impl SessionActivity {
     }
 
     pub fn begin_prompt_permission_wait(&self) {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
         let _ = self.prompt_permission_wait_ms.compare_exchange(
             0,
             Self::now_ms().max(1),
@@ -393,7 +454,14 @@ impl SessionActivity {
     }
 
     pub fn end_prompt_permission_wait(&self) {
-        self.prompt_permission_wait_ms.store(0, Ordering::Release);
+        let now = Self::now_ms().max(1);
+        self.last_active_ms.store(now, Ordering::Release);
+        self.autonomous_activity_ms.store(now, Ordering::Release);
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
+        if fence.pending_approvals == 0 {
+            self.prompt_permission_wait_ms.store(0, Ordering::Release);
+        }
     }
 
     pub fn prompt_permission_wait_age(&self) -> Option<std::time::Duration> {
@@ -410,8 +478,11 @@ impl SessionActivity {
     /// millisecond would otherwise stamp itself as never having run and hand
     /// the session straight back to the eviction scan.
     pub fn mark_agent_relay(&self) {
-        self.agent_relay_ms
-            .store(Self::now_ms().max(1), Ordering::Release);
+        let now = Self::now_ms().max(1);
+        self.agent_relay_ms.store(now, Ordering::Release);
+        self.autonomous_activity_ms.store(now, Ordering::Release);
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
     }
 
     /// Elapsed time since the relay last forwarded an update, or `None` when it
@@ -426,6 +497,8 @@ impl SessionActivity {
     /// permission decision. Idempotent: a re-entry keeps the original start, so
     /// the age readers see is the age of the wait, not of the last call.
     pub fn begin_agent_permission_wait(&self) {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
         let _ = self.agent_permission_wait_ms.compare_exchange(
             0,
             Self::now_ms().max(1),
@@ -436,7 +509,151 @@ impl SessionActivity {
 
     /// Record that the decision arrived (or the request failed): no wait is open.
     pub fn end_agent_permission_wait(&self) {
-        self.agent_permission_wait_ms.store(0, Ordering::Release);
+        let now = Self::now_ms().max(1);
+        self.last_active_ms.store(now, Ordering::Release);
+        self.autonomous_activity_ms.store(now, Ordering::Release);
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
+        if fence.pending_approvals == 0 {
+            self.agent_permission_wait_ms.store(0, Ordering::Release);
+        }
+    }
+
+    /// Decrement the reader-tracked pending approval counter when a
+    /// [`PendingApprovalToken`] is released or dropped. Clears permission wait
+    /// stamps once no queued/open approvals remain.
+    fn decrement_pending_approval(&self) {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.pending_approvals = fence.pending_approvals.saturating_sub(1);
+        if fence.pending_approvals == 0 {
+            self.prompt_permission_wait_ms.store(0, Ordering::Release);
+            self.agent_permission_wait_ms.store(0, Ordering::Release);
+        }
+    }
+
+    /// Whether any permission/approval request is currently open (prompt-scoped,
+    /// agent-initiated, or just received by the reader loop before relay pickup).
+    pub fn has_pending_approval(&self) -> bool {
+        let pending = self
+            .fence
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .pending_approvals;
+        pending > 0
+            || self.prompt_permission_wait_age().is_some()
+            || self.agent_permission_wait_age().is_some()
+    }
+
+    /// Elapsed time since the last autonomous update or permission resolution
+    /// after the most recent client prompt, or `None` if none has occurred.
+    pub fn autonomous_activity_age(&self) -> Option<std::time::Duration> {
+        let last = self.autonomous_activity_ms.load(Ordering::Acquire);
+        (last != 0).then(|| std::time::Duration::from_millis(Self::now_ms().saturating_sub(last)))
+    }
+
+    pub(crate) fn clear_autonomous_activity(&self) {
+        self.autonomous_activity_ms.store(0, Ordering::Release);
+    }
+
+    pub(crate) fn acquire_lease(&self) {
+        self.active_leases.fetch_add(1, Ordering::AcqRel);
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
+    }
+
+    pub(crate) fn release_lease(&self) {
+        let _ = self
+            .active_leases
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+                Some(n.saturating_sub(1))
+            });
+    }
+
+    pub fn has_active_lease(&self) -> bool {
+        self.active_leases.load(Ordering::Acquire) > 0
+    }
+
+    pub(crate) fn active_lease_count(&self) -> usize {
+        self.active_leases.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn activity_seq(&self) -> u64 {
+        self.fence
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .activity_seq
+    }
+
+    /// Record an incoming frame in the ACP reader loop, ordered atomically
+    /// against [`Self::try_begin_hibernation`]. For `session/request_permission`
+    /// frames, embeds a [`PendingApprovalToken`] in `msg` so any drop/cancel
+    /// path automatically releases the approval count. Returns `false` if
+    /// proactive hibernation already claimed the connection before this frame arrived.
+    pub(crate) fn note_reader_message(self: &Arc<Self>, msg: &mut JsonRpcMessage) -> bool {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        if fence.hibernating {
+            return false;
+        }
+        fence.activity_seq = fence.activity_seq.wrapping_add(1);
+        let now = Self::now_ms().max(1);
+        self.last_active_ms.store(now, Ordering::Release);
+        if msg.method.as_deref() == Some("session/request_permission") && msg.id.is_some() {
+            fence.pending_approvals += 1;
+            msg.approval_token = Some(PendingApprovalToken {
+                activity: Arc::clone(self),
+                released: AtomicBool::new(false),
+            });
+            if self.in_flight() {
+                let _ = self.prompt_permission_wait_ms.compare_exchange(
+                    0,
+                    now,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                );
+            } else {
+                self.autonomous_activity_ms.store(now, Ordering::Release);
+                let _ = self.agent_permission_wait_ms.compare_exchange(
+                    0,
+                    now,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                );
+            }
+        } else if msg.method.as_deref() == Some("session/update") && !self.in_flight() {
+            self.agent_relay_ms.store(now, Ordering::Release);
+            self.autonomous_activity_ms.store(now, Ordering::Release);
+        } else if msg.method.is_some() && !self.in_flight() {
+            self.autonomous_activity_ms.store(now, Ordering::Release);
+        }
+        true
+    }
+
+    /// Atomically claim this session for proactive hibernation if and only if
+    /// no reader activity, pending approval, active lease, in-flight turn,
+    /// autonomous relay, or background execution state intervened since
+    /// `expected_seq`.
+    pub(crate) fn try_begin_hibernation(
+        &self,
+        expected_seq: u64,
+        relay_grace: std::time::Duration,
+    ) -> bool {
+        let mut fence = self.fence.lock().unwrap_or_else(|e| e.into_inner());
+        if fence.hibernating
+            || fence.activity_seq != expected_seq
+            || fence.pending_approvals > 0
+            || self.in_flight()
+            || self.prompt_permission_wait_age().is_some()
+            || self.agent_permission_wait_age().is_some()
+            || self.has_active_lease()
+            || self
+                .agent_relay_age()
+                .is_some_and(|age| super::pool::relay_is_streaming(age, relay_grace))
+            || !self.execution.idle_for_reclaim()
+        {
+            return false;
+        }
+        fence.hibernating = true;
+        true
     }
 
     /// How long the open permission wait has lasted, or `None` when the relay
@@ -498,6 +715,10 @@ pub struct AcpConnection {
     _proc: Child,
     /// PID of the direct child, used as the process group ID for cleanup.
     child_pgid: Option<i32>,
+    /// Shared, idempotent process-tree teardown handle (Windows Job Object or
+    /// Unix process group) shared with `SessionPool` so concurrent `Drop` and
+    /// pool teardown always confirm exit against the exact same handle.
+    teardown: ProcessTeardownHandle,
     stdin: Arc<Mutex<ChildStdin>>,
     next_id: Arc<AtomicU64>,
     pending: Arc<Mutex<HashMap<u64, oneshot::Sender<JsonRpcMessage>>>>,
@@ -600,6 +821,9 @@ pub(crate) async fn run_reader_loop_with_state<R>(
             Err(_) => continue,
         };
         if let Some(activity) = &execution {
+            if !activity.note_reader_message(&mut msg) {
+                break;
+            }
             activity.execution.observe_and_stamp(msg.params.as_mut());
         }
         // Frames carry credentials and tool output; log only their routing.
@@ -627,6 +851,7 @@ pub(crate) async fn run_reader_loop_with_state<R>(
                                 result: msg.result.clone(),
                                 error: msg.error.clone(),
                                 params: None,
+                                approval_token: None,
                             })
                             .await;
                     }
@@ -681,6 +906,9 @@ pub(crate) async fn run_reader_loop_with_state<R>(
         if let Some(tx) = current_notification_sender(&idle_notify_tx).await {
             let _ = tx.send(msg).await;
         }
+        // If neither subscriber accepted `msg` (or if a subscriber later drops
+        // its receiver before reading `msg`), the embedded `PendingApprovalToken`
+        // drops with `msg` and idempotently decrements the approval count.
     }
 
     if let Some(activity) = &execution {
@@ -699,6 +927,7 @@ pub(crate) async fn run_reader_loop_with_state<R>(
                 data: None,
             }),
             params: None,
+            approval_token: None,
         });
     }
     // Close the notify channels so rx.recv() returns None
@@ -764,7 +993,7 @@ pub(crate) fn baseline_command(
     }
     #[cfg(windows)]
     {
-        cmd.creation_flags(0x00000200); // CREATE_NEW_PROCESS_GROUP
+        cmd.creation_flags(windows_job::CREATE_NEW_PROCESS_GROUP);
     }
     // Clear inherited env to prevent credential leakage (e.g. DISCORD_BOT_TOKEN).
     // Only explicit values + essential baseline vars are passed through.
@@ -811,13 +1040,597 @@ pub(crate) fn baseline_command(
 
 /// Agent groups signalled and not yet gone. openab waits for them before it exits: an agent
 /// still stopping keeps writing into its home, which the host deletes once openab is gone (#5383).
-#[cfg(unix)]
 static STOPPING: std::sync::Mutex<Vec<std::thread::JoinHandle<()>>> =
     std::sync::Mutex::new(Vec::new());
 
+fn track_stopping_thread(stopping: std::thread::JoinHandle<()>) {
+    let mut all = STOPPING.lock().unwrap_or_else(|e| e.into_inner());
+    all.retain(|handle| !handle.is_finished());
+    all.push(stopping);
+}
+
+/// Interpret a fallback Windows `taskkill /T /F /PID` exit code together with a
+/// live process probe (`process_still_alive`) when no Job Object is attached.
+///
+/// Only exit code `0` with `!process_still_alive` confirms tree termination.
+/// Exit code `128` ("process not found") fails closed because without a Job
+/// Object, absence of the root PID does not prove descendants have exited.
+#[cfg(any(windows, test))]
+fn windows_taskkill_confirmed_gone(exit_code: Option<i32>, process_still_alive: bool) -> bool {
+    exit_code == Some(0) && !process_still_alive
+}
+
+#[cfg(any(windows, test))]
+fn validate_resume_thread_count(
+    prev_suspend_count: u32,
+    os_error: impl FnOnce() -> std::io::Error,
+) -> std::io::Result<()> {
+    if prev_suspend_count == u32::MAX {
+        return Err(os_error());
+    }
+    if prev_suspend_count != 1 {
+        return Err(std::io::Error::other(format!(
+            "unexpected ResumeThread previous suspend count {prev_suspend_count} (expected 1)"
+        )));
+    }
+    Ok(())
+}
+
+/// Fail-closed coordinator for Windows suspended spawn: bind the suspended
+/// child to its Job Object BEFORE resuming its primary thread. If attaching the
+/// Job Object fails, `resume` is never called and the caller tears down the
+/// still-suspended child. If resuming fails, the attached Job Object is
+/// returned alongside the error so the caller can terminate the job and child.
+#[cfg(any(windows, test))]
+fn try_attach_job_and_resume<J>(
+    attach: impl FnOnce() -> std::io::Result<J>,
+    resume: impl FnOnce() -> std::io::Result<()>,
+) -> Result<J, (Option<J>, std::io::Error)> {
+    let job = attach().map_err(|err| (None, err))?;
+    if let Err(err) = resume() {
+        return Err((Some(job), err));
+    }
+    Ok(job)
+}
+
+#[cfg(windows)]
+mod windows_job {
+    use std::ffi::c_void;
+    use std::ptr::NonNull;
+
+    pub(crate) const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    pub(crate) const CREATE_SUSPENDED: u32 = 0x0000_0004;
+    pub(crate) const SPAWN_CREATION_FLAGS: u32 = CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED;
+
+    const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x0000_2000;
+    const JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION: u32 = 1;
+    const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION: u32 = 9;
+    const TH32CS_SNAPTHREAD: u32 = 0x0000_0004;
+    const THREAD_SUSPEND_RESUME: u32 = 0x0002;
+    const ERROR_BAD_LENGTH: i32 = 24;
+    const INVALID_HANDLE_VALUE: *mut c_void = std::ptr::without_provenance_mut(usize::MAX);
+
+    #[repr(C)]
+    struct JobObjectBasicAccountingInformation {
+        total_user_time: i64,
+        total_kernel_time: i64,
+        this_period_total_user_time: i64,
+        this_period_total_kernel_time: i64,
+        total_page_fault_count: u32,
+        total_processes: u32,
+        active_processes: u32,
+        total_terminated_processes: u32,
+    }
+
+    #[repr(C)]
+    struct JobObjectBasicLimitInformation {
+        per_process_user_time_limit: i64,
+        per_job_user_time_limit: i64,
+        limit_flags: u32,
+        minimum_working_set_size: usize,
+        maximum_working_set_size: usize,
+        active_process_limit: u32,
+        affinity: usize,
+        priority_class: u32,
+        scheduling_class: u32,
+    }
+
+    #[repr(C)]
+    struct IoCounters {
+        read_operation_count: u64,
+        write_operation_count: u64,
+        other_operation_count: u64,
+        read_transfer_count: u64,
+        write_transfer_count: u64,
+        other_transfer_count: u64,
+    }
+
+    #[repr(C)]
+    struct JobObjectExtendedLimitInformation {
+        basic_limit_information: JobObjectBasicLimitInformation,
+        io_info: IoCounters,
+        process_memory_limit: usize,
+        job_memory_limit: usize,
+        peak_process_memory_used: usize,
+        peak_job_memory_used: usize,
+    }
+
+    #[repr(C)]
+    struct ThreadEntry32 {
+        dw_size: u32,
+        cnt_usage: u32,
+        th32_thread_id: u32,
+        th32_owner_process_id: u32,
+        tp_base_pri: i32,
+        tp_delta_pri: i32,
+        dw_flags: u32,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateJobObjectW(lp_job_attributes: *mut c_void, lp_name: *const u16) -> *mut c_void;
+        fn SetInformationJobObject(
+            h_job: *mut c_void,
+            job_object_information_class: u32,
+            lp_job_object_information: *const c_void,
+            cb_job_object_information_length: u32,
+        ) -> i32;
+        fn AssignProcessToJobObject(h_job: *mut c_void, h_process: *mut c_void) -> i32;
+        fn TerminateJobObject(h_job: *mut c_void, u_exit_code: u32) -> i32;
+        fn QueryInformationJobObject(
+            h_job: *mut c_void,
+            job_object_information_class: u32,
+            lp_job_object_information: *mut c_void,
+            cb_job_object_information_length: u32,
+            lp_return_length: *mut u32,
+        ) -> i32;
+        fn CreateToolhelp32Snapshot(dw_flags: u32, th32_process_id: u32) -> *mut c_void;
+        fn Thread32First(h_snapshot: *mut c_void, lpte: *mut ThreadEntry32) -> i32;
+        fn Thread32Next(h_snapshot: *mut c_void, lpte: *mut ThreadEntry32) -> i32;
+        fn OpenThread(
+            dw_desired_access: u32,
+            b_inherit_handle: i32,
+            dw_thread_id: u32,
+        ) -> *mut c_void;
+        fn ResumeThread(h_thread: *mut c_void) -> u32;
+        fn CloseHandle(h_object: *mut c_void) -> i32;
+    }
+
+    struct AutoHandle(*mut c_void);
+
+    impl Drop for AutoHandle {
+        fn drop(&mut self) {
+            unsafe {
+                CloseHandle(self.0);
+            }
+        }
+    }
+
+    fn snapshot_threads() -> std::io::Result<AutoHandle> {
+        for attempt in 0..3 {
+            let raw = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
+            if !raw.is_null() && raw != INVALID_HANDLE_VALUE {
+                return Ok(AutoHandle(raw));
+            }
+            let err = std::io::Error::last_os_error();
+            if err.raw_os_error() == Some(ERROR_BAD_LENGTH) && attempt < 2 {
+                continue;
+            }
+            return Err(err);
+        }
+        Err(std::io::Error::other(
+            "failed to snapshot Windows threads for suspended child",
+        ))
+    }
+
+    /// Resume the suspended primary thread of a process spawned with
+    /// `CREATE_SUSPENDED` after `AssignProcessToJobObject` has bound it.
+    pub(crate) fn resume_process_threads(pid: u32) -> std::io::Result<()> {
+        let snap = snapshot_threads()?;
+        let mut entry: ThreadEntry32 = unsafe { std::mem::zeroed() };
+        entry.dw_size = std::mem::size_of::<ThreadEntry32>() as u32;
+        if unsafe { Thread32First(snap.0, &mut entry) } == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut resumed = 0usize;
+        loop {
+            if entry.dw_size >= 16 && entry.th32_owner_process_id == pid {
+                let raw_thread =
+                    unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32_thread_id) };
+                if raw_thread.is_null() {
+                    return Err(std::io::Error::last_os_error());
+                }
+                let thread = AutoHandle(raw_thread);
+                let prev_suspend_count = unsafe { ResumeThread(thread.0) };
+                super::validate_resume_thread_count(
+                    prev_suspend_count,
+                    std::io::Error::last_os_error,
+                )?;
+                resumed += 1;
+            }
+            entry.dw_size = std::mem::size_of::<ThreadEntry32>() as u32;
+            if unsafe { Thread32Next(snap.0, &mut entry) } == 0 {
+                break;
+            }
+        }
+        if resumed == 0 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("no suspended primary thread found for pid {pid}"),
+            ));
+        }
+        Ok(())
+    }
+
+    pub(crate) struct JobHandle(NonNull<c_void>);
+
+    // SAFETY: Win32 Job Object HANDLEs are kernel handles safe to transfer across threads.
+    unsafe impl Send for JobHandle {}
+    unsafe impl Sync for JobHandle {}
+
+    impl JobHandle {
+        pub(crate) fn assign_process(process_handle: *mut c_void) -> std::io::Result<Self> {
+            let raw = unsafe { CreateJobObjectW(std::ptr::null_mut(), std::ptr::null()) };
+            let Some(job) = NonNull::new(raw) else {
+                return Err(std::io::Error::last_os_error());
+            };
+            let mut info: JobObjectExtendedLimitInformation = unsafe { std::mem::zeroed() };
+            info.basic_limit_information.limit_flags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            let configured = unsafe {
+                SetInformationJobObject(
+                    job.as_ptr(),
+                    JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+                    (&info as *const JobObjectExtendedLimitInformation).cast::<c_void>(),
+                    std::mem::size_of::<JobObjectExtendedLimitInformation>() as u32,
+                )
+            };
+            if configured == 0 {
+                let err = std::io::Error::last_os_error();
+                unsafe {
+                    CloseHandle(job.as_ptr());
+                }
+                return Err(err);
+            }
+            let assigned = unsafe { AssignProcessToJobObject(job.as_ptr(), process_handle) };
+            if assigned == 0 {
+                let err = std::io::Error::last_os_error();
+                unsafe {
+                    CloseHandle(job.as_ptr());
+                }
+                return Err(err);
+            }
+            Ok(Self(job))
+        }
+
+        fn active_processes(&self) -> Option<u32> {
+            let mut info: JobObjectBasicAccountingInformation = unsafe { std::mem::zeroed() };
+            let ok = unsafe {
+                QueryInformationJobObject(
+                    self.0.as_ptr(),
+                    JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION,
+                    (&mut info as *mut JobObjectBasicAccountingInformation).cast::<c_void>(),
+                    std::mem::size_of::<JobObjectBasicAccountingInformation>() as u32,
+                    std::ptr::null_mut(),
+                )
+            };
+            (ok != 0).then_some(info.active_processes)
+        }
+
+        /// Terminate every process in the job (leader + all descendants) and poll
+        /// until `active_processes == 0` within `limit`.
+        pub(crate) fn terminate_and_wait(&self, limit: std::time::Duration) -> bool {
+            let terminated = unsafe { TerminateJobObject(self.0.as_ptr(), 1) } != 0;
+            if !terminated && self.active_processes() != Some(0) {
+                return false;
+            }
+            let deadline = std::time::Instant::now() + limit;
+            loop {
+                if self.active_processes() == Some(0) {
+                    return true;
+                }
+                if std::time::Instant::now() >= deadline {
+                    return false;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+        }
+    }
+
+    impl Drop for JobHandle {
+        fn drop(&mut self) {
+            unsafe {
+                CloseHandle(self.0.as_ptr());
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TeardownPhase {
+    Idle,
+    InProgress,
+    Finished(bool),
+}
+
+enum TeardownBackend {
+    Os {
+        pgid: Option<i32>,
+        #[cfg(windows)]
+        job: Option<windows_job::JobHandle>,
+    },
+    #[cfg(test)]
+    Mock {
+        run: Arc<dyn Fn() -> bool + Send + Sync>,
+    },
+}
+
+struct ProcessTeardownInner {
+    backend: TeardownBackend,
+    state: std::sync::Mutex<TeardownPhase>,
+    condvar: std::sync::Condvar,
+}
+
+impl ProcessTeardownInner {
+    fn finish(&self, exited: bool) {
+        let mut phase = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        *phase = TeardownPhase::Finished(exited);
+        self.condvar.notify_all();
+    }
+
+    fn run_terminate_and_wait(&self) -> bool {
+        match &self.backend {
+            TeardownBackend::Os {
+                pgid,
+                #[cfg(windows)]
+                job,
+            } => {
+                #[cfg(windows)]
+                if let Some(job) = job {
+                    return job.terminate_and_wait(std::time::Duration::from_millis(3000));
+                }
+                match (*pgid).filter(|p| *p > 0) {
+                    Some(pgid) => {
+                        #[cfg(unix)]
+                        {
+                            kill_process_group_blocking(pgid)
+                        }
+                        #[cfg(windows)]
+                        {
+                            run_windows_taskkill(pgid)
+                        }
+                    }
+                    None => true,
+                }
+            }
+            #[cfg(test)]
+            TeardownBackend::Mock { run } => run(),
+        }
+    }
+}
+
+struct TeardownInProgressGuard<'a> {
+    inner: &'a ProcessTeardownInner,
+    completed: bool,
+}
+
+impl<'a> TeardownInProgressGuard<'a> {
+    fn new(inner: &'a ProcessTeardownInner) -> Self {
+        Self {
+            inner,
+            completed: false,
+        }
+    }
+
+    fn finish(mut self, exited: bool) {
+        self.completed = true;
+        self.inner.finish(exited);
+    }
+}
+
+impl Drop for TeardownInProgressGuard<'_> {
+    fn drop(&mut self) {
+        if !self.completed {
+            self.inner.finish(false);
+        }
+    }
+}
+
+/// Shared, idempotent process-tree teardown handle for an [`AcpConnection`].
+///
+/// Stored both on `AcpConnection` and lock-free in `SessionPool` so that even
+/// when a concurrent `Arc<Mutex<AcpConnection>>` clone prevents `Arc::try_unwrap`,
+/// `Drop` and the pool waiter coordinate on the exact same Windows Job Object
+/// (or Unix process group) and observe the same tree-exit confirmation.
+#[derive(Clone)]
+pub(crate) struct ProcessTeardownHandle {
+    inner: Arc<ProcessTeardownInner>,
+}
+
+impl ProcessTeardownHandle {
+    #[cfg(not(windows))]
+    fn new_unix(pgid: Option<i32>) -> Self {
+        Self {
+            inner: Arc::new(ProcessTeardownInner {
+                backend: TeardownBackend::Os { pgid },
+                state: std::sync::Mutex::new(TeardownPhase::Idle),
+                condvar: std::sync::Condvar::new(),
+            }),
+        }
+    }
+
+    #[cfg(windows)]
+    fn new_windows(pgid: Option<i32>, job: Option<windows_job::JobHandle>) -> Self {
+        Self {
+            inner: Arc::new(ProcessTeardownInner {
+                backend: TeardownBackend::Os { pgid, job },
+                state: std::sync::Mutex::new(TeardownPhase::Idle),
+                condvar: std::sync::Condvar::new(),
+            }),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn mock(run: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        Self {
+            inner: Arc::new(ProcessTeardownInner {
+                backend: TeardownBackend::Mock { run: Arc::new(run) },
+                state: std::sync::Mutex::new(TeardownPhase::Idle),
+                condvar: std::sync::Condvar::new(),
+            }),
+        }
+    }
+
+    #[cfg(windows)]
+    fn has_process_target(&self) -> bool {
+        match &self.inner.backend {
+            TeardownBackend::Os { pgid, job } => job.is_some() || pgid.is_some_and(|p| p > 0),
+            #[cfg(test)]
+            TeardownBackend::Mock { .. } => true,
+        }
+    }
+
+    /// Synchronously terminate the process tree (if not already initiated) and
+    /// wait until teardown completes, returning `true` iff clean exit of the
+    /// entire tree was confirmed.
+    pub(crate) fn terminate_and_wait(&self) -> bool {
+        {
+            let mut phase = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
+            loop {
+                match *phase {
+                    TeardownPhase::Idle => {
+                        *phase = TeardownPhase::InProgress;
+                        break;
+                    }
+                    TeardownPhase::InProgress => {
+                        phase = self
+                            .inner
+                            .condvar
+                            .wait(phase)
+                            .unwrap_or_else(|e| e.into_inner());
+                    }
+                    TeardownPhase::Finished(exited) => return exited,
+                }
+            }
+        }
+        let guard = TeardownInProgressGuard::new(&self.inner);
+        let exited = self.inner.run_terminate_and_wait();
+        guard.finish(exited);
+        exited
+    }
+
+    /// Initiate idempotent, non-blocking process-tree teardown on a tracked
+    /// stopping thread. If teardown is already in progress or finished, this is
+    /// a no-op.
+    pub(crate) fn terminate_detached(&self) {
+        {
+            let mut phase = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
+            if *phase != TeardownPhase::Idle {
+                return;
+            }
+            *phase = TeardownPhase::InProgress;
+        }
+        match &self.inner.backend {
+            TeardownBackend::Os {
+                pgid,
+                #[cfg(windows)]
+                job,
+            } => {
+                #[cfg(windows)]
+                if job.is_none() && !pgid.is_some_and(|p| p > 0) {
+                    self.inner.finish(true);
+                    return;
+                }
+                #[cfg(unix)]
+                let unix_pgid = match (*pgid).filter(|p| *p > 0) {
+                    Some(pgid) => {
+                        unsafe {
+                            libc::kill(-pgid, libc::SIGTERM);
+                        }
+                        pgid
+                    }
+                    None => {
+                        self.inner.finish(true);
+                        return;
+                    }
+                };
+                let inner = Arc::clone(&self.inner);
+                match std::thread::Builder::new().spawn(move || {
+                    let guard = TeardownInProgressGuard::new(&inner);
+                    #[cfg(unix)]
+                    let exited =
+                        if group_gone_within(unix_pgid, std::time::Duration::from_millis(1500)) {
+                            true
+                        } else {
+                            unsafe {
+                                libc::kill(-unix_pgid, libc::SIGKILL);
+                            }
+                            group_gone_within(unix_pgid, std::time::Duration::from_millis(1500))
+                        };
+                    #[cfg(windows)]
+                    let exited = inner.run_terminate_and_wait();
+                    guard.finish(exited);
+                }) {
+                    Ok(stopping) => track_stopping_thread(stopping),
+                    Err(_) => self.inner.finish(false),
+                }
+            }
+            #[cfg(test)]
+            TeardownBackend::Mock { .. } => {
+                let inner = Arc::clone(&self.inner);
+                match std::thread::Builder::new().spawn(move || {
+                    let guard = TeardownInProgressGuard::new(&inner);
+                    let exited = inner.run_terminate_and_wait();
+                    guard.finish(exited);
+                }) {
+                    Ok(stopping) => track_stopping_thread(stopping),
+                    Err(_) => self.inner.finish(false),
+                }
+            }
+        }
+    }
+}
+
+#[cfg(windows)]
+fn windows_process_alive(pid: i32) -> bool {
+    use std::os::windows::process::CommandExt;
+    let Ok(output) = std::process::Command::new("tasklist")
+        .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output()
+    else {
+        // Fail closed when process state cannot be queried.
+        return true;
+    };
+    if !output.status.success() {
+        return true;
+    }
+    let needle = format!(",\"{pid}\",");
+    String::from_utf8_lossy(&output.stdout).contains(&needle)
+}
+
+#[cfg(windows)]
+fn run_windows_taskkill(pgid: i32) -> bool {
+    use std::os::windows::process::CommandExt;
+    // No process groups to signal: end the whole tree, since codex-acp runs Codex under cmd.exe
+    // and a Codex left running keeps the session's thread, so restoring it fails (#3371).
+    let exit_code = std::process::Command::new("taskkill")
+        .args(["/T", "/F", "/PID", &pgid.to_string()])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .status()
+        .ok()
+        .and_then(|status| status.code());
+    windows_taskkill_confirmed_gone(exit_code, windows_process_alive(pgid))
+}
+
 /// SIGTERM → SIGKILL a process group, for the agent connection's teardown.
-/// Uses std::thread (not tokio::spawn) so SIGKILL fires even during
-/// runtime shutdown or panic unwinding.
+/// Uses std::thread (not tokio::spawn) so SIGKILL/taskkill fires even during
+/// runtime shutdown or panic unwinding without blocking an async worker in Drop.
+#[cfg(any(not(unix), test))]
 pub(crate) fn kill_process_group(pgid: i32) {
     if pgid <= 0 {
         return;
@@ -835,22 +1648,14 @@ pub(crate) fn kill_process_group(pgid: i32) {
                 group_gone_within(pgid, std::time::Duration::from_millis(1500));
             }
         });
-        let mut all = STOPPING.lock().unwrap_or_else(|e| e.into_inner());
-        all.retain(|handle| !handle.is_finished());
-        all.push(stopping);
+        track_stopping_thread(stopping);
     }
-    // No process groups to signal: end the whole tree, since codex-acp runs Codex under cmd.exe
-    // and a Codex left running keeps the session's thread, so restoring it fails (#3371).
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new("taskkill")
-            .args(["/T", "/F", "/PID", &pgid.to_string()])
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-            .status();
+        let stopping = std::thread::spawn(move || {
+            let _ = run_windows_taskkill(pgid);
+        });
+        track_stopping_thread(stopping);
     }
 }
 
@@ -870,10 +1675,35 @@ fn group_gone_within(pgid: i32, limit: std::time::Duration) -> bool {
     }
 }
 
+/// Synchronously SIGTERM → wait → SIGKILL → wait a process group until it exits.
+/// Intended for blocking threads (`tokio::task::spawn_blocking`) during proactive
+/// hibernation or lost-session retry so an immediate `session/load` resume never
+/// races with a still-exiting CLI holding its session lock.
+/// Returns `true` when the process group is confirmed gone.
+#[cfg(unix)]
+fn kill_process_group_blocking(pgid: i32) -> bool {
+    if pgid <= 0 {
+        return true;
+    }
+    unsafe {
+        libc::kill(-pgid, libc::SIGTERM);
+    }
+    if group_gone_within(pgid, std::time::Duration::from_millis(1500)) {
+        return true;
+    }
+    unsafe {
+        libc::kill(-pgid, libc::SIGKILL);
+    }
+    group_gone_within(pgid, std::time::Duration::from_millis(1500))
+}
+
 /// Blocks until every agent group signalled so far has exited.
 pub fn wait_for_stopping_agents() {
-    #[cfg(unix)]
-    for stopping in std::mem::take(&mut *STOPPING.lock().unwrap_or_else(|e| e.into_inner())) {
+    let handles = {
+        let mut all = STOPPING.lock().unwrap_or_else(|e| e.into_inner());
+        std::mem::take(&mut *all)
+    };
+    for stopping in handles {
         let _ = stopping.join();
     }
 }
@@ -910,11 +1740,54 @@ impl AcpConnection {
                 "[agent].env/inherit_env is set -- these values are accessible to the agent and could be exfiltrated via prompt injection"
             );
         }
+        #[cfg(windows)]
+        cmd.creation_flags(windows_job::SPAWN_CREATION_FLAGS);
         let mut proc = cmd.spawn().map_err(|source| SessionStartError::Spawn {
             command: command.to_string(),
             source,
         })?;
-        let child_pgid = proc.id().and_then(|pid| i32::try_from(pid).ok());
+        let child_pid = proc.id();
+        let child_pgid = child_pid.and_then(|pid| i32::try_from(pid).ok());
+        #[cfg(windows)]
+        let teardown = {
+            let attached = try_attach_job_and_resume(
+                || {
+                    let handle = proc.raw_handle().ok_or_else(|| {
+                        std::io::Error::other(
+                            "spawned Windows agent process had no raw handle for Job Object",
+                        )
+                    })?;
+                    windows_job::JobHandle::assign_process(handle)
+                },
+                || {
+                    let pid = child_pid.ok_or_else(|| {
+                        std::io::Error::other("spawned Windows agent process had no PID to resume")
+                    })?;
+                    windows_job::resume_process_threads(pid)
+                },
+            );
+            let job = match attached {
+                Ok(job) => job,
+                Err((job, source)) => {
+                    if let Some(job) = job {
+                        let _ = tokio::task::spawn_blocking(move || {
+                            job.terminate_and_wait(std::time::Duration::from_millis(1000))
+                        })
+                        .await;
+                    }
+                    let _ = proc.start_kill();
+                    let _ =
+                        tokio::time::timeout(std::time::Duration::from_secs(2), proc.wait()).await;
+                    return Err(SessionStartError::Spawn {
+                        command: command.to_string(),
+                        source,
+                    });
+                }
+            };
+            ProcessTeardownHandle::new_windows(child_pgid, Some(job))
+        };
+        #[cfg(not(windows))]
+        let teardown = ProcessTeardownHandle::new_unix(child_pgid);
 
         let stdout = proc.stdout.take().ok_or_else(|| anyhow!("no stdout"))?;
         let stdin = proc.stdin.take().ok_or_else(|| anyhow!("no stdin"))?;
@@ -975,6 +1848,7 @@ impl AcpConnection {
         Ok(Self {
             _proc: proc,
             child_pgid,
+            teardown,
             stdin,
             next_id: Arc::new(AtomicU64::new(1)),
             pending,
@@ -1363,6 +2237,7 @@ impl AcpConnection {
         self.last_active = Instant::now();
         self.activity.touch();
         self.activity.end_prompt_permission_wait();
+        self.activity.clear_autonomous_activity();
         self.activity.set_in_flight(true);
 
         let session_id = self
@@ -1414,6 +2289,7 @@ impl AcpConnection {
         *self.notify_tx.lock().await = idle_subscriber;
         self.activity.touch();
         self.activity.set_in_flight(false);
+        self.activity.clear_autonomous_activity();
         self.last_active = Instant::now();
     }
 
@@ -1455,6 +2331,16 @@ impl AcpConnection {
     /// Process-group id of the agent child, readable without any lock state.
     pub fn child_pgid(&self) -> Option<i32> {
         self.child_pgid
+    }
+
+    /// Shared, idempotent process-tree teardown handle for this connection.
+    pub(crate) fn teardown_handle(&self) -> ProcessTeardownHandle {
+        self.teardown.clone()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn replace_teardown_handle(&mut self, teardown: ProcessTeardownHandle) {
+        self.teardown = teardown;
     }
 
     pub fn alive(&self) -> bool {
@@ -1510,16 +2396,29 @@ impl AcpConnection {
     /// End the agent process now. Its stdout closes, so the connection stops
     /// reporting alive and the pool rebuilds it on the next message.
     pub(crate) fn kill_agent(&mut self) {
-        // The tree first: on Windows it is found through the agent, which must still be running.
-        self.kill_process_group();
-        let _ = self._proc.start_kill();
+        self.teardown.terminate_detached();
+        #[cfg(windows)]
+        if !self.teardown.has_process_target() {
+            let _ = self._proc.start_kill();
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = self._proc.start_kill();
+        }
     }
 
-    /// Kill the entire process group: SIGTERM → SIGKILL, once per connection.
-    fn kill_process_group(&mut self) {
-        if let Some(pgid) = self.child_pgid.take() {
-            kill_process_group(pgid);
+    /// Synchronously terminate this connection and wait for its child process
+    /// group (or Windows Job Object tree) to exit and be reaped. Call from
+    /// `tokio::task::spawn_blocking`.
+    /// Returns `true` when the entire child tree is confirmed gone.
+    pub(crate) fn terminate_blocking(mut self) -> bool {
+        self.activity.mark_connection_ended();
+        if let Some(handle) = self._stderr_handle.take() {
+            handle.abort();
         }
+        let exited = self.teardown.terminate_and_wait();
+        drop(self);
+        exited
     }
 }
 
@@ -1582,7 +2481,7 @@ impl Drop for AcpConnection {
         if let Some(handle) = self._stderr_handle.take() {
             handle.abort();
         }
-        self.kill_process_group();
+        self.teardown.terminate_detached();
     }
 }
 
@@ -2148,6 +3047,7 @@ mod reader_loop_tests {
             result: None,
             error: None,
             params: None,
+            approval_token: None,
         };
 
         for _ in 0..ACP_NOTIFICATION_CAPACITY {
@@ -2177,6 +3077,7 @@ mod reader_loop_tests {
             result: None,
             error: None,
             params: None,
+            approval_token: None,
         })
         .await
         .unwrap();
@@ -2190,6 +3091,7 @@ mod reader_loop_tests {
                     result: None,
                     error: None,
                     params: None,
+                    approval_token: None,
                 })
                 .await
         });
@@ -2495,6 +3397,7 @@ mod reader_loop_tests {
                 data: Some(json!({})),
             }),
             params: None,
+            approval_token: None,
         };
 
         let enriched = with_recent_stderr(bare, &activity);
@@ -2517,6 +3420,7 @@ mod reader_loop_tests {
                 data,
             }),
             params: None,
+            approval_token: None,
         };
 
         let detailed = with_recent_stderr(
@@ -2690,6 +3594,339 @@ mod reader_loop_tests {
         handle.await.unwrap();
         assert!(next_rx.recv().await.is_none());
         assert!(activity.connection_ended());
+    }
+
+    #[tokio::test]
+    async fn reader_loop_clears_pending_approval_on_undelivered_drop_and_eof() {
+        let perm_frame = b"{\"jsonrpc\":\"2.0\",\"id\":42,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"sess_1\",\"options\":[]}}\n";
+
+        // Case 1: permission request arrives with no active or idle subscriber.
+        // Dropping the frame without a recipient must clear pending approval immediately.
+        let (mut writer1, reader1) = duplex(8192);
+        let activity1 = Arc::new(super::SessionActivity::new());
+        let handle1 = tokio::spawn(super::run_reader_loop_with_state(
+            reader1,
+            Arc::new(Mutex::new(HashMap::new())),
+            Arc::new(Mutex::new(None)),
+            Arc::new(Mutex::new(None)),
+            Some(activity1.clone()),
+            None,
+        ));
+        writer1.write_all(perm_frame).await.unwrap();
+        // Send a second harmless frame and wait briefly so the first frame has been processed.
+        writer1
+            .write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"session/update\",\"params\":{}}\n")
+            .await
+            .unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while activity1.autonomous_activity_age().is_none() {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        assert!(
+            !activity1.has_pending_approval(),
+            "undelivered permission request must not leak pending approval"
+        );
+        drop(writer1);
+        handle1.await.unwrap();
+
+        // Case 2: permission request IS delivered, then connection hits EOF before approval resolves.
+        let (mut writer2, reader2) = duplex(8192);
+        let activity2 = Arc::new(super::SessionActivity::new());
+        let (idle_tx, mut idle_rx) = mpsc::channel(ACP_NOTIFICATION_CAPACITY);
+        let handle2 = tokio::spawn(super::run_reader_loop_with_state(
+            reader2,
+            Arc::new(Mutex::new(HashMap::new())),
+            Arc::new(Mutex::new(None)),
+            Arc::new(Mutex::new(Some(idle_tx))),
+            Some(activity2.clone()),
+            None,
+        ));
+        writer2.write_all(perm_frame).await.unwrap();
+        let delivered = idle_rx.recv().await.expect("permission frame delivered");
+        assert_eq!(
+            delivered.method.as_deref(),
+            Some("session/request_permission")
+        );
+        assert!(activity2.has_pending_approval());
+
+        drop(writer2);
+        handle2.await.unwrap();
+        assert!(activity2.connection_ended());
+        assert!(
+            !activity2.has_pending_approval(),
+            "EOF must clear open pending approvals so capacity is never leaked"
+        );
+    }
+
+    #[tokio::test]
+    async fn queued_permission_request_dropped_unread_releases_pending_approval() {
+        let perm_frame = b"{\"jsonrpc\":\"2.0\",\"id\":99,\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"sess_1\",\"options\":[]}}\n";
+        let (mut writer, reader) = duplex(8192);
+        let activity = Arc::new(super::SessionActivity::new());
+        let (idle_tx, idle_rx) = mpsc::channel(ACP_NOTIFICATION_CAPACITY);
+        let handle = tokio::spawn(super::run_reader_loop_with_state(
+            reader,
+            Arc::new(Mutex::new(HashMap::new())),
+            Arc::new(Mutex::new(None)),
+            Arc::new(Mutex::new(Some(idle_tx))),
+            Some(activity.clone()),
+            None,
+        ));
+
+        // Send a permission request into the idle channel and confirm it is tracked.
+        writer.write_all(perm_frame).await.unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while !activity.has_pending_approval() {
+            assert!(std::time::Instant::now() < deadline);
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        // Wait briefly so the frame is queued inside `idle_rx` while the reader stays alive.
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        assert!(!activity.connection_ended());
+
+        // Drop the receiver WITHOUT reading the queued permission message.
+        drop(idle_rx);
+
+        assert!(
+            !activity.has_pending_approval(),
+            "dropping an unread queued permission request must release the approval count immediately"
+        );
+
+        drop(writer);
+        handle.await.unwrap();
+    }
+
+    #[test]
+    fn wait_for_stopping_agents_releases_mutex_while_joining_handles() {
+        use std::sync::{Arc as StdArc, Barrier};
+
+        let entered = StdArc::new(Barrier::new(2));
+        let release = StdArc::new(Barrier::new(2));
+        let entered_bg = StdArc::clone(&entered);
+        let release_bg = StdArc::clone(&release);
+
+        super::track_stopping_thread(std::thread::spawn(move || {
+            entered_bg.wait();
+            release_bg.wait();
+        }));
+        entered.wait();
+
+        let waiter = std::thread::spawn(super::wait_for_stopping_agents);
+
+        // Poll until `wait_for_stopping_agents` has drained `STOPPING` and is blocked in `.join()`.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        loop {
+            if let Ok(guard) = super::STOPPING.try_lock() {
+                if guard.is_empty() {
+                    break;
+                }
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "wait_for_stopping_agents must not hold STOPPING lock while joining"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+
+        // Concurrent teardown registration must succeed while `wait_for_stopping_agents` is joining.
+        super::track_stopping_thread(std::thread::spawn(|| {}));
+
+        release.wait();
+        waiter.join().unwrap();
+        super::wait_for_stopping_agents();
+    }
+
+    #[test]
+    fn windows_taskkill_status_interpretation_requires_confirmed_exit() {
+        assert!(super::windows_taskkill_confirmed_gone(Some(0), false));
+        assert!(!super::windows_taskkill_confirmed_gone(Some(0), true));
+        // Without a Job Object, exit code 128 only says the root PID is absent
+        // and cannot confirm descendants exited, so fallback fails closed.
+        assert!(!super::windows_taskkill_confirmed_gone(Some(128), false));
+        assert!(!super::windows_taskkill_confirmed_gone(Some(128), true));
+        assert!(!super::windows_taskkill_confirmed_gone(Some(1), false));
+        assert!(!super::windows_taskkill_confirmed_gone(Some(5), false));
+        assert!(!super::windows_taskkill_confirmed_gone(None, false));
+    }
+
+    #[test]
+    fn windows_attach_job_and_resume_fails_closed_and_validates_resume_count() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        // 1. ResumeThread validation: accept ONLY previous suspend count == 1.
+        assert!(super::validate_resume_thread_count(1, || {
+            panic!("os_error must not be queried on success")
+        })
+        .is_ok());
+        for bad in [0u32, 2, 3] {
+            let err = super::validate_resume_thread_count(bad, || {
+                panic!("os_error must not be queried for non-MAX count")
+            })
+            .expect_err("non-1 ResumeThread suspend count must fail closed");
+            assert!(err.to_string().contains("expected 1"), "unexpected: {err}");
+        }
+        let max_err =
+            super::validate_resume_thread_count(u32::MAX, || std::io::Error::from_raw_os_error(5))
+                .expect_err("u32::MAX must surface OS error");
+        assert_eq!(max_err.raw_os_error(), Some(5));
+
+        // 2. When Job Object assignment fails, resume must NEVER be invoked.
+        let resume_calls = AtomicUsize::new(0);
+        let err = super::try_attach_job_and_resume::<u32>(
+            || Err(std::io::Error::other("AssignProcessToJobObject failed")),
+            || {
+                resume_calls.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .expect_err("failed job attachment must fail closed");
+        assert!(err.0.is_none(), "no job handle should be returned");
+        assert_eq!(
+            resume_calls.load(Ordering::SeqCst),
+            0,
+            "suspended child must never be resumed when Job Object attachment fails"
+        );
+
+        // 3. When ResumeThread returns != 1, error carries the attached job for teardown.
+        let err = super::try_attach_job_and_resume(
+            || Ok(42u32),
+            || {
+                super::validate_resume_thread_count(2, || {
+                    std::io::Error::other("unexpected os error")
+                })
+            },
+        )
+        .expect_err("ResumeThread count != 1 must fail closed");
+        assert_eq!(err.0, Some(42u32));
+
+        // 4. Happy path: attach succeeds and ResumeThread == 1 returns the Job handle.
+        let job = super::try_attach_job_and_resume(
+            || Ok(99u32),
+            || {
+                super::validate_resume_thread_count(1, || {
+                    std::io::Error::other("unexpected os error")
+                })
+            },
+        )
+        .expect("attach + ResumeThread == 1 must succeed");
+        assert_eq!(job, 99u32);
+    }
+
+    #[test]
+    fn shared_teardown_handle_coordinates_detached_drop_and_blocking_waiters() {
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc, Barrier,
+        };
+
+        // Scenario 1: Drop calls `terminate_detached()` first while multiple waiters
+        // call `terminate_and_wait()`. Backend must run strictly once and all waiters
+        // must observe `true` (never falling back to PID-based exit-code-128 checks).
+        let calls = Arc::new(AtomicUsize::new(0));
+        let entered = Arc::new(Barrier::new(2));
+        let release = Arc::new(Barrier::new(2));
+
+        let calls_run = Arc::clone(&calls);
+        let entered_run = Arc::clone(&entered);
+        let release_run = Arc::clone(&release);
+        let handle = super::ProcessTeardownHandle::mock(move || {
+            calls_run.fetch_add(1, Ordering::SeqCst);
+            entered_run.wait();
+            release_run.wait();
+            true
+        });
+
+        handle.terminate_detached();
+        entered.wait();
+
+        let h1 = handle.clone();
+        let h2 = handle.clone();
+        let w1 = std::thread::spawn(move || h1.terminate_and_wait());
+        let w2 = std::thread::spawn(move || h2.terminate_and_wait());
+
+        // Calling terminate_detached() again while InProgress is a no-op.
+        handle.terminate_detached();
+        release.wait();
+
+        assert!(w1.join().unwrap());
+        assert!(w2.join().unwrap());
+        // Already Finished(true): subsequent waiter returns immediately without re-running.
+        assert!(handle.terminate_and_wait());
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        super::wait_for_stopping_agents();
+
+        // Scenario 2: Failure (`false`) from the shared handle propagates cleanly to all waiters.
+        let fail_calls = Arc::new(AtomicUsize::new(0));
+        let fail_calls_run = Arc::clone(&fail_calls);
+        let fail_handle = super::ProcessTeardownHandle::mock(move || {
+            fail_calls_run.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_millis(25));
+            false
+        });
+        fail_handle.terminate_detached();
+        assert!(!fail_handle.terminate_and_wait());
+        assert!(!fail_handle.terminate_and_wait());
+        assert_eq!(fail_calls.load(Ordering::SeqCst), 1);
+        super::wait_for_stopping_agents();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_job_suspended_spawn_captures_descendants_and_confirms_exit() {
+        use std::os::windows::io::AsRawHandle;
+        use std::os::windows::process::CommandExt;
+
+        let marker = std::env::temp_dir().join(format!(
+            "openab-win-job-test-{}-{}.txt",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let script = format!(
+            "start /b cmd /c \"ping -n 30 127.0.0.1 >nul\" & echo ready>\"{}\" & ping -n 30 127.0.0.1 >nul",
+            marker.display()
+        );
+        let mut child = std::process::Command::new("cmd")
+            .args(["/C", &script])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .creation_flags(super::windows_job::SPAWN_CREATION_FLAGS)
+            .spawn()
+            .expect("spawn suspended cmd");
+
+        let pid = child.id();
+        let job = super::windows_job::JobHandle::assign_process(child.as_raw_handle())
+            .expect("assign suspended child to Job Object");
+        super::windows_job::resume_process_threads(pid)
+            .expect("resume suspended child primary thread");
+
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while !marker.exists() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "resumed child did not run and create marker"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+
+        let handle = super::ProcessTeardownHandle::new_windows(i32::try_from(pid).ok(), Some(job));
+        // Simulate Drop initiating detached teardown while pool waits on the same shared handle.
+        handle.terminate_detached();
+        assert!(
+            handle.terminate_and_wait(),
+            "shared Job Object handle must confirm active_processes == 0"
+        );
+        assert!(
+            handle.terminate_and_wait(),
+            "repeated confirmation on shared Job Object handle must stay true"
+        );
+        let _ = child.wait();
+        let _ = std::fs::remove_file(&marker);
+        super::wait_for_stopping_agents();
     }
 }
 

@@ -168,6 +168,7 @@ test('steering forwards an uploaded group and returns the delivered receipt', as
     text: '',
     groupId: 'group-1',
     userId: 'bbbbbbbbbbbbbbbbbbbbbbbb',
+    keepDirectOwnerProvenance: false,
   })
 })
 

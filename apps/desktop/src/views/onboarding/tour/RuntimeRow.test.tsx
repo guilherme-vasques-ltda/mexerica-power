@@ -140,7 +140,7 @@ test('a missing runtime says to install it and offers no Sign in', async () => {
   const row = await render({ provider: 'codex', status: 'missing' })
 
   try {
-    assert.match(row.text(), /Install this runtime to get started/)
+    assert.match(row.text(), /Install this AI to get started/)
     assert.match(row.text(), /Not installed/)
     assert.equal(row.button('Sign in'), undefined)
   } finally {
@@ -213,7 +213,7 @@ test('before this computer is registered, Sign in says where to go and can try a
     assert.match(row.text(), /Sign in to use your subscription/)
     await act(() => row.button('Sign in')?.click())
     assert.equal(dialogs.length, 0)
-    assert.match(row.text(), /Connect or enable a runtime in Settings → Computers\./)
+    assert.match(row.text(), /Connect or enable an AI in Settings → Computers\./)
     deviceId = 'device-here'
     await row.unmount()
     const again = await render({ provider: 'grok', status: 'signed-out' })
@@ -270,7 +270,7 @@ test('a runtime not installed offers a short Install in place of the Not install
 
   try {
     assert.match(row.text(), /Codex/)
-    assert.match(row.text(), /Install this runtime to get started/)
+    assert.match(row.text(), /Install this AI to get started/)
     assert.doesNotMatch(row.text(), /Not installed/, 'the button stands in for the pill')
     assert.ok(row.button('Install'), 'the label drops the name the row already shows')
     assert.equal(row.button('Install with name'), undefined)

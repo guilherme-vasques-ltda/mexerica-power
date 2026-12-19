@@ -60,14 +60,14 @@ test('credential cards describe the actual destination in chat and in the Inbox'
   }
   const legacy = renderCard(inbox({}))
 
-  assert.match(legacy, /written to a file on the runtime/)
+  assert.match(legacy, /written to a file on the AI/)
   assert.doesNotMatch(legacy, /Saves to your Vault/)
 
   const website = renderCard(
     inbox({ fields: [{ name: 'EXAMPLE_VALUE', label: 'Example' }], site: 'example.test' }),
   )
 
-  assert.match(website, /written to files on the runtime and entered on example\.test/)
+  assert.match(website, /written to files on the AI and entered on example\.test/)
   assert.doesNotMatch(website, /Saves to your Vault/)
 })
 

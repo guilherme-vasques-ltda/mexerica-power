@@ -56,7 +56,7 @@ export async function renameConversation(
   const target = (chat && isBotChat(chat) && chat.agentSessionIds?.[0]) || sessionId
   const result = await agentConversations().updateOne(
     withTeamScope({ sessionId: target, userId }, teamId),
-    { $set: { title: next, titleManuallySet: true } },
+    { $set: { title: next, titleManuallySet: true }, $unset: { titleSetByAgent: '' } },
   )
 
   return result.matchedCount > 0
@@ -146,8 +146,16 @@ export async function updateBotSelf(
     {
       $set: {
         ...update,
-        ...(update.title === undefined ? {} : { titleManuallySet: true }),
+        ...(update.title === undefined
+          ? {}
+          : {
+              titleManuallySet: true,
+              ...(via === 'update_self' ? { titleSetByAgent: true } : {}),
+            }),
       },
+      ...(update.title !== undefined && via === 'bot_import'
+        ? { $unset: { titleSetByAgent: '' } }
+        : {}),
       ...(update.avatar === undefined
         ? {}
         : { $push: botChanged({ actorId: userId, via }, update.avatar) }),

@@ -1,3 +1,4 @@
+//! Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Ambient Mode — batch flush dispatcher for passive channel listening.
 //!
 //! See ADR: docs/adr/ambient.md for full design rationale.
@@ -594,15 +595,21 @@ async fn ambient_consumer_loop(
             }
         }
 
-        // Ensure session exists.
-        if let Err(e) = target.ensure_session(&session_key, None, &[], None).await {
-            warn!(
-                channel_id = %crate::redact::redact_session_ids(&channel_id),
-                error = %e,
-                "failed to create ambient session, discarding batch"
-            );
-            continue;
-        }
+        // Ensure session exists and keep it leased until the prompt locks it.
+        let (_created, session_guard) = match target
+            .ensure_session_guarded(&session_key, None, &[], None)
+            .await
+        {
+            Ok(acquired) => acquired,
+            Err(e) => {
+                warn!(
+                    channel_id = %crate::redact::redact_session_ids(&channel_id),
+                    error = %e,
+                    "failed to create ambient session, discarding batch"
+                );
+                continue;
+            }
+        };
 
         // Dispatch batch to agent using AmbientCaptureAdapter which intercepts
         // [NO_REPLY] responses before they reach the channel. Non-streaming mode
@@ -634,8 +641,8 @@ async fn ambient_consumer_loop(
             continue;
         }
 
-        match target
-            .stream_prompt_blocks(
+        let prompt_result = target
+            .stream_prompt_blocks_guarded(
                 &capture_adapter,
                 &session_key,
                 content_blocks,
@@ -643,9 +650,10 @@ async fn ambient_consumer_loop(
                 reactions,
                 false, // other_bot_present
                 None,  // no streaming recipient
+                session_guard,
             )
-            .await
-        {
+            .await;
+        match prompt_result {
             Ok(()) => {
                 debug!(channel_id = %crate::redact::redact_session_ids(&channel_id), "ambient flush dispatched");
             }
