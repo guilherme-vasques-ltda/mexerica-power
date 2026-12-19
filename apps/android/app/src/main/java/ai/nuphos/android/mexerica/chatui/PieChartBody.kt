@@ -106,14 +106,15 @@ fun PieChartBody(
     isDonut: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val palette = IosColor.chartSeries + listOf(
-        Color(0xFFF58A1F),
-        Color(0xFF3A7023),
-        Color(0xFF7C9CCB),
-        Color(0xFFA04606),
-        Color(0xFFB91C1C),
-        Color(0xFF6B5A4D),
-    )
+    val dark = ai.nuphos.android.ui.theme.LocalDarkTheme.current
+    val palette = listOf(
+        if (dark) ai.nuphos.android.ui.theme.BrandTextDark else ai.nuphos.android.ui.theme.BrandTextLight,
+        MaterialTheme.colorScheme.primary,
+        if (dark) ai.nuphos.android.ui.theme.SuccessDark else ai.nuphos.android.ui.theme.SuccessLight,
+        if (dark) ai.nuphos.android.ui.theme.WarningDark else ai.nuphos.android.ui.theme.WarningLight,
+        if (dark) ai.nuphos.android.ui.theme.DangerDark else ai.nuphos.android.ui.theme.DangerLight,
+        MaterialTheme.colorScheme.secondary,
+    ) + IosColor.chartSeries
     val muted = LocalMuted.current
     val surfaceColor = MaterialTheme.colorScheme.surface
 
