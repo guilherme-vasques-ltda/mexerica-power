@@ -7274,6 +7274,122 @@
         }
       }
     },
+    "Access key ID" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID de la clave de acceso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID de la clé d’accès"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID kunci akses"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセスキーID"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "액세스 키 ID"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID da chave de acesso"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID คีย์การเข้าถึง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访问密钥 ID"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存取金鑰 ID"
+          }
+        }
+      }
+    },
+    "Address" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alamat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アドレス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endereço"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่อยู่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位址"
+          }
+        }
+      }
+    },
     "Administrator" : {
       "localizations" : {
         "es" : {
@@ -14617,6 +14733,64 @@
         }
       }
     },
+    "Being tested" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En prueba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En test"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sedang diuji"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テスト中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테스트 중"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em teste"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อยู่ระหว่างทดสอบ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "測試中"
+          }
+        }
+      }
+    },
     "Berga is not available now." : {
       "localizations" : {
         "es" : {
@@ -16009,6 +16183,122 @@
         }
       }
     },
+    "Bucket name" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del bucket"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du bucket"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama bucket"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バケット名"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버킷 이름"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome do bucket"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อบักเก็ต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储桶名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存桶名稱"
+          }
+        }
+      }
+    },
+    "Bunny still lists its S3 access as a preview. Keep a copy of important files elsewhere." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunny todavía considera su acceso S3 como una vista previa. Guarda una copia de los archivos importantes en otro lugar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunny présente encore son accès S3 comme un aperçu. Gardez une copie des fichiers importants ailleurs."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunny masih mencantumkan akses S3-nya sebagai pratinjau. Simpan salinan file penting di tempat lain."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunny は S3 アクセスをまだプレビューとして扱っています。重要なファイルのコピーは別の場所にも保管してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunny는 아직 S3 액세스를 미리 보기로 제공합니다. 중요한 파일의 사본은 다른 곳에도 보관하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Bunny ainda trata o acesso S3 como prévia. Guarde uma cópia dos arquivos importantes em outro lugar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunny ยังถือว่าการเข้าถึงแบบ S3 เป็นรุ่นทดลอง เก็บสำเนาไฟล์สำคัญไว้ที่อื่นด้วย"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunny 仍将其 S3 访问列为预览版。请把重要文件的副本另存一份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunny 仍將其 S3 存取列為預覽版。請把重要檔案的副本另存一份。"
+          }
+        }
+      }
+    },
     "Busy" : {
       "localizations" : {
         "es" : {
@@ -16905,6 +17195,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更改行程"
+          }
+        }
+      }
+    },
+    "Change my storage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปลี่ยน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更换"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更換"
           }
         }
       }
@@ -19343,6 +19697,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇要用來執行 Bot 任務的電腦。"
+          }
+        }
+      }
+    },
+    "Choose the service" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige el servicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le service"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih layanan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サービスを選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서비스 선택"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha o serviço"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกบริการ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择服务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇服務"
           }
         }
       }
@@ -23718,6 +24130,64 @@
         }
       }
     },
+    "Connect my storage" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar mi almacenamiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecter mon stockage"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan penyimpanan saya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分のストレージを接続"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 저장소 연결"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar meu armazenamento"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อพื้นที่เก็บข้อมูลของฉัน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接我的存储"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接我的儲存空間"
+          }
+        }
+      }
+    },
     "Connect other services with your own account. Allow each Bot in Bot details." : {
       "localizations" : {
         "es" : {
@@ -24178,6 +24648,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已連線。此 Bot 未獲准使用。"
+          }
+        }
+      }
+    },
+    "Connected: “%@” (%@)" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado: “%1$@” (%2$@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté : « %1$@ » (%2$@)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terhubung: “%1$@” (%2$@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続済み：「%1$@」（%2$@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결됨: “%1$@” (%2$@)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado: “%1$@” (%2$@)"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อแล้ว: “%1$@” (%2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接：“%1$@”（%2$@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已連接：「%1$@」（%2$@）"
           }
         }
       }
@@ -26214,6 +26742,122 @@
         }
       }
     },
+    "Could not connect your storage" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar tu almacenamiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de connecter votre stockage"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat menghubungkan penyimpanan Anda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ストレージを接続できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소를 연결할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível conectar seu armazenamento"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถเชื่อมต่อพื้นที่เก็บข้อมูลของคุณได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接你的存储"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法連接你的儲存空間"
+          }
+        }
+      }
+    },
+    "Could not upload the file" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo subir el archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’envoyer le fichier"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat mengunggah file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルをアップロードできませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일을 업로드할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível enviar o arquivo"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถอัปโหลดไฟล์ได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法上传文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法上傳檔案"
+          }
+        }
+      }
+    },
     "Dictation" : {
       "localizations" : {
         "es" : {
@@ -26326,6 +26970,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "聽寫（麥克風）"
+          }
+        }
+      }
+    },
+    "Disconnect your storage?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Desconectar tu almacenamiento?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnecter votre stockage ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Putuskan penyimpanan Anda?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ストレージの接続を解除しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소 연결을 해제할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectar seu armazenamento?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยกเลิกการเชื่อมต่อพื้นที่เก็บข้อมูลของคุณไหม"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开你的存储？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中斷你的儲存空間連線？"
           }
         }
       }
@@ -26447,6 +27149,64 @@
         }
       }
     },
+    "Enter the secret key again to save the change." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuelve a escribir la clave secreta para guardar el cambio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez de nouveau la clé secrète pour enregistrer la modification."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan kunci rahasia lagi untuk menyimpan perubahan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を保存するには、シークレットキーをもう一度入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경 사항을 저장하려면 비밀 키를 다시 입력하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite a chave secreta de novo para salvar a troca."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อนคีย์ลับอีกครั้งเพื่อบันทึกการเปลี่ยนแปลง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请再次输入密钥以保存更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請再次輸入密鑰以儲存變更。"
+          }
+        }
+      }
+    },
     "Free" : {
       "localizations" : {
         "es" : {
@@ -26505,6 +27265,644 @@
         }
       }
     },
+    "https:// plus your zone's region code plus -s3.storage.bunnycdn.com, like https://de-s3.storage.bunnycdn.com. Codes: de Frankfurt, ny New York, uk London, sg Singapore, se Stockholm, la Los Angeles, jh Johannesburg, syd Sydney." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https:// más el código de región de la zone más -s3.storage.bunnycdn.com, como https://de-s3.storage.bunnycdn.com. Códigos: de Fráncfort, ny Nueva York, uk Londres, sg Singapur, se Estocolmo, la Los Ángeles, jh Johannesburgo, syd Sídney."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https:// plus le code de région de la zone plus -s3.storage.bunnycdn.com, comme https://de-s3.storage.bunnycdn.com. Codes : de Francfort, ny New York, uk Londres, sg Singapour, se Stockholm, la Los Angeles, jh Johannesburg, syd Sydney."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https:// ditambah kode wilayah zone ditambah -s3.storage.bunnycdn.com, seperti https://de-s3.storage.bunnycdn.com. Kode: de Frankfurt, ny New York, uk London, sg Singapura, se Stockholm, la Los Angeles, jh Johannesburg, syd Sydney."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https:// にゾーンのリージョンコードと -s3.storage.bunnycdn.com を続けます。例：https://de-s3.storage.bunnycdn.com。コード：de フランクフルト、ny ニューヨーク、uk ロンドン、sg シンガポール、se ストックホルム、la ロサンゼルス、jh ヨハネスブルグ、syd シドニー。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https:// 뒤에 존의 리전 코드와 -s3.storage.bunnycdn.com을 붙입니다. 예: https://de-s3.storage.bunnycdn.com. 코드: de 프랑크푸르트, ny 뉴욕, uk 런던, sg 싱가포르, se 스톡홀름, la 로스앤젤레스, jh 요하네스버그, syd 시드니."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https:// mais o código da região da zone mais -s3.storage.bunnycdn.com, como https://de-s3.storage.bunnycdn.com. Códigos: de Frankfurt, ny Nova York, uk Londres, sg Singapura, se Estocolmo, la Los Angeles, jh Joanesburgo, syd Sydney."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https:// ตามด้วยรหัสภูมิภาคของ zone และ -s3.storage.bunnycdn.com เช่น https://de-s3.storage.bunnycdn.com รหัส: de แฟรงก์เฟิร์ต, ny นิวยอร์ก, uk ลอนดอน, sg สิงคโปร์, se สตอกโฮล์ม, la ลอสแอนเจลิส, jh โจฮันเนสเบิร์ก, syd ซิดนีย์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https:// 加上存储区的区域代码，再加上 -s3.storage.bunnycdn.com，例如 https://de-s3.storage.bunnycdn.com。代码：de 法兰克福，ny 纽约，uk 伦敦，sg 新加坡，se 斯德哥尔摩，la 洛杉矶，jh 约翰内斯堡，syd 悉尼。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https:// 加上儲存區的區域代碼，再加上 -s3.storage.bunnycdn.com，例如 https://de-s3.storage.bunnycdn.com。代碼：de 法蘭克福，ny 紐約，uk 倫敦，sg 新加坡，se 斯德哥爾摩，la 洛杉磯，jh 約翰尼斯堡，syd 雪梨。"
+          }
+        }
+      }
+    },
+    "In Application Keys, add a new key with Read and Write access to this bucket only. The keyID is the access key ID and the applicationKey is the secret. The secret is shown only once." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Application Keys, agrega una clave nueva con acceso de lectura y escritura solo a este bucket. El keyID es el ID de la clave de acceso y el applicationKey es la clave secreta. La clave secreta se muestra una sola vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Application Keys, ajoutez une nouvelle clé avec un accès en lecture et en écriture à ce bucket uniquement. Le keyID est l’ID de la clé d’accès et l’applicationKey est la clé secrète. La clé secrète n’est affichée qu’une fois."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di Application Keys, tambahkan kunci baru dengan akses baca dan tulis hanya ke bucket ini. keyID adalah ID kunci akses dan applicationKey adalah kunci rahasia. Kunci rahasia hanya ditampilkan sekali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Application Keys で、このバケットだけに読み取りと書き込みのアクセス権を持つ新しいキーを追加します。keyID がアクセスキーID、applicationKey がシークレットです。シークレットは一度しか表示されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Application Keys에서 이 버킷에만 읽기 및 쓰기 권한이 있는 새 키를 추가하세요. keyID가 액세스 키 ID이고 applicationKey가 비밀 키입니다. 비밀 키는 한 번만 표시됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Application Keys, adicione uma chave nova com acesso de leitura e escrita só a este bucket. O keyID é o ID da chave de acesso e o applicationKey é a chave secreta. A chave secreta aparece uma vez só."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน Application Keys ให้เพิ่มคีย์ใหม่ที่มีสิทธิ์อ่านและเขียนเฉพาะบักเก็ตนี้ keyID คือ ID คีย์การเข้าถึง และ applicationKey คือคีย์ลับ คีย์ลับจะแสดงเพียงครั้งเดียว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Application Keys 中添加一个新密钥，仅授予对此存储桶的读写权限。keyID 是访问密钥 ID，applicationKey 是密钥。密钥只显示一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Application Keys 中新增一個新金鑰，僅授予對此儲存桶的讀寫權限。keyID 是存取金鑰 ID，applicationKey 是密鑰。密鑰只會顯示一次。"
+          }
+        }
+      }
+    },
+    "In Backblaze, open B2 Cloud Storage, then Buckets, and copy the bucket's name." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Backblaze, abre B2 Cloud Storage, luego Buckets, y copia el nombre del bucket."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Backblaze, ouvrez B2 Cloud Storage, puis Buckets, et copiez le nom du bucket."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di Backblaze, buka B2 Cloud Storage, lalu Buckets, dan salin nama bucket."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backblaze で B2 Cloud Storage、次に Buckets を開き、バケット名をコピーします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backblaze에서 B2 Cloud Storage를 연 다음 Buckets를 열고 버킷 이름을 복사하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Backblaze, abra B2 Cloud Storage, depois Buckets, e copie o nome do bucket."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน Backblaze ให้เปิด B2 Cloud Storage แล้วไปที่ Buckets จากนั้นคัดลอกชื่อบักเก็ต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Backblaze 中打开 B2 Cloud Storage，再打开 Buckets，复制存储桶名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Backblaze 中開啟 B2 Cloud Storage，再開啟 Buckets，複製儲存桶名稱。"
+          }
+        }
+      }
+    },
+    "In IAM, create a user that can only read, write and delete objects in this bucket. Under Security credentials, create an access key and copy both values. The secret is shown only once." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En IAM, crea un usuario que solo pueda leer, escribir y borrar objetos en este bucket. En Security credentials, crea una clave de acceso y copia los dos valores. La clave secreta se muestra una sola vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans IAM, créez un utilisateur qui peut seulement lire, écrire et supprimer des objets dans ce bucket. Dans Security credentials, créez une clé d’accès et copiez les deux valeurs. La clé secrète n’est affichée qu’une fois."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di IAM, buat pengguna yang hanya dapat membaca, menulis, dan menghapus objek di bucket ini. Di Security credentials, buat kunci akses dan salin kedua nilainya. Kunci rahasia hanya ditampilkan sekali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IAM で、このバケット内のオブジェクトの読み取り・書き込み・削除だけができるユーザーを作成します。Security credentials でアクセスキーを作成し、両方の値をコピーします。シークレットは一度しか表示されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IAM에서 이 버킷의 객체를 읽기, 쓰기, 삭제만 할 수 있는 사용자를 만드세요. Security credentials에서 액세스 키를 만들고 두 값을 모두 복사하세요. 비밀 키는 한 번만 표시됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No IAM, crie um usuário que só pode ler, gravar e apagar objetos neste bucket. Em Security credentials, crie uma chave de acesso e copie os dois valores. A chave secreta aparece uma vez só."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน IAM ให้สร้างผู้ใช้ที่อ่าน เขียน และลบออบเจ็กต์ในบักเก็ตนี้ได้เท่านั้น ใน Security credentials ให้สร้างคีย์การเข้าถึงแล้วคัดลอกทั้งสองค่า คีย์ลับจะแสดงเพียงครั้งเดียว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 IAM 中创建一个只能读取、写入和删除此存储桶中对象的用户。在 Security credentials 中创建访问密钥并复制两个值。密钥只显示一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 IAM 中建立一個只能讀取、寫入和刪除此儲存桶中物件的使用者。在 Security credentials 中建立存取金鑰並複製兩個值。密鑰只會顯示一次。"
+          }
+        }
+      }
+    },
+    "In R2, open Manage API tokens and create a token with Object Read & Write for this bucket only. Copy the Access Key ID and the Secret Access Key. The secret is shown only once." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En R2, abre Manage API tokens y crea un token con Object Read & Write solo para este bucket. Copia el Access Key ID y el Secret Access Key. La clave secreta se muestra una sola vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans R2, ouvrez Manage API tokens et créez un jeton avec Object Read & Write pour ce bucket uniquement. Copiez l’Access Key ID et la Secret Access Key. La clé secrète n’est affichée qu’une fois."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di R2, buka Manage API tokens dan buat token dengan Object Read & Write hanya untuk bucket ini. Salin Access Key ID dan Secret Access Key. Kunci rahasia hanya ditampilkan sekali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "R2で Manage API tokens を開き、このバケットだけに Object Read & Write を持つトークンを作成します。Access Key ID と Secret Access Key をコピーします。シークレットは一度しか表示されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "R2에서 Manage API tokens를 열고 이 버킷에만 Object Read & Write 권한이 있는 토큰을 만드세요. Access Key ID와 Secret Access Key를 복사하세요. 비밀 키는 한 번만 표시됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No R2, abra Manage API tokens e crie um token com Object Read & Write só para este bucket. Copie o Access Key ID e o Secret Access Key. A chave secreta aparece uma vez só."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน R2 ให้เปิด Manage API tokens แล้วสร้างโทเค็นที่มี Object Read & Write สำหรับบักเก็ตนี้เท่านั้น คัดลอก Access Key ID และ Secret Access Key คีย์ลับจะแสดงเพียงครั้งเดียว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 R2 中打开 Manage API tokens，创建一个仅对此存储桶拥有 Object Read & Write 权限的令牌。复制 Access Key ID 和 Secret Access Key。密钥只显示一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 R2 中開啟 Manage API tokens，建立一個僅對此儲存桶擁有 Object Read & Write 權限的權杖。複製 Access Key ID 和 Secret Access Key。密鑰只會顯示一次。"
+          }
+        }
+      }
+    },
+    "In R2, open the bucket and then Settings. Copy the S3 API address without the bucket name at the end. It looks like https://<account-id>.r2.cloudflarestorage.com." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En R2, abre el bucket y luego Settings. Copia la dirección de la S3 API sin el nombre del bucket al final. Se ve así: https://<id-de-cuenta>.r2.cloudflarestorage.com."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans R2, ouvrez le bucket puis Settings. Copiez l’adresse de la S3 API sans le nom du bucket à la fin. Elle ressemble à https://<id-du-compte>.r2.cloudflarestorage.com."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di R2, buka bucket lalu Settings. Salin alamat S3 API tanpa nama bucket di akhir. Bentuknya seperti https://<id-akun>.r2.cloudflarestorage.com."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "R2でバケットを開き、Settings を開きます。末尾のバケット名を除いた S3 API のアドレスをコピーします。https://<アカウントID>.r2.cloudflarestorage.com のような形です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "R2에서 버킷을 연 다음 Settings를 여세요. 끝의 버킷 이름을 뺀 S3 API 주소를 복사하세요. https://<계정-id>.r2.cloudflarestorage.com 형태입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No R2, abra o bucket e depois Settings. Copie o endereço da S3 API sem o nome do bucket no fim. Ele tem a cara de https://<id-da-conta>.r2.cloudflarestorage.com."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน R2 ให้เปิดบักเก็ตแล้วไปที่ Settings คัดลอกที่อยู่ S3 API โดยไม่มีชื่อบักเก็ตต่อท้าย หน้าตาจะเป็นแบบ https://<id-บัญชี>.r2.cloudflarestorage.com"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 R2 中打开存储桶，然后打开 Settings。复制 S3 API 地址，去掉末尾的存储桶名称。格式类似 https://<账户-id>.r2.cloudflarestorage.com。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 R2 中開啟儲存桶，然後開啟 Settings。複製 S3 API 位址，去掉結尾的儲存桶名稱。格式類似 https://<帳戶-id>.r2.cloudflarestorage.com。"
+          }
+        }
+      }
+    },
+    "In the AWS console, open S3 and copy the bucket's name." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la consola de AWS, abre S3 y copia el nombre del bucket."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la console AWS, ouvrez S3 et copiez le nom du bucket."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di konsol AWS, buka S3 dan salin nama bucket."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AWSコンソールで S3 を開き、バケット名をコピーします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AWS 콘솔에서 S3를 열고 버킷 이름을 복사하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No console da AWS, abra o S3 e copie o nome do bucket."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในคอนโซล AWS ให้เปิด S3 แล้วคัดลอกชื่อบักเก็ต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 AWS 控制台中打开 S3，复制存储桶名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 AWS 主控台中開啟 S3，複製儲存桶名稱。"
+          }
+        }
+      }
+    },
+    "In the Cloudflare dashboard, open R2 Object Storage and copy the bucket's name." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el panel de Cloudflare, abre R2 Object Storage y copia el nombre del bucket."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le tableau de bord Cloudflare, ouvrez R2 Object Storage et copiez le nom du bucket."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di dasbor Cloudflare, buka R2 Object Storage dan salin nama bucket."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudflareのダッシュボードで R2 Object Storage を開き、バケット名をコピーします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudflare 대시보드에서 R2 Object Storage를 열고 버킷 이름을 복사하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No painel da Cloudflare, abra R2 Object Storage e copie o nome do bucket."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในแดชบอร์ดของ Cloudflare ให้เปิด R2 Object Storage แล้วคัดลอกชื่อบักเก็ต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Cloudflare 控制台中打开 R2 Object Storage，复制存储桶名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Cloudflare 主控台中開啟 R2 Object Storage，複製儲存桶名稱。"
+          }
+        }
+      }
+    },
+    "In the Mamute Cloud panel, open Object Storage and copy the bucket's name." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el panel de Mamute Cloud, abre Object Storage y copia el nombre del bucket."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le panneau Mamute Cloud, ouvrez Object Storage et copiez le nom du bucket."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di panel Mamute Cloud, buka Object Storage dan salin nama bucket."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mamute Cloud のパネルで Object Storage を開き、バケット名をコピーします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mamute Cloud 패널에서 Object Storage를 열고 버킷 이름을 복사하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No painel da Mamute Cloud, abra Object Storage e copie o nome do bucket."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในแผงควบคุมของ Mamute Cloud ให้เปิด Object Storage แล้วคัดลอกชื่อบักเก็ต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Mamute Cloud 面板中打开 Object Storage，复制存储桶名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Mamute Cloud 面板中開啟 Object Storage，複製儲存桶名稱。"
+          }
+        }
+      }
+    },
+    "In the panel, create an access key for this bucket and copy both values. The secret is shown only once." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el panel, crea una clave de acceso para este bucket y copia los dos valores. La clave secreta se muestra una sola vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le panneau, créez une clé d’accès pour ce bucket et copiez les deux valeurs. La clé secrète n’est affichée qu’une fois."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di panel, buat kunci akses untuk bucket ini dan salin kedua nilainya. Kunci rahasia hanya ditampilkan sekali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パネルでこのバケット用のアクセスキーを作成し、両方の値をコピーします。シークレットは一度しか表示されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "패널에서 이 버킷용 액세스 키를 만들고 두 값을 모두 복사하세요. 비밀 키는 한 번만 표시됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No painel, crie uma chave de acesso para este bucket e copie os dois valores. A chave secreta aparece uma vez só."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในแผงควบคุม ให้สร้างคีย์การเข้าถึงสำหรับบักเก็ตนี้แล้วคัดลอกทั้งสองค่า คีย์ลับจะแสดงเพียงครั้งเดียว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在面板中为此存储桶创建访问密钥，并复制两个值。密钥只显示一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在面板中為此儲存桶建立存取金鑰，並複製兩個值。密鑰只會顯示一次。"
+          }
+        }
+      }
+    },
+    "In the zone, open Access (FTP & API access). The access key ID is the zone's name and the secret is the zone's Password." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la zone, abre Access (FTP & API access). El ID de la clave de acceso es el nombre de la zone y la clave secreta es la Password de la zone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la zone, ouvrez Access (FTP & API access). L’ID de la clé d’accès est le nom de la zone et la clé secrète est le Password de la zone."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di zone, buka Access (FTP & API access). ID kunci akses adalah nama zone dan kunci rahasia adalah Password zone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゾーンで Access (FTP & API access) を開きます。アクセスキーID はゾーンの名前、シークレットはゾーンの Password です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "존에서 Access (FTP & API access)를 여세요. 액세스 키 ID는 존의 이름이고 비밀 키는 존의 Password입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na zone, abra Access (FTP & API access). O ID da chave de acesso é o nome da zone e a chave secreta é a Password da zone."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใน zone ให้เปิด Access (FTP & API access) ID คีย์การเข้าถึงคือชื่อของ zone และคีย์ลับคือ Password ของ zone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在存储区中打开 Access (FTP & API access)。访问密钥 ID 是存储区的名称，密钥是存储区的 Password。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在儲存區中開啟 Access (FTP & API access)。存取金鑰 ID 是儲存區的名稱，密鑰是儲存區的 Password。"
+          }
+        }
+      }
+    },
     "Included" : {
       "localizations" : {
         "es" : {
@@ -26559,6 +27957,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已包含"
+          }
+        }
+      }
+    },
+    "Keep your Bots' new files in a bucket that is yours. Mexerica tests the bucket before saving, and your secret key never comes back to the app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda los archivos nuevos de tus Bots en un bucket que es tuyo. Mexerica prueba el bucket antes de guardar, y tu clave secreta nunca vuelve a la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardez les nouveaux fichiers de vos Bots dans un bucket qui vous appartient. Mexerica teste le bucket avant d’enregistrer, et votre clé secrète ne revient jamais dans l’app."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan file baru Bot Anda di bucket milik Anda sendiri. Mexerica menguji bucket sebelum menyimpan, dan kunci rahasia Anda tidak pernah kembali ke aplikasi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Botの新しいファイルを自分のバケットに保存します。Mexericaは保存する前にバケットをテストし、シークレットキーがアプリに戻ることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot의 새 파일을 내 버킷에 보관하세요. Mexerica는 저장하기 전에 버킷을 테스트하며, 비밀 키는 앱으로 다시 돌아오지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarde os novos arquivos dos seus Bots num bucket que é seu. O Mexerica testa o bucket antes de salvar, e a chave secreta nunca volta para o app."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เก็บไฟล์ใหม่ของ Bot ไว้ในบักเก็ตของคุณเอง Mexerica จะทดสอบบักเก็ตก่อนบันทึก และคีย์ลับจะไม่ย้อนกลับมาที่แอปอีก"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把你的 Bot 的新文件存放在你自己的存储桶中。Mexerica 会在保存前测试存储桶，你的密钥不会再回到应用中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把你的 Bot 的新檔案存放在你自己的儲存桶中。Mexerica 會在儲存前測試儲存桶，你的密鑰不會再回到 App 中。"
           }
         }
       }
@@ -26911,6 +28367,64 @@
         }
       }
     },
+    "New files go back to Mexerica storage. The files already in your bucket stay there and keep opening in the app. Nothing in your bucket is deleted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos nuevos vuelven al almacenamiento de Mexerica. Los que ya están en tu bucket se quedan allí y siguen abriéndose en la app. No se borra nada de tu bucket."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouveaux fichiers retournent dans le stockage Mexerica. Ceux déjà dans votre bucket y restent et s’ouvrent toujours dans l’app. Rien n’est supprimé de votre bucket."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File baru kembali ke penyimpanan Mexerica. File yang sudah ada di bucket Anda tetap di sana dan tetap bisa dibuka di aplikasi. Tidak ada yang dihapus dari bucket Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいファイルはMexericaストレージに戻ります。すでにバケットにあるファイルはそのまま残り、アプリで開けます。バケット内のものは何も削除されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 파일은 Mexerica 저장소로 돌아갑니다. 이미 버킷에 있는 파일은 그대로 남아 앱에서 계속 열 수 있습니다. 버킷에서 아무것도 삭제되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os arquivos novos voltam para o armazenamento do Mexerica. Os que já estão no seu bucket continuam lá e abrindo no app. Nada é apagado no seu bucket."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์ใหม่จะกลับไปอยู่ในพื้นที่เก็บข้อมูล Mexerica ไฟล์ที่อยู่ในบักเก็ตของคุณแล้วยังอยู่ที่นั่นและเปิดในแอปได้ตามเดิม ไม่มีสิ่งใดในบักเก็ตของคุณถูกลบ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新文件会回到 Mexerica 存储。已在你的存储桶中的文件会留在那里，并且仍可在应用中打开。你的存储桶中的任何内容都不会被删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新檔案會回到 Mexerica 儲存空間。已在你的儲存桶中的檔案會留在那裡，並且仍可在 App 中開啟。你的儲存桶中的任何內容都不會被刪除。"
+          }
+        }
+      }
+    },
     "No connection. Try again." : {
       "localizations" : {
         "es" : {
@@ -27144,6 +28658,64 @@
         }
       }
     },
+    "On the bucket's card, copy the Endpoint and put https:// in front. It looks like https://s3.us-west-004.backblazeb2.com." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la tarjeta del bucket, copia el Endpoint y pon https:// delante. Se ve así: https://s3.us-west-004.backblazeb2.com."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur la carte du bucket, copiez l’Endpoint et ajoutez https:// devant. Il ressemble à https://s3.us-west-004.backblazeb2.com."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di kartu bucket, salin Endpoint dan tambahkan https:// di depannya. Bentuknya seperti https://s3.us-west-004.backblazeb2.com."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バケットのカードで Endpoint をコピーし、先頭に https:// を付けます。https://s3.us-west-004.backblazeb2.com のような形です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버킷 카드에서 Endpoint를 복사하고 앞에 https://를 붙이세요. https://s3.us-west-004.backblazeb2.com 형태입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No cartão do bucket, copie o Endpoint e ponha https:// na frente. Ele tem a cara de https://s3.us-west-004.backblazeb2.com."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในการ์ดของบักเก็ต ให้คัดลอก Endpoint แล้วใส่ https:// ไว้ข้างหน้า หน้าตาจะเป็นแบบ https://s3.us-west-004.backblazeb2.com"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在存储桶卡片上复制 Endpoint，并在前面加上 https://。格式类似 https://s3.us-west-004.backblazeb2.com。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在儲存桶卡片上複製 Endpoint，並在前面加上 https://。格式類似 https://s3.us-west-004.backblazeb2.com。"
+          }
+        }
+      }
+    },
     "One key per provider serves everything that provider does. It is stored encrypted and never shown again." : {
       "localizations" : {
         "es" : {
@@ -27318,6 +28890,122 @@
         }
       }
     },
+    "Region" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Región"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Région"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wilayah"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リージョン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "리전"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Região"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภูมิภาค"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "区域"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "區域"
+          }
+        }
+      }
+    },
+    "Secret access key" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave secreta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé secrète"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunci rahasia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シークレットキー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀 키"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave secreta"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คีย์ลับ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密鑰"
+          }
+        }
+      }
+    },
     "Server busy. Try again." : {
       "localizations" : {
         "es" : {
@@ -27372,6 +29060,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "伺服器忙碌中。請再試一次。"
+          }
+        }
+      }
+    },
+    "Shown next to the bucket in the S3 list, like us-east-1 or sa-east-1 (São Paulo)." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparece junto al bucket en la lista de S3, como us-east-1 o sa-east-1 (São Paulo)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichée à côté du bucket dans la liste S3, comme us-east-1 ou sa-east-1 (São Paulo)."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditampilkan di samping bucket pada daftar S3, seperti us-east-1 atau sa-east-1 (São Paulo)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 の一覧でバケットの横に表示されます。例：us-east-1、sa-east-1（サンパウロ）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S3 목록에서 버킷 옆에 표시됩니다. 예: us-east-1 또는 sa-east-1(상파울루)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparece ao lado do bucket na lista do S3, como us-east-1 ou sa-east-1 (São Paulo)."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงอยู่ข้างบักเก็ตในรายการ S3 เช่น us-east-1 หรือ sa-east-1 (เซาเปาลู)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示在 S3 列表中存储桶的旁边，例如 us-east-1 或 sa-east-1（圣保罗）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示在 S3 清單中儲存桶的旁邊，例如 us-east-1 或 sa-east-1（聖保羅）。"
           }
         }
       }
@@ -27550,6 +29296,122 @@
         }
       }
     },
+    "Test and save" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probar y guardar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester et enregistrer"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uji dan simpan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テストして保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "테스트 후 저장"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testar e salvar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทดสอบและบันทึก"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试并保存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "測試並儲存"
+          }
+        }
+      }
+    },
+    "Testing your bucket…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probando tu bucket…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test de votre bucket…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menguji bucket Anda…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バケットをテストしています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버킷을 테스트하는 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testando seu bucket…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังทดสอบบักเก็ตของคุณ…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在测试你的存储桶…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在測試你的儲存桶…"
+          }
+        }
+      }
+    },
     "The listen button under each reply: the Bot reads what it wrote." : {
       "localizations" : {
         "es" : {
@@ -27663,6 +29525,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未重新開始。有一個項目只能在 Box 上開啟。請在個人裝置上保留一份副本，並確認能開啟後再試。"
+          }
+        }
+      }
+    },
+    "The S3 address of your region, like https://s3-us-east-1.mamutecloud.com." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dirección S3 de tu región, como https://s3-us-east-1.mamutecloud.com."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’adresse S3 de votre région, comme https://s3-us-east-1.mamutecloud.com."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alamat S3 wilayah Anda, seperti https://s3-us-east-1.mamutecloud.com."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リージョンの S3 アドレスです。例：https://s3-us-east-1.mamutecloud.com。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "리전의 S3 주소입니다. 예: https://s3-us-east-1.mamutecloud.com."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O endereço S3 da sua região, como https://s3-us-east-1.mamutecloud.com."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่อยู่ S3 ของภูมิภาคของคุณ เช่น https://s3-us-east-1.mamutecloud.com"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你所在区域的 S3 地址，例如 https://s3-us-east-1.mamutecloud.com。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你所在區域的 S3 位址，例如 https://s3-us-east-1.mamutecloud.com。"
+          }
+        }
+      }
+    },
+    "This address does not look like %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta dirección no parece ser de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette adresse ne ressemble pas à une adresse %@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alamat ini tidak tampak seperti %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアドレスは %@ のものではないようです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 주소는 %@ 주소가 아닌 것 같습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este endereço não parece ser do %@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ที่อยู่นี้ดูไม่เหมือนของ %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此地址看起来不像 %@ 的地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此位址看起來不像 %@ 的位址。"
           }
         }
       }
@@ -42418,6 +44396,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上升"
+          }
+        }
+      }
+    },
+    "Upload file" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subir archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer un fichier"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unggah file"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイルをアップロード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 업로드"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar arquivo"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปโหลดไฟล์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上传文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上傳檔案"
+          }
+        }
+      }
+    },
+    "Uploading “%@”…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subiendo “%@”…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoi de « %@ »…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengunggah “%@”…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」をアップロードしています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” 업로드 중…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviando “%@”…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังอัปโหลด “%@”…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在上传“%@”…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在上傳「%@」…"
+          }
+        }
+      }
+    },
+    "Use only lowercase letters, numbers, dots and dashes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa solo letras minúsculas, números, puntos y guiones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez uniquement des lettres minuscules, des chiffres, des points et des tirets."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan hanya huruf kecil, angka, titik, dan tanda hubung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小文字、数字、ドット、ハイフンのみを使用してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소문자, 숫자, 점, 하이픈만 사용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use só letras minúsculas, números, pontos e hífens."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ได้เฉพาะตัวพิมพ์เล็ก ตัวเลข จุด และขีดกลาง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能使用小写字母、数字、点和连字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能使用小寫字母、數字、點和連字號。"
           }
         }
       }
@@ -113971,6 +116123,180 @@
         }
       }
     },
+    "Your storage is connected" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu almacenamiento está conectado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre stockage est connecté"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penyimpanan Anda terhubung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ストレージを接続しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소가 연결되었습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu armazenamento está conectado"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อพื้นที่เก็บข้อมูลของคุณแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的存储已连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的儲存空間已連接"
+          }
+        }
+      }
+    },
+    "Your storage was disconnected" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu almacenamiento se desconectó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre stockage a été déconnecté"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penyimpanan Anda telah diputuskan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ストレージの接続を解除しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소 연결이 해제되었습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu armazenamento foi desconectado"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยกเลิกการเชื่อมต่อพื้นที่เก็บข้อมูลของคุณแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的存储已断开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的儲存空間已中斷連線"
+          }
+        }
+      }
+    },
+    "Your storage zone's name. The zone must have been created with S3 compatibility turned on." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El nombre de tu storage zone. La zone debe haberse creado con la compatibilidad S3 activada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nom de votre storage zone. La zone doit avoir été créée avec la compatibilité S3 activée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama storage zone Anda. Zone harus dibuat dengan kompatibilitas S3 diaktifkan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ストレージゾーンの名前です。ゾーンは S3 互換を有効にして作成されている必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스토리지 존의 이름입니다. 존은 S3 호환을 켠 상태로 만들어져 있어야 합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O nome da sua storage zone. A zone precisa ter sido criada com a compatibilidade S3 ligada."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อ storage zone ของคุณ zone ต้องสร้างโดยเปิดความเข้ากันได้กับ S3 ไว้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的存储区（storage zone）名称。该存储区必须在创建时开启 S3 兼容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的儲存區（storage zone）名稱。該儲存區必須在建立時開啟 S3 相容。"
+          }
+        }
+      }
+    },
     "Your Vault changed. Try again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -115754,6 +118080,64 @@
     },
     "“%@”" : {
       "shouldTranslate" : false
+    },
+    "“%@” was uploaded" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se subió “%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » a été envoyé"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” telah diunggah"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」をアップロードしました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” 업로드됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” foi enviado"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปโหลด “%@” แล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已上传“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已上傳「%@」"
+          }
+        }
+      }
     },
     "• %@ · %@" : {
       "localizations" : {
