@@ -28,6 +28,8 @@ type ScanOptions = {
   deadline?: number
   allowMissingEntry?: boolean
   sourcePath?: string
+  /** Target skill folder name for readiness checks when it differs from `sourcePath`. */
+  readinessName?: string
 }
 
 export function isSafeSkillPath(path: string): boolean {
@@ -138,6 +140,7 @@ async function inspectSkill(
     deadline,
     allowMissingEntry,
     sourcePath,
+    readinessName,
   }: ScanOptions & { now: () => number; deadline: number },
   signal: AbortSignal,
 ): Promise<SkillScan> {
@@ -208,7 +211,11 @@ async function inspectSkill(
 
   if (review) return result(review, digest)
 
-  return result({ outcome: 'pass' }, digest, checkSkillReadiness(files, { sourcePath }).warnings)
+  return result(
+    { outcome: 'pass' },
+    digest,
+    checkSkillReadiness(files, { sourcePath: readinessName ?? sourcePath }),
+  )
 }
 
 async function detectSecret(

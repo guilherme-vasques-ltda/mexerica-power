@@ -22,11 +22,6 @@ export type SkillReadinessWarning = {
   path?: string
 }
 
-export type SkillReadiness = {
-  ready: boolean
-  warnings: SkillReadinessWarning[]
-}
-
 export type SkillReadinessOptions = {
   sourcePath?: string
 }
@@ -58,7 +53,7 @@ function folderNameFromSourcePath(sourcePath: string | undefined): string | null
 
 function parseFrontmatter(markdown: string): FrontmatterParse {
   const head = markdown.slice(0, FRONTMATTER_BYTES)
-  const match = /^\uFEFF?---\r?\n(?:([\s\S]*?)\r?\n)?---(?=\r?\n|$)/u.exec(head)
+  const match = /^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?=\r?\n|$)/u.exec(head)
 
   if (!match) return { status: 'missing', body: markdown }
   const nextChar = markdown[match[0].length]
@@ -70,7 +65,7 @@ function parseFrontmatter(markdown: string): FrontmatterParse {
 
   if (!raw.trim()) return { status: 'ok', data: {}, body }
   try {
-    const parsed: unknown = yaml.parse(raw)
+    const parsed: unknown = yaml.parse(raw, { logLevel: 'error' })
 
     if (parsed == null) return { status: 'ok', data: {}, body }
     if (typeof parsed !== 'object' || Array.isArray(parsed)) return { status: 'invalid', body }
@@ -79,6 +74,62 @@ function parseFrontmatter(markdown: string): FrontmatterParse {
   } catch {
     return { status: 'invalid', body }
   }
+}
+
+function inspectNameField(
+  rawName: unknown,
+  folderName: string | null,
+): { warning: SkillReadinessWarning | null; declaredName: string | null } {
+  if (rawName != null && typeof rawName !== 'string') {
+    return {
+      warning: { code: 'missing_name', message: 'SKILL.md frontmatter name must be a string.' },
+      declaredName: null,
+    }
+  }
+  const name = typeof rawName === 'string' ? rawName.trim() : ''
+
+  if (!name) {
+    return {
+      warning: { code: 'missing_name', message: 'SKILL.md frontmatter is missing a name.' },
+      declaredName: null,
+    }
+  }
+  if (folderName && name !== folderName) {
+    return {
+      warning: {
+        code: 'name_mismatch',
+        message: `Frontmatter name "${name}" does not match folder name "${folderName}".`,
+      },
+      declaredName: name,
+    }
+  }
+
+  return { warning: null, declaredName: name }
+}
+
+function inspectDescriptionField(rawDescription: unknown): SkillReadinessWarning | null {
+  if (rawDescription != null && typeof rawDescription !== 'string') {
+    return {
+      code: 'missing_description',
+      message: 'SKILL.md frontmatter description must be a string.',
+    }
+  }
+  const description = typeof rawDescription === 'string' ? rawDescription.trim() : ''
+
+  if (!description) {
+    return {
+      code: 'missing_description',
+      message: 'SKILL.md frontmatter is missing a description.',
+    }
+  }
+  if (description.length > MAX_SKILL_DESCRIPTION_LENGTH) {
+    return {
+      code: 'description_too_long',
+      message: `Description is ${String(description.length)} characters (recommended max ${String(MAX_SKILL_DESCRIPTION_LENGTH)}).`,
+    }
+  }
+
+  return null
 }
 
 function collectFrontmatterWarnings(
@@ -108,34 +159,13 @@ function collectFrontmatterWarnings(
     }
   }
   const warnings: SkillReadinessWarning[] = []
-  const name = typeof parsed.data.name === 'string' ? parsed.data.name.trim() : ''
-  const description =
-    typeof parsed.data.description === 'string' ? parsed.data.description.trim() : ''
+  const { warning: nameWarning, declaredName } = inspectNameField(parsed.data.name, folderName)
+  const descriptionWarning = inspectDescriptionField(parsed.data.description)
 
-  if (!name) {
-    warnings.push({
-      code: 'missing_name',
-      message: 'SKILL.md frontmatter is missing a name.',
-    })
-  } else if (folderName && name !== folderName) {
-    warnings.push({
-      code: 'name_mismatch',
-      message: `Frontmatter name "${name}" does not match folder name "${folderName}".`,
-    })
-  }
-  if (!description) {
-    warnings.push({
-      code: 'missing_description',
-      message: 'SKILL.md frontmatter is missing a description.',
-    })
-  } else if (description.length > MAX_SKILL_DESCRIPTION_LENGTH) {
-    warnings.push({
-      code: 'description_too_long',
-      message: `Description is ${String(description.length)} characters (recommended max ${String(MAX_SKILL_DESCRIPTION_LENGTH)}).`,
-    })
-  }
+  if (nameWarning) warnings.push(nameWarning)
+  if (descriptionWarning) warnings.push(descriptionWarning)
 
-  return { warnings, declaredName: name || null }
+  return { warnings, declaredName }
 }
 
 function resolveSkillRelativeScript(cleaned: string, ownNames: ReadonlySet<string>): string | null {
@@ -208,16 +238,16 @@ function collectMissingScriptWarnings(
 export function checkSkillReadiness(
   files: ReadonlyMap<string, Uint8Array>,
   options: SkillReadinessOptions = {},
-): SkillReadiness {
+): SkillReadinessWarning[] {
   const skillMdBytes = files.get('SKILL.md')
 
-  if (!skillMdBytes) return { ready: true, warnings: [] }
+  if (!skillMdBytes) return []
   let markdown: string
 
   try {
     markdown = new TextDecoder('utf-8', { fatal: true }).decode(skillMdBytes)
   } catch {
-    return { ready: true, warnings: [] }
+    return []
   }
   const folderName = folderNameFromSourcePath(options.sourcePath)
   const parsed = parseFrontmatter(markdown)
@@ -226,7 +256,6 @@ export function checkSkillReadiness(
 
   if (folderName) ownNames.add(folderName)
   if (declaredName) ownNames.add(declaredName)
-  const allWarnings = [...warnings, ...collectMissingScriptWarnings(parsed.body, files, ownNames)]
 
-  return { ready: allWarnings.length === 0, warnings: allWarnings }
+  return [...warnings, ...collectMissingScriptWarnings(parsed.body, files, ownNames)]
 }

@@ -115,7 +115,9 @@ export function createTeamSkillTools(
         .string()
         .min(1)
         .max(500)
-        .describe('One-line description for SKILL.md frontmatter and the skills registry.'),
+        .describe(
+          'One-line description for SKILL.md frontmatter and the skills registry (keep ≤100 characters).',
+        ),
       body: z
         .string()
         .describe(

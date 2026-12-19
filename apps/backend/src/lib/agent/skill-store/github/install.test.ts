@@ -398,7 +398,7 @@ describe('GitHub skill install', () => {
     const leakyMd = `---\nname: leaky\ndescription: ${'d'.repeat(101)}\n---\n\nAKIAIOSFODNN7EXAMPLF\n`
     const archive = repoTarball(
       [
-        { path: 'skills/wrong-folder/SKILL.md', content: warnMd },
+        { path: 'skills/source-folder/SKILL.md', content: warnMd },
         { path: 'skills/leaky/SKILL.md', content: leakyMd },
       ],
       { commitSha: sha },
@@ -411,12 +411,9 @@ describe('GitHub skill install', () => {
     const helper = preview.skills.find((s) => s.name === 'helper')
     const refused = preview.skills.find((s) => s.problem)
 
+    // Installed under `skills/helper/`, so a different source folder does not trigger name_mismatch.
     expect(helper?.problem).toBeNull()
-    expect(helper?.warnings?.map((w) => w.code)).toEqual([
-      'name_mismatch',
-      'description_too_long',
-      'missing_script',
-    ])
+    expect(helper?.warnings?.map((w) => w.code)).toEqual(['description_too_long', 'missing_script'])
     expect(refused?.warnings).toEqual([])
 
     const installed = await installGithubSkills(
@@ -427,7 +424,6 @@ describe('GitHub skill install', () => {
     )
 
     expect(installed[0]?.warnings?.map((w) => w.code)).toEqual([
-      'name_mismatch',
       'description_too_long',
       'missing_script',
     ])
