@@ -8,7 +8,7 @@ import type { BergaDrive } from './berga-drive'
 import type { CallTicket } from './limits'
 
 const START = new Date('2026-12-18T12:00:00Z')
-const on = { berga: true, bergaActs: true }
+const on = { berga: true, bergaActs: true, bergaActsFor: ['team-1:person-1'] }
 const ticket = (over: Partial<CallTicket> = {}): CallTicket => ({
   id: 'call-1',
   userId: 'person-1',
@@ -72,6 +72,9 @@ describe('the permission given before the drive, in one call', () => {
     for (const [settings, call] of [
       [{ berga: true, bergaActs: false }, ticket()],
       [{ berga: false, bergaActs: true }, ticket()],
+      // On, for nobody or for someone else: not this person in this team.
+      [{ berga: true, bergaActs: true }, ticket()],
+      [{ ...on, bergaActsFor: ['team-1:person-2', 'team-2:person-1'] }, ticket()],
       [on, ticket({ sessionId: 'bot-chat' })],
       [on, ticket({ teamId: undefined })],
       [on, ticket({ provider: 'google' })],

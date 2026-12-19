@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { mexericaVoiceConfig } from './mexerica-voice'
+import { bergaActsAllowed, mexericaVoiceConfig } from './mexerica-voice'
 
 const keys = [
   'MEXERICA_VOICE',
@@ -17,6 +17,7 @@ const keys = [
   'MEXERICA_VOICE_GEMINI_BOT',
   'MEXERICA_VOICE_BERGA',
   'MEXERICA_VOICE_BERGA_ACTS',
+  'MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST',
   'MEXERICA_VOICE_SETTINGS_V2',
   'MEXERICA_VOICE_BOT_VOICE',
   'MEXERICA_VOICE_AUDIO_TOOLS',
@@ -56,6 +57,7 @@ describe('mexericaVoiceConfig', () => {
       audioToolsDailyLimit: 20,
       berga: false,
       bergaActs: false,
+      bergaActsFor: [],
     })
   })
 
@@ -87,7 +89,34 @@ describe('mexericaVoiceConfig', () => {
     delete process.env.MEXERICA_VOICE_BERGA_ACTS
     expect(mexericaVoiceConfig().bergaActs).toBe(false)
     process.env.MEXERICA_VOICE_BERGA_ACTS = 'true'
-    expect(mexericaVoiceConfig().bergaActs).toBe(true)
+    // The switch alone serves nobody: it needs who it is for.
+    delete process.env.MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST
+    expect(mexericaVoiceConfig()).toMatchObject({ bergaActs: false, bergaActsFor: [] })
+    const pair = `${'a'.repeat(24)}:${'b'.repeat(24)}`
+
+    for (const none of [
+      '',
+      ' , ',
+      'everyone',
+      '*',
+      'a'.repeat(24),
+      `${pair}:x`,
+      `${'A'.repeat(24)}:${'b'.repeat(24)}`,
+    ]) {
+      process.env.MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST = none
+      expect(mexericaVoiceConfig()).toMatchObject({ bergaActs: false, bergaActsFor: [] })
+    }
+    process.env.MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST = ` ${pair}, nobody ,${pair}`
+    expect(mexericaVoiceConfig()).toMatchObject({ bergaActs: true, bergaActsFor: [pair] })
+    const on = mexericaVoiceConfig()
+
+    expect(bergaActsAllowed(on, 'a'.repeat(24), 'b'.repeat(24))).toBe(true)
+    expect(bergaActsAllowed(on, 'b'.repeat(24), 'a'.repeat(24))).toBe(false)
+    expect(bergaActsAllowed(on, undefined, 'b'.repeat(24))).toBe(false)
+    expect(bergaActsAllowed({ ...on, bergaActs: false }, 'a'.repeat(24), 'b'.repeat(24))).toBe(
+      false,
+    )
+    expect(bergaActsAllowed({ ...on, berga: false }, 'a'.repeat(24), 'b'.repeat(24))).toBe(false)
     process.env.MEXERICA_VOICE_BERGA = 'false'
     expect(mexericaVoiceConfig().bergaActs).toBe(false)
   })

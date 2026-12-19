@@ -69,6 +69,7 @@ const on: MexericaVoiceSettings = {
   maxCallsPerPerson: 1,
   berga: true,
   bergaActs: true,
+  bergaActsFor: [`${TEAM}:${OWNER}`, `${TEAM}:${TEAMMATE}`],
 }
 const START = new Date('2026-12-18T12:00:00Z')
 let now = START
@@ -128,6 +129,9 @@ describe('what the Berga may do by voice in one call', () => {
   test('with either switch off the routes are not there, and nothing is kept', async () => {
     for (const settings of [
       { ...on, bergaActs: false },
+      // On, for nobody or for somebody else: this person has no such routes.
+      { ...on, bergaActsFor: [] },
+      { ...on, bergaActsFor: [`${TEAM}:${TEAMMATE}`, `${OTHER_TEAM}:${OWNER}`] },
       { ...on, berga: false },
       { ...on, realtime: false },
       { ...on, enabled: false },
@@ -137,6 +141,47 @@ describe('what the Berga may do by voice in one call', () => {
           (await ask(method, { settings, body: method === 'PUT' ? good : undefined })).status,
         ).toBe(404)
     }
+    expect(kept.size).toBe(0)
+  })
+
+  test('the app is told it can be given only by who it is on for, in that team', async () => {
+    const offered = async (token: string, team: string | undefined, settings = on) => {
+      const response = await createMexericaVoiceRoutes(settings, {
+        ...memoryDeps({ ownedBot, now: () => now }),
+        drive,
+        recentSignIn,
+      })
+        .onError(errorHandler)
+        .request(team ? `/capabilities?teamId=${team}` : '/capabilities', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      const body = (await response.json()) as { voice?: { relay?: Record<string, unknown> } }
+
+      return body.voice?.relay
+    }
+    const onlyOwner = { ...on, bergaActsFor: [`${TEAM}:${OWNER}`] }
+
+    expect(await offered('owner', TEAM, onlyOwner)).toMatchObject({ berga: 1, bergaActs: 1 })
+    for (const [token, team] of [
+      ['teammate', TEAM],
+      ['owner', OTHER_TEAM],
+      ['owner', undefined],
+    ] as const) {
+      const relay = await offered(token, team, onlyOwner)
+
+      // Everything else of the call is offered as before.
+      expect(relay).toMatchObject({ berga: 1 })
+      expect(relay).not.toHaveProperty('bergaActs')
+    }
+    expect(await offered('owner', TEAM, { ...on, bergaActsFor: [] })).not.toHaveProperty(
+      'bergaActs',
+    )
+    // And the teammate it is not on for has no routes, while the owner has.
+    expect((await ask('GET', { token: 'teammate', settings: onlyOwner })).status).toBe(404)
+    expect((await ask('PUT', { token: 'teammate', settings: onlyOwner, body: good })).status).toBe(
+      404,
+    )
+    expect((await ask('GET', { settings: onlyOwner })).status).toBe(200)
     expect(kept.size).toBe(0)
   })
 

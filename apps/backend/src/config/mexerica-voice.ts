@@ -102,10 +102,37 @@ export type MexericaVoiceSettings = {
    * call (voice/relay/berga-drive.ts). A switch of its own, off by default, and only with `berga`.
    */
   bergaActs?: boolean
+  /**
+   * Who that switch serves: `team:person` pairs, as their 24-character ids. An empty list is nobody,
+   * so the switch alone turns nothing on; anything in the list that is not such a pair is dropped.
+   */
+  bergaActsFor?: readonly string[]
 }
+
+const PAIR = /^[a-f0-9]{24}:[a-f0-9]{24}$/u
+const pairs = (raw?: string) => [
+  ...new Set(
+    (raw ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => PAIR.test(entry)),
+  ),
+]
+
+/** Whether this person, in this team, may give the Berga what to do by voice and have it used. */
+export const bergaActsAllowed = (
+  settings: Pick<MexericaVoiceSettings, 'berga' | 'bergaActs' | 'bergaActsFor'>,
+  teamId: string | undefined,
+  userId: string,
+) =>
+  settings.berga === true &&
+  settings.bergaActs === true &&
+  Boolean(teamId) &&
+  (settings.bergaActsFor ?? []).includes(`${teamId}:${userId}`)
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
   const enabled = bool('MEXERICA_VOICE', false)
+  const bergaActsFor = pairs(optional('MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST'))
 
   return {
     enabled,
@@ -148,6 +175,10 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     }),
     berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
     bergaActs:
-      enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', false),
+      enabled &&
+      bool('MEXERICA_VOICE_BERGA', true) &&
+      bool('MEXERICA_VOICE_BERGA_ACTS', false) &&
+      bergaActsFor.length > 0,
+    bergaActsFor,
   }
 }
