@@ -7334,6 +7334,7 @@
   "Status to confirm": "Status perlu dikonfirmasi",
   "Status unavailable": "Status tidak tersedia",
   "Status unknown": "Status unknown",
+  "Stay on this page; leaving it cancels sign-in.": "Tetap di halaman ini; jika keluar, proses masuk dibatalkan.",
   "Step": "Langkah",
   "Step changed. Review this screen.": "Langkah berubah. Tinjau layar ini.",
   "Step {current} of {total} · {title}": "Langkah {current} dari {total} · {title}",

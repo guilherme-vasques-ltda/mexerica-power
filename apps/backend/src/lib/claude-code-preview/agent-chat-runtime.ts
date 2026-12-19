@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
+import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
@@ -147,7 +148,11 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
     conversationOwnerUserId: args.conversationOwnerUserId ?? args.userId,
     locale: args.locale,
   }
-  const activeTurn = { cancelled: cancels(args.signal) } as NonNullable<TeamSession['activeTurn']>
+  const activeTurn = {
+    cancelled: cancels(args.signal),
+    ...(args.turnKey ? { turnKey: args.turnKey } : {}),
+    ...(args.turnOrigin ? { turnOrigin: args.turnOrigin } : {}),
+  } as NonNullable<TeamSession['activeTurn']>
   const onAbort = () => {
     if (!cancels(args.signal)) return
     activeTurn.cancelled = true
@@ -170,14 +175,17 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
     const rebind = session.client !== client || principalChanged
 
     if (rebind || sessionContextStale(session, Date.now())) {
+      const fence = await loadRefreshResumeFence(session, args.conversationId, args.teamId)
       const { alive } = await client.loadSession(
         session.openabSessionId,
         RUNTIME_CWD,
         nextContext.mcpServers,
         nextContext.systemPrompt,
         nextContext.runtime,
+        fence,
       )
 
+      if (fence) setSessionResumeFence(session, fence)
       session.contextDeliveredAt = Date.now()
       if (!alive) fresh = await markBackgroundWorkLost(session, 'session_lost')
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
@@ -256,6 +264,8 @@ async function promptTurn(args: PromptTurnArgs): Promise<{ stopReason: string; u
           if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
           void update.given()
+          session.turnKey = args.turnKey
+          session.turnOrigin = args.turnOrigin
           session.activeTurn = activeTurn
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
         },

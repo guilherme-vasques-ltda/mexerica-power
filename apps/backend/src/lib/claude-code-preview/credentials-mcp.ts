@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 // The Claude Code runtime's credentials MCP surface: list what the
 // conversation has selected, then fetch one value. The value fetch is injected
 // as `vend` (an internal dispatch to the existing per-provider vending routes)
@@ -14,6 +15,7 @@ import { mintPreviewMcpToken } from './mcp-token'
 import { runtimeBackendUrl } from './runtime-backend-url'
 import { skillSyncEnv } from './runtime-skills-token'
 
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { PreviewSessionAccess } from '@/lib/mcp/session-servers'
 import type { TokenProvenance } from '@/mexerica/connector-provenance-format'
 import type { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -127,6 +129,8 @@ export type PreviewSessionAccessOptions = {
   humanTurn?: boolean
   turnProvenance?: TokenProvenance // Server-resolved turn provenance minted into JWT (MEP-900)
   ownerRequestId?: string // Live ownerRequestId bound at turn start (MEP-900)
+  turnKey?: string
+  turnOrigin?: AgentSessionOrigin
   /** From `nuphosToolsVersion`; a change makes the runtime respawn an idle agent. */
   toolsVersion?: string
   /** Set for a sub-agent thread: its tokens name the parent as the RFC 8693 actor. */
@@ -169,6 +173,8 @@ export async function previewSessionAccess(
     humanTurn: options?.humanTurn,
     ...(options?.turnProvenance ? { provenance: options.turnProvenance } : {}),
     ...(options?.ownerRequestId ? { ownerRequestId: options.ownerRequestId } : {}),
+    ...(options?.turnKey ? { turnKey: options.turnKey } : {}),
+    ...(options?.turnOrigin ? { turnOrigin: options.turnOrigin } : {}),
     engine: options?.engine,
     coordinationOnly: options?.coordinationOnly,
     ...(options?.parentSessionId ? { actor: `session:${options.parentSessionId}` } : {}),

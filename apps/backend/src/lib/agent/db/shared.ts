@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the file was at the limit; uiCatalog adds its line */
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { db } from '@/lib/db'
 import { tokenTeamFilter } from '@/lib/identity/token-team-scope'
 
@@ -21,6 +21,7 @@ import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
 import type { PendingUnsignedSteer } from '@/mexerica/connector-provenance-steer'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
+import type { SessionCheckpoint } from '@/mexerica/session-checkpoint'
 import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -55,6 +56,14 @@ export type ConversationPreviewContext = {
   /** Exact active chat turn; MCP requests use it to durably join tool memory
    * activity back to the turn accumulator across backend replicas. */
   activeTurnKey?: string
+  /** Mexerica: turn key preserved across forced-pause/shutdown handoff until adoption or a newer turn. */
+  handedOffTurnKey?: string
+  /** Mexerica: atomic adoption lease stamped on acquisition and confirmed before loadSession. */
+  handoffAdoptionId?: string
+  /** Mexerica: expiry timestamp of the active handoff adoption lease. */
+  handoffAdoptionExpiresAt?: Date
+  /** Mexerica: monotonic epoch incremented on every authorized handoff adoption transfer. */
+  handoffEpoch?: number
   ownerRequestId?: string
   directTurnNonce?: string
   /** Origin of that active turn; conversation-principal writes that must come
@@ -172,11 +181,19 @@ export type AgentConversation = ConversationTaskState & {
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
   mexericaTaskPlan?: TaskPlan
+  /** Mexerica (MEP-902): structured progress checkpoint written by the session's agent. */
+  checkpoint?: SessionCheckpoint
   claudeCodePreviewContext?: ConversationPreviewContext
   /** Active or uncertain non-direct steer fences blocking owner_direct until cleared (MEP-900). */
   pendingUnsignedSteers?: PendingUnsignedSteer[]
-  // Background work loss left by an inner agent process; kept outside claudeCodePreview
-  // so re-attachment cannot drop it, and durable across backend replica rolls.
+  /** Mexerica (MEP-902): monotonic turn generation incremented on every new preview context write. */
+  claudeCodePreviewGeneration?: number
+  // What became of whatever the inner agent process left running — background
+  // tasks, monitors, watchers. `session_lost` is a resume answering that the
+  // inner session is gone; `unreachable` is reattachment giving up without
+  // ever getting an answer, which is weaker and worded as such. Kept outside
+  // `claudeCodePreview` so a re-attachment write cannot drop it, and durable
+  // so the notice survives a backend replica roll. The next prompt consumes it.
   claudeCodePreviewWorkLost?: { at: Date; reason: BackgroundWorkLoss }
   /** sha256 of the standing instructions the attached agent was last given (see `instructionsUpdate`). */
   instructionsDigest?: string

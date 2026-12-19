@@ -226,7 +226,11 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
         if (!isPanelRequest(value)) return null
         const result = await ipc.invoke(HOST_IPC, value).catch(() => null)
 
-        return isQuickErrorCode(result) || result === 'computer_screen_locked' ? result : null
+        return isQuickErrorCode(result) ||
+          result === 'computer_screen_locked' ||
+          result === 'quick_find_term_not_written'
+          ? result
+          : null
       },
       onRequest: (listener: (event: HostEvent) => void) => listen(isHostEvent, listener),
       voice(sessionId: string, value: VoiceUpdate) {

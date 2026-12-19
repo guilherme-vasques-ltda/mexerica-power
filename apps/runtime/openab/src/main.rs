@@ -1307,13 +1307,18 @@ async fn main() -> anyhow::Result<()> {
                     }
                 });
 
-                let (close_tx, mut close_rx) = tokio::sync::mpsc::channel::<String>(32);
+                let (close_tx, mut close_rx) =
+                    tokio::sync::mpsc::channel::<openab_gateway::AcpPoolCloseRequest>(32);
                 gw_state_inner.acp_pool_close = Some(close_tx);
                 let close_pool = pool.clone();
+                let close_fences = gw_state_inner.acp_resume_fences.clone();
                 tokio::spawn(async move {
-                    while let Some(thread_key) = close_rx.recv().await {
+                    while let Some(request) = close_rx.recv().await {
+                        let Some(_guard) = close_fences.begin_pool_close(&request) else {
+                            continue;
+                        };
                         // Nothing left to close is already the goal.
-                        let _ = close_pool.reset_session(&thread_key).await;
+                        let _ = close_pool.reset_session(&request.thread_key).await;
                     }
                 });
 
