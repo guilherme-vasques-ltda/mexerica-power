@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
+import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 
 import { getConversationBySessionId } from '../db'
 import { entityLink } from '../entity-link'
@@ -22,6 +23,8 @@ export type CreateTriggerInput = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** Cron only: optional zero-token HTTP SHA-256 precheck (`{ kind: 'http', url }`). */
+  precheck?: unknown
   /** Existing conversation every fire is delivered into. Every Trigger has one. */
   targetSessionId: string
   messageTemplate: string
@@ -44,6 +47,8 @@ export type UpdateTriggerPatch = {
   enabled?: boolean
   cronExpression?: string
   timeZone?: string
+  /** Cron only: a new HTTP precheck config, or null to remove it. */
+  precheck?: unknown
   minIntervalSeconds?: number
   /** A new expiry, or null to remove it. */
   expiresAt?: Date | null
@@ -125,13 +130,25 @@ const RETIRED_TRIGGER_FIELDS = [
   'cleanupUpdatedAt',
 ] as const
 
-export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
+export type SerializeTriggerOptions = {
+  exposeSecret?: boolean
+  exposePrecheckUrl?: boolean
+}
+
+export function serializeTrigger(
+  trigger: AgentTrigger,
+  options: boolean | SerializeTriggerOptions = false,
+) {
+  const exposeSecret = typeof options === 'boolean' ? options : Boolean(options.exposeSecret)
+  const exposePrecheckUrl =
+    typeof options === 'boolean' ? options : Boolean(options.exposePrecheckUrl)
   const {
     _id,
     webhookSecret,
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
     executionCredentialAccess: _executionCredentialAccess,
+    precheck: rawPrecheck,
     ...rest
   } = trigger
 
@@ -143,12 +160,24 @@ export function serializeTrigger(trigger: AgentTrigger, exposeSecret = false) {
     credentialId: rest.composio.credentialId,
     config: rest.composio.config,
   }
+  const precheck =
+    rawPrecheck && (exposePrecheckUrl ? rawPrecheck : redactPrecheckForHistory(rawPrecheck))
+  const precheckState = rest.precheckState && {
+    ...(rest.precheckState.lastHash !== undefined ? { lastHash: rest.precheckState.lastHash } : {}),
+    lastCheckedAt: rest.precheckState.lastCheckedAt,
+    lastStatus: rest.precheckState.lastStatus,
+    ...(rest.precheckState.lastError !== undefined
+      ? { lastError: rest.precheckState.lastError }
+      : {}),
+  }
 
   return {
     id: _id?.toString(),
     ...(_id ? entityLink('trigger', _id.toString()) : {}),
     ...rest,
     ...(composio ? { composio } : {}),
+    ...(precheck ? { precheck } : {}),
+    ...(precheckState ? { precheckState } : {}),
     // Mexerica: tells the apps the message carries no instruction of the owner's (MEP-1022).
     ...eventOnlyMessageField(rest.messageTemplate),
     ...(exposeSecret && webhookSecret ? { webhookSecret } : {}),

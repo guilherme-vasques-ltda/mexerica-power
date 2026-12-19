@@ -209,6 +209,7 @@ export function createDesktopSession(state: PanelState) {
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
     interruptBrowser: driver.browser.interrupt,
     prepareProtectedPaste: (text, target, signal) => driver.preparePaste(text, target, signal),
+    prepareQuickInput: (input, target, signal) => driver.prepareQuickInput(input, target, signal),
     ...runner,
     show: overlay.show,
     surface: (target) => {
@@ -254,10 +255,11 @@ export function createDesktopSession(state: PanelState) {
       },
     },
     decisionSettings: decision,
+    startMode: () => (values().allowAct ? 'act' : 'show'),
   })
   const { controller } = runtime
   const inkEnabled = (grant: SkybergaGrant) =>
-    grant.mode === 'show' && current(grant) && effectiveQuickSettings(values()).ink
+    grant.mode !== 'background' && current(grant) && effectiveQuickSettings(values()).ink
   const ink = createBotInk({
     overlay,
     enabled: inkEnabled,

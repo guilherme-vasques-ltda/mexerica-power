@@ -198,7 +198,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/db/conversations.ts",
-          "version": "repo-file-v1:sha256:88096ecfb2221e248c1dd4a878cae785d90c905a656e92e135faeb2d716bc129"
+          "version": "repo-file-v1:sha256:610d805c31da89b76745f5656612e4c75d3ae5d88e1706f8deeb0337bf747cbb"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",

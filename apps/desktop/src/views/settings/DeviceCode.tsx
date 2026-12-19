@@ -1,9 +1,10 @@
 import { Check, Copy, ExternalLink, Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { SignInOnPage } from '../../mexerica/connect-ai/signInOnPage'
 import { agentProvider } from '../../types/runtime'
 
 import type { RuntimeInstance, RuntimeLoginStatus } from '../../types/runtime'
@@ -18,6 +19,7 @@ export function DeviceCode({
   verificationUri: string | undefined
 }) {
   const [copied, setCopied] = useState(false)
+  const onPage = useContext(SignInOnPage)
   const account = agentProvider(instance.provider).account
   const code = login.userCode ?? ''
 
@@ -73,7 +75,9 @@ export function DeviceCode({
         </span>
       </div>
       <p className="text-xs leading-5 text-tertiary">
-        {t('Keep this window open; leaving it cancels sign-in.')}
+        {onPage
+          ? t('Stay on this page; leaving it cancels sign-in.')
+          : t('Keep this window open; leaving it cancels sign-in.')}
       </p>
     </>
   )

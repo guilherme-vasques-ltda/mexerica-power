@@ -9,8 +9,9 @@ import type { AtlasTeam } from '../../types'
 const settingsKey = (teamId: string) => ['team', teamId, 'mexerica-chat-previews'] as const
 
 /**
- * Settings → General: the team's switch for link previews in chat (MEP-1100). On by default;
- * only an administrator changes it. Hidden when the server has no previews.
+ * Settings → General: the team's switches for link previews (MEP-1100) and maps (MEP-1101) in
+ * chat. On by default; only an administrator changes them. Hidden when the server has no
+ * previews; the map switch only when the server has maps.
  */
 export function ChatPreviewsCard({ team }: { team: AtlasTeam }) {
   const queryClient = useQueryClient()
@@ -23,10 +24,10 @@ export function ChatPreviewsCard({ team }: { team: AtlasTeam }) {
   if (!data) return null
   const isAdmin = team.role === 'ADMINISTRATOR'
 
-  const change = (linkPreviews: boolean) =>
-    void window.api.mexericaChatSavePreviewSettings(team.id, { linkPreviews }).then(
+  const change = (patch: { linkPreviews: boolean } | { maps: boolean }, error: string) =>
+    void window.api.mexericaChatSavePreviewSettings(team.id, patch).then(
       (saved) => queryClient.setQueryData(settingsKey(team.id), saved),
-      (err: unknown) => toast.apiError(t('Could not change link previews'), err),
+      (err: unknown) => toast.apiError(error, err),
     )
 
   return (
@@ -42,9 +43,27 @@ export function ChatPreviewsCard({ team }: { team: AtlasTeam }) {
           checked={data.linkPreviews}
           disabled={!isAdmin}
           label={t('Show link previews')}
-          onChange={change}
+          onChange={(linkPreviews) => change({ linkPreviews }, t('Could not change link previews'))}
         />
       </div>
+      {data.maps !== undefined && (
+        <>
+          <h2 className="mt-8 text-[15px] font-semibold text-main">{t('Maps in chat')}</h2>
+          <div className="mt-3 flex items-start justify-between gap-4">
+            <p className="text-[13px] text-tertiary">
+              {t(
+                "To draw the map, the Mexerica server reads map images from OpenStreetMap as soon as the Bot's message appears, before anyone clicks. People's devices only open OpenStreetMap when someone clicks Open in map.",
+              )}
+            </p>
+            <Switch
+              checked={data.maps}
+              disabled={!isAdmin}
+              label={t('Show maps')}
+              onChange={(maps) => change({ maps }, t('Could not change maps'))}
+            />
+          </div>
+        </>
+      )}
       {!isAdmin && (
         <p className="mt-2 text-[12px] text-tertiary">
           {t('Only administrators can change this.')}

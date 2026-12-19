@@ -7,8 +7,8 @@
       "statement": "The MCP protocol layer is dependency-free (no config, DB or agent imports) so it can be unit-tested without environment setup, and a tool surface is a server name, instructions and tool definitions with handlers injected by each endpoint.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L1-L32",
-          "version": "repo-lines-v1:sha256:1633ae0ddb888ab13f6ab05e40ddd26cc14a6a4782b1e155e9f43add1954a190:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmIzZTEwNGFkZmEwZGYwNzc5N2ViOGRkZGNhOWJhNDE5Y2RmZDljNjJjODkyNDcwZDM5NjQ5N2NhOGE4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmY0MjgyYTUwMmEzNGFmMTkwOWExODAwM2U0NzhlMmU2ZGFjMmE3MjA2MTY0Y2FhYzQ5ZjhiY2RmNWUwNDYifQ"
+          "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L2-L33",
+          "version": "repo-lines-v1:sha256:1633ae0ddb888ab13f6ab05e40ddd26cc14a6a4782b1e155e9f43add1954a190:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmIzZTEwNGFkZmEwZGYwNzc5N2ViOGRkZGNhOWJhNDE5Y2RmZDljNjJjODkyNDcwZDM5NjQ5N2NhOGE4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmY0MjgyYTUwMmEzNGFmMTkwOWExODAwM2U0NzhlMmU2ZGFjMmE3MjA2MTY0Y2FhYzQ5ZjhiY2RmNWUwNDYifQ"
         }
       ]
     },
@@ -132,7 +132,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/decision-answer.test.ts",
-          "version": "repo-file-v1:sha256:ebd2c0c2210857391e1d45f84167c4041216b14ccf15a3b36a61e469d500fec3"
+          "version": "repo-file-v1:sha256:67a9dfbfc95414ea5c7536d5473fa0a51c3489facea757c60f9e5489343e8737"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx",
@@ -623,6 +623,16 @@
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
           "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
+        }
+      ]
+    },
+    {
+      "id": "claim_7b8455345c891209b8e6f537c5aaea7f",
+      "statement": "The MCP protocol layer is dependency-free (no config, DB or agent imports) so it can be unit-tested without environment setup, and a tool surface is a server name, instructions and tool definitions with handlers injected by each endpoint.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L2-L33",
+          "version": "repo-lines-v1:sha256:1633ae0ddb888ab13f6ab05e40ddd26cc14a6a4782b1e155e9f43add1954a190:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmIzZTEwNGFkZmEwZGYwNzc5N2ViOGRkZGNhOWJhNDE5Y2RmZDljNjJjODkyNDcwZDM5NjQ5N2NhOGE4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmY0MjgyYTUwMmEzNGFmMTkwOWExODAwM2U0NzhlMmU2ZGFjMmE3MjA2MTY0Y2FhYzQ5ZjhiY2RmNWUwNDYifQ"
         }
       ]
     }

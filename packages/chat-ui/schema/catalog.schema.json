@@ -4,7 +4,14 @@
   "title": "Mexerica Chat UI Block Catalog",
   "description": "Validated inline chat UI block envelopes for Mexerica Desktop, backend, iOS, Android, and CLI.",
   "x-catalog-version": 1,
-  "x-block-ids": ["callout@1", "info-card@1", "data-table@1", "sources@1", "link-preview@1"],
+  "x-block-ids": [
+    "callout@1",
+    "info-card@1",
+    "data-table@1",
+    "sources@1",
+    "link-preview@1",
+    "map@1"
+  ],
   "x-limits": {
     "catalogVersion": 1,
     "maxBlockBytes": 65536,
@@ -31,6 +38,9 @@
     },
     {
       "$ref": "#/definitions/link-preview@1"
+    },
+    {
+      "$ref": "#/definitions/map@1"
     }
   ],
   "definitions": {
@@ -467,6 +477,79 @@
         "maxTitleLength": 120,
         "maxDescriptionLength": 500,
         "maxUrlLength": 2048
+      }
+    },
+    "map@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "map"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "pins": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "required": ["lat", "lng", "label"],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 50
+            },
+            "zoom": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 18
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "required": ["pins"],
+          "additionalProperties": false
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["v", "type", "props"],
+      "additionalProperties": false,
+      "x-block-id": "map@1",
+      "x-block-version": 1,
+      "x-limits": {
+        "minPins": 1,
+        "maxPins": 50,
+        "maxPinLabelLength": 60,
+        "maxTitleLength": 120,
+        "minZoom": 1,
+        "maxZoom": 18
       }
     }
   }

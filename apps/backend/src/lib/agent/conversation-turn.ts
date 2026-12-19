@@ -5,6 +5,11 @@ import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/r
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import {
+  claimOrDeferTurn,
+  throwDeferredRefusal,
+  TurnRequeueDeferredError,
+} from '@/mexerica/bot-dispatch/deferred-requeue'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
@@ -37,6 +42,8 @@ type ConversationTurn = {
   locale: string
   /** The Trigger fire this turn answers, when it came from one. */
   trigger?: ConversationTriggerRun
+  deferRequeue?: true
+  beforeRun?: () => Promise<void>
   // `answers`: the question this message answers, when it carries a person's answer to one.
 } & Pick<PendingUserMessage, 'answers' | 'speaksIn' | 'scheduledFor'>
 
@@ -60,9 +67,7 @@ export async function startConversationTurn(
   // Also the answer for a redelivery already accepted, not only for a busy target.
   const queued = { status: 'queued' as const, run: Promise.resolve(undefined) }
 
-  // A stalled queue delivery may have reached an active turn before its ACK.
   if (await hasPendingUserMessage(data.userId, data.targetSessionId, data.messageId)) return queued
-
   if (
     await agentMessages().findOne(
       { sessionId: data.targetSessionId, userId: data.userId, messageId: data.messageId },
@@ -76,6 +81,14 @@ export async function startConversationTurn(
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.answers ? { answers: data.answers } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
+  }
+
+  if (data.deferRequeue) {
+    return await claimOrDeferTurn(
+      () => turnRunner.claimAgentRunForSession(data.userId, data.targetSessionId),
+      () => runTurn(data, target, source, [message]),
+      data.beforeRun,
+    )
   }
   const claim = await turnRunner.claimAgentRunOrEnqueue({
     userId: data.userId,
@@ -101,6 +114,7 @@ export async function startConversationTurn(
 
 type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId'> & {
   locale?: string
+  deferRequeue?: true
 }
 
 /**
@@ -183,6 +197,7 @@ export async function runTurn(
         if (!offline && !draining && !limited && !refusedForNow(error)) throw error
         taken = []
         await unmarkRead?.()
+        if (data.deferRequeue) throwDeferredRefusal(error, usage ? usage.until : undefined)
         await requeueTurnQueue(data.userId, data.targetSessionId, rest, requeued, usage)
         // A channel that woke it says why, once per post, however often it retries.
         if (limited)
@@ -208,6 +223,7 @@ export async function runTurn(
 
     return outcome.finishReason
   } catch (error) {
+    if (error instanceof TurnRequeueDeferredError) throw error
     await unmarkRead?.()
     await reportUndelivered(
       data,

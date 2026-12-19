@@ -35,6 +35,19 @@ import {
   linkPreviewToMarkdown,
 } from './blocks/link-preview.mjs'
 import {
+  fitMapView,
+  MAP_LIMITS,
+  MAP_MAX_ZOOM,
+  MAP_MIN_ZOOM,
+  MAP_SIZE,
+  mapBlockSpec,
+  mapPinSchema,
+  mapPropsSchema,
+  mapToMarkdown,
+  openStreetMapUrl,
+  projectToWorld,
+} from './blocks/map.mjs'
+import {
   SOURCES_LIMITS,
   sourceFileRefSchema,
   sourceItemSchema,
@@ -75,6 +88,17 @@ export {
   linkPreviewBlockSpec,
   linkPreviewPropsSchema,
   linkPreviewToMarkdown,
+  fitMapView,
+  MAP_LIMITS,
+  MAP_MAX_ZOOM,
+  MAP_MIN_ZOOM,
+  MAP_SIZE,
+  mapBlockSpec,
+  mapPinSchema,
+  mapPropsSchema,
+  mapToMarkdown,
+  openStreetMapUrl,
+  projectToWorld,
   SOURCES_LIMITS,
   sourceFileRefSchema,
   sourceItemSchema,
@@ -93,6 +117,7 @@ export const BUILTIN_BLOCK_SPECS = Object.freeze([
   dataTableBlockSpec,
   sourcesBlockSpec,
   linkPreviewBlockSpec,
+  mapBlockSpec,
 ])
 
 export const CATALOG = createCatalog(BUILTIN_BLOCK_SPECS)

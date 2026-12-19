@@ -8,7 +8,6 @@ export const SETTINGS_KEYS = [
   'Use Skyberga on this Mac',
   'Turns on the floating panel and the pointing shortcut.',
   'Allow the modes that act',
-  'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.',
   'Listen while you point',
   'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.',
   'Skyberga',
@@ -210,8 +209,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Turns on the floating panel and the pointing shortcut.':
       'Activa el panel flotante y el atajo para señalar.',
     'Allow the modes that act': 'Permitir los modos que actúan',
-    'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.':
-      'Desactivado, Skyberga solo muestra. Activado, igual eliges Background o Act en cada sesión: toda sesión empieza en Show me.',
     'Listen while you point': 'Escuchar mientras señalas',
     'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
       'Con el atajo pulsado, lo que dices se convierte en el texto de la pregunta. No se envía nada antes de que lo revises.',
@@ -459,8 +456,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Turns on the floating panel and the pointing shortcut.':
       'Active le panneau flottant et le raccourci pour pointer.',
     'Allow the modes that act': 'Autoriser les modes qui agissent',
-    'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.':
-      'Désactivé, Skyberga ne fait que montrer. Activé, vous choisissez quand même Background ou Act à chaque session : chaque session commence en Show me.',
     'Listen while you point': 'Écouter pendant que vous pointez',
     'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
       'Raccourci maintenu, ce que vous dites devient le texte de la question. Rien n’est envoyé avant que vous ne vérifiiez.',
@@ -713,8 +708,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Turns on the floating panel and the pointing shortcut.':
       'Menyalakan panel mengambang dan pintasan untuk menunjuk.',
     'Allow the modes that act': 'Izinkan mode yang bertindak',
-    'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.':
-      'Mati, Skyberga hanya menunjukkan. Nyala, Anda tetap memilih Background atau Act di setiap sesi: setiap sesi dimulai di Show me.',
     'Listen while you point': 'Dengarkan saat Anda menunjuk',
     'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
       'Selama pintasan ditahan, ucapan Anda menjadi teks pertanyaan. Tidak ada yang dikirim sebelum Anda memeriksanya.',
@@ -965,8 +958,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Turns on the floating panel and the pointing shortcut.':
       'フローティングパネルと指し示すショートカットをオンにします。',
     'Allow the modes that act': '操作するモードを許可',
-    'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.':
-      'オフのとき、Skyberga は示すだけです。オンでも、セッションごとに Background か Act を選びます。どのセッションも Show me から始まります。',
     'Listen while you point': '指し示しながら聞き取る',
     'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
       'ショートカットを押している間、話した内容が質問のテキストになります。確認するまで何も送信されません。',
@@ -1211,8 +1202,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Turns on the floating panel and the pointing shortcut.':
       '떠 있는 패널과 가리키기 단축키를 켭니다.',
     'Allow the modes that act': '직접 조작하는 모드 허용',
-    'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.':
-      '끄면 Skyberga는 보여 주기만 합니다. 켜도 세션마다 Background 또는 Act를 직접 고릅니다. 모든 세션은 Show me로 시작합니다.',
     'Listen while you point': '가리키는 동안 듣기',
     'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
       '단축키를 누르고 있는 동안 말한 내용이 질문 텍스트가 됩니다. 확인하기 전에는 아무것도 보내지 않습니다.',
@@ -1455,8 +1444,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Use Skyberga on this Mac': 'ใช้ Skyberga บน Mac เครื่องนี้',
     'Turns on the floating panel and the pointing shortcut.': 'เปิดแผงลอยและคีย์ลัดสำหรับชี้',
     'Allow the modes that act': 'อนุญาตโหมดที่ลงมือทำ',
-    'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.':
-      'ปิดอยู่ Skyberga จะแค่ชี้ให้ดู เปิดอยู่ คุณยังเลือก Background หรือ Act เองในแต่ละเซสชัน ทุกเซสชันเริ่มที่ Show me',
     'Listen while you point': 'ฟังขณะที่คุณชี้',
     'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
       'ขณะกดคีย์ลัดค้างไว้ สิ่งที่คุณพูดจะกลายเป็นข้อความคำถาม ไม่มีอะไรถูกส่งก่อนที่คุณจะตรวจดู',
@@ -1701,8 +1688,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Use Skyberga on this Mac': '在这台 Mac 上使用 Skyberga',
     'Turns on the floating panel and the pointing shortcut.': '打开悬浮面板和指向快捷键。',
     'Allow the modes that act': '允许会操作的模式',
-    'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.':
-      '关闭时，Skyberga 只做演示。打开后，每次会话仍由你选择 Background 或 Act：每次会话都从 Show me 开始。',
     'Listen while you point': '指向时聆听',
     'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
       '按住快捷键时，你说的话会变成问题的文字。在你确认之前不会发送任何内容。',
@@ -1939,8 +1924,6 @@ export const SETTINGS_LOCALES: Record<Exclude<Locale, 'en' | 'pt-BR'>, SettingsT
     'Use Skyberga on this Mac': '在這台 Mac 上使用 Skyberga',
     'Turns on the floating panel and the pointing shortcut.': '開啟懸浮面板和指向快捷鍵。',
     'Allow the modes that act': '允許會操作的模式',
-    'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.':
-      '關閉時，Skyberga 只做示範。開啟後，每次工作階段仍由你選擇 Background 或 Act：每次工作階段都從 Show me 開始。',
     'Listen while you point': '指向時聆聽',
     'With the shortcut held, what you say becomes the text of the question. Nothing is sent before you check it.':
       '按住快捷鍵時，你說的話會變成問題的文字。在你確認之前不會發送任何內容。',
