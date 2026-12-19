@@ -509,7 +509,7 @@ test('Live keys, window scroll, apps and web addresses go to main, never to a co
       'Pronto',
     ],
   )
-  assert.ok(!JSON.stringify(lines).includes('example.com'))
+  assert.doesNotMatch(JSON.stringify(lines), /example\.com/)
   const malformed = [
     { action: 'keys', keys: 'ctrl+cmd+q' },
     { action: 'keys', keys: 'cmd+shift+q' },
