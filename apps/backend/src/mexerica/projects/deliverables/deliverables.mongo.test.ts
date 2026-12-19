@@ -20,7 +20,7 @@ import { deliverables } from './store'
 import type { ProjectDoc } from '../schema'
 import type { DeliverableDoc } from './schema'
 import type { NuphosTeamRole } from '@/lib/identity/types'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 const database = Boolean(process.env.TEST_MONGODB_URI)
 const team = new ObjectId().toHexString()

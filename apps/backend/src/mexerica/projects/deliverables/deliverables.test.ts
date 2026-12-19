@@ -9,7 +9,7 @@ import { createDeliverableRoutes } from './routes'
 
 import type { ProjectDoc } from '../schema'
 import type { ProjectStore } from '../store'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 const project = {
   visibility: 'team',

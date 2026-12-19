@@ -29,7 +29,7 @@ import { mongoDeliverableStore } from './store'
 
 import type { ProjectActor } from '../service'
 import type { DeliverableDeps } from './service'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
