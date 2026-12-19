@@ -76,6 +76,7 @@ export type LinearAccessAccount = {
   source: LinearSource
   name: string
   linearUser: string | null
+  organizationId: string | null
   organization: { name: string; urlKey: string | null } | null
   /** Internal; opens the token on demand. Never send to the app or log. */
   handle: LinearAccountHandle
@@ -208,13 +209,24 @@ const failureOf = (error: unknown): { status: number; retryAfter: number | null 
   return null
 }
 
+const planLimit = () =>
+  new AppError(409, 'linear_plan_limit', 'This action reached the Linear plan limit')
+
+const isPlanLimit = (error: unknown): boolean =>
+  (error instanceof LinearApiError && error.planLimit) ||
+  (error instanceof OriginLinearApiError &&
+    /plan|limit|upgrade|paid|seat|quota/iu.test(error.message) &&
+    !/rate.?limit/iu.test(error.message))
+
 const translate = (error: unknown): AppError => {
   if (error instanceof AppError) return error
+  if (isPlanLimit(error)) return planLimit()
   const failure = failureOf(error)
 
   if (!failure) return failed()
   if (failure.status === 401) return reconnect()
   if (failure.status === 429) return rateLimited(failure.retryAfter)
+  if (failure.status === 404) return notFound()
 
   return failed()
 }
@@ -230,11 +242,13 @@ async function runWithToken<T>(
     if (error instanceof AppError) throw error
     const failure = failureOf(error)
 
+    if (isPlanLimit(error)) throw planLimit()
     if (failure?.status === 401) {
       await onUnauthorized()
       throw reconnect()
     }
     if (failure?.status === 429) throw rateLimited(failure.retryAfter)
+    if (failure?.status === 404) throw notFound()
     throw failed()
   }
 }
@@ -378,6 +392,7 @@ export async function usableLinearAccounts(
         source: 'key',
         name: row.name,
         linearUser: row.linearName || null,
+        organizationId: row.organizationId,
         organization: { name: row.organizationName, urlKey: row.organizationUrlKey },
         handle: {
           source: 'key',
@@ -403,6 +418,7 @@ export async function usableLinearAccounts(
         source: 'oauth',
         name: credential.workspaceName ?? 'Linear',
         linearUser: credential.login || null,
+        organizationId: credential.workspaceId ?? null,
         organization: credential.workspaceName
           ? { name: credential.workspaceName, urlKey: null }
           : null,
@@ -437,6 +453,7 @@ export async function usableLinearAccounts(
         source: 'workspace',
         name: binding.label,
         linearUser: binding.accountName ?? null,
+        organizationId: binding.workspaceId,
         organization: {
           name: binding.workspaceName,
           urlKey: binding.organizationUrlKey ?? null,

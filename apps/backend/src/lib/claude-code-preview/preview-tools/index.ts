@@ -19,22 +19,26 @@ import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory
 import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
+import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { teamUiCatalog } from '@/mexerica/chat-ui/previews-routes'
 import { renderUiTools } from '@/mexerica/chat-ui/render-ui-tool'
-import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { chromeExtensionToolModule } from '@/mexerica/chrome-extension/tool-module'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
-import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
-import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
+import { calendarToolModule } from '@/mexerica/google-calendar/tools'
 import { leanToolModules } from '@/mexerica/lean-tools'
+import { linearToolModuleFor } from '@/mexerica/linear/tools'
+import { loopToolModule } from '@/mexerica/loops/tools'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { personalAreasToolModule } from '@/mexerica/personal-areas-tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
+import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { sessionCheckpointToolModule } from '@/mexerica/session-checkpoint'
+import { skybergaModules } from '@/mexerica/skyberga/wiring'
+import { supportReportToolModule } from '@/mexerica/support-tickets/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { voiceAudioToolModule } from '@/mexerica/voice/audio-tools/wiring'
 import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
@@ -52,9 +56,6 @@ import { connectorToolModule } from './connectors'
 import { decisionToolModule } from './decisions'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
-import { skybergaModules } from '@/mexerica/skyberga/wiring'
-import { loopToolModule } from '@/mexerica/loops/tools'
-import { supportReportToolModule } from '@/mexerica/support-tickets/tools'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
 import { resolveMeetingToolModule } from './meetings'
@@ -208,6 +209,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(chatSettingsToolModule()),
   () => Promise.resolve(deviceAppsToolModule()),
   () => Promise.resolve(calendarToolModule()),
+  (ctx) => linearToolModuleFor(ctx),
   (ctx) => whatsappBotTools(ctx),
   () => Promise.resolve(kubeconfigToolModule()),
   slackPreviewToolModule,
