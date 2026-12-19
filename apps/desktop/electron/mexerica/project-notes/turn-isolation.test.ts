@@ -53,7 +53,8 @@ function importsOf(file: string): string[] {
   const text = fs.readFileSync(file, 'utf8')
   const found: string[] = []
   const patterns = [
-    /\b(?:import|export)\s+(?:type\s+)?(?:[^;]*?\s+from\s+)?['"]([^'"]+)['"]/gu,
+    /\bfrom\s*['"]([^'"]+)['"]/gu,
+    /\bimport\s*['"]([^'"]+)['"]/gu,
     /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/gu,
   ]
 
