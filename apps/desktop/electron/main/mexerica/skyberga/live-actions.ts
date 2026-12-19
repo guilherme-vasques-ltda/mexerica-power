@@ -2,15 +2,18 @@
 // Live steps with no located control: keys and scrolling on the front window, opening or
 // switching apps and opening a web address. They run right away; protected apps, secure input
 // and Mexerica itself are refused, and a payment, password or Vault place is left to the person.
+// Keys and scrolling classify the place, the supervised browser's page and the focused control
+// before anything is sent; a place that cannot be classified is locked too.
 import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 
-import { confirmReason } from './confirm-policy.ts'
+import { axLock, confirmReason } from './confirm-policy.ts'
 import { createQuickApps } from './quick-app.ts'
 import { validateInstantUrl } from './instant.ts'
 import { isLiveShortcut } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 
+import type { AxFacts } from './confirm-policy.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 import type { LiveKeysInput } from './live-keys.ts'
@@ -43,6 +46,10 @@ type Deps = {
   current: (grant: SkybergaGrant) => boolean
   checkCapture: (grant: SkybergaGrant) => CaptureAdmission
   surface: () => Surface | null
+  /** The control that takes the next key in this window, raw and local; null when unreadable. */
+  focus: (surface: Surface) => AxFacts | null
+  /** When this window is the supervised browser's: its page, or null while unproven. */
+  page: (surface: Surface) => { url: string | null } | null
   sendWindow: (
     grant: SkybergaGrant,
     input: QuickInput | LiveKeysInput,
@@ -71,6 +78,18 @@ export function createLiveDirect(deps: Deps) {
   const ready = (grant: SkybergaGrant, signal: AbortSignal) =>
     !signal.aborted && deps.current(grant) && grant.mode !== 'show'
 
+  function lockedPlace(surface: Surface, bundleId: string) {
+    const place = { appName: surface.appName, bundleId, windowTitle: surface.windowTitle }
+
+    if (confirmReason(place)) return true
+    const page = deps.page(surface)
+
+    if (page && (!page.url || confirmReason({ url: page.url }))) return true
+    const focus = deps.focus(surface)
+
+    return !focus || Boolean(axLock(focus, place))
+  }
+
   async function frontWindow(
     grant: SkybergaGrant,
     input: QuickInput | LiveKeysInput,
@@ -85,15 +104,7 @@ export function createLiveDirect(deps: Deps) {
     if (!surface || !sameSurface(surface, admitted.surface)) return 'target_changed'
     if (isOwnApp({ pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName }))
       return 'protected_app'
-    if (
-      input.action === 'live_keys' &&
-      confirmReason({
-        appName: surface.appName,
-        bundleId: surface.bundleId,
-        windowTitle: surface.windowTitle,
-      })
-    )
-      return 'locked'
+    if (lockedPlace(surface, admitted.surface.bundleId ?? surface.bundleId)) return 'locked'
     if (!ready(grant, signal)) return 'live_paused'
     const outcome = await deps.sendWindow(
       grant,
@@ -177,23 +188,35 @@ export function createLiveDirect(deps: Deps) {
   }
 }
 
-/** The Live steps wired to this desktop's gate, executor, apps and browser opener. */
-export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopSession>>) {
-  const direct = createLiveDirect({
-    platform: process.platform,
-    current: core.current,
-    checkCapture: core.runtime.checkCapture,
-    surface: () => core.driver.surface(),
-    sendWindow: core.runtime.quickInput,
-    apps: createQuickApps({
-      protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
-    }),
-    openExternal: async (url) => (await import('electron')).shell.openExternal(url),
-  })
+/** The Live steps as the bridge's tool outcome. */
+export function liveDirectTool(deps: Deps) {
+  const direct = createLiveDirect(deps)
 
   return async (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => {
     const result = await direct(step, grant, signal)
 
     return result === 'done' ? toolDone : refused(result)
   }
+}
+
+/** The Live steps wired to this desktop's gate, executor, apps and browser opener. */
+export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopSession>>) {
+  const { driver } = core
+
+  return liveDirectTool({
+    platform: process.platform,
+    current: core.current,
+    checkCapture: core.runtime.checkCapture,
+    surface: () => driver.surface(),
+    focus: (surface) => driver.focus(surface),
+    page: (surface) =>
+      driver.browser.runs(surface.appPid)
+        ? { url: driver.browser.pageOf(surface.appPid, surface.windowId) }
+        : null,
+    sendWindow: core.runtime.quickInput,
+    apps: createQuickApps({
+      protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
+    }),
+    openExternal: async (url) => (await import('electron')).shell.openExternal(url),
+  })
 }

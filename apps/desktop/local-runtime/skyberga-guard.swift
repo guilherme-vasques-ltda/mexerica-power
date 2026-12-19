@@ -511,6 +511,69 @@ if arguments.first == "--surface" {
     exit(0)
 }
 
+// The control that takes the next key in the admitted front window, for the fixed lock. Role and
+// names only, never AXValue; a secure field is reported by role alone. With no focused control
+// the keys go to the window itself, so the window is reported.
+if arguments.first == "--focus" {
+    func read(_ item: AXUIElement, _ name: String) -> AnyObject? {
+        var value: AnyObject?
+        return AXUIElementCopyAttributeValue(item, name as CFString, &value) == .success ? value : nil
+    }
+    func element(_ value: AnyObject?) -> AXUIElement? {
+        guard let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return unsafeBitCast(value, to: AXUIElement.self)
+    }
+    func frame(_ item: AXUIElement?) -> CGRect? {
+        guard let item, let position = read(item, kAXPositionAttribute), let size = read(item, kAXSizeAttribute),
+              CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+        var origin = CGPoint.zero
+        var dimensions = CGSize.zero
+        guard AXValueGetValue(unsafeBitCast(position, to: AXValue.self), .cgPoint, &origin),
+              AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
+        return CGRect(origin: origin, size: dimensions)
+    }
+    func near(_ a: CGRect?, _ b: CGRect) -> Bool {
+        guard let a else { return false }
+        return abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 &&
+            abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+    }
+    func text(_ value: AnyObject?) -> String? {
+        guard let value = value as? String, !value.isEmpty else { return nil }
+        return String(value.prefix(512))
+    }
+    guard arguments.count == 3, let pid = Int32(arguments[1]), let id = Int(arguments[2]), pid > 1, id > 0,
+          AXIsProcessTrusted(), NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+          let rows = CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(id)) as? [[String: Any]],
+          let row = rows.first(where: { $0[kCGWindowNumber as String] as? Int == id }),
+          row[kCGWindowOwnerPID as String] as? Int32 == pid,
+          let info = row[kCGWindowBounds as String] as? [String: Any],
+          let window = CGRect(dictionaryRepresentation: info as CFDictionary) else { exit(1) }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.15)
+    guard let focusedWindow = element(read(app, kAXFocusedWindowAttribute)), near(frame(focusedWindow), window)
+    else { exit(1) }
+    let control = element(read(app, kAXFocusedUIElementAttribute))
+    let item = control ?? focusedWindow
+    var owner: pid_t = 0
+    guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
+          control == nil || near(frame(element(read(item, kAXWindowAttribute))), window),
+          let role = read(item, kAXRoleAttribute) as? String, !role.isEmpty else { exit(1) }
+    var result: [String: Any] = ["role": "AXSecureTextField"]
+    if role != "AXSecureTextField", read(item, kAXSubroleAttribute) as? String != "AXSecureTextField",
+       !IsSecureEventInputEnabled() {
+        let caption = element(read(item, kAXTitleUIElementAttribute))
+        let label = [text(read(item, kAXPlaceholderValueAttribute)),
+                     caption.flatMap { text(read($0, kAXValueAttribute)) ?? text(read($0, kAXTitleAttribute)) }]
+            .compactMap { $0 }.joined(separator: " ")
+        result = ["role": role]
+        if !label.isEmpty { result["label"] = label }
+        if let title = text(read(item, kAXTitleAttribute)) { result["title"] = title }
+        if let description = text(read(item, kAXDescriptionAttribute)) { result["description"] = description }
+    }
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: result))
+    exit(0)
+}
+
 if CommandLine.arguments.dropFirst().first == "--self-test" {
     let chord: CGEventFlags = [.maskControl, .maskShift]
     var pointing = PointingChord()

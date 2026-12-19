@@ -4,6 +4,7 @@ import test from 'node:test'
 
 import { createLiveDirect } from './live-actions.ts'
 
+import type { AxFacts } from './confirm-policy.ts'
 import type { LiveDirectStep } from './live-actions.ts'
 import type { CaptureAdmission, Surface } from './safety-gate.ts'
 import type { ResolvedQuickApp } from './quick-runner-types.ts'
@@ -50,6 +51,7 @@ function rig(
     admission?: CaptureAdmission
     executor?: 'sent' | 'refused' | 'unknown'
     running?: string[]
+    focus?: AxFacts | null
   } = {},
 ) {
   const sent: unknown[] = []
@@ -65,6 +67,9 @@ function rig(
         surface: surface ?? { appPid: 1, windowId: 1, identity: 'none' },
       },
     surface: () => surface,
+    focus: () =>
+      options.focus === undefined ? { role: 'AXTextArea', title: 'Note' } : options.focus,
+    page: () => null,
     sendWindow: async (_grant, input, target) => {
       sent.push({ input, target })
 

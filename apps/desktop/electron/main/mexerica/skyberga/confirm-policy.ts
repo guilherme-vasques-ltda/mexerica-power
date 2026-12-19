@@ -59,8 +59,24 @@ function paymentHost(url: string | null | undefined): boolean {
   }
 }
 
-type AxFacts = { role: string; label?: string; title?: string; description?: string }
+export type AxFacts = { role: string; label?: string; title?: string; description?: string }
 type AxPlace = { appName: string; windowTitle: string; bundleId?: string }
+
+const axText = (value: unknown) =>
+  typeof value === 'string' && value.length <= 1024 ? value : value === undefined ? '' : null
+
+/** The focused control as the guard reads it: an AX role and its names, or null when unreadable. */
+export function focusFacts(value: unknown): AxFacts | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const { role, label, title, description } = value as Record<string, unknown>
+  const names = [axText(label), axText(title), axText(description)]
+
+  if (typeof role !== 'string' || !/^AX[A-Za-z]{1,48}$/.test(role) || names.includes(null))
+    return null
+  const [l, t, d] = names as string[]
+
+  return { role, ...(l && { label: l }), ...(t && { title: t }), ...(d && { description: d }) }
+}
 
 /** The lock for one raw AX node, read in main before any redaction. */
 export const axLock = ({ role, label, title, description }: AxFacts, place: AxPlace) =>

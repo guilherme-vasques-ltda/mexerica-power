@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { confirmReason } from './confirm-policy.ts'
+import { confirmReason, focusFacts } from './confirm-policy.ts'
 import { PAYMENT_BUNDLES, PAYMENT_DOMAINS } from './payment-surfaces.ts'
 
 test('an ordinary target needs no yes', () => {
@@ -55,4 +55,22 @@ test('a payment asks: card fields, payment names, apps and sites on the closed l
     assert.equal(confirmReason({ label: 'Go', url: `https://${domain}/` }), 'payment', domain)
     assert.equal(confirmReason({ label: 'Go', url: `https://www.${domain}/x` }), 'payment', domain)
   }
+})
+
+test('the focused control is read as an AX role and its names, or not at all', () => {
+  assert.deepEqual(focusFacts({ role: 'AXSecureTextField' }), { role: 'AXSecureTextField' })
+  assert.deepEqual(focusFacts({ role: 'AXTextField', label: 'Card number', title: '' }), {
+    role: 'AXTextField',
+    label: 'Card number',
+  })
+  for (const value of [
+    null,
+    [],
+    'AXTextField',
+    {},
+    { role: 'textbox' },
+    { role: 'AXTextField', label: 4 },
+    { role: 'AXTextField', title: 'x'.repeat(1025) },
+  ])
+    assert.equal(focusFacts(value), null, JSON.stringify(value))
 })
