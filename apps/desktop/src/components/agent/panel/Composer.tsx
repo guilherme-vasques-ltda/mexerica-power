@@ -10,6 +10,9 @@ import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
 import { useMemoryHold } from '../../../mexerica/machine-memory/useMemoryHold'
 import { useMachineMemory } from '../../../mexerica/machine-memory/useMachineMemory'
+import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
+import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
+import { clearCitations, useDraftCitations } from '../../../mexerica/citations/citationStore'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
 import { QuickSendKeycaps } from '../../../mexerica/quick-send/QuickSendKeycaps'
@@ -182,15 +185,20 @@ export function Composer({
       : undefined,
     { commands: runtimeState?.commands, runtimeId: runtimeControl?.value?.id },
   )
+  const activeDraftKey = readOnly ? undefined : draftKey
+  const citations = useDraftCitations(activeDraftKey)
   const send: ComposerSend = (text, paths, people, options) =>
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
-    draftKey: readOnly ? undefined : draftKey,
+    draftKey: activeDraftKey,
     sendBlocked,
     canSendNow,
     hasNextPending,
     readOnly,
     streaming,
+    composeOutgoing:
+      citations.length > 0 ? (text) => composeMessageWithCitations(citations, text) : undefined,
+    onClearExtra: citations.length > 0 ? (key) => clearCitations(key ?? activeDraftKey) : undefined,
     clearStoredDraft,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
     onSendFirstQueued,
@@ -201,8 +209,9 @@ export function Composer({
     recall,
   })
   const { filePaths, isEmpty } = state
+  const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
   const picker = modelSession ? modelControl : newConversationModelControl
-  const sendDisabled = sendBlocked || (isEmpty && filePaths.length === 0) || readOnly
+  const sendDisabled = sendBlocked || !hasPayload || readOnly
 
   return (
     <div
@@ -217,7 +226,8 @@ export function Composer({
         {memoryHold.notice}
         {!readOnly && (
           <OfflineComposeActions
-            {...{ outbox, actions, isEmpty, filePaths, control: runtimeControl }}
+            {...{ outbox, actions, filePaths, control: runtimeControl }}
+            isEmpty={isEmpty && citations.length === 0}
             waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
           />
         )}
@@ -236,6 +246,7 @@ export function Composer({
           {mentions.ui}
           {slash.ui}
           {sources.dialog}
+          {!readOnly && <CitationChipsList draftKey={activeDraftKey} citations={citations} />}
           {actions.secretChips}
           {filePaths.length > 0 && (
             <AttachmentChips
@@ -317,7 +328,7 @@ export function Composer({
                 canSteer={steersOnSend}
                 canSendNow={canSendNow}
                 {...{ executing, hero, readOnly, slackThread }}
-                hasQueueablePayload={!(isEmpty && filePaths.length === 0)}
+                hasQueueablePayload={hasPayload}
                 sendDisabled={sendDisabled}
                 sendBlockedReason={agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason}
                 onConnectAgent={runtimeControl?.onConnectAgent}

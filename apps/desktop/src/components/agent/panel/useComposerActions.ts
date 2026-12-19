@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; citations add hasExtraContent */
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
@@ -37,6 +38,8 @@ export function useComposerActions(
     draftKey,
     readOnly,
     sendBlocked = false,
+    composeOutgoing,
+    onClearExtra,
     canSendNow = false,
     hasNextPending = false,
     clearStoredDraft,
@@ -52,6 +55,8 @@ export function useComposerActions(
     draftKey?: string
     readOnly: boolean
     sendBlocked?: boolean
+    composeOutgoing?: (text: string) => string
+    onClearExtra?: (key?: string) => void
     canSendNow?: boolean
     hasNextPending?: boolean
     clearStoredDraft: () => void
@@ -72,6 +77,7 @@ export function useComposerActions(
     secretGuard.hold,
     clearDraft,
     readOnly ? undefined : onSendWhenOnline,
+    composeOutgoing,
   )
 
   function clearDraft() {
@@ -80,6 +86,7 @@ export function useComposerActions(
     state.setFolderPaths(new Set())
     secretGuard.clearPending()
     clearStoredDraft()
+    onClearExtra?.()
   }
 
   function insertMention(url: string, opts?: { appendToEnd?: boolean }) {
@@ -125,6 +132,8 @@ export function useComposerActions(
     draftKey,
     readOnly,
     sendBlocked,
+    composeOutgoing,
+    onClearExtra,
     onSend,
     hold: secretGuard.hold,
     clearDraft,
