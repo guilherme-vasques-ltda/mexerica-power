@@ -18,6 +18,7 @@ Separate from raw file storage — a structured Markdown library for **personal*
 ## Files and Storage (Bot Storage)
 Available under **Settings → Files and storage** and in the Bot sidebar (**Files**) when the server administrator turns it on.
 - **Storage backends:** operator-managed S3/R2 bucket, server disk (self-hosted default `~/.mexerica/storage`), your own S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, or allowlisted endpoints like MinIO), or your own computer (when enabled). Shared group/team spaces are controlled by server flag.
+- **On iPhone:** in a Bot's **Files**, **Connect my storage** opens a page to connect your own bucket (Cloudflare R2, Amazon S3, Backblaze B2, Bunny Storage, which is marked *Testing*, or Mamute Cloud). Once connected, **Change** keeps the service, bucket and address and asks for the keys again, and **Disconnect** asks for confirmation first. **Upload file** sends a file from Files, or a photo or video, to the folder you are in, when you can write to it. Only shown when the server supports it.
 - **Moving files:** migrate existing files to a new storage destination with **Move my files here** (can be stopped midway; old copies are deleted only after explicit confirmation).
 - **Quotas & limits:**
   - Max file size: default **100 MiB** (server-configurable 1–5,120 MiB).
