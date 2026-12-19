@@ -91,6 +91,20 @@ test('an extra property set on the error never reaches Error Tracking', () => {
   expect(text).toContain('request failed')
 })
 
+test('a key placed in the error type never reaches Error Tracking, and common types keep their name', () => {
+  const inner = new Error('inner')
+
+  inner.name = `ProviderError ${fakeKey}`
+  const outer = new TypeError('outer', { cause: inner })
+
+  captureException(outer, { source: 'http.request' })
+  expect(sentText()).not.toContain(MARKER)
+  const copy = sent[0] as Error & { cause: Error }
+
+  expect(copy.name).toBe('TypeError')
+  expect(copy.cause.name).toStartWith('ProviderError ')
+})
+
 test('a thrown string reaches Error Tracking masked', () => {
   captureException(`plain throw ${fakeKey}`, { source: 'http.request' })
 

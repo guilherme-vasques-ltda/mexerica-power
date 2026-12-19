@@ -46,14 +46,15 @@ const MAX_CAUSE_DEPTH = 5
  * cause chain, none of which pass through `sanitizeProperties`. Hand it a copy
  * whose text went through the same redaction as every structured log line, so
  * a credential an upstream tool echoes into an error message stays out of
- * Error Tracking. The copy keeps the name, so issues still group by type.
+ * Error Tracking. The name is redacted too, so ordinary type names stay as they
+ * are and issues still group by type.
  */
 export function redactedException(error: unknown, depth = 0): Error {
   if (!(error instanceof Error)) return new Error(redactSecretsSync(describeUnknown(error)))
 
   const copy = new Error(redactSecretsSync(error.message))
 
-  copy.name = error.name
+  copy.name = redactSecretsSync(error.name)
   copy.stack = typeof error.stack === 'string' ? redactSecretsSync(error.stack) : undefined
   if (error.cause != null && depth < MAX_CAUSE_DEPTH) {
     copy.cause = redactedException(error.cause, depth + 1)
