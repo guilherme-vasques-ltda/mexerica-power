@@ -13,15 +13,17 @@ export function BergaWelcome() {
         className="mb-1 size-16 object-contain"
       />
       <h2 className="text-[17px] font-semibold tracking-tight text-primary">
-        {t('What should I organize for you?')}
+        {t('Hi, I’m Berga — your team’s CEO')}
       </h2>
       <p className="text-[13px] leading-5 text-secondary">
         {t(
-          'Tell me the outcome you want. I’ll find the right bot, follow up and bring the result back here.',
+          'Tell me what you do or what takes too much of your time. I’ll help right away and suggest specialist Bots — nothing is created or sent without your OK.',
         )}
       </p>
       <p className="mt-2 text-xs leading-5 text-tertiary">
-        {t('Try asking “What needs my attention today?” or “Help me set up my first specialist.”')}
+        {t(
+          'Try asking “Help me organize my day”, “Create my first Bot” or “How do I connect another computer?”.',
+        )}
       </p>
     </div>
   )

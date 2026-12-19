@@ -42,7 +42,12 @@ const delegation = step.extend({
     .describe('Zero-based indices of earlier steps whose result is needed.'),
 })
 const request = noEdit.extend({ steps: z.array(delegation).min(1).max(6) })
-const proposedBot = noEdit.extend({ name: text(80), role: text(1500) })
+const proposedBot = noEdit.extend({
+  name: text(80),
+  role: text(1500),
+  avatar: text(80).optional(),
+  summary: text(160).optional(),
+})
 const consult = noEdit.extend(step.shape)
 const stop = noEdit.extend({ requestId: text(128) })
 const LEADER_READS = new Set(['berga_overview', TOWER_TOOL.name, MEXERICA_DOCS_TOOL.name])
@@ -190,11 +195,8 @@ export function specialistTools() {
       'berga_consult',
       'Propose one private handoff. If the owner has enabled this exact rule, the server can start it and return a requestId. Otherwise wait for the owner in the control tower. The result returns here.',
       consult,
-      async ({ actor, turnKey }, { botId, title, prompt }) => {
-        const { proposeBerga } = berga()
-
-        return proposeBerga(actor, turnKey, { kind: 'handoff', botId, title, prompt })
-      },
+      ({ actor, turnKey }, { botId, title, prompt }) =>
+        berga().proposeBerga(actor, turnKey, { kind: 'handoff', botId, title, prompt }),
     ),
   ]
 }
@@ -222,10 +224,10 @@ export function leaderTools() {
     ),
     tool(
       'berga_propose_bot',
-      'Propose a new private specialist. Include the exact standing instructions in role. Only the owner can approve creation in the control tower. No connections granted.',
+      'Propose a new private specialist (up to 4 per turn) with role instructions, optional summary, and optional Mexeriquinha avatar id. Approved by the owner in this chat or the Tower. No connections granted.',
       proposedBot,
-      ({ actor, turnKey }, { name, role }) =>
-        berga().proposeBerga(actor, turnKey, { kind: 'bot', name, role }),
+      ({ actor, turnKey }, { name, role, avatar, summary }) =>
+        berga().proposeBerga(actor, turnKey, { kind: 'bot', name, role, avatar, summary }),
     ),
     tool(
       'berga_stop',
