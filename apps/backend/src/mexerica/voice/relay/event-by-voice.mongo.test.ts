@@ -142,7 +142,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one simple event by voice, as it
   }
 
   beforeEach(async () => {
-    Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+    Object.assign(config.mexericaVoice, {
+      berga: true,
+      bergaActs: true,
+      bergaActsFor: [`${TEAM}:${OWNER}`],
+    })
     made.length = 0
     await seed()
   })

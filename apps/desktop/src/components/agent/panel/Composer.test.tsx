@@ -373,6 +373,46 @@ test('a dropped attachment and the editor reach Send, and voice and Stop remain 
   }
   assert.equal(drop.current, null)
 })
+test('Cmd/Ctrl+Shift+V still sends a pasted secret to review instead of the editor', async () => {
+  const secretLine = 'DATABASE_URL=postgres://ana:senha-ficticia@db.exemplo.com.br/app'
+
+  for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+    const { host, close } = await mount(<Composer {...chat} />)
+
+    try {
+      const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+      assert.ok(editor)
+      await act(async () => {
+        editor.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'V',
+            code: 'KeyV',
+            shiftKey: true,
+            bubbles: true,
+            ...modifier,
+          }),
+        )
+        const paste = new Event('paste', { bubbles: true, cancelable: true })
+
+        Object.defineProperty(paste, 'clipboardData', {
+          value: { files: [], items: [], getData: () => secretLine },
+        })
+        editor.dispatchEvent(paste)
+      })
+      assert.ok(!editor.textContent?.includes('senha-ficticia'))
+      assert.equal(editor.textContent, '')
+      assert.ok(
+        Array.from(host.querySelectorAll('button')).some(
+          (button) => button.textContent?.trim() === 'DATABASE_URL',
+        ),
+      )
+    } finally {
+      await close()
+    }
+  }
+})
+
 test('keyboard focus opens token and quota details and permissions remain selectable', async () => {
   const { host, close } = await mount(<Composer {...chat} bypassControl={bypass} />)
 

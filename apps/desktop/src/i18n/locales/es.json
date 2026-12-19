@@ -9008,6 +9008,7 @@
   "Watching the runtime’s desktop.": "Observando el escritorio de la IA.",
   "Ways to start": "Formas de empezar",
   "We couldn't run an authoritative check (e.g. AWS iam:SimulatePrincipalPolicy was denied) and fell back to inferring from the policy documents.": "No pudimos ejecutar una comprobación definitiva (p. ej., se denegó AWS iam:SimulatePrincipalPolicy) y se infirió a partir de los documentos de política.",
+  "We couldn’t create your team. Try again.": "No pudimos crear tu equipo. Inténtalo de nuevo.",
   "We found the {name} CLI on this computer. Nuphos can walk through setup with you, right in a new task.": "Encontramos la CLI de {name} en esta computadora. Nuphos puede guiarte en la configuración, directamente en una tarea nueva.",
   "We sent a code to your email.": "Te enviamos un código a tu correo.",
   "Weak": "Débil",

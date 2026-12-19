@@ -40,7 +40,11 @@ const given = (over: Partial<BergaDrive> = {}): BergaDrive => ({
 const was = { ...config.mexericaVoice }
 
 beforeEach(() => {
-  Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+  Object.assign(config.mexericaVoice, {
+    berga: true,
+    bergaActs: true,
+    bergaActsFor: ['team-1:person-1'],
+  })
 })
 afterEach(() => {
   Object.assign(config.mexericaVoice, was)
@@ -230,7 +234,11 @@ describe('one simple event, confirmed aloud, in a step forwarded in a call', () 
         used?: boolean
       },
     ]) {
-      Object.assign(config.mexericaVoice, { berga: true, bergaActs: true }, switches)
+      Object.assign(
+        config.mexericaVoice,
+        { berga: true, bergaActs: true, bergaActsFor: ['team-1:person-1'] },
+        switches,
+      )
       const made = setup(drive === undefined ? given() : drive)
 
       Object.assign(made.state, state)
@@ -266,6 +274,13 @@ describe('one simple event, confirmed aloud, in a step forwarded in a call', () 
         (made) => Object.assign(kept(made) ?? {}, { actions: ['task'] }),
       ],
       ['the Bot left out', (made) => Object.assign(kept(made) ?? {}, { bots: ['bot-2'] })],
+      // In the middle of the call: the permission is still kept, and it no longer serves.
+      ['taken off the list', () => Object.assign(config.mexericaVoice, { bergaActsFor: [] })],
+      [
+        'on for someone else only',
+        () => Object.assign(config.mexericaVoice, { bergaActsFor: ['team-1:person-2'] }),
+      ],
+      ['the server switch off', () => Object.assign(config.mexericaVoice, { bergaActs: false })],
       ['the step over', ({ state }) => Object.assign(state, { step: null })],
       ['the person out of the team', ({ state }) => Object.assign(state, { member: null })],
       [
@@ -284,6 +299,11 @@ describe('one simple event, confirmed aloud, in a step forwarded in a call', () 
     ]
 
     for (const [what, change] of changes) {
+      Object.assign(config.mexericaVoice, {
+        berga: true,
+        bergaActs: true,
+        bergaActsFor: ['team-1:person-1'],
+      })
       const made = setup()
       const asked = createEventByVoice(ctx, event, made.deps)
 

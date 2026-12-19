@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 
 import { DEFAULT_GATE_TIMEOUT_MS, MAX_GATE_TIMEOUT_MS, MIN_GATE_TIMEOUT_MS } from './types'
 
-import type { ScheduledGate } from './types'
+import type { HttpGate, ScheduledGate } from './types'
 
 /** Defense-in-depth denylist of shell binaries (not a substitute for the operator allowlist). */
 export const FORBIDDEN_SHELL_BINARIES = new Set([
@@ -73,16 +73,12 @@ export function isCommandInAllowlist(command: string, allowlist: readonly string
   return false
 }
 
-/** Redacts secret header values before exposing a gate in API responses or audit snapshots. */
+/** Drops header values a gate stored before headers were removed, so they are never exposed. */
 export function sanitizeScheduledGateForRead(gate: ScheduledGate): ScheduledGate {
-  if (gate.kind !== 'http' || !gate.headers) return gate
-  const redacted: Record<string, string> = {}
+  if (gate.kind !== 'http' || !('headers' in gate)) return gate
+  const { headers: _headers, ...rest } = gate as HttpGate & { headers?: unknown }
 
-  for (const key of Object.keys(gate.headers)) {
-    redacted[key] = '[redacted]'
-  }
-
-  return { ...gate, headers: redacted }
+  return rest
 }
 
 export function normalizeHostname(hostname: string): string {
