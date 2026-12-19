@@ -82,6 +82,13 @@ test('the assisted installer keeps the install mode and restarts the app when it
   )
 })
 
+test('installers use the stronger compression their oldest supported system opens', () => {
+  // ULMO (LZMA) disk images open on macOS 10.15 and later.
+  assert.equal(desktop.dmg.format, 'ULMO')
+  assert.ok(Number(build.mac.minimumSystemVersion.split('.')[0]) >= 11)
+  assert.deepEqual(desktop.deb.fpm, ['--deb-compression-level', '9'])
+})
+
 test('the disk image background has a 660x400 image and a 1320x800 retina twin', () => {
   const background = desktop.dmg.background
 
@@ -96,11 +103,4 @@ test('the disk image background has a 660x400 image and a 1320x800 retina twin',
   for (const item of desktop.dmg.contents) {
     assert.ok(item.x > 0 && item.x < 660 && item.y > 0 && item.y < 400)
   }
-})
-
-test('installers use the stronger compression their oldest supported system opens', () => {
-  // ULMO (LZMA) disk images open on macOS 10.15 and later.
-  assert.equal(desktop.dmg.format, 'ULMO')
-  assert.ok(Number(build.mac.minimumSystemVersion.split('.')[0]) >= 11)
-  assert.deepEqual(desktop.deb.fpm, ['--deb-compression-level', '9'])
 })
