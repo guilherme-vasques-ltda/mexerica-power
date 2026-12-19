@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">نجی گفتگو</string>
+    <string name="mexerica_private_warning">شروع سے پہلے: یہ گفتگو صرف آپ کی ڈیوائسز اور Bot کمپیوٹر پر ہے۔</string>
+    <string name="mexerica_private_warning_body">تمام ڈیوائسز اور Bot کمپیوٹر کھونے پر تاریخ واپس نہیں آئے گی۔ صرف متن۔</string>
+    <string name="mexerica_private_understand">میں سمجھ گیا</string>
+    <string name="mexerica_private_new">نئی نجی گفتگو</string>
+    <string name="mexerica_private_no_bot">ابھی کوئی Bot دستیاب نہیں۔</string>
+    <string name="mexerica_private_no_bot_device">آپ کا Bot کمپیوٹر ابھی والٹ میں نہیں۔ وہاں Mexerica کھول کر منظور کریں۔</string>
+    <string name="mexerica_private_approve_first">پہلے اس ڈیوائس کو Mexerica Desktop (والٹ ڈیوائسز) میں منظور کریں۔</string>
+    <string name="mexerica_private_failed">یہ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="mexerica_private_message_hint">پیغام</string>
+    <string name="mexerica_private_notification">نیا پیغام</string>
+    <string name="mexerica_private_host_confirm_title">اپنے Bot کمپیوٹر کی تصدیق کریں</string>
+    <string name="mexerica_private_host_confirm_body">نام: %1$s\nID: %2$s\nفنگر پرنٹ: %3$s\n\nتصدیق کریں کہ یہ آپ کے Bot کمپیوٹر سے میل کھاتا ہے۔</string>
+    <string name="mexerica_private_host_confirm_use">یہ کمپیوٹر استعمال کریں</string>
+    <string name="mexerica_private_host_pin_changed">اس Bot کمپیوٹر کی کلید بدل گئی۔ کچھ نہیں بھیجا گیا۔ ڈیسک ٹاپ پر والٹ چیک کریں۔</string>
+    <string name="mexerica_private_host_ambiguous">آپ کے Bot کمپیوٹر کی محفوظ شناخت نہیں ہو سکی۔ کچھ نہیں بھیجا گیا۔</string>
+</resources>

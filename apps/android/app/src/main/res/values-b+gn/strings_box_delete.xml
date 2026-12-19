@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_delete">Ombogue computadora</string>
+    <string name="box_delete_named">¿Ombogue %1$s?</string>
+    <string name="box_delete_failed">Ndaikatúi ombogue komputadóra</string>
+    <string name="box_delete_body">Kóva ombogue tapiaite g̃uarã komputadóra, ivorekuéra ha umi tembipuru AI jeike, ha ojoko tembiaporã oñemboguatáva hese. Nde tembiaporã rembiasakue opyta Nuphos-pe.</string>
+</resources>

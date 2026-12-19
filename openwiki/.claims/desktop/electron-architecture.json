@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:51a98e54bf0e1ec6b2032f1c680f3383dd3c1ec953a276dab7df492e6339bf96"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -456,7 +456,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:51a98e54bf0e1ec6b2032f1c680f3383dd3c1ec953a276dab7df492e6339bf96"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -470,11 +470,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:2caaffbdf8f8b0243ceac77219dbf2ef693c55299f3f2b55c6644417a6fcd8fc"
+          "version": "repo-file-v1:sha256:c95290e89bef5432be01966e0c23270b530f63e6df4c5d7c182ff75ce2110032"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:d0f1995ade8f33daf0cebbc2fc15ccf179cdcb0204fc2a48ccef1346891890d7"
+          "version": "repo-file-v1:sha256:8613946ac408d4c15fc79873564164d5155b7a5d71000d82ee1f1f26c5bc8173"
         }
       ]
     },

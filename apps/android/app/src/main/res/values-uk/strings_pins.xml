@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pins_pin_bot">Pin Bot</string>
+    <string name="pins_unpin_bot">Відкріпити Bot</string>
+    <string name="pins_pin">Закріпити</string>
+    <string name="pins_unpin">Відкріпити</string>
+    <string name="pins_no_messages">Поки немає повідомлень</string>
+    <string name="pins_needs_input">Потрібен ваш внесок</string>
+    <string name="pins_running">Біг</string>
+    <string name="pins_unread">Непрочитані дописи</string>
+</resources>

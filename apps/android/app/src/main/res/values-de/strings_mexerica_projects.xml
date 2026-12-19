@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_projects_title">Projekte</string>
+    <string name="mexerica_projects_leave">Projekt verlassen</string>
+    <string name="mexerica_projects_failed">Konnte nicht gespeichert werden. Versuche es erneut.</string>
+    <string name="mexerica_projects_empty">Noch keine Projekte. Ein Projekt bündelt die GitHub-Repositories des Teams samt Anweisungen.</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">%1$d Repository</item>
+        <item quantity="other">%1$d Repositories</item>
+    </plurals>
+    <string name="mexerica_projects_new">Neues Projekt</string>
+    <string name="mexerica_projects_who_team">Jeder im Team</string>
+    <string name="mexerica_projects_who_me">Nur ich</string>
+    <string name="mexerica_projects_who_members">Menschen, die ich wähle</string>
+    <string name="mexerica_projects_edit">Projekt bearbeiten</string>
+    <string name="mexerica_projects_folder">Ordner auf jedem Computer: %1$s</string>
+    <string name="mexerica_projects_repos">GitHub-Repositorys</string>
+    <string name="mexerica_projects_no_repos">Noch keine Repositories.</string>
+    <string name="mexerica_projects_instructions">Projektanweisungen</string>
+    <string name="mexerica_projects_inside">Aufgaben und Bots darin</string>
+    <string name="mexerica_projects_inside_empty">In diesem Projekt wurde noch nichts geöffnet.</string>
+    <string name="mexerica_projects_new_task">Neue Aufgabe in diesem Projekt</string>
+    <string name="mexerica_projects_name">Projektname</string>
+    <string name="mexerica_projects_branch">Zweig</string>
+    <string name="mexerica_projects_remove_repo">Entferne %1$s</string>
+    <string name="mexerica_projects_loading_repos">Repositorys werden geladen…</string>
+    <string name="mexerica_projects_no_more_repos">Keine Repositorys mehr. Verbinde GitHub in den Einstellungen, um mehr zu sehen.</string>
+    <string name="mexerica_projects_add_repo">Verknüpfe ein GitHub-Repository</string>
+    <string name="mexerica_projects_who">Wer sieht es</string>
+    <string name="mexerica_projects_shared_bots">Bots Andere Personen, mit dene sprechen, können nur an Projekten teilnehmen, die das gesamte Team sieht.</string>
+    <string name="mexerica_projects_delete">Projekt löschen</string>
+    <string name="mexerica_projects_create">Projekt erstellen</string>
+    <string name="mexerica_projects_save">Speichern</string>
+    <string name="mexerica_projects_delete_title">%1$s löschen?</string>
+    <string name="mexerica_projects_delete_body">Seine Aufgaben und Bots bleiben, ohne das Projekt. Klone, die sich bereits auf Computern befinden, werden nicht gelöscht.</string>
+    <string name="mexerica_projects_bot_menu">Projekt</string>
+    <string name="mexerica_projects_bot_title">Projekt für %1$s</string>
+    <string name="mexerica_projects_none">Kein Projekt</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">Correo electrónico térã ñe’ẽñemi hendape’ỹva</string>
+    <string name="mx_server_error_otp_invalid">Código hendape’ỹva térã oñemohu’ãva</string>
+    <string name="mx_server_error_otp_cooldown">Hetaiterei código ojejeruréva — eñeha’ã jey upe rire</string>
+    <string name="mx_server_error_unauthorized">Sesión ndojeporúiva térã oñemohu’ãva. Eike jey.</string>
+    <string name="mx_server_error_forbidden">Nde ndaha’éi miembro ko ekípope</string>
+    <string name="mx_server_error_validation_error">Entrada ndoikóiva</string>
+    <string name="mx_server_error_internal_error">Servidor ryepýpe jejavy</string>
+    <string name="mx_server_error_runtime_offline">Pe komputadóra oĩ fuera de línea. Eipe’a ha eñeha’ã jey.</string>
+    <string name="mx_server_error_sign_in_failed">Pe jeike ndoikói. Eipuru ne método jeike rehegua oĩmava térã eñeha’ã jey.</string>
+    <string name="mx_server_error_account_exists">Eipuru reikeháicha jepi.</string>
+    <string name="mx_server_error_invalid_state">Oñembotýma jeike. Eñeha’ã jey.</string>
+    <string name="mx_server_error_invalid_handle">Eñepyrũ jey eike pe app guive</string>
+    <string name="mx_server_error_invalid_mfa_code">Upe código ndovaléi</string>
+    <string name="mx_server_error_mfa_challenge_expired">Ko jeike oñemohu’ãma. Eike jey.</string>
+    <string name="mx_server_error_rate_limited">Hetaiterei ñeha’ã; eha’arõ mbovymi minuto</string>
+    <string name="mx_server_error_user_not_found">Nde cuenta ndoikovéima</string>
+    <string name="mx_server_error_username_taken">Ko puruhára réra ojeporúma</string>
+    <string name="mx_server_error_invalid_user_code">Ko código oĩ vai térã oñemohu’ãma</string>
+    <string name="mx_server_error_email_not_configured">Correo electrónico jeike ndojeguerekói ko servidor-pe</string>
+    <string name="mx_server_error_session_required">Eike jey eñepyrũ hag̃ua</string>
+    <string name="mx_server_error_ai_consent_required">Ehesa’ỹijo ha e’acepta marandu AI ñembohasa ko’áĝagua app-pe eipuru mboyve AI mba’ekuaarã</string>
+    <string name="mx_server_error_forbidden_roles">Oikotevẽ peteĩ ko’ã rol: %1$s.</string>
+    <string name="mx_server_error_bad_request">Ehecha marandu ha eha’ã jey.</string>
+    <string name="mx_server_error_unauthorized_status">Eike jey.</string>
+    <string name="mx_server_error_forbidden_status">Nde ndereguerekói permiso.</string>
+    <string name="mx_server_error_not_found_status">Ndaiporivéima.</string>
+    <string name="mx_server_error_conflict">Oñemoambue. Embopyahu ha eha’ã jey.</string>
+    <string name="mx_server_error_too_large">Tuichaiterei.</string>
+    <string name="mx_server_error_too_many_attempts">Hetaiterei ñeha’ã. Eha’ãrõ.</string>
+    <string name="mx_server_error_server_problem">Servidor javy. Eha’ã jey.</string>
+    <string name="mx_server_error_offline">Ndaipóri conexión. Ehecha red.</string>
+    <string name="mx_server_error_timeout">Servidor ogueraha are. Eha’ã jey.</string>
+    <string name="mx_server_error_unreachable">Ndaikatúi og̃uahẽ servidor-pe. Eha’ã jey.</string>
+    <string name="mx_server_error_credential_key_unavailable">Ñongatuha segúro ndaipóri ko servidor-pe. Emombe’u oñangarekóvape.</string>
+</resources>

@@ -12,8 +12,8 @@ import {
 import { ProjectEditor } from '../../mexerica/project-memory/ProjectEditor'
 import { useMemoryProjects } from '../../mexerica/project-memory/projects'
 import { WorkingFolder } from '../../mexerica/project-memory/WorkingFolder'
-import { useProjectWorkspaces } from '../../mexerica/project-workspaces/useProjectWorkspaces.ts'
 import { workspaceRequest } from '../../mexerica/project-workspaces/projectWorkspaceClient.ts'
+import { useProjectWorkspaces } from '../../mexerica/project-workspaces/useProjectWorkspaces.ts'
 import { useServerProjectRows } from '../../mexerica/projects/useServerProjectRows'
 import { toast } from '../ui/toast.ts'
 
@@ -193,14 +193,5 @@ export function useProjectRows(
       />
     ))
 
-  return {
-    rows,
-    select,
-    modal: (
-      <>
-        {modal}
-        {server.modal}
-      </>
-    ),
-  }
+  return { rows, select, modal }
 }

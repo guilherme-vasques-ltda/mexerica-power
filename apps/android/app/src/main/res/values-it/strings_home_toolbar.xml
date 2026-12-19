@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_toolbar_runtimes">Computer e strumento AI</string>
+    <string name="home_toolbar_switch_team">Cambia squadra</string>
+    <string name="home_toolbar_choose_team">Scegli team</string>
+    <string name="home_toolbar_create">Crea</string>
+    <string name="home_toolbar_new_bot">Nuovo Bot</string>
+    <string name="home_toolbar_new_task">Nuovo compito</string>
+    <string name="home_toolbar_account">Conto</string>
+    <string name="home_toolbar_close_workspace">Chiudi</string>
+    <string name="home_toolbar_add_computer">Aggiungi computer</string>
+</resources>

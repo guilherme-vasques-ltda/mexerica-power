@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="entity_todo">Todo</string>
+    <string name="entity_schedule">розклад</string>
+    <string name="entity_inbox">Вхідні</string>
+    <string name="entity_bot">Bot</string>
+    <string name="entity_task">завдання</string>
+    <string name="entity_done">Готово</string>
+    <string name="entity_overdue">Прострочена</string>
+    <string name="entity_active">Активний</string>
+    <string name="entity_paused">Призупинено</string>
+    <string name="entity_ended">Завершено</string>
+    <string name="entity_needs_reply">Потрібна ваша відповідь</string>
+    <string name="entity_answered">відповів</string>
+    <string name="entity_snoozed">Відкладено</string>
+    <string name="entity_withdrawn">Вилучено</string>
+    <string name="entity_running">Біг</string>
+    <string name="entity_waiting">Чекаю на вас</string>
+    <string name="entity_archived">Архівовано</string>
+    <string name="entity_due_today">Термін виконання сьогодні, %1$s</string>
+    <string name="entity_unavailable_title">Товар недоступний</string>
+    <string name="entity_unavailable_detail">Видалено або не надано вам доступ</string>
+    <string name="entity_unavailable">Недоступний</string>
+    <string name="entity_open_task">Відкрийте завдання</string>
+    <string name="entity_items">Предмети</string>
+    <string name="entity_more">+%1$d більше</string>
+</resources>

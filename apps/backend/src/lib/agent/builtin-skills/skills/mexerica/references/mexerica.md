@@ -24,7 +24,7 @@ In **Settings → Profile**, edit your avatar (upload & crop or remove), display
 In **Settings → Appearance**:
 - **Style:** **Mexerica** (Light = warm Mexerica light; Dark = Slate / Ardósia) or **Classic** (Light = Porcelain; Dark = Graphite).
 - **Theme:** **System**, **Light**, or **Dark**.
-- **Language:** 10 supported languages (`en`, `pt-BR`, `es`, `fr`, `id`, `ja`, `ko`, `th`, `zh-CN`, `zh-TW`), saved locally and to your account. You can also switch language on the sign-in screen before logging in.
+- **Language:** 21 supported languages (`en`, `pt-BR`, `pt-PT`, `es`, `es-AR`, `fr`, `it`, `de`, `pl`, `ru`, `uk`, `hi`, `bn`, `ur` [RTL], `gn`, `id`, `ja`, `ko`, `th`, `zh-CN`, `zh-TW`), saved locally and to your account. You can also switch language on the sign-in screen before logging in.
 - **App icon:** 20 selectable icons (shown while the app is open; the OS shows the default icon when closed).
 - **Notices and focus** (anchored in Appearance when Berga is active): configure Berga notice sources (Calendar, E-mail, Git — all off by default), Focus mode, Daily summary (on by default, no AI), and Quiet hours (default 22:00–08:00, `America/Sao_Paulo`).
 - **Bot reactions and emoji** (when enabled on the server): per-person toggle (on by default) for Bot emoji reactions; human reactions are always on.

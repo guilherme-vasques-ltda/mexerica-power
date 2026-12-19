@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_server_error_invalid_credentials">Nieprawidłowy adres e-mail lub hasło</string>
+    <string name="mx_server_error_otp_invalid">Nieprawidłowy lub wygasły kod</string>
+    <string name="mx_server_error_otp_cooldown">Zażądano zbyt wielu kodów — spróbuj ponownie później</string>
+    <string name="mx_server_error_unauthorized">Nieprawidłowa lub wygasła sesja. Zaloguj się ponownie.</string>
+    <string name="mx_server_error_forbidden">Nie jesteś członkiem tego zespołu</string>
+    <string name="mx_server_error_validation_error">Nieprawidłowe dane wejściowe</string>
+    <string name="mx_server_error_internal_error">Wewnętrzny błąd serwera</string>
+    <string name="mx_server_error_runtime_offline">Komputer jest offline. Otwórz i spróbuj ponownie.</string>
+    <string name="mx_server_error_sign_in_failed">Logowanie nie powiodło się. Użyj istniejącej metody logowania lub spróbuj ponownie.</string>
+    <string name="mx_server_error_account_exists">Użyj dotychczasowej metody logowania.</string>
+    <string name="mx_server_error_invalid_state">Logowanie wygasło. Spróbuj ponownie.</string>
+    <string name="mx_server_error_invalid_handle">Rozpocznij logowanie ponownie z aplikacji</string>
+    <string name="mx_server_error_invalid_mfa_code">Ten kod jest nieprawidłowy</string>
+    <string name="mx_server_error_mfa_challenge_expired">To logowanie wygasło. Zaloguj się ponownie.</string>
+    <string name="mx_server_error_rate_limited">Zbyt wiele prób; poczekaj kilka minut</string>
+    <string name="mx_server_error_user_not_found">Twoje konto już nie istnieje</string>
+    <string name="mx_server_error_username_taken">Ta nazwa użytkownika jest już używana</string>
+    <string name="mx_server_error_invalid_user_code">Ten kod jest błędny lub wygasł</string>
+    <string name="mx_server_error_email_not_configured">Logowanie e-mailem nie jest dostępne na tym serwerze</string>
+    <string name="mx_server_error_session_required">Zaloguj się ponownie, aby kontynuować</string>
+    <string name="mx_server_error_ai_consent_required">Przed użyciem funkcji AI przejrzyj i zaakceptuj aktualne powiadomienie o udostępnianiu danych AI w aplikacji</string>
+    <string name="mx_server_error_forbidden_roles">Wymaga jednej z ról: %1$s.</string>
+    <string name="mx_server_error_bad_request">Sprawdź dane i spróbuj ponownie.</string>
+    <string name="mx_server_error_unauthorized_status">Zaloguj się ponownie.</string>
+    <string name="mx_server_error_forbidden_status">Nie masz do tego uprawnień.</string>
+    <string name="mx_server_error_not_found_status">To już nie istnieje.</string>
+    <string name="mx_server_error_conflict">Coś się zmieniło podczas edycji. Odśwież i spróbuj ponownie.</string>
+    <string name="mx_server_error_too_large">Za duże.</string>
+    <string name="mx_server_error_too_many_attempts">Zbyt wiele prób. Poczekaj chwilę.</string>
+    <string name="mx_server_error_server_problem">Serwer napotkał problem. Spróbuj ponownie.</string>
+    <string name="mx_server_error_offline">Jesteś offline. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="mx_server_error_timeout">Serwer odpowiadał zbyt długo. Spróbuj ponownie.</string>
+    <string name="mx_server_error_unreachable">Nie można połączyć się z serwerem. Spróbuj ponownie.</string>
+    <string name="mx_server_error_credential_key_unavailable">Bezpieczne przechowywanie nie jest dostępne na tym serwerze. Powiedz osobie, która nim zarządza.</string>
+</resources>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">ফাইল</string>
+    <string name="mexerica_files_open">ফাইল ও মিডিয়া</string>
+    <string name="mexerica_files_takes_up">%1$s নেয়</string>
+    <string name="mexerica_files_usage">%1$d%% ব্যবহৃত · %3$s-এর মধ্যে %2$s · %4$s খালি</string>
+    <string name="mexerica_files_usage_near">প্রায় স্থান ফুরিয়ে গেছে। কিছু খালি করতে ফাইল মুছুন বা ট্র্যাশ খালি করুন।</string>
+    <string name="mexerica_files_usage_full">কোন জায়গা অবশিষ্ট নেই। আপনি কিছু খালি না করা পর্যন্ত Bot নতুন ফাইল রাখতে পারে না।</string>
+    <string name="mexerica_files_usage_zero">এই অ্যাকাউন্টে ফাইলের জন্য কোন স্থান নেই। Bot নতুন ফাইল রাখতে পারে না।</string>
+    <string name="mexerica_files_biggest">সবচেয়ে বেশি জায়গা নিচ্ছে</string>
+    <string name="mexerica_files_folder_received">গৃহীত</string>
+    <string name="mexerica_files_folder_generated">উৎপন্ন</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">কথোপকথন</string>
+    <string name="mexerica_files_folder_backups">ব্যাকআপ</string>
+    <string name="mexerica_files_folder_exports">রপ্তানি</string>
+    <string name="mexerica_files_trash">আবর্জনা</string>
+    <string name="mexerica_files_trash_note">ট্র্যাশে থাকা ফাইলগুলি এখনও জায়গা নেয়৷ সেগুলি পুনরুদ্ধার করুন বা ভালোর জন্য মুছে দিন৷</string>
+    <string name="mexerica_files_empty_trash">ট্র্যাশ খালি করুন</string>
+    <string name="mexerica_files_empty_trash_title">ট্র্যাশ খালি করবেন?</string>
+    <string name="mexerica_files_delete_many_title">ভাল জন্য এই ফাইল মুছে ফেলুন?</string>
+    <string name="mexerica_files_delete_many_body">এটি পূর্বাবস্থায় ফেরানো যাবে না। %1$s (%2$s) ভালোর জন্য মুছে ফেলা হবে এবং পুনরুদ্ধার করা যাবে না।</string>
+    <string name="mexerica_files_delete_one_title">ভাল জন্য \"%1$s\" মুছুন?</string>
+    <string name="mexerica_files_delete_one_body">এটি পূর্বাবস্থায় ফেরানো যাবে না। ফাইল ভাল জন্য মুছে ফেলা হয় এবং পুনরুদ্ধার করা যাবে না.</string>
+    <string name="mexerica_files_delete_for_good">ভালোর জন্য মুছে দিন</string>
+    <string name="mexerica_files_cancel">বাতিল করুন</string>
+    <string name="mexerica_files_move_to_trash">ট্র্যাশে সরান</string>
+    <string name="mexerica_files_restore">পুনরুদ্ধার করুন</string>
+    <string name="mexerica_files_download">ডাউনলোড করুন</string>
+    <string name="mexerica_files_deletion_title">Bot ভালোর জন্য ফাইল মুছে ফেলতে বলে</string>
+    <string name="mexerica_files_deletion_lost">কি হারিয়ে যাবে: %1$s, %2$s। এটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
+    <string name="mexerica_files_and_more">এবং %1$d আরো</string>
+    <string name="mexerica_files_already_confirmed">আপনি ইতিমধ্যে নিশ্চিত করেছেন। এটি শেষ হওয়ার আগেই মুছে ফেলা বন্ধ হয়ে গেছে।</string>
+    <string name="mexerica_files_decline">প্রত্যাখ্যান</string>
+    <string name="mexerica_files_confirm">নিশ্চিত করুন</string>
+    <string name="mexerica_files_finish_deleting">মুছে ফেলা শেষ করুন</string>
+    <string name="mexerica_files_trash_empty">আবর্জনা খালি</string>
+    <string name="mexerica_files_folder_empty">এই ফোল্ডারে কিছুই নেই</string>
+    <string name="mexerica_files_failed_load">ফাইল লোড করা যায়নি</string>
+    <string name="mexerica_files_failed_change">ফাইল পরিবর্তন করা যায়নি</string>
+    <string name="mexerica_files_failed_download">ফাইলটি ডাউনলোড করা যায়নি</string>
+    <string name="mexerica_files_saved">ফাইল সংরক্ষিত</string>
+    <string name="mexerica_files_not_available">পাওয়া যায় না</string>
+    <string name="mexerica_files_purge_on">%1$s-এ ভালোর জন্য মুছে ফেলা হয়েছে</string>
+    <string name="mexerica_files_bucket_note">যদি এই ফাইলগুলি আপনার নিজস্ব একটি বালতিতে থাকে, তবে পুরানো সংস্করণ এবং অনুলিপিগুলি যে বালতিটির মালিক তার কাছেই থাকবে৷</string>
+    <string name="mexerica_files_back">ফিরে</string>
+    <string name="mexerica_files_retry">আবার চেষ্টা করুন</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1টি ফাইল</item>
+        <item quantity="other">%1$dটি ফাইল</item>
+    </plurals>
+</resources>

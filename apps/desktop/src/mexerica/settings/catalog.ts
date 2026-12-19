@@ -1,4 +1,13 @@
-import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, Shield, ShieldCheck } from 'lucide-react'
+import {
+  Accessibility,
+  Bell,
+  Bot,
+  FolderGit2,
+  FolderOpen,
+  LifeBuoy,
+  Shield,
+  ShieldCheck,
+} from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'
@@ -17,6 +26,8 @@ export const ENGINES_SECTION = 'ai.engines'
 export const CONNECTORS_SECTION = 'connections.connectors'
 export const HELP_SECTION = 'help.main'
 export const APPEARANCE_SECTION = 'device.appearance'
+/** Every project of the team, to manage (MEP-1293). */
+export const PROJECTS_SECTION = 'workspace.projects'
 
 /** Sections that live inside Appearance now, each with the anchor it scrolls to there. */
 export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
@@ -36,6 +47,8 @@ export type SettingsOffers = {
   berga: boolean
   /** The server keeps the Bots' files: their space and where new ones go. */
   files: boolean
+  /** The server has the page that manages projects. */
+  projects?: boolean
 }
 
 /** The one Settings screen (MEP-494): every section in plain words, in this order. */
@@ -55,6 +68,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     keys: [
       'workspace.general',
       'workspace.members',
+      PROJECTS_SECTION,
       'workspace.billing',
       'workspace.instructions',
       'workspace.skills',
@@ -130,6 +144,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   'workspace.members': [t('Team settings')],
   'workspace.billing': [t('Team settings')],
   'workspace.archived': [t('Archive')],
+  [PROJECTS_SECTION]: [t('Repositories'), 'GitHub', t('New project')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
   [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), BERGA_NAME],
   // Engines and Connect your AI became this one screen.
@@ -182,6 +197,7 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
     ...(offers.files
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
+    ...(offers.projects ? [{ key: PROJECTS_SECTION, label: t('Projects'), icon: FolderGit2 }] : []),
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },
   ]

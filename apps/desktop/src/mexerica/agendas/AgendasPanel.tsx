@@ -1,59 +1,115 @@
+import { useState } from 'react'
+
+import { LABEL_MAX } from '../../../shared/mexerica/google-calendar'
+import { CloudLogo } from '../../components/CloudLogo'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
+import { LogoFrame } from '../connector-accounts/LogoFrame'
+import { useOwnBots } from '../connector-accounts/use-own-bots'
+import { usePolicyAccess } from '../connector-accounts/use-policy-access'
 
+import { CalendarSwitches } from './CalendarSwitches'
 import { FeedSection } from './FeedSection'
-import { GoogleAccountRow } from './GoogleAccountRow'
-import { useStartGoogleCalendar } from './use-agendas'
+import {
+  useDisconnectGoogleCalendar,
+  useStartGoogleCalendar,
+  useUpdateGoogleCalendarAccount,
+} from './use-agendas'
 
-import type { GoogleCalendarState } from '../../../shared/mexerica/google-calendar'
+import type {
+  GoogleCalendarAccount,
+  GoogleCalendarState,
+} from '../../../shared/mexerica/google-calendar'
+import type { AccountView } from '../connector-accounts/types'
 
-/** The Calendars screen: Google accounts with what the Bots may see, then calendars by link. */
+const Logo = ({ size }: { size: number }) => (
+  <LogoFrame size={size}>
+    {(inner) => <CloudLogo provider="google-calendar" size={inner} />}
+  </LogoFrame>
+)
+
+/**
+ * The Calendars page: each Google account with its name, the calendars the Bots may see, the Bots
+ * allowed on it and its own disconnect, connecting another account, then calendars by link.
+ */
 export function AgendasPanel({ teamId, state }: { teamId: string; state: GoogleCalendarState }) {
   const start = useStartGoogleCalendar(teamId)
+  const update = useUpdateGoogleCalendarAccount(teamId)
+  const disconnect = useDisconnectGoogleCalendar(teamId)
+  const bots = useOwnBots(teamId)
+  const access = usePolicyAccess(teamId, state.accounts.length > 0 ? bots : [])
+  const [leaving, setLeaving] = useState<GoogleCalendarAccount | null>(null)
   const canConnect = state.google.available
+  const accounts = state.accounts.map((account): AccountView => {
+    const key = `google-calendar:${account.id}`
+    const reconnect = account.status === 'reconnect'
+
+    return {
+      key: account.id,
+      name: account.label ?? account.email,
+      detail: account.label ? account.email : null,
+      status: reconnect
+        ? { text: t('Reconnect needed'), attention: true }
+        : { text: t('Connected') },
+      rename: {
+        defaultName: account.email,
+        maxLength: LABEL_MAX,
+        onSave: (label) =>
+          update.mutateAsync({ id: account.id, change: { label: label === '' ? null : label } }),
+      },
+      actions: reconnect && canConnect && (
+        <Button type="button" size="sm" onClick={() => start.mutate()}>
+          {t('Reconnect')}
+        </Button>
+      ),
+      disconnect: { disabled: disconnect.isPending, onClick: () => setLeaving(account) },
+      ...(access.knows(key)
+        ? { access: access.accessFor(key) }
+        : { note: t('Your Bots use it only when you ask in a direct conversation with them.') }),
+      extra: <CalendarSwitches teamId={teamId} account={account} />,
+    }
+  })
 
   return (
-    <div className="space-y-5">
-      <p className="text-[12.5px] text-secondary">
-        {t(
-          'Bots use your calendar only when you ask in a direct conversation with them. Inviting people and deleting events with guests is only for you, here in the app.',
-        )}
-      </p>
-      <section className="space-y-2.5">
-        <div className="flex items-center gap-2">
-          <h3 className="flex-1 text-[13.5px] font-semibold text-main">{t('Google Calendar')}</h3>
-          {canConnect && (
-            <Button
-              type="button"
-              size="sm"
-              disabled={start.isPending}
-              onClick={() => start.mutate()}
-            >
-              {t('Connect Google Calendar')}
-            </Button>
-          )}
-        </div>
-        {state.accounts.length === 0 ? (
-          <p className="text-[12px] text-tertiary">
-            {canConnect
-              ? t('No Google account connected yet.')
-              : t('Not available on this server yet')}
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {state.accounts.map((account) => (
-              <GoogleAccountRow
-                key={account.id}
-                teamId={teamId}
-                account={account}
-                canConnect={canConnect}
-                onReconnect={() => start.mutate()}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+    <ConnectorAccountsPage
+      logo={<Logo size={40} />}
+      smallLogo={<Logo size={28} />}
+      name={t('Google Calendar')}
+      description={t(
+        'Bots use your calendar only when you ask in a direct conversation with them. Inviting people and deleting events with guests is only for you, here in the app.',
+      )}
+      notice={
+        !canConnect &&
+        state.accounts.length === 0 && (
+          <p className="text-[12px] text-tertiary">{t('Not available on this server yet')}</p>
+        )
+      }
+      accounts={canConnect || state.accounts.length > 0 ? accounts : null}
+      bots={bots}
+      {...(canConnect && { add: { disabled: start.isPending, onClick: () => start.mutate() } })}
+      empty={t('No Google account connected yet.')}
+      footnote={t(
+        'Each account starts open to your Bots, in direct conversations only. Turn off the ones that should not use it.',
+      )}
+    >
       {state.feeds.available && <FeedSection teamId={teamId} feeds={state.feedList} />}
-    </div>
+      {access.confirm}
+      <ConfirmDialog
+        open={leaving !== null}
+        title={t('Disconnect {email}?', { email: leaving?.label ?? leaving?.email ?? '' })}
+        description={t('Your Bots stop seeing these calendars. Nothing is deleted from Google.')}
+        confirmLabel={t('Disconnect')}
+        destructive
+        onClose={() => setLeaving(null)}
+        onConfirm={() => {
+          const target = leaving
+
+          setLeaving(null)
+          if (target) disconnect.mutate(target)
+        }}
+      />
+    </ConnectorAccountsPage>
   )
 }

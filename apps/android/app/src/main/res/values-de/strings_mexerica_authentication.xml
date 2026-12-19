@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_auth_title">Authentifizierung</string>
+    <string name="mexerica_auth_intro">Die Wege, wie du dich bei diesem Konto anmelden kannst.</string>
+    <string name="mexerica_auth_email_code">E-Mail-Code</string>
+    <string name="mexerica_auth_email_detail">Immer verfügbar. Ein Code wird an %1$s gesendet.</string>
+    <string name="mexerica_auth_connected">Verbunden</string>
+    <string name="mexerica_auth_not_connected">Nicht verbunden</string>
+    <string name="mexerica_auth_connect">Verbinden</string>
+    <string name="mexerica_auth_remove">Entfernen</string>
+    <string name="mexerica_auth_remove_title">%1$s-Anmeldung entfernen?</string>
+    <string name="mexerica_auth_remove_body">Du kannst sich weiterhin mit dem E-Mail-Code anmelden und %1$s jederzeit erneut verbinden.</string>
+    <string name="mexerica_auth_connect_done">Anmeldemethode verbunden</string>
+    <string name="mexerica_auth_remove_done">Anmeldemethode entfernt</string>
+    <string name="mexerica_auth_connect_failed">Die Anmeldemethode konnte nicht verbunden werden</string>
+    <string name="mexerica_auth_remove_failed">Die Anmeldemethode konnte nicht entfernt werden</string>
+    <string name="mexerica_auth_sign_in_again">Melde dich ab und erneut an, um die Anmeldemethoden zu ändern.</string>
+    <string name="mexerica_auth_waiting">Schließe die Verbindung von %1$s im Browser ab.</string>
+    <string name="mexerica_auth_last_method">Behalte eine weitere Anmeldemethode, bevor du diese entfernst.</string>
+</resources>

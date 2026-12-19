@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_runtime_title">نیا AI</string>
+    <string name="new_runtime_sign_in">%1$s میں سائن ان کریں</string>
+    <string name="new_runtime_preview">%1$s · پیش نظارہ</string>
+    <string name="new_runtime_on_computer">%1$s پر۔ اگلا مرحلہ سائن ان ہے۔</string>
+    <string name="new_runtime_name">AI کا نام</string>
+    <string name="new_runtime_name_taken">اس کمپیوٹر پر ایک اور AI پہلے سے ہی یہ نام رکھتا ہے۔</string>
+    <string name="new_runtime_name_help">یہ AI انجن کمپیوٹر پر اور انتخاب میں کیسا دکھتا ہے۔</string>
+    <string name="new_runtime_ask_owner">ابھی کوئی AI انجن نہیں۔ مالک سے شامل کرنے کو کہیں۔</string>
+    <string name="new_runtime_install">ابھی کوئی AI انجن نہیں۔ %1$s پر Claude Code یا Codex انسٹال کر کے سائن ان کریں۔</string>
+    <string name="new_runtime_request_failed">درخواست کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
+</resources>

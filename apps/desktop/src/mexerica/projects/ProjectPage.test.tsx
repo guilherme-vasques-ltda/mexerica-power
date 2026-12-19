@@ -1,0 +1,337 @@
+import assert from 'node:assert/strict'
+
+import { notifyManager } from '@tanstack/react-query'
+import { afterEach, mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act } from 'react'
+
+import type { ProjectOperation, ServerProject } from './contract'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+notifyManager.setScheduler(queueMicrotask)
+
+const team = 'team-a'
+const saved: ServerProject = {
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'Loja',
+  folder: 'Mexerica/loja',
+  repos: [{ fullName: 'acme/loja', branch: 'main' }],
+  instructions: 'Use pnpm.',
+  visibility: 'team',
+  memberIds: [],
+  createdBy: 'owner',
+  canEdit: true,
+  revision: 4,
+}
+const calls: ProjectOperation[] = []
+let listed: ServerProject[] = [saved]
+let capabilities: Record<string, number> = { projects: 1 }
+const opened: string[] = []
+/** What the page asked of the server, past the reads every screen makes. */
+const sent = () => calls.filter((op) => op.kind !== 'capabilities' && op.kind !== 'list')
+const messages: string[] = []
+
+Object.assign(dom, {
+  api: {
+    mexericaProjects: async (_teamId: string, op: ProjectOperation) => {
+      calls.push(op)
+      if (op.kind === 'capabilities') return { ok: true, value: capabilities }
+      if (op.kind === 'list') return { ok: true, value: { projects: listed } }
+      if (op.kind === 'update' && op.expectedRevision !== (listed[0]?.revision ?? 0))
+        return { ok: false, status: 409, message: 'The project changed elsewhere' }
+
+      return { ok: true, value: { ...saved, revision: saved.revision + 1 } }
+    },
+    atlasListGithubInstallations: async () => [{ installationId: 1 }],
+    atlasListGithubRepositories: async () => [
+      { fullName: 'acme/loja', defaultBranch: 'main', archived: false },
+      { fullName: 'acme/site', defaultBranch: 'dev', archived: false },
+    ],
+  },
+})
+
+mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
+mock.module('../../lib/bindingAccess', () => ({
+  useTeamMembers: () => [{ id: 'bia', name: 'Bia', username: 'bia', email: '' }],
+  memberDisplayName: (member: { name: string }) => member.name,
+}))
+mock.module('../../app/workspace/openInApp', () => ({
+  openInApp: (href: string) => opened.push(href),
+}))
+const notify = (text: string) => messages.push(text)
+
+mock.module('../../components/ui/toast', () => ({
+  toast: { success: notify, error: notify, apiError: notify },
+}))
+
+const { createRoot } = await import('react-dom/client')
+const { queryClient } = await import('../../lib/query/client')
+const { ProjectPage } = await import('./ProjectPage')
+const { isProjectListPage, projectPageFilter, projectPageOf } = await import('./project-page')
+const container = dom.document.createElement('div')
+const body = dom.document.body
+let root: ReturnType<typeof createRoot>
+
+body.append(container)
+
+async function render(project?: ServerProject) {
+  if (project) listed = [project]
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<ProjectPage teamId={team} projectId={project?.id} />))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+}
+
+/** Whether the page left, for Tasks here: the Projects area is off on this server. */
+const left = () => opened.some((href) => href.includes('/teams/team-a'))
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  queryClient.clear()
+  listed = [saved]
+  capabilities = { projects: 1 }
+  opened.length = 0
+  calls.length = 0
+  messages.length = 0
+})
+
+function button(label: string) {
+  const match = [...body.querySelectorAll('button')].find((item) => item.textContent === label)
+
+  assert.ok(match, `Missing ${label} in ${body.textContent}`)
+
+  return match
+}
+
+const click = (label: string) => act(async () => button(label).click())
+
+async function type(selector: string, value: string) {
+  const field = body.querySelector(selector)
+  const proto =
+    field instanceof dom.HTMLTextAreaElement ? dom.HTMLTextAreaElement : dom.HTMLInputElement
+  const setter = Object.getOwnPropertyDescriptor(proto.prototype, 'value')?.set
+
+  assert.ok(field && setter)
+  await act(async () => {
+    setter.call(field, value)
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+}
+
+test('a new project is created with its name, and the team sees it by default', async () => {
+  await render()
+  assert.equal(button('Create project').disabled, true)
+  await type('input', 'Loja nova')
+  await click('Create project')
+  assert.deepEqual(sent(), [
+    {
+      kind: 'create',
+      project: {
+        name: 'Loja nova',
+        repos: [],
+        instructions: '',
+        visibility: 'team',
+        memberIds: [],
+      },
+    },
+  ])
+  assert.equal(left(), true)
+  assert.deepEqual(messages, ['Project created'])
+})
+
+test('a branch is changed over the revision it was read at', async () => {
+  await render(saved)
+  await type('input[aria-label="Branch of acme/loja"]', 'release')
+  await click('Save')
+  assert.deepEqual(sent(), [
+    {
+      kind: 'update',
+      id: saved.id,
+      expectedRevision: 4,
+      project: {
+        name: 'Loja',
+        repos: [{ fullName: 'acme/loja', branch: 'release' }],
+        instructions: 'Use pnpm.',
+        visibility: 'team',
+        memberIds: [],
+      },
+    },
+  ])
+})
+
+test('a branch git would refuse never leaves the app', async () => {
+  await render(saved)
+  await type('input[aria-label="Branch of acme/loja"]', 'a..b')
+  await click('Save')
+  assert.deepEqual(sent(), [])
+  assert.deepEqual(messages, ['Check the branch names.'])
+  assert.equal(left(), false)
+})
+
+test('someone who cannot change it reads it only', async () => {
+  await render({ ...saved, canEdit: false })
+  assert.equal(
+    [...body.querySelectorAll('button')].some((item) => item.textContent === 'Save'),
+    false,
+  )
+  assert.equal(body.querySelector('fieldset')?.disabled, true)
+  await click('Close')
+  assert.equal(left(), true)
+})
+
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+const options = () => [...body.querySelectorAll('[role="option"]')].map((item) => item.textContent)
+
+async function press(target: Element, key: string) {
+  await act(async () => {
+    target.dispatchEvent(new dom.KeyboardEvent('keydown', { key, bubbles: true }))
+  })
+  await settle()
+}
+
+async function openPicker() {
+  await render()
+  await settle()
+  const trigger = body.querySelector('[aria-label="Link a GitHub repository"]') as HTMLElement
+
+  assert.ok(trigger)
+  await act(async () => trigger.click())
+  await settle()
+  const search = body.querySelector('input[aria-label="Search repositories"]') as HTMLInputElement
+
+  assert.ok(search, `Missing search in ${body.textContent}`)
+
+  return search
+}
+
+test('the repository list opens with its search focused and narrows as one types', async () => {
+  const search = await openPicker()
+
+  assert.equal(dom.document.activeElement, search)
+  assert.deepEqual(options(), ['acme/loja', 'acme/site'])
+  await type('input[aria-label="Search repositories"]', 'LÓJ')
+  await settle()
+  assert.deepEqual(options(), ['acme/loja'])
+  await press(search, 'ArrowDown')
+  await press(search, 'Enter')
+  await type('input:not([aria-label])', 'Loja nova')
+  await click('Create project')
+  assert.deepEqual(
+    sent().map((op) => op.kind === 'create' && op.project.repos),
+    [[{ fullName: 'acme/loja', branch: 'main' }]],
+  )
+})
+
+test('a search that finds nothing says so', async () => {
+  await openPicker()
+  await type('input[aria-label="Search repositories"]', 'zzz')
+  await settle()
+  assert.deepEqual(options(), [])
+  assert.match(body.textContent ?? '', /No repositories match “zzz”/)
+})
+
+test('the page sits under Projects, with a way back, and Cancel leaves it for Tasks', async () => {
+  await render()
+  assert.match(body.querySelector('nav')?.textContent ?? '', /Tasks.*New project/)
+  await click('Cancel')
+  assert.deepEqual(opened, ['/teams/team-a/agent'])
+})
+
+test('with the Projects area on, leaving goes back to Projects', async () => {
+  capabilities = { projects: 1, projectsArea: 1 }
+  await render(saved)
+  assert.match(body.querySelector('nav')?.textContent ?? '', /Projects.*Loja/)
+  await click('Projects')
+  assert.deepEqual(opened, ['/teams/team-a/projects'])
+})
+
+test('the address of a project that is gone says so', async () => {
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () => root.render(<ProjectPage teamId={team} projectId="gone" />))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  assert.match(body.textContent ?? '', /This project is no longer available\./)
+})
+
+test("a project page has its own address under Projects, apart from a project's work", () => {
+  assert.equal(projectPageFilter(), 'settings/new')
+  assert.equal(projectPageFilter('p1'), 'settings/p1')
+  assert.deepEqual(projectPageOf('settings/new'), {})
+  assert.deepEqual(projectPageOf('settings/p1'), { projectId: 'p1' })
+  for (const work of [undefined, '', 'p1', 'p1/group', 'settings'])
+    assert.equal(projectPageOf(work), null)
+})
+
+test('with the management list on, a new project opens its own page and leaving goes to the list', async () => {
+  capabilities = { projects: 1, projectManagement: 1 }
+  await render()
+  assert.match(body.querySelector('nav')?.textContent ?? '', /Projects.*New project/)
+  await type('input', 'Loja nova')
+  await click('Create project')
+  assert.deepEqual(opened, [`/teams/team-a/projects/settings/${saved.id}`])
+  await act(async () => root.unmount())
+  opened.length = 0
+  await render(saved)
+  await click('Cancel')
+  assert.deepEqual(opened, ['/teams/team-a/projects/settings'])
+})
+
+test('the management list has its own address, apart from a project page', () => {
+  assert.equal(isProjectListPage('settings'), true)
+  for (const other of [undefined, '', 'settings/new', 'settings/p1', 'p1'])
+    assert.equal(isProjectListPage(other), false)
+})
+
+test('a repository is turned off for Bots and stays linked, only where the server keeps the choice', async () => {
+  await render(saved)
+  assert.equal(body.querySelector('[aria-label="Use acme/loja with Bots"]'), null)
+  await act(async () => root.unmount())
+  queryClient.clear()
+  capabilities = { projects: 1, reposForBots: 1 }
+  await render(saved)
+  const toggle = body.querySelector('[aria-label="Use acme/loja with Bots"]') as HTMLElement
+
+  assert.equal(toggle.getAttribute('aria-checked'), 'true')
+  await act(async () => toggle.click())
+  assert.match(body.textContent ?? '', /does not block files or accounts/)
+  await click('Save')
+  assert.deepEqual(
+    sent().map((op) => op.kind === 'update' && op.project.repos),
+    [[{ fullName: 'acme/loja', branch: 'main', useWithBots: false }]],
+  )
+})
+
+test('someone who reads only sees the choice without changing it', async () => {
+  capabilities = { projects: 1, reposForBots: 1 }
+  await render({ ...saved, canEdit: false, repos: [{ ...saved.repos[0]!, useWithBots: false }] })
+  const toggle = body.querySelector('[aria-label="Use acme/loja with Bots"]') as HTMLButtonElement
+
+  assert.equal(toggle.getAttribute('aria-checked'), 'false')
+  assert.equal(toggle.disabled, true)
+})
+
+test('a list refreshed while the page is open never lends its revision to the old draft', async () => {
+  capabilities = { projects: 1, reposForBots: 1 }
+  await render(saved)
+  listed = [{ ...saved, revision: 5, repos: [{ ...saved.repos[0]!, useWithBots: false }] }]
+  await act(async () => queryClient.invalidateQueries())
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  await type('input', 'Loja 2')
+  await click('Save')
+  assert.deepEqual(
+    sent().map((op) => op.kind === 'update' && op.expectedRevision),
+    [4],
+  )
+  assert.deepEqual(messages, [
+    'Someone else changed this project. Open it again to see the changes before saving.',
+  ])
+  assert.equal(left(), false)
+})

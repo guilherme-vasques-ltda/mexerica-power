@@ -77,6 +77,8 @@ test('the sign-in illustration is copied under login/', () => {
   copyBrandAssets(BRAND, output)
 
   assert.ok(existsSync(path.join(output, 'login', 'ilustracao-entrada.png')))
+  for (const mood of ['feliz', 'pensativo', 'preocupado'])
+    assert.ok(existsSync(path.join(output, 'login', `mexeriquinha-${mood}.png`)), mood)
 })
 
 test('every mexeriquinha set is copied with its three sizes of frames', () => {
@@ -271,5 +273,10 @@ test('files outside the list are not copied', () => {
   assert.ok(!existsSync(path.join(output, 'mexeriquinhas/base/referencia.png')))
   assert.deepEqual(readdirSync(output).sort(), ['figurinhas', 'login', 'logo', 'mexeriquinhas'])
   assert.equal(readdirSync(path.join(output, 'logo')).length, 4)
-  assert.deepEqual(readdirSync(path.join(output, 'login')), ['ilustracao-entrada.png'])
+  assert.deepEqual(readdirSync(path.join(output, 'login')).sort(), [
+    'ilustracao-entrada.png',
+    'mexeriquinha-feliz.png',
+    'mexeriquinha-pensativo.png',
+    'mexeriquinha-preocupado.png',
+  ])
 })

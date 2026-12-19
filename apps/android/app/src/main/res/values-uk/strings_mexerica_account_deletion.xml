@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_deletion_project_notes">Нотатки й рішення у проєктах видаляються разом із обліковим записом, включно з тими, що використовує команда. Попросіть колегу переписати їх перед видаленням.</string>
+</resources>

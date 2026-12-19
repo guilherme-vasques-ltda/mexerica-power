@@ -71,4 +71,5 @@
     <string name="mexerica_my_storage_step_mamute_1">สร้าง bucket ใน Object Storage</string>
     <string name="mexerica_my_storage_step_mamute_2">สร้างคีย์การเข้าถึงสำหรับ bucket นั้น</string>
     <string name="mexerica_my_storage_step_mamute_3">คัดลอกชื่อ bucket ที่อยู่ S3 ของภูมิภาค และคีย์ทั้งสองมาที่นี่</string>
+    <string name="mexerica_my_storage_where">หาได้จากที่ไหน</string>
 </resources>

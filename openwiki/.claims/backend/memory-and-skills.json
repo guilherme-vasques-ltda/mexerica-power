@@ -124,11 +124,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/schema.ts",
-          "version": "repo-file-v1:sha256:a6a72016615c94d5eae0730de53fea407546156ecc61e8de5dafa811417e9e15"
+          "version": "repo-file-v1:sha256:a792b01f58968117cfc07114b4e894870f8c847f73fa4e24952984d622ef749d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/prompt.ts",
-          "version": "repo-file-v1:sha256:6e361da0b12c8b377d27ec4399bf58376b0e265f1862ec629dbd75d8b234512e"
+          "version": "repo-file-v1:sha256:3527565424a091b27a070ab3180246c07ae56123adf9db8d84232744cba53ffd"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/notes.ts",
@@ -168,7 +168,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts",
-          "version": "repo-file-v1:sha256:646ee83257e3e2f8b2a51ddc701840fef02cf3dca89dc4bd3aa99b8e6d33f972"
+          "version": "repo-file-v1:sha256:e0b4717e3531c149673bf08fb4aa0adb7476623ed58d7d6f40e86317ec857cf6"
         }
       ]
     },
@@ -250,11 +250,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
-          "version": "repo-file-v1:sha256:e6b41949e8e2ba3ce6a4acc8b14ac0631f1a51810228c3e2eadfb6014d821998"
+          "version": "repo-file-v1:sha256:6cde97d8f81137866d6488b6e55071b9b06cfbad9dba1a6f56fc14f2dc1ce1ca"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+          "version": "repo-file-v1:sha256:1bb4ac4af224f3a2ecf81fe91744e67cda533819a9d39bdb679f3307caa39b8e"
         }
       ]
     },
@@ -285,7 +285,7 @@
           "version": "repo-lines-v1:sha256:8ca1a4cb28277e0dd05f787df29e010e6619c546b1ea9fe6df5abe9b199d2753:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlOTMxYjgzMTU2OWQ4ZGJjZTIyYzcwNGNkZGQ4ZDM2YWI4YzhmMzU3YTI5NjE2ZmVkMmFjNzJkZmJmY2E2ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOGUyOTY1MmYxNTk2NTdmYzZjNjdmYjIxMzFkYTczM2E2NjY4ZjhhYWVjZjJiZTUzNGM2YThmMzM0MmM2MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MzZjNTE5ZGQ5OTAxOTYzNTBhZGQzYzZmMzI4YmE2MzRkOTU4NTIyMTY4NTY0YjAwNjdlOTBiMTRjZmYxYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts#L164-L178",
+          "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts#L186-L200",
           "version": "repo-lines-v1:sha256:0c0b4fb301b2b5a6f662817766cd928ff94cba6b4ccf78e0db28d25a852ea9ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNTYyYWVhYjYzN2VjZWIxMmVmNmM0YjU0MTA4OGVhODg3NDdmZDFhMDQyMDM0MTg1MDg2ZjhkMjRjZWM0MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzOWU1N2Y5MDE4YTNjYmY5YjgzOTZkN2RjMzcyMzA0NDUzNTE5NWQ3MDM2ZDQ4ZDc4NGU1MjZiM2EyYzI0NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkN2ViZmM3MjBmNmIzMjgxZDUyNjZhNjUwMmY4OTQwOGEyY2RlMmVhYmI3MGJmZmExNGFkNWMwYzcwMmNkYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4ZWMyNzg4ZjAzOTM1ZDA5YjYzMGM2ZGY4N2RlZTAwYTI0MzdiODAxYTczZWZlZTEyZTlhYTdlNzJhMGI0ZWEifQ"
         }
       ]
@@ -314,7 +314,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
-          "version": "repo-file-v1:sha256:e6b41949e8e2ba3ce6a4acc8b14ac0631f1a51810228c3e2eadfb6014d821998"
+          "version": "repo-file-v1:sha256:6cde97d8f81137866d6488b6e55071b9b06cfbad9dba1a6f56fc14f2dc1ce1ca"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.test.ts",
@@ -573,6 +573,20 @@
         {
           "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L34-L47",
           "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eed74e20f91b28f153fa3468726b3aab",
+      "statement": "Without a retained copy Desktop rejects a keyring missing a known key. It flags rollbacks and retries once after a key rotation conflict.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts",
+          "version": "repo-file-v1:sha256:aa6ddffffc50b020be43fde468f93136208066b2e20f4f0f41c1f625b916f6e7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts",
+          "version": "repo-file-v1:sha256:e0b4717e3531c149673bf08fb4aa0adb7476623ed58d7d6f40e86317ec857cf6"
         }
       ]
     }

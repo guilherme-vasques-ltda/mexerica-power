@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">Guardar un secreto en la Bóveda</string>
+    <string name="mexerica_vault_card_requested_in">Solicitado en %1$s</string>
+    <string name="mexerica_vault_card_saves">Se guardá en tu Bóveda, cifrado en este teléfono.</string>
+    <string name="mexerica_vault_card_who_new">Quién puede usarlo: tú y los Bots de %1$s.</string>
+    <string name="mexerica_vault_card_who_existing">Quién puede usarlo: los dispositivos con los que ya está compartido.</string>
+    <string name="mexerica_vault_card_placeholder">Pegá el valor</string>
+    <string name="mexerica_vault_card_reveal">Mostrar valores</string>
+    <string name="mexerica_vault_card_hide">Ocultar valores</string>
+    <string name="mexerica_vault_card_exists">Ya existe un secreto con este nombre; guardar reemplaza su valor en todos sus dispositivos.</string>
+    <string name="mexerica_vault_card_no_target">Activá la Bóveda en el equipo donde se ejecuta este Bot, en Configuración › Bóveda de la app de escritorio, y vuelve a intentarlo.</string>
+    <string name="mexerica_vault_card_footer">Nunca se muestra en el chat ni a la IA.</string>
+    <string name="mexerica_vault_card_cancel">Cancelar</string>
+    <string name="mexerica_vault_card_save">Guardar</string>
+    <string name="mexerica_vault_card_replace">Reemplazar</string>
+    <string name="mexerica_vault_card_saving">Guardando…</string>
+    <string name="mexerica_vault_card_failed">No se pudo guardar en la Bóveda: %1$s</string>
+    <string name="mexerica_vault_card_saved">Guardado en la Bóveda.</string>
+    <string name="mexerica_vault_card_dismissed">Descartada. Seguí sin una respuesta.</string>
+    <string name="mexerica_vault_card_closed">Esta solicitud está cerrada. Volvé a pedir el secreto en el chat.</string>
+    <string name="mexerica_vault_card_confirm_first">Para guardarlo, abrí la Bóveda de este teléfono y confirma %1$s allí. Luego inténtalo de nuevo.</string>
+</resources>

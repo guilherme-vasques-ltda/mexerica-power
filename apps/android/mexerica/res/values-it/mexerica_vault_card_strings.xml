@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">Salva un segreto nel Vault</string>
+    <string name="mexerica_vault_card_requested_in">Richiesto in %1$s</string>
+    <string name="mexerica_vault_card_saves">Salva nel Caveau, crittografato su questo telefono.</string>
+    <string name="mexerica_vault_card_who_new">Chi può usarlo: tu e i Bot su %1$s.</string>
+    <string name="mexerica_vault_card_who_existing">Chi può usarlo: i dispositivi già condivisi.</string>
+    <string name="mexerica_vault_card_placeholder">Incolla il valore</string>
+    <string name="mexerica_vault_card_reveal">Rivelare i valori</string>
+    <string name="mexerica_vault_card_hide">Nascondi valori</string>
+    <string name="mexerica_vault_card_exists">Esiste già un segreto con questo nome; il salvataggio ne sostituisce il valore su tutti i suoi dispositivi.</string>
+    <string name="mexerica_vault_card_no_target">Attiva il Caveau sul computer del Bot in Impostazioni › Caveau sul Desktop.</string>
+    <string name="mexerica_vault_card_footer">Mai mostrato nella chat o all\'IA.</string>
+    <string name="mexerica_vault_card_cancel">Annulla</string>
+    <string name="mexerica_vault_card_save">Salva</string>
+    <string name="mexerica_vault_card_replace">Sostituisci</string>
+    <string name="mexerica_vault_card_saving">Salvataggio…</string>
+    <string name="mexerica_vault_card_failed">Impossibile salvare nel Caveau: %1$s</string>
+    <string name="mexerica_vault_card_saved">Salvato nel Vault.</string>
+    <string name="mexerica_vault_card_dismissed">Licenziato. Si continua senza risposta.</string>
+    <string name="mexerica_vault_card_closed">Questa richiesta è chiusa. Chiedi nuovamente il segreto nella chat.</string>
+    <string name="mexerica_vault_card_confirm_first">Per salvare, apri il Caveau su questo telefono e conferma lì %1$s.</string>
+</resources>
