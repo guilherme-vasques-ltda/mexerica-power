@@ -166,6 +166,16 @@ type PreferenceDoc = {
   geminiTerms?: { version: number; acceptedAt: Date }
   /** Whether Gemini calls may reach the person's Bot (relay/gemini-bot.ts). */
   geminiBot?: { version: number; allowed: boolean; decidedAt: Date }
+  /** What the person lets the Berga do by voice in one call (relay/berga-drive.ts). */
+  bergaDrive?: {
+    version: number
+    teamId: string
+    bots: string[]
+    actions: ('task' | 'event')[]
+    grantedAt: Date
+    expiresAt: Date
+    callId?: string
+  }
   updatedAt: Date
 }
 

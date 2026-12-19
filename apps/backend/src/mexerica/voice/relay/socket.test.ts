@@ -248,6 +248,28 @@ describe('relay routes', () => {
     expect(rest).toEqual(before)
   })
 
+  test('what the Berga may do by voice is announced apart, only with both switches on', async () => {
+    const relay = async (settings: MexericaVoiceSettings) => {
+      const h = harness(settings)
+
+      await h.saveKey()
+
+      return ((await (await h.send('GET', '/capabilities')).json()) as { voice: { relay: object } })
+        .voice.relay
+    }
+    const reads = await relay({ ...on, berga: true })
+
+    expect(reads).not.toHaveProperty('bergaActs')
+    expect(await relay({ ...on, berga: false, bergaActs: true })).not.toHaveProperty('bergaActs')
+    expect(await relay({ ...on, berga: false, bergaActs: true })).not.toHaveProperty('berga')
+    const { bergaActs, ...rest } = (await relay({ ...on, berga: true, bergaActs: true })) as {
+      bergaActs?: number
+    }
+
+    expect(bergaActs).toBe(1)
+    expect(rest).toEqual(reads)
+  })
+
   test('OpenAI alone is offered by default, even with Gemini Bot on and a saved Gemini key', async () => {
     const settings = { ...on, realtimeProviders: undefined, geminiBot: true }
     const h = harness(settings)

@@ -27,6 +27,9 @@ import type { Context } from 'hono'
 
 export type AuthContext = Context<{ Variables: AuthVariables }>
 
+/** The team a request is made in, checked: the person is a member of it. */
+export const requestTeam = (c: AuthContext) => resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+
 export type RelayDeps = {
   /**
    * Refuses unless the person owns the conversation and may write in it; answers the team it was
