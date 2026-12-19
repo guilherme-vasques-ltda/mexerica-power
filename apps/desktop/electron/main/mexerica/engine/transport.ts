@@ -130,7 +130,7 @@ class EngineSocket extends EventEmitter implements SocketLike {
   private refuse(id?: number) {
     this.sendFrame({
       id: id ?? null,
-      error: { code: -32003, message: 'Mexerica Engine is unavailable.' },
+      error: { code: -32003, message: 'The AI is unavailable.' },
     })
   }
 
