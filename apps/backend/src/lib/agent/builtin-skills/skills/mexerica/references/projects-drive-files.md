@@ -16,7 +16,7 @@ Separate from raw file storage — a structured Markdown library for **personal*
 - **Storage destinations:** own bucket, payer's computer, operator-managed bucket, or server disk (controlled by server flags).
 
 ## Files and Storage (Bot Storage)
-Available under **Settings → Files and storage** and in the Bot sidebar (**Files**) when enabled on the server (`MEXERICA_BOT_STORAGE`).
+Available under **Settings → Files and storage** and in the Bot sidebar (**Files**) when the server administrator turns it on.
 - **Storage backends:** operator-managed S3/R2 bucket, server disk (self-hosted default `~/.mexerica/storage`), your own S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, or allowlisted endpoints like MinIO), or your own computer (when enabled). Shared group/team spaces are controlled by server flag.
 - **Moving files:** migrate existing files to a new storage destination with **Move my files here** (can be stopped midway; old copies are deleted only after explicit confirmation).
 - **Quotas & limits:**
