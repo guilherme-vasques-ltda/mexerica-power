@@ -198,7 +198,7 @@
     "invalid_state": {
       "match": "exact",
       "en": "Sign-in expired. Please try again.",
-      "pt-BR": "O login expirou. Tente de novo.",
+      "pt-BR": "A entrada expirou. Tente de novo.",
       "es": "La sesión expiró. Inténtalo de nuevo.",
       "fr": "La connexion a expiré. Réessaie.",
       "id": "Sesi masuk kedaluwarsa. Coba lagi.",
@@ -211,7 +211,7 @@
     "invalid_handle": {
       "match": "exact",
       "en": "Start sign-in again from the app",
-      "pt-BR": "Comece o login de novo pelo app.",
+      "pt-BR": "Comece a entrada de novo pelo app.",
       "es": "Vuelve a iniciar sesión desde la aplicación.",
       "fr": "Recommence la connexion depuis l’application.",
       "id": "Mulai masuk lagi dari aplikasi.",
@@ -237,7 +237,7 @@
     "mfa_challenge_expired": {
       "match": "exact",
       "en": "This sign-in has expired. Sign in again.",
-      "pt-BR": "Este login expirou. Entre de novo.",
+      "pt-BR": "Esta entrada expirou. Entre de novo.",
       "es": "Este inicio de sesión caducó. Inicia sesión de nuevo.",
       "fr": "Cette connexion a expiré. Reconnecte-toi.",
       "id": "Sesi masuk ini kedaluwarsa. Masuk lagi.",
@@ -380,7 +380,7 @@
     "plugin_credential_rejected": {
       "match": "exact",
       "en": "The service refused this token. Check that it is correct and still valid.",
-      "pt-BR": "O serviço recusou este token. Confira se ele está correto e ainda é válido.",
+      "pt-BR": "O serviço recusou esta chave de acesso. Confira se ela está certa e ainda vale.",
       "es": "El servicio rechazó este token. Comprueba que sea correcto y siga siendo válido.",
       "fr": "Le service a refusé ce jeton. Vérifiez qu'il est correct et toujours valide.",
       "id": "Layanan menolak token ini. Periksa apakah token benar dan masih berlaku.",
@@ -393,7 +393,7 @@
     "plugin_target_not_found": {
       "match": "exact",
       "en": "The service could not find this project with this token. Check the project ID or code.",
-      "pt-BR": "O serviço não encontrou este projeto com este token. Confira o ID ou o código do projeto.",
+      "pt-BR": "O serviço não encontrou este projeto com esta chave de acesso. Confira o ID ou o código do projeto.",
       "es": "El servicio no encontró este proyecto con este token. Comprueba el ID o el código del proyecto.",
       "fr": "Le service n'a pas trouvé ce projet avec ce jeton. Vérifiez l'identifiant ou le code du projet.",
       "id": "Layanan tidak menemukan proyek ini dengan token ini. Periksa ID atau kode proyek.",
@@ -432,7 +432,7 @@
     "plugin_verification": {
       "match": "exact",
       "en": "Could not verify the service. Check the token, the project and the permissions.",
-      "pt-BR": "Não foi possível verificar o serviço. Confira o token, o projeto e as permissões.",
+      "pt-BR": "Não foi possível verificar o serviço. Confira a chave de acesso, o projeto e as permissões.",
       "es": "No se pudo verificar el servicio. Comprueba el token, el proyecto y los permisos.",
       "fr": "Impossible de vérifier le service. Vérifiez le jeton, le projet et les autorisations.",
       "id": "Tidak dapat memverifikasi layanan. Periksa token, proyek, dan izinnya.",
@@ -666,7 +666,7 @@
     "vault_box_in_use": {
       "match": "any",
       "en": "Nothing was deleted A Vault owner needs to verify a copy on a personal device. Try again once this is resolved.",
-      "pt-BR": "Nada foi excluído O titular do Cofre precisa confirmar uma cópia em um aparelho pessoal. Depois, tente de novo.",
+      "pt-BR": "Nada foi excluído. O titular do Cofre precisa confirmar uma cópia em um aparelho pessoal. Depois, tente de novo.",
       "es": "No se eliminó nada El titular de la Bóveda debe verificar una copia en un dispositivo personal. Después, inténtalo de nuevo.",
       "fr": "Aucune suppression effectuée Le propriétaire du coffre doit vérifier une copie sur un appareil personnel. Réessayez ensuite.",
       "id": "Tidak ada yang dihapus Pemilik Brankas perlu memeriksa salinan di perangkat pribadi. Setelah itu, coba lagi.",
@@ -874,7 +874,7 @@
     "storage_bucket_not_found": {
       "match": "exact",
       "en": "This bucket does not exist",
-      "pt-BR": "Este bucket não existe. Confira o nome no painel do serviço.",
+      "pt-BR": "Este espaço de armazenamento não existe. Confira o nome no painel do serviço.",
       "es": "Este bucket no existe. Revisa el nombre en el panel del servicio.",
       "fr": "Ce bucket n’existe pas. Vérifiez le nom dans le panneau du service.",
       "id": "Bucket ini tidak ada. Periksa namanya di panel layanan.",
@@ -900,7 +900,7 @@
     "storage_keys_no_access": {
       "match": "exact",
       "en": "These keys cannot write, read and delete in this bucket",
-      "pt-BR": "Estas chaves não podem gravar, ler e apagar neste bucket. Dê a elas permissão de leitura e escrita nele.",
+      "pt-BR": "Estas chaves não conseguem gravar, ler e apagar neste espaço de armazenamento. Dê a elas permissão de leitura e escrita nele.",
       "es": "Estas claves no pueden escribir, leer y borrar en este bucket. Dales permiso de lectura y escritura en él.",
       "fr": "Ces clés ne peuvent pas écrire, lire et supprimer dans ce bucket. Donnez-leur le droit de lecture et d’écriture.",
       "id": "Kunci ini tidak bisa menulis, membaca, dan menghapus di bucket ini. Beri izin baca dan tulis.",
@@ -913,7 +913,7 @@
     "storage_bucket_refused": {
       "match": "exact",
       "en": "The bucket refused the test",
-      "pt-BR": "O bucket recusou o teste. Confira o nome, o endereço e as permissões das chaves.",
+      "pt-BR": "O espaço de armazenamento recusou o teste. Confira o nome, o endereço e as permissões das chaves.",
       "es": "El bucket rechazó la prueba. Revisa el nombre, la dirección y los permisos de las claves.",
       "fr": "Le bucket a refusé le test. Vérifiez le nom, l’adresse et les droits des clés.",
       "id": "Bucket menolak uji. Periksa nama, alamat, dan izin kunci.",
@@ -939,7 +939,7 @@
     "storage_bucket_mismatch": {
       "match": "exact",
       "en": "The bucket did not keep the test file as sent",
-      "pt-BR": "O bucket não guardou o arquivo de teste do jeito que foi enviado. Tente outro bucket.",
+      "pt-BR": "O espaço de armazenamento não guardou o arquivo de teste do jeito que foi enviado. Tente outro espaço.",
       "es": "El bucket no guardó el archivo de prueba tal como se envió. Prueba con otro bucket.",
       "fr": "Le bucket n’a pas gardé le fichier de test tel qu’envoyé. Essayez un autre bucket.",
       "id": "Bucket tidak menyimpan file uji seperti yang dikirim. Coba bucket lain.",
@@ -961,6 +961,45 @@
       "th": "ที่อยู่หรือภูมิภาคนี้ไม่ตรงกับบริการที่เลือก คัดลอกอีกครั้งจากแผงควบคุมของบริการ",
       "zh-Hans": "此地址或区域与所选服务不符。请从服务的控制台重新复制。",
       "zh-Hant": "此位址或區域與所選服務不符。請從服務的控制台重新複製。"
+    },
+    "invalid_connection_name": {
+      "match": "exact",
+      "en": "Enter a name of 1 to 64 characters",
+      "pt-BR": "Escolha um nome de 1 a 64 caracteres.",
+      "es": "Escribe un nombre de 1 a 64 caracteres.",
+      "fr": "Saisissez un nom de 1 à 64 caractères.",
+      "id": "Masukkan nama berisi 1 sampai 64 karakter.",
+      "ja": "1〜64 文字の名前を入力してください。",
+      "ko": "1~64자의 이름을 입력하세요.",
+      "th": "ใส่ชื่อยาว 1 ถึง 64 ตัวอักษร",
+      "zh-Hans": "请输入 1 到 64 个字符的名称。",
+      "zh-Hant": "請輸入 1 到 64 個字元的名稱。"
+    },
+    "berga_runtime_required": {
+      "match": "exact",
+      "en": "Berga needs an AI in this team. Add one in Settings → Computers and sign it in.",
+      "pt-BR": "O Berga precisa de uma IA nesta equipe. Adicione uma em Configurações → Computadores e entre nela.",
+      "es": "Berga necesita una IA en este equipo. Añade una en Configuración → Computadoras e inicia sesión en ella.",
+      "fr": "Berga a besoin d’une IA dans cette équipe. Ajoutez-en une dans Paramètres → Ordinateurs et connectez-la.",
+      "id": "Berga memerlukan AI di tim ini. Tambahkan satu di Pengaturan → Komputer lalu masuk.",
+      "ja": "Berga にはこのチームの AI が必要です。設定 → コンピュータ で追加してサインインしてください。",
+      "ko": "Berga를 쓰려면 이 팀에 AI가 필요합니다. 설정 → 컴퓨터에서 추가하고 로그인하세요.",
+      "th": "Berga ต้องมี AI ในทีมนี้ เพิ่มได้ใน การตั้งค่า → คอมพิวเตอร์ แล้วเข้าสู่ระบบ",
+      "zh-Hans": "Berga 需要此团队中有一个 AI。请在 设置 → 电脑 中添加并登录。",
+      "zh-Hant": "Berga 需要此團隊中有一個 AI。請在 設定 → 電腦 中新增並登入。"
+    },
+    "transfer_other_conversation": {
+      "match": "any",
+      "en": "This photo or file could not be used in this conversation. Attach it again here and send.",
+      "pt-BR": "Não deu para usar esta foto ou arquivo nesta conversa. Anexe de novo aqui e envie.",
+      "es": "No se pudo usar esta foto o archivo en esta conversación. Adjúntalo de nuevo aquí y envíalo.",
+      "fr": "Impossible d’utiliser cette photo ou ce fichier dans cette conversation. Joignez-le à nouveau ici et envoyez.",
+      "id": "Foto atau file ini tidak bisa dipakai di percakapan ini. Lampirkan lagi di sini lalu kirim.",
+      "ja": "この写真またはファイルはこの会話では使えません。ここでもう一度添付して送信してください。",
+      "ko": "이 사진 또는 파일은 이 대화에서 사용할 수 없습니다. 여기에서 다시 첨부해 보내세요.",
+      "th": "ใช้รูปภาพหรือไฟล์นี้ในการสนทนานี้ไม่ได้ แนบอีกครั้งที่นี่แล้วส่ง",
+      "zh-Hans": "这张照片或文件无法在此对话中使用。请在这里重新附加后发送。",
+      "zh-Hant": "這張照片或檔案無法在此對話中使用。請在這裡重新附加後傳送。"
     }
   },
   "forbiddenRoles": {

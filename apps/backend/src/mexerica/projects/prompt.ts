@@ -9,7 +9,7 @@ import { entries } from '@/mexerica/notebooks/store'
 import { canSeeProject } from './access'
 import { othersTalkTo } from './conversation'
 import { noteTarget } from './notes'
-import { homeFolder, repoFolder } from './schema'
+import { homeFolder, repoFolder, reposForBots } from './schema'
 import { mongoProjectStore } from './store'
 
 import type { Sharing } from './conversation'
@@ -42,7 +42,7 @@ export function renderProjectBlock(
   notes: ProjectNote[] = [],
 ): string {
   const root = workspacePath ?? `~/${homeFolder(project.folder)}`
-  const repos = project.repos.map(
+  const repos = reposForBots(project.repos).map(
     (repo) =>
       `- ${repo.fullName}, branch \`${repo.branch}\` → \`${root}/${repoFolder(repo.fullName)}\``,
   )

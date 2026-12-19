@@ -4,6 +4,15 @@ import ai.nuphos.android.R
 import ai.nuphos.android.ui.chat.SummaryCard
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -24,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
@@ -56,6 +66,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -71,7 +84,7 @@ import kotlinx.coroutines.launch
  * bucket it shows the form; with one, what is connected, with change and disconnect. The keys never come back.
  */
 @Composable
-internal fun MyStoragePage(api: BotStorageApi, onBack: () -> Unit) {
+internal fun MyStoragePage(api: BotStorageApi, modifier: Modifier = Modifier, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -105,10 +118,24 @@ internal fun MyStoragePage(api: BotStorageApi, onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxWidth().testTag("mexerica-my-storage"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val loaded = page
+    val typing = form
+    fun submit() {
+        val shown = loaded ?: return
+        val typed = form ?: return
+        checked = true
+        if (typed.problems().isEmpty()) act {
+            val saved = api.saveConnection(typed)
+            android.widget.Toast.makeText(context, R.string.mexerica_my_storage_connected_done, android.widget.Toast.LENGTH_SHORT).show()
+            page = shown.copy(connection = saved)
+            form = null
+            checked = false
+        }
+    }
+    Column(modifier.fillMaxWidth().testTag("mexerica-my-storage")) {
         PageHeader(onBack)
-        val loaded = page
-        when {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) { when {
             loaded == null && loadFailed -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.mexerica_storage_failed), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
                 TextButton(onClick = { version++ }) { Text(stringResource(R.string.mexerica_files_retry)) }
@@ -121,18 +148,6 @@ internal fun MyStoragePage(api: BotStorageApi, onBack: () -> Unit) {
                 busy = busy,
                 refusal = refusal,
                 onForm = { form = it; refusal = null },
-                onCancel = if (loaded.connection != null) ({ form = null; refusal = null }) else null,
-                onSubmit = {
-                    val typed = form!!
-                    checked = true
-                    if (typed.problems().isEmpty()) act {
-                        val saved = api.saveConnection(typed)
-                        android.widget.Toast.makeText(context, R.string.mexerica_my_storage_connected_done, android.widget.Toast.LENGTH_SHORT).show()
-                        page = loaded.copy(connection = saved)
-                        form = null
-                        checked = false
-                    }
-                },
             )
             loaded.connection != null -> {
                 val connection = loaded.connection
@@ -146,7 +161,9 @@ internal fun MyStoragePage(api: BotStorageApi, onBack: () -> Unit) {
                     onDisconnect = { asking = true })
             }
             else -> Text(stringResource(R.string.mexerica_storage_failed), style = MaterialTheme.typography.bodySmall)
-        }
+        } }
+        if (loaded != null && typing != null) SaveBar(busy,
+            onCancel = if (loaded.connection != null) ({ form = null; refusal = null }) else null, onSubmit = ::submit)
     }
 
     if (asking) AlertDialog(
@@ -175,7 +192,7 @@ internal fun MyStoragePage(api: BotStorageApi, onBack: () -> Unit) {
 internal data class Refusal(val text: String?)
 
 @Composable
-private fun PageHeader(onBack: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+private fun PageHeader(onBack: () -> Unit) = Row(Modifier.offset(x = (-12).dp), verticalAlignment = Alignment.CenterVertically) {
     IconButton(onClick = onBack, modifier = Modifier.testTag("mexerica-my-storage-back")) {
         Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.mexerica_files_back))
     }
@@ -192,12 +209,10 @@ internal fun MyStorageForm(
     busy: Boolean,
     refusal: Refusal?,
     onForm: (StorageForm) -> Unit,
-    onCancel: (() -> Unit)?,
-    onSubmit: () -> Unit,
 ) = Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.testTag("mexerica-my-storage-form")) {
     Text(stringResource(R.string.mexerica_my_storage_intro), style = MaterialTheme.typography.bodyMedium)
     Text(stringResource(R.string.mexerica_my_storage_choose), style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.semantics { heading() })
+        modifier = Modifier.padding(top = 12.dp).semantics { heading() })
     Text(stringResource(R.string.mexerica_my_storage_no_account), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -213,6 +228,7 @@ internal fun MyStorageForm(
     if (form.service == StorageService.BUNNY) SummaryCard {
         Text(stringResource(R.string.mexerica_my_storage_help_bunny_warning), style = MaterialTheme.typography.bodySmall)
     }
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
     Field(R.string.mexerica_my_storage_bucket, form.bucket, help.bucket, problems[FormField.BUCKET], busy, "bucket",
         example = StorageGuides.BUCKET_EXAMPLE) { onForm(form.copy(bucket = it)) }
     if (form.service.needsAddress) Field(R.string.mexerica_my_storage_address, form.address, help.place, problems[FormField.ADDRESS], busy, "address",
@@ -221,16 +237,27 @@ internal fun MyStorageForm(
         example = StorageGuides.placeExample(form.service)) { onForm(form.copy(region = it)) }
     Field(R.string.mexerica_my_storage_key_id, form.keyId, help.keys, problems[FormField.KEY_ID], busy, "key-id",
         example = StorageGuides.keyExample(form.service)) { onForm(form.copy(keyId = it)) }
-    Field(R.string.mexerica_my_storage_secret, form.secret, if (form.changing) R.string.mexerica_my_storage_secret_again else null, problems[FormField.SECRET], busy, "secret", secret = true) { onForm(form.copy(secret = it)) }
+    Field(R.string.mexerica_my_storage_secret, form.secret, if (form.changing) R.string.mexerica_my_storage_secret_again else null, problems[FormField.SECRET], busy, "secret", secret = true,
+        collapsible = false) { onForm(form.copy(secret = it)) }
+    }
     refusal?.let { RefusalNote(R.string.mexerica_my_storage_failed, it) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = onSubmit, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-my-storage-save")) {
+}
+
+/** Test and save, kept below the scrolling form so it never leaves the screen. */
+@Composable
+private fun SaveBar(busy: Boolean, onCancel: (() -> Unit)?, onSubmit: () -> Unit) = Column {
+    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+    Row(Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Button(onClick = onSubmit, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("mexerica-my-storage-save")) {
             if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.onPrimary)
             Text(stringResource(if (busy) R.string.mexerica_my_storage_saving else R.string.mexerica_my_storage_save),
-                Modifier.padding(start = if (busy) 8.dp else 0.dp))
+                Modifier.padding(start = if (busy) 8.dp else 0.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (onCancel != null) TextButton(onClick = onCancel, enabled = !busy) { Text(stringResource(R.string.mexerica_storage_cancel)) }
+        if (onCancel != null) TextButton(onClick = onCancel, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.mexerica_storage_cancel))
+        }
     }
 }
 
@@ -238,12 +265,14 @@ internal fun MyStorageForm(
 private fun Field(
     label: Int, value: String, help: Int?, problem: FormProblem?, busy: Boolean, tag: String,
     keyboard: KeyboardType = KeyboardType.Ascii, secret: Boolean = false, serviceLabel: String = "", example: String? = null,
+    collapsible: Boolean = true,
     onChange: (String) -> Unit,
 ) {
     val error = problem?.let { problemWords(it, serviceLabel) }
     val name = stringResource(label)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(name, style = MaterialTheme.typography.labelLarge)
+    var helpOpen by remember(help) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clearAndSetSemantics {})
         OutlinedTextField(
             value = value,
             onValueChange = onChange,
@@ -256,8 +285,23 @@ private fun Field(
             supportingText = error?.let { { Text(it) } },
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = name }.testTag("mexerica-my-storage-$tag"),
         )
-        if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        when {
+            help == null -> Unit
+            !collapsible -> Text(stringResource(help), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> {
+                TextButton(onClick = { helpOpen = !helpOpen }, contentPadding = PaddingValues(horizontal = 0.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { if (helpOpen) collapse { helpOpen = false; true } else expand { helpOpen = true; true } }
+                        .testTag("mexerica-my-storage-$tag-where")) {
+                    Text(stringResource(R.string.mexerica_my_storage_where))
+                    Icon(if (helpOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.padding(start = 4.dp).size(18.dp))
+                }
+                AnimatedVisibility(helpOpen) {
+                    Text(stringResource(help), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("mexerica-my-storage-$tag-help"))
+                }
+            }
+        }
     }
 }
 
@@ -350,31 +394,28 @@ internal fun StorageLogo(service: StorageService, size: Dp) {
     }
 }
 
-/** The three steps to connect the chosen service, and the link to its guide in the browser. */
+/** The three short steps to connect the chosen service, and the link to its guide in the browser. */
 @Composable
 private fun ConnectSteps(service: StorageService, serviceLabel: String) {
     val uri = LocalUriHandler.current
     val locale = LocalConfiguration.current.locales[0]
     val colors = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(12.dp), color = colors.surfaceVariant.copy(alpha = 0.5f),
-        modifier = Modifier.fillMaxWidth().testTag("mexerica-my-storage-steps")) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.mexerica_my_storage_how_to_connect, serviceLabel), style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.semantics { heading() })
-            stepsOf(service).forEachIndexed { index, step ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(24.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
-                        Text("${index + 1}", style = MaterialTheme.typography.labelMedium, color = colors.onPrimary)
-                    }
-                    Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 2.dp))
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).testTag("mexerica-my-storage-steps"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.mexerica_my_storage_how_to_connect, serviceLabel), style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() })
+        stepsOf(service).forEachIndexed { index, step ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+                Box(Modifier.size(24.dp).clip(CircleShape).background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
+                    Text("${index + 1}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 }
+                Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 2.dp))
             }
-            TextButton(onClick = { uri.openUri(StorageGuides.url(service, locale)) },
-                contentPadding = PaddingValues(horizontal = 0.dp),
-                modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-my-storage-guide")) {
-                Text(stringResource(R.string.mexerica_my_storage_get_keys))
-                Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.padding(start = 6.dp).size(16.dp))
-            }
+        }
+        TextButton(onClick = { uri.openUri(StorageGuides.url(service, locale)) },
+            contentPadding = PaddingValues(horizontal = 0.dp),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-my-storage-guide")) {
+            Text(stringResource(R.string.mexerica_my_storage_get_keys))
+            Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.padding(start = 6.dp).size(16.dp))
         }
     }
 }

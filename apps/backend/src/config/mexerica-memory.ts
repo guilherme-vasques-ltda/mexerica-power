@@ -9,5 +9,7 @@ export function mexericaMemoryConfig() {
     projectNotes: bool('MEXERICA_PROJECT_NOTES', true),
     // Each person's groups inside a project, and Capy linked to one (MEP-620). On unless the operator turns it off.
     projectsArea: bool('MEXERICA_PROJECTS_AREA', true),
+    // The page that lists and manages every project (MEP-1293). On unless the operator turns it off.
+    projectManagement: bool('MEXERICA_PROJECT_MANAGEMENT', true),
   }
 }

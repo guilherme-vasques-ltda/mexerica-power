@@ -7,8 +7,9 @@ import { apiUrl } from '../api-endpoint.ts'
 import { call } from '../atlas/client'
 import { buildAtlasError } from '../atlas/error.ts'
 import { LOGIN_TIMEOUT_MS, listenOnLoopback, onCallback } from '../auth/callback-server.ts'
-import { errorPage, SUCCESS_HTML } from '../auth/pages.ts'
+import { errorPage, successHtml } from '../auth/pages.ts'
 import { registerNativeSession, socialOptions } from '../auth/plan.ts'
+import { t } from '../main/i18n.ts'
 
 import type { AccountSocialLinks, GoogleLinkStatus } from '../../src/mexerica/google-link'
 
@@ -65,14 +66,14 @@ async function browserReturn(server: ReturnType<typeof createServer>, clientStat
 
       clearTimeout(timer)
       if (failure || !code) {
-        hit.respond(400, errorPage('The sign-in method was not connected. You can close this tab.'))
+        hit.respond(400, errorPage(t('The sign-in method was not connected.')))
         reject(
           buildAtlasError('The sign-in method was not connected', failure ?? 'google_link_failed'),
         )
 
         return
       }
-      hit.respond(200, SUCCESS_HTML)
+      hit.respond(200, successHtml())
       resolve(code)
     })
   })
