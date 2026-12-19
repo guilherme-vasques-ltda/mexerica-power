@@ -30,9 +30,15 @@ import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-route
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { renameGuideBots } from '@/mexerica/guide-bot-name'
+import { loadIdleCompactionPriorMessages } from '@/mexerica/idle-compaction/service'
+import {
+  startIdleCompactionSweeper,
+  stopIdleCompactionSweeper,
+} from '@/mexerica/idle-compaction/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
+import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { startGmailReviewSweep } from '@/mexerica/gmail-review-live'
 import { startGoogleRevocationSweep } from '@/mexerica/google-direct-revocations'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
@@ -275,11 +281,16 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startIdleCompactionSweeper(undefined, {
+    loadPriorMessages: (intent) =>
+      loadIdleCompactionPriorMessages(intent, persistedMessageToUiMessage),
+  })
   startComposioCatalogRefresh()
 }
 
 export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopLoopSweeper()
+  stopIdleCompactionSweeper()
   await Promise.allSettled([stopSlackDecisionReconcileSweep?.(), stopAutopilotScheduler()])
 }
