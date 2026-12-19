@@ -3,6 +3,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { accountMocks } from './accounts'
+import { calendlyMocks } from './calendly'
 import { bots, officialMocks } from './official'
 import { catalogServices } from './services'
 
@@ -109,18 +111,6 @@ function counts(query: Query) {
   return { total: shown.length, categories }
 }
 
-const connections = [
-  {
-    id: 'c1',
-    toolkit: 'gmail',
-    serviceName: 'Gmail',
-    status: 'active',
-    displayName: 'ana@exemplo.com.br',
-    name: null,
-    number: 1,
-  },
-]
-
 const known: Record<string, (...args: never[]) => unknown> = {
   atlasCatalogCapabilities: () =>
     Promise.resolve({
@@ -138,18 +128,10 @@ const known: Record<string, (...args: never[]) => unknown> = {
         ? { items: services, nextCursor: null }
         : { items: services.filter(({ slug }) => slug === query.q), nextCursor: null },
     ),
-  atlasCatalogConnections: () => Promise.resolve(connections),
   atlasListTeams: () => Promise.resolve([{ id: 'demo', name: 'Pomar', role: 'owner' }]),
   atlasListTeamConnectors: () => Promise.resolve({ sharing: {} }),
   atlasListPersonalCredentials: () => Promise.resolve([]),
   appOpenExternal: () => Promise.resolve(),
-  mexericaGoogleCalendarList: () =>
-    Promise.resolve({
-      google: { available: true },
-      feeds: { available: true },
-      accounts: [],
-      feedList: [],
-    }),
   agentListConversations: (_team: string, options: { scope?: string; kind?: string }) =>
     Promise.resolve({
       conversations: options.scope === 'mine' && !options.kind ? bots : [],
@@ -157,6 +139,8 @@ const known: Record<string, (...args: never[]) => unknown> = {
       hasMore: false,
     }),
   ...officialMocks(params),
+  ...accountMocks,
+  ...calendlyMocks(params),
   changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
   updaterGetState: () => Promise.resolve({ kind: 'idle' }),
 }
@@ -186,6 +170,7 @@ export function Demo() {
     title: string
     back?: () => void
     manage?: () => void
+    parent?: { title: string; back: () => void }
   } | null>(null)
   const [filter, setFilter] = React.useState(params.get('q') ?? '')
 
@@ -209,6 +194,7 @@ export function Demo() {
       <div className="workspace-content-surface flex min-h-0 min-w-0 flex-1 flex-col">
         <ConnectorsPageLayout
           subpage={header?.back ? header.title : null}
+          parent={header?.parent}
           onHome={() => header?.back?.()}
           onManage={header?.manage}
         >

@@ -1,10 +1,10 @@
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { sealAvailable } from '../google-calendar/seal'
 
 /** Native Calendly (MEP-1286): on by default, `MEXERICA_CALENDLY=false` turns it off. */
-export const calendlySwitch = () =>
-  !/^(?:0|false|no|off)$/iu.test(process.env.MEXERICA_CALENDLY ?? '')
+export const calendlySwitch = () => config.mexericaCalendly.enabled
 
 /**
  * Whether people on this server may connect and use Calendly now: the switch is on and the key
