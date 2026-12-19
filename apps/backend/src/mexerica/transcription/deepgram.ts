@@ -12,7 +12,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 export const DEEPGRAM_API = 'https://api.deepgram.com'
 /** Nova-3, the language found from the audio, and no retention past the request. */
-const LISTEN =
+export const DEEPGRAM_LISTEN =
   '/v1/listen?model=nova-3&detect_language=true&smart_format=true&punctuate=true&mip_opt_out=true'
 
 /** Below the worker's lease, so a lease never ends while Deepgram still works on a file. */
@@ -118,7 +118,7 @@ export async function deepgramTranscribe(
   let response: Response
 
   try {
-    response = await upstream(`${DEEPGRAM_API}${LISTEN}`, {
+    response = await upstream(`${DEEPGRAM_API}${DEEPGRAM_LISTEN}`, {
       method: 'POST',
       body: file.body,
       headers: {

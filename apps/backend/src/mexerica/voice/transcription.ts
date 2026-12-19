@@ -82,7 +82,7 @@ export const TRANSCRIPTION: Record<
   },
 }
 
-const unreachable = () =>
+export const unreachable = () =>
   new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
 
 /** The answer's text and language, whatever shape each provider gives them. */
@@ -133,7 +133,7 @@ export function transcriptOf(
 }
 
 /** Reads a small JSON answer, stopping once it passes the limit. */
-async function readAnswer(response: Response): Promise<unknown> {
+export async function readAnswer(response: Response): Promise<unknown> {
   if (!response.body) return null
   const declared = Number(response.headers.get('content-length') ?? '')
 

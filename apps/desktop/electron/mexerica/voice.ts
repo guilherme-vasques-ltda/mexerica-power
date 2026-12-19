@@ -34,6 +34,7 @@ import {
 } from './voice-transcription.ts'
 
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
+import type { SpeechToText } from '../../src/mexerica/voice/dictation-offer.ts'
 import type { SpeechChoice } from '../../src/mexerica/voice/speech-voices.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
@@ -182,7 +183,7 @@ export const voiceChannels = {
   'mexerica:transcribe': (
     _e: unknown,
     account: string,
-    provider: VoiceProvider,
+    provider: SpeechToText,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
   ) => transcribeWithProvider(account, provider, file, prompt),

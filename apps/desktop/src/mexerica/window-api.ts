@@ -66,6 +66,7 @@ import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contra
 import type { SupportWindowApi } from './support/window-api'
 import type { BotVoice } from './voice/bot-voice'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { SpeechToText } from './voice/dictation-offer'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
@@ -174,7 +175,7 @@ type MexericaBridge = AiBridge & {
   /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
   mexericaTranscribe(
     account: string,
-    provider: VoiceProvider,
+    provider: SpeechToText,
     file: { filename: string; bytes: Uint8Array; contentType?: string },
     prompt?: string,
   ): Promise<{ text: string; language: string | null }>
