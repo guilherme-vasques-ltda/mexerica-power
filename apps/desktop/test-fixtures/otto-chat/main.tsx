@@ -41,7 +41,7 @@ const scheduleCard: ToolPart = {
   toolName: 'mcp__nuphos-tools__otto_schedule',
   state: 'approval-requested',
   input: {
-    account: 'Otto',
+    account: 'Ana Exemplo',
     network: 'x',
     items: [draft],
     at: '2026-12-20T08:00',
