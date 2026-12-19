@@ -53,7 +53,7 @@ object PhoneRuntime {
             io = Dispatchers.IO,
             host = host,
             store = PreferencesPhoneRuntimeStore(app),
-            label = "Nuphos · " + Build.MODEL.take(64),
+            label = "Mexerica · " + Build.MODEL.take(64),
             client = Http.clientHeader(),
             keepsRunningInBackground = true,
         ) {
