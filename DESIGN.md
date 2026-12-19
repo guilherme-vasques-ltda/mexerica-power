@@ -473,6 +473,7 @@ Telas que existem para configurar um serviço técnico (Kubernetes, bancos de da
 - Arte em `brand/` segue [brand/LICENCA-DA-ARTE.md](brand/LICENCA-DA-ARTE.md): Mexeriquinhas (pelúcia 3D) são Apache-2.0; logo, mascote, símbolo, ícone do app, figurinhas e cenas de feltro têm direitos reservados e só são usados dentro da Mexerica.
 - Qual arquivo de logo usar: `brand/assets/logo/LEIA-ME.txt`.
 - Mexeriquinhas no app: `MexeriquinhaImage` e `mexeriquinhas.ts`. Os quadros têm significado: `livre`, `piscar`, `trabalhando`, `precisa-resposta`, `dormindo`, `erro`. Use o quadro que corresponde ao estado real.
+- Páginas que o navegador mostra no fim da entrada do Desktop (`electron/auth/pages.ts`): uma coluna centralizada com a Mexeriquinha de feltro do estado (`brand/assets/login/mexeriquinha-feliz.png` no sucesso, `-pensativo` quando falta um passo, `-preocupado` na falha), título curto, no máximo uma frase do que fazer, o botão primário "Voltar ao Mexerica" (`mexerica://open`) e "Pode fechar esta aba." em `text.tertiary`. Seguem o sistema claro/escuro pelos tokens. Os e-mails de segurança usam um cartão branco só, título igual ao assunto e o "Não foi você?" separado por fio, sem caixa dentro do cartão.
 - Não gere arte nova de marca dentro de um PR de UI. Arte nova entra com origem registrada em `brand/ARTE-HASHES.tsv` e regra de uso no `LICENCA-DA-ARTE.md`.
 - Ilustração genérica de banco de imagens, desenho "rabisco" em SVG e mascote de terceiros não entram.
 
