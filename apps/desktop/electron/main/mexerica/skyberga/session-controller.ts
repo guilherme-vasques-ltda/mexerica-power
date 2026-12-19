@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 1735] -- Keep generation changes, approval, and dispatch in one state machine. */
+/* eslint max-lines: ["error", 1745] -- Keep generation changes, approval, and dispatch in one state machine. */
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
@@ -155,6 +155,8 @@ export type SessionDependencies = {
   pointPinCapture?: PointPinCapture
   pointReplyActions?: PointReplyActions
   decisionSettings?: () => DecisionConfig
+  /** The mode a new session opens in. Only Act or Show me; anything else opens in Show me. */
+  startMode?: () => Mode
   now?: () => number
   monotonicNow?: () => number
   setTimer?: (work: () => void, delay: number) => Timer
@@ -779,7 +781,8 @@ export class SkybergaSessionController {
       if (this.grant()) return denied('busy_session')
       if (this.cleanup || this.cleanupFailed) return denied('comm_error')
       const sessionId = randomUUID()
-      const grant = { ...owner, sessionId, generation: this.generation + 1, mode: DEFAULT_MODE }
+      const mode: Mode = this.deps.startMode?.() === 'act' ? 'act' : DEFAULT_MODE
+      const grant = { ...owner, sessionId, generation: this.generation + 1, mode }
 
       if (!isSkybergaGrant(grant)) return denied('invalid_command')
       const settings = this.deps.decisionSettings?.() ?? noDecision
@@ -787,7 +790,7 @@ export class SkybergaSessionController {
       if (!isDecisionConfig(settings)) return denied('comm_error')
       this.owner = { ...owner }
       this.sessionId = sessionId
-      this.mode = DEFAULT_MODE
+      this.mode = mode
       this.sessionOptOut = false
       this.openedByPerson = true
       this.decision = { ...settings }
@@ -1364,7 +1367,12 @@ export class SkybergaSessionController {
     try {
       const current = this.grant()
 
-      if (this.deps.enabled() && grant.mode === 'show' && current && sameGrant(current, grant)) {
+      if (
+        this.deps.enabled() &&
+        grant.mode !== 'background' &&
+        current &&
+        sameGrant(current, grant)
+      ) {
         const result = this.deps.captureGate(grant)
 
         if (result.kind === 'allowed' && isSurfaceIdentity(result.surface)) {

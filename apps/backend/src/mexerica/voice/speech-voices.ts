@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { ACCOUNT_VOICE_ID, ACCOUNT_VOICE_PROVIDERS } from './account-voices'
 import { accountDeletionRequested } from './key-store'
 
+import type { DelegateWait } from './relay/berga-delegate-store'
 import type { AccountVoices } from './account-voices'
 import type { VoiceProvider } from './capabilities'
 import type { AuthVariables } from '@/middleware/auth'
@@ -179,6 +180,9 @@ type PreferenceDoc = {
     grantedAt: Date
     expiresAt: Date
     callId?: string
+    /** The request waiting for that call's yes, and how many it confirmed (relay/berga-delegate-store.ts). */
+    waiting?: DelegateWait
+    confirmed?: number
   }
   updatedAt: Date
 }

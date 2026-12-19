@@ -73,6 +73,7 @@ export async function upsertConversationShell(
     ...(data.instructions ? { instructions: data.instructions } : {}),
     ...(data.botOnboarding ? { botOnboarding: data.botOnboarding } : {}),
     ...(data.workspace ? { workspace: data.workspace } : {}),
+    ...(data.source === 'webhook' ? { webhookDispatched: true as const } : {}),
     metadata: {
       locale: data.locale,
       provider: data.provider,
@@ -169,7 +170,10 @@ export async function setConversationPreviewContext(
 ): Promise<void> {
   await agentConversations().updateOne(
     { sessionId, teamId },
-    { $set: { claudeCodePreviewContext: context } },
+    {
+      $set: { claudeCodePreviewContext: context },
+      $inc: { claudeCodePreviewGeneration: 1 },
+    },
   )
 }
 

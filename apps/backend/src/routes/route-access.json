@@ -1199,6 +1199,7 @@
   "POST /teams/:teamId/mcp-servers/:id/probe": "admin",
   "POST /teams/:teamId/mcp-servers/probe": "admin",
   "POST /teams/:teamId/meetings/recall-account/test": "admin",
+  "POST /teams/:teamId/mexerica-chat-previews/map": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/notes": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/area/groups": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/notes/sealed": "member",

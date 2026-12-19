@@ -50,6 +50,8 @@ export const QUICK_PT_BR = {
   'The target changed before the click. Try the command again.':
     'O alvo mudou antes do clique. Peça o comando de novo.',
   'Label click cancelled.': 'Clique por rótulo cancelado.',
+  'Find opened. Type the search term yourself; Skyberga did not write it.':
+    'A busca foi aberta. Digite o termo você mesmo; o Skyberga não o escreveu.',
   'Skyberga is paused. Resume before running commands.':
     'O Skyberga está pausado. Retome antes de executar comandos.',
   'Only plain http or https addresses without login info can be opened.':
@@ -129,6 +131,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The target changed before the click. Try the command again.':
       'El objetivo cambió antes del clic. Vuelve a intentar el comando.',
     'Label click cancelled.': 'Clic por etiqueta cancelado.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'Se abrió la búsqueda. Escribe el término tú mismo; Skyberga no lo escribió.',
     'Skyberga is paused. Resume before running commands.':
       'Skyberga está en pausa. Reanuda antes de ejecutar comandos.',
     'Only plain http or https addresses without login info can be opened.':
@@ -203,6 +207,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The target changed before the click. Try the command again.':
       'La cible a changé avant le clic. Réessayez la commande.',
     'Label click cancelled.': 'Clic par libellé annulé.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'La recherche est ouverte. Saisissez le terme vous-même ; Skyberga ne l’a pas écrit.',
     'Skyberga is paused. Resume before running commands.':
       'Skyberga est en pause. Reprenez avant d’exécuter des commandes.',
     'Only plain http or https addresses without login info can be opened.':
@@ -276,6 +282,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The target changed before the click. Try the command again.':
       'Target berubah sebelum klik. Coba perintah lagi.',
     'Label click cancelled.': 'Klik label dibatalkan.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'Pencarian dibuka. Ketik sendiri kata kuncinya; Skyberga tidak menuliskannya.',
     'Skyberga is paused. Resume before running commands.':
       'Skyberga sedang dijeda. Lanjutkan sebelum menjalankan perintah.',
     'Only plain http or https addresses without login info can be opened.':
@@ -350,6 +358,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The target changed before the click. Try the command again.':
       'クリック前に対象が変化しました。コマンドをもう一度試してください。',
     'Label click cancelled.': 'ラベルクリックをキャンセルしました。',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      '検索を開きました。検索語はご自身で入力してください。Skyberga は入力していません。',
     'Skyberga is paused. Resume before running commands.':
       'Skyberga は一時停止中です。再開してからコマンドを実行してください。',
     'Only plain http or https addresses without login info can be opened.':
@@ -424,6 +434,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The target changed before the click. Try the command again.':
       '클릭 전에 대상이 바뀌었습니다. 명령을 다시 시도하세요.',
     'Label click cancelled.': '라벨 클릭이 취소되었습니다.',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      '찾기를 열었습니다. 검색어는 직접 입력하세요. Skyberga가 입력하지 않았습니다.',
     'Skyberga is paused. Resume before running commands.':
       'Skyberga가 일시 중지되었습니다. 재개한 뒤 명령을 실행하세요.',
     'Only plain http or https addresses without login info can be opened.':
@@ -495,6 +507,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The target changed before the click. Try the command again.':
       'เป้าหมายเปลี่ยนไปก่อนคลิก ลองสั่งใหม่อีกครั้ง',
     'Label click cancelled.': 'ยกเลิกการคลิกตามป้ายชื่อแล้ว',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      'เปิดการค้นหาแล้ว โปรดพิมพ์คำค้นเอง Skyberga ไม่ได้พิมพ์ให้',
     'Skyberga is paused. Resume before running commands.':
       'Skyberga ถูกหยุดชั่วคราว โปรดทำต่อก่อนรันคำสั่ง',
     'Only plain http or https addresses without login info can be opened.':
@@ -565,6 +579,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The target changed before the click. Try the command again.':
       '点击前目标已发生变化，请重新发出指令。',
     'Label click cancelled.': '已取消标签点击。',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      '已打开查找。请自行输入搜索词，Skyberga 没有替你输入。',
     'Skyberga is paused. Resume before running commands.': 'Skyberga 已暂停，请先恢复再运行指令。',
     'Only plain http or https addresses without login info can be opened.':
       '仅支持打开不含账号密码的普通 http 或 https 网址。',
@@ -632,6 +648,8 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'The target changed before the click. Try the command again.':
       '點擊前目標已變更，請重新下達指令。',
     'Label click cancelled.': '已取消標籤點擊。',
+    'Find opened. Type the search term yourself; Skyberga did not write it.':
+      '已開啟尋找。請自行輸入搜尋字詞，Skyberga 沒有替你輸入。',
     'Skyberga is paused. Resume before running commands.': 'Skyberga 已暫停，請先繼續再執行指令。',
     'Only plain http or https addresses without login info can be opened.':
       '僅能開啟不含帳號密碼的一般 http 或 https 網址。',
