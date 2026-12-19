@@ -5,6 +5,7 @@ import { t } from '../../i18n'
 import { quotaRows } from '../../lib/runtimeQuota'
 import { SectionHeader } from '../../views/settings/shared'
 
+import { DefaultModelPicker } from './DefaultModelPicker'
 import { useConnectionOrder } from './useConnectionOrder'
 
 import type { RuntimeQuota } from '../../types/runtime'
@@ -169,6 +170,7 @@ export function ConnectionList({
           </p>
         )}
         {empty && <p className="text-xs text-secondary">{t('No AI connected yet.')}</p>}
+        {teamId && rows.length > 0 && <DefaultModelPicker teamId={teamId} rows={rows} />}
       </div>
     </>
   )
