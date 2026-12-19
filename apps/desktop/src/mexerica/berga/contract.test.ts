@@ -192,6 +192,16 @@ test('the tower keeps contract fields only and hides a teammate’s computer', (
     proposals: [
       { id: 'p', name: 'Inbox', role: 'Read mail', kind: 'handoff', botId: 'b' },
       {
+        id: 'lp-legacy',
+        name: 'Ignore me',
+        role: '',
+        kind: 'loop_control',
+        operation: 'pause',
+        loopId: '507f1f77bcf86cd799439011',
+      },
+    ],
+    loopProposals: [
+      {
         id: 'lp',
         name: 'Check PR',
         role: '',
@@ -208,6 +218,7 @@ test('the tower keeps contract fields only and hides a teammate’s computer', (
         },
       },
       { id: 'lp-bad', name: 'Bad', role: '', kind: 'loop_control', operation: 'invalid' },
+      { id: 'not-loop', name: 'Wrong', role: '', kind: 'bot' },
     ],
     asOf: '2026-12-11T10:00:00Z',
   })

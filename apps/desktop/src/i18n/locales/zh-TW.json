@@ -1120,6 +1120,7 @@
   "Cancel invitation for {email}?": "要取消 {email} 的邀請嗎？",
   "Cancel invite": "取消邀請",
   "Cancel invite failed": "無法取消邀請",
+  "Cancel loop": "取消迴圈",
   "Cancel plan": "取消計畫",
   "Cancel reply": "取消回覆",
   "Cancel request": "取消請求",

@@ -42,7 +42,7 @@ import {
   proposeBerga,
   proposeBergaLoopControl,
   answerBergaProposal,
-  listBergaProposals,
+  listTowerProposals,
 } from './proposals'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { towerCursor, towerPage } from './tower'
@@ -155,11 +155,11 @@ export function createBergaRoutes(options?: {
   )
   app.get('/tower', zv('query', page), async (c) => {
     const owner = scope(c)
-    const [work, requests, bots, proposals, autonomy] = await Promise.all([
+    const [work, requests, bots, proposalLists, autonomy] = await Promise.all([
       towerPage(owner, c.req.valid('query').cursor),
       listBergaRequests(owner),
       catalogBerga(owner),
-      listBergaProposals(owner),
+      listTowerProposals(owner),
       listAutonomy(owner),
     ])
 
@@ -168,7 +168,7 @@ export function createBergaRoutes(options?: {
       ...pauseCapability,
       requests: canResume ? await towerPauseRequests(owner, requests, canPause) : requests,
       bots,
-      proposals,
+      ...proposalLists,
       autonomy,
       asOf: new Date().toISOString(),
     })

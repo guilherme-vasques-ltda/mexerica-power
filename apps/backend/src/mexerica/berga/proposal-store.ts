@@ -92,6 +92,19 @@ export function actionDetails(action: Action) {
   }
 }
 
+export function card(proposal: Proposal) {
+  const { action } = proposal
+
+  return {
+    id: proposal._id,
+    kind: action.kind,
+    name: proposal.name,
+    originSessionId: proposal.originSessionId,
+    ...actionDetails(action),
+    createdAt: proposal.createdAt.toISOString(),
+  }
+}
+
 export function sanitizeAction(action: Action): Action {
   if (action.kind !== 'bot' || action.avatar === undefined || isBotAvatar(action.avatar))
     return action

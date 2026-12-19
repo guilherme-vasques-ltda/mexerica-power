@@ -135,4 +135,22 @@ describe('loop verdict service', () => {
     expect(settled.verdict?.parse).toBe('contract_violation')
     expect(settled.verdict?.items).toEqual([])
   })
+
+  test('settleLoop throws 409 loop_conflict when both CAS attempts lose', async () => {
+    const loop = makeLoop()
+
+    rows.set(loop._id.toHexString(), loop)
+    let tick = 1
+
+    raceHook = () => {
+      rows.set(loop._id.toHexString(), {
+        ...loop,
+        updatedAt: new Date(loop.updatedAt.getTime() + tick++ * 1000),
+      })
+    }
+
+    await expect(settleLoop(scope, loop._id.toHexString(), 'done', 'ok')).rejects.toMatchObject({
+      code: 'loop_conflict',
+    })
+  })
 })

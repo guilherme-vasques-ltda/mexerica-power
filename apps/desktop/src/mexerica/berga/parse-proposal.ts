@@ -33,30 +33,11 @@ function isLoopOperation(value: unknown): value is BergaLoopControlOperation {
   return value === 'pause' || value === 'resume' || value === 'cancel'
 }
 
-/** Parses one Tower proposal entry, dropping malformed `loop_control` items instead of showing them as Bots. */
+/** Parses a `bot` or `handoff` Tower proposal, ignoring `loop_control` entries in the legacy list. */
 export function parseProposal(raw: Raw): BergaProposal | null {
   const proposalId = text(raw.id)
 
-  if (!proposalId) return null
-  if (raw.kind === 'loop_control') {
-    const loopId = text(raw.loopId)
-
-    if (!isLoopOperation(raw.operation) || !loopId) return null
-    const loopSummary = parseLoopSummary(raw.summary)
-
-    const proposal: BergaProposal = {
-      id: proposalId,
-      name: text(raw.name) ?? loopSummary?.reason ?? '',
-      role: text(raw.role) ?? '',
-      createdAt: text(raw.createdAt) ?? '',
-      kind: 'loop_control',
-      operation: raw.operation,
-      loopId,
-      ...(loopSummary ? { loopSummary } : {}),
-    }
-
-    return optional(proposal, raw, ['originSessionId'])
-  }
+  if (!proposalId || raw.kind === 'loop_control') return null
   const proposal: BergaProposal = {
     id: proposalId,
     name: text(raw.name) ?? '',
@@ -68,4 +49,27 @@ export function parseProposal(raw: Raw): BergaProposal | null {
   }
 
   return optional(proposal, raw, ['botId', 'originSessionId', 'avatar', 'summary'])
+}
+
+/** Parses a `loop_control` proposal from the dedicated `loopProposals` Tower field. */
+export function parseLoopProposal(raw: Raw): BergaProposal | null {
+  const proposalId = text(raw.id)
+  const loopId = text(raw.loopId)
+
+  if (!proposalId || raw.kind !== 'loop_control' || !isLoopOperation(raw.operation) || !loopId) {
+    return null
+  }
+  const loopSummary = parseLoopSummary(raw.summary)
+  const proposal: BergaProposal = {
+    id: proposalId,
+    name: text(raw.name) ?? loopSummary?.reason ?? '',
+    role: text(raw.role) ?? '',
+    createdAt: text(raw.createdAt) ?? '',
+    kind: 'loop_control',
+    operation: raw.operation,
+    loopId,
+    ...(loopSummary ? { loopSummary } : {}),
+  }
+
+  return optional(proposal, raw, ['originSessionId'])
 }

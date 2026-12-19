@@ -197,10 +197,10 @@ export async function settleLoop(
 
       return ended
     }
-    if (expectedUpdatedAt) throw new AppError(409, 'loop_conflict', 'The loop changed. Retry.')
+    if (expectedUpdatedAt) throw loopConflict()
   }
 
-  return getLoop(scope, id)
+  throw loopConflict()
 }
 
 const loopConflict = () => new AppError(409, 'loop_conflict', 'The loop changed. Retry.')

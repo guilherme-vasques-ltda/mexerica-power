@@ -7,9 +7,13 @@ import { AppError } from '@/lib/errors'
 import { authorizeHandoff, freshHandoff, noteHandoff } from './autonomy-handoff'
 import { berga } from './hooks'
 import { emptyBergaCredentials } from './permissions'
-import { buildLoopControlAction, fulfillLoopControl } from './proposal-loop-control'
 import {
-  actionDetails,
+  buildLoopControlAction,
+  fulfillLoopControl,
+  partitionTowerProposals,
+} from './proposal-loop-control'
+import {
+  card,
   MAX_BOT_PROPOSALS_PER_TURN,
   proposalIdFor,
   proposals,
@@ -21,19 +25,8 @@ import type { Action, LoopControlOperation, Proposal, Receipt, Scope } from './p
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
 
 export { MAX_BOT_PROPOSALS_PER_TURN } from './proposal-store'
-
-function card(proposal: Proposal) {
-  const { action } = proposal
-
-  return {
-    id: proposal._id,
-    kind: action.kind,
-    name: proposal.name,
-    originSessionId: proposal.originSessionId,
-    ...actionDetails(action),
-    createdAt: proposal.createdAt.toISOString(),
-  }
-}
+export const listTowerProposals = async (scope: Scope) =>
+  partitionTowerProposals(await listBergaProposals(scope))
 
 export async function proposeBergaLoopControl(
   actor: ThreadActor & { originChannelId?: string; ownerRequestId?: string },

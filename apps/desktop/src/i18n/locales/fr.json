@@ -1120,6 +1120,7 @@
   "Cancel invitation for {email}?": "Annuler l’invitation de {email} ?",
   "Cancel invite": "Annuler l’invitation",
   "Cancel invite failed": "Échec de l’annulation de l’invitation",
+  "Cancel loop": "Annuler la boucle",
   "Cancel plan": "Annuler le plan",
   "Cancel reply": "Annuler la réponse",
   "Cancel request": "Annuler la demande",

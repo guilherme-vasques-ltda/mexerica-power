@@ -1120,6 +1120,7 @@
   "Cancel invitation for {email}?": "{email} 초대를 취소할까요?",
   "Cancel invite": "초대 취소",
   "Cancel invite failed": "초대를 취소하지 못했습니다",
+  "Cancel loop": "루프 취소",
   "Cancel plan": "계획 취소",
   "Cancel reply": "답장 취소",
   "Cancel request": "요청 취소",

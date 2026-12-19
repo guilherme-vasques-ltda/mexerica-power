@@ -23,6 +23,14 @@ type ToolInput = {
   turnKey: string
 }
 
+/** Splits pending proposals so legacy clients reading `proposals` never see `loop_control`. */
+export function partitionTowerProposals<T extends { kind: string }>(items: readonly T[]) {
+  return {
+    proposals: items.filter((entry) => entry.kind !== 'loop_control'),
+    loopProposals: items.filter((entry) => entry.kind === 'loop_control'),
+  }
+}
+
 /** Registers Berga's loop-control proposal tool using the coordinator tool wrapper. */
 export function loopActionTools(
   wrap: <T extends z.ZodType>(

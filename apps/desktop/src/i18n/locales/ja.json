@@ -1120,6 +1120,7 @@
   "Cancel invitation for {email}?": "{email} への招待を取り消しますか？",
   "Cancel invite": "招待を取り消す",
   "Cancel invite failed": "招待を取り消せませんでした",
+  "Cancel loop": "ループをキャンセル",
   "Cancel plan": "計画をキャンセル",
   "Cancel reply": "返信をキャンセル",
   "Cancel request": "リクエストをキャンセル",

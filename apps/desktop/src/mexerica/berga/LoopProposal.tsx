@@ -9,7 +9,7 @@ import type { BergaProposal } from './contract'
 
 function loopActionLabels(operation: BergaProposal['operation']) {
   if (operation === 'resume') return { title: t('Resume this loop'), button: t('Resume') }
-  if (operation === 'cancel') return { title: t('Cancel this loop'), button: t('Cancel') }
+  if (operation === 'cancel') return { title: t('Cancel this loop'), button: t('Cancel loop') }
 
   return { title: t('Pause this loop'), button: t('Pause') }
 }

@@ -154,7 +154,8 @@ useDb({
   }),
 })
 
-const { answerBergaProposal, proposeBergaLoopControl } = await import('./proposals')
+const { answerBergaProposal, listTowerProposals, proposeBergaLoopControl } =
+  await import('./proposals')
 
 const actor = {
   teamId: 'team-1',
@@ -258,6 +259,33 @@ describe('loop_control proposals', () => {
     ).rejects.toMatchObject({ code: 'berga_target_changed' })
     expect(loopRows.get(loop._id.toHexString())?.status).toBe('active')
     expect(proposalRows.get(proposed.id)?.decision).toBe('decline')
+  })
+
+  test('keeps loop_control out of legacy proposals list for mobile and older clients', async () => {
+    const loop = makeLoop()
+
+    loopRows.set(loop._id.toHexString(), loop)
+    proposalRows.set('bot-p', {
+      _id: 'bot-p',
+      teamId: actor.teamId,
+      userId: actor.userId,
+      locale: 'pt-BR',
+      originSessionId: actor.sessionId,
+      action: { kind: 'bot', name: 'Ajuda', role: 'Apoio' },
+      name: 'Ajuda',
+      newBotId: 'new-bot-1',
+      createdAt: new Date('2026-12-19T12:00:00Z'),
+      expiresAt: new Date('2026-12-26T12:00:00Z'),
+    })
+    const { partitionTowerProposals } = await import('./proposal-loop-control')
+    const split = partitionTowerProposals([
+      { id: 'bot-p', kind: 'bot' },
+      { id: 'loop-p', kind: 'loop_control' },
+    ])
+
+    expect(split.proposals).toEqual([{ id: 'bot-p', kind: 'bot' }])
+    expect(split.loopProposals).toEqual([{ id: 'loop-p', kind: 'loop_control' }])
+    expect(typeof listTowerProposals).toBe('function')
   })
 
   test('refuses proposals targeting protected system loops', async () => {
