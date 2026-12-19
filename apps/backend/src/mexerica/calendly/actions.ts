@@ -128,14 +128,12 @@ export async function cancelMeeting(
 }
 
 async function guestsOf(token: string, eventId: string, fetchImpl?: CalendlyFetch) {
-  const { items } = await calendlyList<CalendlyInvitee>(
+  return calendlyList<CalendlyInvitee>(
     token,
     `/scheduled_events/${calendlyId(eventId)}/invitees`,
     { count: 100 },
     fetchImpl,
   )
-
-  return items
 }
 
 /**
@@ -154,13 +152,13 @@ export async function rescheduleMeeting(
     const old = await ownEvent(row, token, input.eventId, deps.fetch)
 
     activeOnly(eventView(row, old))
-    const guests = (await guestsOf(token, input.eventId, deps.fetch)).filter(
-      (each) => each.status === 'active',
-    )
+    const list = await guestsOf(token, input.eventId, deps.fetch)
+    const guests = list.items.filter((each) => each.status === 'active')
     const typeId = idOf(old.event_type, 'event_types')
     const guest = guests[0]
+    const single = !list.more && guests.length === 1 && (old.invitees_counter?.active ?? 1) === 1
 
-    if (guests.length !== 1 || !guest?.email || !typeId) {
+    if (!single || !guest?.email || !typeId) {
       throw new AppError(
         409,
         'calendly_reschedule_link_only',
@@ -212,7 +210,7 @@ export async function setNoShow(
   return withKey(row, async (token) => {
     await ownEvent(row, token, input.eventId, deps.fetch)
     const id = calendlyId(input.inviteeId)
-    const guest = (await guestsOf(token, input.eventId, deps.fetch)).find(
+    const guest = (await guestsOf(token, input.eventId, deps.fetch)).items.find(
       (each) => each.uri.split('/').pop() === id,
     )
 

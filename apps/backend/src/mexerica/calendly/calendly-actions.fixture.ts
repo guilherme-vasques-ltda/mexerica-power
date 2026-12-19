@@ -6,7 +6,7 @@ export function actionState() {
     booked: [] as { event: string; body: unknown }[],
     canceled: new Set<string>(),
     noShows: new Map<string, string>(),
-    limit: { bookingsLeft: Number.POSITIVE_INFINITY },
+    limit: { bookingsLeft: Number.POSITIVE_INFINITY, endlessInvitees: false },
   }
 }
 

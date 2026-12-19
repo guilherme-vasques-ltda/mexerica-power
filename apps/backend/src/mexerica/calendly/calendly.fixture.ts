@@ -220,7 +220,7 @@ export function fakeCalendly() {
               ],
             },
           ],
-          pagination: {},
+          pagination: state.limit.endlessInvitees ? { next_page_token: 'more' } : {},
         }),
       )
     }

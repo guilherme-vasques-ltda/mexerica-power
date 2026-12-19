@@ -33,6 +33,8 @@ function allText(pending: PendingChoice) {
   }
 }
 
+const lowerFirst = (text: string) => text.charAt(0).toLocaleLowerCase() + text.slice(1)
+
 /** What each action does on this kind of account, shown under its box when the account says. */
 export type EffectHints = Partial<Record<ConnectionEffect, string>>
 
@@ -110,7 +112,8 @@ export function ConnectionPolicyConfirm({
               <span className="block space-y-1">
                 {CONNECTION_EFFECTS.filter((effect) => hints[effect]).map((effect) => (
                   <span key={effect} className="block">
-                    <span className="text-main">{effectLabel(effect)}</span>: {hints[effect]}
+                    <span className="text-main">{effectLabel(effect)}</span>:{' '}
+                    {lowerFirst(hints[effect] ?? '')}
                   </span>
                 ))}
               </span>
