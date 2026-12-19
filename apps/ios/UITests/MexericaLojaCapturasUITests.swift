@@ -17,19 +17,9 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
 
-    override func tearDown() {
-        XCUIDevice.shared.appearance = .light
-    }
-
     func test01Bots() {
         launch(["-page", "chats"])
         shot("01-bots", after: text("Bling Pedidos"))
-    }
-
-    func test02BotsDark() {
-        XCUIDevice.shared.appearance = .dark
-        launch(["-page", "chats"])
-        shot("02-bots-escuro", after: text("Bling Pedidos"))
     }
 
     func test03Berga() {
