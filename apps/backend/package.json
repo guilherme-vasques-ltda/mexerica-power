@@ -9,7 +9,7 @@
     "dev:tailscale": "sh scripts/dev-with-tailscale.sh",
     "start": "bun run src/index.ts",
     "build": "bun build src/index.ts --outdir dist --target bun",
-    "typecheck": "NODE_OPTIONS=--max-old-space-size=6144 tsc --noEmit",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit",
     "lint": "NODE_OPTIONS=--max-old-space-size=8192 eslint .",
     "test": "bun test",
     "generate:api": "bun scripts/generate-api-schema.ts",

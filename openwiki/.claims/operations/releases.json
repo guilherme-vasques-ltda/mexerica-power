@@ -82,7 +82,7 @@
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:0c4489b79547a1d18fed9822a90e48f35216d9b3bf3685aa343b0ad7defb1493"
+          "version": "repo-file-v1:sha256:25b2730ac3881b091280ae2042da9c9f8bbaf0aca86e1ef8c0d97a92f51dade3"
         },
         {
           "resource": "repo://apps/runtime/package.json",
@@ -136,7 +136,7 @@
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:0c4489b79547a1d18fed9822a90e48f35216d9b3bf3685aa343b0ad7defb1493"
+          "version": "repo-file-v1:sha256:25b2730ac3881b091280ae2042da9c9f8bbaf0aca86e1ef8c0d97a92f51dade3"
         },
         {
           "resource": "repo://apps/android/package.json",

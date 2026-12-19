@@ -222,7 +222,7 @@ private fun CatalogCardLine(card: CatalogCard, state: CatalogCardState) {
         state.needing > 0 -> stringResource(R.string.mexerica_catalog_grid_attention, state.needing, state.accounts)
         else -> stringResource(R.string.mexerica_catalog_grid_connections, state.accounts)
     }
-    val dot = if (state.needing > 0) MaterialTheme.colorScheme.error else Color(0xFF2E9E5B)
+    val dot = if (state.needing > 0) MaterialTheme.colorScheme.error else if (ai.nuphos.android.ui.theme.LocalDarkTheme.current) ai.nuphos.android.ui.theme.SuccessDark else ai.nuphos.android.ui.theme.SuccessLight
     Text(buildAnnotatedString {
         withStyle(SpanStyle(color = dot)) { append("● ") }
         append(summary)

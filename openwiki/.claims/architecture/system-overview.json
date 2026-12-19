@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },
@@ -306,7 +306,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:9cc6ae5fd111abbc5b0d1d0773eec1e724109157df21c96ff97b6d451430e6fd"
+          "version": "repo-file-v1:sha256:ac21dc509352ebb956df2b83e3c2d59b98023f9c558cd95554c53784bfe97400"
         }
       ]
     },
@@ -338,7 +338,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:9cc6ae5fd111abbc5b0d1d0773eec1e724109157df21c96ff97b6d451430e6fd"
+          "version": "repo-file-v1:sha256:ac21dc509352ebb956df2b83e3c2d59b98023f9c558cd95554c53784bfe97400"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
@@ -378,7 +378,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
-          "version": "repo-file-v1:sha256:3b90656210d23b8ad49c418f6a54c82e91880a4e91cffe6f1414dc9698d773d2"
+          "version": "repo-file-v1:sha256:bd17e39840c5fe203a83acd861fbb35f141d676ec821ff3721d4dd919d4b4fd8"
         }
       ]
     },
@@ -396,7 +396,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
-          "version": "repo-file-v1:sha256:3b90656210d23b8ad49c418f6a54c82e91880a4e91cffe6f1414dc9698d773d2"
+          "version": "repo-file-v1:sha256:bd17e39840c5fe203a83acd861fbb35f141d676ec821ff3721d4dd919d4b4fd8"
         }
       ]
     },
@@ -750,7 +750,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/areas/visibility.ts",
-          "version": "repo-file-v1:sha256:4fdfea6936929bf35e21c71e037f71f79041aa4c99dd0d67900942dab0bfdb8f"
+          "version": "repo-file-v1:sha256:a556ec4ad2510c6d3172062161cbfd83f1b9e6cec79d121a54e8be3f15c6ddc1"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/areas/visibility.test.ts",
@@ -890,7 +890,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },

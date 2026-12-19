@@ -91,7 +91,7 @@ class BotStoragePlacesTest {
         assertNull(StorageConnection.parse("{\"connection\":null,\"services\":[]}"))
         assertNull(StorageConnection.parse("404"))
         val mine = StorageConnection.parse("{\"connection\":{\"id\":\"c1\",\"service\":\"r2\",\"bucket\":\"mine\",\"region\":\"auto\",\"accessKeyIdTail\":\"abcd\",\"state\":\"ok\",\"newField\":{}}}")
-        assertEquals(StorageConnection("mine", "r2", "ok"), mine)
+        assertEquals(StorageConnection("mine", "r2", "ok", region = "auto", keyTail = "abcd"), mine)
     }
 
     @Test fun backupAndExportResultsTakeTheFileAndIgnoreTheRest() {
