@@ -7338,6 +7338,7 @@
   "Status to confirm": "Estado a confirmar",
   "Status unavailable": "Status indisponível",
   "Status unknown": "Andamento desconhecido",
+  "Stay on this page; leaving it cancels sign-in.": "Fique nesta página; se sair, o login é cancelado.",
   "Step": "Etapa",
   "Step changed. Review this screen.": "A etapa mudou. Revise esta tela.",
   "Step {current} of {total} · {title}": "Etapa {current} de {total} · {title}",

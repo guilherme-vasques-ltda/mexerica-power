@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -35,6 +36,9 @@ function matches(doc: Doc, filter: Doc): boolean {
     if (key === 'inputRequests.about') {
       return questions(doc).some((question) => isAbout(question, (value as { $in: unknown[] }).$in))
     }
+    if (key === 'inputRequests.id') {
+      return questions(doc).some((question) => question.id === value)
+    }
     const actual = doc[key] ?? null
 
     if (value instanceof Date) return actual instanceof Date && actual.getTime() === value.getTime()
@@ -56,7 +60,12 @@ type Update = {
   $set?: Doc
   $inc?: Doc
   $unset?: Doc
-  $pull?: { inputRequests: { about: { $not: { $elemMatch: { $nin: unknown[] } } } } }
+  $pull?: {
+    inputRequests: {
+      id?: string
+      about?: { $not: { $elemMatch: { $nin: unknown[] } } }
+    }
+  }
 }
 
 class FakeConversations {
@@ -97,7 +106,10 @@ class FakeConversations {
     for (const [key, amount] of Object.entries(update.$inc ?? {}))
       doc[key] = Number(doc[key] ?? 0) + Number(amount)
     for (const key of Object.keys(update.$unset ?? {})) delete doc[key]
-    const tree = update.$pull?.inputRequests.about.$not.$elemMatch.$nin
+    const pullId = update.$pull?.inputRequests.id
+
+    if (pullId) doc.inputRequests = questions(doc).filter((question) => question.id !== pullId)
+    const tree = update.$pull?.inputRequests.about?.$not.$elemMatch.$nin
 
     if (tree) doc.inputRequests = questions(doc).filter((question) => !onlyAbout(question, tree))
   }
@@ -107,7 +119,7 @@ class FakeConversations {
 
     if (doc) this.apply(doc, update)
 
-    return { modifiedCount: doc ? 1 : 0 }
+    return { matchedCount: doc ? 1 : 0, modifiedCount: doc ? 1 : 0 }
   }
   async updateMany(filter: Doc, update: Update | Update[]) {
     this.failIf('updateMany')
