@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
+import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { ConnectAiCrumbs } from '../connect-ai/ConnectAiCrumbs'
@@ -123,6 +124,23 @@ function ConnectSteps({ credential }: { credential?: string }) {
   )
 }
 
+/** Grok reading by itself on a schedule: shown, but off until it is proven safe. */
+function AutoRead() {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-[16px] font-semibold text-main">{t('Let Grok read by itself')}</h2>
+        <Switch checked={false} disabled label={t('Let Grok read by itself')} onChange={() => {}} />
+      </div>
+      <p className="text-[13px] text-secondary">
+        {t(
+          'Grok would check this chat every few minutes, without you asking. It stays off for now: first we need to make sure Grok, on its own, reads only this chat, stops for good when you disconnect, and only answers with text.',
+        )}
+      </p>
+    </div>
+  )
+}
+
 /** The connection with Grok as a page of the chat: what it is, the steps in Grok and its state. */
 export function ExternalBotPage({
   teamId,
@@ -180,6 +198,7 @@ export function ExternalBotPage({
                 </p>
               </header>
               <ConnectSteps credential={credential} />
+              <AutoRead />
               <div className="space-y-2 border-t border-line-control/60 pt-4">
                 {bot.expiresAt && (
                   <p className="text-[12px] text-tertiary">
