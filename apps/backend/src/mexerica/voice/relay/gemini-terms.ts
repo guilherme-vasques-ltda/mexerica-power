@@ -30,9 +30,9 @@ export function mongoTermsStore(
 ): GeminiTermsStore {
   return {
     accepted: async (userId) =>
-      (await voicePreferenceCollection().findOne({ _id: userId }, { projection: { [field]: 1 } }))?.[
-        field
-      ]?.version ?? null,
+      (
+        await voicePreferenceCollection().findOne({ _id: userId }, { projection: { [field]: 1 } })
+      )?.[field]?.version ?? null,
     accept: async (userId, version) => {
       await voicePreferenceCollection().updateOne(
         { _id: userId },

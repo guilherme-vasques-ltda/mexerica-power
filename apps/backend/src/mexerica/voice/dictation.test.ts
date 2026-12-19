@@ -63,7 +63,9 @@ function wav(seconds: number, rate = 24_000, channels = 1) {
 
 const ANSWERS: Record<string, unknown> = {
   'api.deepgram.com': {
-    results: { channels: [{ detected_language: 'pt', alternatives: [{ transcript: ' bom dia ' }] }] },
+    results: {
+      channels: [{ detected_language: 'pt', alternatives: [{ transcript: ' bom dia ' }] }],
+    },
   },
   'api.elevenlabs.io': { text: ' bom dia ', language_code: 'por', language_probability: 0.9 },
   'api.meta.ai': { sessionId: 's', transcript: ' bom dia ', audioDurationMs: 1000, turns: [] },
@@ -170,7 +172,9 @@ test('each new provider dictates with the person’s key, and the key never come
   h.saveDeepgram()
   expect((await h.send('PUT', '/keys/elevenlabs', { key: KEY })).status).toBe(200)
   expect((await h.send('PUT', '/keys/meta', { key: KEY })).status).toBe(200)
-  expect((await h.send('PUT', '/dictation/muse-terms', { version: MUSE_TERMS_VERSION })).status).toBe(200)
+  expect(
+    (await h.send('PUT', '/dictation/muse-terms', { version: MUSE_TERMS_VERSION })).status,
+  ).toBe(200)
 
   const deepgram = await h.dictate('deepgram')
   const deepgramBody = await deepgram.text()
@@ -290,9 +294,9 @@ test('Muse needs its notice accepted first, then only a mono PCM WAV up to ten m
   expect(await code(stale)).toBe('voice_muse_terms_changed')
   await h.send('PUT', '/dictation/muse-terms', { version: MUSE_TERMS_VERSION })
   expect(await code(await h.dictate('meta'))).toBe('voice_audio_invalid')
-  expect(await code(await h.dictate('meta', new Blob([wav(1, 44_100)], { type: 'audio/wav' })))).toBe(
-    'voice_audio_invalid',
-  )
+  expect(
+    await code(await h.dictate('meta', new Blob([wav(1, 44_100)], { type: 'audio/wav' }))),
+  ).toBe('voice_audio_invalid')
   const long = await h.dictate('meta', new Blob([wav(601, 16_000)], { type: 'audio/wav' }))
 
   expect(long.status).toBe(413)

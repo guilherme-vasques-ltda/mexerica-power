@@ -1,4 +1,3 @@
-import { MUSE_TERMS_VERSION, parseMuseTerms } from '../../src/mexerica/voice/dictation-offer.ts'
 import { parseSavedKey, parseSavedKeys } from '../../src/mexerica/voice/saved-keys.ts'
 import {
   parseTranscriptionPreference,
@@ -10,15 +9,12 @@ import {
   transcriptionProviderOf,
 } from '../../src/mexerica/voice/transcription.ts'
 
-import { buildAtlasError } from '../atlas/error.ts'
-
 import { readOffer, voiceRequest } from './voice-request.ts'
 
 const keyPath = (provider: unknown) =>
   `${TRANSCRIPTION_PATH}/keys/${transcriptionProviderOf(provider)}`
 const savedKey = (answer: unknown) => parseSavedKey(answer, TRANSCRIPTION_PROVIDERS)
 const choicePath = `${TRANSCRIPTION_PATH}/preferences`
-const MUSE_TERMS = '/mexerica-voice/dictation/muse-terms'
 
 /** The person's own transcription keys, one per provider, kept in the same vault as voice keys. */
 export const transcriptionChannels = {
@@ -51,14 +47,5 @@ export const transcriptionChannels = {
     if (!body) throw new Error('Invalid transcription choice')
 
     return parseTranscriptionPreference(await voiceRequest('PUT', choicePath, body, 200))
-  },
-  'mexerica:museTerms': async () => parseMuseTerms(await voiceRequest('GET', MUSE_TERMS)),
-  'mexerica:acceptMuseTerms': async (_e: unknown, version: unknown) => {
-    // Only the notice whose text this app shows is accepted from here.
-    if (version !== MUSE_TERMS_VERSION) {
-      throw buildAtlasError('Update the app to use Muse', 'voice_muse_terms_changed')
-    }
-
-    return parseMuseTerms(await voiceRequest('PUT', MUSE_TERMS, { version }))
   },
 }

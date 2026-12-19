@@ -63,8 +63,7 @@ export function museWavSeconds(bytes: Uint8Array): number | null {
   return null
 }
 
-const file = (audio: Recording) =>
-  new Blob([audio.bytes], { type: audio.type })
+const file = (audio: Recording) => new Blob([audio.bytes], { type: audio.type })
 
 /** Each provider's request for a finished recording; ids and endpoints from its public docs. */
 export const DICTATION: Record<
@@ -187,7 +186,11 @@ export async function dictate(
       throw new AppError(415, 'voice_audio_invalid', 'This recording format is not supported')
     }
     if (seconds > MUSE_MAX_SECONDS) {
-      throw new AppError(413, 'voice_recording_too_long', 'The recording is too long for this provider')
+      throw new AppError(
+        413,
+        'voice_recording_too_long',
+        'The recording is too long for this provider',
+      )
     }
   }
   const { url, init } = DICTATION[provider](key, audio)

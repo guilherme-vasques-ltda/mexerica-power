@@ -26,9 +26,7 @@ import type { Recording } from './dictation-take'
  * The offer and the keys, from the cache while fresh. `voice` is null when the server confirmed it
  * has no voice; `unknown` when it could not be asked, which only a person with no pick passes.
  */
-async function voiceOffer(
-  userId: string,
-): Promise<{
+async function voiceOffer(userId: string): Promise<{
   voice: VoiceCapabilities | null
   keys: DictationKey[] | undefined
   unknown: boolean

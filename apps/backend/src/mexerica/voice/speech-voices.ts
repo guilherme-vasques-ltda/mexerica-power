@@ -107,7 +107,6 @@ export const SPEECH_VOICES: Record<VoiceProvider, { models: string[]; voices: st
     ],
   },
   elevenlabs: { models: ['eleven_v4_turbo', 'eleven_v4'], voices: [] },
-  // Meta does not read aloud here; its key only dictates.
   meta: { models: [], voices: [] },
 }
 

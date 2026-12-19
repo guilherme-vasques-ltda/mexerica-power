@@ -102,9 +102,14 @@ export function mountTranscriptionRoute(
 
       if (!dictationProvider(provider)) {
         return c.json(
-          await transcribe(provider, key, audio, deps.upstream, transcriptionPrompt(body.prompt), signal).catch(
-            options.markIfRefused(stored),
-          ),
+          await transcribe(
+            provider,
+            key,
+            audio,
+            deps.upstream,
+            transcriptionPrompt(body.prompt),
+            signal,
+          ).catch(options.markIfRefused(stored)),
         )
       }
       const transcript = await dictate(provider, key, audio, deps.upstream, signal).catch(

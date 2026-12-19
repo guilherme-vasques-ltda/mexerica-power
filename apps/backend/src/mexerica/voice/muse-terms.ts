@@ -21,11 +21,7 @@ export async function requireMuseTerms(terms: MuseTermsStore, userId: string) {
 }
 
 /** Reads and records the person's acceptance: only the current version can be accepted. */
-export function mountMuseTerms(
-  app: VoiceApp,
-  guard: MiddlewareHandler,
-  terms: MuseTermsStore,
-) {
+export function mountMuseTerms(app: VoiceApp, guard: MiddlewareHandler, terms: MuseTermsStore) {
   app.get('/dictation/muse-terms', guard, async (c) =>
     c.json({
       version: MUSE_TERMS_VERSION,

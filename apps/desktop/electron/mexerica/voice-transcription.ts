@@ -14,7 +14,7 @@ import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.t
 
 import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
-import type { SpeechToText } from '../../src/mexerica/voice/dictation-offer.ts'
+import type { SpeechToText } from '../../src/mexerica/voice/contract.ts'
 
 type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
 

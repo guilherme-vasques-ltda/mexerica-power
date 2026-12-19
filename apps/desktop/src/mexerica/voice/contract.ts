@@ -8,6 +8,9 @@ import type { DictationOffer } from './dictation-offer.ts'
 import type { RelayOffer } from './relay-contract.ts'
 import type { SavedKey } from './saved-keys.ts'
 
+export { MUSE_TERMS_VERSION, parseMuseTerms } from './dictation-offer.ts'
+export type { SpeechToText } from './dictation-offer.ts'
+
 export const VOICE_PROVIDERS = ['openai', 'google', 'xai', 'elevenlabs', 'meta'] as const
 export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
 export const VOICE_ENGINES = ['speech', 'realtime'] as const
