@@ -180,3 +180,54 @@ test('someone who cannot change it reads it only', async () => {
   await click('Close')
   assert.equal(closed, true)
 })
+
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+const options = () => [...body.querySelectorAll('[role="option"]')].map((item) => item.textContent)
+
+async function press(target: Element, key: string) {
+  await act(async () => {
+    target.dispatchEvent(new dom.KeyboardEvent('keydown', { key, bubbles: true }))
+  })
+  await settle()
+}
+
+async function openPicker() {
+  await render()
+  await settle()
+  const trigger = body.querySelector('[aria-label="Link a GitHub repository"]') as HTMLElement
+
+  assert.ok(trigger)
+  await act(async () => trigger.click())
+  await settle()
+  const search = body.querySelector('input[aria-label="Search repositories"]') as HTMLInputElement
+
+  assert.ok(search, `Missing search in ${body.textContent}`)
+
+  return search
+}
+
+test('the repository list opens with its search focused and narrows as one types', async () => {
+  const search = await openPicker()
+
+  assert.equal(dom.document.activeElement, search)
+  assert.deepEqual(options(), ['acme/loja', 'acme/site'])
+  await type('input[aria-label="Search repositories"]', 'LÓJ')
+  await settle()
+  assert.deepEqual(options(), ['acme/loja'])
+  await press(search, 'ArrowDown')
+  await press(search, 'Enter')
+  await type('input:not([aria-label])', 'Loja nova')
+  await click('Create project')
+  assert.deepEqual(
+    sent().map((op) => op.kind === 'create' && op.project.repos),
+    [[{ fullName: 'acme/loja', branch: 'main' }]],
+  )
+})
+
+test('a search that finds nothing says so', async () => {
+  await openPicker()
+  await type('input[aria-label="Search repositories"]', 'zzz')
+  await settle()
+  assert.deepEqual(options(), [])
+  assert.match(body.textContent ?? '', /No repositories match “zzz”/)
+})
