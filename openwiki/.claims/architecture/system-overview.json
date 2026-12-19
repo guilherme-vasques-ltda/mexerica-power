@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:a5019abb45a3c45bb45cf01fedd5ec4ab00ef610636392fbd241fc02979b83c0"
+          "version": "repo-file-v1:sha256:d0482e1fe0be623868f45aab1cc295a43c9666ffde7578cb20696f7a870e152e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+          "version": "repo-file-v1:sha256:9ae151674b13d8507304b9f20f44e906cbccf8f8d727e1bf70165de372a9b247"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
@@ -360,7 +360,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+          "version": "repo-file-v1:sha256:9ae151674b13d8507304b9f20f44e906cbccf8f8d727e1bf70165de372a9b247"
         }
       ]
     },
@@ -378,7 +378,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
-          "version": "repo-file-v1:sha256:69feda8d3d0c87b61fdee33a80115447064757f1ba59ec2de35f51f3ae65da12"
+          "version": "repo-file-v1:sha256:6c2438c5922531ae0297be50a8eee4ffcf4416e671d6894e80e9ec54607c2370"
         }
       ]
     },
@@ -392,11 +392,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-store.ts",
-          "version": "repo-file-v1:sha256:85665eeffdea8a18a7cc62d1d58ff98c491330627917bf39c4e4aca91a0751c9"
+          "version": "repo-file-v1:sha256:4d5001897d1fde42a1c82c248c68e82543bbc9a6c504e9e8507125585567854d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
-          "version": "repo-file-v1:sha256:69feda8d3d0c87b61fdee33a80115447064757f1ba59ec2de35f51f3ae65da12"
+          "version": "repo-file-v1:sha256:6c2438c5922531ae0297be50a8eee4ffcf4416e671d6894e80e9ec54607c2370"
         }
       ]
     },
@@ -418,7 +418,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+          "version": "repo-file-v1:sha256:9ae151674b13d8507304b9f20f44e906cbccf8f8d727e1bf70165de372a9b247"
         }
       ]
     },
@@ -492,7 +492,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.ts",
-          "version": "repo-file-v1:sha256:e3c0d85562e796ccfb52ffa4104e72be24445cdb5bf6d1d91be3bb509d73da1d"
+          "version": "repo-file-v1:sha256:5d4145caa9df8b30df125e76b2c5393bb90dd1972aebfc396d1a9a30d83927a5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/history-budget.ts",
@@ -714,7 +714,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:c2b906a7d0c9ad271a4d348dbf98b89509b46540117c399cda3f97ef00818c3e"
+          "version": "repo-file-v1:sha256:9ae151674b13d8507304b9f20f44e906cbccf8f8d727e1bf70165de372a9b247"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
@@ -780,7 +780,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:a5019abb45a3c45bb45cf01fedd5ec4ab00ef610636392fbd241fc02979b83c0"
+          "version": "repo-file-v1:sha256:d0482e1fe0be623868f45aab1cc295a43c9666ffde7578cb20696f7a870e152e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -918,7 +918,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.ts",
-          "version": "repo-file-v1:sha256:e3c0d85562e796ccfb52ffa4104e72be24445cdb5bf6d1d91be3bb509d73da1d"
+          "version": "repo-file-v1:sha256:5d4145caa9df8b30df125e76b2c5393bb90dd1972aebfc396d1a9a30d83927a5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/history-budget.ts",

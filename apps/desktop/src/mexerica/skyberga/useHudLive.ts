@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { sameLiveConfig } from './live-preferences.ts'
 import { sky } from './copy.ts'
 import { LIVE_ERROR_COPY, liveErrorFor, liveQuestion, liveView } from './live-view.ts'
+import { useLiveCaptions } from './useLiveCaptions.ts'
 import { useSkybergaLive } from './useSkybergaLive.ts'
 
 import type { SessionSnapshot } from './bridge.ts'
@@ -10,6 +11,7 @@ import type { SkyKey } from './copy.ts'
 import type { HudLiveSettings } from './hud-shell-hooks.ts'
 import type { LiveBargeInCause, LiveCommand, LiveConfig, SkybergaLiveFeed } from './live-bridge.ts'
 import type { LiveAction, LiveView } from './live-view.ts'
+import type { LiveCaptions } from './useLiveCaptions.ts'
 
 type Scope = { sessionId: string; generation: number }
 /** A command without the scope it is sent under: the panel fills that in. */
@@ -21,6 +23,8 @@ export type LiveSetup = 'config' | 'consent'
 /** Everything the panel draws and reports about Live mode. Absent, there is no Live at all. */
 export type HudLive = {
   view: LiveView
+  /** What Live heard, answered and is doing, while it is on the air. */
+  captions: LiveCaptions
   /** The Live button: lit while a stream exists, off with a reason when it cannot start. */
   entry: { on: boolean; disabled: boolean; title: string }
   /** The question open before Live turns on: what goes live, and to whom. */
@@ -151,6 +155,11 @@ export function useHudLive(options: {
   const scope = scopeOf(off, session, snapshot)
   const place = placeOf(scope)
   const kept = keptOf(asked, off, place, settings)
+  const captions = useLiveCaptions(
+    feed,
+    snapshot,
+    view.phase === 'listening' || view.phase === 'speaking',
+  )
 
   if (asked !== null && kept === null) setAsked(null)
   if (!feed) return undefined
@@ -166,6 +175,7 @@ export function useHudLive(options: {
 
   return {
     view,
+    captions,
     entry: entryOf(off, scope, settings),
     question: config && liveQuestion(config, sky),
     setup: setupOf(kept),
