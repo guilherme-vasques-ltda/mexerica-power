@@ -9,15 +9,15 @@ struct MexericaHomeBar: View {
     let inboxCount: Int
     let select: (HomePage) -> Void
     @Environment(MexericaHome.self) private var home
-    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 62
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = 50
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             item("bots", "Bots", selected: !home.searchOpen && page == .chats) { open(.chats) }
             item("tasks", "Tasks", selected: !home.searchOpen && page == .agent) { open(.agent) }
             item("inbox", "Inbox", selected: !home.searchOpen && page == .inbox, badge: inboxCount) { open(.inbox) }
             Button { home.showAccount = true } label: {
-                AvatarView(user: user, size: 34)
+                AvatarView(user: user, size: 28)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
             }
@@ -25,13 +25,13 @@ struct MexericaHomeBar: View {
             .accessibilityLabel("Account")
             item("search", "Search", selected: home.searchOpen) { home.searchOpen = true }
         }
-        .padding(6)
+        .padding(4)
         .frame(height: height)
         .glass(interactive: true, in: Capsule())
         .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.5))
-        .padding(.horizontal, 20)
-        .padding(.bottom, 6)
-        .frame(maxWidth: 520)
+        .padding(.horizontal, 18)
+        .padding(.bottom, 4)
+        .frame(maxWidth: 420)
     }
 
     private func open(_ page: HomePage) {
@@ -41,17 +41,17 @@ struct MexericaHomeBar: View {
 
     private func item(_ icon: String, _ title: LocalizedStringKey, selected: Bool, badge: Int = 0, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            MexericaIcon(icon, size: 24)
+            MexericaIcon(icon, size: 20)
                 .foregroundStyle(selected ? Theme.actionPrimary : Theme.body)
                 .overlay(alignment: .topTrailing) {
                     if badge > 0 {
                         Text(badge, format: .number)
                             .font(.caption2.weight(.semibold).monospacedDigit())
                             .foregroundStyle(Theme.textInverse)
-                            .padding(.horizontal, 5)
-                            .frame(minWidth: 18, minHeight: 18)
+                            .padding(.horizontal, 4)
+                            .frame(minWidth: 16, minHeight: 16)
                             .background(Theme.attention, in: Capsule())
-                            .offset(x: 10, y: -8)
+                            .offset(x: 9, y: -7)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
