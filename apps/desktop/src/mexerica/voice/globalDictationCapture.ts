@@ -117,12 +117,19 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     }
     stream = granted
     chunks = []
-    const next = deps.createRecorder(granted, (data) => {
-      if (mine === generation && data.size > 0) chunks.push(data)
-    })
+    try {
+      const next = deps.createRecorder(granted, (data) => {
+        if (mine === generation && data.size > 0) chunks.push(data)
+      })
 
-    next.start(500)
-    recorder = next
+      recorder = next
+      next.start(500)
+    } catch {
+      cancel()
+      deps.notify('mic_unavailable')
+
+      return
+    }
     capTimer = setTimer(() => {
       deps.notify('time_limit')
       void stop()
@@ -139,13 +146,18 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     const team = teamId
 
     setPhase('transcribing')
-    if (active && active.state !== 'inactive') {
-      await new Promise<void>((resolve) => {
-        active.addEventListener('stop', () => resolve(), { once: true })
-        active.stop()
-      })
+    try {
+      if (active && active.state !== 'inactive') {
+        await new Promise<void>((resolve) => {
+          active.addEventListener('stop', () => resolve(), { once: true })
+          active.stop()
+        })
+      }
+    } catch {
+      chunks = []
+    } finally {
+      release()
     }
-    release()
     if (mine !== generation) return
     const blob = new Blob(chunks, { type: mimeType })
 

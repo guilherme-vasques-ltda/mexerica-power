@@ -194,3 +194,49 @@ test('no team or a refused microphone leaves nothing open', async () => {
   assert.equal(refused.capture.phase(), 'idle')
   assert.deepEqual(refused.notices, ['mic_unavailable'])
 })
+
+test('a recorder that fails to start releases the microphone at once', async () => {
+  for (const failure of ['construct', 'start'] as const) {
+    const { track, stream } = fakeStream()
+    const s = setup({
+      getUserMedia: () => Promise.resolve(stream),
+      createRecorder: (_, onData) => {
+        if (failure === 'construct') throw new Error('unsupported')
+        const recorder = fakeRecorder(onData)
+
+        recorder.start = () => {
+          throw new Error('busy')
+        }
+
+        return recorder
+      },
+    })
+
+    await s.capture.toggle()
+    assert.equal(track.stopped, true, failure)
+    assert.equal(s.capture.phase(), 'idle', failure)
+    assert.deepEqual(s.notices, ['mic_unavailable'], failure)
+  }
+})
+
+test('a recorder that fails to stop still releases the microphone and copies nothing', async () => {
+  const { track, stream } = fakeStream()
+  const s = setup({
+    getUserMedia: () => Promise.resolve(stream),
+    createRecorder: (_, onData) => {
+      const recorder = fakeRecorder(onData)
+
+      recorder.stop = () => {
+        throw new Error('gone')
+      }
+
+      return recorder
+    },
+  })
+
+  await s.capture.toggle()
+  await s.capture.toggle()
+  assert.equal(track.stopped, true)
+  assert.equal(s.capture.phase(), 'idle')
+  assert.deepEqual(s.delivered, [])
+})
