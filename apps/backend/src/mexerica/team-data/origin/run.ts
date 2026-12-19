@@ -16,7 +16,7 @@ import { pendingCollections } from './catalog'
 import { runJob } from './executor'
 import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
-import { ensureJob, jobId, jobs } from './store'
+import { BLOCKED, ensureJob, jobId, jobs } from './store'
 import { teamContent, teamIdentity, teamPush } from './team-domains'
 import { tracesDomain } from './traces'
 
@@ -128,7 +128,12 @@ export async function eraseOriginData(
   const ready = await jobs()
     .find({
       state: { $nin: ['done', 'superseded'] },
-      $or: [{ hold: { $exists: false } }, { 'hold.until': { $lte: now } }],
+      $or: [
+        { hold: { $exists: false } },
+        { 'hold.until': { $lte: now } },
+        // A disabled account waiting for its teams or a provider is anonymized without waiting.
+        { kind: 'account', state: { $in: BLOCKED }, 'anonymized.copiesAt': { $exists: false } },
+      ],
     })
     .sort({ updatedAt: 1 })
     .limit(BATCH)

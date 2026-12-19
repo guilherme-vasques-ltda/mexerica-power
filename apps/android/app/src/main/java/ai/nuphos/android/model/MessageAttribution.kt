@@ -1,6 +1,7 @@
 package ai.nuphos.android.model
 
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.mexerica.removed.RemovedPerson
 
 /** Attribution is read only from the transcript's metadata, never its text parts. */
 data class MessageAttribution(
@@ -17,6 +18,8 @@ data class MessageAttribution(
     /** An agent sender's runtime, for its mark when it has no face. */
     val agentRuntime: String? = null,
     val sentAt: String? = null,
+    /** A removed person (MEP-1272): the app's label and a neutral face. */
+    val removed: Boolean = false,
 ) {
     val label: String get() = viaName?.let { "$name · via $it" } ?: name
     val isEvent: Boolean get() = source == "agent.thread" || source == "agent.resource"
@@ -34,7 +37,7 @@ data class MessageAttribution(
             val sentAt = metadata["sentAt"]?.stringValue ?: return null
             val sender = metadata["sender"] ?: return null
             val id = sender["id"]?.stringValue?.takeIf { it.isNotEmpty() } ?: return null
-            val name = sender["displayName"]?.stringValue ?: return null
+            val name = RemovedPerson.name(sender) ?: return null
             val via = sender["onBehalfOf"]?.takeIf {
                 source == "nuphos" && !it["id"]?.stringValue.isNullOrEmpty()
             }
@@ -44,12 +47,13 @@ data class MessageAttribution(
                 else -> "user"
             }
             if (sender["type"]?.stringValue != expected) return null
-            val viaName = via?.get("displayName")?.stringValue?.takeIf { it.isNotEmpty() }
+            val viaName = RemovedPerson.name(via)?.takeIf { it.isNotEmpty() }
             val post = if (source == "agent.resource" && id.startsWith(CHANNEL_PREFIX)) ChannelPostPreview.parse(metadata["channelPost"]) else null
             val session = metadata["sourceSessionId"]?.stringValue?.takeIf { source == "agent.thread" && it.isNotEmpty() }
             val runtime = sender["agentRuntime"]?.stringValue?.takeIf { expected == "agent" && it.isNotEmpty() }
-            return MessageAttribution(id, name, expected, source, viaName, SenderAvatar.trusted(sender["avatarURL"]?.stringValue), post,
-                session, runtime, sentAt)
+            val removed = RemovedPerson.isRemoved(sender)
+            return MessageAttribution(id, name, expected, source, viaName,
+                SenderAvatar.trusted(sender["avatarURL"]?.stringValue)?.takeUnless { removed }, post, session, runtime, sentAt, removed)
         }
     }
 }
@@ -84,6 +88,8 @@ data class ChannelPostPreview(
     val runtime: String?,
     val text: String,
     val more: Int,
+    /** Posted by a removed person (MEP-1272). */
+    val removed: Boolean = false,
 ) {
     companion object {
         fun parse(value: JsonValue?): ChannelPostPreview? {
@@ -92,10 +98,11 @@ data class ChannelPostPreview(
             val more = value["more"]?.numberValue ?: return null
             val sender = value["sender"] ?: return null
             val senderId = sender["id"]?.stringValue?.takeIf { it.isNotEmpty() } ?: return null
-            val name = sender["displayName"]?.stringValue ?: return null
+            val name = RemovedPerson.name(sender) ?: return null
             val agent = sender["type"]?.stringValue == "agent"
-            return ChannelPostPreview(id, name, SenderAvatar.trusted(sender["avatarURL"]?.stringValue),
-                senderId.takeIf { agent }, sender["agentRuntime"]?.stringValue?.takeIf { agent }, text, maxOf(0, more.toInt()))
+            val removed = RemovedPerson.isRemoved(sender)
+            return ChannelPostPreview(id, name, SenderAvatar.trusted(sender["avatarURL"]?.stringValue)?.takeUnless { removed },
+                senderId.takeIf { agent }, sender["agentRuntime"]?.stringValue?.takeIf { agent }, text, maxOf(0, more.toInt()), removed)
         }
     }
 }

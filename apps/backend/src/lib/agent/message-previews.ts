@@ -22,6 +22,7 @@ export function parseChannelPost(value: unknown): ChannelPostPreview | undefined
       displayName: s.displayName,
       ...(trustedAvatarURL(s.avatarURL) ? { avatarURL: s.avatarURL } : {}),
       ...(nonEmpty(s.agentRuntime) ? { agentRuntime: s.agentRuntime } : {}),
+      ...(s.removed === true ? { removed: true as const } : {}),
     },
     text: p.text,
     more: Math.max(0, p.more!),
@@ -46,4 +47,24 @@ export function answeredCardPreview(m: Partial<MessageMetadata>) {
       options: card.options,
     },
   }
+}
+
+type RemovedMarks = {
+  sender?: { removed?: unknown; onBehalfOf?: { removed?: unknown } }
+  replyTo?: { removed?: unknown }
+}
+
+/**
+ * Mexerica (MEP-1272): keeps the server's mark on a person whose account was deleted and
+ * anonymized, on the sender, the user an agent token acted for, and a quoted author.
+ */
+export function withRemovedMarks(raw: Partial<MessageMetadata>, parsed: MessageMetadata) {
+  const marks = raw as RemovedMarks
+
+  if (marks.sender?.removed === true) parsed.sender.removed = true
+  if (marks.sender?.onBehalfOf?.removed === true && parsed.sender.onBehalfOf)
+    parsed.sender.onBehalfOf.removed = true
+  if (marks.replyTo?.removed === true && parsed.replyTo) parsed.replyTo.removed = true
+
+  return parsed
 }
