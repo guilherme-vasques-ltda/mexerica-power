@@ -5,6 +5,9 @@ const BOOT = `
 await import('@/index-app')
 await Bun.sleep(200)
 console.log('index-app imported')
+const { slackDecisionCardHooks } = await import('@/mexerica/slack-decision-hooks')
+slackDecisionCardHooks()
+console.log('slack decision card hooks registered')
 process.exit(0)
 `
 
@@ -23,5 +26,7 @@ describe('index-app at import', () => {
 
     expect(stderr).not.toContain('Database not connected')
     expect(stdout).toContain('index-app imported')
+    // lib/agent/db reaches the Slack decision cards only through these hooks.
+    expect(stdout).toContain('slack decision card hooks registered')
   }, 60_000)
 })
