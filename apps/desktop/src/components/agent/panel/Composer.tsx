@@ -8,8 +8,7 @@ import { withEngine } from '../../../mexerica/chat/chatEngine'
 import { ComposerCard } from '../../../mexerica/chat/ComposerCard'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { MachineRamStatus } from '../../../mexerica/machine-memory/MachineRamStatus'
-import { useMemoryHold } from '../../../mexerica/machine-memory/useMemoryHold'
-import { useMachineMemory } from '../../../mexerica/machine-memory/useMachineMemory'
+import { useMachineNotices } from '../../../mexerica/machine-memory/useMachineNotices'
 import { CitationChipsList } from '../../../mexerica/citations/CitationChip'
 import { composeMessageWithCitations } from '../../../mexerica/citations/citationModel'
 import { clearCitations, useDraftCitations } from '../../../mexerica/citations/citationStore'
@@ -159,17 +158,6 @@ export function Composer({
     newChat || (!runtimeControl?.statusOnly && shouldSwitchAgent(runtimeControl))
       ? () => setAgentMenuOpen(true)
       : undefined
-  const machine = useMachineMemory(runtimeControl)
-  const memoryHold = useMemoryHold({
-    memory: machine.memory,
-    active: newChat && !readOnly,
-    submit: () => actions.submit(),
-    chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
-  })
-  const sendBlocked =
-    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason) ||
-    modelControl.saving ||
-    outbox?.isOffline === true
   const state = useComposerState({
     hero,
     readOnly,
@@ -179,6 +167,19 @@ export function Composer({
     promptSuggestion,
     placeholder,
   })
+  const { filePaths, isEmpty } = state
+  const { machine, memoryHold, pressureHandoff } = useMachineNotices({
+    runtimeControl,
+    newChat,
+    readOnly,
+    hasUnsyncedLocalFiles: filePaths.length > 0,
+    submit: () => actions.submit(),
+    chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
+  })
+  const sendBlocked =
+    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason) ||
+    modelControl.saving ||
+    outbox?.isOffline === true
 
   const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
@@ -215,7 +216,6 @@ export function Composer({
     dropRegisterRef,
     recall,
   })
-  const { filePaths, isEmpty } = state
   const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
   const picker = modelSession ? modelControl : newConversationModelControl
   const sendDisabled = sendBlocked || !hasPayload || readOnly
@@ -231,6 +231,7 @@ export function Composer({
       <div className="relative w-full">
         {queued}
         {memoryHold.notice}
+        {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
             {...{ outbox, actions, filePaths, control: runtimeControl }}
