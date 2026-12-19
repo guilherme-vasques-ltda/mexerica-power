@@ -102,7 +102,7 @@ export function parseLinkPreviewAnswer(raw: unknown, url: string): LinkPreviewAn
   if (!body || typeof body.enabled !== 'boolean') return null
   const preview = record(body.preview)
 
-  if (!body.enabled || preview?.url !== url)
+  if (!body.enabled || !preview || preview.url !== url)
     return { enabled: body.enabled, preview: null }
   const image =
     typeof preview.image === 'string' &&

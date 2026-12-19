@@ -5,7 +5,6 @@ import { test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-
 import {
   chatPreviewSettingsPatch,
   MAX_MAP_IMAGE_LENGTH,
