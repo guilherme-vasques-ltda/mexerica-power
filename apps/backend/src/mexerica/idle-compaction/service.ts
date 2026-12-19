@@ -9,7 +9,6 @@ import { turnRunner } from '@/lib/agent/turn-runner'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
-import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { IDLE_COMPACTION_COMMAND } from './policy'
 import { IDLE_COMPACTION_SOURCE } from './schedule'
@@ -67,7 +66,7 @@ function resolveDeps(deps: IdleCompactionDeps, fallbackClock: () => Date): Resol
     hasActiveRun: deps.hasActiveRun ?? turnRunner.hasActiveAgentRunForSession,
     hasQueuedMessage: deps.hasQueuedMessage ?? hasQueuedTranscriptMessage,
     claimSession: deps.claimSession ?? turnRunner.claimAgentRunForSession,
-    loadPriorMessages: deps.loadPriorMessages ?? defaultLoadPriorMessages,
+    loadPriorMessages: deps.loadPriorMessages ?? (async () => []),
     runCompact: deps.runCompact ?? turnRunner.runAgentForTrigger,
     mintToken: deps.mintToken ?? ((userId: string) => signNuphosToken(userId, 60 * 60)),
   }
@@ -77,7 +76,19 @@ function summarizeError(error: unknown): string {
   return (error instanceof Error ? error.message : String(error)).slice(0, 300)
 }
 
-async function defaultLoadPriorMessages(intent: IdleCompactionIntent): Promise<UIMessage[]> {
+export type TranscriptMessageInput = {
+  messageId: string
+  role: string
+  parts: unknown[]
+  metadata?: unknown
+  origin?: unknown
+  turnKind?: unknown
+}
+
+export async function loadIdleCompactionPriorMessages(
+  intent: IdleCompactionIntent,
+  toUiMessage: (message: TranscriptMessageInput) => UIMessage | null,
+): Promise<UIMessage[]> {
   const history = await readTurnHistory(
     { targetSessionId: intent.sessionId, userId: intent.userId, teamId: intent.teamId ?? '' },
     [],
@@ -87,7 +98,7 @@ async function defaultLoadPriorMessages(intent: IdleCompactionIntent): Promise<U
   if (!history) return []
 
   return history.messages
-    .map(persistedMessageToUiMessage)
+    .map(toUiMessage)
     .filter((message): message is UIMessage => message !== null)
 }
 

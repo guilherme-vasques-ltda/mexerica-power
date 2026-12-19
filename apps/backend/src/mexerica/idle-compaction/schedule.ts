@@ -258,6 +258,7 @@ export async function cancelIdleCompactionForSession(
   reason: string,
   now = new Date(),
 ): Promise<void> {
+  if (!config.mexericaIdleWarmCompaction) return
   try {
     await cancelPendingCompactions(sessionId, reason, now)
   } catch (error) {
