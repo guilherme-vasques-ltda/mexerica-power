@@ -11,6 +11,7 @@ import { ObjectId } from 'mongodb'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import * as admission from '@/lib/agent/run-admission'
 import * as runStore from '@/lib/agent/run-store'
+import * as redisStore from '@/lib/redis'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { getSessionBypass, setSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -18,14 +19,17 @@ import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
-import { listBergaRequests } from '@/mexerica/berga/dispatch'
+import { bergaDispatchDeps, listBergaRequests } from '@/mexerica/berga/dispatch'
+import { bergaRequests } from '@/mexerica/berga/dispatch-store'
 import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { listBergaProposals } from '@/mexerica/berga/proposals'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
+import { withDelegateCard } from '@/mexerica/voice/relay/berga-delegate-voice'
 import { heldByVoice } from '@/mexerica/voice/relay/origin'
+import { voicePreferenceCollection } from '@/mexerica/voice/speech-voices'
 import { persistPreviewTurnContext } from '@/routes/agent/chat-preview-prepare'
 import { HUMAN_SENDER_SOURCES } from '@/routes/agent/run-registry'
 
@@ -225,6 +229,137 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
         await agentConversations().updateOne({ sessionId: mike }, { $set: { title: 'Mike' } })
       }
     })
+
+  test('with both switches on, a short request the person confirms aloud, inside what they allowed for that call, is forwarded once, held; anything else is refused as before', async () => {
+    const switches = { ...config.mexericaVoice }
+    const dispatch = { ...bergaDispatchDeps }
+    const started: { botId: string; taskId: string }[] = []
+    const CALL = 'call-fixture'
+    const short = { steps: [{ botId: mike, title: 'x', prompt: 'resuma os pedidos abertos' }] }
+    const allow = (callId: string | undefined, bots = [mike]) =>
+      voicePreferenceCollection().updateOne(
+        { _id: scope.userId },
+        {
+          $set: {
+            bergaDrive: {
+              version: 1,
+              teamId: scope.teamId,
+              bots,
+              actions: ['task'],
+              grantedAt: new Date(),
+              expiresAt: new Date(Date.now() + 15 * 60_000),
+              ...(callId ? { callId } : {}),
+            },
+          },
+        } as never,
+        { upsert: true },
+      )
+    /** The call's view of the conversation, answering the one card it is shown, as its operator does. */
+    const call = (id: string) =>
+      withDelegateCard(
+        {
+          waiting: () => Promise.resolve({ count: 0, ids: [], card: null }),
+          find: () => Promise.resolve(null),
+          allowOnce: () => Promise.resolve(false),
+          denyOnce: () => Promise.resolve(false),
+        } as never,
+        { id, userId: scope.userId, sessionId: berga },
+      )
+    const answer = async (yes: boolean, id = CALL) => {
+      for (let tries = 0; tries < 100; tries++) {
+        const { card } = await call(id).waiting()
+
+        if (card) return yes ? call(id).allowOnce(card.waitId) : call(id).denyOnce(card.waitId)
+        await Bun.sleep(10)
+      }
+
+      return false
+    }
+    const redis = spyOn(redisStore, 'redisEnabled').mockReturnValue(true)
+
+    Object.assign(bergaDispatchDeps, {
+      prepareThread: (actor: { sessionId: string }) => {
+        const threadId = `task-${String(started.length)}`
+
+        started.push({ botId: actor.sessionId, taskId: threadId })
+
+        return Promise.reject(new Error('stop here: the Task itself is another test'))
+      },
+      pickRoute: () => Promise.resolve({ reason: 'fixture' }),
+      releaseRoute: () => Promise.resolve(),
+    })
+    await agentConversations().updateOne(
+      { sessionId: berga },
+      { $set: { voiceTurn: { proven: true } } },
+    )
+    try {
+      // Switch off, as it ships: refused, and nothing is asked of any call.
+      Object.assign(config.mexericaVoice, { berga: true, bergaActs: false })
+      await allow(CALL)
+      let { tools } = await turn('voice-acts-off', 'call')
+
+      expect((await tools.berga_delegate!(short)).isError).toBe(true)
+      expect((await call(CALL).waiting()).count).toBe(0)
+      Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+      // Allowed, but no call took it; taken by a call, but for another Bot; more than one step.
+      for (const [callId, bots, args] of [
+        [undefined, [mike], short],
+        [CALL, [], short],
+        [CALL, [mike], { steps: [short.steps[0], short.steps[0]] }],
+      ] as const) {
+        await allow(callId, [...bots])
+        ;({ tools } = await turn(`voice-acts-${randomUUID()}`, 'call'))
+        expect((await tools.berga_delegate!(args)).isError).toBe(true)
+        expect((await call(CALL).waiting()).count).toBe(0)
+      }
+      await allow(CALL)
+      // The person says no: nothing is made.
+      ;({ tools } = await turn('voice-acts-no', 'call'))
+      const refused = tools.berga_delegate!(short)
+
+      expect(await answer(false)).toBe(true)
+      expect((await refused).isError).toBe(true)
+      // Another call of the same person never sees it, so it is never answered there.
+      expect(await listBergaRequests(scope)).toEqual([])
+      // The person says yes, in the call that took the permission.
+      ;({ tools } = await turn('voice-acts-yes', 'call'))
+      const forwarded = tools.berga_delegate!(short)
+
+      expect(await answer(true)).toBe(true)
+      const result = await forwarded
+
+      expect(result.isError, JSON.stringify(result.content)).not.toBe(true)
+      expect(result.structuredContent).toMatchObject({ forwarded: true })
+      const kept = await bergaRequests().find({ userId: scope.userId }).toArray()
+
+      // One request, of one step, for the Bot named, made as on a voice turn and tied to that call.
+      expect(kept).toHaveLength(1)
+      expect(kept[0]).toMatchObject({
+        originSessionId: berga,
+        voice: true,
+        voiceCallId: CALL,
+        turnKey: 'turn-voice-acts-yes',
+      })
+      expect(kept[0]?.steps.map((step) => [step.botId, step.prompt])).toEqual([
+        [mike, 'resuma os pedidos abertos'],
+      ])
+      expect(started).toEqual([{ botId: mike, taskId: 'task-0' }])
+      // The yes is no owner stamp: every other tool of the same turn still refuses.
+      for (const name of ['berga_stop', 'berga_propose_bot', 'berga_tower', 'memory_get'])
+        expect([name, (await tools[name]!({ requestId: kept[0]?._id })).isError]).toEqual([
+          name,
+          true,
+        ])
+      expect(await listBergaProposals(scope)).toEqual([])
+    } finally {
+      Object.assign(config.mexericaVoice, switches)
+      Object.assign(bergaDispatchDeps, dispatch)
+      redis.mockRestore()
+      await agentConversations().updateOne({ sessionId: berga }, { $unset: { voiceTurn: '' } })
+      await voicePreferenceCollection().deleteOne({ _id: scope.userId })
+      await bergaRequests().deleteMany({ userId: scope.userId })
+    }
+  }, 30_000)
 
   test('the same request typed in the app passes that check: the stamp is the only difference', async () => {
     const { context, tools } = await turn('typed-1', 'app')

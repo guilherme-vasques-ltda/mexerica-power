@@ -1,6 +1,6 @@
 // BERGA delegation against a real MongoDB, through the native Task and report paths.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -14,6 +14,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
 import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
+import { voicePreferenceCollection } from '@/mexerica/voice/speech-voices'
 
 import { freshHandoff } from './autonomy-handoff'
 import { defaultGateDeps } from './autopilot-gate'
@@ -218,17 +219,72 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     await agentConversations().updateOne({ sessionId: BERGA }, {
       $set: { voiceTurn: { proven: true } },
     } as never)
-    await dispatchBerga(actor, 'said', one(AGENDA))
-    expect((await requestOf()).voice).toBe(true)
-    const task = await agentConversations().findOne({ sessionId: started.at(-1)!.taskId })
+    const allow = (callId: string, bots: string[]) =>
+      voicePreferenceCollection().updateOne(
+        { _id: USER },
+        {
+          $set: {
+            bergaDrive: {
+              version: 1,
+              teamId: TEAM,
+              bots,
+              actions: ['task'],
+              grantedAt: new Date(),
+              expiresAt: new Date(Date.now() + 15 * 60_000),
+              callId,
+            },
+          },
+        } as never,
+        { upsert: true },
+      )
 
-    expect(task).toMatchObject({ parentSessionId: AGENDA, voiceBorn: true })
-    expect(await agentConversations().findOne({ sessionId: AGENDA })).not.toHaveProperty(
-      'voiceBorn',
-    )
-    // The chat is freed later: the request, made while it was held, stays as it was made.
-    await agentConversations().updateOne({ sessionId: BERGA }, { $unset: { voiceTurn: '' } })
-    expect((await requestOf()).voice).toBe(true)
+    try {
+      // Made inside what the person allowed for the call that is on: kept with that call.
+      await allow('call-1', [AGENDA])
+      await dispatchBerga(actor, 'said', one(AGENDA))
+      expect(await requestOf()).toMatchObject({ voice: true, voiceCallId: 'call-1' })
+      const task = await agentConversations().findOne({ sessionId: started.at(-1)!.taskId })
+
+      expect(task).toMatchObject({ parentSessionId: AGENDA, voiceBorn: true })
+      expect(await agentConversations().findOne({ sessionId: AGENDA })).not.toHaveProperty(
+        'voiceBorn',
+      )
+      // The chat is freed later: the request, made while it was held, stays as it was made.
+      await agentConversations().updateOne({ sessionId: BERGA }, { $unset: { voiceTurn: '' } })
+      expect((await requestOf()).voice).toBe(true)
+      // The call ended, or the permission is another call's or for another Bot: no step starts.
+      await agentConversations().updateOne({ sessionId: BERGA }, {
+        $set: { voiceTurn: { proven: true } },
+      } as never)
+      for (const [turn, change] of [
+        ['ended', () => voicePreferenceCollection().deleteOne({ _id: USER })],
+        ['other-bot', () => allow('call-1', [INBOX])],
+      ] as const) {
+        await bergaRequests().deleteMany({ userId: USER })
+        await allow('call-1', [AGENDA])
+        const before = started.length
+        const made = spyOn(bergaDispatchDeps, 'pickRoute').mockImplementationOnce(async () => {
+          // Between the request being kept and its step starting.
+          await change()
+
+          return { reason: 'never reached' }
+        })
+
+        await change()
+        await dispatchBerga(actor, turn, one(AGENDA))
+        made.mockRestore()
+        const kept = await requestOf()
+
+        expect([turn, kept.steps[0]?.status]).toEqual([turn, 'failed'])
+        expect(kept.steps[0]?.reason).toContain('call')
+        expect(started).toHaveLength(before)
+        expect(
+          await agentConversations().countDocuments({ sessionId: kept.steps[0]!.sessionId }),
+        ).toBe(0)
+      }
+    } finally {
+      await voicePreferenceCollection().deleteOne({ _id: USER })
+    }
   })
 
   test('pause wins before a stale worker claims a step; concurrent resumes advance once', async () => {

@@ -6,6 +6,7 @@ import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
+import { voiceCallOf } from '@/mexerica/voice/relay/berga-delegate-voice'
 import { heldByVoice } from '@/mexerica/voice/relay/origin'
 
 import { deliverLate, deliverResult } from './dispatch-deliver'
@@ -172,6 +173,7 @@ export async function dispatchBerga(
   const first = parsed[0]?.title ?? ''
   // Read before anything is kept: a chat whose mark cannot be read starts nothing.
   const voice = await heldByVoice(origin.sessionId)
+  const voiceCallId = voice ? await voiceCallOf(scope) : undefined
 
   const raced = await reserveRequest({
     _id: id,
@@ -179,7 +181,7 @@ export async function dispatchBerga(
     teamId: actor.teamId,
     originSessionId: origin.sessionId,
     ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
-    ...(voice ? { voice: true as const } : {}),
+    ...(voice ? { voice: true as const, ...(voiceCallId ? { voiceCallId } : {}) } : {}),
     turnKey,
     stepsHash,
     locale: actor.locale,
