@@ -195,11 +195,8 @@ export function specialistTools() {
       'berga_consult',
       'Propose one private handoff. If the owner has enabled this exact rule, the server can start it and return a requestId. Otherwise wait for the owner in the control tower. The result returns here.',
       consult,
-      async ({ actor, turnKey }, { botId, title, prompt }) => {
-        const { proposeBerga } = berga()
-
-        return proposeBerga(actor, turnKey, { kind: 'handoff', botId, title, prompt })
-      },
+      ({ actor, turnKey }, { botId, title, prompt }) =>
+        berga().proposeBerga(actor, turnKey, { kind: 'handoff', botId, title, prompt }),
     ),
   ]
 }
@@ -230,13 +227,7 @@ export function leaderTools() {
       'Propose a new private specialist (up to 4 per turn) with role instructions, optional summary, and optional Mexeriquinha avatar id. Approved by the owner in this chat or the Tower. No connections granted.',
       proposedBot,
       ({ actor, turnKey }, { name, role, avatar, summary }) =>
-        berga().proposeBerga(actor, turnKey, {
-          kind: 'bot',
-          name,
-          role,
-          ...(avatar ? { avatar } : {}),
-          ...(summary ? { summary } : {}),
-        }),
+        berga().proposeBerga(actor, turnKey, { kind: 'bot', name, role, avatar, summary }),
     ),
     tool(
       'berga_stop',

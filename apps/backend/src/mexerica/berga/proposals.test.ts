@@ -233,7 +233,10 @@ test('approving a bot proposal creates it with bypass=false, chosen avatar and e
   expect(input.title).toBe('Gentileza')
   expect(input.avatar).toBe('gentileza')
   expect(input.source).toEqual({ via: 'new_bot' })
-  expect(input.credentialAccess).toEqual(emptyBergaCredentials(actor.userId))
+  expect(input.credentialAccess).toEqual({
+    ...emptyBergaCredentials(actor.userId),
+    updatedAt: expect.any(Date) as unknown as Date,
+  })
 })
 
 test('handoff proposal ID stays unchanged and does not count against the bot cap', async () => {
