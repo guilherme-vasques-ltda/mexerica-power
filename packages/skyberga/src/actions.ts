@@ -345,20 +345,26 @@ export type ActionResult = Infer<typeof isActionResult>
 
 export const APPROVAL_TTL_MS = 20_000
 const hash = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)
+/** Why the fixed lock stopped this action: only the class, never the text that matched. */
+export const isApprovalLock = literal('password', 'vault', 'payment')
+export type ApprovalLock = Infer<typeof isApprovalLock>
 export const isApprovalChallenge = refine(
-  record({
-    ...scope,
-    ...windowIdentity,
-    ticketId: id,
-    requestId: id,
-    action: isAction,
-    argsHash: hash,
-    targetHash: hash,
-    issuedAt: counter,
-    expiresAt: counter,
-    decision: literal('pending'),
-    redactedSummary: displayText,
-  }),
+  record(
+    {
+      ...scope,
+      ...windowIdentity,
+      ticketId: id,
+      requestId: id,
+      action: isAction,
+      argsHash: hash,
+      targetHash: hash,
+      issuedAt: counter,
+      expiresAt: counter,
+      decision: literal('pending'),
+      redactedSummary: displayText,
+    },
+    { lock: isApprovalLock },
+  ),
   (c) => c.expiresAt - c.issuedAt === APPROVAL_TTL_MS,
 )
 export type ApprovalChallenge = Infer<typeof isApprovalChallenge>

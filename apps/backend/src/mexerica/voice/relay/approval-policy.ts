@@ -89,7 +89,9 @@ export function sensitive(card: { tool: string; title: string; input: unknown })
   const tool = voiceNormalize(card.tool).trim()
   // A request the server itself made for the call to confirm (berga-delegate-voice.ts) reads no
   // file: it is held to the words below, and no card an agent asks for carries this mark.
-  const serverMade = (card as { server?: unknown }).server === true && tool === 'berga_delegate'
+  const serverMade =
+    (card as { server?: unknown }).server === true &&
+    (tool === 'berga_delegate' || tool === 'calendar_create_event')
 
   if (!serverMade && (!READ_TOOLS.has(tool) || !explicitPlainTarget(tool, card.input))) return true
   const named = [card.tool, card.title, ...strings(card.input)]

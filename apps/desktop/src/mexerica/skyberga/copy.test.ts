@@ -8,6 +8,7 @@ import { LOCALES } from '../../i18n/languages.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
+import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
 
@@ -82,6 +83,19 @@ test('what Live and Act do on their own reads in all 10 app locales (MEP-1217)',
       assert.equal(sky(key, undefined, code), table[key])
     }
   }
+})
+
+test('why the card asks at the fixed lock reads in all 10 app locales (MEP-1220)', () => {
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    const table = LOCK_LOCALES[code as keyof typeof LOCK_LOCALES]
+
+    assert.ok(table, `Missing lock locale table for ${code}`)
+    for (const key of Object.keys(LOCK_PT_BR) as (keyof typeof LOCK_PT_BR)[]) {
+      assert.ok(table[key]?.trim(), `${code}: ${key}`)
+      assert.equal(sky(key, undefined, code), table[key])
+    }
+  }
+  assert.equal(sky('Payment|lock', undefined, 'en'), 'Payment')
 })
 
 test('the Live caption labels exist in all 10 app locales and name no internal part', () => {

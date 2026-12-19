@@ -2,7 +2,7 @@ import { consumeAnnounced } from './approval-consume'
 import { cardSignature, sensitive } from './approval-policy'
 import { holder, saidNo, saidYes } from './consent'
 import { afterGoodbye, whileWorking } from './ending'
-import { fixedText, forProvider } from './redact'
+import { CARD_INTRO, fixedText, forProvider } from './redact'
 import { TurnLedger, systemClock } from './turns'
 import { APP_ONLY_WHAT, SAID, UPDATE_PREFIX, botStatus, plainTitle, sentNote } from './words'
 
@@ -268,7 +268,7 @@ export class LiveOperator {
       return
     }
     const id = `card-${++this.cards}`
-    const full = `the Bot wants to: ${plainTitle(facts.title)}`
+    const full = `${CARD_INTRO}${plainTitle(facts.title)}`
     const read = sensitive(facts) ? undefined : await forProvider(full, 'card')
     const voice = this.options.wordTimes !== false && (read as string | undefined) === full
     const what = voice ? read : fixedText(APP_ONLY_WHAT)
