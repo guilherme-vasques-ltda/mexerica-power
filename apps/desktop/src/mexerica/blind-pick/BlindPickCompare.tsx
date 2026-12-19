@@ -106,21 +106,20 @@ function OpenComparison({
       </div>
 
       <div className="space-y-2 rounded-lg border border-line-control bg-surface-muted p-3">
-        <p className="text-[12.5px] font-semibold text-main">{t('6-step checklist')}</p>
+        <p className="text-[12.5px] font-semibold text-main">
+          {t('Review checklist for your chosen option (6 steps)')}
+        </p>
         <ul className="grid gap-2 sm:grid-cols-2">
           {BLIND_PICK_CRITERIA.map((criterion) => (
-            <li key={criterion} className="flex items-start gap-2">
-              <Checkbox
-                id={`blind-check-${criterion}`}
-                checked={checks[criterion]}
-                onCheckedChange={(checked) => toggle(criterion, checked)}
-                className="mt-0.5"
-              />
-              <label
-                htmlFor={`blind-check-${criterion}`}
-                className="cursor-pointer text-[12.5px] leading-5 text-main"
-              >
-                {criterionLabel(criterion)}
+            <li key={criterion}>
+              <label className="flex cursor-pointer items-start gap-2 text-[12.5px] leading-5 text-main">
+                <Checkbox
+                  disabled={pending}
+                  checked={checks[criterion]}
+                  onCheckedChange={(checked) => toggle(criterion, checked)}
+                  className="mt-0.5"
+                />
+                <span>{criterionLabel(criterion)}</span>
               </label>
             </li>
           ))}
@@ -149,7 +148,7 @@ function OpenComparison({
         <Button size="sm" variant="secondary" disabled={pending} onClick={() => decide('A')}>
           {t('Choose Option A')}
         </Button>
-        <Button size="sm" disabled={pending} onClick={() => decide('B')}>
+        <Button size="sm" variant="secondary" disabled={pending} onClick={() => decide('B')}>
           {t('Choose Option B')}
         </Button>
       </div>
@@ -209,7 +208,9 @@ function RevealedComparison({
       </div>
 
       <div className="space-y-2 rounded-lg border border-line-control bg-surface-muted p-3">
-        <p className="text-[12.5px] font-semibold text-main">{t('6-step checklist')}</p>
+        <p className="text-[12.5px] font-semibold text-main">
+          {t('Review checklist for your chosen option (6 steps)')}
+        </p>
         <ul className="grid gap-1.5 sm:grid-cols-2">
           {BLIND_PICK_CRITERIA.map((criterion) => {
             const passed = view.checks[criterion]

@@ -49,10 +49,7 @@ export type BlindPickScope = BlindPickAccountScope & { sourceSessionId: string }
 export type CreateBlindPickPayload = {
   sourceSessionId: string
   promptSummary?: string
-  candidates: [
-    { sessionId: string; text: string; label?: string },
-    { sessionId: string; text: string; label?: string },
-  ]
+  candidates: [string, string]
 }
 export type PickBlindOptionPayload = {
   choice: BlindPickChoice

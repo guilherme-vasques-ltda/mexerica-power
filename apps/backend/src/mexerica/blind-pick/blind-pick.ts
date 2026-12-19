@@ -24,11 +24,6 @@ export const BLIND_PICK_MAX_NOTE = 500
 export const BLIND_PICK_MAX_LABEL = 160
 
 const SESSION_ID = z.string().regex(/^[\w:-][\w.:-]{0,127}$/u)
-const candidateSchema = z.strictObject({
-  sessionId: SESSION_ID,
-  text: z.string().trim().min(1).max(BLIND_PICK_MAX_CANDIDATE_TEXT),
-  label: z.string().trim().max(BLIND_PICK_MAX_LABEL).optional(),
-})
 
 export const blindPickChecksSchema = z.strictObject({
   complete: z.boolean(),
@@ -42,7 +37,7 @@ export const blindPickChecksSchema = z.strictObject({
 export const createBlindPickSchema = z.strictObject({
   sourceSessionId: SESSION_ID,
   promptSummary: z.string().trim().max(BLIND_PICK_MAX_PROMPT).optional(),
-  candidates: z.tuple([candidateSchema, candidateSchema]),
+  candidates: z.tuple([SESSION_ID, SESSION_ID]),
 })
 
 export const pickBlindOptionSchema = z.strictObject({
@@ -207,7 +202,7 @@ function validateChecks(checks: BlindPickChecks): BlindPickChecks {
 
   for (const key of BLIND_PICK_CRITERIA) {
     if (typeof checks[key] !== 'boolean') {
-      throw new AppError(400, 'incomplete_checklist', 'Complete all 6 checklist items first.')
+      throw new AppError(400, 'incomplete_checklist', 'Please include all 6 checklist items.')
     }
     out[key] = checks[key]
   }

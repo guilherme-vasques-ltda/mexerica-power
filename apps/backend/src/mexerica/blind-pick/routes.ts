@@ -3,10 +3,12 @@ import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
 import { getReadableConversation } from '@/lib/agent/db/conversations'
+import { agentMessages } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import {
+  BLIND_PICK_MAX_CANDIDATE_TEXT,
   BLIND_PICK_MAX_LABEL,
   blindPickView,
   createBlindPick,
@@ -23,7 +25,7 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 type Env = { Variables: TeamAuthVariables }
 type ReadableTask = Pick<
   AgentConversation,
-  'sessionId' | 'teamId' | 'title' | 'kind' | 'external' | 'avatar' | 'archivedAt'
+  'sessionId' | 'userId' | 'teamId' | 'title' | 'kind' | 'external' | 'avatar' | 'archivedAt'
 >
 
 export type BlindPickRouteDependencies = {
@@ -32,6 +34,7 @@ export type BlindPickRouteDependencies = {
     userId: string,
     teamId: string,
   ) => Promise<ReadableTask | null>
+  loadLatestOutput: (sessionId: string, teamId: string, userId: string) => Promise<string | null>
   insert: (doc: BlindPickDoc) => Promise<void>
   findById: (actor: BlindPickActor, id: string) => Promise<BlindPickDoc | null>
   list: (actor: BlindPickActor, sourceSessionId?: string, limit?: number) => Promise<BlindPickDoc[]>
@@ -74,10 +77,35 @@ async function requireReadableTask(
   return task
 }
 
-function resolveCandidateLabel(provided: string | undefined, task: ReadableTask): string {
-  const cleanProvided = provided?.trim()
+export function extractAssistantPartsText(parts: unknown[]): string {
+  return parts
+    .map((part) => {
+      if (!part || typeof part !== 'object') return ''
+      const record = part as Record<string, unknown>
 
-  if (cleanProvided) return cleanProvided.slice(0, BLIND_PICK_MAX_LABEL)
+      return record.type === 'text' && typeof record.text === 'string' ? record.text : ''
+    })
+    .filter((chunk) => chunk.trim() !== '')
+    .join('\n')
+}
+
+async function loadLatestOutput(
+  sessionId: string,
+  _teamId: string,
+  ownerUserId: string,
+): Promise<string | null> {
+  const message = await agentMessages().findOne(
+    { sessionId, userId: ownerUserId, role: 'assistant' },
+    { sort: { createdAt: -1, index: -1 }, maxTimeMS: 500 },
+  )
+
+  if (!message) return null
+  const text = extractAssistantPartsText(message.parts).trim()
+
+  return text ? text.slice(0, BLIND_PICK_MAX_CANDIDATE_TEXT) : null
+}
+
+function resolveCandidateLabel(task: ReadableTask): string {
   const cleanTitle = task.title.trim()
 
   if (cleanTitle) return cleanTitle.slice(0, BLIND_PICK_MAX_LABEL)
@@ -85,8 +113,15 @@ function resolveCandidateLabel(provided: string | undefined, task: ReadableTask)
   return task.sessionId.slice(0, BLIND_PICK_MAX_LABEL)
 }
 
+function boundCandidateOutput(raw: string | null): string {
+  const trimmed = raw?.trim() ?? ''
+
+  return trimmed.slice(0, BLIND_PICK_MAX_CANDIDATE_TEXT).trim()
+}
+
 const defaultDeps: BlindPickRouteDependencies = {
   readConversation: getReadableConversation,
+  loadLatestOutput,
   insert: insertBlindPick,
   findById: findBlindPickById,
   list: listBlindPicks,
@@ -132,8 +167,9 @@ export function createBlindPickRoutes(deps: BlindPickRouteDependencies = default
   app.post('/', zv('json', createBlindPickSchema), async (c) => {
     const actor = { teamId: c.get('teamId'), userId: c.get('userId') }
     const body = c.req.valid('json')
+    const [firstId, secondId] = body.candidates
 
-    if (body.candidates[0].sessionId === body.candidates[1].sessionId) {
+    if (firstId === secondId) {
       throw new AppError(
         400,
         'identical_candidates',
@@ -143,9 +179,24 @@ export function createBlindPickRoutes(deps: BlindPickRouteDependencies = default
 
     const [, firstTask, secondTask] = await Promise.all([
       requireReadableTask(deps, body.sourceSessionId, actor),
-      requireReadableTask(deps, body.candidates[0].sessionId, actor),
-      requireReadableTask(deps, body.candidates[1].sessionId, actor),
+      requireReadableTask(deps, firstId, actor),
+      requireReadableTask(deps, secondId, actor),
     ])
+
+    const [firstRaw, secondRaw] = await Promise.all([
+      deps.loadLatestOutput(firstTask.sessionId, actor.teamId, firstTask.userId),
+      deps.loadLatestOutput(secondTask.sessionId, actor.teamId, secondTask.userId),
+    ])
+    const firstText = boundCandidateOutput(firstRaw)
+    const secondText = boundCandidateOutput(secondRaw)
+
+    if (!firstText || !secondText) {
+      throw new AppError(
+        400,
+        'missing_candidate_output',
+        'Both tasks must have an assistant response before comparing.',
+      )
+    }
 
     const doc = createBlindPick(
       actor,
@@ -155,13 +206,13 @@ export function createBlindPickRoutes(deps: BlindPickRouteDependencies = default
         candidates: [
           {
             sessionId: firstTask.sessionId,
-            text: body.candidates[0].text,
-            label: resolveCandidateLabel(body.candidates[0].label, firstTask),
+            text: firstText,
+            label: resolveCandidateLabel(firstTask),
           },
           {
             sessionId: secondTask.sessionId,
-            text: body.candidates[1].text,
-            label: resolveCandidateLabel(body.candidates[1].label, secondTask),
+            text: secondText,
+            label: resolveCandidateLabel(secondTask),
           },
         ],
       },

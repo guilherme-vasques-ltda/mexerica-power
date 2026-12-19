@@ -9,7 +9,13 @@ import { t } from '../../i18n'
 
 import { BlindPickCompare } from './BlindPickCompare'
 import { BlindPickSetup } from './BlindPickSetup'
-import { BlindPickError, createBlindPick, listBlindPicks, pickBlindOption } from './contract'
+import {
+  BlindPickError,
+  createBlindPick,
+  getBlindPick,
+  listBlindPicks,
+  pickBlindOption,
+} from './contract'
 
 import type { TaskOption } from './BlindPickSetup'
 import type {
@@ -38,7 +44,13 @@ async function loadCandidateTasks(teamId: string, currentSessionId: string): Pro
     return page.conversations
       .filter(
         (item) =>
-          item.sessionId !== currentSessionId && !item.kind && !item.avatar && !item.archivedAt,
+          item.sessionId !== currentSessionId &&
+          !item.kind &&
+          !item.avatar &&
+          !item.external &&
+          !item.externalBotDirect &&
+          !item.externalBotPrivateRoom &&
+          !item.archivedAt,
       )
       .map((item) => ({
         sessionId: item.sessionId,
@@ -120,15 +132,15 @@ function BlindPickTrigger({
     } catch (error) {
       if (error instanceof BlindPickError && error.status === 409) {
         toast.error(t('This blind comparison was already decided.'))
-        const latest = await listBlindPicks(
-          { teamId, userId, sourceSessionId: sessionId },
-          sendBlindPick,
-        ).catch(() => [])
+        const [refreshed, latest] = await Promise.all([
+          getBlindPick({ teamId, userId }, active.id, sendBlindPick).catch(() => null),
+          listBlindPicks({ teamId, userId, sourceSessionId: sessionId }, sendBlindPick).catch(
+            () => [],
+          ),
+        ])
 
         setHistory(latest)
-        const updated = latest.find((item) => item.id === active.id) ?? null
-
-        setActive(updated)
+        setActive(refreshed)
       } else {
         toast.apiError(t('Could not save blind comparison choice'), error)
       }

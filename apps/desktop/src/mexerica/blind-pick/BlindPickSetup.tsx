@@ -38,17 +38,10 @@ export function BlindPickSetup({
 }: Props) {
   const [promptSummary, setPromptSummary] = useState('')
   const [secondSessionId, setSecondSessionId] = useState('')
-  const [firstText, setFirstText] = useState('')
-  const [secondText, setSecondText] = useState('')
 
   const resolvedSecondId = secondSessionId || (tasks[0]?.sessionId ?? '')
   const trimmedSecondId = resolvedSecondId.trim()
-  const canStart =
-    !pending &&
-    Boolean(trimmedSecondId) &&
-    trimmedSecondId !== sourceSessionId &&
-    Boolean(firstText.trim()) &&
-    Boolean(secondText.trim())
+  const canStart = !pending && Boolean(trimmedSecondId) && trimmedSecondId !== sourceSessionId
 
   const submit = () => {
     if (!canStart) return
@@ -57,10 +50,7 @@ export function BlindPickSetup({
     onCreate({
       sourceSessionId,
       ...(summary ? { promptSummary: summary } : {}),
-      candidates: [
-        { sessionId: sourceSessionId, text: firstText.trim() },
-        { sessionId: trimmedSecondId, text: secondText.trim() },
-      ],
+      candidates: [sourceSessionId, trimmedSecondId],
     })
   }
 
@@ -73,7 +63,7 @@ export function BlindPickSetup({
         <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-main" />
         <p>
           {t(
-            'Running two independent attempts uses roughly 2× AI credits and time. Always opt-in.',
+            'Running a second independent attempt (e.g. with Fork) uses roughly 2× AI credits and time. Use this for critical deliverables.',
           )}
         </p>
       </div>
@@ -89,59 +79,38 @@ export function BlindPickSetup({
         />
       </label>
 
-      <label className="block space-y-1">
-        <span className="font-medium text-main">{t('Attempt 1 (current task)')}</span>
-        <textarea
-          className={`${fieldClass} w-full resize-y p-2.5`}
-          rows={4}
-          maxLength={BLIND_PICK_LIMITS.candidateText}
-          value={firstText}
-          placeholder={t('Paste the final deliverable from Attempt 1.')}
-          onChange={(event) => setFirstText(event.target.value)}
-        />
-      </label>
-
-      <div className="space-y-2">
-        <div className="space-y-1">
-          <span className="block font-medium text-main">{t('Second task')}</span>
-          {tasks.length > 0 ? (
-            <AppSelect
-              value={resolvedSecondId}
-              onValueChange={setSecondSessionId}
-              placeholder={t('Choose a second task')}
-              ariaLabel={t('Second task')}
-              options={tasks.map((task) => ({
-                value: task.sessionId,
-                label: task.title,
-              }))}
-            />
-          ) : (
-            <div className="space-y-1">
-              <p className="text-[12px] text-secondary">
-                {t('No other visible tasks found. Enter a task ID below.')}
-              </p>
-              <input
-                aria-label={t('Second task ID')}
-                className={`${fieldClass} h-9 w-full px-3`}
-                value={secondSessionId}
-                placeholder={t('Second task ID')}
-                onChange={(event) => setSecondSessionId(event.target.value)}
-              />
-            </div>
-          )}
-        </div>
-
-        <label className="block space-y-1">
-          <span className="font-medium text-main">{t('Attempt 2')}</span>
-          <textarea
-            className={`${fieldClass} w-full resize-y p-2.5`}
-            rows={4}
-            maxLength={BLIND_PICK_LIMITS.candidateText}
-            value={secondText}
-            placeholder={t('Paste the final deliverable from Attempt 2.')}
-            onChange={(event) => setSecondText(event.target.value)}
+      <div className="space-y-1.5">
+        <span className="block font-medium text-main">{t('Second task')}</span>
+        {tasks.length > 0 ? (
+          <AppSelect
+            value={resolvedSecondId}
+            onValueChange={setSecondSessionId}
+            placeholder={t('Choose a second task')}
+            ariaLabel={t('Second task')}
+            options={tasks.map((task) => ({
+              value: task.sessionId,
+              label: task.title,
+            }))}
           />
-        </label>
+        ) : (
+          <div className="space-y-1">
+            <p className="text-[12px] text-secondary">
+              {t('No other visible tasks found. Enter a task ID below.')}
+            </p>
+            <input
+              aria-label={t('Second task ID')}
+              className={`${fieldClass} h-9 w-full px-3`}
+              value={secondSessionId}
+              placeholder={t('Second task ID')}
+              onChange={(event) => setSecondSessionId(event.target.value)}
+            />
+          </div>
+        )}
+        <p className="text-[12px] text-secondary">
+          {t(
+            'The latest responses from this task and the second task are loaded automatically and shuffled as Option A and Option B.',
+          )}
+        </p>
       </div>
 
       <div className="flex justify-end">
