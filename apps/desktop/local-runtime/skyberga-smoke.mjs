@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,6 +14,8 @@ const helpers = [
   'skyberga-guard',
   'skyberga-overlay',
   'skyberga-capture',
+  'skyberga-ocr',
+  'skyberga-asr',
   'skyberga-executor',
   'skyberga-fixture',
 ]
@@ -23,6 +25,33 @@ if (process.platform !== 'darwin' || process.arch !== 'arm64') {
 const supplied = process.argv[2]
 const out = supplied ?? mkdtempSync(join(tmpdir(), 'skyberga-smoke-'))
 const binary = (name) => join(out, name)
+const FIXTURE_BUNDLE_ID = 'computer.mexerica.skyberga.fixture'
+/**
+ * The fixture as a minimal app bundle, so it has a bundle id like any app a person uses.
+ * The executor refuses a process without one (MEP-988), so a bare binary cannot be the target.
+ */
+function bundledFixture() {
+  const contents = join(out, 'SkybergaFixture.app', 'Contents')
+  const executable = join(contents, 'MacOS', 'skyberga-fixture')
+
+  mkdirSync(join(contents, 'MacOS'), { recursive: true })
+  copyFileSync(binary('skyberga-fixture'), executable)
+  writeFileSync(
+    join(contents, 'Info.plist'),
+    `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>${FIXTURE_BUNDLE_ID}</string>
+<key>CFBundleName</key><string>Skyberga Fixture</string>
+<key>CFBundleExecutable</key><string>skyberga-fixture</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><true/>
+</dict></plist>
+`,
+  )
+
+  return executable
+}
 const run = (name, args, options = {}) =>
   execFileSync(binary(name), args, { timeout: 5000, ...options })
 try {
@@ -34,7 +63,9 @@ try {
           'swiftc',
           '-target',
           'arm64-apple-macosx14.0',
-          ...(helper === 'skyberga-capture' ? ['-parse-as-library'] : []),
+          ...(helper === 'skyberga-capture' || helper === 'skyberga-ocr'
+            ? ['-parse-as-library']
+            : []),
           join(source, helper + '.swift'),
           '-o',
           binary(helper),
@@ -67,7 +98,7 @@ try {
   if (!permissions.screenRecording) {
     console.log('Live FixtureApp capture skipped: Screen Recording pending')
   } else {
-    const fixture = spawn(binary('skyberga-fixture'), { stdio: ['pipe', 'pipe', 'inherit'] })
+    const fixture = spawn(bundledFixture(), { stdio: ['pipe', 'pipe', 'inherit'] })
     const exited = once(fixture, 'exit')
     const lines = createInterface({ input: fixture.stdout })
     try {
@@ -205,6 +236,24 @@ try {
         assert.deepEqual(paste, { verified: false })
         console.log(
           'Live FixtureApp secure field rejects paste (Secure Input: ' + secure.secureInput + ')',
+        )
+
+        const openedPractice = await communicate('practice')
+        assert.equal(openedPractice.mode, 'practice')
+        assert.equal(openedPractice.listCount, 3)
+        const savedPractice = await communicate('practice:save')
+        assert.equal(savedPractice.status, 'Saved')
+        const silentEnabled = await communicate('practice:silent')
+        assert.equal(silentEnabled.silentSave, true)
+        const silentSaved = await communicate('practice:save')
+        assert.equal(silentSaved.status, 'Ready')
+        assert.equal(silentSaved.saveCount, 2)
+        const dialogOpened = await communicate('practice:dialog')
+        assert.equal(dialogOpened.dialogOpen, true)
+        const dialogClosed = await communicate('practice:dialog')
+        assert.equal(dialogClosed.dialogOpen, false)
+        console.log(
+          'Live FixtureApp Practice board: save, silent false-positive and modal dialog verified',
         )
       }
     } finally {

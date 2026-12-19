@@ -21,10 +21,10 @@
 
 export const BROWSER_PAGE_STYLE = `
 *{box-sizing:border-box}
-:root{color-scheme:light dark;--bg:#FFF8EE;--card:#FFF8EE;--ink:#2A1C14;--muted:#8A7565;--line:#EADCC9;--accent:#F58A1F;--accent-ink:#2A1C14;--field:#FFF8EE}
+:root{color-scheme:light dark;--bg:#FFF8EE;--card:#FFF8EE;--ink:#2A1C14;--muted:#6B5A4D;--line:#EADCC9;--accent:#F58A1F;--accent-ink:#2A1C14;--field:#FFF8EE}
 @media (prefers-color-scheme:dark){:root{--bg:#1B1511;--card:#241C16;--ink:#FFF8EE;--muted:#C9B8A6;--line:#3D2F24;--field:#1B1511}}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg);color:var(--ink);font:400 16px/1.55 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 24px;box-shadow:0 24px 64px rgba(42,28,20,.14)}
+.card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 24px;box-shadow:0 24px 64px rgba(42,28,20,.14)}
 .symbol{display:block;width:52px;height:52px;margin:0 auto 16px}
 h1{margin:0 0 8px;font:800 22px/1.2 Nunito,ui-rounded,system-ui,sans-serif;text-align:center}
 p{margin:0 0 14px;color:var(--muted)}

@@ -1,4 +1,5 @@
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
+import { withRowExtras } from './parse-tower-row.ts'
 import { AUTONOMY_ID, AUTONOMY_READS, AUTONOMY_STATUSES, TOWER_STATUSES } from './types.ts'
 
 import type { Raw } from './parse-raw.ts'
@@ -31,7 +32,7 @@ export function parseTowerItem(raw: Raw): TowerItem | null {
     ...(delivery ? { reportDelivery: delivery } : {}),
   }
 
-  return optional(item, raw, [
+  return optional(withRowExtras(item, raw), raw, [
     'botId',
     'botName',
     'parentSessionId',
@@ -117,6 +118,24 @@ export function parseBot(raw: Raw): BergaBot | null {
 
   if (!botId) return null
   const group = raw.access === 'group'
+  const join = isRaw(raw.meetingJoin) ? raw.meetingJoin : null
+  const status = join?.status
+  const meetingJoin: BergaBot['meetingJoin'] =
+    !group &&
+    raw.owned === true &&
+    (status === 'team' ||
+      status === 'managed' ||
+      status === 'paused' ||
+      status === 'key_rejected' ||
+      status === 'not_configured' ||
+      status === 'unknown')
+      ? {
+          status,
+          ...(typeof join?.chat === 'string' && (status === 'team' || status === 'managed')
+            ? { chat: join.chat }
+            : {}),
+        }
+      : undefined
   const bot: BergaBot = {
     botId,
     name: text(raw.name) ?? '',
@@ -126,6 +145,7 @@ export function parseBot(raw: Raw): BergaBot | null {
     capabilities: strings(raw.capabilities),
     ...(raw.access === 'delegate' || group ? { access: group ? 'group' : 'delegate' } : {}),
     ...(typeof raw.owned === 'boolean' ? { owned: raw.owned } : {}),
+    ...(meetingJoin ? { meetingJoin } : {}),
   }
 
   // A teammate's machine and rule are never shown, even if a server sent them.

@@ -1,3 +1,4 @@
+import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
 import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
 
 import { trustedAvatarURL } from '../identity/avatar-url'
@@ -55,6 +56,7 @@ export type MessageMetadata = {
   channelPost?: ChannelPostPreview
   /** Triggers a Bot was set up with, shown as a line above its first message. */
   createdTriggers?: CreatedTrigger[]
+  outsideSpans?: [number, number][] // Mexerica: a meeting message's call ranges, fenced for the model
 }
 
 /**
@@ -189,6 +191,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
+    ...keptOutsideSpans(m),
   }
 }
 
@@ -203,7 +206,7 @@ export function renderAttributedMessage(id: string, text: string, metadata: unkn
       )
     : attribution?.sender.id.startsWith('reminder:')
       ? fenceUntrusted('reminder', text, REMINDER_NOTE)
-      : text
+      : outsideSpansBody(attribution, text)
 
   return [attributionHeader(id, metadata), body].filter(Boolean).join('\n\n')
 }
@@ -222,6 +225,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     replyTo,
     channelPost: _channelPost,
     answeredCard: _answeredCard,
+    outsideSpans: _outsideSpans,
     ...trusted
   } = attribution
   const { avatarURL: _avatarURL, ...sender } = attribution.sender

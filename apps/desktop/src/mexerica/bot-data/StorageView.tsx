@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { ChevronRight, Cloud, Database, HardDrive, Layers, Paperclip } from 'lucide-react'
 import { useState } from 'react'
 
@@ -7,6 +8,7 @@ import { AppSelect } from '../../components/ui/select'
 import { locale, t } from '../../i18n'
 import { size } from '../files/labels'
 import { StorageUsageBar } from '../files/StorageUsageBar'
+import { opensRow } from '../table/rowClick'
 
 import { RecordDetails } from './RecordDetails'
 import { summarize } from './records'
@@ -159,7 +161,20 @@ export function StorageView({
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr className="border-t border-line-control hover:bg-state-hover" key={row.id}>
+                  <tr
+                    key={row.id}
+                    onClick={(e) => {
+                      if (
+                        row.main !== null &&
+                        opensRow(e.target, e.currentTarget, window.getSelection()?.toString())
+                      )
+                        setActive(row)
+                    }}
+                    className={clsx(
+                      'border-t border-line-control hover:bg-state-hover',
+                      row.main !== null && 'cursor-pointer',
+                    )}
+                  >
                     <th scope="row" className="px-3 py-3 font-semibold">
                       {row.name}
                     </th>

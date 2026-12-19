@@ -1,6 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { UiBlockToolPart } from '../../../mexerica/chat-ui/UiBlockToolPart'
 import { DeviceAppToolPart } from '../../../mexerica/device-apps/DeviceAppCard'
 import { isDeviceAppCardPart } from '../../../mexerica/device-apps/model'
+import { isSupportReportCardPart } from '../../../../shared/mexerica/support'
+import { SupportReportToolPart } from '../../../mexerica/support/SupportReportCard'
 import { ArtifactToolPart } from '../artifacts/ArtifactCard'
 import { PermissionGrantCard } from '../PermissionGrantCard'
 
@@ -52,6 +55,7 @@ export function renderCardToolPart(
   if (part.toolName === 'render_chart') {
     return <ChartToolPart key={key} part={part} now={now} teamId={teamId} onOpen={onOpen} />
   }
+  if (part.toolName === 'render_ui') return <UiBlockToolPart key={key} part={part} now={now} />
   if (part.toolName === 'render_artifact') {
     return <ArtifactToolPart key={key} part={part} now={now} teamId={teamId} onOpen={onOpen} />
   }
@@ -60,6 +64,7 @@ export function renderCardToolPart(
 
     return <DeviceAppToolPart key={key} part={part} {...card} />
   }
+  if (isSupportReportCardPart(part)) return <SupportReportToolPart key={key} part={part} />
   if (isDecisionCardPart(part)) {
     return <DecisionToolPart key={key} part={part} now={now} teamId={teamId} canReply={canReply} />
   }

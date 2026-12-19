@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eff29349918f0e40cf68b6a9731a7e2e7f1711092d68d355636709a12c27ac05",
+  "pageVersion": "sha256:65dd0178c3a73feda77c65721a59cfe472aef9b1c621efb597d585a05c5d5c40",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -52,11 +52,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
-          "version": "repo-file-v1:sha256:5384b75d5ec02abb7c54497d91cb5b650b37885babc421928702d7ac943c7d2f"
+          "version": "repo-file-v1:sha256:f18fb7d3c1acae2e1d2b6c9fa705ae26ffca948ee3ab511239405fb880cf928b"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L198",
-          "version": "repo-lines-v1:sha256:3f7138112b1385cfd7e56b8ce88f2bd25fe5cba63c19bd9e8e5d466b0db6fe76:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3ZGNjZmNmMGIxNzhjMzliYmY3MzhkOTZlYTQ0OTI1YWQyZTc3ODFhNjY4ZGRjODgxNmM2NjY0OGJhMDNkYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYTBiNzEwNjY1NzY2N2FhYTFlZTBlYzAxYzQ5MTAxODk5MGRhYTM4YTZhYzdkNmIzNDJjZTRjMDRlN2YxNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZTE4NGE1ZTQxMDRmNTFmNDUzZTFiMDE4Y2M2YzMxMzcyZTgyMzA0NWFhZjU4MWFhYjVkMjBhYWNiMjQ4MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjMzFmZDMzNDlhM2M5OTdiZjljNGNkNmVjNjdkMjczM2Q2OGU1MmMxNWNjODVkNzAwMGNlZmY0MzUzODJiYjEifQ"
+          "version": "repo-lines-v1:sha256:b03c45dd02385b70b32881e9c23b31ed8614e04df15180a7c521c9ed02ae8259:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYTMxOWJiODMxMWM1ZmMyMzM4ZDRkODdjZDg3OWVhNTcyN2E0MDJmYWIwOGZkOWJlNjYwOTcxYmJkMTMxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNTAyNGRhOWQ4NjUwNjU2ZTE1ZGVkYzhiOTJhMWM3N2JhNzE4MmIyOTg1NDJjMjhjNzU5NDMxYzNhNzJiNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYzdhNzRhNTQzMzA2OGYxMGYwMDNjMTg0MzI3NjkwNmYwZjkwMTVjZGYxMDA5Zjc0NmZmMTUwNDEyNmVhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MGRlMDQzNzMyM2FkNzZkZDc3OTk0OTY3ODYwYzFjYmQ3NjM4NGQ2ODdmYjVkMTY5MzgyN2VlMTVhNmY0MTQifQ"
         }
       ]
     },
@@ -66,7 +66,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
-          "version": "repo-file-v1:sha256:3829e865e97e1d01a172df2c4c310e1c20c83df10c5523d771889ffdb3d9d841"
+          "version": "repo-file-v1:sha256:1fb38ed263be33c68332119827d4dfa58e44d87c3030e6e4907aeef351e68896"
         }
       ]
     },
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:99aa69146464be1a394eef38886675f3623c71fa857e262b7a8d23dfb14a59a9"
+          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
         }
       ]
     },
@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:ec2c16af2a9f1f5c5b75c3201386b02c8a4b4956d0f96fc9c6969674ac5762dc"
+          "version": "repo-file-v1:sha256:5b9ba2913238608b82c9f7cecdff575c03686239f50482a33043b797607181be"
         }
       ]
     },
@@ -110,15 +110,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
-          "version": "repo-file-v1:sha256:ae7944549926ecb15aa5ee98cb1c0027388ed6dfeda9cdc789125c7f4a52f6b1"
+          "version": "repo-file-v1:sha256:8cacc6c707fe1c9e8befc55ef22a50745802f32c7eebc8e96502c201c42ae85e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
-          "version": "repo-file-v1:sha256:d46b167d7794f3f9f50f85b706ea2282a90bb0d429a75a01aae7c313163b55da"
+          "version": "repo-file-v1:sha256:a9c1f9130a5fc19024c6f66aea6c8acb969671ff6c30653f703737f93555dc3e"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
-          "version": "repo-file-v1:sha256:36a85e7a9076432b7cd4766bbbf0c2d7169fa94534820129527db1223b89101b"
+          "version": "repo-file-v1:sha256:7910314cfaca95f1c9d5cd05d3da649dd833751245a0548c25f03ad4f1293f86"
         }
       ]
     },
@@ -128,7 +128,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+          "version": "repo-file-v1:sha256:910cba52962258f39fbe69368b4ac46f71178aec0135d2c487e363fbfe6c3300"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts",
@@ -150,7 +150,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:dd77a7c31db6575f81d6463f75af2afcf81787e714000eceb740ca1a4a0b1ec1"
+          "version": "repo-file-v1:sha256:243cff2916a22c46727d756c4477470b9f41908da7c04ab147fc6a5d105673f1"
         }
       ]
     },
@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-refusal.ts",
-          "version": "repo-file-v1:sha256:994c5d2492d7dbcbab83773d2b71170c73b4e93dc8852a6a9d041a6c36c11501"
+          "version": "repo-file-v1:sha256:53e60a2d225ad9fd16725cfa7173e0306d08f98dbd498e3aa0e1072c751fe2ad"
         }
       ]
     },
@@ -232,7 +232,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.test.ts",
-          "version": "repo-file-v1:sha256:4331d8850c751ca9604a1f56a712a63c20f7a1168ff8a3a27fce9c18bfbb6061"
+          "version": "repo-file-v1:sha256:90253e0a6a15d04bbc252f9fc383c1cfa99b985e6ba3e658e985544cff9d3a41"
         }
       ]
     },
@@ -260,7 +260,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:c3b59485ce533fa2a008cf6fe49805e0cf44da3aec92ea9513430e5ed0a8cd62"
+          "version": "repo-file-v1:sha256:c4d303271050944ee4a4ad002953f567001110b3fc635c7ff61ea1596ca5f133"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/reconciler.ts",
@@ -278,7 +278,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:27b33ad96f09fab5ba9ee583e065fac173102f3d2202112309982d450a43fef4"
+          "version": "repo-file-v1:sha256:c13019639fc105477a7596506cd4535f6772dff2055d07f2272d8db2a48f2f73"
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
@@ -286,7 +286,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
-          "version": "repo-file-v1:sha256:c3b59485ce533fa2a008cf6fe49805e0cf44da3aec92ea9513430e5ed0a8cd62"
+          "version": "repo-file-v1:sha256:c4d303271050944ee4a4ad002953f567001110b3fc635c7ff61ea1596ca5f133"
         }
       ]
     },
@@ -336,7 +336,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meetings.ts",
-          "version": "repo-file-v1:sha256:5fa8ba187697cf95a86acf81f18d6306b846143f149333b57251a319d6c873bf"
+          "version": "repo-file-v1:sha256:945f8b2a45aafc6b11a5d122b70b3e4f61919e0e021588dbe27cdd440b34405c"
         }
       ]
     },
@@ -375,10 +375,174 @@
           "version": "repo-file-v1:sha256:4f2db934009b3b0da236efd8f4c74571dd6b27f73668f46773c664dad8b45661"
         }
       ]
+    },
+    {
+      "id": "claim_edee7f02eb26da94019721501a6d2d13",
+      "statement": "A successful transcript read adds a note without altering the segments; a refused read does not.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/meeting-transcript-read.test.ts",
+          "version": "repo-file-v1:sha256:1e7ba8046f06a1a39b976202289ef4a91539dada4ddbd4dbefbb78fed253d292"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e68fbfa4865706cdb1ce20b390738f9",
+      "statement": "A provider balance refusal needs a top-up, not a wait. The normalized notice omits the request ID.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-errors.test.ts",
+          "version": "repo-file-v1:sha256:c9052db99678057826816ec79cca5349f792cc67abb1accda982d6f6de7041dd"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/acp-refusal-notice.ts",
+          "version": "repo-file-v1:sha256:0376093e734208a9ce6fa778503b457142d63e76614b73fd6f7e9126b310b3b6"
+        }
+      ]
+    },
+    {
+      "id": "claim_65a8969a4abad1182a3b19b97fd39d2f",
+      "statement": "Meeting availability distinguishes maintenance, team accounts, managed access and unknown state.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/join-availability.ts",
+          "version": "repo-file-v1:sha256:b301b5fb07f2578568f6a372561afd517f26972437dd53ed91ad7e60d58d15c9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/join-availability.test.ts",
+          "version": "repo-file-v1:sha256:cc4953c2d8b7d8d1abca20b06549f9b3cb7fb0704cc409ffe2442b3ad89a9f0f"
+        }
+      ]
+    },
+    {
+      "id": "claim_614e72125a245b39af6a30998dc64a0e",
+      "statement": "Outside guarded turns, permission requests can be allowed under Full Access or for safe unattended operations. The live wait is bounded; an admitted message supersedes only eligible approvals for its sender.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts",
+          "version": "repo-file-v1:sha256:f18fb7d3c1acae2e1d2b6c9fa705ae26ffca948ee3ab511239405fb880cf928b"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L132-L198",
+          "version": "repo-lines-v1:sha256:b03c45dd02385b70b32881e9c23b31ed8614e04df15180a7c521c9ed02ae8259:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlYTMxOWJiODMxMWM1ZmMyMzM4ZDRkODdjZDg3OWVhNTcyN2E0MDJmYWIwOGZkOWJlNjYwOTcxYmJkMTMxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzNTAyNGRhOWQ4NjUwNjU2ZTE1ZGVkYzhiOTJhMWM3N2JhNzE4MmIyOTg1NDJjMjhjNzU5NDMxYzNhNzJiNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlYzdhNzRhNTQzMzA2OGYxMGYwMDNjMTg0MzI3NjkwNmYwZjkwMTVjZGYxMDA5Zjc0NmZmMTUwNDEyNmVhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MGRlMDQzNzMyM2FkNzZkZDc3OTk0OTY3ODYwYzFjYmQ3NjM4NGQ2ODdmYjVkMTY5MzgyN2VlMTVhNmY0MTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94b63495e58d766c16c3983cd3e0ece4",
+      "statement": "Every session receives a `nuphos-tools` MCP surface of host-control tools (memory, decisions, artifacts, threads, channels, Boxes, connectors, local Desktop actions, meetings); Antigravity sees a dispatcher instead.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts",
+          "version": "repo-file-v1:sha256:1fb38ed263be33c68332119827d4dfa58e44d87c3030e6e4907aeef351e68896"
+        }
+      ]
+    },
+    {
+      "id": "claim_12169e37c410682507f498f8201f3103",
+      "statement": "After a plugin read, runtime-initiated turns require confirmation for native and MCP calls while the marker is active and the owner has not sent a standalone typed request from a signed-in app.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
+          "version": "repo-file-v1:sha256:8cacc6c707fe1c9e8befc55ef22a50745802f32c7eebc8e96502c201c42ae85e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
+          "version": "repo-file-v1:sha256:a9c1f9130a5fc19024c6f66aea6c8acb969671ff6c30653f703737f93555dc3e"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
+          "version": "repo-file-v1:sha256:7910314cfaca95f1c9d5cd05d3da649dd833751245a0548c25f03ad4f1293f86"
+        }
+      ]
+    },
+    {
+      "id": "claim_45774a8c493e607c4b7a892622bfc42c",
+      "statement": "Servers join as computers through the CLI rather than a registry of endpoint credentials.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md",
+          "version": "repo-file-v1:sha256:2bd90d821acb287c9a8d7219f1480158e5019f3b0761f633ef68811249b5ee89"
+        }
+      ]
+    },
+    {
+      "id": "claim_656a42fa29f60ee31a618ddd4f8892a6",
+      "statement": "Browser and screen control are gated by the conversation’s approval settings for runtimes that do not prompt for permission themselves.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts",
+          "version": "repo-file-v1:sha256:bf7ebb43e9a9100dfe507a10de4f8259b3d6ca09cfac9362c04366334bd28e99"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
+          "version": "repo-file-v1:sha256:20f1453ed396e6b7dbce7f0edd77a9d40742971d1fc86b45eb0f855b5dca4355"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
+          "version": "repo-file-v1:sha256:243cff2916a22c46727d756c4477470b9f41908da7c04ab147fc6a5d105673f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc0b476db4535b41f974de8c50b558cf",
+      "statement": "For Codex, the server checks the approval itself before the runtime runs the action.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
+          "version": "repo-file-v1:sha256:e3a561e31c01cc9162473f64025ae012d9bec5ffdff4686b09f5799aca0e3170"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
+          "version": "repo-file-v1:sha256:a82d76e337be8b014d35d4e31ab68e450385bd21007411827eec8f8a9bb52edc"
+        }
+      ]
+    },
+    {
+      "id": "claim_af9d8508264926c72b082e49f2ee57e9",
+      "statement": "Ordinary meeting speech and chat are buffered. Explicit spoken or chat mentions can wake the Task and the end event requests one review. Private operations require owner approval even with Full Access.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
+          "version": "repo-file-v1:sha256:c13019639fc105477a7596506cd4535f6772dff2055d07f2272d8db2a48f2f73"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/restricted-profile.ts",
+          "version": "repo-file-v1:sha256:6ac46e2e761444a2d8519ffd42d8e332478bfed134086eed5fac5714871eadf1"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/meetings/meetings.ts",
+          "version": "repo-file-v1:sha256:c4d303271050944ee4a4ad002953f567001110b3fc635c7ff61ea1596ca5f133"
+        }
+      ]
+    },
+    {
+      "id": "claim_ebdc7ce21a18a9e7ae60c31a4829291c",
+      "statement": "Only the conversation owner can move a conversation to another active runtime; only the history moves, replayed as a plain-text preamble into a fresh session, while files stay on the source runtime's shared workspace.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
+          "version": "repo-file-v1:sha256:5b9ba2913238608b82c9f7cecdff575c03686239f50482a33043b797607181be"
+        }
+      ]
+    },
+    {
+      "id": "claim_a55049b98b34e59a168e43b9fefb286d",
+      "statement": "The move preview is shown only after the destination is authorized, and the target computer memory limit applies to every move.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/machine-memory/admission.ts",
+          "version": "repo-file-v1:sha256:e2245f9ec2152273ba98868db98294ae9f944f030650c5cf566741b78bcb1db0"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
+          "version": "repo-file-v1:sha256:7910314cfaca95f1c9d5cd05d3da649dd833751245a0548c25f03ad4f1293f86"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-17T19:13:07.210Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:834d07e468de94f2c14c5420a5fabf0825d909ee43a1eea645fbd8394f1d6d56",
+  "pageVersion": "sha256:a4171444686bef017bbaf18fc33af4f0403e0dd9de9350aacb3594efcf087cfb",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
-          "version": "repo-file-v1:sha256:89feba17d9677f9f7f4898f063896b9c0ddbce6ce611a1a1b9b5fb9e53012616"
+          "version": "repo-file-v1:sha256:ef56a93c23b93c8908c86a4cacf7c21fb11d947932d8274873cad0fd2b4081ae"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:7389337657eb79d46a8cdcd0b1f4a37a86d0e18f96ee0a833c75c5b52885493c"
+          "version": "repo-file-v1:sha256:cedf34fb305fb7aea45776f0b99c6ebc750346bfc3d063d4714e6dafcaf825f3"
         }
       ]
     },
@@ -88,7 +88,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:5588acc285d32eaeca7a733cd20cdeda7caad31752dba7aa9d4363b43adccbf9"
+          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/engine-choice.test.ts",
-          "version": "repo-file-v1:sha256:4ab8aebe64702cd077771914f6db48e123488bc61e0b27a6593303145df70305"
+          "version": "repo-file-v1:sha256:270a1b20289e6b5320e4197932058411adb6270a11aaf65bf788f6cc03325fb1"
         }
       ]
     },
@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.swift",
-          "version": "repo-file-v1:sha256:3e23c5f991ff27c3b06f7e80a43405ebc7396701aa0722bbafd011c2b092b4a4"
+          "version": "repo-file-v1:sha256:4861016faad9c693c79a605cb5f3362bcbdeab29ca8380056065ae98e33d6a2a"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
-          "version": "repo-file-v1:sha256:7a72f4661834ded388e0fb5139666560e13a25a85ce3bd287c515284901fb8a5"
+          "version": "repo-file-v1:sha256:07e0aea72e8614cc5058e35e13e93ad364afc30db6295415a7763027fc29d846"
         }
       ]
     },
@@ -124,7 +124,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/device-apps/DeviceAppsSection.tsx",
-          "version": "repo-file-v1:sha256:6a3668c897718e3da1c85681539707c9a1602924d2807e3c3636bec926539478"
+          "version": "repo-file-v1:sha256:fa9d83dccb74db66c5b21a9553b46bc2a5e417f558ac184a24df01460b3f4a1c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/device-apps/model.test.ts",
@@ -148,19 +148,19 @@
     },
     {
       "id": "claim_517e56512f1a763c76569c538d771dc3",
-      "statement": "Without the embedded engine, a confirmed missing OpenCode installation blocks the ready state. The user must choose installation. Checking and signed-out states do not trigger the missing prompt.",
+      "statement": "The embedded connection flow creates embedded profiles only and does not install OpenCode when the server does not offer the engine.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/connect-ai/managedReadiness.ts",
-          "version": "repo-file-v1:sha256:a983af8a3582b7a107ab8c48f8b9a5ae8a43e86eb2e5c2f19771039b59877fef"
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:e0f03e81bb6c0b97c83f679f0bc7c7e95ef226070d1cb471dfca69437ecfc3e9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
-          "version": "repo-file-v1:sha256:840ad2e2d40f6fffaca7b6e9787c4700e3f75744acff95d9814af6d992bfd0a5"
+          "version": "repo-file-v1:sha256:a033ef4712914b6c6ebf828f42865b8b66e2123694a44fdb65351c1239884896"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
-          "version": "repo-file-v1:sha256:6684ccff44fc16cbaf62ca82d5779ddb0309f1b079cda3fd8e152ee67fbca9ca"
+          "version": "repo-file-v1:sha256:3ec9125742fe5f656fee772211ab2aa202f676e2641270773ddf077a9a3c6005"
         }
       ]
     },
@@ -170,11 +170,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/cua-policy.test.ts",
-          "version": "repo-file-v1:sha256:e1101d96c0c60c0d384acd3c1c1e855c599ea885e66e5a70d1281c7ac2c05a4d"
+          "version": "repo-file-v1:sha256:fc45c825191d7518d2174da49856ec0e8257089d35c86f4826ec575f5c251ad8"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts",
-          "version": "repo-file-v1:sha256:717a84490b3bae1a13cf3a2984248682d84f65b35fc4422f80881956519a19c1"
+          "version": "repo-file-v1:sha256:b0bd998e2438f6197388c964156f91aa74e7bd127fefee616aeeb624fc17eb56"
         }
       ]
     },
@@ -220,7 +220,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts",
-          "version": "repo-file-v1:sha256:8fe0525f3c519961462863d5c6288bcf9d4e496daf8eb350cae094591c4f9cf6"
+          "version": "repo-file-v1:sha256:46aea503db5fcea45014c88234ecf2c6dad556b076d356604700ff0d1a79d80a"
         },
         {
           "resource": "repo://apps/desktop/chrome-extension/README.md",
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/skyberga/session-policy.test.ts",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         }
       ]
     },
@@ -266,7 +266,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/skyberga/SkybergaLive.test.tsx",
-          "version": "repo-file-v1:sha256:1d1e9ede8c3c0bf23e0daf89851e1be27bdcb91f501037ce8b589c1a2d577d41"
+          "version": "repo-file-v1:sha256:3db1bab84e96066d92b0f760012613c643a993680a51112be90dcbadce051a67"
         }
       ]
     },
@@ -280,7 +280,275 @@
         },
         {
           "resource": "repo://apps/extension/README.md",
-          "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
+          "version": "repo-file-v1:sha256:65678dfc596340e9befef042c8e1217a69e230fa64ddc33d852afbea76b7cb2b"
+        }
+      ]
+    },
+    {
+      "id": "claim_c405c75e691c96bd8c8ef25f0537b78f",
+      "statement": "New local Bots prefer a ready embedded profile unless another runtime was explicitly chosen.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/engine/newBot.test.ts",
+          "version": "repo-file-v1:sha256:57cfaa96be1803778760d1b6ac313d131a6bd1740bc569b97f73e5823b379640"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/availability.ts",
+          "version": "repo-file-v1:sha256:1565f8d567742198f6ee3cbb4d5e3fb9a7bc1becb04713e466de9eacee431835"
+        }
+      ]
+    },
+    {
+      "id": "claim_555bc20183a1345e5235f5161eec2633",
+      "statement": "Desktop refreshes macOS Accessibility status and displays pairing instructions only for a disconnected Chrome profile.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/views/settings/NativeControlSection.test.tsx",
+          "version": "repo-file-v1:sha256:7607badf919fb970c5094f8a2c86b9582a7043dcc4109c04ff7579f6566af712"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/settings/NativeControlSection.tsx",
+          "version": "repo-file-v1:sha256:aafbbf1f0cbfdc5d0736dcaeaeddbc23c52ceec31f0953fe426692ddce0fd969"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/chrome-agent/channels.ts",
+          "version": "repo-file-v1:sha256:a50e8739ecbdcae83b5c17853dbc5e0da8420121bb53c0559f59e49e70461f84"
+        }
+      ]
+    },
+    {
+      "id": "claim_6dec5cd71ea44822472974a46ac7364c",
+      "statement": "The embedded connection flow creates embedded profiles only and does not install OpenCode when the server does not offer the engine.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:e0f03e81bb6c0b97c83f679f0bc7c7e95ef226070d1cb471dfca69437ecfc3e9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
+          "version": "repo-file-v1:sha256:a033ef4712914b6c6ebf828f42865b8b66e2123694a44fdb65351c1239884896"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
+          "version": "repo-file-v1:sha256:3ec9125742fe5f656fee772211ab2aa202f676e2641270773ddf077a9a3c6005"
+        }
+      ]
+    },
+    {
+      "id": "claim_048276e63aaeebece61e3da8b11cac69",
+      "statement": "Each direct provider can have several numbered connections; an existing profile appears as connection 1 unchanged, and an idle Bot can switch between direct profiles on the same computer when the server allows it.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:e0f03e81bb6c0b97c83f679f0bc7c7e95ef226070d1cb471dfca69437ecfc3e9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/choice.ts",
+          "version": "repo-file-v1:sha256:ee496c160b800c3f74e3ed0809b848750b3f41fc2ac38b4facd11d963b4cdb53"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
+          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b30836a82c3f6a03a7811cb9c8ef5c9",
+      "statement": "prepare.mjs stages the local runtime per platform target with an openab binary, patched runtime-image adapters and a manifest; openab is built from apps/runtime/openab into a shared cache unless a binary is supplied, and without --require a target lacking openab is staged without it and reported unavailable.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/local-runtime/prepare.mjs#L2-L13",
+          "version": "repo-lines-v1:sha256:5b853297e31f4c4a53a045379636b40cb9c9628c22146dd544b5e972d26f5f1f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMzRiZGVjZTgwOTI4NmM0YTg1MDZkZDI1MDA0ZDNkYzUxZmJiODYwNzllZjkzMWU1MDg2YzhjOWI0MzgwNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NGUwMmNmZmQyZjhjNmZlMjllY2FkMWIyMzc3MGFmMDE0ZWMzMjU1OTVhZTU0NTczYmU2YmJmYzM3MzZlYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlNmJhMzA0YzI1ZTY3MTg1NjMxZTQxY2ZjMzIwNWYxOTdhZWE5ODhhMDA4MDM2ZjU1MjBiMjkwMTI3ZDMwNTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_09e7ba0a532b01156e8fd3380402274c",
+      "statement": "An older API connection backed by OpenCode is not offered as an OpenCode choice for a new Bot; a current server can reuse its key as an Engine profile that refers to the original credential.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:e0f03e81bb6c0b97c83f679f0bc7c7e95ef226070d1cb471dfca69437ecfc3e9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ba313497d37268ebf4baf5f6a7e7555a",
+      "statement": "The macOS screen host drains the outgoing encoder on a separate queue before ending the session, and its frame callback does not keep a closed viewer alive.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/local-runtime/mac-screen-host.swift",
+          "version": "repo-file-v1:sha256:4861016faad9c693c79a605cb5f3362bcbdeab29ca8380056065ae98e33d6a2a"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
+          "version": "repo-file-v1:sha256:07e0aea72e8614cc5058e35e13e93ad364afc30db6295415a7763027fc29d846"
+        }
+      ]
+    },
+    {
+      "id": "claim_834566fb36b7e8ce3e608d6131e633e2",
+      "statement": "Process-targeted input refuses Desktop itself as a target, and the Skyberga safety gate requires a verified destination before computer input.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.ts",
+          "version": "repo-file-v1:sha256:c3bdc5cc44b276019f0a15d3d7b6680e78fb32c4043b91b494a02dc9099ad21a"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts",
+          "version": "repo-file-v1:sha256:46aea503db5fcea45014c88234ecf2c6dad556b076d356604700ff0d1a79d80a"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/own-desktop.ts",
+          "version": "repo-file-v1:sha256:6dd2bd95db16fb6e16bcb2ee4ecde60bbdf271d38db09b0ea43ed22578c37d82"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
+          "version": "repo-file-v1:sha256:ffc09b0a12ea705ca449ed7ab7cfc1b8ee93e6e562b9488fb61bcf6cb213ca67"
+        }
+      ]
+    },
+    {
+      "id": "claim_156b6127211bf71e6a95d153712ac18d",
+      "statement": "Each AI connection keeps its own visible model list, which the owner can search and change without affecting other connections of the same provider.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/catalog-models.ts",
+          "version": "repo-file-v1:sha256:dbfdeae08bcf7c31a79d056ed117a1edfd1ebf1942eb55229967379f774cd856"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/catalog.test.ts",
+          "version": "repo-file-v1:sha256:4f0f3a78725943080570175ff2aebfef1a0402323fcbb055f2f423d52ae644ba"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ConnectAiSection.tsx",
+          "version": "repo-file-v1:sha256:e0f03e81bb6c0b97c83f679f0bc7c7e95ef226070d1cb471dfca69437ecfc3e9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6a71dfb34e1dfe9d1ef0c276487621ad",
+      "statement": "Skyberga opens from a corner panel; Jev can be offered with a personal key checked before storage, cloud decisions are not offered, and new profiles start in Show me.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/safety-gate.ts",
+          "version": "repo-file-v1:sha256:ffc09b0a12ea705ca449ed7ab7cfc1b8ee93e6e562b9488fb61bcf6cb213ca67"
+        }
+      ]
+    },
+    {
+      "id": "claim_8773161f26a9487790dec6a6e1594afb",
+      "statement": "The local runtime keeps agent runtime listeners on loopback and holds one reconnecting tunnel to the backend, treating prolonged silence after the backend's 5-second pings as a dead socket.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
+          "version": "repo-file-v1:sha256:cedf34fb305fb7aea45776f0b99c6ebc750346bfc3d063d4714e6dafcaf825f3"
+        }
+      ]
+    },
+    {
+      "id": "claim_08703225051a81380885b64ab56d098a",
+      "statement": "When Skyberga is off no Quick flag takes effect, and when the Quick switch is off its child flags do not either; this phase enables no Quick capability or microphone.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/preferences.ts",
+          "version": "repo-file-v1:sha256:d34dc30fcdd45e07c2d304e712f2f4b2c560df66c9121994b356b1142ec5dab4"
+        }
+      ]
+    },
+    {
+      "id": "claim_50ffd21d1eb5a20c33e181b9a304bef5",
+      "statement": "During a Show me session a Bot can draw screen annotations in the allowed window using coordinates only, revoked when the window or permission changes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/skyberga-overlay.swift",
+          "version": "repo-file-v1:sha256:0ad8b63f374e8137246e2d10007de1a65e951d0658a6c915c64247a5a12f7dc0"
+        }
+      ]
+    },
+    {
+      "id": "claim_80f0edeb1699a6430ca38210cbab3bdc",
+      "statement": "Phase 2 recognizes a closed set of local Skyberga commands when Quick and instant switches are on; other requests get a local notice.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/instant.ts",
+          "version": "repo-file-v1:sha256:4c735cdd17fb7b6b3a01db68170770b05960001d9bbc620c61f06db4b148c02f"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a785c614b2c6a5a269108339e7d200a",
+      "statement": "A Quick setting blocks Skyberga Live mode, and local voice pieces are tested logic not yet connected to the production HUD or microphone.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",
+          "version": "repo-file-v1:sha256:68d12bda2fbbfa25125896381064f09fe3612449b609a6e8b48d90fd9867d735"
+        }
+      ]
+    },
+    {
+      "id": "claim_be4f88025913d0f35562879fc48e8646",
+      "statement": "Step and goal verification is tested logic only; a completion notice appears only after a confirmed result, and the settings do not offer verification or retry yet.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/quick-voice.ts",
+          "version": "repo-file-v1:sha256:68d12bda2fbbfa25125896381064f09fe3612449b609a6e8b48d90fd9867d735"
+        }
+      ]
+    },
+    {
+      "id": "claim_505625cdd89f59cbe1b838f5117c8e61",
+      "statement": "RUNTIME_SOURCES in bundle-stamp.mjs is the list of runtime image files the local runtime reuses, and the bundle stamp digests them together with the stamp sources.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
+          "version": "repo-file-v1:sha256:ef56a93c23b93c8908c86a4cacf7c21fb11d947932d8274873cad0fd2b4081ae"
+        }
+      ]
+    },
+    {
+      "id": "claim_c926656c5b4a82ad7dc00b2e47c39207",
+      "statement": "AI for Bots keeps only the automatic updates switch; the list of installed programs is no longer shown there.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/AutoUpdatesRow.tsx",
+          "version": "repo-file-v1:sha256:ff3738afd6b0280691323b1142d6cdc6a4de97206baf4c27bfcdebe71a3730b6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/ai-for-bots/AutoUpdatesRow.test.tsx",
+          "version": "repo-file-v1:sha256:490692ae402a31d8f037e86f680c53e5080577e536f671cc1e4cc23e226b8ae2"
         }
       ]
     }

@@ -11,6 +11,7 @@ import { PreviewTag } from '../../settings/PreviewTag'
 import { RuntimeLoginDialog } from '../../settings/RuntimeLoginDialog'
 import { useLocalAgentLogin } from '../../settings/useLocalAgentLogin'
 import { SignInProgress } from '../setup/LocalAgentsStep'
+import { locateAgent } from '../setup/locateAgent'
 import { rescanRuntimes } from '../setup/runtimeScan'
 import { StatusPill } from '../setup/SetupChrome'
 
@@ -73,18 +74,23 @@ function RowLayout({
   )
 }
 
-/** A runtime this computer does not have yet, with the installer that adds it. */
+/** A runtime this computer does not have yet: the installer that adds it, or the file of one installed where the app does not look. */
 export function MissingRuntimeRow({ provider }: { provider: LocalAgentProvider }) {
   return (
     <RowLayout
       provider={provider}
       status="missing"
       action={
-        <InstallButton
-          provider={provider}
-          short
-          onDone={() => void rescanRuntimes().catch(() => null)}
-        />
+        <div className="flex shrink-0 items-center gap-2">
+          <Button size="sm" variant="ghost" onClick={() => void locateAgent(provider)}>
+            {t('Locate…')}
+          </Button>
+          <InstallButton
+            provider={provider}
+            short
+            onDone={() => void rescanRuntimes().catch(() => null)}
+          />
+        </div>
       }
     />
   )

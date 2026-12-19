@@ -129,6 +129,15 @@ private struct ChartBody: View {
     let chart: ToolCard.Chart
 
     var body: some View {
+        if (chart.type == "pie" || chart.type == "donut"),
+           let pie = PieChartData.from(chart, otherLabel: String(localized: "Other")) {
+            PieChartBody(data: pie, isDonut: chart.type == "donut")
+        } else {
+            cartesianChart
+        }
+    }
+
+    private var cartesianChart: some View {
         Charts.Chart {
             ForEach(Array(chart.rows.enumerated()), id: \.offset) { _, row in
                 ForEach(chart.series, id: \.key) { series in

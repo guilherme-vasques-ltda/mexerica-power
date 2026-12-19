@@ -1,16 +1,8 @@
-import {
-  Accessibility,
-  Bell,
-  Bot,
-  FolderOpen,
-  LifeBuoy,
-  Plug,
-  ShieldCheck,
-  Wrench,
-} from 'lucide-react'
+import { Accessibility, Bell, Bot, FolderOpen, LifeBuoy, Shield, ShieldCheck } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
 import { BERGA_NAME } from '../berga/name.ts'
+import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav.ts'
 import { desktopBridge, SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
@@ -22,6 +14,20 @@ export const APPROVALS_SECTION = 'bots.approvals'
 export const ENGINES_SECTION = 'ai.engines'
 export const CONNECTORS_SECTION = 'connections.connectors'
 export const HELP_SECTION = 'help.main'
+export const APPEARANCE_SECTION = 'device.appearance'
+
+/** Sections that live inside Appearance now, each with the anchor it scrolls to there. */
+export const APPEARANCE_PARTS: Readonly<Record<string, string>> = {
+  [NOTICES_SECTION]: 'settings-notices',
+  [BOT_REACTIONS_SECTION]: 'settings-bot-reactions',
+}
+
+/** An old section key lands on Appearance, at the part it became. */
+export function resolveSection(key: string): { section: string; anchor?: string } {
+  const anchor = APPEARANCE_PARTS[key]
+
+  return anchor ? { section: APPEARANCE_SECTION, anchor } : { section: key }
+}
 
 export type SettingsOffers = {
   /** The server offers BERGA: its notices and automatic approvals. */
@@ -36,10 +42,8 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     title: t('You'),
     keys: [
       'account.profile',
-      'device.appearance',
-      NOTICES_SECTION,
+      APPEARANCE_SECTION,
       'preferences.instructions',
-      'preferences.botReactions',
       'preferences.localSetup',
       FILES_SECTION,
     ],
@@ -58,14 +62,14 @@ const LAYOUT: { title: string; keys: string[] }[] = [
     ],
   },
   { title: t('Bots'), keys: [BOTS_SECTION, APPROVALS_SECTION] },
-  { title: t('AI and engines'), keys: ['device.connectAi', ENGINES_SECTION, 'account.voice'] },
+  { title: t('AI and voice'), keys: ['device.connectAi', 'account.voice'] },
   {
     title: t('Computers'),
     keys: ['device.localExec', 'device.deviceApps', SKYBERGA_SECTION, 'workspace.computers'],
   },
   {
     title: t('Connections'),
-    keys: [CONNECTORS_SECTION, 'workspace.webhooks'],
+    keys: ['workspace.webhooks'],
   },
   {
     title: t('Privacy and security'),
@@ -77,12 +81,17 @@ const LAYOUT: { title: string; keys: string[] }[] = [
 ]
 
 const LABELS: Partial<Record<string, string>> = {
+  'account.authentication': t('Security'),
+  'device.connectAi': t('AI for Bots'),
   'device.localExec': t('This computer'),
   'workspace.computers': t('Computers & runtimes'),
 }
 
+const ICONS: Partial<Record<string, SettingsNavItem['icon']>> = { 'account.authentication': Shield }
+
 /** What the search also finds a section by: the options inside it and where it used to be. */
 const KEYWORDS: Partial<Record<string, string[]>> = {
+  'account.authentication': [t('Authentication'), t('Passkeys'), t('Recovery codes')],
   'account.profile': [t('Name'), t('Username'), t('Email'), t('Log out'), t('User settings')],
   'device.appearance': [t('Theme'), t('Language'), t('Light'), t('Dark')],
   [NOTICES_SECTION]: [
@@ -95,7 +104,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     BERGA_NAME,
   ],
   'preferences.instructions': [t('My preferences')],
-  'preferences.botReactions': [t('My preferences')],
   'preferences.localSetup': [t('My preferences')],
   [FILES_SECTION]: [t('Mexerica storage'), t('Where new files go'), t('Space used'), t('Storage')],
   'workspace.general': [t('Team settings'), t('Team ID'), t('Name')],
@@ -104,8 +112,16 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   'workspace.archived': [t('Archive')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
   [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), BERGA_NAME],
-  'device.connectAi': ['Mexerica AI'],
-  [ENGINES_SECTION]: [t('Update engines automatically'), 'Claude Code', 'Codex'],
+  // Engines and Connect your AI became this one screen.
+  'device.connectAi': [
+    t('Mexerica AI'),
+    t('Connect your AI'),
+    t('Engines'),
+    t('AI programs on this computer'),
+    'Claude Code',
+    'Codex',
+    'OpenCode',
+  ],
   'account.voice': [t('Audio and video transcription'), t('Live voice')],
   'device.localExec': [t('Local exec'), t('Computer name')],
   'workspace.computers': [
@@ -118,7 +134,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Protect against low memory'),
     'vCPU',
   ],
-  [CONNECTORS_SECTION]: [t('Connectors'), t('Mexerica Plugins'), 'Gmail', 'Slack', 'GitHub'],
   'device.updates': [
     t('Install updates automatically'),
     t('Check for updates'),
@@ -148,8 +163,6 @@ function ownItems(offers: SettingsOffers): SettingsNavItem[] {
       ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
       : []),
     { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
-    { key: ENGINES_SECTION, label: t('Engines'), icon: Wrench },
-    { key: CONNECTORS_SECTION, label: t('Connectors and Mexerica Plugins'), icon: Plug },
     { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },
   ]
 }
@@ -166,6 +179,13 @@ export function unifiedSettingsGroups(
 
   for (const item of [...base.flatMap((group) => group.items), ...ownItems(offers)])
     items.set(item.key, item)
+  const folded = Object.keys(APPEARANCE_PARTS).flatMap((key) => {
+    const item = items.get(key)
+
+    items.delete(key)
+
+    return item ? [item.label, ...(item.keywords ?? []), ...(KEYWORDS[key] ?? [])] : []
+  })
   const placed = new Set(LAYOUT.flatMap((group) => group.keys))
   const groups = LAYOUT.map(({ title, keys }) => ({
     title,
@@ -177,9 +197,11 @@ export function unifiedSettingsGroups(
             {
               ...item,
               label: LABELS[key] ?? item.label,
+              icon: ICONS[key] ?? item.icon,
               keywords: withoutAccents([
                 ...(item.keywords ?? []),
                 ...(KEYWORDS[key] ?? []),
+                ...(key === APPEARANCE_SECTION ? folded : []),
                 title,
                 LABELS[key] ? item.label : '',
                 LABELS[key] ?? item.label,

@@ -7,6 +7,7 @@ import { VOICE_PROVIDER_INFO } from './providers'
 import { saveReadAloudVoice, savedReadAloudVoice } from './read-aloud'
 import { SettingsRow } from './SettingsCard'
 import { SpeechVoicePicker } from './SpeechVoicePicker'
+import { ProviderVoiceNotice } from './VoiceSample'
 
 import type { VoiceKey, VoiceProvider } from './contract'
 import type { ReadAloudVoice } from './read-aloud'
@@ -17,12 +18,14 @@ export function ReadAloudSetting({
   providers,
   choices,
   keys,
+  label = t('Read aloud'),
 }: {
   userId: string
   providers: VoiceProvider[]
   /** Providers whose model and voice the server lets the person pick. */
   choices: VoiceProvider[]
   keys: VoiceKey[] | undefined
+  label?: string
 }) {
   const [chosen, setChosen] = useState<ReadAloudVoice>(() => savedReadAloudVoice(userId))
   const usable = providers.filter((provider) =>
@@ -37,7 +40,7 @@ export function ReadAloudSetting({
 
   return (
     <SettingsRow
-      label={t('Read aloud')}
+      label={label}
       description={t('The listen button under each reply.')}
       control={
         <AppSelect
@@ -49,13 +52,14 @@ export function ReadAloudSetting({
             saveReadAloudVoice(userId, value as ReadAloudVoice)
             setChosen(value as ReadAloudVoice)
           }}
-          ariaLabel={t('Read aloud')}
+          ariaLabel={label}
         />
       }
     >
       {shown !== 'device' && choices.includes(shown) && (
         <SpeechVoicePicker key={shown} userId={userId} provider={shown} />
       )}
+      {shown !== 'device' && <ProviderVoiceNotice provider={shown} />}
     </SettingsRow>
   )
 }

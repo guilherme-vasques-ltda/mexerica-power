@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 
-import type { VoiceProvider } from './capabilities'
+import type { SttProvider, VoiceProvider } from './capabilities'
 import type { Recording } from './transcription-upload'
 import type { Upstream } from './keys'
 
@@ -15,7 +15,7 @@ export const TRANSCRIPTION_MAX_ANSWER_BYTES = 1024 * 1024
  * defaults and are checked again in the listening test.
  */
 export const TRANSCRIPTION: Record<
-  VoiceProvider,
+  SttProvider,
   {
     model: string
     request: (key: string, audio: Recording, prompt?: string) => { url: string; init: RequestInit }
@@ -172,7 +172,7 @@ async function readAnswer(response: Response): Promise<unknown> {
  * provider's own error text is never read or passed on.
  */
 export async function transcribe(
-  provider: VoiceProvider,
+  provider: SttProvider,
   key: string,
   audio: Recording,
   upstream: Upstream,

@@ -14,12 +14,7 @@
 // whose record went ends (vnc-stream.ts). Unlike a Box, nothing pauses the
 // agent's input tools here while the owner has the screen.
 //
-// A Linux computer on an X11 session hands its own screen over the same way, with
-// TigerVNC's x0vncserver as the host (#5321). Wayland is not supported yet.
-//
-// Windows has no host to bundle, so the app serves its own screen from this process instead
-// (windows-screen.ts): there is no socket and nothing to start, and everything else here — the
-// record, the owner check, the handover, the idle screen — is the same.
+// Linux/X11 uses TigerVNC; Windows serves its screen in-process. Wayland is not supported.
 
 import { spawn } from 'node:child_process'
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -138,6 +133,7 @@ export async function startHost(
   pool: string,
   binary: string,
   ownPermissions = false,
+  privatePilot = false,
 ): Promise<void> {
   const socket = screenSocket(pool)
 
@@ -180,7 +176,7 @@ export async function startHost(
     const exited = (code: number | null) =>
       finish(
         (!ownPermissions && path.basename(binary) === 'mac-screen-host'
-          ? screenHostPermissionError(code)
+          ? screenHostPermissionError(code, privatePilot)
           : undefined) ??
           new Error(
             output.replace(/^mac-screen-host: /mu, '').trim() ||
@@ -268,6 +264,7 @@ export function macScreenDeps(
     owner: () => string | null
     /** The CLI's: the host asks for its own permissions (see startHost). */
     ownPermissions?: boolean
+    privatePilot?: boolean
     /** Asks whoever sits at this Mac for what the host needs; macOS shows no prompt the host itself asks for. */
     ask?: () => void
   },
@@ -284,7 +281,9 @@ export function macScreenDeps(
         openMacScreen(pool, sessionId, () => {
           host.ask?.()
 
-          return windows ? Promise.resolve() : startHost(pool, host.binary(), host.ownPermissions)
+          return windows
+            ? Promise.resolve()
+            : startHost(pool, host.binary(), host.ownPermissions, host.privatePilot)
         }),
       instances,
     ),

@@ -41,8 +41,25 @@ function deps(
 }
 
 test('agents that ask for each tool call keep their own approval', () => {
-  for (const runtime of ['claude-code', 'codex', 'antigravity'])
+  for (const runtime of ['claude-code', 'antigravity'])
     expect(commandApproval(turn, runtime, deps(false, false))).toBeUndefined()
+})
+
+test('Codex commands are approved here: a card without Full Access, none with it, refused when automatic', async () => {
+  const asked: string[] = []
+
+  expect(await commandApproval(turn, 'codex', deps(false, true, asked))!(mac, 'ls')).toBeNull()
+  expect(asked).toHaveLength(1)
+  expect(await commandApproval(turn, 'codex', deps(true, false, asked))!(mac, 'ls')).toBeNull()
+  expect(asked).toHaveLength(1)
+  expect(
+    await commandApproval(
+      { ...turn, origin: 'trigger' as const },
+      'codex',
+      deps(false, true, asked),
+    )!(mac, 'ls'),
+  ).toBe(UNATTENDED_REFUSAL)
+  expect(asked).toHaveLength(1)
 })
 
 test('a reason is shown on one command only and each run needs its own answer', async () => {

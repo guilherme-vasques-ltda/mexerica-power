@@ -24,7 +24,7 @@
     <string name="couldnt_load_teams">Não foi possível carregar as equipes</string>
     <string name="loading_chats">Carregando tarefas…</string>
     <string name="page_agent">Tarefas</string>
-    <string name="page_triggers">Gatilhos</string>
+    <string name="page_triggers">Inícios automáticos</string>
     <string name="switch_page">Trocar de página</string>
     <string name="approve">Aprovar</string>
     <string name="approve_once">Aprovar uma vez</string>

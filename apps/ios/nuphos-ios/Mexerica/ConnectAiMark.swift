@@ -9,7 +9,7 @@ extension ConnectAiCards {
     static func kindName(_ runtime: RuntimeInstance) -> String { of(runtime)?.displayName ?? runtime.providerName }
 }
 
-/// A card's mark: the published one where its rule allows, else its initial in a color.
+/// A card's mark, else its initial in a color.
 struct ConnectAiMark: View {
     let card: ConnectAiCards.Card
     var size: CGFloat = 30

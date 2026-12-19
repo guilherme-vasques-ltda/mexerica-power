@@ -1,7 +1,10 @@
 package ai.nuphos.android.mexerica.voice
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.transcription.TranscriptionAccount
+import ai.nuphos.android.mexerica.transcription.TranscriptionSettings
 import ai.nuphos.android.ui.LocalAuthSession
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -33,28 +38,33 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Settings -> Voice: the voice offer, then transcription of received media, each only where the server offers it. */
+/**
+ * Settings -> Voice: the voice offer, then transcription of received media, each only where the server offers it.
+ * A server that announces the screen in blocks gets the blocks; any other keeps the earlier screen.
+ */
 @Composable
 fun MexericaVoiceSettings() {
-    VoiceSection()
-    ai.nuphos.android.mexerica.transcription.TranscriptionSettings()
-}
-
-@Composable
-private fun VoiceSection() {
     val token = LocalAuthSession.current.token
     var voice by remember(token) { mutableStateOf<VoiceCapabilities?>(null) }
     LaunchedEffect(token) {
         voice = token?.let { runCatching { VoiceApi(it).capabilities() }.getOrNull() }
         VoiceOffer.refresh(token, force = true)
     }
-    val api = remember(token) { token?.let(::VoiceApi) }
     val offer = voice
+    if (offer?.settingsV2 == true) VoiceBlocks(offer) else {
+        VoiceSection(offer)
+        TranscriptionSettings()
+    }
+}
+
+@Composable
+private fun VoiceSection(offer: VoiceCapabilities?) {
+    val token = LocalAuthSession.current.token
+    val api = remember(token) { token?.let(::VoiceApi) }
     val account = VoiceToText.accountFor(LocalAuthSession.current.user?.id, token)
     // A provider picked earlier keeps the choice reachable, so the person can go back to standard
     // dictation even where the server no longer offers voice to text.
@@ -79,12 +89,12 @@ private fun VoiceSection() {
 
 /** Who reads replies aloud on this phone: its own voice, or a provider the person has a working key for. */
 @Composable
-private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: VoiceApi?) {
+private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: VoiceApi?, titled: Boolean = true) {
     val context = LocalContext.current
     var chosen by remember(userId) { mutableStateOf(ReadAloud.chosen(context, userId)) }
     val usable = offer.tts.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
     val options = listOf(ReadAloudText.DEVICE) + usable
-    Text(stringResource(R.string.mexerica_voice_read_aloud), style = MaterialTheme.typography.titleSmall)
+    if (titled) Text(stringResource(R.string.mexerica_voice_read_aloud), style = MaterialTheme.typography.titleSmall)
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
             Row(
@@ -114,7 +124,7 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: Voic
  * offline, or a provider the person has a working key for.
  */
 @Composable
-private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?) {
+private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?, titled: Boolean = true) {
     val context = LocalContext.current
     var chosen by remember(account) { mutableStateOf(VoiceToText.chosen(context, account)) }
     val usable = offer?.stt.orEmpty().filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
@@ -124,7 +134,7 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities?, account: String?) {
     val options = VoiceToText.options(chosen, device, usable, lost)
     val selected = (if (lost || chosen == VoiceToText.DEVICE) chosen else VoiceToText.provider(chosen, offer, VoiceOffer.keys))
         ?: VoiceToText.SERVER
-    Text(stringResource(R.string.mexerica_voice_stt_title), style = MaterialTheme.typography.titleSmall)
+    if (titled) Text(stringResource(R.string.mexerica_voice_stt_title), style = MaterialTheme.typography.titleSmall)
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
             Row(
@@ -223,9 +233,11 @@ internal fun SavedVoiceKeys(
 internal fun VoiceKeys(
     api: VoiceApi,
     providers: List<String>,
-    title: Int = R.string.mexerica_voice_keys_title,
-    help: Int = R.string.mexerica_voice_keys_help,
+    title: Int? = R.string.mexerica_voice_keys_title,
+    help: Int? = R.string.mexerica_voice_keys_help,
     unreachableText: Int = R.string.mexerica_voice_key_unreachable,
+    /** On the Voice screen in blocks: which blocks each provider's key serves, by provider. */
+    uses: Map<String, List<VoiceUse>>? = null,
     onChanged: suspend () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -289,8 +301,8 @@ internal fun VoiceKeys(
         }
     }
     val uri = LocalUriHandler.current
-    Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-    Text(stringResource(help), style = MaterialTheme.typography.bodySmall)
+    title?.let { Text(stringResource(it), style = MaterialTheme.typography.titleSmall) }
+    help?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
     val loaded = keys
     if (failed) {
         Text(stringResource(R.string.mexerica_voice_keys_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -301,6 +313,7 @@ internal fun VoiceKeys(
         val name = VoiceKey.NAMES[provider] ?: provider
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, style = MaterialTheme.typography.bodyLarge)
+            uses?.let { VoiceUsesLine(it[provider].orEmpty(), Modifier.testTag("mexerica-voice-key-uses-$provider")) }
             Text(
                 when {
                     saved == null -> stringResource(R.string.mexerica_voice_key_none)
@@ -353,4 +366,134 @@ fun DictationProviderNote() {
     val offer = VoiceOffer.capabilities ?: return
     if (offer.stt.isEmpty()) return
     Text(stringResource(R.string.mexerica_voice_stt_dictation_note), style = MaterialTheme.typography.bodySmall)
+}
+
+/**
+ * Settings -> Voice in five blocks, each tied to one button the person knows and each working with
+ * nothing to set up, then the accounts whose keys serve them all.
+ */
+@Composable
+private fun VoiceBlocks(offer: VoiceCapabilities) {
+    val token = LocalAuthSession.current.token
+    val userId = LocalAuthSession.current.user?.id
+    val api = remember(token) { token?.let(::VoiceApi) }
+    val account = VoiceToText.accountFor(userId, token)
+    val keys = VoiceOffer.keys
+    Text(stringResource(R.string.mexerica_voice_title), style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.testTag("mexerica-voice-settings"))
+    Text(stringResource(R.string.mexerica_voice_privacy), style = MaterialTheme.typography.bodySmall)
+    if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
+
+    VoiceBlock(R.string.mexerica_voice_block_dictation_title, R.string.mexerica_voice_block_dictation_help, "dictation") {
+        VoiceToTextPicker(offer, account, titled = false)
+        VoiceOptionLines(R.string.mexerica_voice_stt_server to R.string.mexerica_voice_tag_included, offer.stt, keys)
+    }
+    VoiceBlock(R.string.mexerica_voice_block_read_title, R.string.mexerica_voice_block_read_help, "read") {
+        ReadAloudPicker(offer, userId, api, titled = false)
+        VoiceOptionLines(R.string.mexerica_voice_phone_voice to R.string.mexerica_voice_tag_free, offer.tts, keys)
+    }
+    VoiceBlock(R.string.mexerica_voice_block_live_title, R.string.mexerica_voice_block_live_help, "live",
+        tag = R.string.mexerica_voice_tag_costs_more to MaterialTheme.colorScheme.tertiary) {
+        val relay = offer.relay
+        if (relay == null) {
+            Text(stringResource(R.string.mexerica_voice_block_live_unavailable), style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("mexerica-voice-live-unavailable"))
+        } else {
+            VoiceOptionLines(null, relay.providers, keys)
+            if (api != null) LiveCallSettings(api, offer, userId, titled = false)
+            Text(stringResource(R.string.mexerica_voice_call_answers), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    TranscriptionSettings(block = true)
+    VoiceBlock(R.string.mexerica_voice_block_tools_title, R.string.mexerica_voice_block_tools_help, "tools",
+        tag = R.string.mexerica_voice_tag_soon to MaterialTheme.colorScheme.onSurfaceVariant) {
+        Text(stringResource(R.string.mexerica_voice_block_tools_empty), style = MaterialTheme.typography.bodySmall)
+    }
+
+    if (offer.keys.isNotEmpty()) VoiceAccountsTitle()
+    if (api != null) {
+        if (offer.keys.isNotEmpty()) {
+            VoiceKeys(api, offer.keys, title = null, help = null, uses = offer.keys.associateWith(offer::uses)) {
+                VoiceOffer.refresh(token, force = true)
+            }
+        } else SavedVoiceKeys(api, offer)
+    }
+    TranscriptionAccount(titled = offer.keys.isEmpty())
+}
+
+/** The connected accounts' title: one key per provider serves every block that provider does. */
+@Composable
+internal fun VoiceAccountsTitle() {
+    Text(stringResource(R.string.mexerica_voice_accounts_title), style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 12.dp).testTag("mexerica-voice-accounts"))
+    Text(stringResource(R.string.mexerica_voice_accounts_help), style = MaterialTheme.typography.bodySmall)
+}
+
+/** A block of the Voice screen: its title, an optional tag, what it does, then what it offers. */
+@Composable
+internal fun VoiceBlock(title: Int, help: Int, name: String, tag: Pair<Int, Color>? = null, content: @Composable () -> Unit) {
+    Column(Modifier.padding(top = 12.dp).testTag("mexerica-voice-block-$name"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            tag?.let { (text, tone) -> VoiceTag(text, tone) }
+        }
+        Text(stringResource(help), style = MaterialTheme.typography.bodySmall)
+        content()
+    }
+}
+
+/** A short word on what an option costs or needs, never a number. */
+@Composable
+private fun VoiceTag(text: Int, tone: Color) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.labelSmall,
+        color = tone,
+        modifier = Modifier.background(tone.copy(alpha = 0.12f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
+
+/**
+ * What a block can use, one line each: the default that needs nothing, then each provider with whether
+ * the person's key pays for it or the account still needs connecting.
+ */
+@Composable
+private fun VoiceOptionLines(standard: Pair<Int, Int>?, providers: List<String>, keys: List<VoiceKey>) {
+    @Composable
+    fun line(name: String, tag: Int, tone: Color) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        VoiceTag(tag, tone)
+    }
+    standard?.let { (name, tag) -> line(stringResource(name), tag, MaterialTheme.colorScheme.primary) }
+    providers.forEach { provider ->
+        if (keys.any { it.provider == provider && it.working }) {
+            line(VoiceKey.NAMES[provider] ?: provider, R.string.mexerica_voice_tag_paid, MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            line(VoiceKey.NAMES[provider] ?: provider, R.string.mexerica_voice_tag_needs_connecting, MaterialTheme.colorScheme.tertiary)
+        }
+    }
+}
+
+/** "Used for: Dictation, Bot voice", or that nothing on this server uses the key yet. */
+@Composable
+internal fun VoiceUsesLine(uses: List<VoiceUse>, modifier: Modifier = Modifier) {
+    val names = uses.map { use ->
+        stringResource(
+            when (use) {
+                VoiceUse.DICTATION -> R.string.mexerica_voice_use_dictation
+                VoiceUse.BOT_VOICE -> R.string.mexerica_voice_use_bot_voice
+                VoiceUse.LIVE_CONVERSATION -> R.string.mexerica_voice_block_live_title
+                VoiceUse.TRANSCRIPTION -> R.string.mexerica_voice_block_transcription_title
+            },
+        )
+    }
+    Text(
+        if (names.isEmpty()) stringResource(R.string.mexerica_voice_used_nowhere)
+        else stringResource(R.string.mexerica_voice_used_for, names.joinToString(", ")),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }

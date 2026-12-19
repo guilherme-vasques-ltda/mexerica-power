@@ -1,6 +1,8 @@
 import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
+import { initialModels, readModelVisibility, visibleModels } from './model-visibility.ts'
+
 import type { CardBinding, EngineCards } from './card.ts'
 import type { EngineManaged } from './managed.ts'
 import type { Turn } from './turn.ts'
@@ -23,6 +25,7 @@ const isManaged = (binding: Binding) =>
 type Stored = Binding & { revision: string }
 export type Sources = {
   keys: KeyStore
+  modelList?: () => boolean
   cards?: EngineCards
   managed?: EngineManaged
   vault?: (binding: VaultBinding, turn?: Turn) => Connection & { key: () => Promise<string | null> }
@@ -94,18 +97,31 @@ export async function resolveBinding(
   identity: Identity,
   stored: Binding,
   turn?: Turn,
+  folder?: string,
 ) {
   if (turn && isManaged(stored) !== Boolean(turn.grant)) throw unavailable()
-  switch (stored.kind) {
+  const model = turn?.model ?? stored.model
+
+  if (
+    model !== stored.model &&
+    (!folder ||
+      !sources.modelList?.() ||
+      stored.kind === 'vault' ||
+      !readModelVisibility(folder, initialModels(stored)).available.includes(model))
+  )
+    throw unavailable()
+  const selected = { ...stored, model }
+
+  switch (selected.kind) {
     case 'vault':
       if (!sources.vault) throw unavailable()
 
-      return sources.vault(stored, turn)
+      return sources.vault(selected, turn)
     case 'managed': {
       const grant = turn?.grant
 
       if (!sources.managed) throw unavailable()
-      const connection = await sources.managed.resolve(identity, stored.model)
+      const connection = await sources.managed.resolve(identity, model)
 
       return {
         ...connection,
@@ -115,23 +131,31 @@ export async function resolveBinding(
     case 'card':
       if (!sources.cards) throw unavailable()
 
-      return sources.cards.resolve(identity.owner, stored)
+      return {
+        ...sources.cards.resolve(identity.owner, { ...selected, model: stored.model }),
+        model,
+      }
     case undefined:
-      return { ...stored, key: () => Promise.resolve(stored.key) }
+      return { ...selected, key: () => Promise.resolve(selected.key) }
   }
 }
 
-export function runtimeBinding({
-  identity,
-  check,
-  binding,
-  session,
-}: {
-  identity: Identity
-  check: () => void
-  binding: Stored
-  session: { histories: Map<string, unknown[]> }
-}) {
+export function runtimeBinding(
+  {
+    identity,
+    check,
+    binding,
+    folder,
+    session,
+  }: {
+    identity: Identity
+    check: () => void
+    binding: Stored
+    folder: string
+    session: { histories: Map<string, unknown[]> }
+  },
+  modelList?: () => boolean,
+) {
   const { model, revision } = binding
   const historyId = (name: string) => JSON.stringify([revision, name])
 
@@ -141,6 +165,20 @@ export function runtimeBinding({
     model,
     revision,
     managed: isManaged(binding),
+    readModels: () => {
+      check()
+      if (!modelList?.()) return { available: [model], visible: [model] }
+      const initial = initialModels(binding)
+
+      if (binding.kind === 'vault') return { available: initial, visible: initial }
+      try {
+        const state = readModelVisibility(folder, initial)
+
+        return { available: state.available, visible: visibleModels(state) }
+      } catch {
+        return { available: [model], visible: [] }
+      }
+    },
     alive: (name: string) => session.histories.has(historyId(name)),
     discard: (name: string) => session.histories.delete(historyId(name)),
   }

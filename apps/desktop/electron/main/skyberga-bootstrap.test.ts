@@ -33,6 +33,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   let enabled = false
   let shortcut = false
   let liveStops = 0
+  let liveStarts = 0
   const stopped: string[] = []
   const win = new EventEmitter()
   const sent: unknown[] = []
@@ -120,7 +121,9 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     },
   })
   stub('../auth/token-store.ts', {
-    keychainFor: () => ({ get: async () => null }),
+    keychainFor: () => ({
+      get: async (name: string) => (name.startsWith('TYPESAFE_API_KEY:') ? 'fixture-key' : null),
+    }),
     secureStorageEnabled: () => false,
   })
   stub('./env.ts', { isDev: false })
@@ -138,7 +141,10 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('../window-raise.ts', { raiseWindow: () => {} })
   stub('./skyberga/live/live-provider.ts', {
     liveAccounts: {},
+    sameLiveAccount: () => false,
+    validLiveKey: () => false,
     createLiveProvider: () => async (_: unknown, signal: AbortSignal) => {
+      liveStarts++
       signal.addEventListener('abort', () => stopped.push('abort'))
 
       return { close: () => stopped.push('transport') }
@@ -147,17 +153,26 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
   stub('./skyberga/live/live-audio.ts', {
     nativeLiveAudio: () => async () => ({ mute: () => {}, close: () => stopped.push('audio') }),
   })
+  const surface = {
+    windowId: 3,
+    appPid: 88,
+    identity: 'calc',
+    appName: 'Calculator',
+    bundleId: 'com.apple.calculator',
+    category: 'ordinary',
+    windowTitle: 'Calculator',
+    focused: true,
+  }
+  let drawn = 0
+  let cleared = 0
+
   stub('./mexerica/skyberga/driver.ts', {
     desktopDriver: () => ({
-      surface: () => ({
-        windowId: 3,
-        appPid: 88,
-        identity: 'calc',
-        appName: 'Calculator',
-        bundleId: 'com.apple.calculator',
-        category: 'ordinary',
-        windowTitle: 'Calculator',
-        focused: true,
+      surface: () => surface,
+      metadata: () => ({
+        ...surface,
+        windowFrame: { x: 0, y: 0, width: 400, height: 200 },
+        displayId: 'display',
       }),
       browser: { allows: () => false, interrupt: async () => true },
       close: async () => {
@@ -169,6 +184,18 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     createOverlayHost: () => ({
       render: () => {},
       restart: () => {},
+      watchInk: async () => true,
+      onInkLoss: () => () => undefined,
+      ink: async () => {
+        drawn++
+
+        return { ok: true, drawnIds: ['fixture'], erased: 0, cleared: 0 }
+      },
+      clearInk: async () => {
+        cleared++
+
+        return { cleared: 1 }
+      },
       dispose: () => {
         ended++
       },
@@ -245,6 +272,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
     const load = () => handlers.get(SETTINGS_IPC.load)!(event) as Promise<{ enabled: boolean }>
 
+    assert.equal((await load()).enabled, false)
+    await update({ enabled: true })
     assert.equal((await load()).enabled, true)
     let resume!: () => void
 
@@ -260,13 +289,15 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.deepEqual(await stale, { ok: false, error: 'policy_denied' })
     assert.equal(panels, 0)
     assert.equal(guards, 0)
-    await update({ source: 'openrouter', consent: true })
+    assert.equal(await update({ source: 'openrouter', consent: true }), null)
+    await update({ source: 'byok', consent: true })
     const result = (await start()) as {
       ok: boolean
       snapshot: { sessionId: string; generation: number }
     }
 
     assert.equal(result.ok, true)
+    assert.equal(liveStarts, 0)
     assert.equal(entry.skybergaLocked(), true)
     assert.equal(guards, 1)
     assert.equal(shows, 1)
@@ -284,8 +315,8 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
 
     assert.ok(isSessionSnapshot(result.snapshot))
     assert.deepEqual(result.snapshot.decision, {
-      source: 'openrouter',
-      model: 'typesafe/jev-1.14',
+      source: 'byok',
+      model: 'jev-1.16.0',
       consent: true,
       availability: 'available',
     })
@@ -300,24 +331,75 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.ok(isSessionSnapshot(revoked))
     assert.equal(revoked.generation, generation)
     assert.ok(revoked.revision > revision)
-    assert.equal(revoked.jevSource, 'openrouter')
+    assert.equal(revoked.jevSource, 'byok')
     assert.equal(revoked.decision.consent, false)
-    await update({ source: 'cloud' })
+    assert.equal(await update({ source: 'cloud' }), null)
     assert.equal(await consent(), false)
     await update({ consent: true })
-    assert.equal(await consent(), true)
+    assert.equal(await consent(), false)
 
     for (const enabled of [true, false]) {
       await handlers.get(SKYBERGA_IPC.command)!(event, {
         type: 'configureDecision',
-        source: 'cloud',
+        source: 'byok',
         consent: enabled,
         sessionId,
         generation,
       })
-      assert.equal(await consent(), enabled)
+      assert.equal(await consent(), false)
     }
     const host = handlers.get(HOST_IPC)! as (...args: unknown[]) => Promise<unknown>
+    const inkDevice = {
+      method: 'skyberga',
+      teamId: 'team',
+      owner: { userId: 'owner', deviceId: 'mac', conversationId: 'chat' },
+      grant: {
+        userId: 'owner',
+        deviceId: 'mac',
+        conversationId: 'chat',
+        sessionId,
+        generation,
+        mode: 'show',
+      },
+      turnId: 'turn',
+    }
+    const ticket = (await request({ ...inkDevice, op: 'ink-frame' })) as {
+      skyberga: Record<string, unknown>
+    }
+    const draw = { ...ticket.skyberga, ops: [{ op: 'box', x: 20, y: 20, w: 30, h: 30 }] }
+
+    assert.ok(ticket.skyberga.frameId)
+    assert.equal(
+      ((await request({ ...inkDevice, op: 'ink', request: draw })) as { skyberga: { ok: boolean } })
+        .skyberga.ok,
+      true,
+    )
+    await host(hudEvent, { type: 'clearInk' })
+    assert.equal(cleared, 1)
+    assert.equal(
+      ((await request({ ...inkDevice, op: 'ink', request: draw })) as { skyberga: { ok: boolean } })
+        .skyberga.ok,
+      false,
+    )
+    assert.equal(drawn, 1)
+    const beforeOptOut = (await request({ ...inkDevice, op: 'ink-frame' })) as {
+      skyberga: Record<string, unknown>
+    }
+
+    assert.ok(beforeOptOut.skyberga.frameId)
+    await update({ quick: { ink: false } })
+    await update({ quick: { ink: true } })
+    assert.equal(
+      (
+        (await request({
+          ...inkDevice,
+          op: 'ink',
+          request: { ...draw, ...beforeOptOut.skyberga },
+        })) as { skyberga: { ok: boolean } }
+      ).skyberga.ok,
+      false,
+    )
+    assert.equal(drawn, 1)
 
     assert.equal(await host(hudEvent, { type: 'context' }), 'chat')
     const message = { type: 'send', text: 'Question' }
@@ -389,6 +471,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       false,
     )
     assert.equal((await feed.command(begin)).ok, true)
+    assert.equal(liveStarts, 1)
     assert.equal((await feed.getSnapshot())?.broadcast.state, 'live_listening')
     const revoking = settings.update({ liveConsent: false })
 
@@ -398,6 +481,16 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.equal((await feed.command(begin)).ok, false)
     stopped.length = 0
     await settings.update({ liveConsent: true, liveConsentFor: begin.config })
+    assert.equal((await feed.command(begin)).ok, true)
+    const blockingLive = settings.update({ quick: { voiceLocalOnly: true } })
+
+    assert.deepEqual(stopped, ['audio', 'abort', 'transport'])
+    await blockingLive
+    assert.equal((await feed.command(begin)).ok, false)
+    assert.equal(liveStarts, 2)
+    await settings.update({ quick: { voiceLocalOnly: false } })
+    assert.equal(liveStarts, 2)
+    stopped.length = 0
     assert.deepEqual(await feed.command(begin), {
       ok: true,
       snapshot: await handlers.get(SKYBERGA_LIVE_IPC.getSnapshot)!(event),

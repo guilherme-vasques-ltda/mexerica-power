@@ -102,3 +102,12 @@ export function mongoAiGatewayStore(): AiGatewayStore {
     },
   }
 }
+
+/** Tokens of IA do Mexerica a person used or holds on a UTC day, for spend guards outside the gateway. */
+export async function personTokensOn(userId: string, day: string): Promise<number> {
+  const counter = await db()
+    .collection<Counter>('mexerica_ai_gateway_counters')
+    .findOne({ _id: `${userId}:${day}` }, { projection: { tokens: 1 } })
+
+  return counter?.tokens ?? 0
+}

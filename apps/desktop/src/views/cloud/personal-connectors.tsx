@@ -1,20 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import clsx from 'clsx'
-
 import { CloudLogo } from '../../components/CloudLogo'
-import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
+import { CATALOG_GRID } from '../../mexerica/composio/catalog-card'
 import { CatalogConnections } from '../../mexerica/composio/CatalogConnections'
 import { canConnectGoogle } from '../../mexerica/google-direct-oauth'
 import { isGoogle } from '../../types/personal-credentials'
 import { credentialsFor } from '../settings/personalAccounts'
 import { connectPersonalCredential, nameOf } from '../settings/personalCredentials'
 
-import { CONNECTOR_HOVER } from './connector-actions'
-import { OverflowMarquee } from './overflow-marquee'
+import { CatalogConnector } from './CatalogConnector'
 import { usePersonalCredentials } from './use-personal-credentials'
 
+import type { AddIntegrationKey } from '../addIntegrationCatalog'
 import type { PersonalConnector } from '../settings/personalCredentials'
+import type { ReactNode } from 'react'
 
 /**
  * The member's own accounts, listed beside the team's connectors so Connectors is the one place
@@ -27,7 +26,9 @@ export function PersonalConnectors({
   onOpenAccount,
   connectedOnly = false,
   hideHeading = false,
+  tag,
 }: {
+  tag?: ReactNode
   teamId: string
   items: PersonalConnector[]
   onOpenAccount: (provider: PersonalConnector['provider']) => void
@@ -46,7 +47,7 @@ export function PersonalConnectors({
           </span>
         </div>
       )}
-      <div className="-mx-2 grid grid-cols-1 gap-x-5 gap-y-0.5 sm:grid-cols-2">
+      <div className={CATALOG_GRID}>
         {items
           .filter(
             ({ provider }) =>
@@ -60,55 +61,36 @@ export function PersonalConnectors({
               accounts.length > 0 || (isGoogle(provider) && !canConnectGoogle(googleClient))
 
             return (
-              <div
+              <CatalogConnector
                 key={provider}
-                onClick={
+                item={{
+                  key: provider as AddIntegrationKey,
+                  name,
+                  description: accounts.length ? t('Unavailable') : summary,
+                  haystack: '',
+                }}
+                installed={[]}
+                logo={<CloudLogo provider={provider} size={20} />}
+                tag={tag ?? null}
+                connectedSummary={
+                  active.length > 0
+                    ? {
+                        text: `${t('Only me')} · ${t('Connected as {login}', {
+                          login: active.map(({ login }) => login).join(', '),
+                        })}`,
+                        attention: false,
+                      }
+                    : null
+                }
+                actionLabel={opensDetail ? t('Manage') : t('Connect')}
+                onActivate={
                   opensDetail
                     ? () => onOpenAccount(provider)
                     : () => void connectPersonalCredential(provider, teamId)
                 }
-                className={clsx(
-                  'group flex min-w-0 items-center gap-3 rounded-lg px-2 py-2.5',
-                  CONNECTOR_HOVER,
-                )}
-              >
-                <button
-                  type="button"
-                  aria-label={opensDetail ? t('Open {name}', { name }) : t('Add {name}', { name })}
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
-                >
-                  <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-line-control/55 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-                    <CloudLogo provider={provider} size={20} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13.5px] font-medium text-main">
-                      {name}
-                    </span>
-                    {active.length > 0 ? (
-                      <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-secondary">
-                        <Tooltip content={t('Connected')}>
-                          <span className="h-1.5 w-1.5 flex-none rounded-full bg-success" />
-                        </Tooltip>
-                        <span className="sr-only">{t('Connected:')} </span>
-                        <OverflowMarquee
-                          text={`${t('Only me')} · ${t('Connected as {login}', {
-                            login: active.map(({ login }) => login).join(', '),
-                          })}`}
-                          className="min-w-0"
-                        />
-                      </span>
-                    ) : (
-                      <OverflowMarquee
-                        text={accounts.length ? t('Unavailable') : summary}
-                        className="mt-0.5 text-[12px] text-secondary"
-                      />
-                    )}
-                  </span>
-                </button>
-                <span className="flex h-7 w-[76px] flex-none items-center justify-center rounded-lg border border-line-control bg-surface-sheet text-[12px] font-medium text-secondary transition-colors group-hover:border-line-control group-hover:text-main">
-                  {opensDetail ? t('Manage') : t('Connect')}
-                </span>
-              </div>
+                onAdd={() => {}}
+                onOpen={() => {}}
+              />
             )
           })}
       </div>

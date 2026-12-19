@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
+import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { RUNTIME_INSTANCES_CHANGED, useRuntimeInstances } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
@@ -14,6 +15,7 @@ import { connectAiLinksQuery, useConnectAiCard } from '../connect-ai/state'
 
 import { otherEngine } from './choice'
 import { EngineRecovery } from './EngineRecovery'
+import { sameProviderProfiles } from './profileChoices'
 import { useEngineOffer } from './useEngineOffer'
 
 import type { EngineSwitch } from './contract'
@@ -33,7 +35,6 @@ export function EngineChoice({
   teamId,
   bot,
   runtimeId,
-  returnRuntimeId,
   model,
   owned,
   disabled,
@@ -60,12 +61,9 @@ export function EngineChoice({
         void offer.refetch()
         window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
       },
-      onError: (cause, input) =>
+      onError: (cause) =>
         toast.apiError(t('Could not switch engines'), cause, {
-          fallback:
-            input.runtimeId === 'external'
-              ? t('Could not connect {name}', { name: 'OpenCode' })
-              : t('Finish active tasks, approvals and routines before switching.'),
+          fallback: t('Finish active tasks, approvals and routines before switching.'),
         }),
     },
     queryClient,
@@ -87,12 +85,13 @@ export function EngineChoice({
         teamId={teamId}
         bot={bot}
         from={runtimeId}
-        previous={instances.find((row) => row.id === returnRuntimeId)}
         choices={
           here
             ? instances.filter(
                 (row) =>
-                  agentTier(row, here) === 'local' && (row.provider === 'opencode' || offer.data),
+                  agentTier(row, here) === 'local' &&
+                  row.provider === 'mexerica-engine' &&
+                  offer.data,
               )
             : []
         }
@@ -105,6 +104,46 @@ export function EngineChoice({
   const embedded = active.provider === 'mexerica-engine'
   const embeddedName = t('Mexerica Engine — included and tested')
   const externalName = t('OpenCode — installed on this computer')
+  const profiles = owned ? sameProviderProfiles(active, instances, offer.data, here) : []
+  const targetProfile = profiles.find(
+    (row) => row.value === pending?.runtimeId && row.value !== runtimeId,
+  )
+  const profileChange =
+    pending?.fromRuntimeId === runtimeId && pending.teamId === teamId && pending.sessionId === bot
+      ? targetProfile
+      : undefined
+  const warning = t(
+    'The bot starts a new session. Your conversation stays here. Only this bot changes.',
+  )
+
+  if (profiles.some((row) => row.value !== runtimeId)) {
+    return (
+      <div className="space-y-2 px-3 pb-3 text-xs">
+        <p className="font-medium">{t('Connection for this Bot')}</p>
+        <AppSelect
+          ariaLabel={t('Connection for this Bot')}
+          options={profiles}
+          value={runtimeId}
+          disabled={disabled || change.isPending}
+          onValueChange={(value) => {
+            if (value !== runtimeId)
+              setPending({ teamId, sessionId: bot, fromRuntimeId: runtimeId, runtimeId: value })
+          }}
+        />
+        <AppAlertDialog
+          open={Boolean(profileChange) && !disabled}
+          title={t('Move to {name}?', { name: profileChange?.label ?? '' })}
+          description={warning}
+          confirmLabel={t('Switch engine')}
+          onClose={() => setPending(undefined)}
+          onConfirm={async () => {
+            if (pending && profileChange && !disabled && !change.isPending)
+              await change.mutateAsync(pending).catch(() => {})
+          }}
+        />
+      </div>
+    )
+  }
   const next =
     owned && offer.data && agentTier(active, here) === 'local'
       ? otherEngine(active, instances, offer.data, Boolean(linked), model)
@@ -139,9 +178,6 @@ export function EngineChoice({
     pending.sessionId === bot &&
     pending.runtimeId === id &&
     pending.model === model
-  const warning = t(
-    'The bot starts a new session. Your conversation stays here. Only this bot changes.',
-  )
 
   return (
     <div className="space-y-2 px-3 pb-3 text-xs">

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
+import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
 import { SafetyGate, checkCuaGate, isTerminal } from './safety-gate.ts'
 import type { GuardHealth, Surface } from './safety-gate.ts'
 
@@ -58,7 +59,9 @@ function fixture() {
   let read = false
   let approvedCommand: string | null = null
   let deniedApps: string[] = []
+  let page: string | null = null
   const gate = new SafetyGate({
+    browserPage: () => page,
     enabled: () => true,
     currentGrant: () => current,
     surface: () => surface,
@@ -78,6 +81,9 @@ function fixture() {
     gate,
     setSurface: (changes: Partial<Surface>) => {
       surface = { ...surface, ...changes }
+    },
+    setPage: (value: string | null) => {
+      page = value
     },
     setGrant: (value: SkybergaGrant) => {
       current = value
@@ -99,6 +105,21 @@ function fixture() {
     },
   }
 }
+
+test('the desktop-owned process is denied even if the window has a harmless name', () => {
+  const f = fixture()
+
+  f.setSurface({ appPid: process.pid })
+  const target = { ...intent.target, appPid: process.pid }
+
+  assert.deepEqual(f.gate.action({ ...intent, target }), denied)
+  assert.deepEqual(
+    f.gate.action({ ...intent, target, action: 'type_text', args: { text: 'Olá' } }),
+    denied,
+  )
+  f.setSurface({ appPid: intent.target.appPid, bundleId: 'computer.mexerica.desktop' })
+  assert.deepEqual(f.gate.action(intent), denied)
+})
 
 test('gate maps human contention to 409, denies policy at 403 and fails closed on comm errors', () => {
   const f = fixture()
@@ -254,4 +275,63 @@ test('browser binding, mutation authority and destination are checked independen
   )
   f.setSurface({ focused: false })
   assert.deepEqual(f.gate.action(action), denied)
+})
+
+test('a Mexerica helper or a window named Mexerica is denied for capture and every action', () => {
+  const f = fixture()
+
+  for (const changes of [
+    { appName: 'Mexerica' },
+    { bundleId: 'computer.mexerica.desktop.helper' },
+    { appName: 'Mexerica Helper (Renderer)' },
+  ]) {
+    f.setSurface({ ...ordinary, ...changes })
+    assert.deepEqual(f.gate.capture(grant), denied, JSON.stringify(changes))
+    for (const action of ['click', 'type_text', 'scroll'] as const)
+      assert.deepEqual(
+        f.gate.action({
+          ...intent,
+          action,
+          args:
+            action === 'type_text'
+              ? { text: 'ok' }
+              : action === 'scroll'
+                ? { direction: 'down', amount: 10 }
+                : { button: 'left' },
+        } as ActionIntent),
+        denied,
+        `${action} ${JSON.stringify(changes)}`,
+      )
+  }
+  f.setSurface(ordinary)
+  assert.deepEqual(f.gate.action(intent), { kind: 'allowed' })
+})
+
+test('a browser window is denied unless the supervised browser proves its page is not the app', () => {
+  registerOwnOrigins(() => ['https://api.example.test', 'https://portal.example.test'])
+  try {
+    const f = fixture()
+    const browser = { bundleId: 'com.google.Chrome', appName: 'Google Chrome' }
+
+    f.setSurface({ ...browser, windowTitle: 'Receitas' })
+    assert.deepEqual(f.gate.capture(grant), denied, 'neutral title, no address')
+    f.setPage('https://api.example.test/device-approval')
+    f.setSurface({ ...browser, windowTitle: 'Receitas' })
+    assert.deepEqual(f.gate.capture(grant), denied, 'own page behind a neutral title')
+    f.setPage('https://portal.example.test/passkey')
+    f.setSurface({ ...browser, windowTitle: 'Receitas' })
+    assert.deepEqual(f.gate.capture(grant), denied, 'own portal behind a neutral title')
+    f.setPage('https://news.example.org/')
+    f.setSurface({ ...browser, windowTitle: 'Mexerica — Conversa' })
+    assert.equal(f.gate.capture(grant).kind, 'allowed', 'another site, whatever the title')
+    f.setPage(null)
+    f.setSurface({
+      bundleId: 'com.microsoft.VSCode',
+      appName: 'Code',
+      windowTitle: 'Mexerica — Visual Studio Code',
+    })
+    assert.equal(f.gate.capture(grant).kind, 'allowed', 'not a browser')
+  } finally {
+    registerOwnOrigins(() => [])
+  }
 })

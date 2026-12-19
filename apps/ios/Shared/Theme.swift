@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
@@ -8,20 +9,20 @@ import AppKit
 /// Palette that follows the system appearance. Every color here has a light
 /// and a dark value; views never force a color scheme.
 enum Theme {
-    // Nuphos Design System v0.6, November 2026.
-    static let canvas = adaptive(light: 0xF5F4F2, dark: 0x141312)
-    static let surface = adaptive(light: 0xFCFBF9, dark: 0x1A1917)
-    static let sunken = adaptive(light: 0xEEECE8, dark: 0x272624)
+    // Light values follow the Mexerica Desktop light theme (DESIGN.md); dark is unchanged.
+    static let canvas = adaptive(light: 0xF4F5F6, dark: 0x141312)
+    static let surface = adaptive(light: 0xFFFFFF, dark: 0x1A1917)
+    static let sunken = adaptive(light: 0xEEEFF1, dark: 0x272624)
     /// Cards that ask for an action, as the composer: lifted by a ring, not a tint.
-    static let raised = adaptive(light: 0xFFFFFE, dark: 0x242321)
-    static let heading = adaptive(light: 0x1C1A17, dark: 0xF2F0EC)
-    static let body = adaptive(light: 0x5C5852, dark: 0xB8B4AD)
-    static let muted = adaptive(light: 0x69645D, dark: 0xA09C95)
+    static let raised = adaptive(light: 0xFFFFFF, dark: 0x242321)
+    static let heading = adaptive(light: 0x242424, dark: 0xF2F0EC)
+    static let body = adaptive(light: 0x494B4E, dark: 0xB8B4AD)
+    static let muted = adaptive(light: 0x5E6064, dark: 0xA09C95)
     static let link = adaptive(light: 0x2F4F7F, dark: 0x7C9CCB)
     static let success = adaptive(light: 0x2B7346, dark: 0x5FB57E)
     static let attention = adaptive(light: 0xB83A0A, dark: 0xF47A3F)
     /// The Bot widget's card: `sunken`, a step lighter in the dark so it stands off the Home Screen.
-    static let widgetCard = adaptive(light: 0xEEECE8, dark: 0x2A2927)
+    static let widgetCard = adaptive(light: 0xEEEFF1, dark: 0x2A2927)
     /// A Bot widget's speech bubble: always a step lighter than the card under it.
     static let widgetBubble = adaptive(light: 0xFFFFFF, dark: 0x383633)
     static let warning = attention

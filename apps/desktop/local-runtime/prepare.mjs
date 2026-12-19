@@ -53,8 +53,9 @@ export const ADAPTERS = {
     entry: 'node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js',
     // Mexerica: the image's WhatsApp, guest and toolless turn profiles, reported the way the image does.
     profile: 'mexerica/whatsapp-turn-profile.mjs',
+    voiceProfile: 'mexerica/voice-turn-profile.mjs',
     version:
-      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1',
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1+mexerica-voice-turn.1',
   },
   codex: {
     dir: 'codex-acp',
@@ -185,6 +186,8 @@ async function buildAdapter(provider) {
   run(process.execPath, ['patch-adapter.mjs', target], adapterDir)
   if (adapter.profile) run(process.execPath, [join(work, adapter.profile), target], adapterDir)
   writeFileSync(target, patchDesktopAdapter(readFileSync(target, 'utf8'), provider))
+  if (adapter.voiceProfile)
+    run(process.execPath, [join(work, adapter.voiceProfile), target], adapterDir)
   rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
   rmSync(join(adapterDir, 'node_modules', '.bin'), { recursive: true, force: true })
@@ -206,19 +209,19 @@ async function buildAdapter(provider) {
  * it. The Mac's archive is universal; Windows publishes one per architecture.
  */
 const CUA_DRIVER = {
-  version: '0.73.0',
+  version: '0.76.7',
   archives: {
     'darwin-universal': {
       ext: 'tar.gz',
-      sha256: '9e2451ab3f2a41049c8fc6ff2ade97f30e37f0bdbfe28945c9fd8a85378f5035',
+      sha256: '8cd60adefe259bae9145709963b19c743b867523fa043c1d24bc59347ab8c2bd',
     },
     'windows-x86_64': {
       ext: 'zip',
-      sha256: '5b18998aabbd3e3f6b5d0f25473ff661dc167ec3d5e906daf614c22abf78cced',
+      sha256: '72659ae081c8d0bdbd907992b40b4618d459b19f9fe0bd894ce24ba3065e5d31',
     },
     'windows-arm64': {
       ext: 'zip',
-      sha256: '0426cf18d7be78191148ae001f6ed3b0c5848e3863e80a58ec5a1f67ae6a3665',
+      sha256: 'c41ecb2b75ac73f5be5f57e266b4870fa19ab8d70a214cdd16a2c6fe574c06cf',
     },
   },
 }
@@ -435,6 +438,8 @@ export async function prepare({
         'skyberga-live-audio',
         'skyberga-overlay',
         'skyberga-capture',
+        'skyberga-ocr',
+        'skyberga-asr',
         'skyberga-executor',
         'skyberga-fixture',
       ]) {
@@ -442,7 +447,9 @@ export async function prepare({
           'xcrun',
           [
             'swiftc',
-            ...(helper === 'skyberga-capture' ? ['-parse-as-library'] : []),
+            ...(helper === 'skyberga-capture' || helper === 'skyberga-ocr'
+              ? ['-parse-as-library']
+              : []),
             '-O',
             '-target',
             `${arch}-apple-macosx14.0`,

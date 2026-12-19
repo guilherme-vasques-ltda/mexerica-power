@@ -9,14 +9,22 @@ verified:
 sources:
   - id: openwiki-source-59df317e89c1892d57549540
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
+  - id: openwiki-source-18ea51f591fdac987766ed92
+    resource: repo://apps/backend/src/config/mexerica-personal-areas.test.ts
   - id: openwiki-source-4465b58482dd9155464f2b85
     resource: repo://apps/backend/src/config/mexerica-shared-tasks.test.ts
   - id: openwiki-source-09ae6d9dcc614806593e4c27
     resource: repo://apps/backend/src/config/mexerica-shared-tasks.ts
+  - id: openwiki-source-e244492577f3b4d92fb23619
+    resource: repo://apps/backend/src/config/mexerica-support-tickets.ts
   - id: openwiki-source-db55fb884fc416664bb28299
     resource: repo://apps/backend/src/index-app.ts
   - id: openwiki-source-78369e1a6b03f9e3861b48e2
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
+  - id: openwiki-source-349afaad567912d44edc1a0d
+    resource: repo://apps/backend/src/mexerica/area-preferences/routes.mongo.test.ts
+  - id: openwiki-source-cea03329499064efde729311
+    resource: repo://apps/backend/src/mexerica/area-preferences/store.ts
   - id: openwiki-source-7c9f476566def309c697869c
     resource: repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts
   - id: openwiki-source-ccb6a9bf7e9b99088db4dc2e
@@ -87,12 +95,20 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/identity.ts
   - id: openwiki-source-c7704238691b9619ef6ce1ec
     resource: repo://apps/backend/src/mexerica/berga/name.test.ts
+  - id: openwiki-source-40044cdf3493b1a77ec286a9
+    resource: repo://apps/backend/src/mexerica/berga/permission.ts
   - id: openwiki-source-0ab25c812af094f9ce241fc3
     resource: repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts
   - id: openwiki-source-adb038859565fbb78a246d4c
     resource: repo://apps/backend/src/mexerica/berga/routes.ts
+  - id: openwiki-source-4071569e1bc1b8fabc8b2c1e
+    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts
+  - id: openwiki-source-311f4eee15f663a3a5e3cd7e
+    resource: repo://apps/backend/src/mexerica/berga/routing-catalog.ts
   - id: openwiki-source-5c4e8d71471a2e1766ced4f2
     resource: repo://apps/backend/src/mexerica/berga/run-crash.mongo.test.ts
+  - id: openwiki-source-d4774dcc389714e31b56947f
+    resource: repo://apps/backend/src/mexerica/berga/tools.test.ts
   - id: openwiki-source-09a724b345604678783c7503
     resource: repo://apps/backend/src/mexerica/berga/tools.ts
   - id: openwiki-source-e44f342fcf8b3d66f74d3075
@@ -111,6 +127,18 @@ sources:
     resource: repo://apps/backend/src/mexerica/gestao/sessions.ts
   - id: openwiki-source-674992775aefa324982fd8ae
     resource: repo://apps/backend/src/mexerica/gestao/usage.ts
+  - id: openwiki-source-8efa56156771aebfa1028e31
+    resource: repo://apps/backend/src/mexerica/lean-tools.test.ts
+  - id: openwiki-source-2593994bf77610b0cc9ca478
+    resource: repo://apps/backend/src/mexerica/lean-tools.ts
+  - id: openwiki-source-c6142ebdf5f69558911c2163
+    resource: repo://apps/backend/src/mexerica/personal-notes/routes.mongo.test.ts
+  - id: openwiki-source-0c4a9cf15c9de4b74993362f
+    resource: repo://apps/backend/src/mexerica/personal-people/routes.mongo.test.ts
+  - id: openwiki-source-0ad8d5c7b9beeba664fd271e
+    resource: repo://apps/backend/src/mexerica/personal-tasks/erasure.mongo.test.ts
+  - id: openwiki-source-17da768f7063110362496baf
+    resource: repo://apps/backend/src/mexerica/personal-tasks/routes.mongo.test.ts
   - id: openwiki-source-fe224bd98b8625590a4a7d75
     resource: repo://apps/backend/src/mexerica/private-rooms/routes.ts
   - id: openwiki-source-e611fc339047de6dd2e5d73e
@@ -129,6 +157,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts
   - id: openwiki-source-9c1210536418c14e1e757172
     resource: repo://apps/backend/src/mexerica/shared-tasks/store.ts
+  - id: openwiki-source-1fabf20bef40206a2eae6db0
+    resource: repo://apps/backend/src/mexerica/support-tickets/issue.ts
+  - id: openwiki-source-00ddf50536ae402e49db901a
+    resource: repo://apps/backend/src/mexerica/support-tickets/mask.ts
+  - id: openwiki-source-b49e4abe6ceca41808cd622e
+    resource: repo://apps/backend/src/mexerica/support-tickets/routes.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
   - id: openwiki-source-77a5ec7690fe81e2f57031da
@@ -153,6 +187,10 @@ sources:
     resource: repo://apps/desktop/src/lib/teamOverviewNav.test.ts
   - id: openwiki-source-816248b78f771ce7a184df3b
     resource: repo://apps/desktop/src/lib/teamOverviewNav.ts
+  - id: openwiki-source-f7e3ca53045358297e4136ac
+    resource: repo://apps/desktop/src/mexerica/areas/visibility.test.ts
+  - id: openwiki-source-ccf14677ab8c071cd6003630
+    resource: repo://apps/desktop/src/mexerica/areas/visibility.ts
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-e08f92b301f7df985ec582f1
@@ -165,28 +203,52 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx
   - id: openwiki-source-8c0e8b085faa7196700e8985
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
-  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
-    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-a8bd2bf9ec943f3f69a6d905
     resource: repo://apps/desktop/src/mexerica/berga/RequestActions.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
-  - id: openwiki-source-05a59af18dc5914cf33cf871
-    resource: repo://apps/desktop/src/mexerica/shared-tasks/board.ts
+  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
+    resource: repo://apps/desktop/src/mexerica/berga/name.ts
+  - id: openwiki-source-d34a90247970166f6f310dc7
+    resource: repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts
+  - id: openwiki-source-abae848891ee986e47bc0cea
+    resource: repo://apps/desktop/src/mexerica/personal-notes/NoteEditor.tsx
+  - id: openwiki-source-b9045c09cde6c9748f312fea
+    resource: repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx
+  - id: openwiki-source-7a1b5b9b412cee2487bcb7c7
+    resource: repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.safety.test.tsx
+  - id: openwiki-source-5aeea3147c73fd248efd19b0
+    resource: repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx
+  - id: openwiki-source-fe3ac28127a0b6fbbb88cd84
+    resource: repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx
+  - id: openwiki-source-3cc2f1ec5442c0335caa7b7c
+    resource: repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx
+  - id: openwiki-source-30c8d181165d1d7eb2019c40
+    resource: repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx
+  - id: openwiki-source-572b77200871efb9fc78fe6d
+    resource: repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx
+  - id: openwiki-source-db84a854af2ec0273a4b7a3d
+    resource: repo://apps/desktop/src/mexerica/personal-tasks/groups.test.ts
   - id: openwiki-source-bd4373cdd99f2ef1285853ff
     resource: repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.test.tsx
   - id: openwiki-source-0fb5cee436552a679ca452ac
     resource: repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.tsx
   - id: openwiki-source-5f8301d66b463f7135d4627a
     resource: repo://apps/desktop/src/mexerica/shared-tasks/TaskEditor.tsx
+  - id: openwiki-source-05a59af18dc5914cf33cf871
+    resource: repo://apps/desktop/src/mexerica/shared-tasks/board.ts
   - id: openwiki-source-b0fa202283f1abbd68123485
     resource: repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts
   - id: openwiki-source-a754b1fdfe58314365543c76
     resource: repo://apps/desktop/src/views/members/memberColumns.tsx
   - id: openwiki-source-d333aedc67e10982de271e9f
     resource: repo://apps/extension/README.md
+  - id: openwiki-source-f804fdeac2eaa1b7dd56afe6
+    resource: repo://apps/extension/src/content/x-mentions-content.ts
   - id: openwiki-source-43be30e9c8082e9c93aec3bd
     resource: repo://apps/extension/src/panel.ts
+  - id: openwiki-source-8b65be4214179fb6dc35151b
+    resource: repo://apps/extension/src/shared/x-mentions.ts
   - id: openwiki-source-6e32808a125d03889786e533
     resource: repo://apps/extension/test/berga-and-regressions.test.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
@@ -280,6 +342,8 @@ conversation. The panel prefers Berga when available. It streams replies,
 accepts file attachments and can record voice for transcription.
 **Use this page** attaches the title, URL, selection and readable text, not
 form values. Annotation mode can attach a screenshot with up to ten pins.
+
+Mentions on X in the extension use the Mexerica bot handle.
 
 The backend bridge in `apps/backend/src/mexerica/chrome-extension/` reports
 connected panels and their conversation match. A specified panel must
@@ -383,6 +447,35 @@ check the export and deletion registry as well as normal request handlers.
 The management area has separate access checks, session and usage views, and
 an audit trail for reads. Do not infer management access from ordinary team membership.
 
+### Personal areas
+
+Desktop checks availability before showing **My tasks**, **People** and
+**Notes**. Each area is private to one person in one team. Team membership
+or administrator status does not grant access to another person's records.
+These are online views, not a local offline queue.
+
+- **My tasks** saves a quick entry to **Inbox** with just its title and no
+  date, even from **Today**. Details support dated repeats. Archiving is
+  separate from completing or deleting a task.
+- **People** keeps personal contacts, important dates and routines.
+- **Notes** supports quick capture and search. A failed save keeps the
+  draft, and a conflict presents both versions.
+
+Notes appear as a wall of cards, and People and Notes are added and edited in a
+modal. They show category filters with counts. Notes can have a colour, be pinned or archived, and a person can
+carry contact details. The server can show a notice in these areas. Built-in categories use stable keys; custom categories use
+the names you enter. Before saving, a window without a recent availability
+check asks the server again. If access is denied, it does not send the edit.
+
+The server enables each area by default. An optional pilot list narrows
+access for that area. Account and team erasure remove the corresponding
+records. Personal tasks are separate from the two-person assignments below.
+
+Each person can turn **My tasks**, **People**, **Notes** and the calendar off.
+The choice is stored on the server for that person; the device is used only
+as a fallback. Turning an area off hides it on this device without deleting
+its records, and the switch is not visible to other members.
+
 ### Human shared tasks
 
 Desktop has a separate team view for work one person assigns to one other
@@ -425,6 +518,38 @@ only two outcome labels, conflict and error, and carries no task content
 or identifiers. The assignment form uses the desktop's labeled, keyboard-
 operable person selector.
 
+### Problem reports from a chat
+
+A person can report a problem from a chat. The offer appears only on the
+official server. Before the person sees the report card, the server masks
+secrets and obvious personal data such as e-mail addresses, phone numbers,
+tax ids, card numbers and credentials in links. The report can go to an
+external tracker that the operator configures. Support reports are enabled
+by default.
+
+A screenshot attached to a report is kept only until the report is sent. The
+person can add a follow-up to a report they sent.
+
+### Berga full access for Bots
+
+A server key, `MEXERICA_BERGA_FULL_ACCESS`, controls whether a Bot can use
+Berga with full access. Routes for Bots accept the owner's own Berga, and the
+Tower can report who asked for a task and which project and pull requests it
+links to. Connections are set only by an explicit mark, never by a schedule.
+
+On Claude Code, Berga's coordination tools are loaded up front, so they are
+available without a separate lookup.
+
+### Berga Director mode
+
+On the server, Berga can run in Director mode, which plans and reviews work
+for a team's Bots. Each approved step makes a single model call and checks
+access when the data is read. A paid but unusable gateway response does not
+start another engine in Director mode. The Director routes are declared in
+the access table, so they are not reachable without it.
+Desktop has a Director window and a Director summary card, which show the
+Director's record of work and let the person review it.
+
 ### Berga identity
 
 The chat title and sender display **Berga**. At startup the backend uses the
@@ -443,6 +568,11 @@ pause and stop are not crashes.
 On a new or lost runtime session, Berga selects the original conversation’s active and paused requests before applying its limit. The recovery prompt retains complete request references, distinguishes a failed lookup from no pending requests, and does not grant permission to resume paused work. In a private owner turn, `berga_overview` puts those requests ahead of the usual recent history and uses the state returned by the later read; the Tower’s general list is unchanged.
 
 ### Pausing Berga dispatch
+
+For a ready Bot the person owns, the Tower can offer a meeting shortcut
+when a team or managed meeting account is available. Selecting it opens
+the specialist's chat. It does not delegate work or start a meeting.
+See [meeting availability](../backend/acp-runtime-bridge.md#meeting-participation).
 
 Desktop shows **Pause next steps** and **Resume request** in the Tower only
 for a signed-in owner on a server advertising `requestPause: 1`. The server

@@ -13,6 +13,7 @@ import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { LocalPortsPanel } from '../../mexerica/computers/LocalPortsPanel'
+import { MemoryLimitCard } from '../../mexerica/machine-memory/MemoryLimitCard'
 
 import { OpenAtLoginSettings } from './OpenAtLoginSettings'
 import { SleepPreventionSettings } from './SleepPreventionSettings'
@@ -27,7 +28,12 @@ export function ComputerSettingsMenuItem({
   device: AgentDevice
   onOpen: () => void
 }) {
-  if (device.autoInstall === undefined && device.memoryProtection === undefined) return null
+  if (
+    device.autoInstall === undefined &&
+    device.memoryProtection === undefined &&
+    !device.memoryLimitAdjustable
+  )
+    return null
 
   return <MenuItem onClick={onOpen}>{t('Settings…')}</MenuItem>
 }
@@ -254,6 +260,7 @@ export function ComputerSettingsDialog({
             onChange={(next) => void changeMemoryProtection(next)}
           />
         )}
+        <MemoryLimitCard device={device} teamId={teamId} />
         {canManageAccess && (
           <div className={`${CARD} space-y-4 px-4 py-3.5`}>
             <div>

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; chartTypes adds its line */
 import { agentConversations } from '@/lib/agent/db'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
@@ -239,6 +240,8 @@ export function launchAcceptedChatTurn(args: {
         },
         localToolsEnabled: chatCtx.localToolsEnabled,
         secretCardEnabled: chatCtx.secretCardEnabled,
+        chartTypes: chatCtx.chartTypes,
+        uiCatalog: chatCtx.uiCatalog,
         decisionReplyTo: decisionReplyOf(body),
         ...(args.queued ? { queued: args.queued, direct: args.direct } : {}),
         ...(body.continueAfterInterruption

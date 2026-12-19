@@ -14,10 +14,12 @@ import * as runStore from '@/lib/agent/run-store'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { getSessionBypass, setSessionBypass } from '@/lib/agent/auto-mode/store'
+import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { listBergaRequests } from '@/mexerica/berga/dispatch'
+import { withBergaFullAccess } from '@/mexerica/berga/full-access-test-support'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { listBergaProposals } from '@/mexerica/berga/proposals'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
@@ -56,8 +58,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
   const mike = randomUUID()
   let berga = ''
   const spies: { mockRestore: () => void }[] = []
+  const fullAccess = config.mexericaBergaFullAccess
 
   beforeAll(async () => {
+    // "As it is today": the coordinator, with MEXERICA_BERGA_FULL_ACCESS off.
+    Object.assign(config, { mexericaBergaFullAccess: false })
     await connectDb()
     await setupBergaIndexes()
     await db()
@@ -96,6 +101,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
   })
 
   afterAll(async () => {
+    Object.assign(config, { mexericaBergaFullAccess: fullAccess })
     for (const spy of spies) spy.mockRestore()
     await Promise.all(BERGA_TEAM_DATA.map((entry) => entry.eraseTeam?.(scope.teamId)))
     await db().collection('teams').deleteOne({ _id: team })
@@ -169,6 +175,57 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
     expect(await agentMessages().countDocuments({ sessionId: mike })).toBe(0)
   })
 
+  for (const full of [false, true])
+    test(`held as started from a call, with full access ${full ? 'on' : 'off'}: one tool, the overview, and of it only names, counts and states`, async () => {
+      await agentConversations().updateOne({ sessionId: mike }, { $set: { title: 'SECRET Bot' } })
+      await agentConversations().updateOne(
+        { sessionId: berga },
+        { $set: { voiceTurn: { proven: true } } },
+      )
+      try {
+        await withBergaFullAccess(full, async () => {
+          const { tools } = await turn(`voice-held-${String(full)}`, 'call')
+          const names = Object.keys(tools).filter((name) => name !== 'nuphos_tool')
+
+          expect(await heldByVoice(berga)).toBe(true)
+          // Reads a Bot keeps while held are on offer here too, and none of them runs for the Berga.
+          expect(names).toEqual(
+            expect.arrayContaining(['berga_tower', 'berga_delegate', 'memory_get']),
+          )
+          for (const name of names) {
+            const result = await tools[name]!({})
+
+            if (name === 'berga_overview') {
+              expect(result.isError, JSON.stringify(result.content)).not.toBe(true)
+              expect(Object.keys(result.structuredContent ?? {})).toEqual([
+                'bots',
+                'requests',
+                'more',
+              ])
+              expect(JSON.stringify(result)).not.toContain(mike)
+            } else {
+              expect(result.isError, name).toBe(true)
+              expect(JSON.stringify(result.content), name).toContain('live call')
+            }
+          }
+          // The tool that runs the others by name reaches the same answers.
+          if (tools.nuphos_tool) {
+            const through = await tools.nuphos_tool({ tool: 'berga_delegate', arguments: forward })
+            const read = await tools.nuphos_tool({ tool: 'memory_get', arguments: {} })
+
+            expect(through.isError).toBe(true)
+            expect(read.isError).toBe(true)
+          }
+        })
+        expect(await listBergaRequests(scope)).toEqual([])
+        expect(await listBergaProposals(scope)).toEqual([])
+        expect(await agentMessages().countDocuments({ sessionId: mike })).toBe(0)
+      } finally {
+        await agentConversations().updateOne({ sessionId: berga }, { $unset: { voiceTurn: '' } })
+        await agentConversations().updateOne({ sessionId: mike }, { $set: { title: 'Mike' } })
+      }
+    })
+
   test('the same request typed in the app passes that check: the stamp is the only difference', async () => {
     const { context, tools } = await turn('typed-1', 'app')
 
@@ -194,6 +251,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
 
     expect((await elsewhere.tools.berga_overview!({})).isError).toBe(true)
     expect((await stale.tools.berga_overview!({})).isError).toBe(true)
+  })
+
+  test('with full access the Berga still reads nothing for another team or a stale turn', async () => {
+    const { context } = await turn('voice-6', 'call')
+
+    await withBergaFullAccess(true, async () => {
+      // Another team is refused while the tools are built, as for a Bot.
+      await expect(nuphosToolsMcp({ ...context, teamId: otherTeam })).rejects.toThrow()
+      const stale = await nuphosToolsMcp({ ...context, turnKey: 'turn-of-another-call' })
+
+      expect((await stale.tools.berga_overview!({})).isError).toBe(true)
+      expect((await stale.tools.berga_tower!({})).isError).toBe(true)
+    })
   })
 
   test('the coordinator that is told the result of a held step cannot act on it: every action needs the owner’s own request', async () => {

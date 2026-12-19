@@ -86,11 +86,16 @@ const routes = new Hono()
   .onError(errorHandler)
 
 // The Vault's switches as each test sets them, put back as the run had them (MEP-539).
-const SWITCHES = ['MEXERICA_VAULT_APPROVAL_V2', 'MEXERICA_VAULT_RESTART'] as const
+const SWITCHES = [
+  'MEXERICA_VAULT_APPROVAL_V2',
+  'MEXERICA_VAULT_RESTART',
+  'MEXERICA_VAULT_PASSWORD',
+] as const
 const runSwitches = SWITCHES.map((name) => process.env[name])
-const switches = (approval: string, restart: string) => {
+const switches = (approval: string, restart: string, password = 'false') => {
   process.env.MEXERICA_VAULT_APPROVAL_V2 = approval
   process.env.MEXERICA_VAULT_RESTART = restart
+  process.env.MEXERICA_VAULT_PASSWORD = password
 }
 
 afterEach(() => {
@@ -149,6 +154,29 @@ test('capabilities announce approval only with the restart on, and the restart w
   expect(await announced('true', 'false')).toEqual({})
   expect(await announced('false', 'true')).toEqual({ vaultRestart: 1 })
   expect(await announced('true', 'true')).toEqual({ vaultApproval: 2, vaultRestart: 1 })
+})
+
+test('capabilities announce the Vault password unless it is switched off', async () => {
+  enabled = false
+  switches('false', 'false')
+  delete process.env.MEXERICA_VAULT_PASSWORD
+  expect(await (await call('/capabilities')).json()).toEqual({ vaultPassword: 1 })
+  switches('true', 'true', 'true')
+  expect(await (await call('/capabilities')).json()).toEqual({
+    vaultApproval: 2,
+    vaultRestart: 1,
+    vaultPassword: 1,
+  })
+  switches('false', 'false', 'false')
+  expect(await (await call('/capabilities')).json()).toEqual({})
+})
+
+test('the Vault password routes are the person’s alone and off with the switch', async () => {
+  switches('false', 'false', 'true')
+  for (const token of ['agent-cli', 'bot-cli', 'run-token'])
+    expect((await call('/password', { token })).status).toBe(403)
+  switches('false', 'false', 'false')
+  expect((await call('/password')).status).toBe(404)
 })
 
 test('a session a restart retired reads, but writes nothing', async () => {

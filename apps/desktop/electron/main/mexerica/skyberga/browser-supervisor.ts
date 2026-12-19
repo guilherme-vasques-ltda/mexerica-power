@@ -240,6 +240,15 @@ export function createBrowserSupervisor(options: DriverBrowserOptions) {
 
       return false
     },
+    /** The page of the supervised browser's bound window, from its exact binding; null otherwise. */
+    pageOf(appPid: number, windowId: number): string | null {
+      if (!live?.pid || live.pid !== appPid) return null
+      const bound = options.attachment(live.pid)
+
+      return bound?.method === 'exact' && bound.pid === appPid && bound.windowId === windowId
+        ? bound.browser.url
+        : null
+    },
     allows(binding: BrowserBinding, grant: SkybergaGrant, windowId?: number, appPid?: number) {
       const run = owned(grant, binding.origin)
 

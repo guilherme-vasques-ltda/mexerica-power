@@ -4,11 +4,13 @@ import { invalid, requestInstances } from '@/lib/agent/devices/local-runtime/ins
 import type { Target } from '@/lib/agent/devices/local-runtime/instances'
 
 export type ComputerAccessSwitches = { screen?: boolean; apps?: boolean; terminal?: boolean }
+/** `paused: true` pauses every bot there (MEP-1077); an app before it ignores the field. */
+export type ComputerAccessRequest = ComputerAccessSwitches & { paused?: true }
 
 /** Turns the computer's standing agent access on or off; it answers as it now is. */
 export async function setLocalComputerAccess(
   target: Target,
-  access: ComputerAccessSwitches,
+  access: ComputerAccessRequest,
   options?: { timeoutMs?: number },
 ): Promise<{ screen: boolean; apps: boolean; terminal: boolean }> {
   const answer = await requestInstances(

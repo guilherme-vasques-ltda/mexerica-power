@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { isActionIntent, routeLiveTool } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type {
   ActionIntent,
+  ActionResult,
   LiveSnapshot,
   LiveToolBridge,
   OverlayTarget,
@@ -10,8 +11,11 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
 import { fields } from '../../mexerica/skyberga/settings-wire.ts'
+import { checkStepExpectation, evaluateGoalLocal } from '../../mexerica/skyberga/verify.ts'
+import type { VerificationEvidence } from '../../mexerica/skyberga/verify.ts'
 import { readTool } from './live-tools-schema.ts'
-import type { ToolCall } from './live-transport.ts'
+import { refused, toolDone } from './live-transport.ts'
+import type { ToolCall, ToolOutcome } from './live-transport.ts'
 
 type Context = {
   grant: SkybergaGrant
@@ -20,7 +24,40 @@ type Context = {
 }
 type Options = {
   context: (grant: SkybergaGrant) => Context | null
-  submit: (intent: ActionIntent, turnId: string) => Promise<boolean>
+  submit: (intent: ActionIntent, turnId: string) => Promise<ToolOutcome>
+  /** Optional read-only evidence reader so Live `check` reuses Phase 4 verification rules. */
+  verifyCheck?: (
+    selector: { role: string; redactedLabel: string },
+    grant: SkybergaGrant,
+    signal: AbortSignal,
+  ) => Promise<VerificationEvidence | null>
+}
+
+/** What a finished action tells the model: done, or the closest plain reason it was not. */
+export function actionOutcome(
+  result: Pick<ActionResult, 'status'> & { error?: unknown },
+): ToolOutcome {
+  if (result.status === 'completed') return toolDone
+  switch (result.error) {
+    case 'approval_expired':
+      return refused('approval_expired')
+    case 'cancelled':
+    case 'approval_invalid':
+      return refused('cancelled')
+    case 'busy_human':
+      return refused('person_busy')
+    case 'policy_denied':
+    case 'forbidden_surface':
+    case 'secure_input':
+      return refused('protected_app')
+    case 'target_changed':
+      return refused('target_changed')
+    case 'tap_lost':
+    case 'stale_generation':
+      return refused('live_paused')
+    default:
+      return refused('failed')
+  }
 }
 
 // The provider proposes a semantic selector. Main supplies the window, geometry and grant.
@@ -33,7 +70,7 @@ export function createLiveToolBridge(options: Options) {
     grant: SkybergaGrant,
     call: ToolCall,
     signal: AbortSignal,
-  ) => {
+  ): Promise<ToolOutcome> => {
     if (stream !== signal) {
       stream = signal
       seen.clear()
@@ -41,10 +78,9 @@ export function createLiveToolBridge(options: Options) {
     const input = call.input
     const config = snapshot.config
 
+    if (!config || signal.aborted) return refused('live_paused')
+    if (seen.has(call.id)) return refused('already_handled')
     if (
-      !config ||
-      signal.aborted ||
-      seen.has(call.id) ||
       seen.size >= 256 ||
       !fields(input, ['label', 'role']) ||
       typeof input.role !== 'string' ||
@@ -54,11 +90,15 @@ export function createLiveToolBridge(options: Options) {
       input.label.length > 120 ||
       Array.from(input.label).some((char) => char.charCodeAt(0) < 32)
     )
-      return false
+      return refused('invalid_request')
     const selector = { role: input.role, redactedLabel: input.label }
     const fresh = options.context(grant)
 
-    if (!fresh) return false
+    if (!fresh) return refused('screen_unavailable')
+    if (!readTool(call.tool)) {
+      if (!fresh.allowAct) return refused('actions_disabled')
+      if (fresh.grant.mode !== call.tool) return refused('show_mode')
+    }
     const inputRef = randomUUID()
     const route = routeLiveTool(
       snapshot,
@@ -85,9 +125,9 @@ export function createLiveToolBridge(options: Options) {
       },
     )
 
-    if (!route) return false
+    if (!route) return refused('screen_unavailable')
     seen.add(call.id)
-    let accepted = false
+    let outcome: ToolOutcome = refused('screen_unavailable')
     let used = false
     const bridge: LiveToolBridge = {
       async submitToSessionController(routed) {
@@ -106,6 +146,22 @@ export function createLiveToolBridge(options: Options) {
               routed.policy !== 'approval_required')
         )
           return
+        if (routed.request.tool === 'check' && options.verifyCheck) {
+          const evidence = await options
+            .verifyCheck(selector, local.grant, signal)
+            .catch(() => null)
+
+          if (!evidence || signal.aborted) return
+          const step = checkStepExpectation(evidence, {
+            kind: 'tree_text',
+            text: selector.redactedLabel,
+          })
+          const goal = evaluateGoalLocal(selector.redactedLabel, evidence, step.result)
+
+          outcome = goal.verdict === 'complete' ? toolDone : refused('not_found')
+
+          return
+        }
         const intent = {
           grant: local.grant,
           requestId: randomUUID(),
@@ -117,12 +173,12 @@ export function createLiveToolBridge(options: Options) {
 
         // All native writes in SessionController enter its one-use approval flow.
         if (isActionIntent(intent) && !signal.aborted)
-          accepted = await options.submit(intent, inputRef)
+          outcome = await options.submit(intent, inputRef)
       },
     }
 
     await bridge.submitToSessionController(route)
 
-    return accepted
+    return outcome
   }
 }
