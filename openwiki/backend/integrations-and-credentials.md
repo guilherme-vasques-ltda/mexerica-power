@@ -197,6 +197,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/linear/access.ts
   - id: openwiki-source-389c62274c5340fbfab7338e
     resource: repo://apps/backend/src/lib/byos/linear-oauth.ts
+  - id: openwiki-source-20a46841d3d15e9bded8d108
+    resource: repo://apps/backend/src/mexerica/linear/tools.ts
+  - id: openwiki-source-450e720f5c2359e237ffa0c4
+    resource: repo://apps/backend/src/mexerica/linear/queries.ts
+  - id: openwiki-source-a9bdd0d167f64b8ab7139382
+    resource: repo://apps/backend/src/mexerica/linear/limits.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -587,3 +593,7 @@ disconnected integration has erased all associated records.
 ### Per Bot permissions and the single access calculation
 
 Each Linear account (key, personal OAuth or team workspace) has per Bot verbs in `mexerica_linear_grants`: `read`, `create`, `edit` and `comment`; there is no delete. A Bot without its own row gets the account's default row (`botId: '*'`), which is all four verbs until the person turns new Bots off; turning it off first writes a row for each live Bot so nobody loses access. Only live Bots of the person are accepted. `access.ts` is the one calculation tools and routes use: the switch, the requester's membership, the acting live Bot, the active account, the verb, then the audience. Key and personal OAuth accounts are used only in the owner's direct chat with the Bot (the calendar's direct-chat rule); a team workspace only when every reader of the conversation may use that binding, and never in external chats, guest Bots or calls. The conversation's credential selection is respected. `withLinearAccount` opens the token only for one call; a 401 marks the account for reconnecting and a 429 becomes `linear_rate_limited`. The personal Linear OAuth flow now sends PKCE (S256) and `prompt=consent`.
+
+### Native Linear tools for Bots
+
+`mexerica/linear/tools.ts` and `tool-definitions.ts` give Bots server-side `linear_*` tools, registered in the preview tool modules. Each tool runs a fixed GraphQL document written in `queries.ts` (explicit `first`, at most 50); the model never sends GraphQL and never sees a token. Every call goes through `usableLinearAccounts` for its verb, so a turn with no usable account, no verb for the Bot or the wrong audience gets no Linear tool definitions at all, and the everyday prompt text is byte-identical with and without Linear. Read tools: `linear_accounts`, `linear_search_issues`, `linear_get_issue`, `linear_list_comments`, `linear_my_issues`, `linear_team_context`, `linear_list_projects`, `linear_get_project`, `linear_list_cycles`. Linear content returns marked as outside data. Limits are 30 calls per turn and 300 per hour per account; Linear's 429 and 401 become `linear_rate_limited` and `linear_reconnect`.
