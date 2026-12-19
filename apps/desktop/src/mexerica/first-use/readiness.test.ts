@@ -75,7 +75,7 @@ test('OpenCode alone is never an AI: it is always signed in, to free third-party
   )
 })
 
-test('OpenCode counts with a card’s key behind it, or with IA do Mexerica offered', () => {
+test('an existing OpenCode connection counts, but an IA do Mexerica offer is not a runtime', () => {
   const opencode = instance({ id: 'engine', provider: 'opencode' })
 
   assert.equal(
@@ -89,7 +89,7 @@ test('OpenCode counts with a card’s key behind it, or with IA do Mexerica offe
   )
   assert.equal(
     hasAi({ state: state(), instances: [opencode], cardRuntimeIds: none, mexericaAi: true }),
-    true,
+    false,
   )
 })
 

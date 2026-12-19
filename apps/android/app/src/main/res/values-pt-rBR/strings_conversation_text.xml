@@ -2,9 +2,9 @@
 <resources>
     <!-- ChatSession -->
     <string name="convtext_attachment_access_unavailable">Acesso ao anexo indisponível</string>
-    <string name="convtext_move_wait">Espere a mensagem sendo enviada ou o envio do arquivo terminar e troque de runtime.</string>
-    <string name="convtext_move_choose_runtime">Escolha um runtime disponível.</string>
-    <string name="convtext_runtime_status_unavailable">Status do runtime indisponível</string>
+    <string name="convtext_move_wait">Espere o envio da mensagem ou do arquivo terminar e troque de IA.</string>
+    <string name="convtext_move_choose_runtime">Escolha uma IA disponível.</string>
+    <string name="convtext_runtime_status_unavailable">Não dá para ver o estado da IA agora</string>
     <string name="convtext_attachments_after_run">Mantenha os anexos para uma nova mensagem depois da execução atual.</string>
     <string name="convtext_retry_attachments_first">Tente de novo ou remova antes o lote de anexos mantido.</string>
     <string name="convtext_upload_cancelled">Envio cancelado. Sua mensagem e seus arquivos foram mantidos.</string>
@@ -20,22 +20,22 @@
     <string name="convtext_plan_changes_requested">Alterações solicitadas no plano. %1$s</string>
     <string name="convtext_stopped_by_user">Interrompido pelo usuário.</string>
     <string name="convtext_empty_reply">O agente devolveu uma resposta vazia.</string>
-    <string name="convtext_steering_rejected">A orientação foi rejeitada. Tente de novo quando o runtime permitir.</string>
-    <string name="convtext_stop_runtime_unreachable">O runtime não respondeu; o turno foi interrompido aqui.</string>
+    <string name="convtext_steering_rejected">A mensagem não entrou na resposta em andamento. Tente de novo em instantes.</string>
+    <string name="convtext_stop_runtime_unreachable">A IA do Bot não respondeu e a resposta parou aqui. Tente de novo.</string>
     <string name="convtext_steering_unconfirmed">A entrega da orientação não foi confirmada. Confira a tarefa antes de tentar de novo.</string>
     <string name="convtext_delivery_unconfirmed">A entrega da mensagem não foi confirmada. Retome a conexão original.</string>
     <string name="convtext_task_reloaded">Esta tarefa mudou em outro lugar e foi recarregada. Tente de novo para enviar sua mensagem.</string>
     <string name="convtext_connection_quiet">A conexão ficou em silêncio várias vezes; tente de novo.</string>
     <string name="convtext_connection_lost">A conexão com o Nuphos foi perdida.</string>
     <string name="convtext_agent_error">O agente encontrou um erro.</string>
-    <string name="convtext_phase_waiting_runtime">Aguardando o runtime ficar pronto…</string>
+    <string name="convtext_phase_waiting_runtime">Esperando a IA ficar pronta…</string>
     <string name="convtext_phase_reconnecting">Reconectando…</string>
     <string name="convtext_phase_starting">Iniciando…</string>
     <string name="convtext_phase_saving">Salvando…</string>
     <string name="convtext_phase_building_context">Montando o contexto…</string>
-    <string name="convtext_phase_loading_credentials">Carregando credenciais…</string>
+    <string name="convtext_phase_loading_credentials">Carregando contas…</string>
     <string name="convtext_phase_preparing_tools">Preparando ferramentas…</string>
-    <string name="convtext_phase_building_prompt">Montando o prompt…</string>
+    <string name="convtext_phase_building_prompt">Preparando o pedido…</string>
     <string name="convtext_phase_recalling_memory">Recuperando a memória…</string>
     <string name="convtext_phase_preparing_model">Preparando o modelo…</string>
     <string name="convtext_phase_connecting">Conectando…</string>
@@ -61,15 +61,15 @@
     <string name="convtext_conflict_not_resumable">A resposta anterior não pode mais ser retomada.</string>
     <string name="convtext_conflict_stream">Esse fluxo pertence a outra tarefa.</string>
     <string name="convtext_conflict_busy">Esta tarefa está ocupada com outra resposta.</string>
-    <string name="convtext_runtime_signed_out">Este runtime está desconectado. Entre nele pelo Nuphos no computador em que ele roda ou troque para outro runtime.</string>
-    <string name="convtext_runtime_disabled">O runtime desta tarefa está desativado. Troque para outro runtime para continuar.</string>
-    <string name="convtext_runtime_not_found">Este runtime não está mais disponível nesta equipe. Troque para outro runtime para continuar.</string>
-    <string name="convtext_runtime_offline">O computador que roda este runtime está offline. Abra o Nuphos nele ou troque para outro runtime.</string>
+    <string name="convtext_runtime_signed_out">Esta IA saiu da conta. Entre de novo pelo Mexerica no computador dela ou troque de IA.</string>
+    <string name="convtext_runtime_disabled">A IA desta tarefa está desativada. Troque de IA para continuar.</string>
+    <string name="convtext_runtime_not_found">Esta IA não está mais nesta equipe. Troque de IA para continuar.</string>
+    <string name="convtext_runtime_offline">O computador desta IA está offline. Abra o Mexerica nele ou troque de IA.</string>
     <string name="convtext_runtime_paused">%1$s está pausado. Ele retoma quando você enviar.</string>
     <string name="convtext_runtime_starting">%1$s está iniciando. Ficará pronto em alguns segundos.</string>
     <string name="convtext_ask_owner">Pedir ao dono</string>
     <string name="convtext_ask_admin">Pedir a um administrador</string>
-    <string name="convtext_server_status">O Nuphos devolveu o status %1$d.</string>
+    <string name="convtext_server_status">Não foi possível falar com o Mexerica. Tente de novo. (erro %1$d)</string>
 
     <!-- AttachmentTransfers -->
     <string name="convtext_attachments_count">Selecione de 1 a %1$d anexos.</string>

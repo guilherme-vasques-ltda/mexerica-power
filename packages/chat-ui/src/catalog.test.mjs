@@ -1,0 +1,650 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { describe, test } from 'node:test'
+
+import { z } from 'zod'
+
+import {
+  CATALOG,
+  CATALOG_IDS,
+  CATALOG_VERSION,
+  MAX_BLOCK_BYTES,
+  MAX_BLOCKS_PER_MESSAGE,
+  MAX_FALLBACK_LENGTH,
+  MAX_TABLE_COLUMNS,
+  MAX_TABLE_ROWS,
+  MAX_TITLE_LENGTH,
+  buildEnvelopeSchema,
+  createBlockDefinition,
+  createCatalog,
+  fallbackOf,
+  filterCatalogIds,
+  formatBlockId,
+  isSafeHttpsUrl,
+  isSafeUrl,
+  parseBlock,
+  parseBlockId,
+  parseBlocks,
+  toMarkdown,
+} from './index.mjs'
+import { SCHEMA_OUTPUT_PATH, generateCatalogJsonSchema } from '../scripts/build-schema.mjs'
+
+const VALID_CALLOUT = {
+  v: 1,
+  type: 'callout',
+  props: {
+    tone: 'warning',
+    title: 'Janela de manutenção',
+    body: 'O serviço ficará indisponível por 15 minutos.\nSalve seu trabalho antes das 22h.',
+    link: {
+      label: 'Ver cronograma',
+      url: 'https://exemplo.com/manutencao',
+    },
+  },
+}
+
+const VALID_INFO_CARD = {
+  v: 1,
+  type: 'info-card',
+  props: {
+    title: 'Pedidos da semana',
+    subtitle: 'Resumo consolidado da loja fictícia',
+    stats: [
+      {
+        label: 'Pedidos',
+        value: 1240,
+        delta: { value: '12%', direction: 'up', good: 'up' },
+      },
+      {
+        label: 'Tempo médio',
+        value: 4.2,
+        unit: 'min',
+        delta: { value: '8%', direction: 'down', good: 'down' },
+      },
+      {
+        label: 'NPS',
+        value: '72',
+        delta: { value: '0%', direction: 'flat' },
+      },
+    ],
+    source: 'Painel interno',
+    asOf: '2026-12-18',
+  },
+}
+
+const VALID_DATA_TABLE = {
+  v: 1,
+  type: 'data-table',
+  props: {
+    title: 'Ranking de itens',
+    currency: 'BRL',
+    caption: 'Dados fictícios do período',
+    columns: [
+      { key: 'sku', label: 'Item', type: 'text' },
+      { key: 'qty', label: 'Qtd', type: 'number' },
+      { key: 'total', label: 'Total', type: 'currency' },
+      { key: 'doc', label: 'Link', type: 'link' },
+    ],
+    rows: [
+      {
+        sku: 'Produto A | Especial',
+        qty: 15,
+        total: 1500,
+        doc: { label: 'Ficha A', url: 'https://exemplo.com/a' },
+      },
+      {
+        sku: 'Produto B',
+        qty: 8,
+        total: 640,
+        doc: 'https://exemplo.com/b',
+      },
+      {
+        sku: 'Produto C',
+        qty: 0,
+        total: null,
+        doc: 'mailto:suporte@exemplo.com',
+      },
+    ],
+  },
+}
+
+const VALID_SOURCES = {
+  v: 1,
+  type: 'sources',
+  props: {
+    items: [
+      {
+        id: 1,
+        title: 'Relatório anual',
+        url: 'https://exemplo.com/relatorio',
+        snippet: 'Resumo do trimestre com dados fictícios.',
+      },
+      {
+        id: 2,
+        title: 'Manual operacional',
+        fileRef: { name: 'manual-operacional.pdf', page: 12 },
+      },
+      {
+        id: 3,
+        title: 'Canal de suporte',
+        url: 'mailto:suporte@exemplo.com',
+        domain: 'exemplo.com',
+      },
+    ],
+  },
+}
+
+describe('@mexerica/chat-ui catalog metadata and registry', () => {
+  test('exposes versioned catalog IDs and hard limits', () => {
+    assert.equal(CATALOG_VERSION, 1)
+    assert.equal(MAX_BLOCK_BYTES, 65536)
+    assert.equal(MAX_BLOCKS_PER_MESSAGE, 10)
+    assert.deepEqual(CATALOG_IDS, [
+      'callout@1',
+      'info-card@1',
+      'data-table@1',
+      'sources@1',
+      'link-preview@1',
+    ])
+    assert.equal(formatBlockId('info-card', 1), 'info-card@1')
+    assert.deepEqual(parseBlockId('data-table@1'), { type: 'data-table', version: 1 })
+    assert.equal(parseBlockId('bad_id'), null)
+    assert.equal(parseBlockId('callout@0'), null)
+  })
+
+  test('supports registering new block types in an open catalog', () => {
+    const customDef = createBlockDefinition({
+      type: 'custom-note',
+      version: 1,
+      schema: z.object({ text: z.string().min(1).max(100) }).strict(),
+      toMarkdown: (block) => `Note: ${block.props.text}`,
+      limits: { maxTextLength: 100 },
+    })
+    const extended = createCatalog([...CATALOG.definitions, customDef])
+
+    assert.ok(extended.ids.includes('custom-note@1'))
+    const parsed = extended.parseBlock({
+      v: 1,
+      type: 'custom-note',
+      props: { text: 'Exemplo aberto' },
+    })
+    assert.equal(parsed.ok, true)
+    if (parsed.ok) {
+      assert.equal(extended.toMarkdown(parsed.block), 'Note: Exemplo aberto')
+    }
+  })
+
+  test('buildEnvelopeSchema filters by client capability IDs', () => {
+    const subset = buildEnvelopeSchema(['callout@1', 'sources@1'])
+    assert.equal(subset.safeParse(VALID_CALLOUT).success, true)
+    assert.equal(subset.safeParse(VALID_SOURCES).success, true)
+    assert.equal(subset.safeParse(VALID_INFO_CARD).success, false)
+
+    const single = buildEnvelopeSchema(['info-card@1'])
+    assert.equal(single.safeParse(VALID_INFO_CARD).success, true)
+    assert.equal(single.safeParse(VALID_CALLOUT).success, false)
+
+    const empty = buildEnvelopeSchema([])
+    assert.equal(empty.safeParse(VALID_CALLOUT).success, false)
+  })
+})
+
+describe('parseBlock valid payloads', () => {
+  for (const [name, payload] of [
+    ['callout', VALID_CALLOUT],
+    ['info-card', VALID_INFO_CARD],
+    ['data-table', VALID_DATA_TABLE],
+    ['sources', VALID_SOURCES],
+  ]) {
+    test(`accepts valid ${name} object and JSON string`, () => {
+      const fromObject = parseBlock(payload)
+      assert.equal(fromObject.ok, true, fromObject.ok ? '' : fromObject.reason)
+
+      const fromString = parseBlock(JSON.stringify(payload))
+      assert.equal(fromString.ok, true, fromString.ok ? '' : fromString.reason)
+      assert.deepEqual(fromString.block, fromObject.block)
+    })
+  }
+
+  test('accepts optional fallback string up to limit', () => {
+    const res = parseBlock({
+      ...VALID_CALLOUT,
+      fallback: 'Aviso curto em texto.',
+    })
+    assert.equal(res.ok, true)
+    if (res.ok) {
+      assert.equal(fallbackOf(res.block), 'Aviso curto em texto.')
+    }
+  })
+
+  test('enforces allowedIds when provided', () => {
+    const allowed = parseBlock(VALID_INFO_CARD, { allowedIds: ['info-card@1'] })
+    assert.equal(allowed.ok, true)
+
+    const disallowed = parseBlock(VALID_INFO_CARD, { allowedIds: ['callout@1'] })
+    assert.equal(disallowed.ok, false)
+    assert.match(disallowed.reason, /not supported/i)
+  })
+})
+
+describe('parseBlock rejections and hard limits', () => {
+  test('rejects invalid JSON, non-objects, missing/higher version, and unknown type', () => {
+    assert.equal(parseBlock('{invalid json').ok, false)
+    assert.equal(parseBlock(null).ok, false)
+    assert.equal(parseBlock([]).ok, false)
+    assert.equal(parseBlock('42').ok, false)
+
+    const missingV = parseBlock({ type: 'callout', props: VALID_CALLOUT.props })
+    assert.equal(missingV.ok, false)
+
+    const higherV = parseBlock({ ...VALID_CALLOUT, v: 2 })
+    assert.equal(higherV.ok, false)
+    assert.match(higherV.reason, /version/i)
+
+    const unknownType = parseBlock({ v: 1, type: 'unknown-widget', props: {} })
+    assert.equal(unknownType.ok, false)
+    assert.match(unknownType.reason, /unknown block type/i)
+  })
+
+  test('rejects extra fields at envelope, props, and nested object levels', () => {
+    assert.equal(parseBlock({ ...VALID_CALLOUT, extra: true }).ok, false)
+    assert.equal(
+      parseBlock({
+        ...VALID_CALLOUT,
+        props: { ...VALID_CALLOUT.props, injected: '<script>' },
+      }).ok,
+      false,
+    )
+    assert.equal(
+      parseBlock({
+        ...VALID_INFO_CARD,
+        props: {
+          ...VALID_INFO_CARD.props,
+          stats: [{ label: 'X', value: 1, delta: { value: '1%', direction: 'up', extra: 1 } }],
+        },
+      }).ok,
+      false,
+    )
+    assert.equal(
+      parseBlock({
+        ...VALID_DATA_TABLE,
+        props: {
+          ...VALID_DATA_TABLE.props,
+          rows: [{ sku: 'A', unknownCol: 'nope' }],
+        },
+      }).ok,
+      false,
+    )
+  })
+
+  test('rejects over-limit title, body, subtitle, snippet, fallback, stats, table, and 64 KB JSON', () => {
+    assert.equal(
+      parseBlock({
+        ...VALID_INFO_CARD,
+        props: { ...VALID_INFO_CARD.props, title: 'A'.repeat(MAX_TITLE_LENGTH + 1) },
+      }).ok,
+      false,
+    )
+
+    assert.equal(
+      parseBlock({
+        ...VALID_CALLOUT,
+        props: { ...VALID_CALLOUT.props, body: 'B'.repeat(501) },
+      }).ok,
+      false,
+    )
+
+    assert.equal(
+      parseBlock({
+        ...VALID_INFO_CARD,
+        props: { ...VALID_INFO_CARD.props, subtitle: 'S'.repeat(501) },
+      }).ok,
+      false,
+    )
+
+    assert.equal(
+      parseBlock({
+        ...VALID_SOURCES,
+        props: {
+          items: [{ id: 1, title: 'Doc', snippet: 'X'.repeat(301) }],
+        },
+      }).ok,
+      false,
+    )
+
+    assert.equal(
+      parseBlock({
+        ...VALID_CALLOUT,
+        fallback: 'F'.repeat(MAX_FALLBACK_LENGTH + 1),
+      }).ok,
+      false,
+    )
+
+    assert.equal(
+      parseBlock({
+        ...VALID_INFO_CARD,
+        props: {
+          ...VALID_INFO_CARD.props,
+          stats: Array.from({ length: 7 }, (_, i) => ({ label: `M${i}`, value: i })),
+        },
+      }).ok,
+      false,
+    )
+
+    assert.equal(
+      parseBlock({
+        v: 1,
+        type: 'data-table',
+        props: {
+          columns: Array.from({ length: MAX_TABLE_COLUMNS + 1 }, (_, i) => ({
+            key: `c${i}`,
+            label: `C${i}`,
+            type: 'text',
+          })),
+          rows: [],
+        },
+      }).ok,
+      false,
+    )
+
+    assert.equal(
+      parseBlock({
+        v: 1,
+        type: 'data-table',
+        props: {
+          columns: [{ key: 'a', label: 'A', type: 'text' }],
+          rows: Array.from({ length: MAX_TABLE_ROWS + 1 }, (_, i) => ({ a: `r${i}` })),
+        },
+      }).ok,
+      false,
+    )
+
+    // Exceeds 64 KB UTF-8 byte limit (with multibyte characters) even with valid row count.
+    const bigTable = {
+      v: 1,
+      type: 'data-table',
+      props: {
+        columns: [{ key: 'a', label: 'A', type: 'text' }],
+        rows: Array.from({ length: 200 }, () => ({ a: 'é'.repeat(250) })),
+      },
+    }
+    const oversized = parseBlock(bigTable)
+    assert.equal(oversized.ok, false)
+    assert.match(oversized.reason, /65536 bytes/)
+
+    const oversizedJson = parseBlock(JSON.stringify(bigTable))
+    assert.equal(oversizedJson.ok, false)
+    assert.match(oversizedJson.reason, /65536 bytes/)
+  })
+
+  test('rejects unsafe URLs across callout, data-table, and sources', () => {
+    const badUrls = [
+      'javascript:alert(1)',
+      'JAVASCRIPT:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'http://exemplo.com/inseguro',
+      'ftp://exemplo.com/arquivo',
+      'file:///etc/passwd',
+      'https://user:pass@exemplo.com/segredo',
+      'https://user@exemplo.com/segredo',
+      'https://@exemplo.com/segredo',
+      'https://exemplo.com/\nheader',
+      'mailto:invalido',
+      'mailto:a@exemplo.com\r\nBcc:outro@exemplo.com',
+    ]
+
+    for (const url of badUrls) {
+      assert.equal(isSafeUrl(url), false, `expected unsafe: ${url}`)
+      assert.equal(
+        parseBlock({
+          v: 1,
+          type: 'callout',
+          props: { tone: 'note', body: 'Teste', link: { label: 'Abrir', url } },
+        }).ok,
+        false,
+        `callout should reject ${url}`,
+      )
+      assert.equal(
+        parseBlock({
+          v: 1,
+          type: 'data-table',
+          props: {
+            columns: [{ key: 'link', label: 'Link', type: 'link' }],
+            rows: [{ link: url }],
+          },
+        }).ok,
+        false,
+        `data-table string link should reject ${url}`,
+      )
+      assert.equal(
+        parseBlock({
+          v: 1,
+          type: 'sources',
+          props: { items: [{ id: 1, title: 'Fonte', url }] },
+        }).ok,
+        false,
+        `sources should reject ${url}`,
+      )
+    }
+
+    assert.equal(isSafeUrl('https://exemplo.com/ok?a=1#sec'), true)
+    assert.equal(isSafeUrl('mailto:suporte@exemplo.com'), true)
+    assert.equal(isSafeHttpsUrl('https://exemplo.com/ok'), true)
+    assert.equal(isSafeHttpsUrl('mailto:suporte@exemplo.com'), false)
+  })
+
+  test('filterCatalogIds sanitizes and deduplicates client capabilities in catalog order', () => {
+    assert.deepEqual(
+      filterCatalogIds(['sources@1', 'unknown@9', 'callout@1', 'sources@1', 42, null]),
+      ['callout@1', 'sources@1'],
+    )
+    assert.deepEqual(filterCatalogIds('not-an-array'), [])
+  })
+
+  test('parseBlocks enforces the 10-block-per-message limit', () => {
+    const ten = Array.from({ length: MAX_BLOCKS_PER_MESSAGE }, () => VALID_CALLOUT)
+    const okTen = parseBlocks(ten)
+    assert.equal(okTen.ok, true)
+    if (okTen.ok) {
+      assert.equal(okTen.blocks.length, MAX_BLOCKS_PER_MESSAGE)
+    }
+
+    const eleven = [...ten, VALID_CALLOUT]
+    const overLimit = parseBlocks(eleven)
+    assert.equal(overLimit.ok, false)
+    assert.match(overLimit.reason, /maximum of 10 UI blocks/i)
+  })
+
+  test('rejects reserved prototype keys in data-table column definitions', () => {
+    for (const key of ['__proto__', 'constructor', 'prototype']) {
+      const res = parseBlock({
+        v: 1,
+        type: 'data-table',
+        props: {
+          columns: [{ key, label: 'Col', type: 'text' }],
+          rows: [],
+        },
+      })
+      assert.equal(res.ok, false, `expected column key "${key}" to be rejected`)
+    }
+  })
+
+  test('rejects duplicate column keys and duplicate source IDs', () => {
+    assert.equal(
+      parseBlock({
+        v: 1,
+        type: 'data-table',
+        props: {
+          columns: [
+            { key: 'id', label: 'ID 1', type: 'text' },
+            { key: 'id', label: 'ID 2', type: 'text' },
+          ],
+          rows: [],
+        },
+      }).ok,
+      false,
+    )
+
+    assert.equal(
+      parseBlock({
+        v: 1,
+        type: 'sources',
+        props: {
+          items: [
+            { id: 1, title: 'A' },
+            { id: 1, title: 'B' },
+          ],
+        },
+      }).ok,
+      false,
+    )
+  })
+})
+
+describe('toMarkdown snapshots and fallbackOf', () => {
+  test('callout toMarkdown matches GitHub alert syntax and maps success to TIP Sucesso', () => {
+    const parsed = parseBlock(VALID_CALLOUT)
+    assert.equal(parsed.ok, true)
+    assert.equal(
+      toMarkdown(parsed.block),
+      [
+        '> [!WARNING] Janela de manutenção',
+        '> O serviço ficará indisponível por 15 minutos.',
+        '> Salve seu trabalho antes das 22h.',
+        '> [Ver cronograma](https://exemplo.com/manutencao)',
+      ].join('\n'),
+    )
+
+    const successBlock = parseBlock({
+      v: 1,
+      type: 'callout',
+      props: { tone: 'success', body: 'Publicação concluída.' },
+    })
+    assert.equal(successBlock.ok, true)
+    assert.equal(toMarkdown(successBlock.block), '> [!TIP] Sucesso\n> Publicação concluída.')
+    assert.equal(fallbackOf(successBlock.block), '> [!TIP] Sucesso\n> Publicação concluída.')
+  })
+
+  test('info-card toMarkdown matches deterministic snapshot', () => {
+    const parsed = parseBlock(VALID_INFO_CARD)
+    assert.equal(parsed.ok, true)
+    assert.equal(
+      toMarkdown(parsed.block),
+      [
+        '**Pedidos da semana**',
+        'Resumo consolidado da loja fictícia',
+        '',
+        '- Pedidos: 1240 (▲ 12%)',
+        '- Tempo médio: 4.2 min (▼ 8%)',
+        '- NPS: 72 (→ 0%)',
+        '',
+        '*Painel interno · 2026-12-18*',
+      ].join('\n'),
+    )
+  })
+
+  test('data-table toMarkdown escapes pipes and truncates after 20 rows', () => {
+    const parsed = parseBlock(VALID_DATA_TABLE)
+    assert.equal(parsed.ok, true)
+    assert.equal(
+      toMarkdown(parsed.block),
+      [
+        '**Ranking de itens**',
+        '',
+        '| Item | Qtd | Total | Link |',
+        '| --- | ---: | ---: | --- |',
+        '| Produto A \\| Especial | 15 | 1500 | [Ficha A](https://exemplo.com/a) |',
+        '| Produto B | 8 | 640 | [https://exemplo.com/b](https://exemplo.com/b) |',
+        '| Produto C | 0 |  | [mailto:suporte@exemplo.com](mailto:suporte@exemplo.com) |',
+        '',
+        '*Dados fictícios do período*',
+      ].join('\n'),
+    )
+
+    const manyRows = parseBlock({
+      v: 1,
+      type: 'data-table',
+      props: {
+        columns: [{ key: 'n', label: 'N', type: 'number' }],
+        rows: Array.from({ length: 25 }, (_, i) => ({ n: i + 1 })),
+      },
+    })
+    assert.equal(manyRows.ok, true)
+    const md = toMarkdown(manyRows.block)
+    assert.ok(md.includes('| 20 |'))
+    assert.ok(!md.includes('| 21 |'))
+    assert.ok(md.endsWith('… e mais 5 linhas (veja no app)'))
+  })
+
+  test('sources toMarkdown matches deterministic snapshot', () => {
+    const parsed = parseBlock(VALID_SOURCES)
+    assert.equal(parsed.ok, true)
+    assert.equal(
+      toMarkdown(parsed.block),
+      [
+        'Fontes:',
+        '',
+        '- [1] Relatório anual — exemplo.com (https://exemplo.com/relatorio)',
+        '- [2] Manual operacional — manual-operacional.pdf (p. 12)',
+        '- [3] Canal de suporte — exemplo.com (mailto:suporte@exemplo.com)',
+      ].join('\n'),
+    )
+  })
+
+  test('link-preview toMarkdown is the link with its title, or the bare link', () => {
+    const titled = parseBlock({
+      v: 1,
+      type: 'link-preview',
+      props: { url: 'https://exemplo.com/a?b=1', title: ' Guia [beta] ' },
+    })
+    assert.equal(titled.ok, true)
+    assert.equal(toMarkdown(titled.block), '[Guia \\[beta\\]](<https://exemplo.com/a?b=1>)')
+    const bare = parseBlock({ v: 1, type: 'link-preview', props: { url: 'https://exemplo.com/' } })
+    assert.equal(bare.ok, true)
+    assert.equal(toMarkdown(bare.block), '<https://exemplo.com/>')
+  })
+
+  test('link-preview accepts only an https link without credentials', () => {
+    const block = (props) => ({ v: 1, type: 'link-preview', props })
+    for (const url of [
+      'http://exemplo.com/',
+      'javascript:alert(1)',
+      'mailto:a@exemplo.com',
+      'https://user:pass@exemplo.com/',
+      'file:///etc/passwd',
+    ]) {
+      assert.equal(parseBlock(block({ url })).ok, false, url)
+    }
+    assert.equal(parseBlock(block({ url: 'https://exemplo.com/', image: 'x' })).ok, false)
+    assert.equal(parseBlock(block({ url: 'https://exemplo.com/', title: '  ' })).ok, false)
+    assert.equal(
+      parseBlock(block({ url: 'https://exemplo.com/', description: 'x'.repeat(501) })).ok,
+      false,
+    )
+  })
+
+  test('fallbackOf falls back to toMarkdown when fallback is blank', () => {
+    const parsed = parseBlock({ ...VALID_INFO_CARD, fallback: '   ' })
+    assert.equal(parsed.ok, true)
+    assert.equal(fallbackOf(parsed.block), toMarkdown(parsed.block))
+  })
+})
+
+describe('versioned JSON Schema', () => {
+  test('packages/chat-ui/schema/catalog.schema.json is up to date with build:schema', () => {
+    const committed = readFileSync(SCHEMA_OUTPUT_PATH, 'utf8')
+    const schema = JSON.parse(committed)
+    const generated = generateCatalogJsonSchema()
+    assert.deepEqual(
+      schema,
+      generated,
+      'catalog.schema.json is out of date; run `node packages/chat-ui/scripts/build-schema.mjs`',
+    )
+
+    assert.equal(schema.$schema, 'http://json-schema.org/draft-07/schema#')
+    assert.deepEqual(schema['x-block-ids'], [...CATALOG_IDS])
+    for (const id of CATALOG_IDS) {
+      assert.ok(schema.definitions[id], `missing definition for ${id}`)
+    }
+  })
+})

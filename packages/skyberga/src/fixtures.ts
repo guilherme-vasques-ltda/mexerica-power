@@ -1,4 +1,5 @@
 import type { LiveConfig, LiveSnapshot, LiveCommand, LiveToolRequest } from './v1.4.ts'
+import type { LiveToolRequestV15, NormalizedInkRequest } from './v1.5.ts'
 import * as v13 from './v1.3.ts'
 import {
   APPROVAL_TTL_MS,
@@ -463,3 +464,42 @@ export function createV14Fixtures(now = FIXTURE_NOW) {
   return { configs: { gemini, openai }, snapshots, commands, approval }
 }
 export const v14Fixtures = createV14Fixtures()
+
+export function createV15Fixtures() {
+  const inkRequest: NormalizedInkRequest = {
+    frameId: 'frame-demo',
+    frameSize: { width: 1280, height: 800 },
+    ops: [
+      {
+        op: 'arrow',
+        id: 'save-arrow',
+        x1: 120,
+        y1: 140,
+        x2: 280,
+        y2: 220,
+        label: 'Save here',
+        color: 'orange',
+        keep: true,
+      },
+      {
+        op: 'card',
+        id: 'save-card',
+        target: '#practice-save',
+        text: 'Click Save to persist your change.',
+        icon: 'info.circle',
+      },
+    ],
+  }
+  const drawToolRequest: LiveToolRequestV15 = {
+    sessionId: 'live-demo',
+    generation: 3,
+    provider: 'gemini_live',
+    credentialSource: 'cloud',
+    requestId: 'live-draw-demo',
+    tool: 'draw',
+    inputRef: 'ink-input-demo',
+  }
+
+  return { inkRequest, drawToolRequest }
+}
+export const v15Fixtures = createV15Fixtures()

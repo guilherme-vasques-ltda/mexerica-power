@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3d97f00220869cb322f1a22881e6677d218b5fd7322dceaa8b5e7753c88b34a4",
+  "pageVersion": "sha256:bafbccd50210f76057848ba7d0c67d6f8e951d037fef36c9ceb7009e5c737ce6",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:d30a66e7dd8beee18dd6c05cc2b6bf567439bbd25bbca393364f4200bd715464"
+          "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
         }
       ]
     },
@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
+          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
         }
       ]
     },
@@ -114,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
-          "version": "repo-file-v1:sha256:e952173b288397ca365083d48e619c312dfcf514ebf431d3070d2f0d1541fc1b"
+          "version": "repo-file-v1:sha256:fc770764743add7ea799176ec0172af502b98186e8e79acbf4e2beeffaa072ee"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
@@ -122,7 +122,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+          "version": "repo-file-v1:sha256:910cba52962258f39fbe69368b4ac46f71178aec0135d2c487e363fbfe6c3300"
         }
       ]
     },
@@ -140,7 +140,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:db193e6f4914c13cb790d1d5debe0cdc333c54e11edcdad800a5fb8658bb6aa2"
+          "version": "repo-file-v1:sha256:f2fee9fcc132870dc9e7e8577b0d476696791ba21e2bd2fa27733876fa742a24"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",
-          "version": "repo-file-v1:sha256:f8eb41dae81164aabb0aaf4a418ad83f3916379dd274df5bed2f3694d7962fa3"
+          "version": "repo-file-v1:sha256:421c016efa160c27f54413f3363555707ba68a4df995290bd932badb930a4d36"
         }
       ]
     },
@@ -172,7 +172,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
+          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",
@@ -190,19 +190,19 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
-          "version": "repo-file-v1:sha256:50b1b32c8b684efc94be1345440caef2cc9cdf7a745c5df5b2550817b30e351b"
+          "version": "repo-file-v1:sha256:5645290c3ede8368236d186c248c979db4d2bcb8a84815ae9e6d85cddb3b546c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
-          "version": "repo-file-v1:sha256:dee17174cf94d29d345e43019c5b9925468217326dbe6835df838df7f924c7ec"
+          "version": "repo-file-v1:sha256:7f66c049426c35835c0680db94ceb67a52232f187afcb9db5422a26f8b0363e7"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/db/conversations.ts",
-          "version": "repo-file-v1:sha256:78babd2ba05d8216f278237607f0132dd8f2f9d499e9ddf689f7fa5e3ca2f519"
+          "version": "repo-file-v1:sha256:88096ecfb2221e248c1dd4a878cae785d90c905a656e92e135faeb2d716bc129"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:d30a66e7dd8beee18dd6c05cc2b6bf567439bbd25bbca393364f4200bd715464"
+          "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/mexeriquinhas.ts",
@@ -218,11 +218,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
-          "version": "repo-file-v1:sha256:f78342ba38b3035970d2878b0abf8f9c7ab601a203a901850afca317c588bf95"
+          "version": "repo-file-v1:sha256:7ac1ceb987cd86ec17d5ed48f56bc2e176d0463ce6afd1e991e3d407e093919c"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
-          "version": "repo-file-v1:sha256:6684ccff44fc16cbaf62ca82d5779ddb0309f1b079cda3fd8e152ee67fbca9ca"
+          "version": "repo-file-v1:sha256:3ec9125742fe5f656fee772211ab2aa202f676e2641270773ddf077a9a3c6005"
         }
       ]
     },
@@ -232,11 +232,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.ts",
-          "version": "repo-file-v1:sha256:9eb4279f2ae4a010f8303faeb856815e2fe88d8310dd097e06a574197c2bf4ea"
+          "version": "repo-file-v1:sha256:13fe9be98b10123f212c347f2d1454157d7a83fbf24324ed9a13d6318ac21b44"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx",
-          "version": "repo-file-v1:sha256:8e654696f6f286af1d54714ee85edc17cdfcac711e929ce467bfebea58210bbe"
+          "version": "repo-file-v1:sha256:289698661e7b5bf67fbe7a2e012e2cf6badf8422abd050d2d786c88c1cb0369b"
         }
       ]
     },
@@ -255,6 +255,158 @@
         {
           "resource": "repo://scripts/e2e/channel/dm-invite-refused.ts",
           "version": "repo-file-v1:sha256:68ad3649fd44bd06aea67a03953209c4b45f6187349fefa5e7caebb6318f9381"
+        }
+      ]
+    },
+    {
+      "id": "claim_2fddfcfa7ebae704db40123f6de0e621",
+      "statement": "Desktop opens Bot details in Settings with a separate chat action, ownership-aware controls and a return to the list.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotsSettings.test.tsx",
+          "version": "repo-file-v1:sha256:03bb011fe2f5c0b23f0cead42950db165731631cb06ac6c2cf23aed09aa4d9cc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-settings/BotSettingsDetail.tsx",
+          "version": "repo-file-v1:sha256:d180afded4a80c53350495d736cd4573e24282414d871b45df07dca19004561b"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/BotRuntimeSection.tsx",
+          "version": "repo-file-v1:sha256:f4d29a8beafb108318d2993c83396045cb5f75c966c49ed4dd31d914a8f67584"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/ModelSelector.tsx",
+          "version": "repo-file-v1:sha256:e763c789c5b353be1ebffa98c6e176a6c8135c3c1a460eafae1d1c76ea75a02a"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a279502e518d130c4fc4812813e78af",
+      "statement": "The linked Grok Bot keeps its account and tools outside Desktop, checks for messages manually and distinguishes private chats from group mentions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotDialog.tsx",
+          "version": "repo-file-v1:sha256:23d0b80332e68323f03c43c66bd037997529c714510901fb162671d5fef4def4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx",
+          "version": "repo-file-v1:sha256:b3599e2b7e7fef2f394e52a5991390d47c62f4a288ea650ac17d5d7f447a7df5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts",
+          "version": "repo-file-v1:sha256:e03debdae6f30b17898af26395b6725191adf3a24e61898cbb080357d28cc055"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
+          "version": "repo-file-v1:sha256:91dfe154ceb90b3fcb3ef15627b1243452971c2f9ea3b180457870d5ed5a8d5d"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ce10d4f77ef67e81bc4b2c8e35b005b",
+      "statement": "The worker disabling an expired trigger attempts a localized note only in its own active team conversation; note failure does not block expiration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end.ts",
+          "version": "repo-file-v1:sha256:28918933d9de48103e1aa72104d4fada03a0cbfec450abd64a30e430aa86d5b0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end.test.ts",
+          "version": "repo-file-v1:sha256:704330fe6eed7565fc8e2aea413f01104b49384106d1f25580b86ca33d9ec28c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts",
+          "version": "repo-file-v1:sha256:a384075df316505cf08cc27b7ef8da90a2dbab61f1f6ef6b5727997a6bff2890"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd920ffe896c6cd728529e119ef0579c",
+      "statement": "Desktop shows each Bot's connection permissions in one list, grouped by service, with read, custom and all-actions choices. Services with many connections start closed. Confirmation is required before applying all actions to a service.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.tsx",
+          "version": "repo-file-v1:sha256:82302eb127d7319bc8c76b6b76a46cdc4043849b512ff7b1724685784fb15263"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx",
+          "version": "repo-file-v1:sha256:d9e61d918ddc67ce320e553c1aa1510db31af2a387004f71d772120c4e87b768"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.ts",
+          "version": "repo-file-v1:sha256:c5fceed9b23bb83ffaa55e63524de2d46324227f5821381f4ae15e4e59c44437"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.test.ts",
+          "version": "repo-file-v1:sha256:2379379bed8acaed96a0924275a8a6bd79e42d9c4abd02c60337b055d1c2aa22"
+        }
+      ]
+    },
+    {
+      "id": "claim_6dd5f895bbc90d36ea93a8bf7da1c593",
+      "statement": "createBot stores a Bot as a conversation shell owned by its creator before any message, resolving its runtime, avatar, starter instructions and credential access (its owner's default for a person's Bot, the maker agent's selection for an agent's Bot) and setting its permission mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bots.ts",
+          "version": "repo-file-v1:sha256:af7894d1cff14d454864a8e7b97bd1a2050e631bac036fdc886f815047a05ffc"
+        }
+      ]
+    },
+    {
+      "id": "claim_810d6f4817fb14a1be8739b1f22afc84",
+      "statement": "A Bot can schedule checks on itself through loops, with a cost per check and backoff between checks, controlled by server configuration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/loops/policy.ts",
+          "version": "repo-file-v1:sha256:33bf22813179eb328e03dd91fc5559b8e16762e8c6bdd6c22123bf9dc864564f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/loops/policy.test.ts",
+          "version": "repo-file-v1:sha256:2a6899c8a2dde158a9740249723f2ac6d95477752a5b3130a46f89a23ff88f55"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-loops.ts",
+          "version": "repo-file-v1:sha256:e6879763406cfed0f4b6ecb65a4ec912020174d6306142ca82b0cc4a8b552ad3"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3014ac6e9adda39e85cb030d7cf8e41",
+      "statement": "Tools can return typed references and inline links for channel posts; clients resolve object access for the viewer.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/entity-link.ts",
+          "version": "repo-file-v1:sha256:d60d0435cc65babef8d3d73748f0ee6c0a5fba2424ba2148df53ab9bfcbaec69"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/entity-refs.ts",
+          "version": "repo-file-v1:sha256:139dc54c38ccd27010c56891e3368c5b5e9800f271d72b464bcbb83d76c39251"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
+          "version": "repo-file-v1:sha256:f2fee9fcc132870dc9e7e8577b0d476696791ba21e2bd2fa27733876fa742a24"
+        }
+      ]
+    },
+    {
+      "id": "claim_f239758829f8d89c565d6da5755eba8f",
+      "statement": "On Desktop, New Session sits beside the creation menu in the Bots heading. An empty Session shows only its heading and count. Drag a Bot over the heading to highlight the destination, then release to move it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx",
+          "version": "repo-file-v1:sha256:0e4ff6a4ce16719d03b37085ce9540bb0afb276da3a864f7d64508ac1d9958cc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
+          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx",
+          "version": "repo-file-v1:sha256:cd181737563df47de22ce6bfd1cd92f62894e312655951f7196a9c435e61b3c4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts",
+          "version": "repo-file-v1:sha256:c2dfb8ff1322d6706fa22c305c44ce2a4e53f2036458b30af7c32355f9b6e4e8"
         }
       ]
     }

@@ -88,9 +88,9 @@ struct BotSectionSheet: View {
                 if count == 0 {
                     Text("No Bot is deleted")
                 } else if count == 1 {
-                    Text("The Bot goes back to No session. No Bot is deleted")
+                    Text("The Bot goes back to My Bots. No Bot is deleted")
                 } else {
-                    Text("The \(count) Bots go back to No session. No Bot is deleted")
+                    Text("The \(count) Bots go back to My Bots. No Bot is deleted")
                 }
             }
             .font(.subheadline)

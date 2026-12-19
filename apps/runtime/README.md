@@ -43,6 +43,13 @@ for Codex, `session-config.mjs`).
 For local Desktop deep-link tests, set `ATLAS_REGISTER_NUPHOS_PROTOCOL=1` to
 register the development executable as the `nuphos://` protocol handler.
 
+Desktop, and the `mexerica agent` host, which runs the same probe, refuse a computer's own
+Claude Code older than 2.1.326: older releases cannot read MCP servers over stdin, which is
+how the Claude Agent SDK sends them. The adapter keeps its `mcpServersDelivery: 'argv'`
+fallback for a version that cannot be read or is a prerelease, and for runtime images whose
+operator sets `CLAUDE_CODE_EXECUTABLE`. Below the minimum, the probe keeps the CLI's version
+so Desktop and the backend still offer its update.
+
 ## What is in the image
 
 Three things, in layers:
@@ -80,9 +87,9 @@ Three things, in layers:
    stops. Profiles share the login in `~/.hermes`. Hermes's own long-term memory
    is off; Mexerica memory is the only one.
    DeepSeek Harness (`dsh --profile acp`) is open source and speaks ACP too, and
-   runs behind the same shim. It needs Node 24, so the `dsh` image installs the
-   pinned npm release at build time with its own Node 24 binary; everything else
-   keeps the image's Node 22. It signs in with a DeepSeek API key or a DeepSeek
+   runs behind the same shim. It needs Node 24.22.3 or newer (or 26.13.1 or newer),
+   which the image's Node 26 meets, so the `dsh` image installs the pinned npm
+   release at build time and runs it on that same Node. It signs in with a DeepSeek API key or a DeepSeek
    account. DSH has no `session/load`, so the shim turns OpenAB's load into a
    `session/resume`, which restores the session without replaying it.
 3. **The Mexerica toolset layer**, built from [`image/`](image) in this
@@ -194,7 +201,7 @@ over ACP, or fetched at startup. An image is the same for every workspace.
 
 Two builds, in order. The base is the gateway, built from `openab/`; the
 runtime image takes only the `openab` binary from it and builds everything
-else on `node:22-trixie-slim`. `BASE_IMAGE` must be set — there is no
+else on `node:26-trixie-slim`. `BASE_IMAGE` must be set — there is no
 default, so nothing bakes a registry path into the published image.
 
 ```sh
@@ -784,3 +791,12 @@ does not touch the OS keyring sign-in that other Antigravity apps on the compute
 Separate containers only isolate authentication when
 operators also keep their OS keyrings, homes and mounts separate; Mexerica does not verify
 that deployment property. No real-account cross-app login/logout has been tested.
+
+### Live-call turns on Claude Code
+
+For live-call turns, the Claude Code image advertises `mexerica-voice-turn.1`.
+The backend checks the capability on the connection opening the session. These
+turns use a fresh session with an empty working directory, a fixed list of
+native tools (no shell), and no reuse of the conversation's normal runtime
+session. Older or incompatible runtimes are asked to use written chat instead.
+This does not turn on live calls.

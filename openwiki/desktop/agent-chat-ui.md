@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T20:07:54.784Z
+    at: 2026-12-17T19:13:07.276Z
 sources:
   - id: openwiki-source-a0cc7a866c10df99385f11dc
     resource: repo://apps/backend/src/lib/agent/automation-input.ts
@@ -99,6 +99,10 @@ sources:
     resource: repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts
   - id: openwiki-source-53e300431cbbb78a0982feaa
     resource: repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts
+  - id: openwiki-source-9963ed045c9ac3b69cedbec2
+    resource: repo://apps/desktop/src/components/channels/chatBubble.test.ts
+  - id: openwiki-source-1641daa2427560cfabc3e7b9
+    resource: repo://apps/desktop/src/components/channels/failedReplyReason.ts
   - id: openwiki-source-cdde052e214c623ba6cdba59
     resource: repo://apps/desktop/src/components/channels/toolApprovals.test.ts
   - id: openwiki-source-0193b9c5bf62da40c7280a6b
@@ -109,6 +113,8 @@ sources:
     resource: repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx
   - id: openwiki-source-b0f25b3a3fddf128142efc97
     resource: repo://apps/desktop/src/components/channels/useStickToBottom.ts
+  - id: openwiki-source-2bf8bdc3cd244ff36578c819
+    resource: repo://apps/desktop/src/components/session-search/useSearchResults.test.ts
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-579c5c517780070532c9cf2d
@@ -119,6 +125,20 @@ sources:
     resource: repo://apps/desktop/src/lib/atlasLinkMention.test.ts
   - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
     resource: repo://apps/desktop/src/lib/query/client.ts
+  - id: openwiki-source-bdbbca9966eec9836f6b7fc9
+    resource: repo://apps/desktop/src/lib/sessionHistory.test.ts
+  - id: openwiki-source-64af8ba8697f5dc2ae0b29b0
+    resource: repo://apps/desktop/src/lib/sessionHistory.ts
+  - id: openwiki-source-425345c3261050d8305c60d7
+    resource: repo://apps/desktop/src/lib/themeContrast.test.ts
+  - id: openwiki-source-dec7921a4fd38584f607e515
+    resource: repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx
+  - id: openwiki-source-a33bf987e1b566e5e88ff29d
+    resource: repo://apps/desktop/src/mexerica/chat/approval-copy.test.ts
+  - id: openwiki-source-1dd421506b825383af51c9c5
+    resource: repo://apps/desktop/src/mexerica/chat/approval-copy.ts
+  - id: openwiki-source-723981329afccef9041ca2ad
+    resource: repo://apps/desktop/src/mexerica/chat/created-item.ts
   - id: openwiki-source-49615844b2f6d189d3083808
     resource: repo://apps/desktop/src/mexerica/chat/streamPacing.test.ts
   - id: openwiki-source-33a82ce2e31e232e9c89f3bb
@@ -191,10 +211,18 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/views.tsx
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
+  - id: openwiki-source-caada99c9df1bbc71d123f2c
+    resource: repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx
+  - id: openwiki-source-a97d0ea3266f26aab53e5f80
+    resource: repo://apps/desktop/src/mexerica/settings/catalog.test.ts
+  - id: openwiki-source-04b9334d838c4b34074d80f9
+    resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
   - id: openwiki-source-83f10d9cc679e95585934406
     resource: repo://apps/desktop/src/mexerica/theme/StylePicker.test.tsx
   - id: openwiki-source-4da64b1a648b2c18b9943db2
     resource: repo://apps/desktop/src/mexerica/theme/classic.test.ts
+  - id: openwiki-source-6686f13d921d8ff1c22b1300
+    resource: repo://apps/desktop/src/mexerica/theme/lightPalette.ts
   - id: openwiki-source-b539a1687a4003ae1bf84043
     resource: repo://apps/desktop/src/mexerica/theme/states.css
   - id: openwiki-source-6bdc5ccc5bd2e58e34159f21
@@ -284,6 +312,13 @@ Stopping, pausing or hiding the window flushes immediately. Hidden windows
 bypass the timer. Concurrent streams stay separate and tool events keep
 their position relative to the text.
 
+### Plain tool and approval lines
+
+Tool calls, approval requests and items created during a turn are shown in
+plain language. The approval copy names the action and its scope rather than
+the raw tool identifier. A single-line tool entry still counts as activity, so
+it is not hidden as a quiet step.
+
 ### Repeated and quiet tool calls
 
 Desktop shows a notice next to **Stop** when a tool repeats the same
@@ -361,6 +396,18 @@ fast-forwards the verified base. Review pending changes, including ignored
 files, before discarding; a changed file invalidates the confirmation.
 See [project commands](electron-architecture.md#project-commands).
 
+## Recent conversations in search
+
+Desktop shows local visits immediately, then refreshes the list in place
+from the [server history](../backend/data-model-and-persistence.md#recent-conversations).
+The first sync imports existing visits once per account and workspace.
+If an older server lacks the route, Desktop keeps the local history.
+
+Offline visits and removals survive a restart. Desktop replays them on
+reconnection, confirming removals in batches of up to 20. Windows share a
+revision so a late response cannot overwrite a newer confirmed visit.
+Missing or inaccessible conversations drop out of search history.
+
 ## Renderer conventions
 
 **Appearance** lets the person choose a style independently of light or dark
@@ -368,6 +415,17 @@ mode. Mexerica is the default. Classic uses Porcelain in light mode and
 Graphite in dark mode. Desktop applies the saved choice before first paint.
 If storage refuses a change, the window still applies it and warns that it
 could not be saved.
+
+In **Settings → You → Appearance**, **Bot reactions and emoji** appears
+below the style controls. Teams with Berga enabled also see **Notices and
+focus** above the reaction settings. Neither is a separate sidebar entry.
+Searching for “quiet hours” or “emoji” finds Appearance, and older links
+open the corresponding subsection.
+
+Mexerica Light overrides the shared light palette with pale gray surfaces
+and white sheets. Task and Bot chats use peach outgoing message bubbles.
+These overrides do not apply to Classic or dark mode. Contrast tests cover
+chat text, sidebar states and keyboard focus.
 
 Projects and Plugins use separate theme colors for state labels and graphics.
 Contrast tests check task text across resting, hovered and selected states
@@ -457,6 +515,11 @@ lab is not mounted by the app.
 Taking back a message held by a usage limit does not show that refusal as a
 new failure, even if the runtime reports it after the queue changes. A different
 failure or runtime epoch is evaluated normally.
+
+Desktop recognizes an insufficient provider balance as a distinct failure
+and displays **Usage limit reached** without the provider's request ID.
+Mentioning the same words in ordinary tool output does not trigger this
+classification.
 
 ## Live cards in channel posts
 

@@ -9,18 +9,25 @@ import {
 } from '@/lib/agent/devices/computer-access-grants'
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { askChatCard } from './access-card'
+import { COMPUTER_PAUSED, defaultStopMark } from './standing'
+import type { StopMarkRead } from './standing'
 
 import type { LocalExecDevice, LocalExecTurn } from '@/lib/agent/tools-skilled/local-tools'
 
-export type TerminalAccess = 'switch' | 'chat' | 'refused'
+export type TerminalAccess = 'switch' | 'chat' | 'refused' | 'unconfirmed' | 'paused'
+
+/** The access and the computer's cut mark it was decided at (MEP-1077); no mark from an older app. */
+export type TerminalDecision = { access: TerminalAccess; stopMark?: string }
 
 type Standing = 'switch' | 'off' | 'not-manager'
 
 export type TerminalAccessDeps = {
   bySwitch: (turn: LocalExecTurn, device: LocalExecDevice) => Promise<Standing>
-  byGrant: (turn: LocalExecTurn, deviceId: string) => Promise<boolean>
+  byGrant: (turn: LocalExecTurn, deviceId: string, stopMark?: string) => Promise<boolean>
   ask: (turn: LocalExecTurn, deviceId: string, label: string) => Promise<boolean>
-  remember: (turn: LocalExecTurn, deviceId: string) => Promise<void>
+  remember: (turn: LocalExecTurn, deviceId: string, stopMark?: string) => Promise<void>
+  /** Undefined from an app before cut marks, null when unconfirmed, or paused there. */
+  stopMark: (turn: LocalExecTurn, device: LocalExecDevice) => Promise<StopMarkRead>
 }
 
 const defaultDeps: TerminalAccessDeps = {
@@ -33,44 +40,66 @@ const defaultDeps: TerminalAccessDeps = {
 
     return canUseComputerAccess(row, turn.userId, turn.teamId, 'terminal') ? 'switch' : 'off'
   },
-  byGrant: (turn, deviceId) =>
+  byGrant: (turn, deviceId, stopMark) =>
     hasComputerAccessGrant({
       sessionId: turn.sessionId,
       ownerUserId: turn.userId,
       deviceId,
       kind: 'terminal',
+      stopMark,
     }).catch(() => false),
   ask: (turn, deviceId, label) => askTerminalCard(turn, deviceId, label).catch(() => false),
-  remember: (turn, deviceId) =>
+  remember: (turn, deviceId, stopMark) =>
     grantComputerAccessInConversation({
       sessionId: turn.sessionId,
       ownerUserId: turn.userId,
       deviceId,
       kind: 'terminal',
+      stopMark,
     }).catch(() => {}),
+  stopMark: (turn, device) =>
+    defaultStopMark(device.ownerUserId ?? turn.userId, device.deviceId, 'terminal'),
 }
 
 export async function terminalAccess(
   turn: LocalExecTurn,
   device: LocalExecDevice,
   deps: TerminalAccessDeps = defaultDeps,
-): Promise<TerminalAccess> {
+): Promise<TerminalDecision> {
+  // Read before any card: a person's stop after this point cuts the request on the computer.
+  const read = await deps.stopMark(turn, device).catch(() => null)
+
+  if (read === null) return { access: 'unconfirmed' }
+  if (read === COMPUTER_PAUSED) return { access: 'paused' }
+  const stopMark = read
+  const decided = (access: TerminalAccess): TerminalDecision =>
+    stopMark === undefined ? { access } : { access, stopMark }
   const standing = await deps.bySwitch(turn, device)
 
   // Someone who does not manage the computer cannot grant it, so no card is shown.
-  if (standing === 'not-manager') return 'refused'
-  if (standing === 'switch') return 'switch'
-  if (await deps.byGrant(turn, device.deviceId)) return 'chat'
-  if (!(await deps.ask(turn, device.deviceId, device.label))) return 'refused'
-  await deps.remember(turn, device.deviceId)
+  if (standing === 'not-manager') return { access: 'refused' }
+  if (standing === 'switch') return decided('switch')
+  if (await deps.byGrant(turn, device.deviceId, stopMark)) return decided('chat')
+  if (!(await deps.ask(turn, device.deviceId, device.label))) return { access: 'refused' }
+  await deps.remember(turn, device.deviceId, stopMark)
 
-  return 'chat'
+  return decided('chat')
 }
 
 /** The dock-terminal request marked as approved on the chat card. */
 export function withApprovedInChat(command: string): string {
+  return withTerminalDecision(command, { access: 'chat' })
+}
+
+/** The dock-terminal request carrying the decision: the chat approval and the cut mark. */
+export function withTerminalDecision(command: string, decision: TerminalDecision): string {
+  if (decision.access !== 'chat' && decision.stopMark === undefined) return command
   try {
-    return JSON.stringify({ ...(JSON.parse(command) as object), approvedInChat: true })
+    return JSON.stringify({
+      ...(JSON.parse(command) as object),
+      ...(decision.access === 'chat' ? { approvedInChat: true } : {}),
+      ...(decision.stopMark === undefined ? {} : { stopMark: decision.stopMark }),
+    })
   } catch {
     return command
   }

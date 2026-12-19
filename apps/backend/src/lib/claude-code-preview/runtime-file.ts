@@ -27,7 +27,7 @@ const unavailable = () =>
     'The source agent is offline or does not support file preview.',
   )
 
-async function readLocalFile(
+export async function readLocalFile(
   teamId: string,
   actorId: string,
   runtimeId: string,

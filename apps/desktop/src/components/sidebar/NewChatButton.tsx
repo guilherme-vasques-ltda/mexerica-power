@@ -18,6 +18,8 @@ import {
   wantsConnectOnLanding,
 } from '../../mexerica/first-use/firstBotDraft'
 import { FirstUseGuide } from '../../mexerica/first-use/FirstUseGuide'
+import { ExternalBotDialog } from '../../mexerica/bot-bridge/ExternalBotDialog'
+import { useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
 import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
@@ -65,6 +67,8 @@ export function NewChatButton({
   const [needsAi, setNeedsAi] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
+  const [externalOpen, setExternalOpen] = useState(false)
+  const externalBots = useExternalBots(teamId)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [template, setTemplate] = useState<{ id: string; version: string } | null>(null)
 
@@ -113,8 +117,27 @@ export function NewChatButton({
             <MenuItem icon={<Users className="size-3.5" />} onClick={() => setGroupOpen(true)}>
               {t('New Group Chat')}
             </MenuItem>
+            {externalBots.available && (
+              <MenuItem onClick={() => setExternalOpen(true)}>{t('Connect external Bot')}</MenuItem>
+            )}
           </MenuContent>
         </Menu>
+      )}
+      {empty && externalBots.available && (
+        <Button variant="secondary" onClick={() => setExternalOpen(true)}>
+          {t('Connect external Bot')}
+        </Button>
+      )}
+      {externalOpen && (
+        <ExternalBotDialog
+          teamId={teamId}
+          close={() => setExternalOpen(false)}
+          connected={(channel) => {
+            setExternalOpen(false)
+            void externalBots.refresh()
+            onCreated(channel)
+          }}
+        />
       )}
       {open && (
         <Modal

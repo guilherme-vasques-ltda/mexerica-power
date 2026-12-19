@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, session } from 'electron'
@@ -11,17 +12,18 @@ import { personalConnectionTests } from './decision-providers.ts'
 import { appUrl, createDesktopSession } from './desktop-session.ts'
 import { attachSkyberga, skybergaEnabled } from './entry.ts'
 import { registerPanelHost } from './host-ipc.ts'
+import { createQuickHostHooks } from './quick-host.ts'
 import { HUD_URL, createSkybergaHudWindow } from './hud-window.ts'
 import { registerSkybergaIpc } from './ipc.ts'
 import { liveKeyStatus } from '../../skyberga/live/live-key-prompt.ts'
 import { SETTINGS_IPC } from './settings-wire.ts'
 import { registerDesktopLive } from '../../skyberga/live/desktop-live.ts'
+import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
+import { keyDialog, scopedKeyDialog } from './byok-dialog.ts'
+import { credentialDialogs } from './credential-window.ts'
 import { matches } from './session-link.ts'
-import {
-  registerSkybergaSettingsIpc,
-  nativeTypeSafePrompt,
-  pickMacProtectedApp,
-} from './settings-ipc.ts'
+import { registerSkybergaSettingsIpc, pickMacProtectedApp } from './settings-ipc.ts'
+import { desktopEngineStatus } from './engine-status.ts'
 import type { PanelState } from './desktop-session.ts'
 import type { TrustedFrame } from './ipc.ts'
 import type { WebContents } from 'electron'
@@ -101,7 +103,6 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
     if (!frame || sender === state.hud?.win.webContents) return frame
 
-    // Account settings are available before a conversation is selected.
     return {
       ...frame,
       owner: () => {
@@ -119,8 +120,16 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       },
     }
   }
-  const live = registerDesktopLive(core, trusted, settingsFrame)
+  const openCredentialDialog = credentialDialogs(() => controller.shutdown())
+  const live = registerDesktopLive(
+    core,
+    trusted,
+    settingsFrame,
+    openCredentialDialog,
+    desktopFeatures.live,
+  )
   const panelProtocol = session.fromPartition(partition).protocol
+  const manageKey = keyDialog(core.keychain, openCredentialDialog)
 
   serveAppAssets(panelProtocol)
   const settings = registerSkybergaSettingsIpc(ipcMain, {
@@ -129,13 +138,18 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     liveKeys: liveKeyStatus,
     controller,
     keychain: core.keychain,
-    credentials: core.credentials,
     load: async () => ({ ...values(), decision: decision() }),
     update: async (_, patch, status) => {
-      const saved = core.prefs.update(core.account(), patch, status)
+      if (patch.enabled === false || patch.quick || patch.userApps) void core.ink.clear('session')
 
-      if (!saved.enabled || patch.liveConsent === false || patch.liveConfig) live.revoke()
-      else if (patch.userApps) live.recheck()
+      const saved = core.prefs.update(
+        core.account(),
+        patch.consent === undefined ? patch : { ...patch, source: 'byok' },
+        status,
+      )
+
+      if (!saved.enabled || patch.liveConsent === false || patch.liveConfig) live.revoke?.()
+      else if (patch.userApps || patch.quick) live.recheck?.()
       if (!saved.enabled) {
         activation++
         stop()
@@ -144,28 +158,18 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       else if ('source' in patch || 'consent' in patch || 'openrouterModel' in patch)
         controller.refreshDecisionSettings()
       if (patch.shortcuts) bindShortcut()
-      if (patch.liveConfig || patch.liveConsent !== undefined)
+      if (patch.liveConfig || patch.liveConsent !== undefined || patch.liveCapCents !== undefined)
         state.hud?.win.webContents.mainFrame.send(SETTINGS_IPC.liveChange)
     },
-    prompt: (source) => nativeTypeSafePrompt(core.overlayPath, source),
+    openCredential: openCredentialDialog,
+    manageByok: scopedKeyDialog(manageKey, core.account, desktopFeatures.jev),
     pickApp: () => pickMacProtectedApp(dialog),
     ...personalConnectionTests,
-    cloudTest: async (user) => {
-      const start = performance.now()
-      const b =
-        active() ??
-        BrowserWindow.getAllWindows()
-          .map(pane)
-          .find((p) => matches(user, p))
-
-      if (!b || !matches(user, b) || !(await available(b)) || !core.cloudReady())
-        return { ok: false, reason: 'offline' }
-
-      return { ok: true, latencyMs: Math.round(performance.now() - start) }
-    },
+    cloudTest: async () => ({ ok: false, reason: 'offline' }),
+    engine: desktopEngineStatus,
   })
 
-  const removeHost = registerPanelHost(state, core, trusted)
+  const removeHost = registerPanelHost(state, core, trusted, createQuickHostHooks(core))
 
   function bindShortcut() {
     if (accelerator) globalShortcut.unregister(accelerator)
@@ -220,6 +224,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   )
   const offHud = controller.subscribe((snapshot) => {
     if (snapshot.state === 'stopped') {
+      void core.ink.clear('stop')
       release()
       void runtime.releaseGuard()
       void driver.close()
@@ -232,6 +237,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       ttl = setTimeout(stop, 5 * 60_000)
       bindShortcut()
       const panel = createSkybergaHudWindow(BrowserWindow, {
+        anchor: true,
         document: HUD_URL,
         partition,
         preload: join(dirname(fileURLToPath(import.meta.url)), 'preload.cjs'),
@@ -265,10 +271,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       else runtime.disconnect()
     },
   })
-  const offAuth = authSession.subscribe(() => {
-    core.resetCloud()
-    stop()
-  })
+  const offAuth = authSession.subscribe(stop)
   const offAccess = onComputerAccessRevoked(join(core.dir, 'local-runtime'), stop)
 
   return {
@@ -279,11 +282,12 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
       detach()
       offAuth()
       offAccess()
-      live.dispose()
+      live.dispose?.()
       offIpc()
       settings.dispose()
       panelProtocol.unhandle('app')
       removeHost()
+      void core.ink.dispose()
       offHud()
       offVisual()
       const pending = controller.shutdown()

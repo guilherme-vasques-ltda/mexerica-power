@@ -164,7 +164,7 @@ export function decisionTitle(decision: AutonomyDecision) {
     case 'dismiss':
       return t('Dismiss suggestion?')
     case 'revoke':
-      return t('Revoke automatic approval?')
+      return t('Turn off automatic approval?')
   }
 }
 

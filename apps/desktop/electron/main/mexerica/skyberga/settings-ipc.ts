@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 305] -- The engine card's channel (MEP-1078) sits with the others. */
 import { randomBytes } from 'node:crypto'
 
 import { credentialServices } from '../../../../../../brand/credential-services.ts'
@@ -6,6 +7,7 @@ import { CROP_TTL_MS, keyPromptSource } from '../../../../../../packages/skyberg
 
 import { settingsView, shortcutAllowed, systemApps } from './settings-native.ts'
 import { jevKeyAccount } from './decision-http.ts'
+import { geminiBase, testTypeSafeConnection } from './decision-providers.ts'
 import { settingsProbes } from './settings-probes.ts'
 import { frameOf } from './ipc.ts'
 import {
@@ -18,6 +20,7 @@ import {
   isProtectedApp,
   isSettingsPatch,
   reuseFields,
+  selectedOpenRouterModel,
   wantsReuse,
 } from './settings-wire.ts'
 
@@ -42,7 +45,9 @@ const same = (a: Owner, b: Owner | null) =>
   a.conversationId === b.conversationId
 
 /** Use the same credential service as PROVIDER_KEYCHAIN_SERVICE. No config file stores the key. */
-export function skybergaProviderKeychain(keychainFor: (service: string) => Options['keychain']) {
+export function skybergaProviderKeychain<T extends Options['keychain']>(
+  keychainFor: (service: string) => T,
+) {
   return keychainFor(credentialServices.provider)
 }
 
@@ -99,12 +104,22 @@ export function registerSkybergaSettingsIpc(
     })
   }
   handle(SETTINGS_IPC.load, 0, (user) => state(user))
+  handle(SETTINGS_IPC.engine, 0, () => options.engine?.() ?? null)
   handle(SETTINGS_IPC.update, 1, async (user, event, patch) => {
     if (
       !isSettingsPatch(patch) ||
+      (options.manageByok &&
+        ((patch.source && patch.source !== 'byok') ||
+          patch.openrouterModel ||
+          wantsReuse(patch))) ||
       Object.values(patch.shortcuts ?? {}).some((combo) => !shortcutAllowed(combo))
     )
       return null
+    if (options.manageByok && patch.consent === true) {
+      const hasKey = await options.keychain.get(jevKeyAccount('byok')).catch(() => null)
+
+      if (!hasKey || !same(user, owner(event.sender, event.senderFrame))) return null
+    }
     let status: JevKeyStatus | undefined
 
     if (wantsReuse(patch)) {
@@ -148,19 +163,43 @@ export function registerSkybergaSettingsIpc(
   handle(SETTINGS_IPC.openKeyPrompt, null, async (user, event, args) => {
     const source = keyPromptSource(args)
 
-    if (!source) return null
+    if (!source || (options.manageByok && source !== 'byok')) return null
     if (prompting) return { saved: false, settings: await state(user) }
     prompting = true
     try {
-      const key = await options.prompt(source)
-      const saved =
-        key !== null &&
-        key.length > 0 &&
-        key.length <= 2048 &&
-        !/\s/.test(key) &&
-        same(user, owner(event.sender, event.senderFrame))
+      if (options.manageByok) {
+        const saved = await options.manageByok(
+          async () => {
+            probes.invalidate()
+            await options.update(user, { source: 'byok', consent: false })
+          },
+          () => same(user, owner(event.sender, event.senderFrame)),
+          event.sender,
+        )
 
-      if (saved) await probes.save(jevKeyAccount(source), key)
+        return { saved, settings: await state(user) }
+      }
+      const values = await options.load(user)
+      const current = () => same(user, owner(event.sender, event.senderFrame))
+      const saved = await options.openCredential(event.sender, {
+        slot: source,
+        current,
+        async test(key, signal) {
+          const result = await testTypeSafeConnection(key, fetch, source, {
+            geminiBase: geminiBase(),
+            openrouterModel: selectedOpenRouterModel(values),
+            signal,
+          })
+
+          return result.ok
+        },
+        async save(key, valid) {
+          if (!valid()) return false
+          await probes.save(jevKeyAccount(source), key)
+
+          return true
+        },
+      })
 
       return { saved, settings: await state(user) }
     } finally {
@@ -168,7 +207,9 @@ export function registerSkybergaSettingsIpc(
     }
   })
   handle(SETTINGS_IPC.testConnection, 1, (user, event, source) =>
-    probes.test(user, source, () => same(user, owner(event.sender, event.senderFrame))),
+    options.manageByok && source !== 'byok'
+      ? null
+      : probes.test(user, source, () => same(user, owner(event.sender, event.senderFrame))),
   )
   handle(SETTINGS_IPC.crop, 1, (user, event, ref) => {
     if (!isCropRef(ref) || !event.senderFrame) return null
@@ -258,4 +299,4 @@ export function registerSkybergaSettingsIpc(
   }
 }
 
-export { nativeTypeSafePrompt, pickMacProtectedApp } from './settings-native.ts'
+export { pickMacProtectedApp } from './settings-native.ts'

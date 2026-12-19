@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { toolError } from '@/lib/mcp/protocol'
+import { outsideOutputBlocks } from '@/mexerica/outside-content'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
 
 import { safeOrdinaryResult } from './ordinary-reply'
@@ -74,7 +75,8 @@ export async function publishMarkedOrdinaryResult(
 ) {
   const safe = safeOrdinaryResult(result, protectedValues)
 
-  if (safe && (await mark().catch(() => false))) return safe
+  if (safe && (await mark().catch(() => false)))
+    return { ...safe, content: [...outsideOutputBlocks(), ...safe.content] }
 
   return toolError('The external result could not be shared.')
 }

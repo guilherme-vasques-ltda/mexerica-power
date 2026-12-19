@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 350] -- Keep Skyberga HTTP routes and tool module wiring in one owner. */
 import { randomUUID } from 'node:crypto'
 import type { Hono } from 'hono'
 import { createLiveSessionHandler } from '@/skyberga/live/live-session'
@@ -10,17 +11,13 @@ import type {
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
-import {
-  isBrowserStartOrigin,
-  isPreparedBrowser,
-  isSkybergaGrant,
-} from '../../../../../packages/skyberga/src/v1.3.ts'
+import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
+import { handleSkybergaInk, inkToolDefinition } from './ink-tool'
 import { sameGrant, sameOwner } from './session-grant'
 import type { SessionOwner } from './session-grant'
 import { createSkybergaPolicy } from './session-policy'
-import { createSkybergaTools, skybergaTools } from './tools'
-import { createSkybergaDecideHandler, cloudConfigured } from './jev-decide'
+import { createSkybergaTools, markSkybergaRead, prepareBrowser, skybergaTools } from './tools'
 
 type Context = PreviewToolContext
 type Link = (
@@ -73,18 +70,30 @@ const connect: Link = async (ctx, device) => {
 
 type Device = NonNullable<Awaited<ReturnType<Link>>>
 async function status(link: Device, expected?: SkybergaGrant) {
-  const reply = (await link.request('status')) as { grant?: unknown; cloudConsent?: unknown } | null
+  const reply = (await link.request('status')) as {
+    grant?: unknown
+    cloudConsent?: unknown
+    contractVersion?: unknown
+    inkEnabled?: unknown
+  } | null
   const grant = reply?.grant
 
   return isSkybergaGrant(grant) &&
     sameOwner(link.owner, grant) &&
     (!expected || sameGrant(grant, expected))
-    ? { grant, consent: reply?.cloudConsent === true }
+    ? {
+        grant,
+        consent: reply?.cloudConsent === true,
+        contractVersion: typeof reply?.contractVersion === 'string' ? reply.contractVersion : '1.4',
+        inkEnabled: reply?.inkEnabled === true,
+      }
     : null
 }
 type App = Hono<{ Variables: TeamAuthVariables & ConversationTeamAuthVariables }>
 export function registerSkybergaRoutes(app: App, on = enabled, open: Link = connect) {
   if (!on()) return
+  const liveOn = () => on() && config.mexericaSkyberga.live
+
   // The main process checks the feature and device selection before opening a session.
   app.get('/skyberga/status', async (c) => {
     if (!on()) return c.notFound()
@@ -101,17 +110,24 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
     if (!link || typeof (await link.request('locked')) !== 'boolean') return c.body(null, 403)
     c.header('Cache-Control', 'no-store')
 
-    return c.json({ enabled: true, cloud: cloudConfigured() })
+    return c.json({
+      enabled: true,
+      cloud: false,
+      liveProviders: liveOn() ? config.mexericaSkyberga.liveProviders : [],
+    })
   })
   app.post('/skyberga/live/session', (c) => {
-    if (!on()) return c.notFound()
+    if (!liveOn()) return c.notFound()
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun') || c.get('conversationAgent'))
       return c.body(null, 403)
     const teamId = c.get('teamId')
     const userId = c.get('userId')
     const handle = createLiveSessionHandler({
-      enabled: on,
-      key: (provider) => config.mexericaSkyberga.liveKeys[provider],
+      enabled: liveOn,
+      key: (provider) =>
+        config.mexericaSkyberga.liveProviders.includes(provider)
+          ? config.mexericaSkyberga.liveKeys[provider]
+          : undefined,
       authorize: async (grant, liveConfig, claim, streamId) => {
         if (grant.userId !== userId) return false
         const link = await open(
@@ -133,64 +149,14 @@ export function registerSkybergaRoutes(app: App, on = enabled, open: Link = conn
 
     return handle(c.req.raw)
   })
-  app.post('/skyberga/decide', async (c) => {
-    if (!on()) return c.notFound()
-    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun') || c.get('conversationAgent'))
-      return c.body(null, 403)
-    const userId = c.get('userId')
-    const decide = createSkybergaDecideHandler({
-      enabled: on,
-      authenticate: async (teamId, _request, grant) => {
-        if (grant.userId !== userId) return null
-        const link = await open(
-          { teamId, userId, sessionId: grant.conversationId, locale: 'en' },
-          grant.deviceId,
-        )
-
-        if (!link) return null
-
-        return {
-          owner: link.owner,
-          authorize: async (value) => {
-            const live = await status(link, value)
-
-            return { active: !!live, consent: live?.consent === true }
-          },
-        }
-      },
-    })
-
-    return decide(c.get('teamId'), c.req.raw)
-  })
-}
-
-// Only the selected device can supply the initial PID, window and tab.
-async function prepareBrowser(link: Device, grant: SkybergaGrant, args: Record<string, unknown>) {
-  const page = args.args
-
-  if (
-    grant.mode === 'show' ||
-    Object.keys(args).length !== 2 ||
-    !page ||
-    typeof page !== 'object' ||
-    Object.keys(page).length !== 1 ||
-    !Object.hasOwn(page, 'url')
-  )
-    return null
-  const url: unknown = Reflect.get(page, 'url')
-
-  if (typeof url !== 'string' || !url.endsWith('/')) return null
-  const origin = url.slice(0, -1)
-
-  if (!isBrowserStartOrigin(origin)) return null
-  const bound = await link.request('prepareBrowser', { grant, origin })
-
-  return isPreparedBrowser(bound) && bound.browser.origin === origin ? bound : null
+  app.post('/skyberga/decide', (c) => c.notFound())
 }
 
 export function skybergaModules(
   on = enabled,
   open: Link = connect,
+  mark = markSkybergaRead,
+  inkOn: () => boolean = on,
 ): (() => Promise<PreviewToolModule>)[] {
   if (!on()) return []
   const definitions = Object.entries(skybergaTools).map(([name, { description, actions }]) => ({
@@ -210,11 +176,13 @@ export function skybergaModules(
     },
   }))
 
+  const allDefinitions = inkOn() ? [...definitions, inkToolDefinition] : definitions
+
   return [
     async () => ({
-      definitions,
-      handlers: (ctx) =>
-        Object.fromEntries(
+      definitions: allDefinitions,
+      handlers: (ctx) => ({
+        ...Object.fromEntries(
           definitions.map(({ name }) => [
             name,
             async (raw: Record<string, unknown>) => {
@@ -239,7 +207,10 @@ export function skybergaModules(
                   args.action === 'browser_navigate' &&
                   !('target' in args) &&
                   !('browser' in args)
-                const bound = initial ? await prepareBrowser(link, live.grant, args) : null
+                const turn = ctx.turnKey
+                const bound = initial
+                  ? await prepareBrowser(link, live.grant, args, () => mark(ctx, turn))
+                  : null
 
                 if (initial && !bound) return toolError('policy_denied')
                 if (
@@ -261,8 +232,7 @@ export function skybergaModules(
                   authorize: (owner, intent) => authorize(owner, intent.grant),
                   browserAllowed: async (_, browser) =>
                     (await link.request('browser', { browser, grant: live.grant })) === true,
-                  // The device records the read synchronously inside runtime.submit before doing any work.
-                  markSurfaceRead: () => {},
+                  markSurfaceRead: (_, turnId) => (initial ? undefined : mark(ctx, turnId)),
                   run: (_, intent, turnId) => link.request('run', { intent, turnId }),
                 })
                 const result = await execute(
@@ -294,6 +264,24 @@ export function skybergaModules(
             },
           ]),
         ),
+        ...(inkOn()
+          ? {
+              skyberga_ink: (raw: Record<string, unknown>) =>
+                handleSkybergaInk({
+                  raw,
+                  ctx,
+                  enabled: on,
+                  inkEnabled: inkOn,
+                  resolveLink: async (toolCtx, device) => {
+                    const link = await open(toolCtx, device)
+                    const live = link && (await status(link))
+
+                    return link && live ? { ...live, request: link.request } : null
+                  },
+                }),
+            }
+          : {}),
+      }),
     }),
   ]
 }

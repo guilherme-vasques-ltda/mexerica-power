@@ -26,6 +26,7 @@ useIdentity({
 const on: MexericaVoiceSettings = {
   enabled: true,
   realtime: true,
+  realtimeProviders: ['openai', 'google'],
   tts: false,
   stt: false,
   maxCallSeconds: 1800,
@@ -41,6 +42,7 @@ const MODELS = {
   data: [
     { id: 'gpt-live-1', created: 300 },
     { id: 'gpt-live-1.1', created: 100 },
+    { id: 'gpt-live-1.2', created: 90 },
     { id: 'gpt-realtime-2.1', created: 400 },
     { id: 'gpt-realtime', created: 200 },
     { id: 'gpt-4o-transcribe', created: 500 },
@@ -51,6 +53,7 @@ const GOOGLE_MODELS = {
   models: [
     { name: 'models/gemini-3.8-live' },
     { name: 'models/gemini-4-live' },
+    { name: 'models/gemini-live-1' },
     { name: 'models/gemini-3.8-flash-tts' },
     { name: 'models/gemini-4-live-translate' },
   ],
@@ -120,7 +123,7 @@ test('the offer never lists live calls, with the live switch on or off', async (
   expect((await read({ ...on, realtime: false })).voice).toMatchObject({ call: [], realtime: [] })
 })
 
-test('the OpenAI options are the GPT-Live models of the account, 1.1 first, and its 38 voices', async () => {
+test('the OpenAI options default to GPT-Live 1.2, keep 1.1, and offer the same 38 voices', async () => {
   const { send, calls } = harness()
 
   await send('PUT', '/keys/openai', { key: KEY })
@@ -132,8 +135,8 @@ test('the OpenAI options are the GPT-Live models of the account, 1.1 first, and 
 
   expect(options).toMatchObject({
     provider: 'openai',
-    models: ['gpt-live-1.1', 'gpt-live-1'],
-    defaultModel: 'gpt-live-1.1',
+    models: ['gpt-live-1.2', 'gpt-live-1.1', 'gpt-live-1'],
+    defaultModel: 'gpt-live-1.2',
     defaultVoice: 'marin',
   })
   expect(options.voices).toHaveLength(38)
@@ -145,12 +148,13 @@ test('the OpenAI options are the GPT-Live models of the account, 1.1 first, and 
 
 test('an account that lists no GPT-Live model gets the fixed list, and a newer one shows up alone', async () => {
   for (const [data, models, defaultModel] of [
-    [[{ id: 'gpt-realtime' }], ['gpt-live-1.1', 'gpt-live-1'], 'gpt-live-1.1'],
-    [[], ['gpt-live-1.1', 'gpt-live-1'], 'gpt-live-1.1'],
+    [[{ id: 'gpt-realtime' }], ['gpt-live-1.2', 'gpt-live-1.1', 'gpt-live-1'], 'gpt-live-1.2'],
+    [[], ['gpt-live-1.2', 'gpt-live-1.1', 'gpt-live-1'], 'gpt-live-1.2'],
+    [[{ id: 'gpt-live-1.1' }], ['gpt-live-1.1'], 'gpt-live-1.1'],
     [
       [{ id: 'gpt-live-1' }, { id: 'gpt-live-1.2' }, { id: 'gpt-live-1.1' }],
       ['gpt-live-1.2', 'gpt-live-1.1', 'gpt-live-1'],
-      'gpt-live-1.1',
+      'gpt-live-1.2',
     ],
     [[{ id: 'gpt-live-2' }], ['gpt-live-2'], 'gpt-live-2'],
   ] as const) {
@@ -166,8 +170,8 @@ test('an account that lists no GPT-Live model gets the fixed list, and a newer o
 
 test('gpt-live-1 leaves the list on the day it is retired', async () => {
   for (const [day, models] of [
-    ['2027-05-31T23:59:59Z', ['gpt-live-1.1', 'gpt-live-1']],
-    ['2027-06-01T00:00:00Z', ['gpt-live-1.1']],
+    ['2027-05-31T23:59:59Z', ['gpt-live-1.2', 'gpt-live-1.1', 'gpt-live-1']],
+    ['2027-06-01T00:00:00Z', ['gpt-live-1.2', 'gpt-live-1.1']],
   ] as const) {
     const { send, deps } = harness()
 
@@ -175,7 +179,7 @@ test('gpt-live-1 leaves the list on the day it is retired', async () => {
     await send('PUT', '/keys/openai', { key: KEY })
     expect(await optionsOf(await send('GET', '/realtime/openai/options'))).toMatchObject({
       models,
-      defaultModel: 'gpt-live-1.1',
+      defaultModel: 'gpt-live-1.2',
     })
     deps.upstream = () => Promise.resolve(Response.json({ data: [] }))
     expect((await optionsOf(await send('GET', '/realtime/openai/options'))).models).toEqual(models)
@@ -194,8 +198,8 @@ test('the Gemini options cross the fixed models and voices with the account, key
 
   expect(options).toEqual({
     provider: 'google',
-    models: ['gemini-4-live', 'gemini-3.8-live'],
-    defaultModel: 'gemini-4-live',
+    models: ['gemini-live-1', 'gemini-4-live', 'gemini-3.8-live'],
+    defaultModel: 'gemini-live-1',
     voices: ['Kore', 'Puck'],
     defaultVoice: 'Kore',
   })
@@ -211,6 +215,26 @@ test('the Gemini options cross the fixed models and voices with the account, key
     expect(new URL(call.url).searchParams.has('key')).toBe(false)
     expect(headersOf(call)['x-goog-api-key']).toBe(KEY)
   }
+})
+
+test('an account that does not list Gemini Live 1 keeps its own models, its newest as the default', async () => {
+  const { send, deps } = harness()
+
+  await send('PUT', '/keys/google', { key: KEY })
+  deps.upstream = (url) =>
+    Promise.resolve(
+      url.includes('/voices')
+        ? Response.json(GOOGLE_VOICES)
+        : Response.json({
+            models: [{ name: 'models/gemini-3.8-live' }, { name: 'models/gemini-4-live' }],
+          }),
+    )
+  const options = await optionsOf(await send('GET', '/realtime/google/options'))
+
+  expect(options).toMatchObject({
+    models: ['gemini-4-live', 'gemini-3.8-live'],
+    defaultModel: 'gemini-4-live',
+  })
 })
 
 test('the Gemini lists are read page by page, and a voice list that fails offers no Gemini', async () => {
@@ -322,6 +346,17 @@ test('live voice is off with the switch off, and needs the app session', async (
   expect((await send('POST', '/realtime/google/preview', {}, 'nobody')).status).toBe(401)
 })
 
+test('a configured Gemini key cannot open live options or previews on an OpenAI-only server', async () => {
+  const { send, calls } = harness(undefined, { ...on, realtimeProviders: ['openai'] })
+
+  await send('PUT', '/keys/google', { key: KEY })
+  const before = calls.length
+
+  expect((await send('GET', '/realtime/google/options')).status).toBe(404)
+  expect((await send('POST', '/realtime/google/preview', {})).status).toBe(404)
+  expect(calls).toHaveLength(before)
+})
+
 test('the call path of older builds is gone', async () => {
   const { send } = harness()
 
@@ -404,7 +439,7 @@ test('a preview without a model is said by the provider current live model and d
   await send('PUT', '/keys/openai', { key: KEY })
   expect((await send('POST', '/realtime/openai/preview', {})).status).toBe(200)
   expect(openai.opened.sent[0]?.session).toMatchObject({
-    model: 'gpt-live-1.1',
+    model: 'gpt-live-1.2',
     audio: { output: { voice: 'marin' } },
   })
   const google = fakeLiveSocket(geminiLiveSays([PCM]))
@@ -413,7 +448,7 @@ test('a preview without a model is said by the provider current live model and d
   await send('PUT', '/keys/google', { key: KEY })
   expect((await send('POST', '/realtime/google/preview', {})).status).toBe(200)
   expect(google.opened.sent[0]?.setup).toMatchObject({
-    model: 'models/gemini-4-live',
+    model: 'models/gemini-live-1',
     generationConfig: {
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
     },
@@ -858,8 +893,8 @@ test('a model list that is not one is a provider failure, and an empty one falls
     ['google', null, 'voice_provider_unreachable'],
     ['google', { models: {} }, 'voice_provider_unreachable'],
     ['google', { models: [{ name: 3 }] }, 'voice_provider_unreachable'],
-    ['openai', { data: [] }, 'gpt-live-1.1'],
-    ['google', {}, 'gemini-4-live'],
+    ['openai', { data: [] }, 'gpt-live-1.2'],
+    ['google', {}, 'gemini-live-1'],
   ] as const) {
     const { send, deps } = harness()
 

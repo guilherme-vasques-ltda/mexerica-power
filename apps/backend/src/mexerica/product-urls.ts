@@ -1,5 +1,7 @@
 /** The Mexerica web app: where the pages the bot links to live. */
 export const WEB_APP_URL = 'https://web.mexerica.app'
+/** The official Mexerica server, as the apps reach it. */
+export const OFFICIAL_API_URL = 'https://api.mexerica.app'
 /** The public Mexerica site. */
 export const PRODUCT_SITE_URL = 'https://www.mexerica.app'
 /** An icon the site serves, for OAuth clients that show one. */

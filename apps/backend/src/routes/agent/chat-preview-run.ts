@@ -56,6 +56,10 @@ export type PreviewChatTurnArgs = {
   localToolsEnabled?: boolean
   /** The client driving this turn draws the secure input card. */
   secretCardEnabled?: boolean
+  /** Chart types the client driving this turn can draw. */
+  chartTypes?: string[]
+  /** Chat UI blocks the client driving this turn can draw. */
+  uiCatalog?: string[]
   /** Set when the client is resuming a turn rather than sending a new message. */
   resume?: { reason?: NonNullable<AgentChatBody['resumeReason']> }
   canvasContext?: string
@@ -157,9 +161,14 @@ export async function requeueUnsent(
 /**
  * Set when the runtime connection dropped mid-turn and the turn was left to it; `-after-tools`
  * when the turn had already run a tool, which sending it again would run a second time.
+ * `cancelled` when it was stopped: not a finished turn, so nothing reminds its agent to answer.
  */
 export type TurnEnd =
-  'connection-lost' | 'connection-lost-after-tools' | 'local-connection-lost' | undefined
+  | 'connection-lost'
+  | 'connection-lost-after-tools'
+  | 'local-connection-lost'
+  | 'cancelled'
+  | undefined
 
 export type PreviewRunState = {
   current: () => AgentRun

@@ -7,8 +7,13 @@ A session opt-out remains in force until the session explicitly opts in or ends.
 freshly observed editable control and a single-use approval. The HUD receives only a description of the edit.
 
 The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
-the feature operationally. The per-account `enabled` preference survives app restarts. A new session
-still requires an explicit user action. Acting and provider consent default to off.
+the feature operationally. The per-account `enabled` switch starts off on a new profile and survives
+app restarts once the person sets it; a profile saved before that choice was recorded starts off. A new session
+still requires an explicit user action and starts in Show me. Execution modes
+are available by default on a new profile but require an explicit mode change and
+the action's own approval. Live has no default provider, media or consent.
+This release offers Jev through a dedicated per-account TypeSafe key, validated in a
+separate connection test before storage. Cloud decisions are not offered.
 
 - After explicit confirmation, the main process sends the image directly from memory to the conversation's
   standard attachment store. Only a ready transfer ID and size go to the active chat. The host checks the
@@ -49,3 +54,34 @@ recovery once a second. Recovery never sends a command or starts another generat
 - Pass configured mandatory and user-protected bundle IDs to the runtime alongside the built-in policy. Set `pointPinCapture.locate` to `createDriverPointPinLocator` and supply the privacy-filtered window crop adapter as `pointPinCapture.crop`. The adapter reads the admitted window only and rechecks the supplied authorization at the pixel boundary. Feed live drag geometry from the trusted gesture adapter to `controller.setPointDragRegion`. Final region bounds go through `point.pins`. Keep the existing single-crop path for confirmation and sending.
 - Subscribe `overlay.render` directly to the controller to pass private geometry deadlines. Native pin badges and drag outlines expire with their geometry; pinned crop capabilities have their own 60-second lifetime.
 - Bind the conversation response and its original private destination with `controller.setPointReply` in the matching generation. Supply `pointReplyActions.preparePaste` with a dedicated executor that returns a synchronous window-bound write after preparation. Keep preparation free of clipboard and input effects. The main reauthorizes immediately before invoking that write. Route `pointReplyActions.openConversation` to the app window with the supplied conversation and reply context.
+
+## Skyberga Quick preferences and Practice harness (Phase 0)
+
+- `preferences.ts` persists optional `quick` feature flags. The Quick switch defaults to on, but this phase does not enable any child capability or open a microphone. Older profiles without `quick` use these defaults.
+- Both `preferences.ts` and `effectiveQuickSettings` enforce the switch hierarchy: when the master Skyberga switch (`enabled`) is off, no Quick flag can be enabled or take effect; when `quick.enabled` is off, child Quick flags cannot be enabled or take effect.
+- `apps/desktop/local-runtime/skyberga-fixture.swift` adds the `Skyberga Practice` window (`--practice`, `--locale en|pt-BR`, and `practice:*` stdin commands) for local latency and verification tests alongside the existing fixture window, exercised by `skyberga-smoke.mjs` and `apps/desktop/scripts/mexerica/skyberga-bench.mjs`.
+
+## Screen annotations (`ink`, contract 1.5 — Phase 1)
+
+- `packages/skyberga/src/v1.5.ts` and `ink.ts` add contract version `1.5` additively without altering `1.1–1.4`, defining `INK_LIMITS`, `validateInkRequest`, `parseInkLines`, `checkInkBudget`, `LIVE_TOOLS_V15` (`draw`), and `supportsContractVersion`.
+- Bot drawings use `skyberga_ink` on a user-started Show me session. A `frame: true` request grants only short-lived window coordinates, not a screenshot or accessibility content. The drawing must send the exact returned frame, window and dimensions in the same turn.
+- The Bot path is available by default. It uses coordinates only: named targets and persistent `keep` annotations are not offered here. Main rechecks window ownership and bounds, and the native overlay clips to the same foreground window. Clearing, changing the window or stopping revokes the coordinates. Live does not advertise `draw` yet.
+- `skyberga-overlay.swift` renders ink ops on a dedicated `inkLayer` keeping `ignoresMouseEvents = true`, `sharingType = .none`, `reduce motion` support, and TTL/`keep` limits.
+
+## Instant local commands (Phase 2)
+
+- `instant.ts` and `instant-tables.ts` implement the closed whole-sentence pt-BR/en grammar (scroll, tabs, zoom, find, back/forward/reload/undo, open app, validated http/https URL, click label, clear, pause/stop/cancel) while rejecting questions, conditionals, negations, HTML, and multi-verb phrases.
+- `label-match.ts` validates helper payloads (<= 200 labels, NFKC normalization, bounded rects) and performs collision-aware exact matching with a single-observation cache invalidated on every interaction.
+- The Desktop host enables clear drawings through the Phase 1 controller, pause, stop, cancel and opening validated web addresses in Act mode. The web address path rechecks the original grant, window and preferences immediately before opening.
+- Other recognized commands return a local notice without requesting OCR, pixels or model input. The OCR helper and exact-label matching have isolated tests but are not connected to the production HUD.
+- When `quick.enabled` or `quick.instant` is off, HUD text passes through untouched. Quick telemetry never logs user text, queries or addresses.
+
+## Live veto and local voice groundwork (Phase 3)
+
+- The Quick setting `voiceLocalOnly` is displayed as **Block Live mode**. Enabling it stops Skyberga Live and prevents new Live sessions; turning it off does not restart a session. It does not change other dictation features.
+- The on-device ASR helper, voice controller, buffering, wake-word and correction logic have isolated tests. They are not connected to the production HUD or microphone in this phase.
+
+## Verification groundwork (Phase 4)
+
+- The verifier, bounded plan rules and HUD notice have isolated tests for confirmed, missing and conflicting evidence. A notice claims completion only when it receives a confirmed result.
+- This phase does not connect an evidence collector, verifier, journal, Jev adapter or retry executor to production. The settings do not offer verification or retry.

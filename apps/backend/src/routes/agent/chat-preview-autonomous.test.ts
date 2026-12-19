@@ -85,6 +85,29 @@ describe('autonomous turn permission routing', () => {
     })
   })
 
+  test('passes what the call itself already said, as an interactive turn does', async () => {
+    const authorized: Record<string, unknown>[] = []
+    const known = { mcpToolName: 'local_exec', input: { command: 'ls' } }
+    const handler = createClaudeCodeAutonomousUpdateHandler({
+      begin: () => ({
+        emit: () => {},
+        finish: () => {},
+        handleTool: () => {},
+        toolSteps: () => [],
+        knownTool: (toolCallId) => (toolCallId === 'tool-1' ? known : undefined),
+      }),
+      authorize: (args) => {
+        authorized.push(args)
+
+        return Promise.resolve({ outcome: { outcome: 'selected', optionId: 'allow-once' } })
+      },
+    })
+
+    await handler.permission({ ...context, request })
+
+    expect(authorized[0]?.knownTool).toEqual(known)
+  })
+
   test('reuses the turn an autonomous update already opened', async () => {
     const h = harness()
 

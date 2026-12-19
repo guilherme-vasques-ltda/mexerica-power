@@ -32,7 +32,14 @@ import { readLoginItem, writeLoginItem } from './login-item'
 import { openNotificationSettings, requestNotifications } from './notification-permission'
 import { openExternal } from './open-external'
 import { writePersistedThemeSource } from './theme'
-import { askMacPermission, readMacPermissions, relaunchApp, revealMacApp } from './mac-permissions'
+import {
+  askMacPermission,
+  readDesktopMacPermissions,
+  relaunchApp,
+  revealMacApp,
+} from './mac-permissions'
+import { bundleRoot } from './local-runtime/index'
+import { screenHost } from './local-runtime/mac-screen'
 import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 
 import type { PastedAttachmentPayload } from './dialogs'
@@ -57,10 +64,10 @@ export const appChannels = {
   'auth:setAIConsent': (_e: unknown, accepted: unknown) => saveAIConsent(accepted === true),
   'app:requestNotifications': () => requestNotifications(),
   'app:openNotificationSettings': () => openNotificationSettings(),
-  'app:macPermissions': () => readMacPermissions(),
+  'app:macPermissions': () => readDesktopMacPermissions(screenHost(bundleRoot())),
   'app:askMacPermission': (_e: unknown, permission: unknown) =>
     permission === 'screen' || permission === 'accessibility'
-      ? askMacPermission(permission)
+      ? askMacPermission(permission, screenHost(bundleRoot()))
       : undefined,
   'app:revealMacApp': () => revealMacApp(),
   'app:relaunch': () => relaunchApp(),

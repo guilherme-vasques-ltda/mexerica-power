@@ -24,7 +24,7 @@ use sha2::{Digest, Sha256};
 
 use crate::cli::Ctx;
 use crate::config;
-use crate::mexerica::{vault_approval, vault_trust};
+use crate::mexerica::{vault_approval, vault_password_flow, vault_trust};
 use crate::render::clean;
 use crate::secret;
 
@@ -208,15 +208,18 @@ pub async fn enroll(ctx: &Ctx, name: Option<String>) -> Result<()> {
     let devices = ctx.api.vault_devices().await?;
     if let Some(device) = load_device(&ctx.me_id)? {
         if let Some(known) = devices.iter().find(|d| d["id"].as_str() == Some(device.id.as_str())) {
+            vault_password_flow::offer_on_pending(ctx, known).await;
             return print_enrolled(ctx, known, &X25519HkdfSha256::sk_to_pk(&device.key));
         }
         // Removed from the vault elsewhere: start over with a new key.
         forget_device(&ctx.me_id)?;
+        vault_password_flow::forget_kept(&ctx.me_id)?;
     }
     let (key, public) = X25519HkdfSha256::gen_keypair();
     let added = ctx.api.vault_add_device(&name.unwrap_or_else(hostname), &B64.encode(public.to_bytes())).await?;
     let id = added["id"].as_str().ok_or_else(|| anyhow!("Mexerica did not return a device id"))?.to_string();
     save_device(&ctx.me_id, &Device { id, key })?;
+    vault_password_flow::offer_on_pending(ctx, &added).await;
     print_enrolled(ctx, &added, &public)
 }
 
@@ -324,6 +327,7 @@ pub async fn remove_device(ctx: &Ctx, wanted: &str) -> Result<()> {
     let this_device = mine.is_some_and(|d| d.id == wanted);
     if this_device {
         forget_device(&ctx.me_id)?;
+        vault_password_flow::forget_kept(&ctx.me_id)?;
     }
     if !ctx.json {
         match vault_approval::removal_message(&answer, this_device, &clean(name)) {

@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/build.gradle.kts",
-          "version": "repo-file-v1:sha256:0415e09bd5557dda70a82574832b65825de83f67b473c90638d9d725223d10a3"
+          "version": "repo-file-v1:sha256:c88ae183efddf6d7c86916e634335ac63f65027f7c44c706a7cbeb58161c72a4"
         }
       ]
     },
@@ -92,7 +92,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt",
-          "version": "repo-file-v1:sha256:30b9e58329dd31732c4a4039ab5126a700a75630d3f8ff7396325d92cabed1db"
+          "version": "repo-file-v1:sha256:2f0b2b2fd9f3a0f674f60b3fd09a227031b25bb2bc42ad84bf68e6a4a8e1e0fd"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt",
@@ -144,15 +144,15 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt",
-          "version": "repo-file-v1:sha256:5f49eff263bb0fa574ff103cf356bb20cc3fd8e8a87671aa452ecd6725995f98"
+          "version": "repo-file-v1:sha256:e3b6f9a1dff772f6a477c44d59a7c626bbcdc7e481deacaf77504734b0d277f1"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L230-L262",
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L232-L264",
           "version": "repo-lines-v1:sha256:96934589e36fa5c4a3a12f9129600dadf539eaeaa6e3a906b2d67dbbb82f2b19:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYTQ3MTY3YjZlMWM5M2YzNWFlMWYwZTZjNmRjNTE5NWU4YTFmZDVjYzRjMGQyOTg2MDRlOGQxNzM5NzQ2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYTc3ZTU4NDY2OTc3NTVkNWZiMWI0NTA2NTk4MWRkNjY4YWY3MDQ2NzQyNWI5OWIxZmJmMTExODcwY2ZiNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1N2U5ODY1NGNkYzU4MTU5N2NkNjczMDdkNGNhOTEwNzdiYmFhMmIxZmY2YTljNTMxM2ZmMGMzNGNjODNhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZTBkMTMzYzBhNmQ1ZWZlOWExYjdmNTNjODU0NDhkYjFiMDY0NjYxM2Y1NTBmN2MzYmU4MDY3YmZhOGQyMjYifQ"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
-          "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
+          "version": "repo-file-v1:sha256:79ba953f29486ec31979d70c8dee26b54ab87945f79e2da1dcd0763ccfe03158"
         }
       ]
     },
@@ -162,10 +162,10 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
-          "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
+          "version": "repo-file-v1:sha256:79ba953f29486ec31979d70c8dee26b54ab87945f79e2da1dcd0763ccfe03158"
         },
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L230-L262",
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L232-L264",
           "version": "repo-lines-v1:sha256:96934589e36fa5c4a3a12f9129600dadf539eaeaa6e3a906b2d67dbbb82f2b19:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYTQ3MTY3YjZlMWM5M2YzNWFlMWYwZTZjNmRjNTE5NWU4YTFmZDVjYzRjMGQyOTg2MDRlOGQxNzM5NzQ2ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYTc3ZTU4NDY2OTc3NTVkNWZiMWI0NTA2NTk4MWRkNjY4YWY3MDQ2NzQyNWI5OWIxZmJmMTExODcwY2ZiNmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1N2U5ODY1NGNkYzU4MTU5N2NkNjczMDdkNGNhOTEwNzdiYmFhMmIxZmY2YTljNTMxM2ZmMGMzNGNjODNhY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZTBkMTMzYzBhNmQ1ZWZlOWExYjdmNTNjODU0NDhkYjFiMDY0NjYxM2Y1NTBmN2MzYmU4MDY3YmZhOGQyMjYifQ"
         },
         {
@@ -206,7 +206,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt",
-          "version": "repo-file-v1:sha256:99b100a5ebcde2869c74a989c483f6c7286863eb7cc7a2db3b5acb9862ab1a23"
+          "version": "repo-file-v1:sha256:584dfb12550749fb01d78beab58e05a96519ab68db1c3cd9480af54689afa2c0"
         }
       ]
     },
@@ -280,7 +280,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
-          "version": "repo-file-v1:sha256:f48dba99c2258b467175f068a001dc55d7844c7279bf559cf10883ad23f07c81"
+          "version": "repo-file-v1:sha256:5b278d53c5d01341c984c1a1ba4a4566ab82a2bc1ed8e6a4e7039c0f8abb6582"
         }
       ]
     },
@@ -372,11 +372,11 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:703e86a75470d380764a612c8e027e40d8f5a566bc1bdaeab02f00b45886ca01"
+          "version": "repo-file-v1:sha256:e3ab56df7cc12e997ef0f2d74127ea9034c9e7cb8946a186f69285ea9509fe7f"
         },
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:703e86a75470d380764a612c8e027e40d8f5a566bc1bdaeab02f00b45886ca01"
+          "version": "repo-file-v1:sha256:e3ab56df7cc12e997ef0f2d74127ea9034c9e7cb8946a186f69285ea9509fe7f"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt",
@@ -422,15 +422,15 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/VisualizeBlock.kt",
-          "version": "repo-file-v1:sha256:9b42c48b89f51b2162ec15e277744f79fbdd9ddca426e5c9676e34a5c69a345c"
+          "version": "repo-file-v1:sha256:da4110f73c7d8c567fb7b330fb01d849833f67e8990917cd7bb9bf35f648a5f8"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt",
-          "version": "repo-file-v1:sha256:5f49eff263bb0fa574ff103cf356bb20cc3fd8e8a87671aa452ecd6725995f98"
+          "version": "repo-file-v1:sha256:e3b6f9a1dff772f6a477c44d59a7c626bbcdc7e481deacaf77504734b0d277f1"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
-          "version": "repo-file-v1:sha256:71c3ac747b6fc0009dc856a5bbdfd5b057f66853903c5bb36ed4ee2b350212e5"
+          "version": "repo-file-v1:sha256:79ba953f29486ec31979d70c8dee26b54ab87945f79e2da1dcd0763ccfe03158"
         }
       ]
     },
@@ -441,6 +441,16 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/VaultStringsTest.kt",
           "version": "repo-file-v1:sha256:54ffa546d279aa458a2862cfce8a2442659cd3372f5e2688368678f40ef4e10e"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b9577dc764520ebffadc9ed6cb30cd5",
+      "statement": "The Android app has application id computer.mexerica.android, min SDK 33, target SDK 36, compile SDK 37, and a default API_BASE_URL of https://api.mexerica.app that debug builds can override.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/build.gradle.kts",
+          "version": "repo-file-v1:sha256:c88ae183efddf6d7c86916e634335ac63f65027f7c44c706a7cbeb58161c72a4"
         }
       ]
     }

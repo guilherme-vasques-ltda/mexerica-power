@@ -7,7 +7,7 @@
 //
 // Runtime imports stay free of Electron so this loads under plain `node --test`.
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import {
   mkdirSync,
   readFileSync,
@@ -27,6 +27,8 @@ type AccessRevocation = ComputerAccessKind | 'all'
 type RevocationListener = (kind: AccessRevocation) => void
 type StoredAccess = Partial<Record<ComputerAccessKind, unknown>> & {
   revocations?: Partial<Record<ComputerAccessKind, string>>
+  /** The person paused computer use here (MEP-1077); only this computer resumes it. */
+  paused?: unknown
 }
 type AccessFile = { fingerprint: string; settings?: StoredAccess }
 
@@ -146,9 +148,16 @@ export function writeComputerAccess(dataDir: string, value: unknown): ComputerAc
   return storeComputerAccess(dataDir, value)
 }
 
-function storeComputerAccess(dataDir: string, value: unknown, notify = true): ComputerAccess {
+function storeComputerAccess(
+  dataDir: string,
+  value: unknown,
+  notify = true,
+  stopAll = false,
+  pause?: boolean,
+): ComputerAccess {
   const raw = (value ?? {}) as Partial<Record<ComputerAccessKind, unknown>>
   const current = accessFile(dataDir).settings
+  const paused = pause ?? current?.paused === true
   const next = parseComputerAccess(current)
   const revocations = { ...current?.revocations }
 
@@ -156,13 +165,17 @@ function storeComputerAccess(dataDir: string, value: unknown, notify = true): Co
     const setting = raw[kind]
 
     if (typeof setting === 'boolean') next[kind] = setting
-    if (setting === false) revocations[kind] = randomUUID()
+    if (setting === false || stopAll) revocations[kind] = randomUUID()
   }
   const file = computerAccessFile(dataDir)
   const staging = `${file}.${randomUUID()}.tmp`
 
   try {
-    writeFileSync(staging, JSON.stringify({ ...next, revocations }), { mode: 0o600 })
+    writeFileSync(
+      staging,
+      JSON.stringify({ ...next, revocations, ...(paused ? { paused: true } : {}) }),
+      { mode: 0o600 },
+    )
     renameSync(staging, file)
   } finally {
     rmSync(staging, { force: true })
@@ -170,6 +183,69 @@ function storeComputerAccess(dataDir: string, value: unknown, notify = true): Co
   monitors.get(path.resolve(dataDir))?.refresh(notify)
 
   return next
+}
+
+/**
+ * The cut mark of each kind: it changes whenever a person stops it (a switch turned off, the
+ * emergency stop, the phone taking the screen), so a call stamped with an older mark never runs.
+ * Only a digest leaves the computer.
+ */
+export function computerStopMarks(dataDir: string): Record<ComputerAccessKind, string> {
+  const tokens = accessFile(dataDir).settings?.revocations
+  const mark = (token: unknown) =>
+    typeof token === 'string' && token
+      ? createHash('sha256').update(token).digest('base64url').slice(0, 22)
+      : 'none'
+
+  return {
+    screen: mark(tokens?.screen),
+    apps: mark(tokens?.apps),
+    terminal: mark(tokens?.terminal),
+  }
+}
+
+const announcers = new Map<string, () => void>()
+
+/**
+ * Re-announces the status after a person's stop, once its new cut marks are written, so the
+ * server stamps the next calls with them. The latest tunnel's `changed` wins.
+ */
+export function announceStopMarks(dataDir: string, changed: () => void): void {
+  const key = path.resolve(dataDir)
+
+  if (!announcers.has(key))
+    onComputerAccessRevoked(key, () => setImmediate(() => announcers.get(key)?.()))
+  announcers.set(key, changed)
+}
+
+/** A person's stop that leaves the switches as they are: every kind gets a new cut mark. */
+export function markComputerStop(dataDir: string): void {
+  storeComputerAccess(dataDir, {}, false, true)
+}
+
+/** Whether the person paused computer use here: no agent uses the screen, apps or terminal. */
+export function computerUsePaused(dataDir: string): boolean {
+  return accessFile(dataDir).settings?.paused === true
+}
+
+/** The person's Stop: paused until they resume here, every call sent before is cut, in-flight ones end. */
+export function pauseComputerUse(dataDir: string): void {
+  storeComputerAccess(dataDir, {}, false, true, true)
+  revokeComputerAccess(dataDir)
+}
+
+/** Only the app on this computer resumes; nothing was revoked, so it re-announces itself. */
+export function resumeComputerUse(dataDir: string): void {
+  storeComputerAccess(dataDir, {}, false, false, false)
+  const announce = announcers.get(path.resolve(dataDir))
+
+  if (announce) setImmediate(announce)
+}
+
+/** A person took the screen from their phone: every call sent before is cut, and in-flight ones end. */
+export function humanTookScreen(dataDir: string): void {
+  markComputerStop(dataDir)
+  revokeComputerAccess(dataDir)
 }
 
 /** Turns every kind off: what the emergency stop does. */
@@ -204,12 +280,14 @@ export function withComputerAccessRequest(
   changed?: () => void,
 ): (request: unknown) => Promise<unknown> {
   return (request) => {
-    const body = (request ?? {}) as { method?: unknown } & Partial<ComputerAccess>
+    const body = (request ?? {}) as { method?: unknown; paused?: unknown } & Partial<ComputerAccess>
 
     if (body.method !== 'computerAccess')
       return handle?.(request) ?? Promise.reject(new Error('Instance management unavailable'))
 
     try {
+      // A phone or another computer may pause computer use here, never resume it (MEP-1077).
+      if (body.paused === true) pauseComputerUse(dataDir)
       const next = writeComputerAccess(dataDir, body)
 
       changed?.()

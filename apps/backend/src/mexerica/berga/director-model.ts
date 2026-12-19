@@ -1,0 +1,108 @@
+// Runs the stalled-task check on the Director's own model chain: the first model, then each
+// reserve in order when one is unavailable or out of its limit. "Same as Berga" is the default.
+import { AppError } from '@/lib/errors'
+
+import { classifyCandidate } from './autopilot-classifier'
+import { completeViaMexericaAi } from './autopilot-gateway'
+
+import type { ClassifierDeps } from './autopilot-classifier'
+import type { DiagnosticCandidate } from './autopilot-gate'
+import type { PromptAutopilotRule } from './autopilot-rules-policy'
+import type { AutopilotClassification } from './autopilot-store'
+import type { DirectorModel } from './director-policy'
+import type { Scope } from './proposal-store'
+
+export type ClassifyOptions = {
+  deadlineAt?: number
+  rules?: readonly PromptAutopilotRule[]
+  guidance?: string
+  singlePass?: boolean
+}
+
+export type Classify = (
+  scope: Scope,
+  candidate: DiagnosticCandidate,
+  locale: string,
+  options: ClassifyOptions & Partial<ClassifierDeps>,
+) => Promise<AutopilotClassification>
+
+const unsupported = () =>
+  new AppError(
+    409,
+    'berga_runtime_unsupported',
+    'This engine cannot run the Director’s read-only check yet.',
+  )
+
+/** How one entry of the chain runs: its gateway route, its runtime defaults, or neither. */
+export function modelDeps(model: DirectorModel): Partial<ClassifierDeps> | null {
+  // A gateway answer that arrived but cannot be used fails the wake: it is never paid twice.
+  if (model.engine === 'berga') {
+    return {
+      completeViaGateway: (scope, system, user, signal) =>
+        completeViaMexericaAi(scope, system, user, signal, { strict: true }),
+    }
+  }
+  if (model.engine === 'mexerica-ai') {
+    return {
+      completeViaGateway: (scope, system, user, signal) =>
+        completeViaMexericaAi(scope, system, user, signal, {
+          strict: true,
+          ...(model.model ? { routeId: model.model } : {}),
+        }),
+      resolveRuntime: () => Promise.reject(unsupported()),
+    }
+  }
+  // Only Claude Code proves the tool-less session the check needs; other engines are skipped.
+  if (model.engine !== 'claude-code') return null
+
+  return {
+    completeViaGateway: () => Promise.resolve(null),
+    ...(model.model || model.effort
+      ? {
+          runtimeDefaults: {
+            ...(model.model ? { model: model.model } : {}),
+            ...(model.effort ? { effort: model.effort } : {}),
+          },
+        }
+      : {}),
+  }
+}
+
+/** A failure the next model may not have: the engine is missing, offline, unsupported or out of quota. */
+export const fallsThrough = (error: unknown): boolean =>
+  error instanceof AppError &&
+  (error.code.startsWith('berga_runtime_') || error.status === 429 || error.status === 503)
+
+export function classifyWithChain(
+  models: readonly DirectorModel[],
+  guidance: string,
+  classify: Classify = classifyCandidate,
+) {
+  return async (
+    scope: Scope,
+    candidate: DiagnosticCandidate,
+    locale: string,
+    options: ClassifyOptions = {},
+  ): Promise<AutopilotClassification> => {
+    let last: unknown = unsupported()
+
+    for (const model of models) {
+      const deps = modelDeps(model)
+
+      if (!deps) continue
+      try {
+        // One model call per wake: the owner's role and rules go in the same single pass.
+        return await classify(scope, candidate, locale, {
+          ...options,
+          ...deps,
+          guidance,
+          singlePass: true,
+        })
+      } catch (error) {
+        if (!fallsThrough(error)) throw error
+        last = error
+      }
+    }
+    throw last
+  }
+}

@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { friendlyComputerName } from '../../mexerica/computers/computer-name'
 
 import { DeviceActivityList } from './DeviceActivityList'
 import { Field, LoadFailed, SectionHeader } from './shared'
@@ -33,7 +34,7 @@ export function LocalExecSection({
       .then((result) => {
         if (cancelled) return
         setIdentity(result)
-        setLabel(result.label)
+        setLabel(friendlyComputerName(result.label))
         setFailed(false)
       })
       .catch((err: unknown) => {
@@ -47,7 +48,7 @@ export function LocalExecSection({
   }, [attempt])
 
   const trimmedLabel = label.trim()
-  const labelDirty = identity !== null && trimmedLabel !== identity.label
+  const labelDirty = identity !== null && trimmedLabel !== friendlyComputerName(identity.label)
   const canSaveLabel = labelDirty && trimmedLabel.length > 0 && !savingLabel
 
   async function saveLabel(e: React.SubmitEvent<HTMLFormElement>) {
@@ -58,7 +59,7 @@ export function LocalExecSection({
       const next = await api.deviceSetLabel(trimmedLabel)
 
       setIdentity(next)
-      setLabel(next.label)
+      setLabel(friendlyComputerName(next.label))
       toast.success(t('Computer renamed'))
     } catch (err) {
       toast.apiError(t('Could not rename this computer'), err)
@@ -72,7 +73,7 @@ export function LocalExecSection({
       <SectionHeader
         title={t('Local exec')}
         description={t(
-          'Keep Nuphos open and signed in to use this computer for local exec. Your Bots and tasks can use it once its connection is ready, and so can those of teammates who manage this computer.',
+          'While Mexerica is open and signed in here, your Bots can use this computer. Below you see what they did on it.',
         )}
       />
 
@@ -90,7 +91,7 @@ export function LocalExecSection({
           <form onSubmit={(e) => void saveLabel(e)}>
             <Field
               label={t('Computer name')}
-              hint={t('Shown wherever this computer can be picked for local exec.')}
+              hint={t('How this computer is shown. You can change it.')}
             >
               <div className="flex items-center gap-2">
                 <input

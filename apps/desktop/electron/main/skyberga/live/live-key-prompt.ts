@@ -2,10 +2,12 @@
 import { credentialServices } from '../../../../../../brand/credential-services.ts'
 import { secureStorageEnabled } from '../../../auth/token-store.ts'
 import { macKeyPresence } from '../../mexerica/skyberga/decision-credentials.ts'
-import { execFile } from 'node:child_process'
-import { isLiveProvider } from '../../../../../../packages/skyberga/src/v1.4.ts'
-import { liveAccounts } from './live-provider.ts'
+import { liveAccounts, validLiveKey } from './live-provider.ts'
+import { geminiClientToken } from './gemini-live.ts'
+import { openaiClientSecret } from './openai-realtime.ts'
 import type { LiveProvider } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import type { WebContents } from 'electron'
+import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
 
 export async function liveKeyStatus() {
   const has = (provider: LiveProvider) =>
@@ -19,57 +21,48 @@ export async function liveKeyStatus() {
   return { geminiLiveKeySaved, openaiRealtimeKeySaved }
 }
 
-function ask(provider: LiveProvider) {
-  const name = provider === 'gemini_live' ? 'Gemini Live' : 'OpenAI Realtime'
-  const script =
-    'text returned of (display dialog "Enter the API key for ' +
-    name +
-    '." with title "Skyberga Live" default answer "" with hidden answer buttons {"Cancel", "Save"} default button "Save" cancel button "Cancel")'
+export async function testLiveKey(
+  provider: LiveProvider,
+  key: string,
+  signal: AbortSignal,
+  send = fetch,
+) {
+  const request = AbortSignal.any([signal, AbortSignal.timeout(5000)])
+  const grant =
+    provider === 'gemini_live'
+      ? await geminiClientToken(key, request, send)
+      : await openaiClientSecret(key, request, send)
 
-  return new Promise<string | null>((resolve) => {
-    execFile(
-      '/usr/bin/osascript',
-      ['-e', script],
-      { encoding: 'buffer', maxBuffer: 4096 },
-      (error, stdout) => {
-        const key = error ? null : stdout.toString('utf8').trim()
-
-        stdout.fill(0)
-        resolve(key)
-      },
-    )
-  })
+  return !request.aborted && validLiveKey(grant.token)
 }
 
 export function createLiveKeyPrompt(
   keychain: { set(account: string, value: string): Promise<void> },
   revoke: (provider: LiveProvider) => void,
-  prompt = ask,
+  prompt: OpenCredentialDialog,
+  probe = testLiveKey,
 ) {
-  let open = false
-
-  return async (provider: unknown, trusted: () => boolean) => {
-    if (
-      open ||
-      (prompt === ask && (process.platform !== 'darwin' || !secureStorageEnabled())) ||
-      !isLiveProvider(provider) ||
-      !trusted()
-    )
+  return async (provider: unknown, trusted: () => boolean, sender: WebContents) => {
+    if ((provider !== 'gemini_live' && provider !== 'openai_realtime') || !trusted())
       return { saved: false }
-    open = true
     try {
-      const key = await prompt(provider)
+      const saved = await prompt(sender, {
+        slot: provider,
+        current: trusted,
+        test: async (key, signal) => validLiveKey(key) && (await probe(provider, key, signal)),
+        async save(key, current) {
+          if (!validLiveKey(key) || !current()) return false
+          revoke(provider)
+          await keychain.set(liveAccounts[provider], key)
+          revoke(provider)
 
-      if (!key || !/^[A-Za-z0-9_./~+\-=]{1,2048}$/.test(key) || !trusted()) return { saved: false }
-      revoke(provider)
-      await keychain.set(liveAccounts[provider], key)
-      revoke(provider)
+          return true
+        },
+      })
 
-      return { saved: trusted() }
+      return { saved: saved && trusted() }
     } catch {
       return { saved: false }
-    } finally {
-      open = false
     }
   }
 }

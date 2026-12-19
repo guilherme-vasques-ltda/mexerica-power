@@ -26,6 +26,7 @@ export function ChannelTitlebar({
   onOpenTask,
   onOpenNuphosLink,
   onOpenComputers,
+  externalDirect,
 }: {
   teamId: string
   channelId: string
@@ -43,6 +44,7 @@ export function ChannelTitlebar({
   onOpenTask?: (sessionId: string) => void
   onOpenNuphosLink?: (href: string, beside?: boolean) => boolean
   onOpenComputers?: () => void
+  externalDirect?: boolean
 }) {
   return (
     <div
@@ -65,7 +67,7 @@ export function ChannelTitlebar({
         />
       </div>
       {/* A Bot's 1:1 chat stays the two of you; a group chat starts from "+" on Bots. */}
-      {!bot && (
+      {!bot && !externalDirect && (
         <SessionParticipants
           key={channelId}
           sessionId={channelId}

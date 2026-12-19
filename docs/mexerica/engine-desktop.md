@@ -2,22 +2,77 @@
 
 ## Activation is separate from installation
 
-The embedded engine is off by default. The backend reads `MEXERICA_ENGINE_ENABLED`
-and the deployment recipe passes it through with a default of `false`. The Desktop
-build has its own `MEXERICA_ENGINE_ENABLED` constant in `src/mexerica/availability.ts`.
-Setting an environment variable on an installed Desktop does not change that build.
+The embedded engine is on by default in Desktop builds. It still requires a signed-in
+session and a compatible server advertisement before it can register or run a profile.
+The backend and deployment recipe keep their opt-in default: set
+`MEXERICA_ENGINE_ENABLED=true` in the backend environment to offer it on that installation.
+Setting an environment variable on an installed Desktop does not change the build.
 
-| Desktop build     | Server advertisement                | New Bot on this computer                                                         |
-| ----------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
-| Standard or older | Any                                 | Keeps the selected existing runtime.                                             |
-| Enabled           | Missing, unsupported or unavailable | Keeps the existing connection flow.                                              |
-| Enabled           | Supported                           | May use the matching embedded profile for a connected API card or managed model. |
+| Desktop build          | Server advertisement                | New Bot on this computer                                                                                               |
+| ---------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Without Engine support | Any                                 | Keeps the selected existing runtime.                                                                                   |
+| Enabled (default)      | Missing, unsupported or unavailable | Connect your AI explains that the server is not offering the engine. Programs configured separately remain selectable. |
+| Enabled (default)      | Supported                           | Prefers a ready embedded profile on this computer for new Bots, unless a different runtime was explicitly selected.    |
 
-The last row is not a migration. A manual OpenCode installation and other external
-agents remain available. Disabling the server refuses existing embedded sessions
-instead of moving them silently to another provider. Return test Bots to their
-previous connection before ending a trial. New mobile catalog support and the
+Connect your AI creates only embedded profiles and never installs or starts
+OpenCode as a fallback. Manually installed runtimes, including OpenCode,
+remain separate choices. Existing Bots and storage are not migrated by default.
+Disabling the server refuses existing embedded sessions rather than moving them
+silently to another provider. New mobile catalog support and the
 CLI `mexerica-engine` build feature also stay off by default.
+
+Each direct provider can have several numbered connections. Existing direct
+profiles appear as connection 1 without changing their stored credentials or
+runtime IDs. Renaming changes only the profile label. Rotating a key keeps the
+same profile and selected model; adding and deleting address separate profiles.
+Mexerica AI remains a single managed connection. New Bots can select a specific
+profile. A server advertising `mexericaEngineProfileSwitch: 1` also lets the
+owner explicitly switch an idle Bot between direct profiles on that computer
+without moving its conversation history. Older Desktop versions ignore the
+extra capability; newer builds show no profile switch on older servers.
+
+Older API connections backed by OpenCode are not offered as OpenCode choices
+for a new Bot. In Connect your AI, the owner can approve reusing a saved key
+with the embedded Engine on the current server. That creates a real Engine
+profile and keeps a reference to the original credential rather than copying it.
+Existing Bots are not moved automatically, and removing the Engine connection
+does not remove the original credential from an older Bot. An OpenCode program
+installed separately continues to be a separate runtime.
+
+Servers advertising `mexericaEngineModelList: 1` let this computer publish the
+models enabled for each connection. The preferences themselves are kept in
+that profile's local directory, not in the credential store. A refresh marks
+new models visible unless the owner disabled that behavior. An unchecked model
+is no longer a choice in the model picker; an existing Bot keeps its configured
+model as long as the provider still offers it. A new Bot selects a visible
+model; creation stops if the entire list is unchecked. Older servers retain the
+single-model behavior and do not expose these preferences.
+
+Connect your AI separates API keys, the managed Mexerica connection and
+subscription accounts. The pinned Pi AI package has a larger provider
+catalogue than the embedded worker: the worker executes OpenAI Chat
+Completions and Anthropic Messages, not every transport or OAuth flow in the
+package. Cards without a compatible, verifiable route are listed separately,
+not offered as ready connections. Verboo Code API and Experiential Labs
+discover callable models with the person's own key; no fixed model list is
+assumed. The grouping and search do not change credential storage, multiple
+connections, or each connection's model preferences.
+
+Impossibl connects through its OpenAI Chat Completions route with the person's own
+key. Its public model list is filtered to chat models; when the list cannot be read,
+the card offers a short fixed list instead. Because that list answers without a key,
+the key is proved on the account route. The card is on by default. Set
+`MEXERICA_ENGINE_IMPOSSIBL=false` in the backend environment to take it out: the
+server then advertises `mexericaEngineCardsOff`, Desktop hides the card for new
+connections, refuses to add one and marks saved Impossibl connections as not ready.
+A saved connection stays listed so its owner can remove it. Older Desktop versions
+ignore the capability; they also do not offer Impossibl.
+
+Concentrate AI connects the same way, on `https://api.concentrate.ai/v1`. Its list asks
+only for chat models and can reach about 1.5 MB, so this card reads up to 4 MB. Its
+public routes answer any key, so the key is proved on a response lookup that names
+nothing: the key is accepted when that lookup answers 404 and the same lookup without
+a key is refused. `MEXERICA_ENGINE_CONCENTRATE=false` takes the card out in the same way.
 
 Run `bash scripts/mexerica/receita-flags.sh` at the repository root to check the
 recipe. The compatibility tests use local fixtures and do not require a deployment.
@@ -29,6 +84,8 @@ The engine files live in `resources/mexerica-engine` (`Contents/Resources/mexeri
 on macOS). The module and third-party notices have separate SHA-256 values in
 `apps/desktop/electron/main/mexerica/engine/inventory.ts`. All targets use the same bytes.
 The app verifies the module before use. A missing or changed module makes the engine unavailable.
+The module ships with its third-party notices, including the Pi license, and
+updates with the application. It does not require an installed `pi` command.
 
 ## System requirements
 

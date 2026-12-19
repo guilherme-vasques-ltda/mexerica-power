@@ -9,7 +9,10 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { health } from '@/routes/health'
 
 import { createComposioCatalog } from './composio-catalog'
+import { createCatalogIndex } from './composio-catalog-index'
+import { createCatalogRefresh } from './composio-catalog-refresh'
 import { createComposioCatalogRoutes } from './composio-catalog-routes'
+import { memoryCatalogStore } from './composio-catalog-store-testing'
 
 import type { db } from '@/lib/db'
 
@@ -88,13 +91,21 @@ function setup(
   },
 ) {
   const app = new Hono()
-  const routes = createComposioCatalogRoutes(flags, createComposioCatalog(request))
+  const store = memoryCatalogStore()
+  const refresh = createCatalogRefresh({ request, store, wait: () => Promise.resolve() })
+  const routes = createComposioCatalogRoutes(
+    flags,
+    createComposioCatalog(request),
+    undefined,
+    createCatalogIndex(request, { store, refresh }),
+    store,
+  )
 
   routes.onError(errorHandler)
   app.route(base, routes)
   app.notFound(notFoundHandler)
 
-  return { app, request }
+  return { app, request, warm: refresh }
 }
 
 test.each([
@@ -779,6 +790,170 @@ test('the server announces the moved Google services only with their switch and 
     expect(await capabilities({ ...flags, mexericaComposioCatalog: false })).toEqual({})
     config.agent.publicBackendUrl = 'http://api.example.test'
     expect(await capabilities(flags)).not.toHaveProperty('composioCatalogMigrated')
+  } finally {
+    config.agent.publicBackendUrl = original
+  }
+})
+
+test('the whole catalog comes from the stored copy: opening never reads the provider', async () => {
+  const request = mock((_method: string, path: string) =>
+    Promise.resolve(
+      path.includes('cursor=')
+        ? { ...headers, items: [toolkit('second')], next_cursor: null }
+        : { ...headers, items: [toolkit('first')], next_cursor: 'cGFnZToy' },
+    ),
+  )
+  const store = memoryCatalogStore()
+  const started: Promise<boolean>[] = []
+  const refresh = createCatalogRefresh({ request, store, wait: () => Promise.resolve() })
+  const listIndex = createCatalogIndex(request, {
+    store,
+    refresh: () => {
+      const run = refresh()
+
+      started.push(run)
+
+      return run
+    },
+  })
+  const nativeReads = () =>
+    request.mock.calls.map(([, path]) => path).filter((path) => path.includes('type=native'))
+
+  // No copy yet: the answer says the catalog is warming and the first refresh starts behind it.
+  await expect(listIndex()).rejects.toMatchObject({ status: 503, code: 'composio_catalog_warming' })
+  expect(started).toHaveLength(1)
+  await started[0]
+  expect(nativeReads()).toEqual([
+    '/toolkits?type=native&limit=250',
+    '/toolkits?type=native&limit=250&cursor=cGFnZToy',
+  ])
+
+  const reads = nativeReads().length
+
+  expect((await listIndex()).items.map(({ slug }) => slug)).toEqual(['first', 'second'])
+  expect((await listIndex()).items[0]).toMatchObject({ description: 'Example integration' })
+  expect(nativeReads()).toHaveLength(reads)
+  expect(started).toHaveLength(1)
+})
+
+test('a stored copy of any age is served as is, and a failed refresh keeps it', async () => {
+  let clock = 0
+  let fail = false
+  const request = mock(() =>
+    fail
+      ? Promise.reject(new Error('offline'))
+      : Promise.resolve({ ...headers, items: [toolkit('notion')], next_cursor: null }),
+  )
+  const store = memoryCatalogStore()
+  const refresh = createCatalogRefresh({ request, store, wait: () => Promise.resolve() })
+  const listIndex = createCatalogIndex(request, { store, refresh, now: () => clock })
+
+  await refresh()
+  clock = 30 * 24 * 60 * 60 * 1000
+  fail = true
+  await expect(refresh()).rejects.toThrow('offline')
+  expect((await listIndex()).items.map(({ slug }) => slug)).toEqual(['notion'])
+})
+
+test('the index is announced by default and served on ?all=1; turned off, the route pages as before', async () => {
+  const request = mock((_method: string, path: string) =>
+    Promise.resolve({
+      ...headers,
+      items: [toolkit('notion')],
+      next_cursor: path.includes('limit=250') ? null : 'cGFnZToy',
+    }),
+  )
+  const on = setup(request, {
+    mexericaComposioCatalog: true,
+    mexericaComposioCatalogIndex: true,
+    composio: { apiKey: 'fixture-configured' },
+  })
+
+  await on.warm()
+  expect(await (await on.app.request(`${base}/capabilities`, auth)).json()).toMatchObject({
+    composioCatalogIndex: 1,
+  })
+  expect(await (await on.app.request(`${base}/services?all=1`, auth)).json()).toMatchObject({
+    items: [{ slug: 'notion', description: 'Example integration' }],
+    nextCursor: null,
+  })
+
+  const off = setup(request)
+
+  expect(await (await off.app.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+    'composioCatalogIndex',
+  )
+  expect(await (await off.app.request(`${base}/services?all=1`, auth)).json()).toMatchObject({
+    nextCursor: 'cGFnZToy',
+  })
+})
+
+test('with the index on, counts and category pages come from it; turned off, both are 404', async () => {
+  const request = mock(() =>
+    Promise.resolve({
+      ...headers,
+      items: [toolkit('notion'), toolkit('vimeo')],
+      next_cursor: null,
+    }),
+  )
+  const on = setup(request, {
+    mexericaComposioCatalog: true,
+    mexericaComposioCatalogIndex: true,
+    composio: { apiKey: 'fixture-configured' },
+  })
+
+  await on.warm()
+  expect(await (await on.app.request(`${base}/capabilities`, auth)).json()).toMatchObject({
+    composioCatalogPages: 1,
+    composioCatalogPreview: 1,
+  })
+  expect(
+    await (await on.app.request(`${base}/counts?order=document&hide=vimeo`, auth)).json(),
+  ).toEqual({ total: 1, categories: { more: 1 } })
+  expect(
+    await (await on.app.request(`${base}/pages?category=more&q=not`, auth)).json(),
+  ).toMatchObject({ items: [{ slug: 'notion' }], nextCursor: null })
+  expect(
+    await (await on.app.request(`${base}/pages?order=document&per=1`, auth)).json(),
+  ).toMatchObject({ items: [{ slug: 'notion' }], nextCursor: null })
+  expect((await on.app.request(`${base}/pages?cursor=x`, auth)).status).toBe(400)
+  expect((await on.app.request(`${base}/pages?per=99`, auth)).status).toBe(400)
+
+  const off = setup(request)
+
+  expect(await (await off.app.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+    'composioCatalogPages',
+  )
+  expect(await (await off.app.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+    'composioCatalogPreview',
+  )
+  expect((await off.app.request(`${base}/counts`, auth)).status).toBe(404)
+  expect((await off.app.request(`${base}/pages`, auth)).status).toBe(404)
+})
+
+test('the project own toolkits are advertised only with their switch and connections', async () => {
+  const original = config.agent.publicBackendUrl
+  const flags = {
+    mexericaComposioCatalog: true,
+    mexericaComposioCustomToolkits: true,
+    composio: { apiKey: 'fixture-configured' },
+  }
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    const on = setup(undefined, flags).app
+    const off = setup(undefined, { ...flags, mexericaComposioCustomToolkits: false }).app
+
+    expect(await (await on.request(`${base}/capabilities`, auth)).json()).toMatchObject({
+      composioCustomToolkits: 1,
+    })
+    expect(await (await off.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+      'composioCustomToolkits',
+    )
+    config.agent.publicBackendUrl = 'http://api.example.test'
+    expect(await (await on.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+      'composioCustomToolkits',
+    )
   } finally {
     config.agent.publicBackendUrl = original
   }

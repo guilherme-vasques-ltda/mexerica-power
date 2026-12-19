@@ -56,7 +56,7 @@ const reload = async () => {
   await page.reload()
   await page.waitForSelector('[data-session-drop]')
 }
-const loose = () => group('No session')
+const loose = () => group('My Bots')
 
 // 1. Pins reorder by dragging, and the order survives a reload.
 const shelf = await center(pin('Titatinos'))
@@ -88,7 +88,7 @@ await reload()
 assert.deepEqual(await group('Y'), ['Luna', 'Titatinos'])
 await shot('5-segundo-fixado-na-sessao-y')
 
-// 4. Back to "No session" from the Session, and the Bot appears there after a reload.
+// 4. Back to "My Bots" from the Session, and the Bot appears there after a reload.
 const row = page.locator('[data-row="agent-session:b0"]')
 await drag(
   await center(row),
@@ -100,6 +100,6 @@ await reload()
 assert.ok((await loose()).includes('Mike'))
 await shot('6-volta-a-sem-sessao')
 console.log(
-  'ok: reorder, drop on empty Session, drop on Session with Bots, back to No session, after reload',
+  'ok: reorder, drop on empty Session, drop on Session with Bots, back to My Bots, after reload',
 )
 await browser.close()

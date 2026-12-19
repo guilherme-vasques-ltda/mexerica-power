@@ -1,6 +1,7 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
 import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
+import type { DirectorBriefLine, DirectorOperation } from './director/director-types.ts'
 
 export const TOWER_STATUSES = [
   'attention',
@@ -32,6 +33,19 @@ export type TowerItem = {
   model?: string
   reportDelivery?: ReportDelivery
   owned: boolean
+  /** Who asked for it; an older server sends none. */
+  requester?: { userId: string; name: string; avatarUrl?: string }
+  /** The owner's project it belongs to; only on the owner's own rows. */
+  project?: { id: string; name: string }
+  /** Pull requests it opened; only on the owner's own rows. */
+  prs?: TowerPullRequest[]
+}
+
+export type TowerPullRequest = {
+  number: number
+  state: 'open' | 'merged' | 'closed'
+  url: string
+  repo?: string
 }
 
 export type BergaStep = {
@@ -84,6 +98,10 @@ export type BergaBot = {
   resetsAt?: string
   rule?: string
   checkedAt?: string
+  meetingJoin?: {
+    status: 'team' | 'managed' | 'paused' | 'key_rejected' | 'not_configured' | 'unknown'
+    chat?: string
+  }
 }
 
 export type BergaProposal = {
@@ -161,6 +179,8 @@ export type BriefItem = {
   verified: string[]
   unverified: string[]
   suggestion?: string
+  /** The Director's summary (`kind: 'director'`); an older server sends none. */
+  director?: { lines: DirectorBriefLine[] }
 }
 
 export type BriefPreferences = {
@@ -262,11 +282,16 @@ export type BergaOperation =
   | { kind: 'autopilotRules' }
   | { kind: 'autopilotSuggestRules'; locale?: string }
   | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
+  | DirectorOperation
 
 export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }
 
-export type BergaHttpRequest = { method: 'GET' | 'POST' | 'PUT'; path: string; body?: unknown }
+export type BergaHttpRequest = {
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  path: string
+  body?: unknown
+}
 
 /** Minutes after local midnight. */
 export const isMinute = (value: unknown): value is number =>

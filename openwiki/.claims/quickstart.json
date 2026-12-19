@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1489e7642dc5ac535f1aaa9610218923fed30b475c53960ba61bc7ec07e9c94e",
+  "pageVersion": "sha256:d037ae18d10475337ad47b59d5c1b977dc1261c1252089f6a38ccbc340a56ca4",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -8,17 +8,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:c527d71ccbd4e111a1df49e46a61c2e8a2c5b34f656eaf5d0a129ab1cd1d947b"
-        }
-      ]
-    },
-    {
-      "id": "claim_6e6cd7f156fc4793b934cbde73cb57a3",
-      "statement": "Local development runs through `bun run dev` from the repository root, which starts the local stack, backend, runtime and Electron Desktop with isolated configuration; Desktop should not be started on its own.",
-      "evidence": [
-        {
-          "resource": "repo://README.md#L328-L339",
-          "version": "repo-lines-v1:sha256:78397fbba96502622a01e03b93a07d5c4f61a2343921779417f9d60b99400eb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NmU1YWNmMGNmM2E1YjI5ZjlmYjllMzI1YTk5MmZhM2UxNjMzMDM5MTk2ZGU0ZDU5NDY3YzYzMzJjM2I4ZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzY2U5NTViYmExMDU0MjhmZDdlM2RiYTk4NDkwNzJiNDZlZDRlMWU1NjQzOTA5MWZkMTUxOGM2ZjYxYzU5MWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwMjU1OGRlZTM5YTBhNWJhOWZmZDhlYWYyN2YwNGE3NDNlMjFlYjc2NzM5OTM4ODk5MjE3MTkzMDQyYjQ3MGUifQ"
+          "version": "repo-file-v1:sha256:ca35cf7c753ab5464778970d1b4d8532c6a20f625af4e7c6e96091aed9e7891e"
         }
       ]
     },
@@ -28,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:c527d71ccbd4e111a1df49e46a61c2e8a2c5b34f656eaf5d0a129ab1cd1d947b"
+          "version": "repo-file-v1:sha256:ca35cf7c753ab5464778970d1b4d8532c6a20f625af4e7c6e96091aed9e7891e"
         }
       ]
     },
@@ -42,7 +32,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
+          "version": "repo-file-v1:sha256:5c4f7ecd6debafda2e16c7390cb610fcd1f4cc6007e313584c3c0a655a8ac028"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts",
@@ -56,7 +46,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx",
-          "version": "repo-file-v1:sha256:9be40976b7bee3868cf11036c70649522200bdb0a3a31686dc249b8de5b62508"
+          "version": "repo-file-v1:sha256:22a1c37f25cc1879f29b484c6cef2e84fdaff9591d9a73b319d57f57e4128ab7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
@@ -70,7 +60,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts",
-          "version": "repo-file-v1:sha256:d59f9210840d0b6dd52c369dee7495c019f2ddeca77d0060dc3a3ed90d011925"
+          "version": "repo-file-v1:sha256:a7b23b16e8582e246f779881176b3e0281303e7319c377272d76874d76342384"
         }
       ]
     },
@@ -86,11 +76,11 @@
     },
     {
       "id": "claim_e7550cd4fe2cbfcdfda8fbcd691de0cc",
-      "statement": "The optional embedded engine has separate Desktop and Linux deployment guides.",
+      "statement": "The embedded engine has separate Desktop and Linux deployment guides.",
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:5588acc285d32eaeca7a733cd20cdeda7caad31752dba7aa9d4363b43adccbf9"
+          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
@@ -118,7 +108,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:ada06e7e1eb7eaca74cd5cb31185c141c1b1c277b5a89d1bc2aa4eda15a44f3e"
+          "version": "repo-file-v1:sha256:ed3d36902f2e3cd67188383b06574354608a16a113699320fc1438286d64461a"
         }
       ]
     },
@@ -128,7 +118,7 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/README.md",
-          "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
+          "version": "repo-file-v1:sha256:65678dfc596340e9befef042c8e1217a69e230fa64ddc33d852afbea76b7cb2b"
         },
         {
           "resource": "repo://apps/desktop/chrome-extension/README.md",
@@ -146,7 +136,65 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-wait/store.ts",
-          "version": "repo-file-v1:sha256:0aca0faf1db20a43b90da2a7f9858e80978a2577158e67e23b70eb9f81f3335f"
+          "version": "repo-file-v1:sha256:ff0a15e2babeb34e348ac443672b9228bc75762e8495fa744786b74a925bb674"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc579f7d74a4234c82bbde03ba658167",
+      "statement": "Personal areas are distinct from shared assignments.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-personal-areas.test.ts",
+          "version": "repo-file-v1:sha256:1b6c153d8d46dac09e6f87026934ef903ee9fb0a11f13b0b1b9f3c7ab1ec8056"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/rules.test.ts",
+          "version": "repo-file-v1:sha256:7820a1198a270f3a0afa2409cccd5e07d4fa7809577151a676bc914666cb48e4"
+        }
+      ]
+    },
+    {
+      "id": "claim_107ba9aaa0ba819f11747ab3bbd32c76",
+      "statement": "The embedded engine has separate Desktop and Linux deployment guides.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:3e9210753ebb6d634db0fc57f720a0fa0c862117b172a2a7c148cad1d5cffc10"
+        },
+        {
+          "resource": "repo://docs/mexerica/engine-vps.md",
+          "version": "repo-file-v1:sha256:5714c1fdcff3cbccaa222b9188a6b63010edef0efa347e7df11dfec2c56956cc"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f8f0b8846d478b6e9655cce48ac1234",
+      "statement": "The repository holds apps/backend (Bun/Hono API), apps/desktop (Electron/Vite/React), apps/runtime (runtime images and adapters), apps/ios (SwiftUI) and apps/android (Jetpack Compose), with self-hosting under deploy/compose, deploy/helm and deploy/railway.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:ca35cf7c753ab5464778970d1b4d8532c6a20f625af4e7c6e96091aed9e7891e"
+        }
+      ]
+    },
+    {
+      "id": "claim_020e0c870a6869d69a693eff946cbe8d",
+      "statement": "Repository rules require backend env vars to be read only in the config modules with .env.example kept in sync, and contract changes affecting backend and Desktop to land in one PR with Semantic Commit Message titles.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:ca35cf7c753ab5464778970d1b4d8532c6a20f625af4e7c6e96091aed9e7891e"
+        }
+      ]
+    },
+    {
+      "id": "claim_78b6311b58485cfef5f87a0bdba06dcc",
+      "statement": "Local development runs through `bun run dev` from the repository root, which starts the local stack, backend, runtime and Electron Desktop with isolated configuration.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/dev.ts",
+          "version": "repo-file-v1:sha256:fd780f2541baba801c3145ff81a7dfc47ff5e1bb8c29134fe7ffe5be4aabc68c"
         }
       ]
     }

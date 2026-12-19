@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
 import { createBot } from '@/lib/agent/bots'
+import { meetingRecallByokAccounts } from '@/lib/meetings/byok-store'
 
 import { catalogBerga } from './routing'
 import { routingSources } from './routing-candidates'
@@ -52,6 +53,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA catalog in MongoDB', () =>
       summary: 'Revisa contratos',
       capabilities: ['linear', 'contratos'],
     })
+  })
+
+  test('only an owned ready Bot gets a meeting chat destination, without returning key metadata', async () => {
+    const own = await bot()
+    const other = await bot({ userId: mateId, public: true })
+    const old = config.meetings.newJoinsPaused
+    const previous = config.mexericaPublicBots.enabled
+    const bindings = meetingRecallByokAccounts()
+
+    try {
+      config.meetings.newJoinsPaused = false
+      config.mexericaPublicBots.enabled = true
+      await bindings.insertOne({ _id: 'fixture', teamId, last4: 'fixture-only' } as never)
+      const entries = await catalogBerga(scope)
+
+      expect(entries.find((entry) => entry.botId === own.sessionId)?.meetingJoin).toMatchObject({
+        status: 'team',
+      })
+      expect(entries.find((entry) => entry.botId === other.sessionId)?.meetingJoin).toBeUndefined()
+      expect(JSON.stringify(entries)).not.toContain('fixture-only')
+      await bindings.updateOne({ teamId }, { $set: { keyRejectedAt: new Date() } })
+      expect(
+        (await catalogBerga(scope)).find((entry) => entry.botId === own.sessionId)?.meetingJoin,
+      ).toEqual({ status: 'key_rejected' })
+    } finally {
+      config.meetings.newJoinsPaused = old
+      config.mexericaPublicBots.enabled = previous
+      await bindings.deleteMany({ teamId })
+    }
   })
 
   test('the catalog lists own Bots, and public ones only while public Bots are on, without private data', async () => {

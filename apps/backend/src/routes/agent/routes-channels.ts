@@ -14,7 +14,6 @@ import { mayAddChannelAgent } from '@/lib/agent/db/bot-guests'
 import { listChannelAgents } from '@/lib/agent/db/channel-agents'
 import {
   addChannelAgent,
-  isChannel,
   listChannelMentions,
   ownsChannelAgent,
   removeChannelAgent,
@@ -39,6 +38,8 @@ import {
   readTeamIdCandidate,
   resolveVerifiedTeamId,
 } from './team-scope'
+
+import { channelOrNotFound } from './channel-or-not-found'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { AuthVariables } from '@/middleware/auth'
@@ -74,13 +75,6 @@ function requireText(value: unknown, name: string, max: number): string {
     throw new AppError(400, 'invalid_request', `${name} must be 1 to ${String(max)} characters`)
 
   return text
-}
-
-function channelOrNotFound(conversation: AgentConversation | null): AgentConversation {
-  if (!conversation || !isChannel(conversation))
-    throw new AppError(404, 'not_found', 'Channel not found')
-
-  return conversation
 }
 
 async function agentsResponse(channel: AgentConversation | null) {
@@ -173,6 +167,9 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
   const channelId = c.req.param('sessionId')
 
   const found = channelOrNotFound(await assertConversationSendable(channelId, userId, teamId))
+
+  if (found.externalBotDirectLink)
+    throw new AppError(403, 'bridge_direct', 'This is a private external Bot chat.')
   const agentSessionId = body.sessionId
 
   if (typeof agentSessionId !== 'string' || !agentSessionId)
@@ -255,6 +252,9 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   const channel = channelOrNotFound(
     await assertConversationSendable(c.req.param('sessionId'), userId, teamId),
   )
+
+  if (channel.externalBotDirectLink)
+    throw new AppError(403, 'bridge_direct', 'Send through the linked external Bot.')
   // A file may go without words, as in any chat.
   const upload =
     typeof body.upload === 'string' && body.upload

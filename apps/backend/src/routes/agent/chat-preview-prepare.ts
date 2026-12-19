@@ -15,19 +15,19 @@ import {
 import { turnLanguage } from '@/lib/agent/db/ancestor-user-texts'
 import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { isBot } from '@/lib/agent/db/read-state'
-import {
-  attributionHeader,
-  parseMessageMetadata,
-  renderAttributedMessage,
-} from '@/lib/agent/message-metadata'
+import { attributionHeader, parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { renderInjectedUserMessages } from '@/lib/agent/pending-messages'
+import { conversationParticipantIds } from '@/lib/agent/db/participants'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { renderStoredMessage, storedMessageBody } from '@/mexerica/stored-message-text'
 import { personsOwnTurn } from '@/mexerica/turn-human'
+import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
+import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
@@ -35,6 +35,9 @@ import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-conne
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
+import { voicePrompt } from '@/mexerica/voice/relay/restricted-context'
+import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
+import { BERGA_CALL_INSTRUCTIONS } from '@/mexerica/voice/relay/berga-call'
 import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
@@ -51,6 +54,7 @@ import type { AgentChatBody } from './types'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewSessionAccessOptions } from '@/lib/claude-code-preview/credentials-mcp'
 import type { RuntimeAttachment } from '@/lib/claude-code-preview/runtime-attachments'
+import type { VoicePrompt } from '@/mexerica/voice/relay/restricted-session'
 import type { UIMessage } from 'ai'
 
 type ResumeReason = NonNullable<AgentChatBody['resumeReason']>
@@ -67,7 +71,7 @@ function userText(message: UIMessage): string {
 export function lastUserMessageText(messages: UIMessage[]): string {
   const message = messages.findLast((m) => m.role === 'user')
 
-  return message ? renderAttributedMessage(message.id, userText(message), message.metadata) : ''
+  return message ? renderStoredMessage(message.id, userText(message), message.metadata) : ''
 }
 
 /**
@@ -116,7 +120,7 @@ export function turnPrompt(args: {
       [history, ...turn, args.carried, args.language && responseLanguageLine(args.language), header]
         .filter(Boolean)
         .join('\n\n'),
-    text: args.resume ?? (last ? userText(last) : ''),
+    text: args.resume ?? (last ? storedMessageBody(userText(last), last.metadata) : ''),
   }
 }
 
@@ -220,6 +224,8 @@ export async function persistPreviewTurnContext(
         : {}),
       ...(args.localToolsEnabled ? { localTools: true } : {}),
       ...(args.secretCardEnabled ? { secretCard: true } : {}),
+      ...(args.chartTypes?.length ? { chartTypes: args.chartTypes } : {}),
+      ...(args.uiCatalog?.length ? { uiCatalog: args.uiCatalog } : {}),
       ...(args.diagramId ? { diagramId: args.diagramId } : {}),
       ...(args.kubeContext ? { kubeContext: args.kubeContext } : {}),
     })
@@ -237,6 +243,7 @@ export async function persistPreviewTurnContext(
 }
 
 export type PreparedPreviewTurn = {
+  voice?: { prompt: VoicePrompt; instructions?: string } | null
   memory: PreviewTurnMemory | null
   personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
@@ -264,7 +271,8 @@ export async function preparePreviewTurn(
   await persistPreviewTurnContext(args, requestId)
   const conversation = await getConversationBySessionId(sessionId).catch(() => null)
   // If the full read failed, check the marker separately before allowing ordinary tools.
-  const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const berga = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const coordinationOnly = coordinationOnlyFor(berga)
   const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
@@ -325,38 +333,63 @@ export async function preparePreviewTurn(
   const inputs = turnInputMessages(messages)
   const inputCount = args.resume ? 0 : inputs.length
 
+  const delivered = [...(args.resume ? resumedInputs(messages) : inputs), ...carried]
+
   // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
-  await settleVoiceTurn(
+  const heldForVoice = await settleVoiceTurn(
     {
       sessionId,
       userId,
       streamId: args.run.streamId,
       typedByOwner: typedByOwner(args),
       engine: args.endpoint.provider,
+      resumed: Boolean(args.resume),
+      queued: Boolean(args.queued) && !args.direct,
     },
-    [...(args.resume ? resumedInputs(messages) : inputs), ...carried],
+    delivered,
   )
+  const onlyInput = inputs[0]
+  const voice = heldForVoice
+    ? !args.resume &&
+      !carried.length &&
+      inputs.length === 1 &&
+      onlyInput &&
+      voiceOriginOf(onlyInput.metadata) &&
+      conversation?.userId === actorUserId &&
+      !conversation.external &&
+      conversation.kind !== 'channel' &&
+      !conversation.group &&
+      (!conversation.generalAccess || conversation.generalAccess === 'none') &&
+      conversationParticipantIds(conversation).length === 1
+      ? {
+          // Mexerica: the Berga's call gets no history, only what was just said (berga-call.ts).
+          prompt: voicePrompt(berga ? [] : messages.slice(0, -1), onlyInput),
+          instructions: berga ? BERGA_CALL_INSTRUCTIONS : conversation.instructions,
+        }
+      : null
+    : undefined
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
     conversation: conversation?.userId === actorUserId ? conversation : null,
     teamId,
     prior: messages.slice(0, messages.length - inputCount),
   })
-  const attachments = args.resume
-    ? []
-    : await runtimeAttachments(
-        inputs.flatMap((m) => m.parts),
-        { teamId, userId: actorUserId, sessionId },
-      )
+  const attachments =
+    args.resume || heldForVoice
+      ? []
+      : await runtimeAttachments(
+          inputs.flatMap((m) => m.parts),
+          { teamId, userId: actorUserId, sessionId },
+        )
   // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
-  const forModel = (value: string) => (coordinationOnly ? withoutQuestionIds(value) : value)
+  const forModel = (value: string) => (berga ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({
     resume: brandServerText(resumeMessage(args.resume)),
     inputs,
     turnContext: await withReactionsContext({
       ...args,
       turnContext: brandForModel(
-        await withPageContext(args.turnContext, {
+        await withPageContext(withUnattendedRun(args.turnContext, args.origin, delivered), {
           ...args,
           coordinationOnly,
           provider: args.endpoint.provider,
@@ -368,6 +401,7 @@ export async function preparePreviewTurn(
   })
 
   return {
+    ...(heldForVoice ? { voice } : {}),
     memory,
     personalMemory: personalMemoryForTurn(
       args,

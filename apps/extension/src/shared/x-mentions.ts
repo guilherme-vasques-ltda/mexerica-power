@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-export const DEFAULT_X_HANDLES = ['mexerica', 'mexericaapp'] as const
+export const DEFAULT_X_HANDLES = ['mexericabot'] as const
+export const DEFAULT_X_HANDLES_SETTING = DEFAULT_X_HANDLES.join(', ')
+const LEGACY_DEFAULT_X_HANDLES = ['mexerica', 'mexericaapp']
 export const X_MENTIONS_SCRIPT_ID = 'mexerica-x-mentions'
 export const X_MENTIONS_MATCHES = ['https://x.com/*', 'https://twitter.com/*'] as const
 export const X_MENTION_STORAGE_KEY = 'mexerica.xMentionPending'
@@ -153,6 +155,17 @@ export function parseXHandles(raw: string | string[] | undefined): string[] {
   return out.length > 0 ? out : [...DEFAULT_X_HANDLES]
 }
 
+/** Moves the pre-1.0.1 default handles to the current default, keeping any customized list. */
+export function migrateXHandlesSetting(value: string | undefined): string | undefined {
+  if (!value) return value
+  const handles = parseXHandles(value)
+  const isLegacyDefault =
+    handles.length === LEGACY_DEFAULT_X_HANDLES.length &&
+    LEGACY_DEFAULT_X_HANDLES.every((handle) => handles.includes(handle))
+
+  return isLegacyDefault ? DEFAULT_X_HANDLES_SETTING : value
+}
+
 /** True when `text` mentions one of `handles` as `@handle` (ignoring email addresses). */
 export function matchesXHandle(text: string, handles: string[]): boolean {
   if (!text.trim() || handles.length === 0) return false
@@ -207,6 +220,28 @@ export function normalizeXPostUrl(href: string | null | undefined): string | und
   } catch {
     return undefined
   }
+}
+
+export type XBotAckRequest = {
+  teamId: string
+  sessionId: string
+  postUrl: string
+  replyText: string
+  locale: string
+}
+
+/** What the server needs to answer on X for a save: the post replied to and what the person typed. */
+export function xBotAckRequest(
+  payload: XMentionPayload,
+  teamId: string,
+  sessionId: string,
+  locale: string,
+): XBotAckRequest | null {
+  const saved = payload.posts.at(-1)?.url
+
+  if (!saved || !teamId || !sessionId) return null
+
+  return { teamId, sessionId, postUrl: saved, replyText: payload.replyText, locale }
 }
 
 const UNTRUSTED_TAG_RE = /<\/?untrusted_browser_page[^>]*>/gi

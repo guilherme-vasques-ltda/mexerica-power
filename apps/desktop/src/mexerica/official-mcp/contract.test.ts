@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import {
+  OFFICIAL_MCP_IDS,
+  isAuthorizeUrl,
+  newInitiator,
+  officialMcpCategory,
+  officialMcpError,
+  officialMcpMissing,
+  parseOfficialMcpList,
+} from '../../../shared/mexerica/official-mcp.ts'
+
+const atlasError = (code: string, message = 'x') => ({ code, message })
+
+const connection = {
+  provider: 'otto',
+  status: 'active',
+  scopes: ['read'],
+  botIds: ['bot-1'],
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+}
+
+test('the six cards, ids and categories match the server contract', () => {
+  assert.deepEqual(
+    [...OFFICIAL_MCP_IDS],
+    ['titanos', 'otto', 'visor', 'higgsfield', 'helium10', 'junglescout'],
+  )
+  assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
+    'sales',
+    'social',
+    'finance',
+    'media',
+    'sales',
+    'sales',
+  ])
+})
+
+test('the list keeps known providers in the app order, with their connection', () => {
+  const list = parseOfficialMcpList({
+    version: 1,
+    providers: [
+      { id: 'otto', name: 'Otto Doti', available: true, broadOnly: false, connection },
+      { id: 'titanos', name: 'Titanos', available: false, broadOnly: false },
+      { id: 'unknown', name: 'X', available: true, broadOnly: false },
+      { id: 'helium10', name: 'Helium 10', available: true, broadOnly: true },
+    ],
+  })
+
+  assert.deepEqual(
+    list?.map(({ id }) => id),
+    ['titanos', 'otto', 'helium10'],
+  )
+  assert.equal(list?.[1].connection?.botIds[0], 'bot-1')
+  assert.equal(list?.[2].broadOnly, true)
+})
+
+test('a closing or malformed connection reads as none; another shape is no list', () => {
+  const list = parseOfficialMcpList({
+    version: 1,
+    providers: [
+      {
+        id: 'otto',
+        name: 'Otto Doti',
+        available: true,
+        broadOnly: false,
+        connection: { ...connection, status: 'closing' },
+      },
+      {
+        id: 'visor',
+        name: 'Visor Finance',
+        available: true,
+        broadOnly: false,
+        connection: { ...connection, provider: 'visor', botIds: 'bot-1' },
+      },
+    ],
+  })
+
+  assert.equal(list?.[0].connection, undefined)
+  assert.equal(list?.[1].connection, undefined)
+  assert.equal(parseOfficialMcpList({ version: 2, providers: [] }), null)
+  assert.equal(parseOfficialMcpList(null), null)
+})
+
+test('only a 404 from an older server hides the cards', () => {
+  assert.equal(officialMcpMissing(atlasError('route_not_found')), true)
+  assert.equal(
+    officialMcpMissing(atlasError('not_found', 'Route GET /teams/t/official-mcp not found')),
+    true,
+  )
+  assert.equal(officialMcpMissing(atlasError('not_found', 'Team not found')), false)
+  assert.equal(officialMcpMissing(atlasError('internal_error')), false)
+  assert.equal(officialMcpMissing({ message: 'fetch failed' }), false)
+})
+
+test('errors map to what the person is told', () => {
+  assert.equal(officialMcpError('access_denied'), 'cancelled')
+  assert.equal(officialMcpError('official_mcp_not_ready'), 'expired')
+  assert.equal(officialMcpError('official_mcp_broad_consent'), 'broad_consent')
+  assert.equal(officialMcpError('official_mcp_unavailable'), 'unavailable')
+  assert.equal(officialMcpError('official_mcp_provider_changed'), 'failed')
+  assert.equal(officialMcpError(undefined), 'failed')
+})
+
+test('each initiator is fresh base64url within the server bounds', () => {
+  const a = newInitiator()
+  const b = newInitiator()
+
+  assert.match(a, /^[A-Za-z0-9_-]{32,128}$/u)
+  assert.notEqual(a, b)
+})
+
+test("only an https sign-in page on the provider's own host opens", () => {
+  assert.equal(
+    isAuthorizeUrl('titanos', 'https://www.titanos.com.br/api/mcp/oauth/authorize?x=1'),
+    true,
+  )
+  assert.equal(isAuthorizeUrl('helium10', 'https://members.helium10.com/authhub/x'), true)
+  assert.equal(isAuthorizeUrl('titanos', 'https://members.helium10.com/authhub/x'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'https://www.titanos.com.br.evil.example/a'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'https://user@www.titanos.com.br/a'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'https://www.titanos.com.br:8443/a'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'http://www.titanos.com.br/a'), false)
+  assert.equal(isAuthorizeUrl('titanos', 'file:///etc/passwd'), false)
+  assert.equal(isAuthorizeUrl('titanos', 42), false)
+})

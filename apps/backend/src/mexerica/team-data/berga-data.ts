@@ -48,5 +48,13 @@ export const BERGA_TEAM_DATA: TeamDataEntry[] = [
     'mexerica_berga_autopilot_rules',
     'Private stalled-task operational rules, evidence quotes and review status',
   ),
+  personal(
+    'mexerica_berga_director',
+    'Private Director mode settings, what it last looked at, its last summary and lessons',
+  ),
+  personal(
+    'mexerica_berga_director_log',
+    'Private Director mode log of wakes, changes and reasons',
+  ),
   ...BERGA_ROUTING_TEAM_DATA,
 ]

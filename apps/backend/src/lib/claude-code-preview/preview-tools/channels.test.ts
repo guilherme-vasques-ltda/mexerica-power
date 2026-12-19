@@ -1161,3 +1161,18 @@ test('a card whose post fails is withdrawn, not left pointing at nothing', async
     postAs.mockRestore()
   }
 })
+
+// A Bot woken in a chat replies with channel_post; looking it up first is a silent round trip.
+// A conversation in no chat keeps it deferred, out of its context.
+test('only channel_post is loaded up front in Claude Code, and only in a chat', () => {
+  const alwaysLoaded = (inChat: boolean) =>
+    channelToolModule(inChat)
+      .definitions.map(
+        (definition) => definition as { name: string; _meta?: Record<string, unknown> },
+      )
+      .filter((definition) => definition._meta?.['anthropic/alwaysLoad'] === true)
+      .map((definition) => definition.name)
+
+  expect(alwaysLoaded(true)).toEqual(['channel_post'])
+  expect(alwaysLoaded(false)).toEqual([])
+})

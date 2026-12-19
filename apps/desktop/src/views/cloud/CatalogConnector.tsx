@@ -14,7 +14,7 @@ import type { ReactNode } from 'react'
 
 type ConnectedSummary = { text: string; attention: boolean }
 
-/** One catalog row. The whole row opens the connector: its detail view once connected, the add flow before. */
+/** One catalog card. The whole card opens the connector: its detail view once connected, the add flow before; what a click does shows on hover. */
 export function CatalogConnector({
   item,
   installed,
@@ -25,7 +25,10 @@ export function CatalogConnector({
   onActivate,
   logo,
   actionLabel,
+  tag,
 }: {
+  /** A short mark beside the name; none by default. */
+  tag?: ReactNode
   onActivate?: () => void
   logo?: ReactNode
   actionLabel?: string
@@ -47,48 +50,49 @@ export function CatalogConnector({
     <div
       onClick={open}
       className={clsx(
-        'group flex min-w-0 items-center gap-3 rounded-lg px-2 py-2.5',
+        'group relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-line-control/55 p-2.5',
         CONNECTOR_HOVER,
       )}
     >
-      <button
-        type="button"
-        aria-label={
-          connected ? t('Open {name}', { name: item.name }) : t('Add {name}', { name: item.name })
-        }
-        className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
-      >
-        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-line-control/55 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="flex min-w-0 items-start gap-2">
+        <span className="flex h-7 w-7 flex-none items-center justify-center rounded-md border border-line-control/55 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
           {logo ?? <CatalogLogo provider={item.key} />}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13.5px] font-medium text-main">{item.name}</span>
-          {connectedSummary ? (
-            <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-secondary">
-              <Tooltip content={connectedSummary.attention ? t('Needs attention') : t('Connected')}>
-                <span
-                  className={clsx(
-                    'h-1.5 w-1.5 flex-none rounded-full',
-                    connectedSummary.attention ? 'bg-warning' : 'bg-success',
-                  )}
-                />
-              </Tooltip>
-              <span className="sr-only">
-                {connectedSummary.attention ? t('Needs attention:') : t('Connected:')}{' '}
-              </span>
-              <OverflowMarquee text={sharingSummary ?? connectedSummary.text} className="min-w-0" />
-            </span>
-          ) : (
-            <OverflowMarquee
-              text={item.description}
-              className="mt-0.5 text-[12px] text-secondary"
-            />
-          )}
+        <button
+          type="button"
+          aria-label={
+            connected ? t('Open {name}', { name: item.name }) : t('Add {name}', { name: item.name })
+          }
+          className="min-w-0 flex-1 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
+        >
+          <span className="block truncate text-[13px] font-medium text-main">{item.name}</span>
+          {tag && <span className="mt-0.5 flex">{tag}</span>}
+        </button>
+        <span
+          aria-hidden
+          className="invisible absolute right-3 top-3 flex h-7 items-center rounded-lg border border-line-control bg-surface-sheet px-2.5 text-[12px] font-medium text-main group-focus-within:visible group-hover:visible"
+        >
+          {actionLabel ?? (connected ? t('Manage') : t('Add'))}
         </span>
-      </button>
-      <span className="flex h-7 w-[76px] flex-none items-center justify-center rounded-lg border border-line-control bg-surface-sheet text-[12px] font-medium text-secondary transition-colors group-hover:border-line-control group-hover:text-main">
-        {actionLabel ?? (connected ? t('Manage') : t('Add'))}
-      </span>
+      </div>
+      {connectedSummary ? (
+        <span className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-secondary">
+          <Tooltip content={connectedSummary.attention ? t('Needs attention') : t('Connected')}>
+            <span
+              className={clsx(
+                'h-1.5 w-1.5 flex-none rounded-full',
+                connectedSummary.attention ? 'bg-warning' : 'bg-success',
+              )}
+            />
+          </Tooltip>
+          <span className="sr-only">
+            {connectedSummary.attention ? t('Needs attention:') : t('Connected:')}{' '}
+          </span>
+          <OverflowMarquee text={sharingSummary ?? connectedSummary.text} className="min-w-0" />
+        </span>
+      ) : (
+        <OverflowMarquee text={item.description} className="text-[11.5px] text-secondary" />
+      )}
     </div>
   )
 }

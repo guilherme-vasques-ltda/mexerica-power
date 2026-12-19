@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 
 import { config } from '@/config'
 import { meetingJoinsPausedError } from '@/mexerica/meeting-maintenance'
+import { withOutsideSpans } from '@/mexerica/outside-content'
 import {
   buildRecallTranscriptProvider,
   DEFAULT_MAX_CONCURRENT_BOTS_PER_TEAM,
@@ -45,9 +46,9 @@ import {
 } from './byok-store'
 import { checkMeetingCreditsBeforeJoin } from './credits'
 import { logJoinOutcome, meetingPlatform } from './join-outcomes'
+import { leaveMeetingByBotId } from './leave'
 import {
   createMeetingBot,
-  leaveMeeting,
   logMeetingBotFailure,
   meetingBotStatus,
   OUT_OF_CALL_CODES,
@@ -75,6 +76,7 @@ import { generateBotWebhookToken } from './webhook-auth'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
+import type { OutsideSpan } from '@/mexerica/outside-content'
 
 type Participant = { id?: number; name?: string | null }
 type RecallWord = {
@@ -142,13 +144,7 @@ async function stillInCall(botId: string): Promise<boolean> {
   )
 }
 
-/** Leaves a call using the Recall account stored on the bot record. */
-export async function leaveMeetingByBotId(botId: string): Promise<void> {
-  const creds = await resolveMeetingBotCredentials(botId)
-
-  if (creds) await leaveMeeting(botId, creds)
-  else await leaveMeeting(botId)
-}
+export { leaveMeetingByBotId } from './leave'
 
 async function sendChatByBotId(botId: string, text: string): Promise<void> {
   const creds = await resolveMeetingBotCredentials(botId)
@@ -622,11 +618,16 @@ async function leaveIfDurationExceeded(task: AgentConversation): Promise<boolean
   return true
 }
 
+type MeetingWake = { text: string; outside: OutsideSpan[] }
+
+/** A wake whose whole text is what someone in the call said or typed. */
+const fromCall = (text: string): MeetingWake => ({ text, outside: [[0, text.length]] })
+
 function buildCallEndedPrompt(input: {
   endedText?: string
   driveDoc: { id: string; title: string; folder: string } | null
   segments: readonly { speaker: string; kind: 'speech' | 'chat'; text: string }[]
-}): string | undefined {
+}): MeetingWake | undefined {
   if (!input.endedText && input.segments.length === 0) return undefined
   const parts: string[] = []
 
@@ -646,15 +647,18 @@ function buildCallEndedPrompt(input: {
 
     parts.push(MEETING_MINUTES_GUARD_INSTRUCTION)
     parts.push(`Meeting transcript (${String(input.segments.length)} segments):\n${preview}`)
+    const text = parts.join('\n\n')
+
+    return { text, outside: preview ? [[text.length - preview.length, text.length]] : [] }
   }
 
-  return parts.join('\n\n')
+  return { text: parts.join('\n\n'), outside: [] }
 }
 
 async function wakeMeetingTask(
   task: AgentConversation,
   deliveryId: string,
-  message: string,
+  wake: MeetingWake,
   onSettled?: () => void,
 ): Promise<void> {
   if (!task.teamId || !(await getTeamMembership(task.userId, task.teamId))) {
@@ -679,10 +683,10 @@ async function wakeMeetingTask(
         locale: task.metadata?.locale ?? 'en-US',
       },
       task,
-      message,
+      wake.text,
       'agent.resource',
       // One sender for the whole call, so what was said during a turn is the next turn.
-      systemSender(`meeting:${task.meeting.botId}`, 'Meeting'),
+      withOutsideSpans(systemSender(`meeting:${task.meeting.botId}`, 'Meeting'), wake.outside),
     )
 
     void run
@@ -799,7 +803,7 @@ export async function handleRecallEvent(deliveryId: string, event: RecallEvent):
       ...(recent.length > 1 ? [`Recent meeting context:\n${contextLines}`] : []),
     ].join('\n\n')
 
-    await wakeMeetingTask(task, deliveryId, wakeMessage, () => {
+    await wakeMeetingTask(task, deliveryId, fromCall(wakeMessage), () => {
       speechWakeLimiter.release(task.meeting!.botId)
     })
 
@@ -829,7 +833,9 @@ export async function handleRecallEvent(deliveryId: string, event: RecallEvent):
     await wakeMeetingTask(
       task,
       deliveryId,
-      `${speaker?.name || 'Participant'} (in the call, not your owner): [chat] ${rawChat}`,
+      fromCall(
+        `${speaker?.name || 'Participant'} (in the call, not your owner): [chat] ${rawChat}`,
+      ),
     )
 
     return
@@ -843,5 +849,5 @@ export async function handleRecallEvent(deliveryId: string, event: RecallEvent):
     void sendChatByBotId(task.meeting.botId, text).catch((error: unknown) => {
       logError('meeting.chat_failed', error, { session_id: task.sessionId })
     })
-  await wakeMeetingTask(task, deliveryId, text)
+  await wakeMeetingTask(task, deliveryId, { text, outside: [] })
 }

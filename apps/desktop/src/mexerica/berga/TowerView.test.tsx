@@ -244,6 +244,30 @@ test('the request detail shows the route and the owned Task report without dupli
   await act(() => view.root.unmount())
 })
 
+test('an available meeting opens the specialist chat without starting a handoff', async () => {
+  answer = (op) =>
+    op.kind === 'tower'
+      ? {
+          ok: true,
+          value: {
+            ...tower,
+            bots: [
+              {
+                ...tower.bots[0]!,
+                owned: true,
+                meetingJoin: { status: 'team', chat: '/teams/team1/agent/inbox' },
+              },
+            ],
+          },
+        }
+      : serve(op)
+  const view = await render()
+
+  await view.click('Meetings: Open chat')
+  assert.deepEqual(view.opened, ['inbox'])
+  await act(() => view.root.unmount())
+})
+
 test('a legacy tower never offers pause or resume', async () => {
   const view = await render()
 
@@ -352,7 +376,7 @@ test('a row opens its details, its work session and its Inbox question', async (
   await view.click('Revisar resposta à Aurora')
   assert.match(view.text(), /Contrato conferido\. Nada foi enviado\./)
   assert.match(view.text(), /Mac · Claude Code/)
-  await view.click('Open work session')
+  await view.click('Open work conversation')
   assert.deepEqual(view.opened, ['needs-1'])
   await view.click('Answer in Inbox')
   assert.deepEqual(selected, ['question-7'])
@@ -511,7 +535,7 @@ test('reviewing shows the full handoff, consent is explicit, and enabling refres
   assert.match(view.text(), /2 of 10 uses/)
   assert.ok(view.text().includes(`Expires ${shortTime('2027-01-03T08:00:00Z')}`))
   assert.ok(view.text().includes(`Last used · ${shortTime('2026-12-09T14:00:00Z')}`))
-  await view.click('Revoke')
+  await view.click('Turn off')
   assert.match(dialog(), /five new manual approvals/)
   assert.equal(decisions().length, 1)
   await view.click('Confirm')
@@ -525,7 +549,7 @@ test('reviewing shows the full handoff, consent is explicit, and enabling refres
   assert.match(view.text(), /Revoked/)
   assert.match(view.text(), /0 of 1 active/)
   assert.doesNotMatch(view.text(), /Conferir {2}dezembro/)
-  assert.equal(view.button('Revoke'), undefined)
+  assert.equal(view.button('Turn off'), undefined)
   await act(() => view.root.unmount())
 })
 
@@ -553,7 +577,7 @@ test('a read names the lookup and a stale dismissal refreshes without retrying',
     { kind: 'autonomy', id: read.id, revision: 4, decision: 'dismiss' },
   ])
   assert.equal(view.button('Review'), undefined)
-  assert.match(view.text(), /I’ll ask before approving it for you/)
+  assert.match(view.text(), /Nothing is approved automatically yet/)
   await act(() => view.root.unmount())
 })
 
@@ -591,7 +615,7 @@ test('history and inactive rules disclose status but never offer authorization',
   assert.match(view.text(), /Use limit reached/)
   assert.doesNotMatch(view.text(), /Conferir {2}dezembro/)
   assert.equal(view.button('Review'), undefined)
-  assert.equal(view.button('Revoke'), undefined)
+  assert.equal(view.button('Turn off'), undefined)
   assert.deepEqual(decisions(), [])
   await act(() => view.root.unmount())
 })
@@ -1174,8 +1198,11 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
   await settle()
   assert.equal(savedPatches.length, 0)
   assert.match(dom.document.body.textContent ?? '', /Turn on bounded automatic replies\?/)
-  assert.match(dom.document.body.textContent ?? '', /fixed safe continuation or retry message/)
-  assert.match(dom.document.body.textContent ?? '', /never sends AI-written instructions/)
+  assert.match(
+    dom.document.body.textContent ?? '',
+    /sends a fixed “continue” or “try again” message/,
+  )
+  assert.match(dom.document.body.textContent ?? '', /never sends text written by AI/)
   assert.match(dom.document.body.textContent ?? '', /3 replies per day/)
   assert.match(dom.document.body.textContent ?? '', /Full Access/)
 
