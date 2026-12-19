@@ -36,7 +36,7 @@ export function BroadcastModeHost() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-1/2 z-floating flex -translate-x-1/2 items-center gap-2 rounded-full border border-line-control bg-surface-raised py-1 pl-3 pr-1.5 text-[12px] font-medium text-primary shadow-[var(--surface-shadow)] transition-opacity motion-reduce:transition-none"
+      className="fixed bottom-4 right-4 z-floating flex items-center gap-2 rounded-full border border-line-control bg-surface-raised py-1 pl-3 pr-1.5 text-xs font-medium text-primary transition-opacity motion-reduce:transition-none"
     >
       <EyeOff className="h-3.5 w-3.5 shrink-0 text-tertiary" aria-hidden="true" />
       <span>{t('Broadcast mode on')}</span>

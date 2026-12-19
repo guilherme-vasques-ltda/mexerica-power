@@ -23,6 +23,7 @@ import type { Segment } from './broadcastDomHelpers.ts'
 
 const DEBOUNCE_MS = 180
 const MAX_NODES_PER_FLUSH = 250
+const MAX_BLOCK_TEXT_LENGTH = 32_768
 
 export type MaskBroadcastOptions = {
   cssText?: string
@@ -51,10 +52,18 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
 
   const removeStyles = options.cssText ? injectStyles(doc, options.cssText) : () => undefined
   const blockRanges = new Map<Element, AbstractRange[]>()
-  const fallbackElements = new Set<Element>()
+  const fallbackByBlock = new Map<Element, Set<Element>>()
   const dirtyQueue = new Set<Element>()
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
+
+  const clearFallbackForBlock = (block: Element) => {
+    const prev = fallbackByBlock.get(block)
+
+    if (!prev) return
+    for (const el of prev) el.removeAttribute(MASK_ATTR)
+    fallbackByBlock.delete(block)
+  }
 
   const applyHighlightRegistry = () => {
     if (!useHighlights || !registry || !HighlightCtor) return
@@ -70,6 +79,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
   const scanBlock = (block: Element) => {
     if (isSkippedElement(block) || !doc.contains(block)) {
       blockRanges.delete(block)
+      clearFallbackForBlock(block)
 
       return
     }
@@ -77,6 +87,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
 
     if (textNodes.length === 0) {
       blockRanges.delete(block)
+      clearFallbackForBlock(block)
 
       return
     }
@@ -84,9 +95,12 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     let joined = ''
 
     for (const node of textNodes) {
+      const value = node.nodeValue ?? ''
+
+      if (joined.length + value.length > MAX_BLOCK_TEXT_LENGTH) break
       const start = joined.length
 
-      joined += node.nodeValue ?? ''
+      joined += value
       segments.push({ node, start, end: joined.length })
     }
     const ranges: AbstractRange[] = []
@@ -97,36 +111,60 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
       if (ranges.length > 0) blockRanges.set(block, ranges)
       else blockRanges.delete(block)
     } else {
+      clearFallbackForBlock(block)
+      const applied = new Set<Element>()
+
       for (const el of localFallback) {
         if (!isFormField(el)) {
           el.setAttribute(MASK_ATTR, '')
-          fallbackElements.add(el)
+          applied.add(el)
         }
       }
+      if (applied.size > 0) fallbackByBlock.set(block, applied)
     }
   }
 
+  const queueForNode = (parent: Element | null) => {
+    if (!parent || isSkippedElement(parent)) return
+    const block = parent.closest(BLOCK_SELECTOR)
+
+    if (block && !isSkippedElement(block)) dirtyQueue.add(block)
+    else if (!isFormField(parent)) dirtyQueue.add(parent)
+  }
+
   const scanSubtree = (node: Node) => {
-    if (node.nodeType === 1) {
-      const el = node as Element
+    if (node.nodeType === 3) {
+      queueForNode(node.parentElement)
 
-      if (isSkippedElement(el)) return
-      if (isFormField(el)) {
-        maskFieldIfSensitive(el)
+      return
+    }
+    if (node.nodeType !== 1) return
+    const el = node as Element
 
-        return
-      }
-      if (el.matches(BLOCK_SELECTOR)) dirtyQueue.add(el)
-      for (const b of el.querySelectorAll(BLOCK_SELECTOR)) {
-        if (!isSkippedElement(b)) dirtyQueue.add(b)
-      }
-      for (const field of el.querySelectorAll('input, textarea')) {
-        if (isFormField(field)) maskFieldIfSensitive(field)
-      }
-    } else if (node.nodeType === 3 && node.parentElement) {
-      const block = node.parentElement.closest(BLOCK_SELECTOR)
+    if (isSkippedElement(el)) return
+    if (isFormField(el)) {
+      maskFieldIfSensitive(el)
 
-      if (block) dirtyQueue.add(block)
+      return
+    }
+    // Always re-scan an enclosing block (handles inline elements added/removed inside <p>/<code>).
+    const enclosing = el.closest(BLOCK_SELECTOR)
+
+    if (enclosing && !isSkippedElement(enclosing)) dirtyQueue.add(enclosing)
+
+    const walker = doc.createTreeWalker(el, 1 | 4)
+    let current: Node | null = el
+
+    while (current) {
+      if (current.nodeType === 3) {
+        if (current.nodeValue) queueForNode(current.parentElement)
+      } else if (current.nodeType === 1) {
+        const curEl = current as Element
+
+        if (isFormField(curEl)) maskFieldIfSensitive(curEl)
+        else if (curEl.matches(BLOCK_SELECTOR) && !isSkippedElement(curEl)) dirtyQueue.add(curEl)
+      }
+      current = walker.nextNode()
     }
   }
 
@@ -188,8 +226,10 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     registry?.delete(HIGHLIGHT_NAME)
     doc.documentElement?.removeAttribute(HIGHLIGHT_ATTR)
     doc.documentElement?.removeAttribute(MODE_ATTR)
-    for (const el of fallbackElements) el.removeAttribute(MASK_ATTR)
-    fallbackElements.clear()
+    for (const set of fallbackByBlock.values()) {
+      for (const el of set) el.removeAttribute(MASK_ATTR)
+    }
+    fallbackByBlock.clear()
     for (const el of doc.querySelectorAll(`[${MASK_ATTR}]`)) el.removeAttribute(MASK_ATTR)
     removeStyles()
   }

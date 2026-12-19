@@ -8,9 +8,9 @@ export type BroadcastRange = {
   end: number
 }
 
-// RFC-bounded email pattern to satisfy `sonarjs/super-linear-regex`,
-// matching the bounds documented in `src/lib/reportRedaction.ts`.
-const EMAIL_RE = /[A-Z0-9._%+-]{1,64}@[A-Z0-9-]{1,63}(?:\.[A-Z0-9-]{1,63}){1,127}/gi
+// RFC-bounded email pattern to satisfy `sonarjs/super-linear-regex`.
+// TLD requires ASCII letters so package versions like `lodash@4.17.21` aren't masked.
+const EMAIL_RE = /[A-Z0-9._%+-]{1,64}@[A-Z0-9-]{1,63}(?:\.[A-Z0-9-]{1,63}){0,126}\.[A-Z]{2,63}\b/gi
 
 // Known API key / token / credential prefixes (reusing shapes from
 // `detectSecret.ts` and `reportRedaction.ts`), split into focused regexes.
@@ -33,15 +33,17 @@ const KNOWN_SECRET_PATTERNS: readonly RegExp[] = [
 const JWT_RE = /\beyJ[\w-]{5,2048}\.eyJ[\w-]{5,4096}\.[\w-]{8,4096}\b/g
 
 // Authorization headers: Bearer <token> and Basic <token> (mask the token only).
-const AUTH_SCHEME_RE = /\b(Bearer|Basic)(\s+)([\w.~+/=-]{8,2048})/gi
+// Case-sensitive scheme + token shape check prevents masking prose like
+// "Basic configuration steps" or "Bearer authentication flow".
+const AUTH_SCHEME_RE = /\b(Bearer|Basic)(\s+)([\w.~+/=-]{8,2048})/g
 
 // Secret key=value or key: value assignments (mask the value only).
+// Matches exact names and compound suffixes (e.g. DATABASE_PASSWORD, GITHUB_TOKEN, X-Api-Key).
 const SECRET_FIELD_PREFIX_RE = /\b([a-z][a-z0-9_-]{0,63})(["']?\s*[:=]\s*)/gi
-const SECRET_FIELDS = new Set([
+const SECRET_FIELD_SUFFIXES = [
   'access_token',
   'api_key',
   'apikey',
-  'aws_secret_access_key',
   'client_secret',
   'passphrase',
   'passwd',
@@ -51,11 +53,29 @@ const SECRET_FIELDS = new Set([
   'secret',
   'secret_key',
   'token',
-])
+] as const
 
-// IPv4 candidate: exactly 4 dotted 1-3 digit octets. Validated per octet below
-// and filtered to reject semver strings like `v1.2.3.4` or `1.2.3.4-beta`.
-const IPV4_RE = /(?<![\w.-])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\w.-])/g
+function isSecretFieldName(normalized: string): boolean {
+  for (const suffix of SECRET_FIELD_SUFFIXES) {
+    if (normalized === suffix || normalized.endsWith(`_${suffix}`)) return true
+  }
+
+  return false
+}
+
+function looksLikeToken(value: string): boolean {
+  return (
+    value.length >= 16 ||
+    /[\d._+=/\\-]/.test(value) ||
+    (/[a-z]/.test(value) && /[A-Z]/.test(value.slice(1)))
+  )
+}
+
+// IPv4 candidate: exactly 4 dotted 1-3 digit octets. Validated per octet below.
+// Allows a trailing sentence period (`10.0.0.1.`) while rejecting 5+ octets (`1.2.3.4.5`),
+// 3-part semver (`1.2.3`), and prefixed/suffixed versions (`v1.2.3.4`, `1.2.3.4-beta`).
+// Bare 4-octet dotted quads (`1.2.3.4`) are intentionally masked as valid IPv4 addresses.
+const IPV4_RE = /(?<![\w.-])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\w-]|\.\d)/g
 
 // IPv6 candidate (full or compressed forms). Filtered to avoid matching timestamps
 // like `12:34:56` or `09:15:00` or short colon-separated tokens.
@@ -63,8 +83,9 @@ const IPV6_RE = /(?<![A-Za-z0-9:])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![
 
 // Monetary values: currency prefix (R$, US$, $, €, £, ¥) followed by digits,
 // or digits followed by a currency code/symbol (USD, BRL, EUR, GBP, US$, R$).
-// Avoids matching shell variables ($HOME, $PATH, ${VAR}, $1).
-const CURRENCY_NUMBER = String.raw`(?:\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)`
+// Bounded grouping quantifier `{0,6}` keeps matching linear on long digit runs.
+// Bare `$1`..`$99` without decimals are skipped to avoid masking shell positional args ($1, $2).
+const CURRENCY_NUMBER = String.raw`(?:\d{1,3}(?:[.,]\d{3}){0,6}(?:[.,]\d{1,2})?|\d{1,18}(?:[.,]\d{1,2})?)`
 const CURRENCY_PREFIX_RE = new RegExp(
   String.raw`(?<!\w)(?:R\$|US\$|[$€£¥])[ \t]{0,2}${CURRENCY_NUMBER}(?!\w)`,
   'g',
@@ -111,7 +132,8 @@ function collectSecretAssignments(text: string, out: BroadcastRange[]) {
   for (const match of text.matchAll(SECRET_FIELD_PREFIX_RE)) {
     const normalized = match[1].toLowerCase().replaceAll('-', '_')
 
-    if (!SECRET_FIELDS.has(normalized)) continue
+    if (!isSecretFieldName(normalized)) continue
+    const sep = match[2]
     const valueStart = match.index + match[0].length
     const quote = text[valueStart]
     let valueEnd = valueStart
@@ -133,7 +155,17 @@ function collectSecretAssignments(text: string, out: BroadcastRange[]) {
       pushRange(out, innerStart, valueEnd)
     } else {
       while (valueEnd < text.length && !/[\s"',;&}\]]/.test(text[valueEnd])) valueEnd += 1
-      pushRange(out, valueStart, valueEnd)
+      const rawValue = text.slice(valueStart, valueEnd)
+
+      // For `:` prose like `Password: keep it safe`, skip short plain-word values
+      // followed by more words unless they look like a token/credential.
+      const isColonWithProse =
+        sep.includes(':') &&
+        !sep.includes('=') &&
+        text[valueEnd] === ' ' &&
+        !looksLikeToken(rawValue)
+
+      if (!isColonWithProse) pushRange(out, valueStart, valueEnd)
     }
   }
 }
@@ -172,6 +204,7 @@ export function findBroadcastRanges(text: string): BroadcastRange[] {
   }
   for (const m of text.matchAll(JWT_RE)) pushRange(ranges, m.index, m.index + m[0].length)
   for (const m of text.matchAll(AUTH_SCHEME_RE)) {
+    if (!looksLikeToken(m[3])) continue
     const tokenStart = m.index + m[1].length + m[2].length
 
     pushRange(ranges, tokenStart, tokenStart + m[3].length)

@@ -89,6 +89,17 @@ export function maskFieldIfSensitive(field: HTMLInputElement | HTMLTextAreaEleme
 
 export function collectBlockTextNodes(container: Element): Text[] {
   const nodes: Text[] = []
+
+  // Outside rich-text blocks (e.g. a plain div/span in sidebar, toast, or tool output),
+  // collect only direct text children so nested containers aren't scanned redundantly.
+  if (!container.matches(BLOCK_SELECTOR)) {
+    for (let child = container.firstChild; child; child = child.nextSibling) {
+      if (child.nodeType === 3 && child.nodeValue) nodes.push(child as Text)
+    }
+
+    return nodes
+  }
+
   const walk = (current: Node) => {
     for (let child = current.firstChild; child; child = child.nextSibling) {
       if (child.nodeType === 3) {

@@ -291,6 +291,13 @@ Todo diálogo do Desktop usa o `Modal` (`components/Modal.tsx`) com as partes de
 - Uma ação principal por diálogo. Esc e o X fecham, a não ser que algo esteja em andamento; o foco volta para quem abriu.
 - `modalLayout.test.ts` barra rodapé ou corpo de `Modal` sem margem e diálogo novo montado com o Base UI fora de `components/ui`.
 
+### 5.11 Modo privacidade para compartilhamento de tela (Broadcast Mode)
+
+`mexerica/broadcast-mode/*` (Desktop por ora; iOS, Android, extensão e CLI não têm compartilhamento de tela local). Mascara visualmente e-mails, IPs, chaves/tokens e valores monetários via CSS Custom Highlight API (`::highlight(broadcast)`) usando só tokens semânticos (`text.tertiary` no preenchimento da máscara, `text.primary` no cursor de campos), sem alterar o texto real, o rascunho nem o que é copiado ou enviado.
+
+- **Ativação:** interruptor `Switch` em Configurações → Privacidade (com atalho `Kbd` `mod+shift+b` e aviso explícito de que é mitigação apenas visual), menu Visualizar e paleta de comandos (`⌘K`). Desligado por padrão.
+- **Indicador ativo:** pílula flutuante discreta (`BroadcastModeHost`, `z-floating`, `bottom-4 right-4`) em `surface.raised` com borda `line.control` (elevação única), ícone Lucide `EyeOff`, texto `text-xs` ("Modo transmissão ativado") e `Button` `ghost` `xs` ("Desativar"), respeitando `motion-reduce:transition-none`.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.

@@ -28,10 +28,11 @@ test('detects emails', () => {
 })
 
 test('detects plausible IPv4 and rejects semver and invalid octets', () => {
-  assert.deepEqual(matched('Host 192.168.1.10 and 10.0.0.1 are up'), ['192.168.1.10', '10.0.0.1'])
+  assert.deepEqual(matched('Host 192.168.1.10 and 10.0.0.1. are up'), ['192.168.1.10', '10.0.0.1'])
   assert.deepEqual(matched('Invalid 999.999.999.999 and 256.1.1.1'), [])
-  assert.deepEqual(matched('Version 1.2.3 and v1.2.3.4 and 1.2.3.4-beta'), [])
+  assert.deepEqual(matched('Version 1.2.3 and v1.2.3.4 and 1.2.3.4-beta and 1.2.3.4.5'), [])
   assert.deepEqual(matched('Leading zero 192.168.01.1'), [])
+  assert.deepEqual(matched('Package lodash@4.17.21 installed'), [])
 })
 
 test('detects plausible IPv6 and rejects timestamps', () => {
@@ -83,9 +84,14 @@ test('detects API keys, tokens, JWTs, auth headers, and secret assignments', () 
     'secret_token_value_123',
   ])
   assert.deepEqual(matched('Authorization: Basic dXNlcjpwYXNz'), ['dXNlcjpwYXNz'])
+  assert.deepEqual(matched('Basic configuration steps and Bearer authentication flow'), [])
   assert.deepEqual(matched('api_key="my-secret-value"'), ['my-secret-value'])
   assert.deepEqual(matched("password: 'correct-horse-battery'"), ['correct-horse-battery'])
   assert.deepEqual(matched('client_secret=abc123def456'), ['abc123def456'])
+  assert.deepEqual(matched('DATABASE_PASSWORD=hunter2'), ['hunter2'])
+  assert.deepEqual(matched('GITHUB_TOKEN=abc123xyz'), ['abc123xyz'])
+  assert.deepEqual(matched('X-Api-Key: abc123'), ['abc123'])
+  assert.deepEqual(matched('Password: keep it safe'), [])
 })
 
 test('detects monetary values and ignores shell vars and plain numbers', () => {
@@ -108,4 +114,12 @@ test('merges overlapping ranges deterministically', () => {
 
   assertSortedNonOverlapping(text)
   assert.deepEqual(matched(text), ['sk-proj-1234567890abcdefghij', 'user@example.com'])
+})
+
+test('stays linear on long comma-separated numeric runs', () => {
+  const start = performance.now()
+  const ranges = findBroadcastRanges('100,'.repeat(5000))
+
+  assert.equal(ranges.length, 0)
+  assert.ok(performance.now() - start < 200, 'pattern scan should remain linear')
 })

@@ -139,3 +139,33 @@ test('batches mutated blocks via debounced MutationObserver and respects cleanup
   await new Promise((resolve) => setTimeout(resolve, 60))
   assert.equal(p.hasAttribute('data-broadcast-mask'), false)
 })
+
+test('masks plain div/span text outside block selector and clears fallback when safe', async () => {
+  const { doc } = createDoc('<div id="sidebar"><span id="row">ops@example.com</span></div>')
+  const cleanup = maskBroadcastText(doc, { debounceMs: 15 })
+  const row = doc.getElementById('row')!
+
+  assert.equal(row.hasAttribute('data-broadcast-mask'), true)
+
+  row.textContent = 'Safe task title'
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.equal(row.hasAttribute('data-broadcast-mask'), false)
+
+  cleanup()
+})
+
+test('re-scans enclosing block when nested inline elements are added', async () => {
+  const { doc } = createDoc('<p id="p"><strong id="s">ali</strong></p>')
+  const cleanup = maskBroadcastText(doc, { debounceMs: 15 })
+  const strong = doc.getElementById('s')!
+  const em = doc.createElement('em')
+
+  em.textContent = 'ce@example.com'
+  strong.appendChild(em)
+
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.equal(strong.hasAttribute('data-broadcast-mask'), true)
+  assert.equal(em.hasAttribute('data-broadcast-mask'), true)
+
+  cleanup()
+})
