@@ -39,7 +39,17 @@ export function buildMfaEmail(notice: MfaNotice, language: string | null = null)
   return {
     subject,
     text: `${line}\n\n${notYou}`,
-    html: `<p>${escapeHtml(line)}</p><p style="color:#55555e">${escapeHtml(notYou)}</p>`,
+    html: `<!DOCTYPE html>
+<html lang="${normalizeLanguage(language) ?? 'en'}">
+<head><meta charset="utf-8"><meta name="color-scheme" content="light"></head>
+<body style="margin:0;padding:32px 16px;background:#f6f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a1e">
+  <div style="max-width:440px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;border:1px solid #e6e6ea">
+    <h1 style="margin:0 0 12px;font-size:18px;font-weight:600;line-height:1.35">${escapeHtml(subject)}</h1>
+    <p style="margin:0;font-size:14px;line-height:1.6;color:#33333a">${escapeHtml(line)}</p>
+    <p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #e6e6ea;font-size:14px;line-height:1.6;color:#33333a">${escapeHtml(notYou)}</p>
+  </div>
+</body>
+</html>`,
   }
 }
 

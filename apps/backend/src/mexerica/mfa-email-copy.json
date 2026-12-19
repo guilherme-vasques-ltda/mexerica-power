@@ -16,7 +16,7 @@
     "disabledSubject": "Verificação em duas etapas desativada",
     "disabledLine": "A verificação em duas etapas foi desativada na sua conta do {brand}.",
     "resetSubject": "Verificação em duas etapas reiniciada",
-    "resetLine": "O suporte do {brand} desativou a verificação em duas etapas da sua conta, a seu pedido, e encerrou a sua conta em todos os aparelhos, inclusive nas chaves de linha de comando.",
+    "resetLine": "O suporte do {brand} desativou a verificação em duas etapas da sua conta, a seu pedido, e desconectou a sua conta de todos os aparelhos, inclusive das chaves de linha de comando.",
     "recoverySubject": "Um código de recuperação foi usado",
     "recoveryLine": "Um código de recuperação foi usado para confirmar a sua conta do {brand}. Códigos restantes: {remaining}.",
     "notYou": "Não foi você? Abra o {brand}, vá em Configurações → Conta → Dispositivos conectados e desconecte os aparelhos que você não reconhece. Depois, troque a sua senha na tela de entrada."
