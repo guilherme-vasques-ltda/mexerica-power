@@ -7,13 +7,13 @@ import {
   formatResetsDuration,
   formatResetsIn,
   mostConstrainedWindow,
-  quotaDetailLines,
   quotaLeftPercent,
   quotaRows,
   quotaSummary,
   quotaWindowLine,
   quotaWindowTone,
 } from '../../lib/runtimeQuota'
+import { quotaPaceSummary, quotaWindowPace } from '../../mexerica/quota/quotaPace'
 
 import { QUOTA_FILL_CLASS, QUOTA_LABEL_CLASS } from './runtimePresentation'
 
@@ -61,21 +61,32 @@ export function RuntimeUsageBar({ quota, chip = false }: { quota?: RuntimeQuota;
 
 function UsageTooltip({
   quota,
+  now = new Date(),
   triggerClassName,
   children,
 }: {
   quota?: RuntimeQuota
+  now?: Date
   triggerClassName?: string
   children: ReactNode
 }) {
+  const windows = quota?.available ? quota.windows : []
+
   return (
     <Tooltip
       triggerClassName={triggerClassName}
       content={
         <span className="flex flex-col gap-0.5">
-          {quotaDetailLines(quota).map((line) => (
-            <span key={line}>{line}</span>
-          ))}
+          {windows.map((window) => {
+            const pace = quotaWindowPace(window, now)
+
+            return (
+              <span key={window.id} className="flex flex-col">
+                <span>{quotaWindowLine(window, now)}</span>
+                {pace && <span className="text-tertiary">{quotaPaceSummary(pace)}</span>}
+              </span>
+            )
+          })}
         </span>
       }
     >
@@ -211,15 +222,22 @@ export function QuotaBar({
   window,
   label,
   valueText,
+  now = new Date(),
   className,
 }: {
   window: RuntimeQuotaWindow
   label: string
   valueText?: string
+  now?: Date
   className: string
 }) {
   const left = quotaLeftPercent(window)
   const tone = quotaWindowTone(window)
+  const pace = quotaWindowPace(window, now)
+  const paceSummary = pace ? quotaPaceSummary(pace) : null
+  const baseText = valueText ?? t('{percent}% left', { percent: left })
+  const ariaValueText =
+    paceSummary && !baseText.includes(paceSummary) ? `${baseText} · ${paceSummary}` : baseText
 
   return (
     <span
@@ -228,13 +246,21 @@ export function QuotaBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={left}
-      aria-valuetext={valueText}
-      className={`block overflow-hidden rounded-full bg-surface-sunken ${className}`}
+      aria-valuetext={ariaValueText}
+      className={`relative block overflow-hidden rounded-full bg-surface-sunken ${className}`}
     >
       <span
         className={`block h-full rounded-full ${QUOTA_FILL_CLASS[tone]}`}
         style={{ width: `${String(left)}%` }}
       />
+      {pace && (
+        <span
+          aria-hidden
+          data-pace-marker={pace.status}
+          className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-current text-primary/70"
+          style={{ left: `clamp(1px, ${String(pace.positionPercent)}%, calc(100% - 1px))` }}
+        />
+      )}
     </span>
   )
 }
