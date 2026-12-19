@@ -125,10 +125,8 @@ export type PreviewSessionAccessOptions = {
   backendUrl?: string
   /** The actor sent this turn's message; otherwise the turn acts as the session owner. */
   humanTurn?: boolean
-  /** Immutable server-resolved turn provenance minted into the conversation JWT (MEP-900). */
-  turnProvenance?: TokenProvenance
-  /** Live ownerRequestId bound at turn start; invalidated on unsigned steer (MEP-900). */
-  ownerRequestId?: string
+  turnProvenance?: TokenProvenance // Server-resolved turn provenance minted into JWT (MEP-900)
+  ownerRequestId?: string // Live ownerRequestId bound at turn start (MEP-900)
   /** From `nuphosToolsVersion`; a change makes the runtime respawn an idle agent. */
   toolsVersion?: string
   /** Set for a sub-agent thread: its tokens name the parent as the RFC 8693 actor. */
@@ -148,12 +146,10 @@ export async function previewSessionAccess(
   conversationOwnerUserId = userId,
   options?: PreviewSessionAccessOptions,
 ): Promise<PreviewSessionAccess> {
+  const baseEnv = { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId }
+
   if (options?.agentRuntime === 'mexerica-engine' && !options.engine)
-    return {
-      mcpServers: [],
-      notices: [],
-      runtimeEnv: { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId },
-    }
+    return { mcpServers: [], notices: [], runtimeEnv: baseEnv }
   const base = previewMcpBaseUrl(options?.external, options?.backendUrl)
 
   if (!base && options?.external) warnNoPublicBackendUrl()
@@ -180,15 +176,7 @@ export async function previewSessionAccess(
   const headers = [{ name: 'Authorization', value: `Bearer ${token}` }]
 
   if (options?.engine)
-    return {
-      mcpServers: [],
-      notices: [],
-      runtimeEnv: {
-        NUPHOS_TOKEN: token,
-        NUPHOS_TEAM_ID: teamId,
-        NUPHOS_SESSION_ID: conversationId,
-      },
-    }
+    return { mcpServers: [], notices: [], runtimeEnv: { NUPHOS_TOKEN: token, ...baseEnv } }
   if (options?.coordinationOnly) {
     const tools = options.toolsVersion ? `?tools=${options.toolsVersion}` : ''
 
@@ -201,8 +189,7 @@ export async function previewSessionAccess(
       runtimeEnv: {
         NUPHOS_BACKEND_URL: base,
         NUPHOS_TOKEN: token,
-        NUPHOS_TEAM_ID: teamId,
-        NUPHOS_SESSION_ID: conversationId,
+        ...baseEnv,
         NUPHOS_SESSION_HOME_EPOCH: String(options.sessionHomeEpoch ?? 0),
         CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
       },

@@ -30,6 +30,8 @@ import {
 import { requireDirectGoogleOAuth } from './google-direct-oauth'
 import { ownerClaims } from './personal-owner-access'
 
+import type { GetDirectConnectorCredentialAccess } from './direct-connector-team-bindings'
+
 const SAFE_SEGMENT = /^[A-Za-z0-9_.-]{1,100}$/u
 
 const notConnected = (name: string) =>
@@ -132,133 +134,145 @@ async function forwardJson(
   return { status: res.status, data }
 }
 
-export const directConnectorWriteRoutes = new Hono()
+export function createDirectConnectorWriteRoutes(deps: {
+  getCredentialAccess: GetDirectConnectorCredentialAccess
+}): Hono {
+  const routes = new Hono()
 
-directConnectorWriteRoutes.post('/gmail/send', zv('json', gmailSendSchema), async (c) => {
-  const input = c.req.valid('json')
-  const claims = await ownerClaims(c.req.header('Authorization') ?? '', 'gmail', input.connectionId)
-  const credential = await teamCredentialFor(claims.own, 'gmail', claims.tid, claims.connectionId)
-
-  if (!credential) requireDirectGoogleOAuth()
-  if (credential?.composioAccountId) {
-    throw new AppError(
-      409,
-      'personal_credential_via_composio',
-      'This member connected through Composio: run its tools with POST /teams/:teamId/composio/execute',
+  routes.post('/gmail/send', zv('json', gmailSendSchema), async (c) => {
+    const input = c.req.valid('json')
+    const claims = await ownerClaims(
+      c.req.header('Authorization') ?? '',
+      'gmail',
+      input.connectionId,
     )
-  }
-  if (credential) await enforcePersonalConnectionPolicy(claims, credential)
-  const personal = credential && (await personalGoogleTokenOf(credential))
+    const credential = await teamCredentialFor(claims.own, 'gmail', claims.tid, claims.connectionId)
 
-  if (!personal) throw notConnected(NAMES.gmail)
-  const provenance = await resolveProvenanceForClaims(claims)
-  const rawMime = buildRawGmailMime(input)
-  const stampedMime =
-    provenance.kind === 'owner_direct'
-      ? rawMime
-      : stampParsedGmailMimeMessage(parseStampableGmailMime(rawMime), provenance)
-  const encoded = Buffer.from(stampedMime, 'utf8').toString('base64url')
-  const { data } = await forwardJson(
-    'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${personal.token}`,
-        'Content-Type': 'application/json',
+    if (!credential) requireDirectGoogleOAuth()
+    if (credential?.composioAccountId) {
+      throw new AppError(
+        409,
+        'personal_credential_via_composio',
+        'This member connected through Composio: run its tools with POST /teams/:teamId/composio/execute',
+      )
+    }
+    if (credential) await enforcePersonalConnectionPolicy(claims, credential)
+    const personal = credential && (await personalGoogleTokenOf(credential))
+
+    if (!personal) throw notConnected(NAMES.gmail)
+    const provenance = await resolveProvenanceForClaims(claims)
+    const rawMime = buildRawGmailMime(input)
+    const stampedMime =
+      provenance.kind === 'owner_direct'
+        ? rawMime
+        : stampParsedGmailMimeMessage(parseStampableGmailMime(rawMime), provenance)
+    const encoded = Buffer.from(stampedMime, 'utf8').toString('base64url')
+    const { data } = await forwardJson(
+      'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${personal.token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          raw: encoded,
+          ...(input.threadId ? { threadId: input.threadId } : {}),
+        }),
       },
-      body: JSON.stringify({
-        raw: encoded,
-        ...(input.threadId ? { threadId: input.threadId } : {}),
-      }),
-    },
-    'gmail_send_failed',
-  )
+      'gmail_send_failed',
+    )
 
-  return c.json({ ok: true, data })
-})
+    return c.json({ ok: true, data })
+  })
 
-directConnectorWriteRoutes.post('/linear/graphql', zv('json', linearGraphqlSchema), async (c) => {
-  const input = c.req.valid('json')
-  const authorization = c.req.header('Authorization') ?? ''
-  const resolved = input.bindingId
-    ? await resolveTeamLinearProxyToken({
-        authorization,
-        bindingId: input.bindingId,
-        identity: input.identity,
-        expectedTeamId: c.req.param('teamId'),
-      })
-    : await (async () => {
-        const claims = await ownerClaims(authorization, 'linear', input.connectionId)
-        const personal = await personalOwnToken(claims.own, 'linear', input.connectionId)
+  routes.post('/linear/graphql', zv('json', linearGraphqlSchema), async (c) => {
+    const input = c.req.valid('json')
+    const authorization = c.req.header('Authorization') ?? ''
+    const resolved = input.bindingId
+      ? await resolveTeamLinearProxyToken({
+          authorization,
+          bindingId: input.bindingId,
+          getCredentialAccess: deps.getCredentialAccess,
+          identity: input.identity,
+          expectedTeamId: c.req.param('teamId'),
+        })
+      : await (async () => {
+          const claims = await ownerClaims(authorization, 'linear', input.connectionId)
+          const personal = await personalOwnToken(claims.own, 'linear', input.connectionId)
 
-        if (!personal) throw notConnected(NAMES.linear)
+          if (!personal) throw notConnected(NAMES.linear)
 
-        return { claims, token: personal.token }
-      })()
-  const provenance = await resolveProvenanceForClaims(resolved.claims)
-  const variables = validateLinearMutation(
-    input.query,
-    input.variables,
-    provenance,
-    input.operationName,
-  )
-  const { data } = await forwardJson(
-    'https://api.linear.app/graphql',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resolved.token}`,
-        'Content-Type': 'application/json',
+          return { claims, token: personal.token }
+        })()
+    const provenance = await resolveProvenanceForClaims(resolved.claims)
+    const variables = validateLinearMutation(
+      input.query,
+      input.variables,
+      provenance,
+      input.operationName,
+    )
+    const { data } = await forwardJson(
+      'https://api.linear.app/graphql',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resolved.token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          query: input.query,
+          variables,
+          ...(input.operationName ? { operationName: input.operationName } : {}),
+        }),
       },
-      body: JSON.stringify({
-        query: input.query,
-        variables,
-        ...(input.operationName ? { operationName: input.operationName } : {}),
-      }),
-    },
-    'linear_graphql_failed',
-  )
+      'linear_graphql_failed',
+    )
 
-  return c.json({ ok: true, data })
-})
+    return c.json({ ok: true, data })
+  })
 
-directConnectorWriteRoutes.post('/github/write', zv('json', githubWriteSchema), async (c) => {
-  const input = c.req.valid('json')
-  const authorization = c.req.header('Authorization') ?? ''
-  const resolved = input.installationId
-    ? await resolveTeamGithubProxyToken({
-        authorization,
-        installationId: input.installationId,
-        owner: input.owner,
-        repo: input.repo,
-        identity: input.identity,
-        expectedTeamId: c.req.param('teamId'),
-      })
-    : await (async () => {
-        const claims = await ownerClaims(authorization, 'github', input.connectionId)
-        const personal = await personalOwnToken(claims.own, 'github', input.connectionId)
+  routes.post('/github/write', zv('json', githubWriteSchema), async (c) => {
+    const input = c.req.valid('json')
+    const authorization = c.req.header('Authorization') ?? ''
+    const resolved = input.installationId
+      ? await resolveTeamGithubProxyToken({
+          authorization,
+          installationId: input.installationId,
+          owner: input.owner,
+          repo: input.repo,
+          getCredentialAccess: deps.getCredentialAccess,
+          identity: input.identity,
+          expectedTeamId: c.req.param('teamId'),
+        })
+      : await (async () => {
+          const claims = await ownerClaims(authorization, 'github', input.connectionId)
+          const personal = await personalOwnToken(claims.own, 'github', input.connectionId)
 
-        if (!personal) throw notConnected(NAMES.github)
+          if (!personal) throw notConnected(NAMES.github)
 
-        return { claims, token: personal.token }
-      })()
-  const provenance = await resolveProvenanceForClaims(resolved.claims)
-  const payload = enforceGitHubWriteProvenance(input.target, input.payload, provenance)
-  const url = githubWriteUrl(input)
-  const { data } = await forwardJson(
-    url,
-    {
-      method: input.method,
-      headers: {
-        Authorization: `Bearer ${resolved.token}`,
-        Accept: 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-        'User-Agent': 'mexerica-backend',
+          return { claims, token: personal.token }
+        })()
+    const provenance = await resolveProvenanceForClaims(resolved.claims)
+    const payload = enforceGitHubWriteProvenance(input.target, input.payload, provenance)
+    const url = githubWriteUrl(input)
+    const { data } = await forwardJson(
+      url,
+      {
+        method: input.method,
+        headers: {
+          Authorization: `Bearer ${resolved.token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json',
+          'User-Agent': 'mexerica-backend',
+        },
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    },
-    'github_write_failed',
-  )
+      'github_write_failed',
+    )
 
-  return c.json({ ok: true, data })
-})
+    return c.json({ ok: true, data })
+  })
+
+  return routes
+}

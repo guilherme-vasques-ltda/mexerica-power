@@ -20,12 +20,13 @@ import {
   enforceComposioToolProvenanceWithFields,
   resolveProvenanceForClaims,
 } from '@/mexerica/connector-provenance'
-import { directConnectorWriteRoutes } from '@/mexerica/direct-connector-write-routes'
+import { createDirectConnectorWriteRoutes } from '@/mexerica/direct-connector-write-routes'
 import { createGmailReviewProposalRoutes } from '@/mexerica/gmail-review-proposal-routes'
 import { requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
 import { ownerClaims } from '@/mexerica/personal-owner-access'
 import { personalCredentials } from '@/models'
+import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import type { MailSource } from '@/mexerica/mail-sanitize'
 
@@ -57,7 +58,10 @@ const blockRawWriteTokenHandout = (providerName: string): never => {
   )
 }
 
-personalCredentialTokenRoutes.route('/', directConnectorWriteRoutes)
+personalCredentialTokenRoutes.route(
+  '/',
+  createDirectConnectorWriteRoutes({ getCredentialAccess: getAgentCredentialAccess }),
+)
 
 personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
   const provider = c.req.param('provider')

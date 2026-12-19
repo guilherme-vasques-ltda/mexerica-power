@@ -16,20 +16,30 @@ import {
   personalGithubToken,
   personalLinearToken,
 } from '@/lib/personal-credentials'
-import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import type { AgentRef } from '@/lib/agents/identity'
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
 import type { BindingAccess } from '@/models'
 
+export type DirectConnectorCredentialAccess = {
+  linearWorkspaceIds: string[]
+  githubInstallationIds?: string[]
+}
+
+export type GetDirectConnectorCredentialAccess = (
+  agent: AgentRef,
+  teamId: string,
+) => Promise<DirectConnectorCredentialAccess>
+
 type VerifiedBindingCaller = {
   claims: PreviewMcpClaims
   role: string
-  effectiveAccess: Awaited<ReturnType<typeof getAgentCredentialAccess>>
+  effectiveAccess: DirectConnectorCredentialAccess
 }
 
 async function authenticateBindingProxyCaller(
   authorization: string,
+  getCredentialAccess: GetDirectConnectorCredentialAccess,
   expectedTeamId?: string,
 ): Promise<VerifiedBindingCaller> {
   const token = authorization.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null
@@ -57,7 +67,7 @@ async function authenticateBindingProxyCaller(
     conversationOwnerUserId: claims.own,
     ...(claims.lim ? { credentialLimit: claims.lim } : {}),
   }
-  const effectiveAccess = await getAgentCredentialAccess(agent, claims.tid)
+  const effectiveAccess = await getCredentialAccess(agent, claims.tid)
 
   return { claims, role: membership.role, effectiveAccess }
 }
@@ -116,11 +126,13 @@ async function resolveOptionalPersonalToken(params: {
 export async function resolveTeamLinearProxyToken(params: {
   authorization: string
   bindingId: string
+  getCredentialAccess: GetDirectConnectorCredentialAccess
   identity?: 'personal' | 'team'
   expectedTeamId?: string
 }): Promise<{ claims: PreviewMcpClaims; token: string }> {
   const { claims, role, effectiveAccess } = await authenticateBindingProxyCaller(
     params.authorization,
+    params.getCredentialAccess,
     params.expectedTeamId,
   )
 
@@ -172,11 +184,13 @@ export async function resolveTeamGithubProxyToken(params: {
   installationId: number
   owner: string
   repo: string
+  getCredentialAccess: GetDirectConnectorCredentialAccess
   identity?: 'personal' | 'team'
   expectedTeamId?: string
 }): Promise<{ claims: PreviewMcpClaims; token: string }> {
   const { claims, role, effectiveAccess } = await authenticateBindingProxyCaller(
     params.authorization,
+    params.getCredentialAccess,
     params.expectedTeamId,
   )
 
