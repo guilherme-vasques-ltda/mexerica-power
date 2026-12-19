@@ -3,6 +3,8 @@
 // with the sealed key, and the notices with them.
 import { eraseWhere } from '../calendly/connections'
 
+import { GOOGLE_CALENDAR_TEAM_DATA } from './google-calendar-data'
+
 import type { TeamDataEntry } from './registry'
 
 export const CALENDLY_TEAM_DATA: TeamDataEntry[] = [
@@ -35,4 +37,10 @@ export const CALENDLY_TEAM_DATA: TeamDataEntry[] = [
     eraseTeam: (teamId: string) => eraseWhere({ teamId }),
     eraseAccount: (userId: string) => eraseWhere({ userId }),
   },
+]
+
+/** The calendars' data in the registry: the Google Calendar's, then Calendly's. */
+export const CALENDAR_TEAM_DATA: TeamDataEntry[] = [
+  ...GOOGLE_CALENDAR_TEAM_DATA,
+  ...CALENDLY_TEAM_DATA,
 ]

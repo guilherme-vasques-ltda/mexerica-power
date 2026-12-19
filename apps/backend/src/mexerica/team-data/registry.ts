@@ -16,7 +16,7 @@ import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
 import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
-import { CALENDLY_TEAM_DATA } from './calendly-data'
+import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
@@ -25,7 +25,6 @@ import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
-import { GOOGLE_CALENDAR_TEAM_DATA } from './google-calendar-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MEMORY_DATA } from './memory-data'
@@ -70,6 +69,7 @@ export type TeamDataEntry = {
 }
 const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
+
 export { signInErasers }
 
 const signIns = signInErasers(deleteTeamComposioConnections, deleteAllComposioConnections)
@@ -87,8 +87,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...APPROVAL_DATA,
   ...BOT_DISPATCH_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
-  ...GOOGLE_CALENDAR_TEAM_DATA,
-  ...CALENDLY_TEAM_DATA,
+  ...CALENDAR_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
   ...CHAT_PREVIEW_TEAM_DATA,
