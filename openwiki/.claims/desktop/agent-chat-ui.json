@@ -518,7 +518,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
-          "version": "repo-file-v1:sha256:da66a3c771a522e3fea7db4b13451ac46985d91e138c7a5e4f7cf8ef2105dc8a"
+          "version": "repo-file-v1:sha256:0c7f25a834cee9c6cd3f34f120f6553ebf61baae77f2647485a3117a5374f59f"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
@@ -758,7 +758,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:1621fc06cc15f95d77b6756d3d1b0b79881db2fad24fb827ee0fa53856b4f935"
+          "version": "repo-file-v1:sha256:0b8c1117d05d5504815f828ff11e4c0a0499e1cc77d5aa5d925f06721a72ccbb"
         }
       ]
     },
@@ -790,11 +790,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/created-item.ts",
-          "version": "repo-file-v1:sha256:4b1bd72c28cc515e65d0d039c2a8fb01a7cd1a529fe7217ea0c2e3944dec1bb1"
+          "version": "repo-file-v1:sha256:aa5dc2ce07c48a86fd9a548dab2badad2bccd275ad25f0c01dcda11d94830107"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/chat/CreatedItemLine.tsx",
-          "version": "repo-file-v1:sha256:688c6141d340518c77bfee4843997d2d2935c3a42088900015a42958090e0ce5"
+          "version": "repo-file-v1:sha256:c9feffcf94c2310801d4fe1b8c464ae462568e0f1e2625404cf3292cb0c05cca"
         }
       ]
     },

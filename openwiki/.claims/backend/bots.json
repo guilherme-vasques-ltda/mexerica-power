@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bafbccd50210f76057848ba7d0c67d6f8e951d037fef36c9ceb7009e5c737ce6",
+  "pageVersion": "sha256:085046157d9f057e77cfa3f048d241de4326d1fe14c07cc407964e2cc04861b1",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -218,7 +218,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
-          "version": "repo-file-v1:sha256:3a70be564f69d00ef221f86b7364bf409e072087c6427e91050a13b094cd072d"
+          "version": "repo-file-v1:sha256:9cfde4c6f83c569c3b02d1460abda7a9ac738dd79eb37b602c19ece51d656e56"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
@@ -285,12 +285,12 @@
       "statement": "The linked Grok Bot keeps its account and tools outside Desktop, checks for messages manually and distinguishes private chats from group mentions.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotDialog.tsx",
-          "version": "repo-file-v1:sha256:23d0b80332e68323f03c43c66bd037997529c714510901fb162671d5fef4def4"
+          "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotPage.tsx",
+          "version": "repo-file-v1:sha256:f6d5b681e6d01b8768f5faaf51376897517557194f8ca3bb65e2333390381edf"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/ExternalBotContext.tsx",
-          "version": "repo-file-v1:sha256:b3599e2b7e7fef2f394e52a5991390d47c62f4a288ea650ac17d5d7f447a7df5"
+          "version": "repo-file-v1:sha256:4d2983e5debcd8f0bb3d6f971b44db7c670a980c9d414b9dcf9c3c70d025999c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/bot-bridge/useExternalBots.test.ts",
@@ -298,7 +298,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts",
-          "version": "repo-file-v1:sha256:91dfe154ceb90b3fcb3ef15627b1243452971c2f9ea3b180457870d5ed5a8d5d"
+          "version": "repo-file-v1:sha256:966e45b379fa7689c4b4258879787e9139fb18fad84c0362ff67b55a8823ea02"
         }
       ]
     },
