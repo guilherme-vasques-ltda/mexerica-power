@@ -172,4 +172,10 @@
     <string name="shell_verifying">Verificando…</string>
     <string name="shell_no_team_title">Boas-vindas ao Mexerica</string>
     <string name="shell_no_team_body">Crie uma equipe ou entre em uma para começar.</string>
+    <string name="shell_auth_mfa_invalid">Esse código não é válido. Confira e tente de novo.</string>
+    <string name="shell_auth_mfa_too_many">Códigos errados demais. Espere um pouco e tente de novo.</string>
+    <string name="shell_two_factor_recovery_body">Digite um dos códigos de recuperação que você salvou ao ativar a autenticação em dois fatores.</string>
+    <string name="shell_step_up_title">Confirme que é você</string>
+    <string name="shell_step_up_body">Digite um código do seu app autenticador para continuar.</string>
+    <string name="shell_step_up_continue">Continuar</string>
 </resources>
