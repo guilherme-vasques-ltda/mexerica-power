@@ -244,7 +244,7 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       for (const label of ['Credentials', 'Computers']) {
         assert.equal(Boolean(footer.querySelector(`[aria-label="${label}"]`)), surface !== 'Berga')
       }
-      const ring = footer.querySelector('[aria-label*="context used"]')
+      const ring = footer.querySelector('[aria-label*="conversation space used"]')
 
       assert.equal(Boolean(ring), !home)
       if (!home) {
@@ -418,7 +418,7 @@ test('keyboard focus opens token and quota details and permissions remain select
 
   try {
     for (const [selector, detail] of [
-      ['[aria-label*="context used"]', /409\.2K \/ 1M tokens/],
+      ['[aria-label*="conversation space used"]', /409\.2K \/ 1M tokens/],
       ['button[aria-label*="92% left"]', /resets in/],
     ] as const) {
       const target = host.querySelector<HTMLElement>(selector)
@@ -534,7 +534,7 @@ test('a channel can report a runtime without exposing its move menu', async () =
     assert.ok(host.querySelector('[role=img][aria-label*="Work laptop"]'))
     assert.equal(host.querySelector('[data-keep]'), null)
     assert.equal(host.querySelector('button[aria-label*="92% left"]'), null)
-    assert.equal(host.querySelector('[aria-label*="context used"]'), null)
+    assert.equal(host.querySelector('[aria-label*="conversation space used"]'), null)
   } finally {
     await close()
   }

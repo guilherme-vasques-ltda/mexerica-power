@@ -10,8 +10,8 @@ test('chat context labels the used share and offers exact remaining tokens', () 
     <ChatContextStatus usage={{ usedTokens: 250, limitTokens: 500 }} />,
   )
 
-  assert.match(html, /50% of context used/)
-  assert.match(html, /Conversation space: 250 of 500 left after the last reply/)
+  assert.match(html, /50% of the conversation space used/)
+  assert.match(html, /250 left of 500\./)
   assert.equal(renderToStaticMarkup(<ChatContextStatus />), '')
 })
 
@@ -38,7 +38,7 @@ function renderComposer(currentValue: string) {
 }
 
 test('the composer projects only the window reported by its model', () => {
-  assert.match(renderComposer('selected'), /25% of context used/)
+  assert.match(renderComposer('selected'), /25% of the conversation space used/)
   assert.equal(renderComposer('different'), '')
 })
 
@@ -66,17 +66,27 @@ test('the detail names each reported count in plain words, and skips the rest', 
 
   for (const label of [
     'Total used',
-    'New this reply',
-    'Reused from before',
-    'Saved for next time',
-    'Last reply',
+    'Read for the first time',
+    'Reread from the conversation',
+    'Saved for the next reply',
+    'Written in the last reply',
   ])
     assert.match(full, new RegExp(label))
-  assert.match(full, /50,000 \/ 200,000/)
+  assert.match(full, />50,000</)
+  assert.doesNotMatch(full, /200,000/)
   assert.doesNotMatch(full, /cache|token/i)
+  assert.doesNotMatch(full, /does not report/)
 
   const minimal = detail({ usedTokens: 25, limitTokens: 100 })
 
   assert.match(minimal, /Total used/)
-  assert.doesNotMatch(minimal, /New this reply|Reused from before|Saved for next time|Last reply/)
+  assert.doesNotMatch(
+    minimal,
+    /Read for the first time|Reread from the conversation|Saved for the next reply|Written in the last reply/,
+  )
+  assert.doesNotMatch(minimal, /does not report/)
+
+  const partial = detail({ usedTokens: 25, limitTokens: 100, freshTokens: 5, outputTokens: 3 })
+
+  assert.match(partial, /This provider does not report the other details\./)
 })

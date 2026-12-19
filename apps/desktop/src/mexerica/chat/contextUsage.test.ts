@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { publishRuntimeStates, runtimeStateOf } from '../../lib/agentRuntimeStates.ts'
 
-import { contextUsageRows, currentContextUsage } from './contextUsage.ts'
+import { contextUsageIsPartial, contextUsageRows, currentContextUsage } from './contextUsage.ts'
 
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 
@@ -82,7 +82,7 @@ const ids = (rows: { id: string }[]) => rows.map((row) => row.id)
 
 test('a full reading lists the total and every count, in order', () => {
   assert.deepEqual(contextUsageRows({ usedTokens: 716, limitTokens: 1000, ...detail }, 'en'), [
-    { id: 'total', value: '716 / 1,000' },
+    { id: 'total', value: '716' },
     { id: 'freshTokens', value: '1,200' },
     { id: 'cacheReadTokens', value: '48,000' },
     { id: 'cacheWriteTokens', value: '900' },
@@ -105,8 +105,26 @@ test('a partial reading, or a provider without reuse, shows only what was report
     )
 })
 
+test('the detail is partial only when some, but not all, of the counts came', () => {
+  assert.equal(contextUsageIsPartial({ usedTokens: 716, limitTokens: 1000, ...detail }), false)
+  assert.equal(contextUsageIsPartial({ usedTokens: 716, limitTokens: 1000 }), false)
+  assert.equal(
+    contextUsageIsPartial({
+      usedTokens: 716,
+      limitTokens: 1000,
+      freshTokens: 700,
+      outputTokens: 16,
+    }),
+    true,
+  )
+  assert.equal(
+    contextUsageIsPartial({ ...detail, usedTokens: 716, limitTokens: 1000, outputTokens: -1 }),
+    true,
+  )
+})
+
 test('an older server sends only the window: the detail is the total, as before', () => {
-  assert.deepEqual(contextUsageRows(usage, 'en'), [{ id: 'total', value: '716 / 1,000' }])
+  assert.deepEqual(contextUsageRows(usage, 'en'), [{ id: 'total', value: '716' }])
   assert.deepEqual(currentContextUsage(idle, config), usage)
 })
 
@@ -123,10 +141,10 @@ test('large numbers follow the language of the app', () => {
   const big = { usedTokens: 1234567, limitTokens: 2000000, cacheReadTokens: 1048576 }
 
   assert.deepEqual(contextUsageRows(big, 'pt-BR'), [
-    { id: 'total', value: '1.234.567 / 2.000.000' },
+    { id: 'total', value: '1.234.567' },
     { id: 'cacheReadTokens', value: '1.048.576' },
   ])
-  assert.equal(contextUsageRows(big, 'en')[0]?.value, '1,234,567 / 2,000,000')
+  assert.equal(contextUsageRows(big, 'en')[0]?.value, '1,234,567')
   assert.equal(contextUsageRows(big, 'fr')[1]?.value, (1048576).toLocaleString('fr'))
   assert.notEqual(contextUsageRows(big, 'fr')[1]?.value, '1,048,576')
 })
