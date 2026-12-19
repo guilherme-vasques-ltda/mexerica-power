@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { mintRuntimeSkillsToken } from './runtime-skills-token'
@@ -6,6 +7,7 @@ import {
   personalCredentialSubject,
   redactSignedTokens,
   scopedPathAllowed,
+  signClaims,
   verifyPreviewMcpToken,
 } from './mcp-token'
 
@@ -189,5 +191,51 @@ describe('redactSignedTokens', () => {
     const foreign = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJl'
 
     expect(redactSignedTokens(`id_token=${foreign} ok`)).toBe(`id_token=${foreign} ok`)
+  })
+
+  test('round-trips immutable turnKey (tky) and turnOrigin (tor) claims and rejects invalid ones', async () => {
+    const token = await mintPreviewMcpToken({
+      userId: 'user-1',
+      sessionId: 'sess-1',
+      teamId: 'team-1',
+      apiOrigin: 'https://api.example.com',
+      turnKey: 'req-turn-42',
+      turnOrigin: 'trigger',
+    })
+    const claims = verifyPreviewMcpToken(token)
+
+    expect(claims?.tky).toBe('req-turn-42')
+    expect(claims?.tor).toBe('trigger')
+
+    const now = Math.floor(Date.now() / 1000)
+    const badOrigin = signClaims({
+      aud: 'nuphos-preview-mcp',
+      sub: 'user-1',
+      own: 'user-1',
+      sid: 'sess-1',
+      tid: 'team-1',
+      ori: 'https://api.example.com',
+      tky: 'req-turn-42',
+      tor: 'bogus',
+      iat: now,
+      exp: now + 60,
+    })
+
+    expect(verifyPreviewMcpToken(badOrigin)).toBeNull()
+
+    const emptyTurnKey = signClaims({
+      aud: 'nuphos-preview-mcp',
+      sub: 'user-1',
+      own: 'user-1',
+      sid: 'sess-1',
+      tid: 'team-1',
+      ori: 'https://api.example.com',
+      tky: '',
+      tor: 'user',
+      iat: now,
+      exp: now + 60,
+    })
+
+    expect(verifyPreviewMcpToken(emptyTurnKey)).toBeNull()
   })
 })

@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
+import { setSessionResumeFence } from '@/mexerica/handoff-admission'
 
 import { registry, sessionsByConversation, sessionCreations } from './agent-chat-registry'
 import { attachOpenAbSession } from './openab-session-attach'
@@ -9,6 +11,8 @@ import type { AcpHttpMcpServer } from './openab-acp-client'
 import type { OpenAbSessionRuntime } from './openab-acp-session'
 import type { RuntimeDefaults } from './openab-acp-session'
 import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
+import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
+import type { HandoffLoadFence } from '@/mexerica/handoff-admission'
 
 export async function openConversationSession(
   teamId: string,
@@ -21,6 +25,12 @@ export async function openConversationSession(
   runtime: OpenAbSessionRuntime | undefined,
   onFreshSession?: () => void,
   conversationOwnerUserId = userId,
+  turnIdentity?: {
+    turnKey?: string
+    turnOrigin?: AgentSessionOrigin
+    handoffAdoptionId?: string
+    confirmBeforeLoad?: () => Promise<HandoffLoadFence | null>
+  },
 ): Promise<TeamSession> {
   const key = `${teamId}:${conversationId}`
   const route = runtimeRoute(endpoint)
@@ -37,6 +47,7 @@ export async function openConversationSession(
       runtime,
       onFreshSession,
       conversationOwnerUserId,
+      turnIdentity,
     )
   const pending = sessionCreations.get(key)
 
@@ -80,6 +91,11 @@ export async function openConversationSession(
         endpoint,
         mcpServers,
         ...(systemPrompt ? { systemPrompt } : {}),
+        ...(turnIdentity?.turnKey ? { turnKey: turnIdentity.turnKey } : {}),
+        ...(turnIdentity?.turnOrigin ? { turnOrigin: turnIdentity.turnOrigin } : {}),
+        ...(turnIdentity?.handoffAdoptionId
+          ? { handoffAdoptionId: turnIdentity.handoffAdoptionId }
+          : {}),
         runtime: { ...runtime, defaults, ...(workingDirectory && { workingDirectory }) },
         contextDeliveredAt: Date.now(),
       }
@@ -88,19 +104,22 @@ export async function openConversationSession(
     }
 
     try {
-      const { openabSessionId, fresh, defaults, workingDirectory } = await attachOpenAbSession(
-        client,
-        teamId,
-        conversationId,
-        endpoint,
-        mcpServers,
-        systemPrompt,
-        runtime,
-        observe,
-      )
+      const { openabSessionId, fresh, defaults, workingDirectory, resumeFence } =
+        await attachOpenAbSession(
+          client,
+          teamId,
+          conversationId,
+          endpoint,
+          mcpServers,
+          systemPrompt,
+          runtime,
+          observe,
+          turnIdentity?.confirmBeforeLoad,
+        )
 
       if (fresh) onFreshSession?.()
       if (!session) observe(openabSessionId, defaults, workingDirectory)
+      if (session && resumeFence) setSessionResumeFence(session, resumeFence)
     } catch (error) {
       session?.stopObserving?.()
       if (sessionsByConversation.get(key) === session) sessionsByConversation.delete(key)

@@ -8,6 +8,7 @@ import {
   isSessionCommand,
   type ActionIntent,
   type ApprovalChallenge,
+  type ApprovalLock,
   type ApprovalResponse,
 } from './v1.2.ts'
 
@@ -44,7 +45,11 @@ export function createApprovalSlot(now: () => number = Date.now) {
   const hash = (value: unknown) => digest(key, value)
   let pending: Pending | undefined
 
-  function issue(intent: ActionIntent, redactedSummary: string): ApprovalChallenge {
+  function issue(
+    intent: ActionIntent,
+    redactedSummary: string,
+    lock?: ApprovalLock,
+  ): ApprovalChallenge {
     pending = undefined
     if (!isActionIntent(intent) || !isExecutionMode(intent.grant.mode))
       throw new TypeError('Invalid intent')
@@ -65,6 +70,7 @@ export function createApprovalSlot(now: () => number = Date.now) {
       expiresAt: issuedAt + APPROVAL_TTL_MS,
       decision: 'pending',
       redactedSummary,
+      ...(lock ? { lock } : {}),
     }
     if (!isApprovalChallenge(challenge)) throw new TypeError('Invalid challenge')
     pending = { challenge, grantHash: hash(intent.grant), snapshotId, approved: false }

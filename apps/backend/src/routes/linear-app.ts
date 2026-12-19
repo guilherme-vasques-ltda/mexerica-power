@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { appLink } from '@/mexerica/app-link'
-
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -19,6 +17,9 @@ import { finishConnectorOAuth, reboundAccess } from '@/lib/connector-oauth'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { appLink } from '@/mexerica/app-link'
+import { BotDispatchTransientError } from '@/mexerica/bot-dispatch/idempotency'
+import { dispatchLinearBotWebhook } from '@/mexerica/bot-dispatch/linear-dispatch'
 import { linearPendingOAuth, teamByosBindings } from '@/models'
 
 import type { BindingAccess, LinearWorkspaceBinding } from '@/models'
@@ -151,7 +152,8 @@ export async function persistLinearBinding(
     { _id: teamId },
     { projection: { linearWorkspaces: 1 } },
   )
-  const existing = existingDoc?.linearWorkspaces?.find((w) => w.workspaceId === draft.workspaceId)
+  const workspaces: LinearWorkspaceBinding[] | undefined = existingDoc?.linearWorkspaces
+  const existing = workspaces?.find((w) => w.workspaceId === draft.workspaceId)
   const bindingId = existing?.id ?? new ObjectId()
   const binding: LinearWorkspaceBinding = {
     ...draft,
@@ -240,6 +242,14 @@ linearAppRoutes.post('/webhook', async (c) => {
     )
   }
   await applyLinearIssueWebhook(payload)
+  try {
+    await dispatchLinearBotWebhook(payload, c.req.header('Linear-Delivery') ?? '')
+  } catch (error) {
+    if (error instanceof BotDispatchTransientError) {
+      throw new AppError(503, 'bot_dispatch_unavailable', error.message)
+    }
+    throw error
+  }
   logEvent('info', 'linear.webhook.acknowledged', {
     type: payload.type ?? 'unknown',
     action: payload.action ?? 'unknown',

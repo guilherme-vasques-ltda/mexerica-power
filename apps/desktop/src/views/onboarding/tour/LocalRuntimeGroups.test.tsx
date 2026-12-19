@@ -91,7 +91,7 @@ test('runtimes not yet checked or not checkable sit under no heading, labelled R
     const last = list.sections().at(-1)
 
     assert.equal(last?.title, null)
-    assert.equal(last?.label, 'Runtimes')
+    assert.equal(last?.label, 'AIs')
     assert.deepEqual(last?.rows, ['hermes:unavailable', 'pi:checking'])
   } finally {
     await list.unmount()

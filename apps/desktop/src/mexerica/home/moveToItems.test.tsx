@@ -79,7 +79,7 @@ const labels = (list: ContextMenuItem[]) =>
 test('a Bot’s menu lists each Session, My Bots and a new Session, and marks where it is', () => {
   const list = moveToItems('t1', 'u1', bot)
 
-  assert.deepEqual(labels(list), ['Move to', 'Loja', 'Clientes', 'My Bots', 'New Session…', '-'])
+  assert.deepEqual(labels(list), ['Move to', 'Loja', 'Clientes', 'My Bots', 'New group…', '-'])
   assert.deepEqual(
     list.map((entry) => ('hint' in entry && entry.hint ? 'here' : '')),
     ['', 'here', '', '', '', ''],

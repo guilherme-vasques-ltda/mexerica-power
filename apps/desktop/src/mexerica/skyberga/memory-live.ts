@@ -15,6 +15,7 @@ import type {
   LiveSnapshot,
   SkybergaLiveBridge,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
+import type { LiveCaption } from '../../../../../packages/skyberga/src/v1.5.ts'
 
 type Broadcast = LiveSnapshot['broadcast']
 type Scope = { sessionId: string; generation: number }
@@ -37,6 +38,9 @@ export type MemoryLiveBridge = SkybergaLiveBridge & {
   current: () => LiveSnapshot | null
   /** What main would push next: any value, as a real preload could hand over anything. */
   publish: (next: unknown) => void
+  /** A caption main would push next, as is. */
+  caption: (next: unknown) => void
+  onCaption: (listener: (caption: LiveCaption) => void) => () => void
 }
 
 const SILENT = { active: false, micLive: false, screenLive: false, speaking: false } as const
@@ -49,6 +53,7 @@ export function createMemoryLiveBridge(
 ): MemoryLiveBridge {
   const now = options.now ?? Date.now
   const listeners = new Set<(snapshot: LiveSnapshot) => void>()
+  const captions = new Set<(caption: LiveCaption) => void>()
   let snapshot = initial
   const tell = (next: unknown) => {
     for (const listener of listeners) (listener as (value: unknown) => void)(next)
@@ -165,6 +170,16 @@ export function createMemoryLiveBridge(
     publish(next) {
       if (isLiveSnapshot(next)) snapshot = next
       tell(next)
+    },
+    caption(next) {
+      for (const listener of captions) (listener as (value: unknown) => void)(next)
+    },
+    onCaption(listener) {
+      captions.add(listener)
+
+      return () => {
+        captions.delete(listener)
+      }
     },
     getSnapshot: () => Promise.resolve(snapshot),
     command(command) {

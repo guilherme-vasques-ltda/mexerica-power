@@ -5,7 +5,11 @@ import type { ChatUiCatalogId } from '@mexerica/chat-ui'
  * server offers the model only these; any other block reaches this app as its Markdown fallback.
  * A block joins the list in the same change that ships its renderer.
  */
-export const DESKTOP_UI_CATALOG: readonly ChatUiCatalogId[] = ['info-card@1']
+export const DESKTOP_UI_CATALOG: readonly ChatUiCatalogId[] = [
+  'info-card@1',
+  'link-preview@1',
+  'map@1',
+]
 
 /** What /agent/mexerica-chat-ui/capabilities announced; an older server announces nothing. */
 export type ChatUiServerCapabilities = { uiCatalog: boolean; renderUi: boolean; catalog: string[] }

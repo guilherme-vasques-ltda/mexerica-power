@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { serializeConversationDoc } from './transcript'
@@ -134,4 +135,29 @@ test('an answer its turn is delivering shows no waiting note', () => {
   })
 
   expect(delivering).not.toHaveProperty('waitingAnswers')
+})
+
+test('internal Slack decision refs and revision are stripped from public conversation responses', () => {
+  const body = serializeConversationDoc({
+    sessionId: 's1',
+    inputRequests: [
+      {
+        id: 'q1',
+        category: 'preference',
+        question: 'Deploy?',
+        options: ['Yes', 'No'],
+        revision: 2,
+        slackPublishPending: true,
+        slackMessages: [{ workspaceId: 'T1', channel: 'C1', ts: '1700.1', threadTs: '1700.0' }],
+        askedAt: askedAt(1),
+        status: 'open',
+      },
+    ],
+  })
+  const [serialized] = body.inputRequests as Record<string, unknown>[]
+
+  expect(serialized?.id).toBe('q1')
+  expect(serialized).not.toHaveProperty('slackMessages')
+  expect(serialized).not.toHaveProperty('slackPublishPending')
+  expect(serialized).not.toHaveProperty('revision')
 })

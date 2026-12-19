@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { upsertSlackReplyFeedback } from '@/lib/slack/agent-bot'
 import { canVerifySlackRequests, verifySlackSignature } from '@/lib/slack/api'
 import { HOME_REFRESH_ACTION } from '@/lib/slack/home-tab'
+import { isDecisionChoiceAction, isDecisionOpenAction } from '@/mexerica/slack-decision-cards'
+import { handleDecisionChoiceInteraction } from '@/mexerica/slack-decision-decide'
 import { publishHomeTabForUser } from '@/routes/slack/home'
 import {
   PERMISSION_APPROVE_ACTION,
@@ -157,6 +160,30 @@ async function handleSlackInteraction(
       })
     })
 
+    return null
+  }
+
+  if (isDecisionChoiceAction(action.action_id)) {
+    void handleDecisionChoiceInteraction({
+      slackWorkspaceId,
+      slackUserId,
+      actionId: action.action_id,
+      value: action.value ?? '',
+      responseUrl: payload.response_url,
+      channelId: payload.channel?.id ?? payload.container?.channel_id,
+      messageTs: payload.message?.ts ?? payload.container?.message_ts,
+      threadTs: payload.message?.thread_ts ?? payload.container?.thread_ts,
+    }).catch((err: unknown) => {
+      logError('slack.decision.decide.error', err, {
+        slack_workspace_id: slackWorkspaceId,
+        slack_user_id: slackUserId,
+      })
+    })
+
+    return null
+  }
+
+  if (isDecisionOpenAction(action.action_id)) {
     return null
   }
 
