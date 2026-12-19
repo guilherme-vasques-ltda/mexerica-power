@@ -35,6 +35,8 @@
     "test-fixtures/plugins/*.tsx",
     "test-fixtures/skyberga/*.tsx",
     "test-fixtures/plugins/*.ts",
+    "test-fixtures/personal-save/*.tsx",
+    "test-fixtures/personal-save/*.ts",
     "test-fixtures/projects/*.tsx",
     "test-fixtures/projects/*.ts",
     "test-fixtures/skills/*.tsx",

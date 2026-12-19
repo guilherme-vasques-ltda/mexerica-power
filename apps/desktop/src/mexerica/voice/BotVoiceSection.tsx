@@ -12,7 +12,7 @@ import { botCallProviders, offeredBotLive } from './bot-voice'
 import { BotLiveRows } from './BotLiveRows'
 import { BotVoiceBadge } from './BotVoiceBadge'
 import { VOICE_PROVIDER_INFO } from './providers'
-import { SettingsCard, SettingsRow } from './SettingsCard'
+import { SettingsCard, SettingsRow, SettingsSubRow } from './SettingsCard'
 import { voiceLabel } from './speech-voices'
 import { useBotVoice, useSaveBotVoice } from './use-bot-voice'
 import { useVoiceCapabilities, useVoiceKeys, voiceKey } from './use-voice'
@@ -103,11 +103,13 @@ export function BotVoiceSection({
     <SettingsCard
       title={t('Voice')}
       tag={<BotVoiceBadge badge={view.badge} />}
-      description={t('How this Bot reads its replies aloud and whether people can call it.')}
+      description={t(
+        'Read aloud: you hear a reply the Bot already wrote. Call: you talk to the Bot and it answers out loud, like a phone call.',
+      )}
     >
       <SettingsRow
         label={t('This Bot can speak')}
-        description={t('Off, it only answers in text.')}
+        description={t('Lets people hear its replies. Off, it only answers in text.')}
         control={
           <Switch
             checked={current.speaks}
@@ -122,13 +124,13 @@ export function BotVoiceSection({
           label={t('Which voice')}
           description={
             own
-              ? t('This Bot has a voice of its own.')
-              : t('It follows your choices in Settings > Voice.')
+              ? t('A voice just for this Bot, chosen below.')
+              : t('Uses the voice and calls you chose in Settings > Voice.')
           }
           control={
             <AppSelect
               size="sm"
-              className="w-44"
+              className="w-52"
               value={current.mode}
               options={[
                 { value: 'default', label: t('Account default') },
@@ -149,7 +151,7 @@ export function BotVoiceSection({
             control={
               <AppSelect
                 size="sm"
-                className="w-44"
+                className="w-52"
                 value={reader}
                 options={readers.map((value) => ({
                   value,
@@ -164,11 +166,10 @@ export function BotVoiceSection({
             }
           >
             {readAloud?.provider === 'device' && deviceVoices.length > 0 && (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[12px] text-secondary">{t('Computer voice')}</span>
+              <SettingsSubRow label={t('Computer voice')}>
                 <AppSelect
                   size="sm"
-                  className="w-44"
+                  className="w-52"
                   value={readAloud.voice ?? DEFAULT_VOICE}
                   options={[
                     { value: DEFAULT_VOICE, label: t('Default voice') },
@@ -184,14 +185,13 @@ export function BotVoiceSection({
                   }
                   ariaLabel={t('Computer voice')}
                 />
-              </div>
+              </SettingsSubRow>
             )}
             {readAloud && readAloud.provider !== 'device' && offers?.[readAloud.provider] && (
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-[12px] text-secondary">{t('Reading voice')}</span>
+              <SettingsSubRow label={t('Reading voice')}>
                 <AppSelect
                   size="sm"
-                  className="w-44"
+                  className="w-52"
                   value={readAloud.voice}
                   options={(offers[readAloud.provider]?.voices ?? []).map((name) => ({
                     value: name,
@@ -202,7 +202,7 @@ export function BotVoiceSection({
                   }
                   ariaLabel={t('Reading voice')}
                 />
-              </div>
+              </SettingsSubRow>
             )}
             {readAloud && readAloud.provider !== 'device' && readAloud.voice && (
               <div className="flex justify-end">
@@ -226,7 +226,7 @@ export function BotVoiceSection({
         </>
       )}
       <p className="px-4 py-3 text-[12px] text-tertiary">
-        {t('Listening to a reply or calling uses the key of whoever is using the app.')}
+        {t('Who pays: whoever listens or calls uses their own voice key.')}
       </p>
     </SettingsCard>
   )

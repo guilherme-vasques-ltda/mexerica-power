@@ -29,6 +29,8 @@ declare -A segredo=(
   [MEXERICA_WHATSAPP_RUN_TURNS]='MEXERICA_WHATSAPP_SESSION_KEY'
   # Os Documentos do Cofre precisam de armazenamento duravel proprio (pasta em volume ou balde).
   [MEXERICA_VAULT_ENTRIES]='MEXERICA_VAULT_FILES_DIR MEXERICA_VAULT_FILES_S3_BUCKET'
+  # O bucket proprio de cada pessoa guarda as chaves dele cifradas; sem a chave, nao liga.
+  [MEXERICA_BOT_STORAGE_S3]='MEXERICA_BOT_STORAGE_ENCRYPTION_KEY'
 )
 
 # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
