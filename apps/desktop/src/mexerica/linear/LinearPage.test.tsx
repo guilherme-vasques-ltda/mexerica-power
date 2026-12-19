@@ -380,6 +380,16 @@ async function render(
       await wait()
     })
   }
+  const waitForText = async (needle: string, timeout = 2000) => {
+    const started = Date.now()
+
+    while (!text().includes(needle)) {
+      if (Date.now() - started > timeout) throw new Error(`Waiting for text: ${needle}`)
+      await act(async () => {
+        await wait(10)
+      })
+    }
+  }
   const refresh = async () => {
     await act(async () => {
       ;(globalThis.window as unknown as Window).dispatchEvent(
@@ -402,6 +412,7 @@ async function render(
     checkboxByLabel,
     release,
     refresh,
+    waitForText,
     unmount: async () => {
       windowApi.mexericaLinearList = originalList
       await act(() => root.unmount())
@@ -462,7 +473,7 @@ test('a new sign-in account shows the success notice and hides the account legen
   await view.click(view.buttons('Sign in')[0])
   current = status([oauthAccount()])
   await view.refresh()
-  assert.ok(view.text().includes('Linear 1'))
+  await view.waitForText('Linear 1')
   assert.ok(
     view
       .text()
@@ -491,7 +502,7 @@ test('pasting a personal key connects it with the detail, note and notice', asyn
     'team',
     'lin_api_ficticia_123',
   ])
-  assert.ok(view.text().includes('Pessoal'))
+  await view.waitForText('Pessoal')
   assert.ok(
     view
       .text()
@@ -682,7 +693,7 @@ test('the page loads with a skeleton and a failed list shows a translated retry'
   listError = null
   current = status([account()])
   await failed.click(failed.buttons('Retry')[0])
-  assert.ok(failed.text().includes('Acme'))
+  await failed.waitForText('Acme')
   await failed.unmount()
 })
 
@@ -761,7 +772,7 @@ test('the card detail starts with the account type and renames a key account', a
     KEY_ID,
     'Acme Nova',
   ])
-  assert.ok(view.text().includes('Acme Nova'))
+  await view.waitForText('Acme Nova')
   await view.unmount()
 })
 
@@ -788,8 +799,8 @@ test('renaming and disconnecting sign-in and workspace accounts reuse the existi
     },
   })
 
-  assert.ok(view.text().includes('Linear pessoal'))
-  assert.ok(view.text().includes('Personal account · Acme · ana@example.com'))
+  await view.waitForText('Linear pessoal')
+  await view.waitForText('Personal account · Acme · ana@example.com')
   assert.equal(
     view.text().split('This account is only used when you talk directly to the Bot.').length - 1,
     1,
@@ -897,7 +908,7 @@ test('connecting another account opens the doors and adds the new account to the
   assert.ok(view.text().includes('Personal key'))
   await view.type(view.keyInput()!, 'lin_api_outra')
   await view.click(view.buttons('Connect')[0])
-  assert.ok(view.text().includes('Pessoal'))
+  await view.waitForText('Pessoal')
   assert.ok(view.text().includes('Acme'))
   assert.equal(view.keyInput(), null)
   await view.unmount()
