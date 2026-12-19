@@ -71,4 +71,5 @@
     <string name="mexerica_my_storage_step_mamute_1">Utwórz wiadro w Object Storage.</string>
     <string name="mexerica_my_storage_step_mamute_2">Utwórz klucz dostępu dla tego zasobnika.</string>
     <string name="mexerica_my_storage_step_mamute_3">Skopiuj tutaj nazwę segmentu, adres S3 jego regionu i dwa klucze.</string>
+    <string name="mexerica_my_storage_where">Gdzie to znajdę?</string>
 </resources>

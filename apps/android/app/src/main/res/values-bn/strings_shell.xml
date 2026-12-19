@@ -176,8 +176,4 @@
     <string name="shell_step_up_title">এটা আপনিই নিশ্চিত করুন</string>
     <string name="shell_step_up_body">চালিয়ে যেতে আপনার প্রমাণীকরণকারী অ্যাপ থেকে একটি কোড লিখুন।</string>
     <string name="shell_step_up_continue">চালিয়ে যান</string>
-    <string name="shell_terms_agreement">এগিয়ে গিয়ে আপনি আমাদের %1$s এবং %2$s মেনে নিচ্ছেন।</string>
-    <string name="shell_terms_of_service">সেবার শর্তাবলি</string>
-    <string name="shell_privacy_policy">গোপনীয়তা নীতি</string>
-    <string name="shell_voice_prompt_help">নির্দেশনা বানান আর লেখার ধরন ঠিক করে। রেকর্ডিং OpenAI, Mexerica-র মাধ্যমে, লেখায় রূপান্তর করে।</string>
 </resources>

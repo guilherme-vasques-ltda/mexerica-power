@@ -58,6 +58,21 @@ export function missingCatalog(catalog, languages) {
 
 const ANDROID_ENTRY = /<(string|plurals|string-array) name="(\w+)"([^>]*)>([\s\S]*?)<\/\1>/g
 
+/** Legal Android texts stay English outside the reviewed languages (LegalTextTest). */
+const ANDROID_REVIEWED_ONLY = new Set([
+  'shell_terms_agreement',
+  'shell_terms_of_service',
+  'shell_privacy_policy',
+  'profile_consent_intro',
+  'profile_consent_recipients_body',
+  'profile_consent_choice_body',
+  'profile_deletion_body',
+  'profile_deletion_request_note',
+  'profile_deletion_saved',
+  'profile_withdraw_body',
+  'shell_voice_prompt_help',
+])
+
 const androidEntries = (xml) =>
   [...xml.matchAll(ANDROID_ENTRY)].filter((m) => !m[3].includes('translatable="false"'))
 
@@ -70,7 +85,7 @@ export function missingAndroid(files, qualifiers) {
       const have = new Set(androidEntries(localized[qualifier] ?? '').map((m) => m[2]))
 
       for (const [, kind, entry, , body] of androidEntries(source)) {
-        if (have.has(entry)) continue
+        if (have.has(entry) || ANDROID_REVIEWED_ONLY.has(entry)) continue
         out[qualifier] ??= {}
         out[qualifier][`${name}#${entry}`] = kind === 'string' ? body : `<${kind}>${body}`
       }

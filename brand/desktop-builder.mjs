@@ -74,7 +74,9 @@ export default {
     uninstallerSidebar: installerArt('lateral-windows.bmp'),
     include: installerArt('atualizacao.nsh'),
   },
+  // LZFSE disk image (macOS 10.11+): smaller download, decompressed as fast as the default.
   dmg: {
+    format: 'ULFO',
     background: installerArt('dmg-fundo.png'),
     window: { width: 660, height: 400 },
     contents: [
@@ -103,6 +105,8 @@ export default {
     ],
   },
   win: { extraResources: [engineResource] },
+  // xz at its highest level: a smaller .deb that installs just as fast.
+  deb: { fpm: ['--deb-compression-level', '9'] },
   linux: {
     extraResources: [engineResource],
     executableName: identity.diskSlug,

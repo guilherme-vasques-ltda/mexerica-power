@@ -176,8 +176,4 @@
     <string name="shell_step_up_title">Confirmez votre identité</string>
     <string name="shell_step_up_body">Saisissez un code de votre application d’authentification pour continuer.</string>
     <string name="shell_step_up_continue">Continuer</string>
-    <string name="shell_terms_agreement">En continuant, vous acceptez nos %1$s et notre %2$s.</string>
-    <string name="shell_terms_of_service">Conditions d’utilisation</string>
-    <string name="shell_privacy_policy">Politique de confidentialité</string>
-    <string name="shell_voice_prompt_help">Les instructions guident l’orthographe et le style d’écriture. La voix est transcrite par OpenAI, via Mexerica.</string>
 </resources>

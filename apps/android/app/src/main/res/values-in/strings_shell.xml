@@ -176,8 +176,4 @@
     <string name="shell_step_up_title">Konfirmasi bahwa ini Anda</string>
     <string name="shell_step_up_body">Masukkan kode dari aplikasi autentikator untuk melanjutkan.</string>
     <string name="shell_step_up_continue">Lanjutkan</string>
-    <string name="shell_terms_agreement">Dengan melanjutkan, Anda menyetujui %1$s dan %2$s kami.</string>
-    <string name="shell_terms_of_service">Ketentuan Layanan</string>
-    <string name="shell_privacy_policy">Kebijakan Privasi</string>
-    <string name="shell_voice_prompt_help">Instruksi memandu ejaan dan gaya penulisan. Rekaman ditranskripsi oleh OpenAI melalui Mexerica.</string>
 </resources>

@@ -52,6 +52,20 @@ test('missingAndroid ignores untranslatable entries and keys by file', () => {
   assert.deepEqual(Object.keys(found.ur), ['strings.xml#a', 'strings.xml#c'])
 })
 
+test('missingAndroid leaves legal texts in English outside the reviewed languages', () => {
+  const found = missingAndroid(
+    {
+      'strings_shell.xml': {
+        source: '<resources><string name="shell_terms_of_service">Terms</string></resources>',
+        localized: { de: '<resources></resources>' },
+      },
+    },
+    ['de'],
+  )
+
+  assert.deepEqual(found, {})
+})
+
 test('samePlaceholders compares the placeholders of every platform', () => {
   assert.ok(samePlaceholders('{n} of {cap}', '{cap} में से {n}'))
   assert.ok(samePlaceholders('By continuing, you agree to %1$s and %2$s.', '%2$s و %1$s'))

@@ -71,4 +71,5 @@
     <string name="mexerica_my_storage_step_mamute_1">Создайте корзину в объектном хранилище.</string>
     <string name="mexerica_my_storage_step_mamute_2">Создайте ключ доступа для этого сегмента.</string>
     <string name="mexerica_my_storage_step_mamute_3">Скопируйте сюда имя сегмента, адрес S3 его региона и два ключа.</string>
+    <string name="mexerica_my_storage_where">Где это найти?</string>
 </resources>

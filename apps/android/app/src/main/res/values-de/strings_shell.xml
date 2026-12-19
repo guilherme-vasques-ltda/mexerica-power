@@ -176,8 +176,4 @@
     <string name="shell_step_up_title">Bestätige, dass du es sind</string>
     <string name="shell_step_up_body">Gib einen Code aus deiner Authentifizierungs-App ein, um fortzufahren.</string>
     <string name="shell_step_up_continue">Weiter</string>
-    <string name="shell_terms_agreement">Wenn du fortfährst, stimmst du unseren %1$s und der %2$s zu.</string>
-    <string name="shell_terms_of_service">Nutzungsbedingungen</string>
-    <string name="shell_privacy_policy">Datenschutzerklärung</string>
-    <string name="shell_voice_prompt_help">Die Anweisungen legen Schreibweise und Schreibstil fest. Die Aufnahmen werden von OpenAI über Mexerica transkribiert.</string>
 </resources>

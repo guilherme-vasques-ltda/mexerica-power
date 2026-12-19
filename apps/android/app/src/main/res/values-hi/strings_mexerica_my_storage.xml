@@ -71,4 +71,5 @@
     <string name="mexerica_my_storage_step_mamute_1">ऑब्जेक्ट स्टोरेज में एक बकेट बनाएं।</string>
     <string name="mexerica_my_storage_step_mamute_2">उस बकेट के लिए एक एक्सेस कुंजी बनाएं।</string>
     <string name="mexerica_my_storage_step_mamute_3">बकेट का नाम, उसके क्षेत्र का S3 पता और दो कुंजियाँ यहाँ कॉपी करें।</string>
+    <string name="mexerica_my_storage_where">यह कहाँ मिलेगा?</string>
 </resources>

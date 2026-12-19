@@ -176,8 +176,4 @@
     <string name="shell_step_up_title">Emoañete ha’eha nde</string>
     <string name="shell_step_up_body">Emoinge peteĩ código nde app autenticado-gui eñepyrũ hag̃ua.</string>
     <string name="shell_step_up_continue">Esegíkena</string>
-    <string name="shell_terms_agreement">Eho tenondeve rire emoneĩ ore %1$s ha %2$s.</string>
-    <string name="shell_terms_of_service">Ñe\'ẽme\'ẽ</string>
-    <string name="shell_privacy_policy">Ñemigua Léi</string>
-    <string name="shell_voice_prompt_help">Umi instrucción ohechauka mba’éichapa ojehai. OpenAI ohai umi grabación, Mexerica rupive.</string>
 </resources>

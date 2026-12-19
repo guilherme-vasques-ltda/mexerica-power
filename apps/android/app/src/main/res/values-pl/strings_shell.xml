@@ -176,8 +176,4 @@
     <string name="shell_step_up_title">Potwierdź, że to Ty</string>
     <string name="shell_step_up_body">Aby kontynuować, wprowadź kod z aplikacji uwierzytelniającej.</string>
     <string name="shell_step_up_continue">Kontynuuj</string>
-    <string name="shell_terms_agreement">Kontynuując, akceptujesz nasze %1$s oraz %2$s.</string>
-    <string name="shell_terms_of_service">Warunki korzystania z usługi</string>
-    <string name="shell_privacy_policy">Politykę prywatności</string>
-    <string name="shell_voice_prompt_help">Instrukcje kierują pisownią i stylem pisania. Nagrania transkrybuje OpenAI za pośrednictwem Mexerica.</string>
 </resources>

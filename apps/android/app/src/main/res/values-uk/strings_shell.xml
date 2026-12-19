@@ -176,8 +176,4 @@
     <string name="shell_step_up_title">Підтвердьте, що це ви</string>
     <string name="shell_step_up_body">Щоб продовжити, введіть код із програми автентифікації.</string>
     <string name="shell_step_up_continue">Продовжити</string>
-    <string name="shell_terms_agreement">Продовжуючи, ви приймаєте наші %1$s і %2$s.</string>
-    <string name="shell_terms_of_service">Умови використання</string>
-    <string name="shell_privacy_policy">Політику конфіденційності</string>
-    <string name="shell_voice_prompt_help">Інструкції задають написання і стиль. Записи розшифровує OpenAI через Mexerica.</string>
 </resources>

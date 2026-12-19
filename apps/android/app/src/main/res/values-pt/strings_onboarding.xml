@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+<!-- Copied verbatim from iOS apps/ios/Shared/Localizable.xcstrings (CloudOnboardingTour, MobileOnboardingEntry). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="onboarding_more">Mais</string>
     <string name="onboarding_switch_account">Trocar de conta</string>
     <string name="onboarding_continue">Continuar</string>
@@ -36,9 +38,9 @@
     <string name="onboarding_computer_mail_tab">E-mail · Re: Kickoff do T3</string>
     <string name="onboarding_computer_calendar">Calendário</string>
     <string name="onboarding_computer_mail">E-mail</string>
-    <string name="onboarding_computer_mail_subject">Re: Início do 3º trimestre</string>
+    <string name="onboarding_computer_mail_subject">Re: Kickoff do T3</string>
     <string name="onboarding_computer_mail_to">Para: Dana Chen</string>
-    <string name="onboarding_computer_mail_greeting">Olá, Dana,</string>
+    <string name="onboarding_computer_mail_greeting">Oi, Dana,</string>
     <string name="onboarding_computer_reply">Quinta às 15h combina com a gente. Envio a pauta amanhã.</string>
     <string name="onboarding_computer_tue">ter</string>
     <string name="onboarding_computer_wed">qua</string>
@@ -57,7 +59,7 @@
     <string name="onboarding_tools_more">AWS, Grafana, bancos de dados e mais de 20 se conectam pelo Mexerica no seu computador.</string>
     <string name="onboarding_notifications_title">Saiba quando seu Bot precisa de você</string>
     <string name="onboarding_notifications_detail">Acompanhe o trabalho em andamento na Tela de Bloqueio e receba uma notificação quando terminar ou precisar de uma resposta.</string>
-    <string name="onboarding_notifications_date">Sexta-feira, 20 de novembro</string>
+    <string name="onboarding_notifications_date">sexta-feira, 20 de novembro</string>
     <string name="onboarding_notifications_now">agora</string>
     <string name="onboarding_notifications_standup_done">Concluído. 5 pontos principais e 2 tarefas.</string>
     <string name="onboarding_notifications_frida">Rascunhei respostas para 3 e-mails. Quer revisá-las antes de eu enviar?</string>
@@ -66,13 +68,23 @@
     <string name="onboarding_notifications_later">Mais tarde</string>
     <string name="onboarding_notifications_open_settings">Abrir Configurações</string>
     <string name="onboarding_notifications_turn_on">Ativar</string>
+    <string name="onboarding_try_prompt_gmail">O Gmail está conectado. Resuma meus três e-mails mais recentes sem enviar nada.</string>
+    <string name="onboarding_try_prompt_google_drive">O Google Drive está conectado. Liste até três arquivos que editei recentemente sem alterar nada.</string>
+    <string name="onboarding_try_prompt_google_calendar">O Google Agenda está conectado. Liste meus próximos três eventos sem alterar nada.</string>
+    <string name="onboarding_try_prompt_linear">O Linear está conectado. Liste até três das minhas issues abertas.</string>
+    <string name="onboarding_try_prompt_jira">O Jira está conectado. Liste até três tickets atribuídos a mim.</string>
+    <string name="onboarding_try_prompt_asana">O Asana está conectado. Liste até três das minhas tarefas abertas.</string>
+    <string name="onboarding_try_prompt_trello">O Trello está conectado. Resuma até três cartões dos meus quadros.</string>
+    <string name="onboarding_try_prompt_plaud">O Plaud está conectado. Resuma minha gravação mais recente.</string>
+    <string name="onboarding_try_prompt_github">O GitHub está conectado. Liste até três pull requests ou issues recentes que precisam da minha atenção.</string>
+    <string name="onboarding_try_prompt_sentry">O Sentry está conectado. Liste até três erros recentes ainda não resolvidos.</string>
     <string name="onboarding_claim_title_offer">Comece com um computador grátis</string>
     <string name="onboarding_claim_title_claimed">É seu</string>
     <string name="onboarding_claim_title_starting">Ligando o seu computador</string>
     <string name="onboarding_claim_title_ready">Seu computador está pronto</string>
     <string name="onboarding_claim_title_naming">Dê um nome ao seu primeiro Bot</string>
     <string name="onboarding_claim_title_created">Diga oi para %1$s</string>
-    <string name="onboarding_claim_detail_offer">O Mexerica Engine já está pronto nele, então seus Bots começam na hora. Você também pode conectar o seu próprio computador quando quiser.</string>
+    <string name="onboarding_claim_detail_offer">Tudo já vem pronto nele, então seus Bots começam na hora. Você também pode conectar o seu próprio computador quando quiser.</string>
     <string name="onboarding_claim_detail_offer_opencode">O OpenCode já está pronto nele, então seus Bots começam na hora. Você também pode conectar o seu próprio computador quando quiser.</string>
     <string name="onboarding_claim_detail_claimed">Preparando o seu computador…</string>
     <string name="onboarding_claim_detail_starting">Enquanto ele liga, escolha um rosto para o seu primeiro Bot.</string>
@@ -95,7 +107,7 @@
     <string name="onboarding_claim_idea_week">Planejar minha semana</string>
     <string name="onboarding_claim_idea_meeting">Preparar uma reunião</string>
     <string name="onboarding_claim_check_allocating">Separando o seu computador</string>
-    <string name="onboarding_claim_check_installing">Instalando o Mexerica Engine</string>
+    <string name="onboarding_claim_check_installing">Instalando o que os seus Bots precisam</string>
     <string name="onboarding_claim_check_installing_opencode">Instalando o OpenCode</string>
     <string name="onboarding_claim_check_connecting">Conectando ao Mexerica</string>
     <string name="onboarding_claim_slow">Demorando mais que o normal</string>
@@ -103,7 +115,7 @@
     <string name="onboarding_claim_instabox_body">A InstaBox mantém computadores na nuvem. O seu computador Mexerica é um deles, então seus Bots guardam arquivos e ferramentas num só lugar e continuam trabalhando com o celular bloqueado.</string>
     <string name="onboarding_claim_instabox_visit">Visitar instabox.sh</string>
     <string name="onboarding_claim_failed">Seu computador grátis não ligou. Você pode usar o seu próprio computador.</string>
-    <string name="onboarding_claim_nubie_failed">Não foi possível preparar o Nubie. Tente de novo.</string>
+    <string name="onboarding_claim_nubie_failed">Não foi possível preparar o Mexeriquinha. Tente de novo.</string>
     <string name="onboarding_connector_connect">Conectar %1$s</string>
     <string name="onboarding_connector_try">Experimentar %1$s</string>
     <string name="onboarding_connector_choose">Escolher contas</string>
@@ -111,15 +123,5 @@
     <string name="onboarding_connector_failed">Não foi possível conectar</string>
     <string name="onboarding_connector_ok">OK</string>
     <string name="onboarding_connector_no_credentials">Não foi possível carregar suas contas. Tente de novo.</string>
-    <string name="onboarding_try_prompt_gmail">O Gmail está conectado. Resuma meus três e-mails mais recentes sem enviar nada.</string>
-    <string name="onboarding_try_prompt_google_drive">O Google Drive está conectado. Liste até três arquivos que editei recentemente sem alterar nada.</string>
-    <string name="onboarding_try_prompt_google_calendar">O Google Agenda está conectado. Liste meus próximos três eventos sem alterar nada.</string>
-    <string name="onboarding_try_prompt_linear">O Linear está conectado. Liste até três das minhas issues abertas.</string>
-    <string name="onboarding_try_prompt_jira">O Jira está conectado. Liste até três tickets atribuídos a mim.</string>
-    <string name="onboarding_try_prompt_asana">O Asana está conectado. Liste até três das minhas tarefas abertas.</string>
-    <string name="onboarding_try_prompt_trello">O Trello está conectado. Resuma até três cartões dos meus quadros.</string>
-    <string name="onboarding_try_prompt_plaud">O Plaud está conectado. Resuma minha gravação mais recente.</string>
-    <string name="onboarding_try_prompt_github">O GitHub está conectado. Liste até três pull requests ou issues recentes que precisam da minha atenção.</string>
-    <string name="onboarding_try_prompt_sentry">O Sentry está conectado. Liste até três erros recentes ainda não resolvidos.</string>
     <string name="my_workspace">Meu espaço de trabalho</string>
 </resources>

@@ -71,4 +71,5 @@
     <string name="mexerica_my_storage_step_mamute_1">Creá un bucket en Object Storage.</string>
     <string name="mexerica_my_storage_step_mamute_2">Creá una clave de acceso para ese bucket.</string>
     <string name="mexerica_my_storage_step_mamute_3">Copiá aquí el nombre del bucket, la dirección S3 de su región y las dos claves.</string>
+    <string name="mexerica_my_storage_where">¿Dónde encuentro esto?</string>
 </resources>
