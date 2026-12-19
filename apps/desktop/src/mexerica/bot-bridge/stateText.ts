@@ -32,7 +32,7 @@ export function stateText(state: BridgeState, now: number) {
     case 'waiting':
       return t('Connected — waiting for Grok to fetch your message')
     case 'seen':
-      return t('Last check: {time}', { time: ago(state.at, now, locale) })
+      return t('Last contact from Grok: {time}', { time: ago(state.at, now, locale) })
     case 'unknown':
       return t('Connected to Grok')
   }

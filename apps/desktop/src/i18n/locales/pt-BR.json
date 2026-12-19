@@ -3957,7 +3957,7 @@
   "Last check": "Da última vez",
   "Last check ({time})": "Da última vez ({time})",
   "Last check skipped: computer or AI account unavailable.": "Última verificação pulada: computador ou conta de IA indisponível.",
-  "Last check: {time}": "Última busca: {time}",
+  "Last contact from Grok: {time}": "Último contato do Grok: {time}",
   "Last delivery failed {when}: {error}": "A última entrega falhou {when}: {error}",
   "Last delivery succeeded {when} (HTTP {status}).": "A última entrega foi concluída {when} (HTTP {status}).",
   "Last done {date}": "Última vez em {date}",

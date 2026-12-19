@@ -3957,7 +3957,7 @@
   "Last check": "ตรวจล่าสุด",
   "Last check ({time})": "ตรวจล่าสุด ({time})",
   "Last check skipped: computer or AI account unavailable.": "ข้ามการตรวจสอบล่าสุด: คอมพิวเตอร์หรือบัญชี AI ไม่พร้อมใช้งาน",
-  "Last check: {time}": "ตรวจล่าสุด: {time}",
+  "Last contact from Grok: {time}": "Grok ติดต่อล่าสุด: {time}",
   "Last delivery failed {when}: {error}": "การส่งครั้งล่าสุดล้มเหลว {when}: {error}",
   "Last delivery succeeded {when} (HTTP {status}).": "การส่งครั้งล่าสุดสำเร็จ {when} (HTTP {status})",
   "Last done {date}": "ทำล่าสุด {date}",

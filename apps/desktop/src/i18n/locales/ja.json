@@ -3957,7 +3957,7 @@
   "Last check": "前回の確認",
   "Last check ({time})": "前回の確認（{time}）",
   "Last check skipped: computer or AI account unavailable.": "前回のチェックをスキップしました: コンピューターまたはAIアカウントが利用できません。",
-  "Last check: {time}": "最終確認: {time}",
+  "Last contact from Grok: {time}": "Grok の最終接続: {time}",
   "Last delivery failed {when}: {error}": "最後の配信は {when} に失敗しました: {error}",
   "Last delivery succeeded {when} (HTTP {status}).": "最後の配信は {when} に成功しました（HTTP {status}）。",
   "Last done {date}": "最終実施 {date}",

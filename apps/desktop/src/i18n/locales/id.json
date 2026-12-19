@@ -3957,7 +3957,7 @@
   "Last check": "Pemeriksaan terakhir",
   "Last check ({time})": "Pemeriksaan terakhir ({time})",
   "Last check skipped: computer or AI account unavailable.": "Pemeriksaan terakhir dilewati: komputer atau akun AI tidak tersedia.",
-  "Last check: {time}": "Pemeriksaan terakhir: {time}",
+  "Last contact from Grok: {time}": "Kontak terakhir Grok: {time}",
   "Last delivery failed {when}: {error}": "Pengiriman terakhir gagal {when}: {error}",
   "Last delivery succeeded {when} (HTTP {status}).": "Pengiriman terakhir berhasil {when} (HTTP {status}).",
   "Last done {date}": "Terakhir dilakukan {date}",

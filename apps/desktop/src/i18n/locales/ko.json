@@ -3957,7 +3957,7 @@
   "Last check": "마지막 확인",
   "Last check ({time})": "마지막 확인 ({time})",
   "Last check skipped: computer or AI account unavailable.": "마지막 확인 건너뜀: 컴퓨터 또는 AI 계정을 사용할 수 없습니다.",
-  "Last check: {time}": "마지막 확인: {time}",
+  "Last contact from Grok: {time}": "Grok 마지막 연결: {time}",
   "Last delivery failed {when}: {error}": "마지막 전송 실패({when}): {error}",
   "Last delivery succeeded {when} (HTTP {status}).": "마지막 전송 성공({when}, HTTP {status}).",
   "Last done {date}": "마지막 수행 {date}",

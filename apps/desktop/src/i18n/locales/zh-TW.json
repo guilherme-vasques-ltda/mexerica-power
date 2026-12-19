@@ -3957,7 +3957,7 @@
   "Last check": "上次查看",
   "Last check ({time})": "上次查看（{time}）",
   "Last check skipped: computer or AI account unavailable.": "上次檢查已略過：電腦或 AI 帳號無法使用。",
-  "Last check: {time}": "上次查看：{time}",
+  "Last contact from Grok: {time}": "Grok 上次聯絡：{time}",
   "Last delivery failed {when}: {error}": "上次傳送失敗（{when}）：{error}",
   "Last delivery succeeded {when} (HTTP {status}).": "上次傳送成功（{when}，HTTP {status}）。",
   "Last done {date}": "上次完成 {date}",
