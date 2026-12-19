@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 
 import { config } from '@/config'
+import { bergaActsAllowed } from '@/config/mexerica-voice'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { meterVoiceUse } from '@/mexerica/metering/sources'
@@ -198,8 +199,20 @@ export function createMexericaVoiceRoutes(
       deps.now(),
     )
 
+  // Acting by voice is offered to the people it is on for, in the team they ask about, and nobody else.
+  const actsHere = (c: {
+    req: { query: (name: string) => string | undefined }
+    get: (key: 'userId') => string
+  }) => bergaActsAllowed(settings, c.req.query('teamId'), c.get('userId'))
+
   app.get('/capabilities', (c) => {
     const voice = offer()
+
+    if (voice?.relay?.bergaActs && !actsHere(c)) {
+      const { bergaActs: _off, ...relay } = voice.relay
+
+      return c.json({ voice: { ...voice, relay } })
+    }
 
     return c.json(voice ? { voice } : {})
   })
@@ -212,7 +225,7 @@ export function createMexericaVoiceRoutes(
     )
 
   app.route('/bots', botVoiceRoutes(offer, { ...deps, account }))
-  mountBergaDrive(app, () => offer()?.relay?.bergaActs === 1, deps)
+  mountBergaDrive(app, (c) => offer()?.relay?.bergaActs === 1 && actsHere(c), deps)
   app.route(
     '/audio-tools',
     audioToolRoutes(offer, { choices: deps.audioTools, ownedBot: deps.ownedBot }),

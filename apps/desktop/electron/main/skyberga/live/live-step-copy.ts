@@ -3,9 +3,18 @@
 import { redactAxLabel } from '../../mexerica/skyberga/decision-redaction.ts'
 import type { Locale } from './live-indicator-copy.ts'
 import type { ToolRefusal } from './live-transport.ts'
+import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 
 export type LiveDoing =
-  'click' | 'right_click' | 'type' | 'scroll' | 'point' | 'show' | 'find' | 'check'
+  | 'click'
+  | 'right_click'
+  | 'type'
+  | 'scroll'
+  | 'point'
+  | 'show'
+  | 'find'
+  | 'check'
+  | LiveDirectStep['action']
 /** What a Live tool is doing or how it ended, before it becomes words in the panel's step line. */
 export type LiveStepLine =
   | { kind: 'doing'; doing: LiveDoing; label: string }
@@ -31,6 +40,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: 'Showing {label}',
       find: 'Looking for {label}',
       check: 'Checking {label}',
+      keys: 'Pressing {label}',
+      window_scroll: 'Scrolling…',
+      open_app: 'Opening {label}',
+      switch_app: 'Switching to {label}',
+      open_url: 'Opening website…',
     },
     done: 'Done',
     failed: {
@@ -48,6 +62,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: 'You are using the mouse or keyboard.',
       target_changed: 'The window changed before the action.',
       failed: 'It did not work.',
+      act_only: 'Keys and scrolling only in Act mode.',
+      locked: 'I stopped: this is a payment or Vault screen. This part is yours.',
     },
   },
   'pt-BR': {
@@ -60,6 +76,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: 'Mostrando {label}',
       find: 'Procurando {label}',
       check: 'Conferindo {label}',
+      keys: 'Apertando {label}',
+      window_scroll: 'Rolando…',
+      open_app: 'Abrindo {label}',
+      switch_app: 'Indo para {label}',
+      open_url: 'Abrindo site…',
     },
     done: 'Pronto',
     failed: {
@@ -77,6 +98,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: 'Você está usando o mouse ou o teclado.',
       target_changed: 'A janela mudou antes da ação.',
       failed: 'Não deu certo.',
+      act_only: 'Teclas e rolagem só no modo Agir.',
+      locked: 'Parei: é uma tela de pagamento ou do Cofre. Essa parte é com você.',
     },
   },
   es: {
@@ -89,6 +112,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: 'Mostrando {label}',
       find: 'Buscando {label}',
       check: 'Comprobando {label}',
+      keys: 'Pulsando {label}',
+      window_scroll: 'Desplazando…',
+      open_app: 'Abriendo {label}',
+      switch_app: 'Cambiando a {label}',
+      open_url: 'Abriendo sitio…',
     },
     done: 'Listo',
     failed: {
@@ -106,6 +134,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: 'Estás usando el ratón o el teclado.',
       target_changed: 'La ventana cambió antes de la acción.',
       failed: 'No funcionó.',
+      act_only: 'Teclas y desplazamiento solo en el modo Actuar.',
+      locked: 'Me detuve: es una pantalla de pago o del Cofre. Esta parte es tuya.',
     },
   },
   fr: {
@@ -118,6 +148,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: 'Affichage de {label}',
       find: 'Recherche de {label}',
       check: 'Vérification de {label}',
+      keys: 'Appui sur {label}',
+      window_scroll: 'Défilement…',
+      open_app: 'Ouverture de {label}',
+      switch_app: 'Passage à {label}',
+      open_url: 'Ouverture du site…',
     },
     done: 'Terminé',
     failed: {
@@ -135,6 +170,9 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: 'Vous utilisez la souris ou le clavier.',
       target_changed: 'La fenêtre a changé avant l’action.',
       failed: 'Cela n’a pas fonctionné.',
+      act_only: 'Touches et défilement seulement en mode Agir.',
+      locked:
+        'Je me suis arrêté : c’est un écran de paiement ou du Coffre. Cette partie est pour vous.',
     },
   },
   'zh-TW': {
@@ -147,6 +185,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: '正在顯示 {label}',
       find: '正在尋找 {label}',
       check: '正在確認 {label}',
+      keys: '正在按下 {label}',
+      window_scroll: '正在捲動…',
+      open_app: '正在打開 {label}',
+      switch_app: '正在切換到 {label}',
+      open_url: '正在打開網站…',
     },
     done: '完成',
     failed: {
@@ -164,6 +207,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: '你正在使用滑鼠或鍵盤。',
       target_changed: '視窗在動作前已改變。',
       failed: '沒有成功。',
+      act_only: '按鍵和捲動只能在「執行」模式使用。',
+      locked: '我停下來了：這是付款或保險箱畫面。這部分請你來。',
     },
   },
   'zh-CN': {
@@ -176,6 +221,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: '正在显示 {label}',
       find: '正在查找 {label}',
       check: '正在确认 {label}',
+      keys: '正在按下 {label}',
+      window_scroll: '正在滚动…',
+      open_app: '正在打开 {label}',
+      switch_app: '正在切换到 {label}',
+      open_url: '正在打开网站…',
     },
     done: '完成',
     failed: {
@@ -193,6 +243,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: '你正在使用鼠标或键盘。',
       target_changed: '窗口在操作前已改变。',
       failed: '没有成功。',
+      act_only: '按键和滚动只能在“执行”模式使用。',
+      locked: '我停下来了：这是付款或保险箱页面。这部分请你来。',
     },
   },
   ja: {
@@ -205,6 +257,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: '{label} を表示中',
       find: '{label} を探しています',
       check: '{label} を確認中',
+      keys: '{label} を押しています',
+      window_scroll: 'スクロール中…',
+      open_app: '{label} を開いています',
+      switch_app: '{label} に切り替えています',
+      open_url: 'サイトを開いています…',
     },
     done: '完了',
     failed: {
@@ -222,6 +279,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: 'マウスかキーボードを使用中です。',
       target_changed: '操作の前にウインドウが変わりました。',
       failed: 'うまくいきませんでした。',
+      act_only: 'キー操作とスクロールは実行モードでのみ使えます。',
+      locked: '停止しました：支払いまたは保管庫の画面です。ここはあなたが操作してください。',
     },
   },
   ko: {
@@ -234,6 +293,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: '{label} 표시 중',
       find: '{label} 찾는 중',
       check: '{label} 확인 중',
+      keys: '{label} 누르는 중',
+      window_scroll: '스크롤 중…',
+      open_app: '{label} 여는 중',
+      switch_app: '{label}(으)로 전환 중',
+      open_url: '사이트 여는 중…',
     },
     done: '완료',
     failed: {
@@ -251,6 +315,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: '마우스나 키보드를 사용하고 있습니다.',
       target_changed: '작업 전에 창이 바뀌었습니다.',
       failed: '잘 되지 않았습니다.',
+      act_only: '키 입력과 스크롤은 실행 모드에서만 됩니다.',
+      locked: '멈췄습니다: 결제 또는 금고 화면입니다. 이 부분은 직접 해 주세요.',
     },
   },
   th: {
@@ -263,6 +329,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: 'กำลังแสดง {label}',
       find: 'กำลังหา {label}',
       check: 'กำลังตรวจ {label}',
+      keys: 'กำลังกด {label}',
+      window_scroll: 'กำลังเลื่อน…',
+      open_app: 'กำลังเปิด {label}',
+      switch_app: 'กำลังสลับไปที่ {label}',
+      open_url: 'กำลังเปิดเว็บไซต์…',
     },
     done: 'เสร็จแล้ว',
     failed: {
@@ -280,6 +351,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: 'คุณกำลังใช้เมาส์หรือแป้นพิมพ์',
       target_changed: 'หน้าต่างเปลี่ยนไปก่อนลงมือทำ',
       failed: 'ไม่สำเร็จ',
+      act_only: 'กดปุ่มและเลื่อนได้เฉพาะในโหมดลงมือทำ',
+      locked: 'หยุดแล้ว: นี่คือหน้าชำระเงินหรือหน้าตู้นิรภัย ส่วนนี้คุณต้องทำเอง',
     },
   },
   id: {
@@ -292,6 +365,11 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       show: 'Menampilkan {label}',
       find: 'Mencari {label}',
       check: 'Memeriksa {label}',
+      keys: 'Menekan {label}',
+      window_scroll: 'Menggulir…',
+      open_app: 'Membuka {label}',
+      switch_app: 'Beralih ke {label}',
+      open_url: 'Membuka situs…',
     },
     done: 'Selesai',
     failed: {
@@ -309,6 +387,8 @@ export const LIVE_STEP_COPY: Record<Locale, StepWords> = {
       person_busy: 'Anda sedang memakai mouse atau keyboard.',
       target_changed: 'Jendela berubah sebelum tindakan.',
       failed: 'Tidak berhasil.',
+      act_only: 'Tombol dan gulir hanya di mode Bertindak.',
+      locked: 'Saya berhenti: ini layar pembayaran atau Brankas. Bagian ini untuk Anda.',
     },
   },
 }
@@ -326,4 +406,38 @@ export function liveStepText(line: LiveStepLine, locale: Locale): string {
   const template = words.doing[line.doing]
 
   return label ? template.replace('{label}', () => label) : template.replace('{label}', '').trim()
+}
+
+const KEY_SIGNS: Record<string, string> = {
+  cmd: '⌘',
+  opt: '⌥',
+  ctrl: '⌃',
+  shift: '⇧',
+  return: '↩',
+  enter: '↩',
+  tab: '⇥',
+  escape: '⎋',
+  delete: '⌫',
+  backspace: '⌫',
+  forwarddelete: '⌦',
+  space: '␣',
+  up: '↑',
+  down: '↓',
+  left: '←',
+  right: '→',
+}
+
+/** The step line of a direct step: the keys as signs, the app as named, never the address. */
+export function directLine(step: LiveDirectStep): LiveStepLine {
+  const label =
+    step.action === 'keys'
+      ? step.keys
+          .split('+')
+          .map((part) => KEY_SIGNS[part] ?? part.toUpperCase())
+          .join('')
+      : step.action === 'open_app' || step.action === 'switch_app'
+        ? step.app
+        : ''
+
+  return { kind: 'doing', doing: step.action, label }
 }

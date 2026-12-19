@@ -99,9 +99,15 @@ export type MexericaVoiceSettings = {
   berga?: boolean
   /**
    * Lets a person give, in the app and before a call, what the Berga may do by voice in that one
-   * call (voice/relay/berga-drive.ts). A switch of its own, off by default, and only with `berga`.
+   * call (voice/relay/berga-drive.ts). A switch of its own, on by default, and only with `berga`.
    */
   bergaActs?: boolean
+  /**
+   * Narrows that switch to some people, for an emergency: `team:person` pairs, as their
+   * 24-character ids. Not set, it is on for everyone. Set, it is on for those pairs only; anything
+   * in it that is not such a pair is dropped, so a list with nothing valid is nobody, never everyone.
+   */
+  bergaActsFor?: readonly string[]
   /**
    * Shows each person their month of voice use on their own keys, its approximate cost at the
    * providers' list prices, and an optional monthly cap. On by default; off, the apps show none of
@@ -110,8 +116,30 @@ export type MexericaVoiceSettings = {
   cost?: boolean
 }
 
+const PAIR = /^[a-f0-9]{24}:[a-f0-9]{24}$/u
+const pairs = (raw?: string) => [
+  ...new Set(
+    (raw ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => PAIR.test(entry)),
+  ),
+]
+
+/** Whether this person, in this team, may give the Berga what to do by voice and have it used. */
+export const bergaActsAllowed = (
+  settings: Pick<MexericaVoiceSettings, 'berga' | 'bergaActs' | 'bergaActsFor'>,
+  teamId: string | undefined,
+  userId: string,
+) =>
+  settings.berga === true &&
+  settings.bergaActs === true &&
+  (settings.bergaActsFor === undefined ||
+    (Boolean(teamId) && settings.bergaActsFor.includes(`${teamId}:${userId}`)))
+
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
   const enabled = bool('MEXERICA_VOICE', false)
+  const listed = optional('MEXERICA_VOICE_BERGA_ACTS_ALLOWLIST')?.trim()
 
   return {
     enabled,
@@ -154,7 +182,8 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     }),
     berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
     bergaActs:
-      enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', false),
+      enabled && bool('MEXERICA_VOICE_BERGA', true) && bool('MEXERICA_VOICE_BERGA_ACTS', true),
+    ...(listed ? { bergaActsFor: pairs(listed) } : {}),
     cost: enabled && bool('MEXERICA_VOICE_COST', true),
   }
 }

@@ -9029,6 +9029,7 @@
   "Watching the runtime’s desktop.": "Observation du bureau de l’environnement d’exécution.",
   "Ways to start": "Façons de commencer",
   "We couldn't run an authoritative check (e.g. AWS iam:SimulatePrincipalPolicy was denied) and fell back to inferring from the policy documents.": "Impossible d’effectuer une vérification fiable (par ex. AWS iam:SimulatePrincipalPolicy a été refusé) ; le résultat a été déduit des documents de stratégie.",
+  "We couldn’t create your team. Try again.": "Nous n’avons pas pu créer votre équipe. Réessayez.",
   "We found the {name} CLI on this computer. Nuphos can walk through setup with you, right in a new task.": "La CLI {name} a été détectée sur cet ordinateur. Nuphos peut vous guider dans la configuration, directement dans une nouvelle tâche.",
   "We sent a code to your email.": "Nous avons envoyé un code à votre adresse e-mail.",
   "Weak": "Faible",

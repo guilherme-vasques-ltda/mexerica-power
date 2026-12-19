@@ -112,3 +112,24 @@ test('opens only a safe app by bundle id and only on macOS', async () => {
   await assert.rejects(other.quick.open(safari))
   assert.equal(other.runs.length, 0)
 })
+
+test('Live names an app by bundle id, keeps protection and checks it is running without a shell', async () => {
+  const { quick, runs } = apps('darwin', ['com.example.notes'])
+
+  assert.deepEqual(quick.resolveBundle('com.apple.Safari'), {
+    name: 'com.apple.Safari',
+    bundleId: 'com.apple.Safari',
+    sensitive: false,
+    ownApp: false,
+  })
+  assert.equal(quick.resolveBundle('computer.mexerica.desktop')?.ownApp, true)
+  assert.equal(quick.resolveBundle('com.apple.Passwords')?.sensitive, true)
+  assert.equal(quick.resolveBundle('com.example.notes')?.sensitive, true)
+  for (const id of ['Safari', '-rf; echo', 'com.apple Safari', ''])
+    assert.equal(quick.resolveBundle(id), null, id)
+  assert.equal(apps('linux').quick.resolveBundle('com.apple.Safari'), null)
+  const safari = quick.resolveBundle('com.apple.Safari')!
+
+  assert.equal(await quick.running(safari), false)
+  assert.deepEqual(runs.at(-1), ['/usr/bin/lsappinfo', ['find', 'bundleid=com.apple.Safari']])
+})

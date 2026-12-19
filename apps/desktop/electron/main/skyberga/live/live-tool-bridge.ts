@@ -12,6 +12,8 @@ import type {
 import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
 import { checkStepExpectation, evaluateGoalLocal } from '../../mexerica/skyberga/verify.ts'
 import type { VerificationEvidence } from '../../mexerica/skyberga/verify.ts'
+import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
+import { directLine } from './live-step-copy.ts'
 import type { LiveDoing, LiveStepLine } from './live-step-copy.ts'
 import { readCall, readTool } from './live-tools-schema.ts'
 import type { LiveStep } from './live-tools-schema.ts'
@@ -25,6 +27,8 @@ type Context = {
 }
 type Options = {
   context: (grant: SkybergaGrant) => Context | null
+  /** Steps with no located control (keys, window scroll, apps, web address) run in main. */
+  direct?: (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
   submit: (intent: ActionIntent, turnId: string) => Promise<ToolOutcome>
   /** Optional read-only evidence reader so Live `check` reuses Phase 4 verification rules. */
   verifyCheck?: (
@@ -96,7 +100,7 @@ export function createLiveToolBridge(options: Options) {
     const parsed = seen.size < 256 ? readCall(call.tool, call.input) : null
 
     if (!parsed) return refused('invalid_request')
-    const { selector, step, note } = parsed
+    const { selector, step, note, direct } = parsed
     const fresh = options.context(grant)
 
     if (!fresh) return refused('screen_unavailable')
@@ -132,6 +136,12 @@ export function createLiveToolBridge(options: Options) {
 
     if (!route) return refused('screen_unavailable')
     seen.add(call.id)
+    if (direct) {
+      if (!options.direct || !sameGrant(fresh.grant, grant)) return refused('screen_unavailable')
+      options.step?.(grant, directLine(direct))
+
+      return options.direct(direct, fresh.grant, signal)
+    }
     options.step?.(grant, {
       kind: 'doing',
       doing: doingOf(call.tool, step, note),

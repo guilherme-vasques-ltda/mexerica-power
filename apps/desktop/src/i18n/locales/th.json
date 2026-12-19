@@ -9029,6 +9029,7 @@
   "Watching the runtime’s desktop.": "กำลังดูเดสก์ท็อปของรันไทม์",
   "Ways to start": "วิธีเริ่มต้น",
   "We couldn't run an authoritative check (e.g. AWS iam:SimulatePrincipalPolicy was denied) and fell back to inferring from the policy documents.": "ไม่สามารถตรวจสอบอย่างเป็นทางการได้ (เช่น AWS iam:SimulatePrincipalPolicy ถูกปฏิเสธ) จึงเปลี่ยนไปอนุมานจากเอกสารนโยบายแทน",
+  "We couldn’t create your team. Try again.": "เราสร้างทีมของคุณไม่ได้ ลองอีกครั้ง",
   "We found the {name} CLI on this computer. Nuphos can walk through setup with you, right in a new task.": "เราพบ {name} CLI บนคอมพิวเตอร์เครื่องนี้ Nuphos สามารถพาคุณตั้งค่าได้โดยตรงในงานใหม่",
   "We sent a code to your email.": "เราส่งรหัสไปที่อีเมลของคุณแล้ว",
   "Weak": "อ่อน",

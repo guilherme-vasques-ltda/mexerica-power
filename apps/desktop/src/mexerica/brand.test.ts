@@ -72,3 +72,12 @@ test('terminal commands that have a Mexerica twin show it; the wire ones stay', 
   assert.equal(brandText('「nuphos update」'), '「mexerica update」')
   assert.equal(brandText('use /nuphos enable'), 'use /nuphos enable')
 })
+
+test('the own-server login offers the Mexerica cloud in every language', () => {
+  for (const messages of [{} as Record<string, string>, ...Object.values(MESSAGES)]) {
+    const shown = brandText(messages['Use Nuphos Cloud'] ?? 'Use Nuphos Cloud')
+
+    assert.match(shown, /Mexerica Cloud/)
+    assert.doesNotMatch(shown, /Nuphos/)
+  }
+})
