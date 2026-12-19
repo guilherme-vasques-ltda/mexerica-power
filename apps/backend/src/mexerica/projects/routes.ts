@@ -121,11 +121,17 @@ const sealedId = zv('param', z.object({ noteId: z.string().regex(PROJECT_ID) }))
 const sealedPatch = sealedSchema.extend({ version })
 
 /** What this server announces, with notes and the area only while the operator turns them on. */
-export const projectCapabilities = (notes: boolean, area = false, management = false) => ({
+export const projectCapabilities = (
+  notes: boolean,
+  area = false,
+  management = false,
+  deliverables = false,
+) => ({
   ...MEXERICA_PROJECTS_CAPABILITIES,
   ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
   ...(area ? { projectsArea: 1 } : {}),
   ...(management ? { projectManagement: 1 } : {}),
+  ...(deliverables ? { deliverables: 1 } : {}),
 })
 
 export function createProjectRoutes(
@@ -134,6 +140,7 @@ export function createProjectRoutes(
     notes?: () => boolean
     area?: () => boolean
     management?: () => boolean
+    deliverables?: () => boolean
     owns?: OwnsThread
   } = {},
 ) {
@@ -146,6 +153,7 @@ export function createProjectRoutes(
   }
   const areaOn = deps.area ?? (() => config.projectsArea)
   const managementOn = deps.management ?? (() => config.projectManagement)
+  const deliverablesOn = deps.deliverables ?? (() => config.mexericaProjectDeliverables)
   const app = new Hono<Env>()
 
   app.use('*', async (c, next) => {
@@ -168,7 +176,9 @@ export function createProjectRoutes(
     }),
   )
 
-  app.get('/capabilities', (c) => c.json(projectCapabilities(notesOn(), areaOn(), managementOn())))
+  app.get('/capabilities', (c) =>
+    c.json(projectCapabilities(notesOn(), areaOn(), managementOn(), deliverablesOn())),
+  )
   app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
   app.post('/', zv('json', createProjectSchema), async (c) => {
     const who = actor(c)
