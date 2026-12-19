@@ -36,7 +36,7 @@ test('only the trusted main frame receives Live IPC snapshots or runs commands',
     }),
     openAudio: async () => assert.fail('video-only should not open mic'),
     capture: async () => null,
-    tool: async () => false,
+    tool: async () => ({ ok: false, reason: 'failed' }) as const,
     cancelTools() {},
   })
   const frame = {

@@ -19,12 +19,14 @@ import type { ReactNode } from 'react'
  */
 export function VoiceBlocksScreen({
   userId,
+  teamId,
   voice,
   keys,
   intro,
   removable,
 }: {
   userId: string
+  teamId: string | undefined
   voice: VoiceCapabilities
   keys: VoiceKey[] | undefined
   intro: ReactNode
@@ -44,7 +46,7 @@ export function VoiceBlocksScreen({
       <LiveCallBlock userId={userId} voice={voice} keys={keys} />
       {voice.botVoice && <BotVoicesRow />}
       <TranscriptionSettings userId={userId} block />
-      <AudioToolsBlock />
+      <AudioToolsBlock userId={userId} teamId={teamId} offer={voice.audioTools} keys={keys} />
       <ConnectedAccounts userId={userId} voice={voice} />
       {removable}
     </div>

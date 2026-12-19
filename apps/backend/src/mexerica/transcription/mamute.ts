@@ -112,7 +112,7 @@ export function signedUploadUrl(value: unknown, hosts: readonly string[]): URL {
 }
 
 /** Reads a JSON answer without ever holding more than `MAX_RESPONSE_BYTES` of it. */
-async function boundedJson(response: Response): Promise<{ data?: unknown } | null> {
+export async function boundedJson(response: Response): Promise<{ data?: unknown } | null> {
   if (Number(response.headers.get('content-length') ?? 0) > MAX_RESPONSE_BYTES) {
     await response.body?.cancel().catch(() => undefined)
     throw unavailable()

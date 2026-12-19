@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { waitingNotes } from '@/lib/agent/waiting-answers'
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
 import { withCostUsd } from '@/lib/agent/model-pricing'
+import { waitingNotes } from '@/lib/agent/waiting-answers'
+import { serializeSessionCheckpoint } from '@/mexerica/session-checkpoint'
+
 import type { ClosedInputRequest } from '@/lib/agent/db/closed-input-requests'
 import type { ConversationInputRequests } from '@/lib/agent/db/pending-decision'
 import type { AgentTokenUsageSummary } from '@/lib/agent/token-usage'
@@ -32,11 +34,21 @@ export function serializeConversationDoc(
     externalBotBridgeFence: _externalBotBridgeFence,
     // Sent as the line each answered card shows, never the answer it holds.
     waitingAnswers,
+    checkpoint,
     ...rest
   } = conversation
+  const serializedCheckpoint = serializeSessionCheckpoint(checkpoint)
 
+  if (serializedCheckpoint) rest.checkpoint = serializedCheckpoint
   if (externalBotDirectLink) rest.externalBotDirect = true
-  const open = openInputRequests(conversation as ConversationInputRequests, answering)
+  const open = openInputRequests(conversation as ConversationInputRequests, answering).map(
+    ({
+      slackMessages: _slackMessages,
+      slackPublishPending: _slackPublishPending,
+      revision: _revision,
+      ...publicRequest
+    }) => publicRequest,
+  )
 
   if (open.length > 0) rest.inputRequests = open
   const answeredInChat = (closedInputRequests as ClosedInputRequest[] | undefined)

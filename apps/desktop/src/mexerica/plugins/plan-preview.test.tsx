@@ -145,7 +145,7 @@ test('a step without an authorized receiver says so beside its field, and confir
 
     assert.equal(help?.textContent, 'Choose who will receive this task')
     assert.ok(field.contains(view.container.querySelector('select')))
-    const confirm = button(view.container, 'Confirm plan and send')
+    const confirm = button(view.container, 'Confirm and send')
 
     assert.equal(confirm.disabled, true)
     const reason = dom.document.getElementById(confirm.getAttribute('aria-describedby') ?? '')
@@ -168,10 +168,7 @@ test('an authorized step shows no warning beside its field', async () => {
 
   try {
     assert.doesNotMatch(view.container.textContent ?? '', /Choose who will receive this task/)
-    assert.equal(
-      button(view.container, 'Confirm plan and send').hasAttribute('aria-describedby'),
-      false,
-    )
+    assert.equal(button(view.container, 'Confirm and send').hasAttribute('aria-describedby'), false)
   } finally {
     await view.close()
   }
@@ -196,7 +193,7 @@ test('a double click or a repeated Enter sends the plan once', async () => {
   )
 
   try {
-    const confirm = button(view.container, 'Confirm plan and send')
+    const confirm = button(view.container, 'Confirm and send')
 
     await act(() => {
       confirm.click()
@@ -211,7 +208,7 @@ test('a double click or a repeated Enter sends the plan once', async () => {
       finish()
       await Promise.resolve()
     })
-    await act(() => button(view.container, 'Confirm plan and send').click())
+    await act(() => button(view.container, 'Confirm and send').click())
     assert.equal(calls.length, 2, 'a new click after the answer is allowed')
   } finally {
     await view.close()

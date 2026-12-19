@@ -15,6 +15,8 @@ import { eraseGoogleRevocations } from '../google-direct-revocations'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
+import { BOT_DISPATCH_TEAM_DATA } from './bot-dispatch-data'
+import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPOSIO_SERVER_DATA } from './composio-server-data'
@@ -22,10 +24,10 @@ import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { CONNECTION_NAMES_TEAM_DATA } from './connection-names-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
+import { GOOGLE_CALENDAR_TEAM_DATA } from './google-calendar-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
 import { MCP_ICONS_TEAM_DATA } from './mcp-icons-data'
 import { MEMORY_DATA } from './memory-data'
-import { GOOGLE_CALENDAR_TEAM_DATA } from './google-calendar-data'
 import { OFFICIAL_MCP_TEAM_DATA } from './official-mcp-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
 import {
@@ -83,10 +85,12 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...APPROVAL_DATA,
+  ...BOT_DISPATCH_TEAM_DATA,
   ...OFFICIAL_MCP_TEAM_DATA,
   ...GOOGLE_CALENDAR_TEAM_DATA,
   ...CONNECTION_NAMES_TEAM_DATA,
   ...MCP_ICONS_TEAM_DATA,
+  ...CHAT_PREVIEW_TEAM_DATA,
   {
     collection: 'mexerica_composio_connections',
     holds: `Each person's ${PLUGINS_BRAND_NAME} sign-ins in a team`,

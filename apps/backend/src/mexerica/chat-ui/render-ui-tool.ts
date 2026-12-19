@@ -85,7 +85,9 @@ export function createRenderUiTool(options: {
       `Show a visual block inline in the chat. This app draws: ${allowedIds.join(', ')}. ` +
       'Use it when a block says more than prose: a callout for a warning or tip, an info-card for ' +
       'a few headline numbers, a data-table for rows people will sort or export, sources for the ' +
-      'pages and files an answer is based on. Keep your text as the answer; the block illustrates it. ' +
+      'pages and files an answer is based on, a link-preview for one page you point people to, a map for places with known ' +
+      'coordinates (up to 50 pins). ' +
+      'Keep your text as the answer; the block illustrates it. ' +
       `At most ${String(MAX_BLOCKS_PER_MESSAGE)} blocks per message. ` +
       'Optionally pass fallback: Markdown that says the same for apps that cannot draw it; when ' +
       'omitted, one is generated. The output is an echo of the block; the app draws it.',

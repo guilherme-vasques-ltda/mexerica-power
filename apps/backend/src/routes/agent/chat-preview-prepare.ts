@@ -37,7 +37,7 @@ import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
 import { voicePrompt } from '@/mexerica/voice/relay/restricted-context'
 import { voiceOriginOf } from '@/mexerica/voice/relay/voice-mark'
-import { BERGA_CALL_INSTRUCTIONS } from '@/mexerica/voice/relay/berga-call'
+import { bergaCallInstructions } from '@/mexerica/voice/relay/berga-call'
 import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
@@ -256,7 +256,7 @@ export type PreparedPreviewTurn = {
   freshSessionMessage: (uncertain?: boolean) => string
   /** Queued-while-idle messages folded into the first prompt; persisted too. */
   carried: PendingUserMessage[]
-  clearActiveTurn: () => Promise<void>
+  clearActiveTurn: (options?: { preserveHandoff?: boolean }) => Promise<void>
   openPromptSuggestion: () => Promise<void>
 }
 
@@ -364,7 +364,7 @@ export async function preparePreviewTurn(
       ? {
           // Mexerica: the Berga's call gets no history, only what was just said (berga-call.ts).
           prompt: voicePrompt(berga ? [] : messages.slice(0, -1), onlyInput),
-          instructions: berga ? BERGA_CALL_INSTRUCTIONS : conversation.instructions,
+          instructions: berga ? bergaCallInstructions() : conversation.instructions,
         }
       : null
     : undefined
@@ -413,6 +413,8 @@ export async function preparePreviewTurn(
     systemPrompt,
     accessOptions: {
       humanTurn: args.humanTurn,
+      turnKey: requestId,
+      turnOrigin: args.origin,
       ...(coordinationOnly ? { coordinationOnly } : {}),
       ...(args.endpoint.provider === 'mexerica-engine'
         ? {
@@ -438,10 +440,12 @@ export async function preparePreviewTurn(
         ),
       ),
     carried,
-    clearActiveTurn: async () => {
-      await clearConversationPreviewTurn(sessionId, teamId, requestId).catch((err: unknown) => {
-        traceAgentChatError('agent.chat.preview_active_turn_clear.error', err, args.run.trace, {})
-      })
+    clearActiveTurn: async (options?: { preserveHandoff?: boolean }) => {
+      await clearConversationPreviewTurn(sessionId, teamId, requestId, options).catch(
+        (err: unknown) => {
+          traceAgentChatError('agent.chat.preview_active_turn_clear.error', err, args.run.trace, {})
+        },
+      )
       // What it posted in channels this turn wakes their other agents now, once.
       await wakeAfterTurn(sessionId).catch((err: unknown) => {
         traceAgentChatError('agent.channel.wake_after_turn.error', err, args.run.trace, {})

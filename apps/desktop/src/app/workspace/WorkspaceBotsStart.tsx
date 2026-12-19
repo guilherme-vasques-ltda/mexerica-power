@@ -35,7 +35,7 @@ export function WorkspaceBotsStart({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto [container-type:size]">
         <div className="flex min-h-full flex-col px-6 pb-8">
-          <div className="mx-auto flex min-h-[50cqh] w-full max-w-[820px] flex-col justify-end pt-10">
+          <div className="mx-auto my-auto flex w-full max-w-[820px] flex-col py-10">
             <NewChatButton
               firstBot={firstBot}
               visible={visible && loaded}

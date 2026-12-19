@@ -293,10 +293,11 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     await update({ source: 'byok', consent: true })
     const result = (await start()) as {
       ok: boolean
-      snapshot: { sessionId: string; generation: number }
+      snapshot: { sessionId: string; generation: number; mode: string }
     }
 
     assert.equal(result.ok, true)
+    assert.equal(result.snapshot.mode, 'act')
     assert.equal(liveStarts, 0)
     assert.equal(entry.skybergaLocked(), true)
     assert.equal(guards, 1)
@@ -359,7 +360,7 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
         conversationId: 'chat',
         sessionId,
         generation,
-        mode: 'show',
+        mode: 'act',
       },
       turnId: 'turn',
     }
@@ -400,6 +401,12 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
       false,
     )
     assert.equal(drawn, 1)
+    Object.assign(surface, { appName: '1Password', bundleId: 'com.1password.1password' })
+    assert.equal(
+      ((await request({ ...inkDevice, op: 'ink-frame' })) as { skyberga: unknown }).skyberga,
+      null,
+    )
+    Object.assign(surface, { appName: 'Calculator', bundleId: 'com.apple.calculator' })
 
     assert.equal(await host(hudEvent, { type: 'context' }), 'chat')
     const message = { type: 'send', text: 'Question' }
@@ -512,15 +519,28 @@ test('main bootstrap binds one authenticated pane, opens a private passive HUD o
     assert.deepEqual(await start(), { ok: false, error: 'policy_denied' })
     assert.equal(shows, 1)
     await update({ enabled: true })
-    assert.equal(((await start()) as { ok: boolean }).ok, true)
+    const reopened = (await start()) as typeof result
+
+    assert.equal(reopened.ok, true)
+    assert.equal(reopened.snapshot.mode, 'act')
     assert.equal(shows, 2)
     assert.equal(shortcut, true)
+    await handlers.get(SKYBERGA_IPC.command)!(event, {
+      type: 'stop',
+      sessionId: reopened.snapshot.sessionId,
+      generation: reopened.snapshot.generation,
+    })
+    await update({ allowAct: false })
+    const shown = (await start()) as typeof result
+
+    assert.equal(shown.ok, true)
+    assert.equal(shown.snapshot.mode, 'show')
   } finally {
     await app.dispose()
     await app.dispose()
   }
   assert.equal(handlers.size + protocols.size, 0)
   assert.equal(entry.skybergaLocked(), false)
-  assert.equal(ended, 8)
+  assert.equal(ended, 12)
   assert.equal(shortcut, false)
 })

@@ -84,9 +84,15 @@ test('preferences validate at the IPC boundary and unsupported systems never sta
     {},
     { mode: 'invalid', onlyOnAC: true },
     { mode: 'host', onlyOnAC: 'yes' },
+    { mode: 'host', onlyOnAC: true, keepScreenOn: 'yes' },
   ])
     assert.throws(() => parseSleepPreferences(value))
   assert.deepEqual(parseSleepPreferences(DEFAULT_SLEEP_PREFERENCES), DEFAULT_SLEEP_PREFERENCES)
+  assert.deepEqual(parseSleepPreferences({ mode: 'tasks', onlyOnAC: false }), {
+    mode: 'tasks',
+    onlyOnAC: false,
+    keepScreenOn: false,
+  })
   const sleep = new SleepPrevention({
     supported: false,
     onBattery: () => false,
@@ -100,6 +106,53 @@ test('preferences validate at the IPC boundary and unsupported systems never sta
 
   sleep.configure({ mode: 'host', onlyOnAC: false })
   assert.equal(sleep.state().reason, 'unsupported')
+})
+
+test('keepScreenOn switches blocker type without leaking or duplicating holds', () => {
+  const started: string[] = []
+  const stopped: number[] = []
+  let nextId = 0
+  const sleep = new SleepPrevention({
+    supported: true,
+    onBattery: () => false,
+    signedIn: () => true,
+    busy: () => true,
+    start: (type) => {
+      started.push(type)
+
+      return ++nextId
+    },
+    stop: (id) => stopped.push(id),
+  })
+
+  sleep.configure({ mode: 'host', onlyOnAC: false })
+  assert.equal(sleep.state().active, true)
+  assert.equal(sleep.state().keepScreenOn, false)
+  assert.deepEqual(started, ['prevent-app-suspension'])
+
+  // Turning keepScreenOn on swaps the active assertion cleanly.
+  sleep.configure({ mode: 'host', onlyOnAC: false, keepScreenOn: true })
+  assert.equal(sleep.state().active, true)
+  assert.equal(sleep.state().keepScreenOn, true)
+  assert.deepEqual(started, ['prevent-app-suspension', 'prevent-display-sleep'])
+  assert.deepEqual(stopped, [1])
+
+  // Repeated state() calls never create duplicate blockers.
+  assert.equal(sleep.state().active, true)
+  assert.equal(started.length, 2)
+
+  // Turning keepScreenOn back off swaps back to prevent-app-suspension.
+  sleep.configure({ mode: 'host', onlyOnAC: false, keepScreenOn: false })
+  assert.equal(sleep.state().active, true)
+  assert.deepEqual(started, [
+    'prevent-app-suspension',
+    'prevent-display-sleep',
+    'prevent-app-suspension',
+  ])
+  assert.deepEqual(stopped, [1, 2])
+
+  sleep.dispose()
+  assert.deepEqual(stopped, [1, 2, 3])
 })
 
 test('activity broadcasts only on busy transitions', async () => {

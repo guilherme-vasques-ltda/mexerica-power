@@ -38,7 +38,7 @@ const TOGGLES: { key: Toggle; label: SkyKey; description: SkyKey }[] = [
     key: 'allowAct',
     label: 'Allow the modes that act',
     description:
-      'Off, Skyberga only shows. On, you still choose Background or Act in each session: every session starts in Show me.',
+      'Off, Skyberga only shows. On, sessions start in Act, and you can switch to Show me or Background.',
   },
   {
     key: 'listenWhilePointing',

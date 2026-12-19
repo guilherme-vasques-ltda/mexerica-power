@@ -11,6 +11,7 @@ import { engineProfile } from './profile.ts'
 import { providerChecks } from './provider-checks.ts'
 
 import type { EngineCards } from './card.ts'
+import type { ModelKinds } from './model-visibility.ts'
 import type { Identity } from './profile.ts'
 import type { KeyStore } from '../compatible-connection.ts'
 
@@ -69,26 +70,24 @@ export async function connectionModels({
   let current = previous
 
   if (action === 'refresh') {
-    const discover = async () => {
-      if (binding.kind === 'managed') return managedModels()
+    const discover = async (): Promise<{ models?: string[]; kinds?: ModelKinds }> => {
+      if (binding.kind === 'managed') return { models: await managedModels() }
       const source = binding.kind === 'card' ? legacy?.resolve(identity.owner, binding) : binding
       const key = source && (typeof source.key === 'function' ? await source.key() : source.key)
 
       check()
       if (!source || !key) throw unavailable()
 
-      return (
-        await providerChecks(
-          'list',
-          { baseUrl: source.baseUrl, protocol: source.protocol, apiKey: key },
-          signal,
-        )
-      ).models
+      return providerChecks(
+        'list',
+        { baseUrl: source.baseUrl, protocol: source.protocol, apiKey: key },
+        signal,
+      )
     }
-    const models = await discover()
+    const { models, kinds } = await discover()
 
     if (!models?.length) throw unavailable()
-    current = observeModels(previous, models)
+    current = observeModels(previous, models, kinds)
   } else if (action !== 'read') {
     if (!action || !Array.isArray(action.visible)) throw unavailable()
     current = chooseVisibility(previous, action)
@@ -100,6 +99,10 @@ export async function connectionModels({
 
   return {
     showNew: current.showNew,
-    models: current.available.map((id) => ({ id, visible: visible.has(id) })),
+    models: current.available.map((id) => ({
+      id,
+      visible: visible.has(id),
+      ...(current.kinds?.[id] ? { kind: current.kinds[id] } : {}),
+    })),
   }
 }

@@ -85,7 +85,7 @@ function rig(params: Partial<Parameters<typeof createLiveController>[0]> = {}) {
       }
     },
     capture: async () => null,
-    tool: async () => false,
+    tool: async () => ({ ok: false, reason: 'failed' }) as const,
     cancelTools() {},
     ...params,
   })
@@ -358,4 +358,28 @@ test('a new Skyberga session starts the meter from zero', async (t) => {
 
   r.live.sync(next)
   assert.equal(r.live.snapshot()?.broadcast.spentMicroUsd, 0)
+})
+
+test('a second tool while one runs is refused as busy, and a tool while paused as live_paused', async (t) => {
+  let release: () => void = () => {}
+  const r = rig({
+    tool: () =>
+      new Promise((resolve) => {
+        release = () => resolve({ ok: true })
+      }),
+  })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  const call = { id: 't1', tool: 'show' as const, input: {} }
+  const first = r.provider().tool(call)
+
+  assert.deepEqual(await r.provider().tool({ ...call, id: 't2' }), { ok: false, reason: 'busy' })
+  release()
+  assert.deepEqual(await first, { ok: true })
+  r.block('window_lost')
+  assert.deepEqual(await r.provider().tool({ ...call, id: 't3' }), {
+    ok: false,
+    reason: 'live_paused',
+  })
 })

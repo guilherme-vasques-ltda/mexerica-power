@@ -227,7 +227,7 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 
 No Desktop o seletor tem três colunas (`mexerica/chat/ChatPickerColumns.tsx`): motores, modelos e esforço. A ordem é sempre motor → modelo → esforço. Ao escolher outro motor, os modelos e o esforço dele aparecem na hora (lidos do computador onde ele roda); escolher o modelo é o que leva a conversa para o motor, com a confirmação de sempre quando algo muda. "Onde ele roda" é um detalhe no pé da lista, já escolhido (o computador mais perto primeiro), nunca um passo. A coluna de motores fica visível mesmo enquanto o motor atual ainda não listou os modelos. O painel de detalhes do Bot abre este mesmo seletor nas linhas "Onde ele roda" e "IA usada". Agente local aparece como "Agente · Computador", nunca com a palavra "in" que o servidor grava.
 
-Na lista de modelos de uma conexão (`ConnectionModels`), as variantes `:batch` e `:free`/`:tee` ficam ocultas por padrão, cada grupo com um interruptor (“Ocultar :batch”, “Ocultar :free e :tee”) que só aparece quando a lista tem esse tipo. “Selecionar todos” e “Limpar seleção” valem só para o que está à vista. A regra fica em `connect-ai/modelFilters.ts`, para o seletor de motor usar a mesma.
+Na lista de modelos de uma conexão (`ConnectionModels`), as variantes `:batch` e `:free`/`:tee` ficam ocultas por padrão, cada grupo com um interruptor (“Ocultar :batch”, “Ocultar :free e :tee”) que só aparece quando a lista tem esse tipo. “Selecionar todos” e “Limpar seleção” valem só para o que está à vista. Quando o provedor diz o que cada modelo faz (OpenRouter, `output_modalities`), aparece a escolha Texto, Imagem, Vídeo e Áudio, aberta em Texto, só se a lista tiver mais de um tipo. Modelo novo dessas variantes ou que não responde em texto chega desmarcado, então também não aparece no seletor de motor até a pessoa marcar. A regra fica em `connect-ai/modelFilters.ts`.
 
 ### 5.4 Cartões de conector e Mexerica Plugins
 
@@ -251,6 +251,9 @@ Exceção à escala (pedido do dono, 18/12/2026): o selo de origem "Mexerica Nat
 - Menção e recurso viram chips (`atlas-mention`, `chat-resource-chip`).
 - Texto longo de raciocínio fica recolhido.
 - Bloco visual do Bot (`render_ui` ou cerca `mexerica-ui`) só aparece na resposta do Bot, nunca na mensagem da pessoa, e só se o app o desenhar (`DESKTOP_UI_CATALOG`). O `info-card` é um cartão `surface.muted` com título, números grandes e variação com seta e cor de status (`status.success` quando melhora, `status.danger` quando piora, `text.tertiary` sem mudança). Bloco inválido ou que o app não desenha mostra o texto de reserva em Markdown, sem erro na tela; enquanto chega, "Preparando o bloco…". No Android e no iOS o mesmo cartão é nativo (`raised` com contorno `outline`, verde `success` quando melhora, `destructive` no Android e `attention` no iOS quando piora, `muted` sem mudança); cada app anuncia em `uiCatalog` só o que desenha.
+- Prévia de link (`link-preview`, só no Desktop por ora): cartão `surface.muted` que é o próprio link, com o site em `text.tertiary` e ícone de link, título em `text.main` (até 2 linhas), descrição em `text.secondary` (até 2 linhas) e a imagem à direita, recortada. Título, descrição e imagem vêm do nosso servidor, que visita o site assim que a mensagem aparece, antes do clique (o texto da chave diz isso); o app nunca acessa o site e só mostra imagem `data:` conferida. Antes da resposta, ou com servidor antigo, o cartão mostra o que o Bot escreveu. Equipe com prévias desligadas vê só o link sublinhado. A chave fica em Configurações → Geral, ligada por padrão, e só o administrador muda.
+- Mapa (`map`, só no Desktop por ora): cartão `surface.muted` com título opcional em `text.main`, a imagem do mapa (2:1) desenhada pelo nosso servidor com os pinos numerados e a linha "© OpenStreetMap contributors" dentro dela, a lista dos lugares com o número em selo neutro (`surface.hover` com fio `line.control`), o rótulo em `text.main` e as coordenadas em `text.tertiary`, e "Abrir no mapa" em `text.link` no rodapé, que abre o openstreetmap.org no navegador. O app nunca fala com o servidor de mapas: só mostra a imagem SVG `data:` que o nosso servidor montou. Antes da resposta aparece um bloco `surface.hover` pulsando; com mapas desligados, servidor antigo ou falha, fica só a lista. A chave "Mapas no chat" fica em Configurações → Geral, ligada por padrão, e só o administrador muda.
+- **Incógnito** (`mexerica/private-room/Incognito.tsx`): botão só de ícone (`HatGlasses`, `IconButton` com dica) no topo da conversa do Bot, à direita. Abre um painel ao lado do chat, como a Torre de controle: redimensiona pela borda esquerda, expande sobre o chat e fecha com Esc. Tem compositor próprio e mostra a IA que responde. A confirmação do computador do Bot só aparece quando ele roda em outro computador, na primeira vez, num passo só com o código de segurança; se o código mudar antes de confirmar, mostra o novo para conferir de novo. Aparelho sem nome aparece como "Computador do Bot". Nunca mostra id de aparelho nem erro cru.
 
 ### 5.6 Aprovação
 
@@ -308,9 +311,11 @@ Toda tela nova prevê os estados abaixo antes do PR.
 Layout:
 
 - Desktop: mesa (`surface.canvas`) com barra lateral e a folha recuada de 8 px; conteúdo alinhado à esquerda, com largura legível. Centralizar só estado vazio, boas-vindas e diálogos curtos.
+- Escolha de como começar (ex.: a tela "Crie um Bot", `components/sidebar/BotStartIntro.tsx`): bloco centralizado de até 640 px, com as Mexeriquinhas em grupo, título de página, uma frase do que é a coisa e os caminhos como cartões de escolha iguais. Cada cartão é um botão inteiro com ícone na linha do nome, o nome e uma linha do que faz; uma coluna na janela estreita e duas a partir de 512 px de largura do bloco (container query). O caminho principal tem a borda em `action.primary`, sem preenchimento laranja. Não é a grade de cartões do anti slop (seção 11): cada cartão é uma ação diferente, e são no máximo quatro.
 - Tabela e lista que abrem um item: a linha inteira abre, com cursor de mão e o destaque de hover da linha; botões, links e caixas de seleção dentro dela mantêm a própria ação, e selecionar texto não abre. Pelo teclado, Tab chega ao nome e Enter abre. Na `Table`, basta passar `onPrimaryAction`.
 - Página de configurações: título, uma frase de contexto e grupos com título pequeno; uma linha por opção, com o controle à direita.
-- Subpágina de configurações (ex.: Conecte sua IA): o que antes abriria uma janela (adicionar, detalhe de um item) abre como página dentro da própria seção, com a trilha no topo (“← Conecte sua IA › Adicionar conexão › OpenRouter”, `ConnectAiCrumbs`). A primeira página é a lista (“Suas conexões”), com uma linha por item que abre o detalhe; “Adicionar conexão” mostra os grupos (Assinaturas, Planos de código, Chaves de acesso, Endereço próprio) com busca. Janela fica só para confirmar o que não tem volta (remover). Peça interna nunca aparece no texto: a pessoa vê o provedor e o modelo.
+  - Exemplo: Ajustes › Segurança (`mexerica/security/SecurityList.tsx`). `SecurityBlock` põe o título (14 px, 600) e a frase fora do cartão; o cartão (`surface.raised`, raio 12, linha de controle) tem as linhas separadas por fio. `SecurityRow` é ícone Lucide de 16 px, nome, linha cinza (`text.tertiary`) e uma ação à direita: `Switch`, botão `ghost` com verbo ("Conectar") ou o menu ⋯ (`RowMenu`) para o que remove. Lista vazia dentro do bloco segue o estado vazio (ícone de 36 px, título, uma frase e no máximo uma ação).
+- Subpágina de configurações (ex.: Conecte sua IA): o que antes abriria uma janela (adicionar, detalhe de um item) abre como página dentro da própria seção, com a trilha no topo (“← Conecte sua IA › Adicionar conexão › OpenRouter”, `ConnectAiCrumbs`). A primeira página é a lista (“Suas conexões”), com uma linha por item que abre o detalhe, as assinaturas entradas neste computador e o que resta de cada limite (“5h: resta 57%”, `quotaRows`); a ordem da lista é a corrente de alternativas da equipe (a mesma de Agentes › Fallback), mudada pelas setas de subir e descer, com a frase de que vale para toda a equipe; “Tirar da ordem” liga a conexão de cima à de baixo e leva a linha para “Fora da ordem”, de onde “Pôr na ordem” a devolve ao fim (antes de a equipe ter uma corrente, todas as linhas estão na ordem); “Adicionar conexão” mostra os grupos (Assinaturas, Planos de código, Chaves de acesso, Endereço próprio) com busca. Entrar numa assinatura também é página (“← Conecte sua IA › Adicionar conexão › Codex”): o código de uso único, “Abrir” e “Aguardando aprovação…” aparecem nela, e sair pela trilha cancela o login como o “Cancelar login” (`PlanSetupPage`, que dá aos fluxos de diálogo um `frame` de página). Janela fica só para confirmar o que não tem volta (remover). Peça interna nunca aparece no texto: a pessoa vê o provedor e o modelo.
 - Estado de um recurso do computador (ex.: o cartão "Motor do Skyberga", `EngineCard`): uma linha que diz o que está em uso (nome e versão) ou o motivo concreto de não dar (falta, versão antiga, não iniciou, permissão que falta e onde ativar). Pronto usa `role="status"` e `text-secondary`; problema usa `role="alert"` e `text-status-danger`. Nunca caminho de pasta, nome de variável ou id interno.
 - Mobile: uma coluna, alvo de toque de 44 pt (iOS) ou 48 dp (Android), botão primário de 48 de altura.
 
@@ -318,26 +323,76 @@ Registro de atividade (o que um Bot fez no computador, `mexerica/local-activity/
 
 Custo em tempo real: quando algo cobra por minuto na conta da pessoa (o Modo Live do Skyberga), a tela mostra tempo e custo estimado em números tabulares, diz que é estimativa, fica em `status.warning` a partir de 80% do teto e para no teto. Escolha de valor fixo vira botões com `aria-pressed`, não campo de texto. Enquanto microfone ou tela vão a um provedor, o Mac mostra um item na barra de menus (“● AO VIVO mm:ss”) com o que está saindo e **Parar**, para a pessoa ver mesmo com o painel escondido. Provedor em beta ou com limite (só chave própria, só voz) diz isso no próprio texto da opção, e o controle que não se aplica fica travado com o motivo visível, nunca escondido. Risco de privacidade que depende de algo que o app não sabe (por exemplo, se a chave do Google é gratuita e pode treinar com o conteúdo) vira aviso em `status.warning` dentro da própria pergunta de permissão, com uma caixa de confirmação que destrava o botão.
 
+Legenda do Live (`mexerica/skyberga/LiveStrip.tsx`): enquanto o Live está no ar, o painel mostra até três linhas, uma por tipo: "Você: …" (o que ouviu), "Skyberga: …" (o que respondeu) e "Agora: …" (o passo que está fazendo, em `font-semibold`). Cada linha guarda só a última frase do seu tipo, mostra o fim dela (até 90 caracteres, com "…" no começo e o texto inteiro no `title`), quebra em no máximo duas linhas e fica numa região `aria-live="polite"` com nome. Sem legenda a região some (`empty:hidden`); quando o Live sai do ar ou muda de sessão, as linhas somem. A legenda nunca vai para disco nem para log.
+
 CarPlay (tela do carro): só os modelos do sistema, nunca tela desenhada por nós. A tela mostra nomes, contagens e estado; o que o Bot responde, o texto do chat, o título de uma conversa e o conteúdo de uma aprovação nunca aparecem, só são falados. No máximo três telas empilhadas, doze linhas na lista, cinco estados na tela de voz e dois botões nela. Erro vira um alerta de uma frase curta (até 40 caracteres), sem pedir para pegar o celular e sem nome de ajuste, provedor ou chave. Ícones são símbolos do sistema. Tudo tem de funcionar com o iPhone bloqueado.
+
+Permissão dada antes de dirigir (iPhone, Ajustes → Voz → "Antes de dirigir"): o que a pessoa deixa o Berga fazer por voz na próxima ligação é escolhido só no celular, nunca na tela do carro nem por voz. A seção só aparece quando o servidor oferece a função. Cada tipo de ação é uma chave desligada por padrão; a pessoa escolhe por quanto tempo e marca que entendeu que qualquer voz ouvida no carro pode confirmar; o botão só destrava com tudo isso, e o iPhone pede Face ID, Touch ID ou código antes de enviar. Se o servidor pedir um login mais recente, a seção pede o código do app autenticador ou diz, em uma frase, para entrar de novo; nunca mostra o erro cru. Com a permissão valendo, a seção mostra até que horas, o que foi permitido e o botão destrutivo **Deixar de permitir**.
 
 ## 7. Texto, tom e idiomas
 
-### 7.1 Tom
+### 7.1 Voz e tom
 
-- Direto, gentil e concreto. Frases curtas, voz ativa, segunda pessoa ("Você pode reconectar a qualquer momento").
-- Sem jargão técnico quando existe palavra comum. Sem exclamação em erro. Sem "Ops!" nem piadinha quando algo falhou.
-- Erro diz o que aconteceu e o que fazer: "Não foi possível conectar ao Gmail. Tente de novo ou reconecte a conta."
+O app fala com quem não programa. Escreva como uma pessoa calma explicando a um colega: direto, gentil e concreto.
+
+- Frases curtas, voz ativa, segunda pessoa ("Você pode reconectar a qualquer momento").
+- **Uma frase de explicação, não duas.** Se precisa de mais, o resto vai para "Ver detalhes" ou para a ajuda.
+- Diga o que acontece quando a pessoa clica: "Apagar o Bot" e não "Confirmar".
+- Sem exclamação em erro. Sem "Ops!" nem piadinha quando algo falhou.
 - Nada de texto de preenchimento, "lorem ipsum", promessa vaga ("poderoso", "sem esforço", "revolucionário") ou número inventado. Exemplo em captura usa dado fictício e plausível.
 - Capitalização de frase em títulos e botões ("Conectar conta", não "Conectar Conta"). Nomes próprios do produto mantêm a maiúscula: Bot, Tarefa, Cofre, Mexerica Plugins.
+- Um idioma por frase: nada de inglês no meio do português ("Abrir o dashboard", "sessão do runtime").
 
-### 7.2 Marca no texto
+**Botão:** verbo no infinitivo + objeto, no máximo 3 palavras ("Conectar conta", "Tentar de novo", "Ver detalhes"). Nunca "OK", "Sim", "Enviar" solto ou "Clique aqui".
+
+**Erro:** o que houve + o que fazer, em uma linha cada.
+
+| Não escreva                                                              | Escreva                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `Error invoking remote method 'x': __ATLAS_API_ERROR__{"message":"..."}` | Não foi possível abrir a conversa. Tente de novo.                               |
+| Não foi possível carregar: {error}                                       | Não foi possível carregar. Tente de novo. (o `{error}` vai para "Ver detalhes") |
+| O runtime não respondeu                                                  | A IA do Bot não respondeu. Tente de novo em instantes.                          |
+| Saída 1 · 3,3 s                                                          | Não deu certo (3 s)                                                             |
+
+A mensagem técnica (código, método, texto do servidor em inglês, caminho de pasta) nunca é a frase principal. Quando ela ajuda o suporte, fica atrás de "Ver detalhes" (`UpdateErrorDetails`), com botão de copiar.
+
+### 7.2 Palavras: use e evite
+
+A pessoa vê o que ela usa (o Bot, a conversa, o computador, a conta, o provedor e o modelo), nunca a peça que faz funcionar.
+
+| Evite                                            | Use                                                                                                            |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Mexerica Engine, engine, motor, runtime, harness | "a IA" ou "a IA do Bot"; quando importa qual, o nome do provedor ou do programa ("Maritaca AI", "Claude Code") |
+| sessão (de conversa), sala                       | conversa                                                                                                       |
+| sessão (de login), "sessão encerrada"            | conta: "Você saiu da conta", "Entre de novo"                                                                   |
+| Sessões (grupos de Bots na tela inicial)         | grupos                                                                                                         |
+| token (de acesso), credencial                    | código de acesso, ou o nome que o site usa, com uma frase de onde achar                                        |
+| token (de uso do modelo)                         | espaço da conversa, uso                                                                                        |
+| chave de API (sem explicação)                    | "chave de acesso do {provedor}", com uma frase de onde a pessoa pega                                           |
+| endpoint, URL base, host, hostname               | endereço; o computador pelo nome que a pessoa deu, nunca `nome.local`                                          |
+| ID, UUID                                         | código (e só quando a pessoa precisa copiar)                                                                   |
+| impressão digital, fingerprint                   | código de segurança                                                                                            |
+| escopo                                           | permissão, acesso                                                                                              |
+| webhook                                          | link de aviso                                                                                                  |
+| sandbox                                          | área isolada                                                                                                   |
+| backend, servidor da API                         | servidor                                                                                                       |
+| servidor MCP                                     | conector próprio (MCP)                                                                                         |
+| gatilho                                          | quem pediu, o que começou                                                                                      |
+| saída {código}, exit code                        | "Deu certo" / "Não deu certo"                                                                                  |
+| turno                                            | resposta                                                                                                       |
+| dashboard, board                                 | painel                                                                                                         |
+
+Telas que existem para configurar um serviço técnico (Kubernetes, bancos de dados, nuvens, GitHub, observabilidade) podem usar o nome que o próprio serviço usa para o campo que a pessoa copia de lá ("Token de acesso pessoal"), sempre com uma frase de onde achar.
+
+### 7.3 Marca no texto
 
 - O produto se chama **Mexerica** em todo texto visível, em todas as plataformas. A palavra do produto de origem nunca aparece para a pessoa; no Desktop e no servidor, `brandText()` (`apps/desktop/src/mexerica/brand.ts`, `apps/backend/src/mexerica/brand.ts`) faz a troca, e texto novo já nasce com Mexerica.
 - O catálogo de integrações se chama **Mexerica Plugins** na UI, nas mensagens do bot, nos e-mails e no texto que o modelo recebe. O nome do fornecedor por trás não aparece.
-- O motor próprio aparece como **Mexerica Engine**.
+- **Peça interna é invisível:** "Mexerica Engine", "engine", "runtime", "harness" e o nome de qualquer peça interna não aparecem na tela. A pessoa vê só o provedor e o modelo.
 - Nunca mostre nome de modelo interno, preço, máquina ou decisão interna em texto de interface que não tenha sido pedido pela função.
+- No Desktop, quando o texto inglês vem do código da origem, a versão simples fica em `apps/desktop/src/mexerica/plain-text/en.json` (a frase original como chave), para não reescrever o arquivo da origem. `plain-text.test.ts` confere que toda chave existe e que nenhuma palavra da lista acima voltou para o pt-BR, o en e o es das telas comuns.
 
-### 7.3 Idiomas
+### 7.4 Idiomas
 
 - O Desktop escreve o texto em inglês e usa a frase inglesa como chave (`t('Connect account')`). A tradução fica em `apps/desktop/src/i18n/locales/<idioma>.json`. Idiomas: en, pt-BR, es, fr, id, ja, ko, th, zh-CN, zh-TW.
 - iOS: `apps/ios/Shared/Localizable.xcstrings` (mesmos 10 idiomas). Android: `res/values-*/strings_*.xml` (os mesmos e `values-pt`). Extensão: `static/_locales/` (en e pt_BR). CLI: `src/mexerica/lang.rs`.
@@ -444,6 +499,7 @@ Cole no PR e marque. Um item que não se aplica fica marcado com "n/a".
 - [ ] Foco visível, tudo por teclado, Esc fecha e devolve o foco, botão de ícone com rótulo.
 - [ ] Movimento reduzido respeitado; nada de animação nova fora da seção 3.8.
 - [ ] Texto novo traduzido em todos os idiomas da superfície; nada de nome cru de ferramenta, palavra do produto de origem ou nome do fornecedor de plugins.
+- [ ] Texto segue a seção 7: uma frase de explicação, botão com verbo (até 3 palavras), erro com o que houve e o que fazer, nenhuma palavra da lista "Evite" (7.2).
 - [ ] Passei pela lista anti slop (seção 11) e não há item dela no PR.
 - [ ] Arte de `brand/` usada dentro da regra de licença.
 - [ ] Disse quais plataformas ficaram de fora e por quê, se a mudança não cobre todas.

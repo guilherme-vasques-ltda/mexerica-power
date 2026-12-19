@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'bun:test'
 
 import { installedRuntimes, runtimeStatuses, STATUS_TEXT } from './runtimeStatuses'
+import { englishText } from '../../../i18n/languages'
 
 import type { LocalRuntimeState } from '../../../api'
 import type { LocalAgentStatus } from '../setup/agentSetup'
@@ -35,7 +36,7 @@ function state(overrides: Partial<LocalRuntimeState> = {}): LocalRuntimeState {
 
 test('every runtime state has its own label', () => {
   for (const [status, text] of Object.entries(ENGLISH))
-    assert.equal(STATUS_TEXT[status as LocalAgentStatus](), text)
+    assert.equal(STATUS_TEXT[status as LocalAgentStatus](), englishText(text))
   assert.deepEqual(Object.keys(STATUS_TEXT).sort(), Object.keys(ENGLISH).sort())
 })
 

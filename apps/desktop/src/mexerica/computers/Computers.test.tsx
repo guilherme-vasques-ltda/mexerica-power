@@ -315,7 +315,7 @@ test('API connections show in the computer list beside its CLIs; old OpenCode ro
       variant('mexerica-engine', 'bundled', 'Mexerica Engine'),
     ]),
     async (view) => {
-      const list = view.querySelector('ul[aria-label="Runtimes"]')
+      const list = view.querySelector('ul[aria-label="AIs"]')
 
       assert.ok(list)
       const tiles = [...list.querySelectorAll(':scope > li > button')].map(
@@ -380,7 +380,7 @@ test('running cards show the full name, model and gauges; runtime details, setup
     assert.deepEqual(select.mock.lastCall, ['claude'])
     await click(view, 'Codex · Sign in')
     assert.deepEqual(select.mock.lastCall, ['codex-id'])
-    assert.ok(control(view, 'New runtime'))
+    assert.ok(control(view, 'New AI'))
     await click(view, 'Claude Code', true)
     await click(view, 'Set up claude-code')
     assert.deepEqual(select.mock.lastCall, ['new-runtime'])
@@ -509,7 +509,7 @@ test('Box actions keep their state and permission gates; shared computers have n
       box: { provider: 'instabox', state: 'paused' },
     }),
     async (view) => {
-      assert.match(view.textContent ?? '', /Paused.*Host offline/s)
+      assert.match(view.textContent ?? '', /Paused.*Computer offline/s)
       assert.equal(view.querySelector('[role=meter]'), null)
       await click(view, 'Resume')
       assert.deepEqual(resume.mock.lastCall, ['paused', 'team'])
@@ -535,7 +535,7 @@ test('Box actions keep their state and permission gates; shared computers have n
     async (view) => {
       assert.match(view.textContent ?? '', /Offline.*Stale reading from/s)
       assert.ok(view.querySelector('[role=meter]'))
-      assert.equal(control(view, 'New runtime'), undefined)
+      assert.equal(control(view, 'New AI'), undefined)
     },
   )
   await withView(

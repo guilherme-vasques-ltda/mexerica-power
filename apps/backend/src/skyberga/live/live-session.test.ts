@@ -108,7 +108,7 @@ for (const provider of ['gemini_live', 'openai_realtime'] as const) {
   )
 }
 
-test('the Gemini token locks the stable model, compression and resumption for the whole session', async () => {
+test('the Gemini token locks the stable model, compression, resumption and transcription for the whole session', async () => {
   let body: Record<string, unknown> = {}
   const before = Date.now()
   const route = createLiveSessionHandler({
@@ -129,6 +129,8 @@ test('the Gemini token locks the stable model, compression and resumption for th
     generationConfig: { responseModalities: ['AUDIO'] },
     contextWindowCompression: { slidingWindow: {} },
     sessionResumption: {},
+    inputAudioTranscription: {},
+    outputAudioTranscription: {},
   })
   const expires = Date.parse(String(body.expireTime)) - before
 
