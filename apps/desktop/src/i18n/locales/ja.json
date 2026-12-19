@@ -9446,6 +9446,7 @@
   "You can still sign in with the email code, and connect {name} again whenever you want.": "メールのコードで引き続きサインインでき、{name} はいつでも再接続できます。",
   "You can use it. Bots need access to this item on their computer. Manage access in Settings › Vault.": "この項目はあなたが使用できます。ボットが使用するには、実行先のコンピューターでこの項目へのアクセスが必要です。「設定 › ボールト」でアクセスを管理できます。",
   "You can’t open this chat": "このチャットを開けません",
+  "You changed teams, so this dictation was discarded.": "チームを切り替えたため、この音声入力は破棄されました。",
   "You confirm each external action in the chat. New Bots start with no access.": "You confirm each external action in the chat. New Bots start with no access.",
   "You declined this command.": "このコマンドを拒否しました。",
   "You do not have access to this.": "これにアクセスできません。",

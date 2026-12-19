@@ -13,6 +13,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { comboText, isMac } from '../../lib/platform'
 
+import { globalDictation } from './globalDictationSession'
 import { SettingsCard, SettingsRow } from './SettingsCard'
 
 import type { KeyboardEvent } from 'react'
@@ -57,6 +58,7 @@ export function GlobalDictationCard() {
         shortcut: nextShortcut,
       })
 
+      if (!result.state.enabled) globalDictation.cancel()
       setEnabled(result.state.enabled)
       setShortcut(result.state.shortcut)
       setLastText(result.state.lastTranscript ?? '')

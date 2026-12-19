@@ -9446,6 +9446,7 @@
   "You can still sign in with the email code, and connect {name} again whenever you want.": "你仍可使用電子郵件驗證碼登入，並可隨時重新連結 {name}。",
   "You can use it. Bots need access to this item on their computer. Manage access in Settings › Vault.": "你可以使用此項目。Bot 必須能在執行它的電腦上存取此項目。請在 設定 › 保險庫 中管理存取權限。",
   "You can’t open this chat": "你無法開啟此對話",
+  "You changed teams, so this dictation was discarded.": "你切換了團隊，因此這次聽寫已被捨棄。",
   "You confirm each external action in the chat. New Bots start with no access.": "You confirm each external action in the chat. New Bots start with no access.",
   "You declined this command.": "你已拒絕此指令。",
   "You do not have access to this.": "你無權存取此內容。",

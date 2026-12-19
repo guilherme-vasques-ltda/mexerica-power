@@ -9446,6 +9446,7 @@
   "You can still sign in with the email code, and connect {name} again whenever you want.": "Podrás seguir iniciando sesión con el código por correo y volver a conectar {name} cuando quieras.",
   "You can use it. Bots need access to this item on their computer. Manage access in Settings › Vault.": "Tú puedes usarlo. Los Bots necesitan acceso a este elemento en su equipo. Gestiona el acceso en Configuración › Bóveda.",
   "You can’t open this chat": "No puedes abrir este chat",
+  "You changed teams, so this dictation was discarded.": "Cambiaste de equipo, así que este dictado se descartó.",
   "You confirm each external action in the chat. New Bots start with no access.": "Confirmas cada acción externa en el chat. Los Bots nuevos empiezan sin acceso.",
   "You declined this command.": "Rechazaste este comando.",
   "You do not have access to this.": "No tienes acceso a esto.",

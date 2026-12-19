@@ -9446,6 +9446,7 @@
   "You can still sign in with the email code, and connect {name} again whenever you want.": "คุณยังลงชื่อเข้าใช้ด้วยรหัสทางอีเมลได้ และเชื่อมต่อ {name} อีกครั้งได้ทุกเมื่อ",
   "You can use it. Bots need access to this item on their computer. Manage access in Settings › Vault.": "คุณใช้รายการนี้ได้ บอทต้องมีสิทธิ์เข้าถึงรายการนี้บนคอมพิวเตอร์ที่บอททำงานอยู่ จัดการสิทธิ์ได้ใน การตั้งค่า › ห้องนิรภัย",
   "You can’t open this chat": "คุณไม่สามารถเปิดแชทนี้ได้",
+  "You changed teams, so this dictation was discarded.": "คุณเปลี่ยนทีม จึงทิ้งการพิมพ์ด้วยเสียงครั้งนี้",
   "You confirm each external action in the chat. New Bots start with no access.": "You confirm each external action in the chat. New Bots start with no access.",
   "You declined this command.": "คุณปฏิเสธคำสั่งนี้แล้ว",
   "You do not have access to this.": "คุณไม่มีสิทธิ์เข้าถึงสิ่งนี้",

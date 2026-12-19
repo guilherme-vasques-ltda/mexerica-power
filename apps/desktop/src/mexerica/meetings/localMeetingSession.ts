@@ -15,6 +15,7 @@ import {
   transcribeMeetingBlob,
   triggerRecoveryDownload,
 } from './localMeetingSave'
+import { announceMeetingStarting } from './meetingStartSignal'
 
 import type { NotesScope } from '../personal-notes/contract'
 import type { LocalMeetingUIState } from './localMeetingSave'
@@ -119,6 +120,7 @@ export async function startLocalMeeting(input: {
   }
   ensureUnloadGuard()
   startingInFlight = true
+  announceMeetingStarting()
   emit({ phase: 'starting', title: input.title.trim() || t('Local meeting'), error: null })
 
   try {
