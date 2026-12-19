@@ -33,7 +33,7 @@ export function statusLabel(status: TowerStatus): string {
     case 'failed':
       return t('Failed')
     case 'ready':
-      return t('Ready for review')
+      return t('Ready for review|berga')
     case 'done':
       return t('Delivered')
     case 'unknown':
