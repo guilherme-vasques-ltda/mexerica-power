@@ -35,7 +35,7 @@ struct BergaDriveSection: View {
                     if active.used {
                         Text("A call is using it. It ends with that call.").font(.footnote).foregroundStyle(.secondary)
                     }
-                    Button("Take back", role: .destructive) { end(teamId) }.disabled(saving)
+                    Button("Stop allowing", role: .destructive) { end(teamId) }.disabled(saving)
                 } else {
                     ForEach(BergaDriveModel.offered(drive), id: \.self) { action in
                         Toggle(BergaDriveModel.actionName(action), isOn: member(action, of: $actions))
