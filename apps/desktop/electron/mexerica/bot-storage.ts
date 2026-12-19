@@ -13,6 +13,7 @@ import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 
 import { readDownload, saveDownload } from './bot-download.ts'
+import { uploadBotFile } from './bot-upload.ts'
 import { driveHandler } from './drive.ts'
 
 import type { StorageRequest } from '../../src/mexerica/files/client.ts'
@@ -63,6 +64,33 @@ async function download(
   return true
 }
 
+/**
+ * Asks which file to send, then streams it into \`folder\` of the Bot's space as the account signed
+ * in when the upload was asked for; null when the person closed the picker.
+ */
+async function upload(
+  event: IpcMainInvokeEvent,
+  teamId: string | undefined,
+  sessionId: string,
+  folder: string,
+): Promise<string | null> {
+  safeId(sessionId)
+  if (typeof folder !== 'string') throw new Error('Invalid folder')
+  const account = await agentAccount()
+  const parent = BrowserWindow.fromWebContents(event.sender)
+  const chosen = await dialog.showOpenDialog(parent ?? (undefined as never), {
+    properties: ['openFile'],
+  })
+  const path = chosen.filePaths[0]
+
+  if (chosen.canceled || !path) return null
+  stillCurrent(account)
+  const asAccount: StorageRequest = (method, route, body) =>
+    callJson(method, route, body, undefined, account)
+
+  return uploadBotFile(account, asAccount, teamId, sessionId, folder, path)
+}
+
 /** The most bytes of one media read into the app to be shown; a larger one is only downloaded. */
 export const MEDIA_SHOWN_MAX = 64 * 1024 * 1024
 /** A media read never hangs: the app reads only a few at once and the others wait for it. */
@@ -101,6 +129,12 @@ export const botStorageChannels = {
     fileId: string,
     name: string,
   ) => download(e, teamId, sessionId, fileId, name),
+  'mexerica:botStorageUpload': (
+    e: IpcMainInvokeEvent,
+    teamId: string | undefined,
+    sessionId: string,
+    folder: string,
+  ) => upload(e, teamId, sessionId, folder),
   'mexerica:botStorageBytes': (
     _e: unknown,
     teamId: string | undefined,
