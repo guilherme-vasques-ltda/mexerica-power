@@ -87,7 +87,13 @@ export function usePolicyAccess(teamId: string, bots: OwnBot[]) {
           setEffects(entry.policy.mode === 'selected' ? entry.policy.effects : ['read'])
           setPending({
             botId: bot.sessionId,
-            choice: { level: next, entries: [entry], fitting: [entry], name: entry.name },
+            choice: {
+              level: next,
+              entries: [entry],
+              fitting: [entry],
+              name: entry.name,
+              bot: bot.title,
+            },
           })
         } else send(bot.sessionId, entry, next)
       }
