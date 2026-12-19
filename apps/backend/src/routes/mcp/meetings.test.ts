@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { TOOL_DEFINITIONS } from '@/lib/mcp/protocol'
+import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { agentTools, botTools } from './bot-scope'
 
+import type { db as dbFn } from '@/lib/db'
 import type { ToolResult } from '@/lib/mcp/protocol'
 
 type BotDoc = {
@@ -113,31 +115,36 @@ function makeCursor<T extends Record<string, unknown>>(rows: T[]) {
   }
 }
 
-void mock.module('@/lib/meetings/bot-store', () => ({
-  meetingBots: () => ({
-    find: (filter: Record<string, unknown>) => makeCursor(bots.filter((b) => matches(b, filter))),
-    findOne: async (filter: Record<string, unknown>) =>
-      bots.find((b) => matches(b, filter)) ?? null,
-  }),
-}))
+const botCollection = {
+  find: (filter: Record<string, unknown>) => makeCursor(bots.filter((b) => matches(b, filter))),
+  findOne: async (filter: Record<string, unknown>) => bots.find((b) => matches(b, filter)) ?? null,
+}
 
-void mock.module('@/lib/meetings/transcript-store', () => ({
-  meetingTranscripts: () => ({
-    find: (filter: Record<string, unknown>) => {
-      lastSegmentBotId = typeof filter.botId === 'string' ? filter.botId : undefined
+const transcriptCollection = {
+  find: (filter: Record<string, unknown>) => {
+    lastSegmentBotId = typeof filter.botId === 'string' ? filter.botId : undefined
 
-      return makeCursor(segments.filter((s) => matches(s, filter)))
+    return makeCursor(segments.filter((s) => matches(s, filter)))
+  },
+  countDocuments: async (filter: Record<string, unknown>) => {
+    lastSegmentBotId = typeof filter.botId === 'string' ? filter.botId : undefined
+
+    return segments.filter((s) => matches(s, filter)).length
+  },
+  distinct: async (field: keyof SegmentDoc, filter: Record<string, unknown>) => [
+    ...new Set(segments.filter((s) => matches(s, filter)).map((s) => s[field])),
+  ],
+}
+
+useDb({
+  db: (() => ({
+    collection: (name: string) => {
+      if (name === 'mexerica_meeting_bots') return botCollection
+      if (name === 'mexerica_meeting_transcripts') return transcriptCollection
+      throw new Error(`unexpected collection: ${name}`)
     },
-    countDocuments: async (filter: Record<string, unknown>) => {
-      lastSegmentBotId = typeof filter.botId === 'string' ? filter.botId : undefined
-
-      return segments.filter((s) => matches(s, filter)).length
-    },
-    distinct: async (field: keyof SegmentDoc, filter: Record<string, unknown>) => [
-      ...new Set(segments.filter((s) => matches(s, filter)).map((s) => s[field])),
-    ],
-  }),
-}))
+  })) as unknown as typeof dbFn,
+})
 
 useIdentity({ getTeamMembership: async () => (member ? { role: 'MEMBER' } : null) })
 
