@@ -27,8 +27,11 @@ Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Mentions** in shared channels and **Snooze** (`1 hour`, `Tomorrow, 9:00`, `Next Monday, 9:00`), plus **Dismiss all**.
 
 ## Context Usage & Automatic Pruning
-- When idle, chats display **`{percent}% of context used`** when reported by the runtime.
-- **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic in the backend/runtime (there is no manual "Compact now" button in the composer).
+- When idle, chats display **`{percent}% of context used`** when the AI reports it.
+- **Automatic pruning:** once conversation payload exceeds **96 KB**, old tool outputs are trimmed automatically while protecting the latest **2 steps** (minimum savings thresholds apply). Summarization compaction is automatic (there is no manual "Compact now" button in the composer).
+
+## Maps in Chat
+Bots can show places on a **map in the chat**: a static map drawn by the Mexerica server from OpenStreetMap images (1 to 50 numbered places), with the list of places and an **Open in map** button that opens openstreetmap.org in your browser. Your device does not contact the map service when the message opens. A team administrator can turn it off in **Settings → General → Maps in chat** (on by default); when off, on an older server, or if the map cannot be drawn, only the list of places appears.
 
 ## Archived
 In **Settings → Archived** (or sidebar **Archived**), view Bots and Tasks you archived manually **or that sat idle for a week**, grouped into Bots and Tasks, with search and one-click **Unarchive**.

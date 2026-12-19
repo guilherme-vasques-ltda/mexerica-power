@@ -1,8 +1,11 @@
 import { beforeEach, expect, test } from 'bun:test'
 
+import { config } from '@/config'
+
 import {
   BUNDLED_DOCS,
   clearDocsSiteCache,
+  liveServerFlags,
   MEXERICA_DOCS_ORIGIN,
   MEXERICA_DOCS_TOOL,
   resolveSiteUrl,
@@ -30,6 +33,21 @@ test('lists bundled docs and reads any valid bundled topic (with or without .md)
   await expect(MEXERICA_DOCS_TOOL.read({ actor }, { doc: '../secret' })).rejects.toThrow(
     'Unknown doc',
   )
+})
+
+test('live server flags reach the model under product labels, never internal names', () => {
+  const flags = liveServerFlags()
+
+  for (const [label, enabled] of Object.entries(flags)) {
+    expect(label).not.toMatch(
+      /composio|engine|runtime|harness|gateway|byos|mexerica[A-Z_]|nuphos/iu,
+    )
+    expect(typeof enabled).toBe('boolean')
+  }
+  expect(flags['Mexerica Plugins']).toBe(config.byos.mexericaComposioCatalog)
+  expect(flags['AI built into Desktop']).toBe(config.mexericaEngineEnabled)
+  expect(flags['Mexerica AI']).toBe(config.mexericaAiGateway.enabled)
+  expect(Object.keys(flags)).toHaveLength(25)
 })
 
 test('resolveSiteUrl handles full docs.mexerica.app URLs, locale index routing, and strictly rejects invalid paths', () => {

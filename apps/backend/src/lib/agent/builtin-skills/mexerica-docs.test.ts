@@ -36,3 +36,20 @@ test('the mexerica product skill stays synchronized across references, SKILL.md,
     expect(body).not.toMatch(/nuphos|mcp__/iu)
   }
 })
+
+const INTERNAL_NAMES =
+  /composio|mexerica engine|\bengine\b|runtime|harness|MEXERICA_(?!docs\b)|NUPHOS_|nuphos|mcp__/iu
+
+test('the product manual Berga reads never names internal pieces, vendors behind Mexerica Plugins or env vars', () => {
+  const texts = [
+    ['SKILL.md', readFileSync(new URL('SKILL.md', SKILL_DIR), 'utf8')],
+    ['core-berga.md', readFileSync(CORE_BERGA, 'utf8')],
+    ...BUNDLED_DOCS.map((doc) => [doc, readFileSync(new URL(`${doc}.md`, REFS_DIR), 'utf8')]),
+  ]
+
+  for (const [name, text] of texts) {
+    const hit = text.match(INTERNAL_NAMES)?.[0]
+
+    expect({ name, hit }).toEqual({ name, hit: undefined })
+  }
+})

@@ -2,7 +2,7 @@
 
 ## Berga (CEO & Coordinator)
 - **Private per person and team:** Every team member gets their own private conversation with **Berga**, pinned at the top of the Bots list. Switching teams switches history, specialists, and permissions.
-- **Safety guarantee:** Berga **never runs in Full Access** — even when the server sets `MEXERICA_BERGA_FULL_ACCESS=true` (which gives Berga Bot-like tools and approval cards), external or destructive actions still wait for your approval card.
+- **Safety guarantee:** Berga **never runs in Full Access** — even when the server administrator gives Berga Bot-like tools and approval cards, external or destructive actions still wait for your approval card.
 - **What Berga does directly vs delegates:** Berga handles simple personal requests right away (My tasks, People, Notes, personal memories) when enabled. For specialized or long work, Berga delegates steps to your own specialist Bots and returns the consolidated result. Berga never reaches a teammate's Bot directly (use a group chat for that).
 - **Proposing new Bots:** When no suitable specialist exists, Berga proposes new Bots (up to **4 distinct Bots per turn**). You approve them right in Berga's chat or in the **Control tower**. Approved Bots start with **no external connections** and **no Full Access**.
 - **Dispatch limits:** up to **5 simultaneous open requests** (and 5 parked), up to **6 steps** per request, **2-hour** deadline per request (renewed by open questions), 5-minute stall check. **Stop request** halts pending/running steps without undoing already finished work.
@@ -14,7 +14,7 @@ Open from Berga's chat header. Shows **Overview** and **Work** with status filte
 
 ## Automatic Approvals (the exact 5-approval rule)
 - **Trigger:** After **5 consecutive manual approvals** within **30 days** of the **exact same request**, Berga suggests an automatic rule in **Automatic approvals** — it never activates on its own.
-- **Allowed scope only:** an identical Bot-to-Bot **handoff** (same origin chat, target Bot, title, and prompt) or **3 parameter-free internal reads** (team overview, directory, and runtime list — only on providers that identify calls verifiably, not Codex).
+- **Allowed scope only:** an identical Bot-to-Bot **handoff** (same origin chat, target Bot, title, and prompt) or **3 parameter-free internal reads** (team overview, directory, and list of available AIs — only on providers that identify calls verifiably, not Codex).
 - **Rule limits:** valid for **10 uses** or **30 days**, whichever comes first. Never grants Full Access, payments, publishing, or external messaging.
 - **Revocation:** Turn off anytime. Declining a matching request automatically revokes the rule, and any context/permission change pauses it immediately. Dismissing or revoking resets the 5-approval counter.
 

@@ -16,7 +16,7 @@ Triggers wake an existing Bot or Task conversation automatically without anyone 
 ### Three trigger types
 1. **Scheduled (`cron`):** runs on a cron schedule with an explicit time zone.
 2. **Webhook (`webhook`):** runs when an external service calls its unique URL (`POST /webhooks/:triggerId`) with `X-Webhook-Secret` (or `?secret=`). The secret is shown once at creation and can be rotated. Also verifies **AWS SNS** signatures and CloudWatch notifications.
-3. **Connected account event (`composio`):** reacts to events on the owner's personal connected Google account:
+3. **Connected account event (Mexerica Plugins):** reacts to events on the owner's personal Google account connected through Mexerica Plugins:
    - `GMAIL_NEW_GMAIL_MESSAGE`
    - `GOOGLECALENDAR_EVENT_STARTING_SOON_TRIGGER`
    - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_CREATED_TRIGGER`
@@ -26,7 +26,7 @@ Triggers wake an existing Bot or Task conversation automatically without anyone 
 ### Safety rules & limits
 - **Draft off by default:** any trigger created by a Bot (or shipped with a Bot template) starts as a **disabled draft** (`enabled: false`). A Bot can **never** enable a trigger on its own, and once you arm a trigger it becomes read-only to Bots.
 - **No user-editable gate scripts:** gating is declarative only:
-  - **Payload filters** (`webhook` and `composio`): `{ path, in, notIn }` dot-path exact string checks; non-matching payloads return `200 skipped`.
+  - **Payload filters** (webhook and connected account event triggers): `{ path, in, notIn }` dot-path exact string checks; non-matching payloads return `200 skipped`.
   - **Minimum interval (`minIntervalSeconds`, webhooks):** holds and coalesces up to **20 deliveries** into one run (`202 held`; returns `429 Retry-After` if the queue is unavailable).
   - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
   - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).

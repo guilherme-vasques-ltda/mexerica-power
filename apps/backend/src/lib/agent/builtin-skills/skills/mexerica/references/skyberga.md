@@ -1,6 +1,6 @@
 # Skyberga (macOS Screen Assistant)
 
-Skyberga is Mexerica's floating screen assistant for **macOS only** (uses the packaged `cua-driver >= 0.76.0` engine; telemetry and auto-update off). Server flag `MEXERICA_SKYBERGA_ENABLED` is on by default, while each new account starts with Skyberga **off** until you turn it on in **Settings → Skyberga**.
+Skyberga is Mexerica's floating screen assistant for **macOS only** (its screen-control component ships inside the app, with telemetry and auto-update off). It is available on servers by default, while each new account starts with Skyberga **off** until you turn it on in **Settings → Skyberga**.
 
 ## macOS Permissions Required
 - **Screen Recording:** lets Skyberga see what you point at (requires reopening the app after granting).
@@ -10,8 +10,9 @@ Skyberga is Mexerica's floating screen assistant for **macOS only** (uses the pa
 ## Three Modes & Controls
 Every session starts safely in **Show me**:
 1. **Show me (`show`):** reads and draws visual callouts on your screen to guide you where to click — performs **zero** clicks or typing.
-2. **Background (`background`):** works inside a target window via Accessibility/process events without hijacking your physical mouse cursor; still requires explicit mode switch and per-action approval.
-3. **Act (`act`):** clicks, types (up to 8,192 chars), scrolls, or navigates an isolated browser — always gated by per-action approval.
+2. **Background (`background`):** works inside a target window via Accessibility/process events without hijacking your physical mouse cursor; you switch to it explicitly.
+3. **Act (`act`):** clicks, types (up to 8,192 chars), scrolls, or navigates an isolated browser.
+- **Acts without asking, except at a fixed lock:** in Background and Act (panel, Quick and Live), ordinary actions run right away. Skyberga stops and shows an approval card only at a **password** field, the **Vault** (or a verification / one-time code), or a **payment** screen (payment and bank sites and apps, card number, CVV, expiry fields). The card says why (Password field, Vault, Payment). This lock cannot be turned off, and protected apps, secure input, Show me (never acts) and Stop still apply.
 - **Emergency stop:** press **`Esc` twice (`Esc Esc`)** anytime to stop immediately. Moving your physical mouse/keyboard or entering a macOS Secure Input (password) field also pauses Skyberga automatically.
 
 ## Features Inside Skyberga
@@ -21,7 +22,7 @@ Every session starts safely in **Show me**:
   - *Draw on screen* (on by default).
   - *Instant commands* (on by default): closed grammar (`clear`, `pause`, `stop`, `cancel`, `open_url` http/https without credentials, `open_app` in Act mode). Scroll, tab hotkeys, find, and OCR click-by-label are not wired in production yet.
   - *Block Live mode* (off by default): disables Skyberga Live (does not affect normal chat dictation).
-- **Skyberga Live:** live voice + screen (max 1 fps, 960 px) with 4 providers and no silent fallback:
+- **Skyberga Live:** live voice + screen (max 1 fps, 960 px). While a step runs, the HUD shows a **Now** line ("Clicking Send", "Typing…", "Pointing…") and then **Done** or the reason it stopped, in the app's language; typed text never appears there. Skyberga Live can also **point**: it draws a box and an arrow with a short note (up to 40 characters) on the control it is talking about, in Show me and Act, when Draw on screen is on (never over protected apps). Live works with 4 providers and no silent fallback:
   - `gemini_live` (~$0.023/min voice, ~$0.038/min voice+screen — Cloud or BYOK)
   - `openai_realtime` (~$0.05/min voice, ~$0.07/min voice+screen — Cloud or BYOK)
   - `gemini_duplex` (natural conversation beta, **BYOK only**, charges even in silence)
