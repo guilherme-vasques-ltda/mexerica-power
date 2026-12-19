@@ -7,9 +7,11 @@ import { isBot } from '@/lib/agent/db/access'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
 
+import { mongoDelegateStore } from './berga-delegate-store'
 import { bergaDriveLive, mongoBergaDriveStore } from './berga-drive'
 import { REDACTED_MAX } from './redact'
 
+import type { DelegateStore, DelegateWait } from './berga-delegate-store'
 import type { BergaDriveStore } from './berga-drive'
 import type { ChatBridge } from './chat'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
@@ -28,8 +30,8 @@ import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
  * decide the answer (operator.ts): the person's own words, begun after the sentence was played and
  * past the echo margin, placed in time, and exactly a yes. Anything else, silence, or the call
  * ending, refuses it. One request waits at a time, each is confirmed once, and a call confirms a
- * few at most. It is kept in memory, on the server that runs the Berga's turn: a call on another
- * server never sees it, and it is refused when its time is up.
+ * few at most. What waits is kept with the permission itself (berga-delegate-store.ts), so the
+ * call sees it and answers it whichever server it is on, and it is refused when its time is up.
  *
  * A yes forwards the request; it does not run anything. The Bot that takes it runs held, as every
  * step of a request made on a voice turn does (origin.ts).
@@ -47,19 +49,8 @@ export const DELEGATE_WAIT_MS = 45_000
 const REFUSED =
   'Not forwarded. By voice only one short request to one of the Bots the owner allowed for this call can be forwarded, after the owner says yes. Tell the owner, in their language, to send this from the app.'
 
-type Pending = {
-  waitId: string
-  callId: string
-  userId: string
-  sessionId: string
-  title: string
-  input: { botId: string; prompt: string }
-  settle: (answer: boolean) => void
-}
-
-const pending = new Map<string, Pending>()
-const confirmed = new Map<string, number>()
-const key = (userId: string, sessionId: string) => `${userId}:${sessionId}`
+/** How often the Berga's turn looks for the call's answer. */
+const LOOK_MS = 250
 
 /**
  * A request the person confirmed aloud is being forwarded now, and the call that heard the yes:
@@ -103,7 +94,10 @@ export type DelegateDeps = {
   /** The Bot's own name, when it is the person's own Bot in this team. */
   botName: (bot: { userId: string; teamId: string; botId: string }) => Promise<string | null>
   teamOf: (sessionId: string) => Promise<string | undefined>
+  /** What waits for a call's yes, wherever that call runs. */
+  waits: DelegateStore
   waitMs: number
+  lookMs: number
 }
 
 const real: DelegateDeps = {
@@ -117,7 +111,9 @@ const real: DelegateDeps = {
   teamOf: async (sessionId) =>
     (await agentConversations().findOne({ sessionId }, { projection: { teamId: 1 } }))?.teamId ??
     undefined,
+  waits: mongoDelegateStore(),
   waitMs: DELEGATE_WAIT_MS,
+  lookMs: LOOK_MS,
 }
 
 /** The permission this request may use now: of a call, in force, in this team, naming this Bot. */
@@ -165,43 +161,44 @@ export async function askDelegateByVoice(
   const who = { userId: ctx.userId, teamId }
   const callId = await allowedCall(deps, who, step.botId)
   const name = callId ? await deps.botName({ ...who, botId: step.botId }) : null
-  const at = key(ctx.userId, ctx.sessionId)
 
   if (!callId || !name?.trim() || name.trim().length > DELEGATE_BOT_NAME_MAX) return null
-  if ((confirmed.get(callId) ?? 0) >= DELEGATES_PER_CALL || pending.has(at)) return null
   const title = `ask ${name.trim()}: ${step.prompt}`
 
   if (title.length > REDACTED_MAX.card) return null
-  const waitId = `voice-delegate:${randomUUID()}`
-  const answer = await new Promise<boolean>((resolve) => {
-    const timer = setTimeout(() => resolve(false), deps.waitMs)
+  const call = { id: callId, teamId }
+  const wait: DelegateWait = {
+    waitId: `voice-delegate:${randomUUID()}`,
+    sessionId: ctx.sessionId,
+    ...step,
+    title,
+    until: new Date(deps.now().getTime() + deps.waitMs),
+  }
 
-    pending.set(at, {
-      waitId,
-      callId,
-      ...ctx,
-      title,
-      input: step,
-      settle: (yes) => {
-        clearTimeout(timer)
-        resolve(yes)
-      },
-    })
-  }).finally(() => {
-    if (pending.get(at)?.waitId === waitId) pending.delete(at)
-  })
-  // Checked again right before it is forwarded: taken back, lapsed or another call's by now is a no.
-  const still = answer && (await allowedCall(deps, who, step.botId, callId)) === callId
-  const count = confirmed.get(callId) ?? 0
+  // Kept only when nothing else waits and this call has not confirmed its few yet.
+  if (!(await deps.waits.ask(ctx.userId, call, wait, DELEGATES_PER_CALL, deps.now()))) return null
+  let answer: boolean | undefined
 
-  if (still && count < DELEGATES_PER_CALL) confirmed.set(callId, count + 1)
+  while (answer === undefined) {
+    await Bun.sleep(deps.lookMs)
+    const seen = await deps.waits.read(ctx.userId, callId, deps.now()).catch(() => null)
+
+    // Gone, replaced or out of time is a no: the call ended, or the permission did.
+    answer = seen?.waitId === wait.waitId ? seen.answer : false
+  }
+  // Used once, in one write that holds only while the permission is still this call's, for this
+  // Bot: taken back, lapsed or another call's by now is a no, on whichever server this runs.
+  const used =
+    answer && (await deps.waits.use(ctx.userId, call, wait, DELEGATES_PER_CALL, deps.now()))
+
+  if (!used) await deps.waits.drop(ctx.userId, wait.waitId).catch(() => undefined)
   logEvent('info', 'mexerica.voice.relay.berga_delegate', {
     callId,
     tool: BERGA_DELEGATE,
-    result: still && count < DELEGATES_PER_CALL ? 'confirmed' : answer ? 'lapsed' : 'refused',
+    result: used ? 'confirmed' : answer ? 'lapsed' : 'refused',
   })
 
-  return still && count < DELEGATES_PER_CALL ? { ...step, callId } : null
+  return used ? { ...step, callId } : null
 }
 
 /**
@@ -229,12 +226,6 @@ export async function delegateByVoice(
       })
 }
 
-/** The call is over: what waited for its answer is refused, and its count is forgotten. */
-export function endDelegatesOfCall(callId: string) {
-  confirmed.delete(callId)
-  for (const wait of pending.values()) if (wait.callId === callId) wait.settle(false)
-}
-
 /**
  * The call's view of its conversation, with the request that waits for this call's yes shown as
  * its one card. Only the call that took the permission sees it; any other card waiting with it
@@ -243,27 +234,35 @@ export function endDelegatesOfCall(callId: string) {
 export function withDelegateCard(
   bridge: ChatBridge,
   call: { id: string; userId: string; sessionId: string },
+  deps: Pick<DelegateDeps, 'waits' | 'now'> = real,
 ): ChatBridge {
-  const mine = () => {
-    const wait = pending.get(key(call.userId, call.sessionId))
+  const mine = async () => {
+    const wait = bergaActsByVoice()
+      ? await deps.waits.read(call.userId, call.id, deps.now()).catch(() => null)
+      : null
 
-    return wait?.callId === call.id ? wait : undefined
+    return wait?.sessionId === call.sessionId && wait.answer === undefined ? wait : undefined
   }
-  const card = (wait: Pending) => ({
+  const card = (wait: DelegateWait) => ({
     waitId: wait.waitId,
     toolCallId: wait.waitId,
     approvalId: `voice:${wait.waitId}`,
     tool: BERGA_DELEGATE,
     title: wait.title,
-    input: wait.input,
+    input: { botId: wait.botId, prompt: wait.prompt },
     server: true as const,
   })
+  const answer = async (waitId: string, yes: boolean) =>
+    (await mine())?.waitId === waitId
+      ? deps.waits.answer(call.userId, call.id, waitId, yes, deps.now())
+      : yes
+        ? bridge.allowOnce(waitId)
+        : bridge.denyOnce(waitId)
 
   return {
     ...bridge,
     waiting: async () => {
-      const base = await bridge.waiting()
-      const wait = mine()
+      const [base, wait] = await Promise.all([bridge.waiting(), mine()])
 
       if (!wait) return base
       const ids = [...base.ids, wait.waitId]
@@ -271,21 +270,13 @@ export function withDelegateCard(
       return { count: ids.length, ids, card: ids.length === 1 ? card(wait) : null }
     },
     find: async (toolCallId) => {
-      const wait = mine()
+      const wait = await mine()
 
       return wait?.waitId === toolCallId
-        ? { waitId: wait.waitId, userId: wait.userId, sessionId: wait.sessionId }
+        ? { waitId: wait.waitId, userId: call.userId, sessionId: wait.sessionId }
         : bridge.find(toolCallId)
     },
-    allowOnce: (waitId) => answer(mine(), waitId, true) ?? bridge.allowOnce(waitId),
-    denyOnce: (waitId) => answer(mine(), waitId, false) ?? bridge.denyOnce(waitId),
+    allowOnce: (waitId) => answer(waitId, true),
+    denyOnce: (waitId) => answer(waitId, false),
   }
-}
-
-function answer(wait: Pending | undefined, waitId: string, yes: boolean) {
-  if (wait?.waitId !== waitId) return undefined
-  pending.delete(key(wait.userId, wait.sessionId))
-  wait.settle(yes)
-
-  return Promise.resolve(true)
 }
