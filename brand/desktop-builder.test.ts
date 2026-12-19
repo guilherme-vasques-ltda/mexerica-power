@@ -83,6 +83,13 @@ test('the assisted installer keeps the install mode and restarts the app when it
   )
 })
 
+test('installers use the stronger compression their oldest supported system opens', () => {
+  // LZFSE (ULFO) disk images open on macOS 10.11 and later.
+  assert.equal(desktop.dmg.format, 'ULFO')
+  assert.ok(Number(build.mac.minimumSystemVersion.split('.')[0]) >= 11)
+  assert.deepEqual(desktop.deb.fpm, ['--deb-compression-level', '9'])
+})
+
 test('the disk image background has a 660x400 image and a 1320x800 retina twin', () => {
   const background = desktop.dmg.background
 
