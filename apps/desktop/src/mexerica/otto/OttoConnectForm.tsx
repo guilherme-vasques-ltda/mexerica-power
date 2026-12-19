@@ -50,6 +50,15 @@ export function ConnectForm({ teamId, first }: { teamId: string; first: boolean 
         </button>
       </div>
       {help && <KeyHelp />}
+      <a
+        href={OTTO_KEY_PAGE}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex w-fit items-center gap-1.5 text-[12px] text-secondary hover:text-main hover:underline"
+      >
+        <ExternalLink className="h-3.5 w-3.5" />
+        {t('Open Otto')}
+      </a>
       <div className="flex flex-wrap gap-2">
         <input
           type="password"
@@ -65,15 +74,6 @@ export function ConnectForm({ teamId, first }: { teamId: string; first: boolean 
           {connect.isPending ? t('Checking…') : t('Connect')}
         </Button>
       </div>
-      <a
-        href={OTTO_KEY_PAGE}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex w-fit items-center gap-1.5 text-[12px] text-secondary hover:text-main hover:underline"
-      >
-        <ExternalLink className="h-3.5 w-3.5" />
-        {t('Open Otto')}
-      </a>
       <p className="text-[12px] text-tertiary">
         {t('The key is kept encrypted on the server and never shown again in the app.')}
       </p>

@@ -35,7 +35,7 @@ const draft =
   'Pão de fermentação natural leva 36 horas do começo ao forno. A pressa fica do lado de fora da padaria. 🥖'
 
 export function Me({ children }: { children: React.ReactNode }) {
-  return <p className="ml-auto max-w-xl rounded-2xl bg-orange-500/10 p-4">{children}</p>
+  return <p className="ml-auto max-w-xl rounded-2xl bg-surface-muted px-4 py-3">{children}</p>
 }
 
 export function Bot({ children }: { children: React.ReactNode }) {
@@ -53,19 +53,21 @@ export function Chat() {
       <Bot>
         <ToolPartView part={tool('t1', 'otto_accounts', 1)} now={now} />
         <ToolPartView part={tool('t2', 'otto_create_post', 6)} now={now} />
+        <ToolPartView part={tool('t3', 'otto_suggest_times', 2)} now={now} />
         <p>Pronto! Deixei este rascunho no Otto, na conta do X @ana_exemplo:</p>
-        <blockquote className="rounded-xl border border-border p-3">{draft}</blockquote>
+        <blockquote className="rounded-xl border border-line-control/60 bg-surface p-3">
+          {draft}
+        </blockquote>
         <p>Nada foi publicado. Quer que eu agende? O Otto sugere amanhã às 8h.</p>
       </Bot>
       <Me>Agenda pra amanhã às 8h.</Me>
       <Bot>
-        <ToolPartView part={tool('t3', 'otto_suggest_times', 2)} now={now} />
         <p>
-          Antes de agendar, confere: o post acima vai para o X @ana_exemplo amanhã, 20/12, às 8h
+          Antes de agendar, confira: o post acima vai para o X @ana_exemplo amanhã, 20/12, às 8h
           (horário de Brasília). Posso agendar? Responda “sim” para confirmar.
         </p>
       </Bot>
-      <div className="rounded-2xl border border-border p-4 text-secondary">
+      <div className="rounded-2xl border border-line-control/60 p-4 text-secondary">
         Enviar mensagem para Redatora
       </div>
     </main>

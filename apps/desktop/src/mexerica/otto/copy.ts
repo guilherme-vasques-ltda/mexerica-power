@@ -53,3 +53,8 @@ export function networkStatus(status: OttoNetwork['status']): string {
       return t('Not connected in Otto')
   }
 }
+
+export const ottoFootnote = () =>
+  t(
+    'Each account starts with no Bot allowed. A Bot always shows you the final text and asks for your ok in the chat before publishing or scheduling.',
+  )

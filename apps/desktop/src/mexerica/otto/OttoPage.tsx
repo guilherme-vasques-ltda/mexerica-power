@@ -8,7 +8,7 @@ import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPa
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 import { OfficialMcpLogo } from '../official-mcp/logos/OfficialMcpLogo'
 
-import { networkName, networkStatus, ottoDescription } from './copy'
+import { networkName, networkStatus, ottoDescription, ottoFootnote } from './copy'
 import { ConnectForm } from './OttoConnectForm'
 import { useDisconnectOtto, useOttoBot, useRefreshOtto, useRenameOtto } from './use-otto'
 
@@ -87,6 +87,7 @@ export function OttoPage({ teamId, state }: { teamId: string; state: OttoState }
         size="sm"
         variant="secondary"
         disabled={update.isPending}
+        aria-label={t('Update {name}', { name: account.name })}
         onClick={() => update.mutate(account.id)}
       >
         {t('Update')}
@@ -122,18 +123,10 @@ export function OttoPage({ teamId, state }: { teamId: string; state: OttoState }
       accounts={accounts}
       bots={bots}
       empty={t('No account connected yet.')}
-      footnote={t(
-        'Each account starts with no Bot allowed. A Bot always shows you the final text and asks for your ok in the chat before publishing or scheduling.',
-      )}
+      footnote={ottoFootnote()}
     >
       {canAdd && <ConnectForm teamId={teamId} first={accounts.length === 0} />}
-      {accounts.length === 0 && (
-        <p className="text-[12px] text-tertiary">
-          {t(
-            'Each account starts with no Bot allowed. A Bot always shows you the final text and asks for your ok in the chat before publishing or scheduling.',
-          )}
-        </p>
-      )}
+      {accounts.length === 0 && <p className="text-[12px] text-tertiary">{ottoFootnote()}</p>}
       <ConfirmDialog
         open={leaving !== null}
         title={t('Disconnect {name}?', { name: leaving?.name ?? 'Otto' })}
