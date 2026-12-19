@@ -7,7 +7,7 @@
     <string name="mexerica_my_storage_bucket">Nama bucket</string>
     <string name="mexerica_my_storage_address">Alamat</string>
     <string name="mexerica_my_storage_region">Region</string>
-    <string name="mexerica_my_storage_key_id">ID kunci akses</string>
+    <string name="mexerica_my_storage_key_id">Kunci akses</string>
     <string name="mexerica_my_storage_secret">Kunci rahasia</string>
     <string name="mexerica_my_storage_save">Uji dan simpan</string>
     <string name="mexerica_my_storage_saving">Menguji bucket Anda…</string>
@@ -47,4 +47,28 @@
     <string name="mexerica_files_uploaded">“%1$s” telah diunggah</string>
     <string name="mexerica_files_upload_failed">Tidak dapat mengunggah file</string>
     <string name="mexerica_files_uploading">Mengunggah “%1$s”…</string>
+    <string name="mexerica_my_storage_how_to_connect">Cara menghubungkan %1$s</string>
+    <string name="mexerica_my_storage_get_keys">Cara mendapatkan kunci</string>
+    <string name="mexerica_my_storage_no_account">Belum punya akun? Pilih layanan dan ikuti panduannya. Anda membayar langsung ke layanan.</string>
+    <string name="mexerica_my_storage_example">Contoh: %1$s</string>
+    <string name="mexerica_my_storage_pitch_r2">Tanpa biaya saat file Anda diunduh. Cocok untuk banyak file yang sering dibuka.</string>
+    <string name="mexerica_my_storage_pitch_aws">Paling banyak dipakai. Cocok jika perusahaan Anda sudah memakai Amazon.</string>
+    <string name="mexerica_my_storage_pitch_b2">Harga murah per GB. Cocok untuk cadangan dan file besar.</string>
+    <string name="mexerica_my_storage_pitch_bunny">Sederhana dan murah, dengan server di seluruh dunia.</string>
+    <string name="mexerica_my_storage_pitch_mamute">Pengiriman file murah ke mana saja, di atas infrastruktur AWS.</string>
+    <string name="mexerica_my_storage_step_r2_1">Buat bucket di R2 Object Storage.</string>
+    <string name="mexerica_my_storage_step_r2_2">Buat token API dengan Object Read &amp; Write hanya untuk bucket itu.</string>
+    <string name="mexerica_my_storage_step_r2_3">Salin nama bucket, alamat S3, dan kedua kunci ke sini.</string>
+    <string name="mexerica_my_storage_step_aws_1">Buat bucket di S3 dan catat regionnya.</string>
+    <string name="mexerica_my_storage_step_aws_2">Di IAM, buat pengguna yang hanya bisa memakai bucket itu, lalu buat kunci akses untuknya.</string>
+    <string name="mexerica_my_storage_step_aws_3">Salin nama bucket, region, dan kedua kunci ke sini.</string>
+    <string name="mexerica_my_storage_step_b2_1">Buat bucket privat di B2 Cloud Storage.</string>
+    <string name="mexerica_my_storage_step_b2_2">Di Application Keys, buat kunci dengan Read and Write hanya untuk bucket itu.</string>
+    <string name="mexerica_my_storage_step_b2_3">Salin nama bucket, Endpoint, dan kedua kunci ke sini.</string>
+    <string name="mexerica_my_storage_step_bunny_1">Buat storage zone dengan kompatibilitas S3 aktif.</string>
+    <string name="mexerica_my_storage_step_bunny_2">Di zone tersebut, buka Access untuk melihat kata sandinya.</string>
+    <string name="mexerica_my_storage_step_bunny_3">Salin nama zone, alamat S3 regionnya, dan kata sandi ke sini.</string>
+    <string name="mexerica_my_storage_step_mamute_1">Buat bucket di Object Storage.</string>
+    <string name="mexerica_my_storage_step_mamute_2">Buat kunci akses untuk bucket itu.</string>
+    <string name="mexerica_my_storage_step_mamute_3">Salin nama bucket, alamat S3 regionnya, dan kedua kunci ke sini.</string>
 </resources>

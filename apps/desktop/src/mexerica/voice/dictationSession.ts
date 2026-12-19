@@ -239,6 +239,7 @@ export async function startDictationSession(options: DictationStartOptions): Pro
       target: finishedTarget,
       chunks,
       type,
+      seconds: snapshot.startedAt ? (Date.now() - snapshot.startedAt) / 1000 : undefined,
       takes,
       presenters,
       transcribe,

@@ -4,6 +4,7 @@
 // device tool file stays within its size limit.
 import { askAccessCard, notGrantedText } from './access-card'
 import type { AccessCardFn } from './access-card'
+import { ownBotSkipsAppCard } from './app-cards'
 import {
   COMPUTER_PAUSED,
   COMPUTER_PAUSED_TEXT,
@@ -173,4 +174,5 @@ export const gateDefaults = {
   standing: defaultStandingAccess,
   grantConversation: defaultGrantConversation,
   stopMark: defaultStopMark,
+  skipAppCard: ownBotSkipsAppCard,
 }

@@ -127,6 +127,8 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
     var reactions: [MessageReaction] = []
     /// The Nuphos objects it names, shown under it as live cards (#6602).
     var refs: [EntityRef] = []
+    /// Sent by a removed person (MEP-1272).
+    var removed = false
 
     init(id: String, senderId: String, isAgent: Bool, name: String, avatar: URL? = nil, runtime: String? = nil,
          text: String, uploads: [TransferUpload] = [], downloads: [String] = [], sentAt: Date?,
@@ -181,6 +183,7 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
         inboxRequest = metadata?["answeredIn"]?.stringValue == "inbox" ? metadata?["requestId"]?.stringValue : nil
         reactions = message.reactions
         self.refs = refs
+        removed = attributed?.removed == true
     }
 
     /// The senders of the records Nuphos leaves in a chat: an answer to a

@@ -5,6 +5,7 @@ import type { LocalRuntimeState } from '../api/device-types'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { ComputerWaitWindowApi } from './computer-wait/window-api'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
+import type { VoiceCostWindowApi } from './voice/cost-window-api'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
@@ -87,6 +88,7 @@ export type MexericaWindowApi = SealedWindowApi &
   McpIconWindowApi &
   ComputerWaitWindowApi &
   AudioToolsWindowApi &
+  VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
   SupportWindowApi & {

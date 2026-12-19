@@ -79,14 +79,20 @@ export const peopleKeys = {
   snapshot: (scope: PeopleScope) => [...peopleKeys.all(scope), 'snapshot'] as const,
 }
 
-/** `extras`: the server keeps a contact; an older one would refuse it. */
-export function capability(value: unknown): { teamName?: string; extras: boolean } | null {
+/**
+ * `extras`: the server keeps a contact; an older one would refuse it. `history`: it keeps a
+ * contact's dated history (`personLog`).
+ */
+export function capability(
+  value: unknown,
+): { teamName?: string; extras: boolean; history: boolean } | null {
   if (!value || typeof value !== 'object') return null
   const flags = value as {
     personalPeople?: unknown
     version?: unknown
     teamName?: unknown
     personExtras?: unknown
+    personLog?: unknown
   }
 
   if (flags.personalPeople !== true || flags.version !== 1) return null
@@ -94,6 +100,7 @@ export function capability(value: unknown): { teamName?: string; extras: boolean
   return {
     teamName: typeof flags.teamName === 'string' ? flags.teamName : undefined,
     extras: typeof flags.personExtras === 'number' && flags.personExtras >= 1,
+    history: typeof flags.personLog === 'number' && flags.personLog >= 1,
   }
 }
 

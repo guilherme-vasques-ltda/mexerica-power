@@ -2,31 +2,59 @@ import { CalendarHeart, Pencil, Plus, Repeat, Sparkles, StickyNote, Users } from
 
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/button'
+import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { categoryLabel } from '../personal-areas/categories'
 
+import type { Category } from '../personal-areas/categories'
+
 import { nextDate, nextRoutine, validDate } from './dates'
 import { formatDay } from './labels'
+import { PersonHistory } from './PersonHistory'
 
-import type { Person } from './contract'
+import type { Person, PersonFields } from './contract'
 
-/** What the list shows beside it for the chosen person; changes go through the edit dialog. */
+const NONE = '-'
+
+/** The chosen person's page: who they are, their history, notes, dates and routines; edits happen here. */
 export function PersonDetail({
   person,
   today,
   initials,
+  teamId,
+  categories,
+  writable,
+  history,
+  busy,
   onEdit,
   onEnrich,
   enriching,
+  onChange,
 }: {
   person: Person
   today: string
   initials: string
+  teamId: string
+  categories: readonly Category[]
+  /** The person can save now: online and the area is open. */
+  writable: boolean
+  /** The server keeps a history and the person can write now. */
+  history: boolean
+  busy: boolean
   onEdit: () => void
   onEnrich?: () => void
   enriching?: boolean
+  /** Saves these fields over the person's current ones. */
+  onChange: (patch: Partial<PersonFields>) => Promise<boolean>
 }) {
   const group = categoryLabel('people', person.relation)
+  const options = [
+    { value: NONE, label: t('None|category') },
+    ...categories.map(({ value, label }) => ({ value, label })),
+    ...(person.relation && !categories.some(({ value }) => value === person.relation)
+      ? [{ value: person.relation, label: group || person.relation }]
+      : []),
+  ]
 
   return (
     <article
@@ -43,10 +71,22 @@ export function PersonDetail({
         </i>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[22px] font-bold tracking-tight">{person.name}</h2>
-          {group && <p className="text-[12.5px] text-secondary">{group}</p>}
-          {person.contact && (
-            <p className="truncate text-[12.5px] text-secondary">{person.contact}</p>
-          )}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-secondary">
+            <AppSelect
+              size="sm"
+              ariaLabel={t('Category')}
+              triggerClassName="w-auto"
+              value={person.relation || NONE}
+              options={options}
+              disabled={!writable || busy}
+              onValueChange={(value) => {
+                const relation = value === NONE ? '' : value
+
+                if (relation !== person.relation) void onChange({ relation })
+              }}
+            />
+            {person.contact && <span className="[overflow-wrap:anywhere]">{person.contact}</span>}
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {onEnrich && (
@@ -57,10 +97,19 @@ export function PersonDetail({
           )}
           <Button variant="secondary" size="sm" onClick={onEdit}>
             <Pencil className="size-3.5" aria-hidden />
-            {t('Edit')}
+            {t('Edit here')}
           </Button>
         </div>
       </header>
+      {(history || Boolean(person.log?.length)) && (
+        <PersonHistory
+          person={person}
+          teamId={teamId}
+          writable={history}
+          busy={busy}
+          onChange={(log) => onChange({ log })}
+        />
+      )}
       {person.notes && (
         <section>
           <h3>

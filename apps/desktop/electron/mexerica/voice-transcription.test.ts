@@ -110,3 +110,14 @@ test('Nuphos dictation on plain HTTP goes out only under the account that record
   assert.equal(nuphos, 1)
   account = was
 })
+
+test("a provider take carries its length in whole seconds, and only the person's own", async () => {
+  sent.length = 0
+  await transcribeWithProvider(A, 'openai', { ...take, seconds: 12.4 })
+  await transcribeWithProvider(A, 'openai', take)
+  await transcribeWithProvider(A, 'openai', { ...take, seconds: Number.NaN })
+  await transcribeOnServer(A, 'team', { ...take, seconds: 9 } as typeof take)
+  const seconds = sent.map(({ init }) => (init.body as FormData).get('seconds'))
+
+  assert.deepEqual(seconds, ['12', null, null, null])
+})

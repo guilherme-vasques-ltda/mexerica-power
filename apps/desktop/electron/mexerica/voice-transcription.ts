@@ -16,7 +16,13 @@ import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
 
 import type { SpeechToText } from '../../src/mexerica/voice/contract.ts'
 
-type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
+type Recording = { filename: string; bytes: Uint8Array; contentType?: string; seconds?: number }
+
+/** Whole seconds, at least one, or nothing for a length the window did not measure. */
+const takeSeconds = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? String(Math.max(1, Math.round(value)))
+    : undefined
 
 /**
  * A dictation transcribed by the provider the person picked, with their own key on the server.
@@ -28,7 +34,16 @@ export async function transcribeWithProvider(
   file: Recording,
   prompt?: string,
 ): Promise<{ text: string; language: string | null }> {
-  return dictate(account, '/mexerica-voice/transcription', { provider }, file, prompt, true)
+  const seconds = takeSeconds(file.seconds)
+
+  return dictate(
+    account,
+    '/mexerica-voice/transcription',
+    seconds ? { provider, seconds } : { provider },
+    file,
+    prompt,
+    true,
+  )
 }
 
 /**

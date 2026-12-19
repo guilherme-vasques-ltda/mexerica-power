@@ -5,7 +5,7 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-static TEXTS: [(&str, [&str; 9]); 127] = [
+static TEXTS: [(&str, [&str; 9]); 128] = [
     ("The server answered without an upload link.", [
         "O servidor respondeu sem o link de envio.",
         "El servidor respondió sin el enlace de subida.",
@@ -1402,6 +1402,17 @@ static TEXTS: [(&str, [&str; 9]); 127] = [
         "ระวัง:",
         "小心：",
         "小心：",
+    ]),
+    ("Removed person", [
+        "Pessoa removida",
+        "Persona eliminada",
+        "Personne supprimée",
+        "Orang yang dihapus",
+        "削除されたユーザー",
+        "삭제된 사용자",
+        "บุคคลที่ถูกลบ",
+        "已删除的用户",
+        "已刪除的使用者",
     ]),
 ];
 

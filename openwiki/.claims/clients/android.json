@@ -390,7 +390,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:619214d32075affcf9876a50929ddd3ccc04e2a4dc8766980eae282d11e4c954"
+          "version": "repo-file-v1:sha256:4948716c2fb48970b3f4fe186100923ceae7f83664ccd3827cb2937b598ba275"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt",
@@ -408,7 +408,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:619214d32075affcf9876a50929ddd3ccc04e2a4dc8766980eae282d11e4c954"
+          "version": "repo-file-v1:sha256:4948716c2fb48970b3f4fe186100923ceae7f83664ccd3827cb2937b598ba275"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt",

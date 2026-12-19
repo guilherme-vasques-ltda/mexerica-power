@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
-          "version": "repo-file-v1:sha256:ef56a93c23b93c8908c86a4cacf7c21fb11d947932d8274873cad0fd2b4081ae"
+          "version": "repo-file-v1:sha256:a24bdd8694ac6963692f98b0fd3d07ae9740c86b62847e0577a65344b00ad2aa"
         }
       ]
     },
@@ -110,7 +110,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.swift",
-          "version": "repo-file-v1:sha256:9cb6a4c2742f15952a9e1f96c887e3a77111d1bcc98c2e36f11b827a87fddc8e"
+          "version": "repo-file-v1:sha256:07cbad99cdae9cb05af82dadf67e928a58d59f3c1fe932decf6b158ed1768150"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
@@ -170,7 +170,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/cua-policy.test.ts",
-          "version": "repo-file-v1:sha256:fc45c825191d7518d2174da49856ec0e8257089d35c86f4826ec575f5c251ad8"
+          "version": "repo-file-v1:sha256:ee06c3fa910a9b1cb67bfb39f5f0acc423d08f2551bf8f80634f6d7fd14668c0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-use/cua-guard.test.ts",
@@ -220,7 +220,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts",
-          "version": "repo-file-v1:sha256:46aea503db5fcea45014c88234ecf2c6dad556b076d356604700ff0d1a79d80a"
+          "version": "repo-file-v1:sha256:fa04ab8a72ef10da1896cd63b80ba813dbeded15d69b672de29886d6e208f991"
         },
         {
           "resource": "repo://apps/desktop/chrome-extension/README.md",
@@ -386,7 +386,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.swift",
-          "version": "repo-file-v1:sha256:9cb6a4c2742f15952a9e1f96c887e3a77111d1bcc98c2e36f11b827a87fddc8e"
+          "version": "repo-file-v1:sha256:07cbad99cdae9cb05af82dadf67e928a58d59f3c1fe932decf6b158ed1768150"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
@@ -400,11 +400,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.ts",
-          "version": "repo-file-v1:sha256:c3bdc5cc44b276019f0a15d3d7b6680e78fb32c4043b91b494a02dc9099ad21a"
+          "version": "repo-file-v1:sha256:1bc4aae8f5c240d9200c8e239c04d2ec99e14702eb18a88ee583b8d9905b74be"
         },
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/mac-pid-input.test.ts",
-          "version": "repo-file-v1:sha256:46aea503db5fcea45014c88234ecf2c6dad556b076d356604700ff0d1a79d80a"
+          "version": "repo-file-v1:sha256:fa04ab8a72ef10da1896cd63b80ba813dbeded15d69b672de29886d6e208f991"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/own-desktop.ts",
@@ -534,7 +534,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
-          "version": "repo-file-v1:sha256:ef56a93c23b93c8908c86a4cacf7c21fb11d947932d8274873cad0fd2b4081ae"
+          "version": "repo-file-v1:sha256:a24bdd8694ac6963692f98b0fd3d07ae9740c86b62847e0577a65344b00ad2aa"
         }
       ]
     },

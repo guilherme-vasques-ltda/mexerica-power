@@ -10,7 +10,6 @@ import { categoryIcon } from './category-icons'
 import { CatalogGrid } from './CatalogGrid'
 import { CatalogRows } from './CatalogRows'
 import { serviceCards } from './service-cards'
-import { AgendasDialog } from '../agendas/AgendasDialog'
 import { ConnectorsPageFrame } from '../connectors/host'
 import { agendasCards } from '../agendas/use-agendas-card'
 import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
@@ -138,7 +137,6 @@ export function ConnectorBrowse({
           <CatalogRows blocks={blocks} more={grid.stream.hasNext} onNear={grid.stream.fetchNext} />
           <CatalogGrid grid={grid} />
           <OfficialMcpDialogs state={grid.official} />
-          <AgendasDialog card={grid.agendas} />
           {nothing && (
             <div
               role="status"

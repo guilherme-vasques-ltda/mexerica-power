@@ -10,7 +10,8 @@ All three areas are **strictly private per person and team**, synced across your
 
 ## People (*Pessoas*)
 - Personal contact book separate from team channels: a category (relationship such as client, supplier, family or team), contact info (e-mails and phones), notes, important dates, follow-up routines and a dated **history** of recent facts.
-- **History:** each line has a date and, when it came from a chat, the chat it came from. The newest **30 lines** are kept (up to 400 characters each). The history is written by Berga and your Bots today; on screen it arrives with the contact page update.
+- **History:** each line has a date and, when it came from a chat, the chat it came from. The newest **30 lines** are kept (up to 400 characters each). On the Desktop, the contact page shows it newest first, each line with its date and **Open conversation** when it came from a chat; you can add a line (**Add to the history…**) or remove one. On a server that does not keep a history yet, the field to add does not appear. iOS and Android show the history later.
+- **Contact page (Desktop):** choosing a person opens their page beside the list: initials, name, category (change it right there in the category menu), contact, history, notes, dates and routines. **Edit here** turns the page into the form in the same place (Ctrl/Cmd+S saves, Esc goes back). The list shows each person's category and newest history line.
 - **Complete details (*Completar dados*):** optional action that checks your own saved Notes for missing contact info (such as an email mentioned in a meeting note), shows the match for your confirmation, and fills **only empty fields** — never overwriting details you already typed.
 - **Limits:** up to **500 people**, **20 important dates** per person, and **20 routines** per person.
 

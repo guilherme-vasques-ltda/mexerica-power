@@ -2,6 +2,9 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
+import type { PeopleRequest } from '../../src/mexerica/personal-people/contract'
+
+import { people } from './people'
 import { toolResults } from './tool-results'
 
 const params = new URLSearchParams(location.search)
@@ -16,17 +19,28 @@ if (params.get('theme') === 'light') {
 }
 const ok = (value: unknown) => Promise.resolve({ ok: true as const, value })
 const hidden = new Set<string>()
+const store = { revision: 2, people: params.get('page') === 'people' ? people : [] }
 
 // An in-memory stand-in for the person's server: nothing leaves this page.
 Object.assign(window, {
   api: {
     apiUrlSync: () => 'https://exemplo.invalid',
-    mexericaPersonalPeople: (_: unknown, request: { kind: string }) =>
-      request.kind === 'capability'
-        ? ok({ personalPeople: true, version: 1, personExtras: 1, personLog: 1 })
-        : request.kind === 'snapshot'
-          ? ok({ revision: 2, people: [] })
-          : ok({ revision: 3 }),
+    mexericaPersonalPeople: (_: unknown, request: PeopleRequest) => {
+      if (request.kind === 'capability')
+        return ok({ personalPeople: true, version: 1, personExtras: 1, personLog: 1 })
+      if (request.kind !== 'apply') return ok(structuredClone(store))
+      const op = request.operation
+      const index = store.people.findIndex(({ id }) => id === op.id)
+
+      store.revision += 1
+      if (op.kind === 'person.create')
+        store.people.push({ ...op.fields, id: op.id, rev: store.revision })
+      else if (op.kind === 'person.edit')
+        store.people[index] = { ...store.people[index]!, ...op.fields, rev: store.revision }
+      else store.people.splice(index, 1)
+
+      return ok({ revision: store.revision })
+    },
     mexericaPersonalNotes: (_: unknown, request: { kind: string }) =>
       request.kind === 'capability'
         ? ok({ personalNotes: true, version: 1, noteExtras: 1 })
@@ -50,6 +64,7 @@ const { ChatLinkMenuContext } = await import('../../src/components/agent/chatLin
 const { readCreatedItem } = await import('../../src/mexerica/chat/created-item')
 const { CreatedItemLine } = await import('../../src/mexerica/chat/CreatedItemLine')
 const { AreaTiles } = await import('../../src/mexerica/plugins/AreaTiles')
+const { PersonalPeoplePage } = await import('../../src/mexerica/personal-people/PersonalPeoplePage')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
@@ -140,7 +155,13 @@ export function Demo() {
         <strong className="text-xl">mexerica</strong>
         <span className="text-xs text-secondary">Demonstração · dados fictícios</span>
       </header>
-      {page === 'off' ? (
+      {page === 'people' ? (
+        <main className="h-[calc(100vh-61px)]">
+          <PersonalPeoplePage
+            scope={{ server: 'https://exemplo.invalid', teamId: 'e'.repeat(24), userId: 'demo' }}
+          />
+        </main>
+      ) : page === 'off' ? (
         <SavingOff />
       ) : page === 'plugins' ? (
         <main className="mx-auto max-w-3xl p-8">

@@ -252,7 +252,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:77afb240e81e8de5e647b1e4b3062d8e08de1f5ce71cce050a1a6bcb7d6246a7"
+          "version": "repo-file-v1:sha256:4fc74e9a1b4cebcf3d0e953df518a2b67d2c3a310484cb7bd6b245e6eaf0546c"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
