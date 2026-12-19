@@ -78,7 +78,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:51a98e54bf0e1ec6b2032f1c680f3383dd3c1ec953a276dab7df492e6339bf96"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         },
         {
           "resource": "repo://apps/backend/package.json",
@@ -114,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://brand/desktop-builder.mjs",
-          "version": "repo-file-v1:sha256:5ff0a39ddb8c14a1312ce4b6d5bae02ac0de4814fb953db58ff6642acc2ec7cc"
+          "version": "repo-file-v1:sha256:ce611c007059b0e101ee4f1d885077adf68833f0b78e59e2e6302d941aea6d9a"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mexerica/engine/mac.mjs",
@@ -132,7 +132,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:51a98e54bf0e1ec6b2032f1c680f3383dd3c1ec953a276dab7df492e6339bf96"
+          "version": "repo-file-v1:sha256:fc1fdaf24b081708df71008584b088255654d9e1aadec7dcb7f867e9e2df70e8"
         },
         {
           "resource": "repo://apps/backend/package.json",

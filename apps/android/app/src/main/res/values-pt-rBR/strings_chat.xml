@@ -92,7 +92,7 @@
     <string name="chat_share_team_access">Acesso da equipe</string>
     <string name="chat_share_deactivated">Desativado</string>
     <string name="chat_share_owner">Proprietário</string>
-    <string name="chat_share_role_for">Função de %1$s</string>
+    <string name="chat_share_role_for">Função de %1$s: %2$s</string>
     <string name="chat_share_let_reply">Permitir que respondam</string>
     <string name="chat_share_remove">Remover</string>
     <string name="chat_share_owner_only">Só o proprietário pode alterar quem tem acesso.</string>

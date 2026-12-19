@@ -331,6 +331,13 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/image_export_paths" />
         </provider>
+        <provider
+            android:name=".mexerica.camera.CameraShotProvider"
+            android:authorities="${applicationId}.camerashot"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/mexerica_camera_paths" />
+        </provider>
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <receiver android:name=".notifications.NotificationReplyReceiver" android:exported="false" />
         <!-- Bot widgets on the home screen (#5803); they read only the app's snapshot. -->

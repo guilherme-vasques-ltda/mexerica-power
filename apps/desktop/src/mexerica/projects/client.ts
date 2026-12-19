@@ -1,7 +1,6 @@
 import { parseArea } from './area-contract.ts'
 import { parseNotes, parseProject } from './contract.ts'
 
-import type { PrivateDevice, PrivateNote, PrivateNotes } from './private-contract.ts'
 import type {
   NoteDraft,
   ProjectDraft,
@@ -9,6 +8,7 @@ import type {
   ProjectOperation,
   ServerProject,
 } from './contract.ts'
+import type { PrivateDevice, PrivateNote, PrivateNotes } from './private-contract.ts'
 
 /** A refused request, with the HTTP status the server answered (0 when none). */
 export class ProjectError extends Error {
@@ -47,6 +47,8 @@ export type ProjectCapabilities = {
   privateNotes: boolean
   /** The Projects area with groups (MEP-620); off unless the server says so. */
   area: boolean
+  /** The page that lists and manages every project (MEP-1293). */
+  management: boolean
 }
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
@@ -56,6 +58,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       projectNotes?: unknown
       sealedProjectNotes?: unknown
       projectsArea?: unknown
+      projectManagement?: unknown
     } | null
 
     return {
@@ -63,10 +66,11 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       notes: value?.projectNotes === 1,
       privateNotes: value?.sealedProjectNotes === 1,
       area: value?.projectsArea === 1,
+      management: value?.projectManagement === 1,
     }
   } catch (error) {
     if (error instanceof ProjectError && error.status === 404)
-      return { projects: false, notes: false, privateNotes: false, area: false }
+      return { projects: false, notes: false, privateNotes: false, area: false, management: false }
     throw error
   }
 }
@@ -208,7 +212,7 @@ export const loadArea = async (teamId: string, projectId: string) =>
 
 /** Makes a group and answers its id, or undefined when the reply does not carry one. */
 export async function createGroup(teamId: string, projectId: string, name: string) {
-  const value = (await request(teamId, { kind: 'createGroup', projectId, name })) as unknown
+  const value = await request(teamId, { kind: 'createGroup', projectId, name })
   const id = (value as { id?: unknown } | null)?.id
 
   return typeof id === 'string' ? id : undefined

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">วิธีรับคีย์</string>
+    <string name="mexerica_connector_get_setup">วิธีตั้งค่า</string>
+    <string name="mexerica_connector_help_label">ชื่อสำหรับจำบัญชีนี้ เช่น “โปรดักชัน”</string>
+    <string name="mexerica_connector_help_url">ที่อยู่ที่คุณเปิดในเบราว์เซอร์เพื่อเข้าสู่ %1$s</string>
+    <string name="mexerica_connector_help_secret">คีย์และรหัสผ่านจะเก็บไว้บนเซิร์ฟเวอร์และจะไม่แสดงในแอปอีก</string>
+    <string name="mexerica_connector_summary_aws">ให้บอทของคุณทำงานกับทรัพยากรในบัญชี AWS นี้</string>
+    <string name="mexerica_connector_summary_azure">ให้บอทของคุณทำงานกับทรัพยากรในการสมัครใช้งาน Azure นี้</string>
+    <string name="mexerica_connector_summary_linode">ให้บอทของคุณทำงานกับเซิร์ฟเวอร์ Linode ของคุณ</string>
+    <string name="mexerica_connector_summary_hetzner">ให้บอทของคุณทำงานกับเซิร์ฟเวอร์ Hetzner Cloud ของคุณ</string>
+    <string name="mexerica_connector_summary_zeabur">ให้บอทของคุณทำงานกับโปรเจกต์ Zeabur ของคุณ</string>
+    <string name="mexerica_connector_summary_betterstack">ให้บอทของคุณดูมอนิเตอร์ เหตุการณ์ และบันทึกใน Better Stack</string>
+    <string name="mexerica_connector_summary_uptime_kuma">ให้บอทของคุณดูมอนิเตอร์ใน Uptime Kuma ของคุณ</string>
+    <string name="mexerica_connector_summary_grafana">ให้บอทของคุณอ่านแดชบอร์ดและการแจ้งเตือนจาก Grafana</string>
+    <string name="mexerica_connector_summary_tailscale">ให้บอทของคุณดูอุปกรณ์ในเครือข่าย Tailscale ของคุณ</string>
+    <string name="mexerica_connector_summary_vanta">ให้บอทของคุณติดตามการทดสอบและการควบคุมด้านการปฏิบัติตามข้อกำหนดใน Vanta</string>
+    <string name="mexerica_connector_summary_secureframe">ให้บอทของคุณติดตามการทดสอบและการควบคุมด้านการปฏิบัติตามข้อกำหนดใน Secureframe</string>
+    <string name="mexerica_connector_summary_sonarqube">ให้บอทของคุณอ่านปัญหาด้านคุณภาพและความปลอดภัยของโค้ดใน SonarQube</string>
+    <string name="mexerica_connector_summary_notion">ให้บอทของคุณอ่านและเขียนหน้า Notion ที่คุณแชร์กับการเชื่อมต่อ</string>
+    <string name="mexerica_connector_summary_upstash">ให้บอทของคุณทำงานกับฐานข้อมูล Upstash ของคุณ</string>
+    <string name="mexerica_connector_summary_resend">ให้บอทของคุณส่งอีเมลและติดตามการส่งผ่าน Resend</string>
+    <string name="mexerica_connector_either_betterstack">กรอกคีย์อย่างน้อยหนึ่งในสองช่อง</string>
+    <string name="mexerica_connector_either_uptime_kuma">ใช้คีย์ หรือชื่อผู้ใช้และรหัสผ่าน</string>
+</resources>
