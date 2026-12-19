@@ -11,7 +11,9 @@ import type { InstantIntent, ScrollDirection } from './instant.ts'
 import type { OcrLabel } from './label-match.ts'
 import type { Surface } from './safety-gate.ts'
 
-export type QuickRunError = QuickErrorCode | 'computer_screen_locked'
+/** `quick_find_term_not_written`: find opened, but Quick never types or pastes the query. */
+export type QuickRunError =
+  QuickErrorCode | 'computer_screen_locked' | 'quick_find_term_not_written'
 
 export type QuickRunResult =
   | { handled: false }

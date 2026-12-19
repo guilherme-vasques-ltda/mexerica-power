@@ -1,14 +1,21 @@
-// Whether a team shows link previews in chat (MEP-1100, owner's decision 3A on MEP-1110):
-// on by default, an administrator may turn them off. Absent means on.
+// Whether a team shows link previews (MEP-1100) and maps (MEP-1101) in chat (owner's decision 3A
+// on MEP-1110): on by default, an administrator may turn each off. Absent means on.
 import { db } from '@/lib/db'
 
-type SettingsDoc = { _id: string; linkPreviews: boolean; updatedAt: Date; updatedBy: string }
+type SettingsDoc = {
+  _id: string
+  linkPreviews?: boolean
+  maps?: boolean
+  updatedAt: Date
+  updatedBy: string
+}
 
-export type ChatPreviewSettings = { linkPreviews: boolean }
+export type ChatPreviewSettings = { linkPreviews: boolean; maps: boolean }
 
 export type ChatPreviewSettingsStore = {
   read: (teamId: string) => Promise<ChatPreviewSettings>
-  save: (teamId: string, settings: ChatPreviewSettings, userId: string) => Promise<void>
+  /** Changes only the switches given; an older app that knows only `linkPreviews` keeps `maps`. */
+  save: (teamId: string, settings: Partial<ChatPreviewSettings>, userId: string) => Promise<void>
 }
 
 export const chatPreviewSettings = () =>
@@ -19,15 +26,15 @@ export function mongoChatPreviewSettingsStore(): ChatPreviewSettingsStore {
     read: async (teamId) => {
       const doc = await chatPreviewSettings().findOne(
         { _id: teamId },
-        { projection: { linkPreviews: 1 } },
+        { projection: { linkPreviews: 1, maps: 1 } },
       )
 
-      return { linkPreviews: doc?.linkPreviews !== false }
+      return { linkPreviews: doc?.linkPreviews !== false, maps: doc?.maps !== false }
     },
     save: async (teamId, settings, userId) => {
       await chatPreviewSettings().updateOne(
         { _id: teamId },
-        { $set: { linkPreviews: settings.linkPreviews, updatedAt: new Date(), updatedBy: userId } },
+        { $set: { ...settings, updatedAt: new Date(), updatedBy: userId } },
         { upsert: true },
       )
     },

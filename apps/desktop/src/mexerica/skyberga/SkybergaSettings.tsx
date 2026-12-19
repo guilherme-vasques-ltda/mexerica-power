@@ -248,9 +248,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
           <div id="skyberga-jev" />
           <SettingsCard
             title={sky('Quick decisions (Jev)')}
-            footer={sky(
-              'Jev only breaks ties between similar targets. It can ask for more care or abstain, but never allow what is forbidden. Without your permission above, Skyberga decides only with what this Mac resolves.',
-            )}
+            footer={sky('Helps Skyberga choose between similar buttons on the screen.')}
           >
             {installed ? (
               <OwnJevSettings

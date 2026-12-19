@@ -8,6 +8,7 @@ import { voicePreferenceCollection } from '../speech-voices'
 
 import { requestTeam } from './relay-deps'
 
+import type { DelegateWait } from './berga-delegate-store'
 import type { AuthedEnv, OwnedBot } from '@/mexerica/bot-storage/access'
 import type { Context } from 'hono'
 
@@ -41,6 +42,9 @@ export type BergaDrive = {
   expiresAt: Date
   /** The one call it serves, once a call took it. */
   callId?: string
+  /** The request waiting for that call's yes, and how many it confirmed (berga-delegate-store.ts). */
+  waiting?: DelegateWait
+  confirmed?: number
 }
 
 export type BergaDriveStore = {

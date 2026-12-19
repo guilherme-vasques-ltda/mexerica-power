@@ -22,6 +22,7 @@ import {
 import { createAgentRun, registerAgentRun } from './run-registry'
 
 import type { AgentChatBody, AgentRun } from './types'
+import type { ConversationTriggerRunKind } from '@/lib/agent/conversation-trigger-run'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
@@ -38,6 +39,8 @@ export type PreviewChatTurnArgs = {
   actorUserId?: string
   origin: AgentSessionOrigin
   scheduledTriggerId?: string
+  turnSource?: string
+  triggerKind?: ConversationTriggerRunKind
   /** Server-side origin confirmed this turn started without interactive input. */
   observeRepeatedFailures?: boolean
   /** The actor sent this turn's message themselves, so their Personal Credentials apply. */

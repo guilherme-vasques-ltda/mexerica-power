@@ -17,7 +17,7 @@ import type { createDesktopSession } from '../../mexerica/skyberga/desktop-sessi
 import type { TrustedFrame } from '../../mexerica/skyberga/ipc.ts'
 import { nativeLiveAudio } from './live-audio.ts'
 import { createLiveController } from './live-controller.ts'
-import { createLiveKeyPrompt } from './live-key-prompt.ts'
+import { desktopLiveKeyPrompt } from './desktop-live-key.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
@@ -219,8 +219,8 @@ export function registerDesktopLive(
     else if (event.type === 'secureInput') live.suspend('secure_input')
     else live.suspend('window_lost')
   }
-  const keyPrompt = createLiveKeyPrompt(
-    core.keychain,
+  const keyPrompt = desktopLiveKeyPrompt(
+    core,
     (provider) => {
       const config = live.snapshot()?.config
 

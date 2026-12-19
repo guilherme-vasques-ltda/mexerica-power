@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
 import { MEXERIQUINHA_ROLE_IDS } from '@/lib/agent/mexeriquinhas'
@@ -55,14 +56,19 @@ beforeEach(() => {
   writeMatches = true
 })
 
-test('with the flag off a Bot edits itself and renames as before', async () => {
+test('with the flag off non-Bot renames run as before, while Bots and Bot chats still require the card (MEP-900)', async () => {
   const update = { title: 'Grace', instructions: 'x' }
 
   expect(await selfEditUnderCard(scope, update, deps(false))).toBe(update)
   const rename = { ...scope, title: 'Grace', onlyIfUnnamed: false }
 
-  expect(await renameUnderCard(rename, deps(false))).toBeNull()
-  expect(await renameUnderCard({ ...rename, sessionId: 'chat-1' }, deps(false))).toBeNull()
+  expect(await renameUnderCard({ ...rename, sessionId: 'task-1' }, deps(false))).toBeNull()
+  expect(await renameUnderCard(rename, deps(false))).toMatchObject({
+    error: expect.stringContaining('`bot.name`') as unknown,
+  })
+  expect(await renameUnderCard({ ...rename, sessionId: 'chat-1' }, deps(false))).toMatchObject({
+    error: expect.stringContaining('`bot.name`') as unknown,
+  })
   expect(writes).toHaveLength(0)
 })
 

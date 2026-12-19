@@ -35,7 +35,7 @@ bash skills/linear/scripts/setup-credentials.sh <teamId> <bindingId>
 
 Identity: when the turn's member connected a Personal Credential for this workspace, Linear calls are authored by their own account. That member is the sender of a member's message, or the session owner for automated turns. Otherwise they are authored by the team's Linear app. Add `--team` as a third argument to use the app identity on purpose.
 
-Without a team workspace binding: when `list_credentials` lists a selected `personal` / `linear` entry, the conversation owner chose their own Linear account for this conversation. Load it with `bash skills/linear/scripts/setup-credentials.sh <teamId> personal`.
+Without a team workspace binding: when `list_credentials` lists a selected `personal` / `linear` entry, the conversation owner chose their own Linear account for this conversation. Raw write-scoped Linear bearer tokens are never handed out to conversation runtimes (`403 provenance_stamp_required`); run GraphQL queries and stampable issue/comment/document mutations through `POST /teams/$TEAM/personal-credentials/linear/graphql` (passing `bindingId` for a team Linear workspace, or omitting it for a personal Linear credential) so the server enforces provenance deterministically on every turn.
 
 Several Linear accounts: `list_credentials` shows each account with its `connectionId`. When more than one is connected and the request does not say which, ask the user; never pick one yourself. Pass the chosen id as `LINEAR_CONNECTION_ID=<id>` before `setup-credentials.sh <teamId> personal`. A 409 `personal_credential_account_required` lists the choices.
 
