@@ -22713,7 +22713,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computadores encontrados: %lld. O Mexerica Engine está disponível."
+            "value" : "Computadores encontrados: %lld. A IA incluída está disponível."
           }
         },
         "th" : {
@@ -22829,7 +22829,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computadores encontrados: %lld. Entre em um modelo ou use o Mexerica Engine."
+            "value" : "Computadores encontrados: %lld. Entre em um modelo ou use a IA incluída."
           }
         },
         "th" : {
@@ -56300,7 +56300,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalando o Mexerica Engine"
+            "value" : "Instalando a IA incluída"
           }
         },
         "th" : {
@@ -71823,7 +71823,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica Engine — incluído e testado"
+            "value" : "IA incluída e testada"
           }
         },
         "th" : {
@@ -72055,7 +72055,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica Engine pode ser configurado depois que seu computador se conectar."
+            "value" : "A IA incluída pode ser configurada depois que seu computador se conectar."
           }
         },
         "th" : {
@@ -72171,7 +72171,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica Engine já está pronto nele, então seus Bots podem começar agora. Você também pode conectar seu próprio computador quando quiser."
+            "value" : "A IA incluída já está pronta nele, então seus Bots podem começar agora. Você também pode conectar seu próprio computador quando quiser."
           }
         },
         "th" : {
@@ -72287,7 +72287,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica Engine · Box"
+            "value" : "IA incluída · Box"
           }
         },
         "th" : {
@@ -107320,7 +107320,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar Mexerica Engine"
+            "value" : "Usar a IA incluída"
           }
         },
         "th" : {
@@ -107436,7 +107436,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use o Mexerica Engine ou conecte sua própria assinatura do ChatGPT ou do Claude."
+            "value" : "Use a IA incluída ou conecte sua própria assinatura do ChatGPT ou do Claude."
           }
         },
         "th" : {
@@ -107610,7 +107610,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use um modelo gratuito do Mexerica Engine ou traga sua própria assinatura."
+            "value" : "Use um modelo gratuito que já vem no app ou traga sua própria assinatura."
           }
         },
         "th" : {
@@ -131744,7 +131744,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que o Mexerica Engine usa (Mexerica Engine quando ele não está conectado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que a IA incluída usa (o próprio Mexerica, quando ela não está conectada a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
           }
         },
         "zh-Hans" : {
