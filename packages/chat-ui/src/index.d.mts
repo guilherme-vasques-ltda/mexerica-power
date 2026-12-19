@@ -192,9 +192,29 @@ export const SOURCES_LIMITS: Readonly<Record<string, number>>
 export function sourcesToMarkdown(block: SourcesBlock): string
 export const sourcesBlockSpec: BlockSpec<'sources', SourcesProps>
 
-export type ChatUiBlock = CalloutBlock | InfoCardBlock | DataTableBlock | SourcesBlock
+export interface LinkPreviewProps {
+  url: string
+  title?: string
+  description?: string
+}
+
+export interface LinkPreviewBlock {
+  v: 1
+  type: 'link-preview'
+  props: LinkPreviewProps
+  fallback?: string
+}
+
+export const linkPreviewPropsSchema: z.ZodType<LinkPreviewProps>
+export const LINK_PREVIEW_LIMITS: Readonly<Record<string, number>>
+export function linkPreviewToMarkdown(block: LinkPreviewBlock): string
+export const linkPreviewBlockSpec: BlockSpec<'link-preview', LinkPreviewProps>
+
+export type ChatUiBlock =
+  CalloutBlock | InfoCardBlock | DataTableBlock | SourcesBlock | LinkPreviewBlock
 export type ChatUiBlockType = ChatUiBlock['type']
-export type ChatUiCatalogId = 'callout@1' | 'info-card@1' | 'data-table@1' | 'sources@1'
+export type ChatUiCatalogId =
+  'callout@1' | 'info-card@1' | 'data-table@1' | 'sources@1' | 'link-preview@1'
 
 export interface BlockEnvelope<TType extends string = string, TProps = unknown> {
   v: 1
@@ -262,6 +282,7 @@ export const BUILTIN_BLOCK_SPECS: readonly [
   typeof infoCardBlockSpec,
   typeof dataTableBlockSpec,
   typeof sourcesBlockSpec,
+  typeof linkPreviewBlockSpec,
 ]
 
 export const CATALOG: Catalog<ChatUiBlock>

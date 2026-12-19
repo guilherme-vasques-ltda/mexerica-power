@@ -77,7 +77,7 @@ test('buildMcpServerCredentialSections renders admin URLs and handles empty or U
       {
         id: 'mcp',
         provider: 'mcp',
-        title: 'MCP servers',
+        title: 'Own connectors (MCP)',
         items: [
           {
             id: '65f000000000000000000001',

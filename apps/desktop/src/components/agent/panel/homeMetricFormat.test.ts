@@ -40,7 +40,7 @@ test('the trend compares with the period before, if it had any', () => {
 
 test('every kind of metric card has a title', () => {
   assert.equal(metricTitle('streak'), 'Streak')
-  assert.equal(metricTitle('runtime-mix'), 'Runtime mix')
+  assert.equal(metricTitle('runtime-mix'), 'AIs used')
 })
 
 test('a card with one line under its number is a row shorter', () => {

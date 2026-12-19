@@ -139,7 +139,13 @@ describe('@mexerica/chat-ui catalog metadata and registry', () => {
     assert.equal(CATALOG_VERSION, 1)
     assert.equal(MAX_BLOCK_BYTES, 65536)
     assert.equal(MAX_BLOCKS_PER_MESSAGE, 10)
-    assert.deepEqual(CATALOG_IDS, ['callout@1', 'info-card@1', 'data-table@1', 'sources@1'])
+    assert.deepEqual(CATALOG_IDS, [
+      'callout@1',
+      'info-card@1',
+      'data-table@1',
+      'sources@1',
+      'link-preview@1',
+    ])
     assert.equal(formatBlockId('info-card', 1), 'info-card@1')
     assert.deepEqual(parseBlockId('data-table@1'), { type: 'data-table', version: 1 })
     assert.equal(parseBlockId('bad_id'), null)
@@ -582,6 +588,38 @@ describe('toMarkdown snapshots and fallbackOf', () => {
         '- [2] Manual operacional — manual-operacional.pdf (p. 12)',
         '- [3] Canal de suporte — exemplo.com (mailto:suporte@exemplo.com)',
       ].join('\n'),
+    )
+  })
+
+  test('link-preview toMarkdown is the link with its title, or the bare link', () => {
+    const titled = parseBlock({
+      v: 1,
+      type: 'link-preview',
+      props: { url: 'https://exemplo.com/a?b=1', title: ' Guia [beta] ' },
+    })
+    assert.equal(titled.ok, true)
+    assert.equal(toMarkdown(titled.block), '[Guia \\[beta\\]](<https://exemplo.com/a?b=1>)')
+    const bare = parseBlock({ v: 1, type: 'link-preview', props: { url: 'https://exemplo.com/' } })
+    assert.equal(bare.ok, true)
+    assert.equal(toMarkdown(bare.block), '<https://exemplo.com/>')
+  })
+
+  test('link-preview accepts only an https link without credentials', () => {
+    const block = (props) => ({ v: 1, type: 'link-preview', props })
+    for (const url of [
+      'http://exemplo.com/',
+      'javascript:alert(1)',
+      'mailto:a@exemplo.com',
+      'https://user:pass@exemplo.com/',
+      'file:///etc/passwd',
+    ]) {
+      assert.equal(parseBlock(block({ url })).ok, false, url)
+    }
+    assert.equal(parseBlock(block({ url: 'https://exemplo.com/', image: 'x' })).ok, false)
+    assert.equal(parseBlock(block({ url: 'https://exemplo.com/', title: '  ' })).ok, false)
+    assert.equal(
+      parseBlock(block({ url: 'https://exemplo.com/', description: 'x'.repeat(501) })).ok,
+      false,
     )
   })
 

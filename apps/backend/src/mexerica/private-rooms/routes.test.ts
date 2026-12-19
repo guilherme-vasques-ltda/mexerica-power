@@ -24,6 +24,11 @@ let maxPackets = 100000
 let runtimeOwner = OWNER
 /** The computer the host vault device is linked to; the bot's own, unless a test says otherwise. */
 let vaultLink: { userId: string; deviceId: string } | undefined = { userId: OWNER, deviceId: HOST }
+/** What the bot's computer answers; off unless a test says otherwise. */
+let hostAnswer: () => Promise<string> = async () => {
+  throw new Error('offline')
+}
+let delivered: { room: string; hostDeviceId: string; packet: string }[] = []
 
 useDb({ db: () => memory as never })
 useAgentDb({
@@ -67,6 +72,11 @@ const routes = new Hono()
       settings,
       vaultDevices: async (userId) =>
         userId === OWNER ? [{ id: VAULT_HOST, state: 'enrolled', computer: vaultLink }] : [],
+      deliver: async (room, packet) => {
+        delivered.push({ room: room.roomId, hostDeviceId: room.hostDeviceId, packet })
+
+        return hostAnswer()
+      },
     }),
   )
   .onError(errorHandler)
@@ -77,6 +87,10 @@ beforeEach(() => {
   maxPackets = 100000
   runtimeOwner = OWNER
   vaultLink = { userId: OWNER, deviceId: HOST }
+  hostAnswer = async () => {
+    throw new Error('offline')
+  }
+  delivered = []
 })
 
 const call = (path: string, init: RequestInit & { token?: string } = {}) => {
@@ -315,4 +329,71 @@ test('past the room cap the packet is dropped again and the room answers 409', a
   expect((await post()).status).toBe(201)
   expect((await post()).status).toBe(409)
   expect(memory.rows('mexerica_private_packets').map((row) => row.seq)).toEqual([1])
+})
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+test('the room for a bot on this same computer holds one key, for that device', async () => {
+  const { response } = await createRoom('owner-token', {}, [
+    { deviceId: VAULT_HOST, wrapped: 'd3JhcHBlZA==' },
+  ])
+
+  expect(response.status).toBe(201)
+})
+
+test("a person's packet goes to the bot's computer and its sealed answer is kept as the host's", async () => {
+  const { body } = await createRoom()
+  const sealed = Buffer.from('pergunta-selada').toString('base64')
+  const answer = Buffer.from('resposta-selada').toString('base64')
+
+  hostAnswer = async () => answer
+  const response = await call(`/mexerica-private/rooms/${body.roomId}/packets`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ senderDeviceId: 'phone-1', packet: sealed }),
+  })
+
+  expect(response.status).toBe(201)
+  await settle()
+  expect(delivered).toEqual([{ room: body.roomId, hostDeviceId: HOST, packet: sealed }])
+  const listed = (await (
+    await call(`/mexerica-private/rooms/${body.roomId}/packets?after=1`)
+  ).json()) as { packets: { seq: number; kind: string; senderDeviceId: string; packet: string }[] }
+
+  expect(listed.packets).toMatchObject([
+    { seq: 2, kind: 'host', senderDeviceId: VAULT_HOST, packet: answer },
+  ])
+})
+
+test('a host packet is never sent back to the host', async () => {
+  const { body } = await createRoom()
+
+  hostAnswer = async () => 'eco'
+  await call(`/mexerica-private/rooms/${body.roomId}/packets`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ senderDeviceId: VAULT_HOST, packet: 'aG9zdA==', kind: 'host' }),
+  })
+  await settle()
+
+  expect(delivered).toHaveLength(0)
+  expect(memory.rows('mexerica_private_packets')).toHaveLength(1)
+})
+
+test('an offline computer or an answer past the limit leaves only the person packet', async () => {
+  const { body } = await createRoom()
+  const post = () =>
+    call(`/mexerica-private/rooms/${body.roomId}/packets`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ senderDeviceId: 'phone-1', packet: 'cGVyZ3VudGE=' }),
+    })
+
+  expect((await post()).status).toBe(201)
+  hostAnswer = async () => 'x'.repeat(256 * 1024 + 1)
+  expect((await post()).status).toBe(201)
+  await settle()
+
+  expect(delivered).toHaveLength(2)
+  expect(memory.rows('mexerica_private_packets').map((row) => row.kind)).toEqual(['user', 'user'])
 })
