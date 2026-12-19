@@ -6,13 +6,13 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { memoryBergaDrive } from '../test-doubles'
 
 import { sensitive } from './approval-policy'
+import { memoryDelegateStore } from './berga-delegate-doubles'
 import {
   DELEGATES_PER_CALL,
   DELEGATE_PROMPT_MAX,
   askDelegateByVoice,
   confirmedCall,
   delegateByVoice,
-  endDelegatesOfCall,
   oneShortStep,
   voiceConfirmed,
   voiceRequestLive,
@@ -47,21 +47,23 @@ beforeEach(() => {
 })
 afterEach(() => {
   Object.assign(config.mexericaVoice, was)
-  for (const id of ['call-1', 'call-2']) endDelegatesOfCall(id)
 })
 
 function setup(drive: BergaDrive | null = given(), names: Record<string, string> = {}) {
   const store = memoryBergaDrive()
-  let now = START
+  // The test's clock: where it was set, plus the real time since, so a wait runs out by itself.
+  let set = START.getTime() - Date.now()
 
   if (drive) store.kept.set(PERSON, drive)
   const deps: DelegateDeps = {
     store,
-    now: () => now,
+    waits: memoryDelegateStore(store.kept),
+    lookMs: 2,
+    now: () => new Date(Date.now() + set),
     botName: ({ botId }) =>
       Promise.resolve({ 'bot-1': 'Financeiro', 'bot-2': 'Agenda', ...names }[botId] ?? null),
     teamOf: () => Promise.resolve('team-1'),
-    waitMs: 60,
+    waitMs: 80,
   }
   const waits: Waiting = { count: 0, ids: [], card: null }
   const base = {
@@ -71,7 +73,7 @@ function setup(drive: BergaDrive | null = given(), names: Record<string, string>
     denyOnce: () => Promise.resolve(false),
   } as unknown as ChatBridge
   const bridge = (callId = 'call-1') =>
-    withDelegateCard(base, { id: callId, userId: PERSON, sessionId: CHAT })
+    withDelegateCard(base, { id: callId, userId: PERSON, sessionId: CHAT }, deps)
   /** The call sees the request as its one card and answers it, as the operator does after a yes. */
   const answer = async (yes: boolean, callId = 'call-1') => {
     await Bun.sleep(5)
@@ -89,7 +91,7 @@ function setup(drive: BergaDrive | null = given(), names: Record<string, string>
     bridge,
     answer,
     at: (minutes: number) => {
-      now = new Date(START.getTime() + minutes * 60_000)
+      set = START.getTime() + minutes * 60_000 - Date.now()
     },
   }
 }
@@ -159,7 +161,7 @@ describe('a request the Berga forwards in a call', () => {
   })
 
   test('a no, silence, or the call ending refuses it', async () => {
-    const { deps, answer } = setup()
+    const { deps, answer, store } = setup()
     const refused = askDelegateByVoice(ctx, ask, deps)
 
     expect(await answer(false)).toBe(true)
@@ -168,8 +170,13 @@ describe('a request the Berga forwards in a call', () => {
     const waiting = askDelegateByVoice(ctx, ask, { ...deps, waitMs: 5_000 })
 
     await Bun.sleep(5)
-    endDelegatesOfCall('call-1')
+    // The call ends, and what it took ends with it (berga-drive-call.ts).
+    await store.end(PERSON, 'call-1')
     expect(await waiting).toBeNull()
+    // Silence: its time runs out.
+    store.kept.set(PERSON, given())
+    expect(await askDelegateByVoice(ctx, ask, deps)).toBeNull()
+    expect(store.kept.get(PERSON)?.waiting).toBeUndefined()
   })
 
   test('without the permission of a call, in this team, for this Bot, nothing is even asked', async () => {

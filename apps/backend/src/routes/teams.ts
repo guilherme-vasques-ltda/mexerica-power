@@ -23,6 +23,7 @@ import {
   mcpConnectionNameRoutes,
   teamConnectionNameRoutes,
 } from '@/mexerica/connection-name-routes'
+import { teamDefaultModelRoutes } from '@/mexerica/default-model/routes'
 import { createMcpConnectionIconRoutes } from '@/mexerica/mcp-connection-icon-routes'
 import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
 import { createPersonalTasksRoutes } from '@/mexerica/personal-tasks/routes'
@@ -254,6 +255,7 @@ teamScoped.post(
 teamScoped.route('/favorites', sidebarFavoritesRoutes)
 teamScoped.route('/home-layout', homeLayoutRoutes)
 teamScoped.route('/runtime-fallbacks', runtimeFallbackRoutes)
+teamScoped.route('/default-model', teamDefaultModelRoutes)
 teamScoped.route('/instructions', instructionsRoutes)
 teamScoped.route('/voice-transcriptions', voiceTranscriptionsRoutes)
 

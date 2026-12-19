@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_tagline">Bring your AI subscriptions to one table,\nand work with your Bots.</string>
+    <string name="welcome_tagline">Meet Berga and your team of Bots.\nSign in with your account to stay in sync.</string>
     <string name="welcome_sign_in">Sign in or create an account</string>
     <string name="welcome_own_server">Use your own server</string>
     <string name="welcome_art">Illustration of Bots sitting along a long table</string>
     <string name="welcome_language">Language</string>
+    <string name="welcome_sync_hint">Use the same account from Desktop to sync Berga, your Bots, and your computers.</string>
 </resources>

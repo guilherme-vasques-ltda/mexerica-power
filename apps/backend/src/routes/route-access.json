@@ -1197,6 +1197,7 @@
   "POST /teams/:teamId/mcp-servers/:id/probe": "admin",
   "POST /teams/:teamId/mcp-servers/probe": "admin",
   "POST /teams/:teamId/meetings/recall-account/test": "admin",
+  "POST /teams/:teamId/mexerica-chat-previews/map": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/notes": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/area/groups": "member",
   "POST /teams/:teamId/mexerica-projects/:projectId/notes/sealed": "member",
@@ -1542,5 +1543,7 @@
   "DELETE /teams/:teamId/google-calendar/accounts/:id/calendars/:calendarId/events/:eventId": "member",
   "POST /teams/:teamId/google-calendar/feeds": "member",
   "PATCH /teams/:teamId/google-calendar/feeds/:id": "member",
-  "DELETE /teams/:teamId/google-calendar/feeds/:id": "member"
+  "DELETE /teams/:teamId/google-calendar/feeds/:id": "member",
+  "GET /teams/:teamId/default-model": "member",
+  "PUT /teams/:teamId/default-model": "member"
 }
