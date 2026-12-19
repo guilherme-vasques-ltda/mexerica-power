@@ -3,6 +3,7 @@ import { parseComposioTriggerConfig } from '@/lib/composio-triggers'
 import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 
+import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
@@ -10,7 +11,6 @@ import { assertTriggerAccess } from '../trigger-access'
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
 import { changedBy, writeTrigger } from '../trigger-history'
 import { parsePayloadFilters } from '../trigger-payload-filter'
-import { scheduleCronTrigger, unscheduleCronTrigger } from '../trigger-scheduler'
 
 import { assertComposioBindingCurrent, startComposioInstance } from './composio'
 import {
@@ -26,7 +26,7 @@ import {
   validateExpiresAt,
   validateMinInterval,
 } from './shared'
-import { rollbackTriggerUpdate } from './update-rollback'
+import { reconcileUpdatedCronTrigger } from './update-rollback'
 
 import type { TriggerActor } from '../trigger-access'
 import type { AgentTrigger } from '../trigger-db'
@@ -99,6 +99,21 @@ export async function updateTrigger(
     patch.payloadFilters === undefined
       ? trigger.payloadFilters
       : parsePayloadFilters(trigger.triggerType, patch.payloadFilters, trigger.composio?.event)
+  const gateChanged = patch.scheduledGate !== undefined
+  let nextGate = trigger.scheduledGate
+
+  if (gateChanged) {
+    if (trigger.triggerType !== 'cron')
+      throw new AppError(
+        400,
+        'invalid_scheduled_gate',
+        'scheduledGate is only valid for cron triggers',
+      )
+    nextGate =
+      patch.scheduledGate === null
+        ? undefined
+        : parseScheduledGate(patch.scheduledGate, actor, trigger.userId)
+  }
   let nextCronExpression = trigger.cronExpression
 
   if (trigger.triggerType === 'cron' && typeof patch.cronExpression === 'string') {
@@ -138,6 +153,7 @@ export async function updateTrigger(
     minIntervalChanged ||
     expiresAtChanged ||
     filtersChanged ||
+    gateChanged ||
     composioConfigChanged ||
     precheckChanged
 
@@ -181,6 +197,7 @@ export async function updateTrigger(
       ...(minIntervalChanged ? { minIntervalSeconds: patch.minIntervalSeconds } : {}),
       ...(expiresAtChanged && patch.expiresAt ? { expiresAt: patch.expiresAt } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
+      ...(gateChanged && nextGate ? { scheduledGate: nextGate } : {}),
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
     }
     const updated: AgentTrigger = {
@@ -191,6 +208,7 @@ export async function updateTrigger(
     }
 
     if (expiresAtChanged && patch.expiresAt === null) delete updated.expiresAt
+    if (gateChanged && !nextGate) delete updated.scheduledGate
     if (precheckChanged && !nextPrecheck) delete updated.precheck
     if (precheckChanged) delete updated.precheckState
 
@@ -211,6 +229,7 @@ export async function updateTrigger(
     if (precheckChanged && !nextPrecheck) $unset.precheck = true
     if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
+    if (gateChanged && !nextGate) $unset.scheduledGate = true
     if (Object.keys($unset).length > 0) {
       update.$unset = $unset
     }
@@ -258,41 +277,14 @@ export async function updateTrigger(
   const reconcileCron =
     trigger.triggerType === 'cron' && (cronChanged || timeZoneChanged || enabledChanged)
 
-  try {
-    if (reconcileCron) {
-      const expression = updated.cronExpression
-
-      if (updated.enabled && expression)
-        await scheduleCronTrigger(triggerId, expression, updated.timeZone)
-      else await unscheduleCronTrigger(triggerId)
-
-      // If the row was deleted or changed while BullMQ was updating, the
-      // other write wins: remove any schedule this call may just have created.
-      const stillCurrent = await agentTriggers().findOne(
-        { _id, ...triggerConfigRevisionFilter(currentConfigRevision + 1) },
-        { projection: { _id: 1 } },
-      )
-
-      if (!stillCurrent) {
-        await unscheduleCronTrigger(triggerId)
-        throw new AppError(
-          409,
-          'trigger_changed',
-          'Trigger changed concurrently; reload it and retry',
-        )
-      }
-    }
-  } catch (err) {
-    await rollbackTriggerUpdate({
-      _id,
-      triggerId,
-      trigger,
-      updated,
-      currentConfigRevision,
-      reconcileCron,
-    })
-    throw err
-  }
+  await reconcileUpdatedCronTrigger({
+    _id,
+    triggerId,
+    trigger,
+    updated,
+    currentConfigRevision,
+    reconcileCron,
+  })
 
   return serializeTrigger(updated, { exposePrecheckUrl: true })
 }

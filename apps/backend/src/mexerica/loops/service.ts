@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 
 import { endLoop, scheduleCheck, withdrawCheck } from './checks'
 import {
@@ -35,7 +36,12 @@ const END_STATUS: Record<Outcome, LoopStatus> = {
 }
 
 export async function scheduleLoop(
-  input: LoopOwner & { sessionId: string; requestedBy: string; request: LoopRequest },
+  input: LoopOwner & {
+    sessionId: string
+    requestedBy: string
+    agentCaller?: boolean
+    request: LoopRequest
+  },
   now = new Date(),
 ): Promise<Loop> {
   const plan = (() => {
@@ -65,6 +71,14 @@ export async function scheduleLoop(
       'loop_limit',
       `This person already has ${String(MAX_LOOPS_PER_PERSON)} open loops; settle one first`,
     )
+  const scheduledGate =
+    input.request.scheduledGate !== undefined
+      ? parseScheduledGate(
+          input.request.scheduledGate,
+          { userId: input.requestedBy, ...(input.agentCaller ? { agentCaller: true } : {}) },
+          input.userId,
+        )
+      : undefined
   const loop: Loop = {
     _id: new ObjectId(),
     userId: input.userId,
@@ -76,6 +90,7 @@ export async function scheduleLoop(
     status: 'active',
     maxChecks: plan.maxChecks,
     checks: 0,
+    ...(scheduledGate ? { scheduledGate } : {}),
     deadlineAt: plan.deadlineAt,
     nextCheckAt: plan.firstCheckAt,
     wakes: [],
