@@ -8361,6 +8361,7 @@
   "This key cannot turn voice into text at its provider. Pick another in Settings > Voice.": "यह कुंजी अपने प्रदाता पर आवाज को पाठ में नहीं बदल सकती। सेटिंग्स > वॉयस में दूसरा चुनें।",
   "This key did not work. Check it and try again.": "यह कुंजी काम नहीं करती. इसकी जांच करें और पुनः प्रयास करें.",
   "This key is not complete.": "यह कुंजी पूर्ण नहीं है.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "यह कुंजी {issuer} की लगती है, और यह फ़ील्ड {provider} के लिए है। सही कुंजी चिपकाएँ या प्रदाता बदलें।",
   "This key works.": "यह कुंजी काम करती है.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "यह लीगेसी भूमिका कनेक्शन समाप्त हो गया है और Bots और कार्यों द्वारा इसका उपयोग नहीं किया जा सकता है। यदि आपको इस क्लाउड खाते तक पहुंच की आवश्यकता है तो इसे हटाएं और एक नियमित भूमिका कनेक्ट करें।",
   "This legacy service account connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular service account if you need access to this cloud account.": "यह लीगेसी सेवा खाता कनेक्शन समाप्त हो गया है और Bots और कार्यों द्वारा इसका उपयोग नहीं किया जा सकता है। यदि आपको इस क्लाउड खाते तक पहुंच की आवश्यकता है तो इसे हटाएं और एक नियमित सेवा खाता कनेक्ट करें।",

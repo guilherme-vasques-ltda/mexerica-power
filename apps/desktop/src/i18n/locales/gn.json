@@ -8361,6 +8361,7 @@
   "This key cannot turn voice into text at its provider. Pick another in Settings > Voice.": "Ko clave ndaikatúi omoambue ñe’ẽ jehaipyre iproveedor-pe. Eiporavo ambue Ñemboheko > Ñe’ẽme.",
   "This key did not work. Check it and try again.": "Ko llave ndoikói. Ehecháke ha eñeha’ã jey.",
   "This key is not complete.": "Ko clave ndaha’éi completa.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "Ko llave ha’etévaicha {issuer} mba’e, ha ko kuadro {provider}-pe guarã. Emoĩ llave hekopete térã emoambue proveedor.",
   "This key works.": "Ko clave omba’apo.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "Ko joaju rol legado ojeretira ha ndaikatúi oipuru Bots ha tembiaporã. Eipe’a ha embojoaju peteĩ tembiapo jepivegua reikotevẽramo jeike ko cuenta arai rehegua.",
   "This legacy service account connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular service account if you need access to this cloud account.": "Ko conexión cuenta servicio legado rehegua ojeretira ha ndaikatúi oipuru Bots ha tembiaporã. Eipe’a ha embojoaju peteĩ cuenta servicio regular rehegua reikotevẽramo jeike ko cuenta cloud-pe.",

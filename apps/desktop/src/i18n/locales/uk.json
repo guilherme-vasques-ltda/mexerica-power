@@ -8361,6 +8361,7 @@
   "This key cannot turn voice into text at its provider. Pick another in Settings > Voice.": "Цей ключ не може перетворювати голос на текст у свого постачальника. Виберіть іншу в Налаштуваннях > Голос.",
   "This key did not work. Check it and try again.": "Цей ключ не спрацював. Перевірте це та повторіть спробу.",
   "This key is not complete.": "Цей ключ не повний.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "Схоже, цей ключ від {issuer}, а це поле для {provider}. Вставте правильний ключ або виберіть іншого провайдера.",
   "This key works.": "Цей ключ працює.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "Це застаріле рольове з’єднання скасовано й не може використовуватися Bots і завданнями. Видаліть його та підключіть звичайну роль, якщо вам потрібен доступ до цього хмарного облікового запису.",
   "This legacy service account connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular service account if you need access to this cloud account.": "Це з’єднання зі старим обліковим записом служби припинено, і його не можна використовувати для Bots і завдань. Видаліть його та підключіть обліковий запис звичайної служби, якщо вам потрібен доступ до цього хмарного облікового запису.",

@@ -8361,6 +8361,7 @@
   "This key cannot turn voice into text at its provider. Pick another in Settings > Voice.": "Ten klucz nie może zamienić głosu na tekst u jego dostawcy. Wybierz inny w Ustawieniach > Głos.",
   "This key did not work. Check it and try again.": "Ten klucz nie zadziałał. Sprawdź i spróbuj ponownie.",
   "This key is not complete.": "Ten klucz nie jest kompletny.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "Ten klucz wygląda na klucz z {issuer}, a to pole jest dla {provider}. Wklej właściwy klucz lub zmień dostawcę.",
   "This key works.": "Ten klucz działa.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "To starsze połączenie roli zostało wycofane i nie może być używane przez Bots i zadania. Usuń go i połącz zwykłą rolę, jeśli potrzebujesz dostępu do tego konta w chmurze.",
   "This legacy service account connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular service account if you need access to this cloud account.": "To starsze połączenie z kontem usługi zostało wycofane i nie może być używane przez Bots i zadania. Usuń je i podłącz zwykłe konto usługi, jeśli potrzebujesz dostępu do tego konta w chmurze.",
