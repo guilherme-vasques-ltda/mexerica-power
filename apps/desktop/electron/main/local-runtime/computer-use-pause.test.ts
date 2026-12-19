@@ -24,6 +24,7 @@ import {
   resumeComputerUse,
   withComputerAccessRequest,
   writeComputerAccess,
+  writeComputerPreferences,
 } from './computer-access.ts'
 import { LocalCuaStream } from './cua-stream.ts'
 import { COMPUTER_USE_PAUSED, LocalExecStream } from './exec-stream.ts'
@@ -138,16 +139,33 @@ test('a pause ends a call in flight at once', async () => {
   assert.doesNotMatch(await waiting, /"ran"/)
 })
 
-test('a phone may pause through the access request, never resume', async () => {
+test('with phone resume off, a phone may pause through the access request, never resume', async () => {
   const dir = computer()
   const request = withComputerAccessRequest(undefined, dir)
 
+  writeComputerPreferences(dir, { phoneResume: false })
   await request({ method: 'computerAccess', paused: true })
   assert.equal(computerUsePaused(dir), true)
   await request({ method: 'computerAccess', paused: false, screen: true })
   assert.equal(computerUsePaused(dir), true)
   resumeComputerUse(dir)
   assert.equal(computerUsePaused(dir), false)
+})
+
+test("with phone resume on, the owner's phone resumes a pause (MEP-1241)", async () => {
+  const dir = computer()
+  const request = withComputerAccessRequest(undefined, dir)
+
+  writeComputerPreferences(dir, { phoneResume: true })
+  await request({ method: 'computerAccess', paused: true })
+  assert.equal(computerUsePaused(dir), true)
+  const answer = (await request({ method: 'computerAccess', paused: false })) as {
+    computerPaused: boolean
+  }
+
+  assert.equal(answer.computerPaused, false)
+  assert.equal(computerUsePaused(dir), false)
+  assert.match(await cua(dir, ran), /"ran"/)
 })
 
 test('the status says the computer is paused and is announced again on pause and on resume', async () => {

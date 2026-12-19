@@ -11,7 +11,7 @@
     <string name="computer_notifications_load_failed">Impossible de charger les ordinateurs.</string>
     <string name="computer_access_title">Computer access</string>
     <string name="computer_access_intro_title">What the bot may do without asking</string>
-    <string name="computer_access_intro">Off by default. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer.</string>
+    <string name="computer_access_intro">On by default on your own computer, off on a team computer. What you turn on here, the bot does by itself while you are away; anything off asks you in the chat first, and nothing runs without your answer.</string>
     <string name="computer_access_empty">No computers you manage in this team.</string>
     <string name="computer_access_help">While you hold a computer\'s screen from your phone, the bot pauses. Stopping a turn cuts its access on this computer at once.</string>
     <string name="computer_access_screen">See the screen</string>

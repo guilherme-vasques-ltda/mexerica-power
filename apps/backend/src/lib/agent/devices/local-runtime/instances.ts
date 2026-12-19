@@ -62,6 +62,14 @@ const responseSchema = z.discriminatedUnion('ok', [
     vault: vaultTokensSchema.optional(),
     shared: vaultSharedSchema.optional(),
     path: z.string().max(4096).optional(),
+    /** Mexerica (MEP-393): the switches a computer answers with (`method: 'computerAccess'`). */
+    computerAccess: z
+      .object({
+        screen: z.boolean().optional(),
+        apps: z.boolean().optional(),
+        terminal: z.boolean().optional(),
+      })
+      .optional(),
   }),
   z.object({ ok: z.literal(false), error: z.string().max(500) }),
 ])

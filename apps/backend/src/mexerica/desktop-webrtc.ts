@@ -1,6 +1,10 @@
 // Mexerica: WebRTC on a desktop stream (MEP-1245). The server says it can set WebRTC up before a
 // viewer asks (MEP-52), and each stream that asked is counted by how it ended, with no person in it.
+import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
+
+/** Invitees get WebRTC too, unless the server sets MEXERICA_WEBRTC_INVITEES=false. */
+export const webrtcInvitees = (): boolean => config.mexericaWebrtc.invitees
 
 /** Sent first to a viewer that opened the stream with `?rtc=1`; an older server never sends it. */
 export const RTC_READY_FRAME = '{"rtc":{"kind":"ready"}}'
