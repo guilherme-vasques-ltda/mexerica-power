@@ -9,7 +9,8 @@ All three areas are **strictly private per person and team**, synced across your
 - **Limits:** up to **50 lists** and **500 tasks** per person per team.
 
 ## People (*Pessoas*)
-- Personal contact book separate from team channels: relationship, contact info, notes, important dates, and follow-up routines.
+- Personal contact book separate from team channels: a category (relationship such as client, supplier, family or team), contact info (e-mails and phones), notes, important dates, follow-up routines and a dated **history** of recent facts.
+- **History:** each line has a date and, when it came from a chat, the chat it came from. The newest **30 lines** are kept (up to 400 characters each). The history is written by Berga and your Bots today; on screen it arrives with the contact page update.
 - **Complete details (*Completar dados*):** optional action that checks your own saved Notes for missing contact info (such as an email mentioned in a meeting note), shows the match for your confirmation, and fills **only empty fields** — never overwriting details you already typed.
 - **Limits:** up to **500 people**, **20 important dates** per person, and **20 routines** per person.
 
@@ -21,6 +22,13 @@ All three areas are **strictly private per person and team**, synced across your
 - **Privacy note:** Personal Notes are private to your account and team on the server, **not** end-to-end encrypted with the Vault (unlike **Project private notes ("Only me")**, which are Vault-encrypted with `A256GCM`).
 
 ## How Berga and Bots use Personal Areas
-- When an area is enabled, Berga and your private Bots have **6 tools** to look up and add entries right away with no approval needed: list/create tasks, find/create people, and find/create notes.
-- **Editing or deleting:** agents never edit or delete personal entries; they point you to the area to make changes.
+- When an area is enabled, Berga and your private Bots have **8 tools**, used right away with no approval card: list/create tasks; find/create/update people; find/create/update notes.
+- **Saving on their own (on by default):** Berga and your Bots keep what is useful later without asking first — a decision, a meeting summary, an agreed plan or a useful fact goes to **Notes**; a new person with an e-mail or phone goes to **People**; a known person who gained new information gets their contact updated, with a dated line in its history. Each save shows one short line in the chat (for example "Contato atualizado: Ana Souza") with **Open** and **Undo** (Undo removes a new entry or puts an updated one back as it was; if the entry changed since, open it instead).
+- **Replacing waits for you:** adding is saved at once (a new phone beside the old one, a category where there was none, a history line, text at the end of a note). Replacing something saved (a different phone or e-mail, another name or category, rewritten notes or note text) is never automatic: the old value stays and the chat shows the change ("Trocar em Ana Souza: Contato: old → new") with **Substituir**; nothing changes until you press it.
+- **Turning it off:** **Plugins → App areas → Save on their own**. Off, nothing is written to Notes or People by Berga or your Bots, not even when you ask in the chat: each save shows as a suggestion with **Salvar**, and only your click saves it. The areas themselves stay on.
+- **No duplicates:** before adding someone they look the person up; the same e-mail or phone is always the same contact, and a matching or similar name is checked first, so the existing contact is updated instead of a second one being created. Notes on the same subject get text added instead of a new note.
+- **Look up before acting:** before talking about a person or acting on them, they read the contact (category, details, notes and latest history).
+- **Never secrets:** passwords, PINs, verification codes, API keys, tokens or anything from the Vault are refused and never saved in a note or contact; keep them in the Vault.
+- **Editing or deleting:** agents can update entries but never delete them; to remove one, use the area (or Undo right after a save).
+- **At most 5 saves per message.**
 - **Strict privacy gate:** these tools work **only** in your **private 1:1 chat** during a direct turn you sent — never in group chats, external channels (Slack/WhatsApp), scheduled triggers, or automatic wakes. No teammate or other person's Bot can ever read them.

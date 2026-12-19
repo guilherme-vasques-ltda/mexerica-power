@@ -8,7 +8,7 @@ import { createChatPreviewRoutes, teamUiCatalog } from './previews-routes'
 import type { ChatPreviewSettings, ChatPreviewSettingsStore } from './previews-settings'
 
 function memoryStore(initial: Partial<ChatPreviewSettings> = {}) {
-  let settings: ChatPreviewSettings = { linkPreviews: true, maps: true, ...initial }
+  let settings: ChatPreviewSettings = { linkPreviews: true, maps: true, visuals: true, ...initial }
   const store: ChatPreviewSettingsStore = {
     read: () => Promise.resolve(settings),
     save: (_teamId, next) => {
@@ -125,7 +125,7 @@ describe('chat preview routes', () => {
       ).status,
     ).toBe(403)
     expect(asked).toEqual([])
-    expect(await store.read('t1')).toEqual({ linkPreviews: true, maps: true })
+    expect(await store.read('t1')).toEqual({ linkPreviews: true, maps: true, visuals: true })
   })
 
   test('only an administrator turns previews off', async () => {
@@ -138,11 +138,12 @@ describe('chat preview routes', () => {
       })
 
     expect((await put('MEMBER')).status).toBe(403)
-    expect(await store.read('t1')).toEqual({ linkPreviews: true, maps: true })
+    expect(await store.read('t1')).toEqual({ linkPreviews: true, maps: true, visuals: true })
     expect((await put('ADMINISTRATOR')).status).toBe(200)
     expect(await (await app(store).root.request('/settings')).json()).toEqual({
       linkPreviews: false,
       maps: true,
+      visuals: true,
     })
   })
 
@@ -158,13 +159,32 @@ describe('chat preview routes', () => {
     const res = await put({ maps: false })
 
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ linkPreviews: true, maps: false })
+    expect(await res.json()).toEqual({ linkPreviews: true, maps: false, visuals: true })
     expect((await put({ linkPreviews: false })).status).toBe(200)
-    expect(await store.read('t1')).toEqual({ linkPreviews: false, maps: false })
+    expect(await store.read('t1')).toEqual({ linkPreviews: false, maps: false, visuals: true })
     expect((await put({})).status).toBe(400)
     expect((await put({ maps: 'no' })).status).toBe(400)
     expect((await put({ maps: true, other: true })).status).toBe(400)
-    expect(await store.read('t1')).toEqual({ linkPreviews: false, maps: false })
+    expect(await store.read('t1')).toEqual({ linkPreviews: false, maps: false, visuals: true })
+  })
+
+  test('visuals turn off on their own, and an older app that sends no visuals keeps them', async () => {
+    const store = memoryStore()
+    const put = (body: unknown) =>
+      app(store, { role: 'ADMINISTRATOR' }).root.request('/settings', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+
+    expect(await (await put({ visuals: false })).json()).toEqual({
+      linkPreviews: true,
+      maps: true,
+      visuals: false,
+    })
+    expect((await put({ maps: false })).status).toBe(200)
+    expect(await store.read('t1')).toEqual({ linkPreviews: true, maps: false, visuals: false })
+    expect((await put({ visuals: 'no' })).status).toBe(400)
   })
 })
 

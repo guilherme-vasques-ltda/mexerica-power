@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
+import { CitedMedia } from '../../mexerica/chat/WideReplyImage'
 import { currentImageTrust } from '../../mexerica/current-image-trust'
 import { approvedImages, cardHost, loadsOnItsOwn } from '../../mexerica/external-image-policy'
 import { isOriginHostUrl } from '../../mexerica/origin-host-guard'
 import { toast } from '../ui/toast'
 
 import { ImageLightbox } from './panel/ImageLightbox'
-import { MediaPreview } from './panel/MediaPreview'
 import { MEDIA_FRAME, viewerKind } from './panel/transferDownloads'
 
 import type { PdfSource } from './panel/MediaPreview'
@@ -216,7 +216,7 @@ export function ReplyImage({
 
   return (
     <span className="my-2 block">
-      <MediaPreview
+      <CitedMedia
         file={file}
         kind={kind}
         alt={alt}
@@ -224,7 +224,7 @@ export function ReplyImage({
         onError={() => setFailure('error')}
       />
       <span className="block text-xs text-tertiary">
-        {t('Available until {time}.', { time: new Date(group.expiresAt).toLocaleString() })}{' '}
+        {t('Available until {time}.', { time: new Date(group.expiresAt).toLocaleString(locale) })}{' '}
         <button type="button" onClick={download}>
           {t('Download')}
         </button>

@@ -16,8 +16,9 @@ export type ConnectionSettings = Pick<
 /**
  * The services a person can pick. Each known one pins the host it may call, so a connection can
  * never point the server at another address; "s3" is any other server, and only the ones the
- * operator listed. Bunny's S3 API is still in preview, so it is shown as being tested. Mamute Cloud
- * names its region in the host, like Backblaze.
+ * operator listed. Bunny's S3 API is still in preview, so it is shown as being tested; its S3 host
+ * is "<region>-s3.storage.bunnycdn.com" and its key id is the storage zone's name, which may be
+ * short. Mamute Cloud and Bunny name their region in the host, like Backblaze.
  */
 export const STORAGE_SERVICES: Record<
   StorageConnectionService,
@@ -34,7 +35,7 @@ export const STORAGE_SERVICES: Record<
 const HOSTS: Partial<Record<StorageConnectionService, RegExp>> = {
   r2: /^[a-f0-9]{32}(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com$/u,
   b2: /^s3\.[a-z0-9-]{1,40}\.backblazeb2\.com$/u,
-  bunny: /^(?:[a-z0-9-]{1,40}\.)?storage\.bunnycdn\.com$/u,
+  bunny: /^[a-z]{2,4}-s3\.storage\.bunnycdn\.com$/u,
   mamute: /^s3-[a-z]{2}(?:-[a-z]+)+-\d\.mamutecloud\.com$/u,
 }
 
@@ -46,7 +47,7 @@ export const connectionBody = z.object({
     .regex(/^[a-z0-9-]{1,32}$/u)
     .optional(),
   endpoint: z.string().max(512).optional(),
-  accessKeyId: z.string().regex(/^[A-Za-z0-9+/=_.-]{8,256}$/u),
+  accessKeyId: z.string().regex(/^[A-Za-z0-9+/=_.-]{4,256}$/u),
   secretAccessKey: z.string().regex(/^\S{8,512}$/u),
 })
 
@@ -111,7 +112,9 @@ export function connectionTarget(
       ? url.hostname.split('.')[1]!
       : input.service === 'mamute'
         ? url.hostname.split('.')[0]!.slice(3)
-        : (input.region ?? 'auto')
+        : input.service === 'bunny'
+          ? url.hostname.split('-')[0]!
+          : (input.region ?? 'auto')
 
   return { endpoint: url.origin, region }
 }
