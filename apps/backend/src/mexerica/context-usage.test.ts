@@ -72,7 +72,11 @@ test('a runtime without the counts keeps the reading as before, and no zero is i
   const minimal = parseSessionExecutionState({ ...idle, contextUsage: reading }).contextUsage
 
   expect(minimal).toEqual(reading)
-  expect(Object.keys(minimal ?? {}).sort()).toEqual(['limitTokens', 'model', 'usedTokens'])
+  expect(Object.keys(minimal ?? {}).sort((a, b) => a.localeCompare(b))).toEqual([
+    'limitTokens',
+    'model',
+    'usedTokens',
+  ])
 })
 
 test('a broken count drops only that count, never the reading', () => {
