@@ -56,7 +56,7 @@ export const PROJECT_AREA_TEAM_DATA: TeamDataEntry[] = [
   },
 ]
 
-/** What each person's computers said about a project's folders: never a path (MEP-506). */
+/** What each person's computers said about a project's folders: never a path (MEP-1314). */
 export const PROJECT_FOLDERS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_project_folders',
   holds:

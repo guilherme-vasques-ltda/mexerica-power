@@ -1,4 +1,4 @@
-// The Folders section of a project on this computer (MEP-506): main picks the folder in a native
+// The Folders section of a project on this computer (MEP-1314): main picks the folder in a native
 // dialog, keeps the path in its own file and tells the server only the state.
 import path from 'node:path'
 

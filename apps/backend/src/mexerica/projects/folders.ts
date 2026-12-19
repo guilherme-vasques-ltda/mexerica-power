@@ -1,4 +1,4 @@
-// Where each person's computers keep a project (MEP-506, Pastas): the state only. The path itself
+// Where each person's computers keep a project (MEP-1314, Pastas): the state only. The path itself
 // stays on the computer; the server keeps, per person, project and computer, an opaque reference,
 // the computer's name and whether each repository's folder is ready.
 import { createHash } from 'node:crypto'

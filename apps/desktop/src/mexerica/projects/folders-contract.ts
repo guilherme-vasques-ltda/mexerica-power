@@ -1,4 +1,4 @@
-// Folders of a project on each computer (MEP-506). The path is this computer's alone: main picks
+// Folders of a project on each computer (MEP-1314). The path is this computer's alone: main picks
 // it in a native dialog, keeps it in its own file and checks it is still the same folder. The
 // server only hears, per computer, an opaque reference, its name and whether each folder is ready.
 import type { ProjectHttpRequest } from './contract.ts'

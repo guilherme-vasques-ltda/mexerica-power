@@ -151,7 +151,7 @@ export function useReposForBotsEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'reposForBots')
 }
 
-/** Whether this server keeps each computer's folder states for a project (MEP-506). */
+/** Whether this server keeps each computer's folder states for a project (MEP-1314). */
 export function useProjectFoldersEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'folders')
 }

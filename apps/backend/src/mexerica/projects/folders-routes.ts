@@ -1,4 +1,4 @@
-// The Folders section of a project (MEP-506): each person reads and reports only their own
+// The Folders section of a project (MEP-1314): each person reads and reports only their own
 // computers, for a project they see, while the operator keeps project management on.
 import { Hono } from 'hono'
 import { z } from 'zod'

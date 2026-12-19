@@ -49,7 +49,7 @@ export type ProjectCapabilities = {
   area: boolean
   /** The page that lists and manages every project (MEP-1293). */
   management: boolean
-  /** Each computer's folders of a project, and their states (MEP-506). */
+  /** Each computer's folders of a project, and their states (MEP-1314). */
   folders: boolean
   /** A repository can stay linked while Bots stop getting it. */
   reposForBots: boolean

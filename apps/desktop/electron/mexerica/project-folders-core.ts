@@ -1,4 +1,4 @@
-// Where a project lives on this computer (MEP-506), with no Electron in it so it is tested alone:
+// Where a project lives on this computer (MEP-1314), with no Electron in it so it is tested alone:
 // the folder picked for it, checked to still be the same folder, or the default under the home.
 import { createHash } from 'node:crypto'
 import { lstat } from 'node:fs/promises'
