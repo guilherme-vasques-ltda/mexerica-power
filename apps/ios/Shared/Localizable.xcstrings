@@ -16218,7 +16218,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome do bucket"
+            "value" : "Nome do espaço (“bucket”)"
           }
         },
         "th" : {
@@ -27241,7 +27241,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie uma chave de acesso para esse bucket."
+            "value" : "Crie uma chave de acesso para esse espaço."
           }
         },
         "th" : {
@@ -28054,7 +28054,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em Application Keys, adicione uma chave nova com acesso de leitura e escrita só a este bucket. O keyID é o ID da chave de acesso e o applicationKey é a chave secreta. A chave secreta aparece uma vez só."
+            "value" : "Em Chaves de aplicativo (Application Keys), adicione uma chave nova com acesso de leitura e gravação só a este espaço. O keyID é o ID da chave de acesso e o applicationKey é a chave secreta. A chave secreta só aparece uma vez."
           }
         },
         "th" : {
@@ -28112,7 +28112,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Backblaze, abra B2 Cloud Storage, depois Buckets, e copie o nome do bucket."
+            "value" : "No Backblaze, abra B2 Cloud Storage, depois Buckets, e copie o nome do espaço."
           }
         },
         "th" : {
@@ -28228,7 +28228,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No IAM, crie um usuário que só pode ler, gravar e apagar objetos neste bucket. Em Security credentials, crie uma chave de acesso e copie os dois valores. A chave secreta aparece uma vez só."
+            "value" : "No IAM, crie um usuário que só pode ler, gravar e apagar arquivos neste espaço. Em Credenciais de segurança (Security credentials), crie uma chave de acesso e copie os dois valores. A chave secreta só aparece uma vez."
           }
         },
         "th" : {
@@ -28286,7 +28286,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No R2, abra Manage API tokens e crie um token com Object Read & Write só para este bucket. Copie o Access Key ID e o Secret Access Key. A chave secreta aparece uma vez só."
+            "value" : "No R2, abra Gerenciar chaves de API (Manage API tokens) e crie uma chave com permissão de leitura e gravação de objetos (Object Read & Write) só para este espaço. Copie o Access Key ID e o Secret Access Key. A chave secreta só aparece uma vez."
           }
         },
         "th" : {
@@ -28344,7 +28344,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No R2, abra o bucket e depois Settings. Copie o endereço da S3 API sem o nome do bucket no fim. Ele tem a cara de https://<id-da-conta>.r2.cloudflarestorage.com."
+            "value" : "No R2, abra o espaço e depois Configurações (Settings). Copie o endereço da API S3 sem o nome do espaço no fim. Fica assim: https://<id-da-conta>.r2.cloudflarestorage.com."
           }
         },
         "th" : {
@@ -28402,7 +28402,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No console da AWS, abra o S3 e copie o nome do bucket."
+            "value" : "No console da AWS, abra o S3 e copie o nome do espaço (“bucket”)."
           }
         },
         "th" : {
@@ -28460,7 +28460,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No painel da Cloudflare, abra R2 Object Storage e copie o nome do bucket."
+            "value" : "No painel da Cloudflare, abra R2 Object Storage e copie o nome do espaço (“bucket”)."
           }
         },
         "th" : {
@@ -28518,7 +28518,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No painel da Mamute Cloud, abra Object Storage e copie o nome do bucket."
+            "value" : "No painel da Mamute Cloud, abra Object Storage e copie o nome do espaço (“bucket”)."
           }
         },
         "th" : {
@@ -28576,7 +28576,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No painel, crie uma chave de acesso para este bucket e copie os dois valores. A chave secreta aparece uma vez só."
+            "value" : "No painel, crie uma chave de acesso para este espaço e copie os dois valores. A chave secreta só aparece uma vez."
           }
         },
         "th" : {
@@ -29214,7 +29214,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os arquivos novos voltam para o armazenamento do Mexerica. Os que já estão no seu bucket continuam lá e abrindo no app. Nada é apagado no seu bucket."
+            "value" : "Os arquivos novos voltam para o armazenamento do Mexerica. Os que já estão no seu espaço continuam lá e abrindo no app. Nada é apagado no seu espaço."
           }
         },
         "th" : {
@@ -29563,7 +29563,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No cartão do bucket, copie o Endpoint e ponha https:// na frente. Ele tem a cara de https://s3.us-west-004.backblazeb2.com."
+            "value" : "No cartão do espaço, copie o Endpoint e acrescente https:// antes dele. Fica assim: https://s3.us-west-004.backblazeb2.com."
           }
         },
         "th" : {
@@ -30143,7 +30143,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aparece ao lado do bucket na lista do S3, como us-east-1 ou sa-east-1 (São Paulo)."
+            "value" : "Aparece ao lado do espaço na lista do S3, como us-east-1 ou sa-east-1 (São Paulo)."
           }
         },
         "th" : {
@@ -30491,7 +30491,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Testando seu bucket…"
+            "value" : "Testando seu espaço de armazenamento…"
           }
         },
         "th" : {
@@ -54793,7 +54793,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket."
+            "value" : "Se os arquivos estão num espaço de armazenamento próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono desse espaço."
           }
         },
         "th" : {
@@ -116155,7 +116155,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu bucket precisa ser conectado de novo."
+            "value" : "Seu espaço de armazenamento precisa ser conectado de novo."
           }
         },
         "th" : {
@@ -116213,7 +116213,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu bucket “%1$@” (%2$@)"
+            "value" : "Seu espaço “%1$@” (%2$@)"
           }
         },
         "th" : {

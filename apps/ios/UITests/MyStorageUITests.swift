@@ -64,7 +64,7 @@ final class MyStorageUITests: XCTestCase {
         let bucket = app.textFields.firstMatch
         reach(bucket, in: app)
         XCTAssertEqual(bucket.placeholderValue, "Exemplo: team-files", "The bucket has no example")
-        let help = app.staticTexts["No painel da Mamute Cloud, abra Object Storage e copie o nome do bucket."]
+        let help = app.staticTexts["No painel da Mamute Cloud, abra Object Storage e copie o nome do espaço (“bucket”)."]
         XCTAssertFalse(help.exists, "Where to find the bucket is open before the person asks")
         let whereToFind = app.buttons["Onde acho isso?"].firstMatch
         reach(whereToFind, in: app)
