@@ -3,6 +3,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
+import { isBergaSession } from '@/mexerica/berga/marker'
 import { meterVoiceCall } from '@/mexerica/metering/sources'
 import { guardSessionTunnel, sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
@@ -58,6 +59,8 @@ export type RelayDeps = {
   terms: GeminiTermsStore
   /** Each person's choice to let a Gemini call reach their Bot. */
   geminiBot: GeminiBotStore
+  /** Whether a conversation is the Berga's own. */
+  isBerga: (sessionId: string) => Promise<boolean>
 }
 
 export const defaultRelayDeps: RelayDeps = {
@@ -79,6 +82,7 @@ export const defaultRelayDeps: RelayDeps = {
   tunnel: {},
   terms: mongoGeminiTermsStore(),
   geminiBot: mongoGeminiBotStore(),
+  isBerga: isBergaSession,
   log: (entry) => {
     logEvent('info', 'mexerica.voice.relay.call_ended', entry)
   },
