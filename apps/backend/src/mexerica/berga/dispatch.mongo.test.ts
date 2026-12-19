@@ -206,6 +206,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     })
   })
 
+  test('a request made while the chat that asks is held by a live call keeps that, and its Task is born held under a free Bot', async () => {
+    // Asked from a chat on no voice turn: nothing is kept, and the Task is opened as always.
+    await dispatchBerga(actor, 'typed', one(INBOX))
+    expect((await requestOf()).voice).toBeUndefined()
+    const plain = started.at(-1)!.taskId
+
+    expect(await agentConversations().findOne({ sessionId: plain })).not.toHaveProperty('voiceBorn')
+    await bergaRequests().deleteMany({ userId: USER })
+    // The chat that asks is on a voice turn; the Bot that takes the step is not.
+    await agentConversations().updateOne({ sessionId: BERGA }, {
+      $set: { voiceTurn: { proven: true } },
+    } as never)
+    await dispatchBerga(actor, 'said', one(AGENDA))
+    expect((await requestOf()).voice).toBe(true)
+    const task = await agentConversations().findOne({ sessionId: started.at(-1)!.taskId })
+
+    expect(task).toMatchObject({ parentSessionId: AGENDA, voiceBorn: true })
+    expect(await agentConversations().findOne({ sessionId: AGENDA })).not.toHaveProperty(
+      'voiceBorn',
+    )
+    // The chat is freed later: the request, made while it was held, stays as it was made.
+    await agentConversations().updateOne({ sessionId: BERGA }, { $unset: { voiceTurn: '' } })
+    expect((await requestOf()).voice).toBe(true)
+  })
+
   test('pause wins before a stale worker claims a step; concurrent resumes advance once', async () => {
     const { id: requestId } = await dispatchBerga(actor, 'pause', steps)
     const doc = await requestOf()

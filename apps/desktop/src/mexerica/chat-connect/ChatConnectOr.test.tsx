@@ -451,8 +451,8 @@ test('nothing found in the catalog: an administrator adds their server and conse
   resetMcp()
   const { container, click, choose } = await render([nothingFound])
 
-  assert.match(container.textContent ?? '', /Your own MCP server/)
-  await click('Add an MCP server')
+  assert.match(container.textContent ?? '', /Your own connector \(MCP\)/)
+  await click('Add own connector')
   await click('Save server')
   assert.match(container.textContent ?? '', /All actions of this server, including new ones/)
   const done = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Done')
@@ -478,7 +478,7 @@ test('nothing found in the catalog: an administrator adds their server and conse
   ])
   assert.match(
     container.textContent ?? '',
-    /Selection saved. Access to the MCP server has not been verified yet/,
+    /Saved\. Access to this connector has not been checked yet/,
   )
   assert.doesNotMatch(container.textContent ?? '', /Connected/)
   capabilities = { catalog: true, connections: true, chatConnect: 2 }
@@ -490,7 +490,7 @@ test('a query-profile server is enabled by its versioned key, with the actions i
   mcpEffects = ['read']
   const { click } = await render([nothingFound])
 
-  await click('Add an MCP server')
+  await click('Add own connector')
   await click('Save server')
   await click('Done')
   const write = calls.find(({ name }) => name === 'write')
@@ -508,7 +508,7 @@ test('the header value reaches only the server store: never a message, the answe
   resetMcp()
   const { container, click, choose } = await render([nothingFound])
 
-  await click('Add an MCP server')
+  await click('Add own connector')
   await click('Save server')
   await choose('All actions of this server')
   await click('Done')
@@ -534,9 +534,12 @@ test('a member who is not an administrator is told who adds MCP servers, and not
 
   role = 'ADMINISTRATOR'
   capabilities = { catalog: true, connections: true, chatConnect: 2 }
-  assert.match(container.textContent ?? '', /A team administrator adds MCP servers in Connectors/)
+  assert.match(
+    container.textContent ?? '',
+    /A team administrator adds your own connectors \(MCP\) in Connectors/,
+  )
   assert.equal(
-    [...container.querySelectorAll('button')].some((b) => b.textContent === 'Add an MCP server'),
+    [...container.querySelectorAll('button')].some((b) => b.textContent === 'Add own connector'),
     false,
   )
   assert.equal(calls.length, 0)
@@ -565,7 +568,7 @@ test('without a Bot to read the permissions, a server is not offered: its key is
   mcpKey = `mcp:${server.id}:${'b'.repeat(64)}`
   const { container, click } = await render([nothingFound])
 
-  await click('Add an MCP server')
+  await click('Add own connector')
   await click('Save server')
   noBots = false
   capabilities = { catalog: true, connections: true, chatConnect: 2 }

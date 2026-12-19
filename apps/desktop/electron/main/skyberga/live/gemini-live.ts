@@ -8,7 +8,7 @@ import {
   pcmRate,
 } from './live-transport.ts'
 import type { Events, SocketFactory } from './live-transport.ts'
-import { liveInstructions, toolCall, toolSchema } from './live-tools-schema.ts'
+import { liveInstructions, toolCall, toolInstructions, toolSchema } from './live-tools-schema.ts'
 import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import {
   GEMINI_LIVE_SETUP,
@@ -138,7 +138,7 @@ export async function connectGemini(
           setup: {
             ...GEMINI_LIVE_SETUP,
             sessionResumption: previous ? { handle: previous } : {},
-            systemInstruction: { parts: [{ text: liveInstructions }] },
+            systemInstruction: { parts: [{ text: `${liveInstructions} ${toolInstructions}` }] },
             tools: [{ functionDeclarations: toolSchema }],
           },
         }),
@@ -208,10 +208,10 @@ export async function connectGemini(
               if (call)
                 void wire
                   .tool(call)
-                  .then((ok) =>
+                  .then((response) =>
                     send({
                       toolResponse: {
-                        functionResponses: [{ id: call.id, name: call.tool, response: { ok } }],
+                        functionResponses: [{ id: call.id, name: call.tool, response }],
                       },
                     }),
                   )

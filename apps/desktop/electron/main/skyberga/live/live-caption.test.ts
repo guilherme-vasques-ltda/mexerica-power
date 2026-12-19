@@ -10,7 +10,7 @@ import { connectGeminiDuplex } from './gemini-duplex.ts'
 import { connectGemini } from './gemini-live.ts'
 import { createLiveController } from './live-controller.ts'
 import { registerLiveIpc } from './live-ipc.ts'
-import { captionLines } from './live-transport.ts'
+import { captionLines, refused } from './live-transport.ts'
 import type { Events, Socket, Speaker } from './live-transport.ts'
 import { connectOpenAILive } from './openai-live.ts'
 import { connectOpenAI } from './openai-realtime.ts'
@@ -58,7 +58,7 @@ function rig() {
     voice() {},
     done() {},
     disconnected() {},
-    tool: async () => false,
+    tool: async () => refused('failed'),
     caption: (speaker, text) => lines.push([speaker, text]),
   }
   const socket = () => {
@@ -251,7 +251,7 @@ function controller() {
     },
     openAudio: async () => assert.fail('video-only should not open the microphone'),
     capture: async () => null,
-    tool: async () => false,
+    tool: async () => refused('failed'),
     cancelTools() {},
   })
 

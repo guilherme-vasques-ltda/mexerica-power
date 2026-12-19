@@ -12,12 +12,33 @@ export const maxFrameBytes = 384 * 1024
 
 export type ToolCall = { id: string; tool: LiveTool; input: unknown }
 export type Speaker = 'user' | 'model'
+/** Why a tool did not run, in words the model can turn into a plain sentence for the person. */
+export const TOOL_REFUSALS = Object.freeze([
+  'invalid_request',
+  'already_handled',
+  'busy',
+  'live_paused',
+  'screen_unavailable',
+  'actions_disabled',
+  'show_mode',
+  'not_found',
+  'cancelled',
+  'approval_expired',
+  'protected_app',
+  'person_busy',
+  'target_changed',
+  'failed',
+] as const)
+export type ToolRefusal = (typeof TOOL_REFUSALS)[number]
+export type ToolOutcome = { ok: true } | { ok: false; reason: ToolRefusal }
+export const toolDone: ToolOutcome = Object.freeze({ ok: true })
+export const refused = (reason: ToolRefusal): ToolOutcome => ({ ok: false, reason })
 export type Events = {
   audio(bytes: Uint8Array): void
   done(): void
   voice(): void
   disconnected(): void
-  tool(call: ToolCall): Promise<boolean>
+  tool(call: ToolCall): Promise<ToolOutcome>
   /** The line so far of what the person said or what the model answered, when transcribed. */
   caption?(speaker: Speaker, text: string): void
 }

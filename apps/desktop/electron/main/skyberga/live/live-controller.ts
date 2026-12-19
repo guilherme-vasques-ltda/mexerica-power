@@ -29,7 +29,7 @@ import { createCaptionHub } from './live-captions.ts'
 import { connectMedia } from './live-media.ts'
 import { createLiveMeter } from './live-meter.ts'
 import type { Media, LiveOptions } from './live-media.ts'
-import { LiveFault } from './live-transport.ts'
+import { LiveFault, refused } from './live-transport.ts'
 
 type Stream = Media & { grant: SkybergaGrant; abort: AbortController; tools: number }
 const fail = (error: LiveError): LiveCommandReply => ({ ok: false, error })
@@ -201,12 +201,13 @@ export function createLiveController(options: LiveOptions) {
           publish()
         },
         tool: async (call) => {
-          if (!snapshot?.broadcast.active || !check(active, selected) || active.tools) return false
+          if (!snapshot?.broadcast.active || !check(active, selected)) return refused('live_paused')
+          if (active.tools) return refused('busy')
           active.tools++
           try {
-            const success = await options.tool(snapshot, grant, call, signal)
+            const outcome = await options.tool(snapshot, grant, call, signal)
 
-            return success && check(active, selected)
+            return outcome.ok && !check(active, selected) ? refused('live_paused') : outcome
           } finally {
             active.tools--
           }

@@ -117,7 +117,7 @@ function form(onConnect: (op: PluginOp) => Promise<unknown>, onCancel = () => {}
 async function fill(container: Container) {
   await type(input(container, 'Project alias'), 'Checkout')
   await type(input(container, 'Repository'), 'org/repo')
-  await type(input(container, 'Organization ID'), 'org-1')
+  await type(input(container, 'Organization code'), 'org-1')
   await type(input(container, 'API token'), 'secret-value')
 }
 
@@ -142,7 +142,7 @@ test('three visible steps, the first field focused, optional fields folded away'
 
     assert.equal(advanced.open, false)
     assert.match(advanced.textContent ?? '', /ACU limit/)
-    assert.doesNotMatch(advanced.textContent ?? '', /Organization ID/)
+    assert.doesNotMatch(advanced.textContent ?? '', /Organization code/)
   } finally {
     await view.close()
   }
