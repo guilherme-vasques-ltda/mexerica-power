@@ -19,19 +19,17 @@ const lastPrewarmByUser = new Map<string, number>()
  * and never requests microphone permission.
  */
 export function prewarmDictation(userId: string | undefined, now: number = Date.now()): void {
-  const scopeKey = userId ?? '__anon__'
-  const last = lastPrewarmByUser.get(scopeKey)
+  if (!userId) return
+  const last = lastPrewarmByUser.get(userId)
 
   if (last !== undefined && now - last < PREWARM_COOLDOWN_MS) return
-  lastPrewarmByUser.set(scopeKey, now)
+  lastPrewarmByUser.set(userId, now)
 
   if (typeof window === 'undefined' || !window.api) return
 
   window.api.mexericaDictationAccount?.().catch(() => {
     // Best-effort warmup; errors surface when a take actually starts.
   })
-
-  if (!userId) return
 
   const baseKey = voiceKey(userId)
 

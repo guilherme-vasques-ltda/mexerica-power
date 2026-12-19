@@ -41,18 +41,41 @@ export function notifyActiveElsewhere(target: DictationTarget): void {
   )
 }
 
+function findPresenterForTarget(
+  presenters: Map<string, DictationPresenter>,
+  target: DictationTarget,
+): DictationPresenter | undefined {
+  const exact = presenters.get(target.ownerKey)
+
+  if (exact && exact.draftKey === target.draftKey) return exact
+  let hiddenMatch: DictationPresenter | undefined
+
+  for (const presenter of presenters.values()) {
+    if (presenter.draftKey !== target.draftKey) continue
+    if (presenter.visible) return presenter
+    hiddenMatch ??= presenter
+  }
+
+  return hiddenMatch
+}
+
 export function deliverTranscript(
   presenters: Map<string, DictationPresenter>,
   target: DictationTarget,
   text: string,
   send: boolean,
 ): void {
-  const presenter = presenters.get(target.ownerKey)
+  const presenter = findPresenterForTarget(presenters, target)
 
-  if (presenter && presenter.draftKey === target.draftKey) {
+  if (presenter?.visible) {
     presenter.insertText(text)
-    if (send && presenter.visible) presenter.send()
-    else if (send || !presenter.visible) notifySavedDraft(target)
+    if (send) presenter.send()
+
+    return
+  }
+  if (presenter?.appendHidden) {
+    presenter.appendHidden(text)
+    notifySavedDraft(target)
 
     return
   }
@@ -65,9 +88,9 @@ export function deliverAudioAttachment(
   target: DictationTarget,
   filePath: string,
 ): void {
-  const presenter = presenters.get(target.ownerKey)
+  const presenter = findPresenterForTarget(presenters, target)
 
-  if (presenter && presenter.draftKey === target.draftKey && presenter.attachFile) {
+  if (presenter?.attachFile) {
     presenter.attachFile(filePath)
     if (!presenter.visible) notifySavedDraft(target)
 
@@ -87,6 +110,7 @@ export async function finalizeDictationRecording({
   presenters,
   transcribe,
   canSubscribe,
+  getCurrentUserId,
   onDone,
 }: {
   id: number
@@ -98,8 +122,14 @@ export async function finalizeDictationRecording({
   presenters: Map<string, DictationPresenter>
   transcribe: DictationStartOptions['transcribe']
   canSubscribe: boolean
+  getCurrentUserId?: () => string | undefined
   onDone: () => void
 }): Promise<void> {
+  const accountChanged = () =>
+    target.userId !== undefined &&
+    getCurrentUserId !== undefined &&
+    getCurrentUserId() !== target.userId
+
   try {
     const buffer = await new Blob(chunks, { type }).arrayBuffer()
     const recording = {
@@ -111,7 +141,7 @@ export async function finalizeDictationRecording({
     if (mode === 'attach' && target.supportsNativeAudio) {
       const savedPath = await saveNativeAudioRecording(recording)
 
-      if (!takes.isCurrent(id)) return
+      if (!takes.isCurrent(id) || accountChanged()) return
       if (savedPath) {
         deliverAudioAttachment(presenters, target, savedPath)
 
@@ -123,9 +153,11 @@ export async function finalizeDictationRecording({
       target.teamId,
       recording,
       VOICE_PROMPT,
-      () => !takes.isCurrent(id),
+      () => !takes.isCurrent(id) || accountChanged(),
     )
     const text = await dictationText(reply, locale)
+
+    if (accountChanged()) return
     const landing = takes.land(id, text)
 
     if (landing) deliverTranscript(presenters, target, text, landing.send)

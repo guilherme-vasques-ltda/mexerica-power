@@ -39,7 +39,7 @@ let recorder: MediaRecorder | null = null
 let activeStream: MediaStream | null = null
 let stopMeter: () => void = NO_METER
 let durationTimer: ReturnType<typeof setInterval> | null = null
-let discard = false
+let attemptSeq = 0
 let opening = false
 let canSubscribeRef = true
 let windowListenersBound = false
@@ -57,9 +57,7 @@ const IDLE_SNAPSHOT: DictationSessionSnapshot = {
 let snapshot: DictationSessionSnapshot = IDLE_SNAPSHOT
 
 function isTargetPresented(target: DictationTarget | null): boolean {
-  if (!target) return false
-
-  return Boolean(presenters.get(target.ownerKey)?.visible)
+  return target ? Boolean(presenters.get(target.ownerKey)?.visible) : false
 }
 
 function emit(patch?: Partial<DictationSessionSnapshot>): void {
@@ -92,23 +90,19 @@ function resetToIdle(): void {
 }
 
 function handleWindowUnload(): void {
-  if (snapshot.phase === 'idle' && !opening && !activeStream) return
-  cancelDictationSession()
+  if (snapshot.phase !== 'idle' || opening || activeStream) cancelDictationSession()
 }
 
 function ensureWindowListeners(): void {
   if (windowListenersBound || typeof window === 'undefined') return
   windowListenersBound = true
   window.addEventListener('pagehide', handleWindowUnload)
-  window.addEventListener('beforeunload', handleWindowUnload)
 }
 
 export function subscribeDictationSession(listener: Listener): () => void {
   listeners.add(listener)
 
-  return () => {
-    listeners.delete(listener)
-  }
+  return () => listeners.delete(listener)
 }
 
 export function getDictationSessionSnapshot(): DictationSessionSnapshot {
@@ -143,7 +137,7 @@ export function stopDictationSession(options?: {
 }
 
 export function cancelDictationSession(): void {
-  discard = true
+  attemptSeq += 1
   takes.discard()
   stopActiveResources()
   if (recorder?.state === 'recording') {
@@ -163,33 +157,33 @@ export async function startDictationSession(options: DictationStartOptions): Pro
 
     return
   }
-
   ensureWindowListeners()
-  opening = true
-  discard = false
-  canSubscribeRef = options.canSubscribe
+  const attempt = ++attemptSeq
 
+  opening = true
+  canSubscribeRef = options.canSubscribe
   if (options.checkCanStart && !(await options.checkCanStart())) {
-    opening = false
+    if (attempt === attemptSeq) opening = false
 
     return
   }
+  if (attempt !== attemptSeq) return
 
   let stream: MediaStream | null
 
   try {
     stream = await openMicrophone(
       () => navigator.mediaDevices.getUserMedia({ audio: true }),
-      () => discard,
+      () => attempt !== attemptSeq,
     )
   } catch (cause) {
-    if (!discard) toast.error(t('Voice input could not start'), microphoneHelp(cause))
+    if (attempt === attemptSeq) toast.error(t('Voice input could not start'), microphoneHelp(cause))
 
     return
   } finally {
-    opening = false
+    if (attempt === attemptSeq) opening = false
   }
-  if (!stream) return
+  if (!stream || attempt !== attemptSeq) return
 
   const mimeType = recordingMimeType((type) => MediaRecorder.isTypeSupported(type))
   let media: MediaRecorder
@@ -221,13 +215,17 @@ export async function startDictationSession(options: DictationStartOptions): Pro
     if (event.data.size > 0) chunks.push(event.data)
   }
 
+  media.onerror = () => {
+    if (takes.isCurrent(id)) cancelDictationSession()
+  }
+
   media.onstop = () => {
     const mode = snapshot.activeAudioMode
     const finishedTarget = snapshot.target ?? target
 
     stopActiveResources()
     recorder = null
-    if (discard || chunks.length === 0) {
+    if (!takes.isCurrent(id) || chunks.length === 0) {
       resetToIdle()
 
       return
@@ -245,6 +243,7 @@ export async function startDictationSession(options: DictationStartOptions): Pro
       presenters,
       transcribe,
       canSubscribe: canSubscribeRef,
+      getCurrentUserId: options.getCurrentUserId,
       onDone: resetToIdle,
     })
   }
@@ -252,7 +251,14 @@ export async function startDictationSession(options: DictationStartOptions): Pro
   const startedAt = Date.now()
 
   recorder = media
-  media.start(1000)
+  try {
+    media.start(1000)
+  } catch (cause) {
+    resetToIdle()
+    toast.error(t('Voice input could not start'), microphoneHelp(cause))
+
+    return
+  }
   emit({
     phase: 'recording',
     target,
@@ -271,7 +277,7 @@ export async function startDictationSession(options: DictationStartOptions): Pro
 
 /** Resets all global session state and removes window listeners (for unit tests). */
 export function resetDictationSession(): void {
-  discard = true
+  attemptSeq += 1
   takes.discard()
   if (recorder?.state === 'recording') {
     try {
@@ -283,12 +289,10 @@ export function resetDictationSession(): void {
   stopActiveResources()
   recorder = null
   opening = false
-  discard = false
   canSubscribeRef = true
   presenters.clear()
   if (windowListenersBound && typeof window !== 'undefined') {
     window.removeEventListener('pagehide', handleWindowUnload)
-    window.removeEventListener('beforeunload', handleWindowUnload)
     windowListenersBound = false
   }
   emit(IDLE_SNAPSHOT)

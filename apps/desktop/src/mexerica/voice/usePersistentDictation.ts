@@ -37,6 +37,7 @@ export type PersistentDictationOptions = {
   supportsNativeAudio?: boolean
   onOpenConversation?: () => void
   onText: (text: string) => void
+  onAppendHidden?: (text: string) => void
   onAttachFile?: (filePath: string) => void
   onSend: () => void
 }
@@ -55,6 +56,7 @@ export function usePersistentDictation({
   supportsNativeAudio = false,
   onOpenConversation,
   onText,
+  onAppendHidden,
   onAttachFile,
   onSend,
 }: PersistentDictationOptions) {
@@ -70,11 +72,26 @@ export function usePersistentDictation({
   )
 
   const canSubscribeRef = useRef(true)
+  const userIdRef = useRef(user?.id)
   const onTextRef = useRef(onText)
+  const onAppendHiddenRef = useRef(onAppendHidden)
   const onAttachFileRef = useRef(onAttachFile)
   const onSendRef = useRef(onSend)
   const onOpenRef = useRef(onOpenConversation)
   const labelRef = useRef(label)
+
+  useEffect(() => {
+    const prevUserId = userIdRef.current
+
+    userIdRef.current = user?.id
+    if (
+      prevUserId &&
+      prevUserId !== user?.id &&
+      getDictationSessionSnapshot().target?.userId === prevUserId
+    ) {
+      cancelDictationSession()
+    }
+  }, [user?.id])
 
   useEffect(() => {
     canSubscribeRef.current = role === undefined || role === 'ADMINISTRATOR'
@@ -82,21 +99,23 @@ export function usePersistentDictation({
 
   useEffect(() => {
     onTextRef.current = onText
+    onAppendHiddenRef.current = onAppendHidden
     onAttachFileRef.current = onAttachFile
     onSendRef.current = onSend
     onOpenRef.current = onOpenConversation
     labelRef.current = label
-  }, [onText, onAttachFile, onSend, onOpenConversation, label])
+  }, [onText, onAppendHidden, onAttachFile, onSend, onOpenConversation, label])
 
   useEffect(() => {
     return registerDictationPresenter(ownerKey, {
       draftKey,
       visible,
       insertText: (text) => onTextRef.current(text),
-      attachFile: (filePath) => onAttachFileRef.current?.(filePath),
+      appendHidden: onAppendHidden ? (text) => onAppendHiddenRef.current?.(text) : undefined,
+      attachFile: onAttachFile ? (filePath) => onAttachFileRef.current?.(filePath) : undefined,
       send: () => onSendRef.current(),
     })
-  }, [ownerKey, draftKey, visible])
+  }, [ownerKey, draftKey, visible, Boolean(onAppendHidden), Boolean(onAttachFile)])
 
   const available = Boolean(teamId) || personal.offered
   const isOwnerActive = snapshot.phase !== 'idle' && snapshot.target?.ownerKey === ownerKey
@@ -116,10 +135,12 @@ export function usePersistentDictation({
         draftKey,
         label: labelRef.current,
         teamId,
+        userId: userIdRef.current,
         supportsNativeAudio: canAttachAudio,
         open: onOpenRef.current ? () => onOpenRef.current?.() : undefined,
       },
       canSubscribe: canSubscribeRef.current,
+      getCurrentUserId: () => userIdRef.current,
       transcribe,
       checkCanStart: async () => {
         const personalHeld = teamId ? null : await personal.held()
@@ -160,7 +181,7 @@ export function usePersistentDictation({
 
   const toggle = useCallback(() => {
     if (isOwnerActive && snapshot.phase === 'recording') stop()
-    else if (snapshot.phase === 'idle') void start()
+    else if (!isOwnerActive || snapshot.phase === 'idle') void start()
   }, [isOwnerActive, snapshot.phase, start, stop])
 
   const prewarm = useCallback(() => {

@@ -107,13 +107,16 @@ test('GlobalVoiceInputIndicator shows only when active and not presented, and wi
   assert.ok(host.textContent?.includes('Alpha'))
   assert.ok(host.textContent?.includes('0:05'))
 
-  const goBtn = host.querySelector('[aria-label="Go to conversation"]') as unknown as HTMLElement
+  const goBtn = host.querySelector(
+    '[aria-label="Go to conversation: Alpha"]',
+  ) as unknown as HTMLElement
   const stopBtn = host.querySelector(
     '[aria-label="Stop and save draft"]',
   ) as unknown as HTMLButtonElement
   const cancelBtn = host.querySelector('[aria-label="Discard recording"]') as unknown as HTMLElement
 
   assert.ok(goBtn && stopBtn && cancelBtn)
+  assert.equal(host.querySelector('[role="status"]')?.textContent, 'Recording voice input: Alpha')
   assert.equal(stopBtn.disabled, false)
   goBtn.click()
   stopBtn.click()
