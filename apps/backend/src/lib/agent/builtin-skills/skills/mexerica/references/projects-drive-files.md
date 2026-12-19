@@ -23,3 +23,4 @@ Available under **Settings → Files and storage** and in the Bot sidebar (**Fil
   - Max file size: default **100 MiB** (server-configurable 1–5,120 MiB).
   - Trash retention: default **30 days** (1–365 days). Files in Trash still count toward your quota; permanent deletion accepts up to **100 files** per request.
   - Free managed quota: default **1 GiB (1,024 MiB)** per person on operator-managed storage (files stored in your own S3 bucket or on your own computer do not count toward operator quota).
+- **In the terminal (CLI):** `mexerica files upload BOT FILE [--folder FOLDER]` sends a file from the computer into the Bot's folder (`recebidos` by default). `mexerica storage` says whether the server offers your own storage and where to connect it in the app; for safety, bucket keys are entered only in the signed-in app, never in the terminal.
