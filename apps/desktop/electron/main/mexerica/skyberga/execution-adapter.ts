@@ -17,7 +17,7 @@ type Request = {
   startTime: string
   windowId: number
   mode: SessionMode
-  action: 'click' | 'type_text' | 'scroll' | 'paste'
+  action: 'click' | 'type_text' | 'scroll' | 'paste' | 'keys' | 'window_scroll'
   role: string
   controlIdentity?: ControlIdentity
   bounds: Bounds
@@ -25,6 +25,7 @@ type Request = {
   text?: string
   direction?: string
   amount?: number
+  keys?: string
 }
 
 export function verifyNativeAction(
