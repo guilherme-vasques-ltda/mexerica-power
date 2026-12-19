@@ -27,8 +27,8 @@
       "statement": "The ACP server adapter exposes OpenAB over WebSocket at GET /acp; clients send initialize, session/new and session/prompt and receive streamed notifications, with prompts dispatched through OpenAB's event pipeline.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L1-L14",
-          "version": "repo-lines-v1:sha256:ea51a6bef20b709b1a98ea2b62b0f236864ea8bf0d721afc0956e58ecdfe283c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYjE3NTA5OGYxZGU2OGJkZTM4YTBhYmJmYTQwYzEwYjU1YzA1ZTM3OWUwMDcwN2IwYzY3ODUxMzk5NmU1OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlOGFlMDk5M2RjZDY5M2U2NDc5OGI3NjY2ZjgxN2E5M2I4MzAyOTExYmFjM2RlYzk0OWUzMmE5MzExMTY2ZGEifQ"
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L2-L15",
+          "version": "repo-lines-v1:sha256:ea51a6bef20b709b1a98ea2b62b0f236864ea8bf0d721afc0956e58ecdfe283c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYjE3NTA5OGYxZGU2OGJkZTM4YTBhYmJmYTQwYzEwYjU1YzA1ZTM3OWUwMDcwN2IwYzY3ODUxMzk5NmU1OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlOGFlMDk5M2RjZDY5M2U2NDc5OGI3NjY2ZjgxN2E5M2I4MzAyOTExYmFjM2RlYzk0OWUzMmE5MzExMTY2ZGEifQ"
         }
       ]
     },
@@ -37,7 +37,7 @@
       "statement": "The ACP server accepts a bearer token offered as the `openab.bearer.<token>` WebSocket subprotocol alongside `acp.v1`, echoing acp.v1, because browsers cannot set an Authorization header on a WebSocket handshake.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L184-L193",
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L185-L194",
           "version": "repo-lines-v1:sha256:ff2973d028f83bcd05582b85fee932679d7eaf315b7104fd7a665354bb05f1bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlY2NhNmFlMjI3OGVjNTRhMTdhOWRjYTkzNjc2YzE3MWYwY2MxZTFhNDdlZjEzZDczZTZhY2ViMDgyNzc2OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNjFiY2U4M2I1ZWJlNWM0MjNmNmY4MDM1ZTZlMGExNzhkNzYzNTgwODNiZmU2YzI2NjFlMWZkNDI4ZTY4NTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1MTQ5ZTNiZjNlODE2OTQ2MTIzNDU5YWExZTY4YzNkYjllYWJmNzM1MWE4ZGM0OTE3MGY2YWIxMGE4NTQxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiMjU4Y2EzMTczZjk1ZmRmOWZjMjk3YjAxNGJhZjVjZDNiOTc3OWFiZDEyMWMyNGJjMjZhN2I3YzYyNTgzM2QifQ"
         }
       ]
@@ -179,6 +179,26 @@
         {
           "resource": "repo://apps/runtime/openab/Cargo.toml",
           "version": "repo-file-v1:sha256:7544fbf34c38fe6c7ccae7e78c649de52f9962878de1f6bce1c25d2b1cf1c972"
+        }
+      ]
+    },
+    {
+      "id": "claim_f480ccd52e9ee2ce7a64f9396ed68cdf",
+      "statement": "The ACP server adapter exposes OpenAB over WebSocket at GET /acp; clients send initialize, session/new and session/prompt and receive streamed notifications, with prompts dispatched through OpenAB's event pipeline.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L2-L15",
+          "version": "repo-lines-v1:sha256:ea51a6bef20b709b1a98ea2b62b0f236864ea8bf0d721afc0956e58ecdfe283c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYjE3NTA5OGYxZGU2OGJkZTM4YTBhYmJmYTQwYzEwYjU1YzA1ZTM3OWUwMDcwN2IwYzY3ODUxMzk5NmU1OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlOGFlMDk5M2RjZDY5M2U2NDc5OGI3NjY2ZjgxN2E5M2I4MzAyOTExYmFjM2RlYzk0OWUzMmE5MzExMTY2ZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_37575ab01771a7f6ee51a934448539e6",
+      "statement": "The ACP server accepts a bearer token offered as the `openab.bearer.<token>` WebSocket subprotocol alongside `acp.v1`, echoing acp.v1, because browsers cannot set an Authorization header on a WebSocket handshake.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L185-L194",
+          "version": "repo-lines-v1:sha256:ff2973d028f83bcd05582b85fee932679d7eaf315b7104fd7a665354bb05f1bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlY2NhNmFlMjI3OGVjNTRhMTdhOWRjYTkzNjc2YzE3MWYwY2MxZTFhNDdlZjEzZDczZTZhY2ViMDgyNzc2OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNjFiY2U4M2I1ZWJlNWM0MjNmNmY4MDM1ZTZlMGExNzhkNzYzNTgwODNiZmU2YzI2NjFlMWZkNDI4ZTY4NTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1MTQ5ZTNiZjNlODE2OTQ2MTIzNDU5YWExZTY4YzNkYjllYWJmNzM1MWE4ZGM0OTE3MGY2YWIxMGE4NTQxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiMjU4Y2EzMTczZjk1ZmRmOWZjMjk3YjAxNGJhZjVjZDNiOTc3OWFiZDEyMWMyNGJjMjZhN2I3YzYyNTgzM2QifQ"
         }
       ]
     }
