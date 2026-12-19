@@ -4,6 +4,7 @@ import { refuseBerga } from '@/mexerica/berga/marker'
 import { guardRestore } from '@/mexerica/plugins/private-bots'
 
 import { appendArchiveLog, pushArchiveLog } from './archive-log'
+import { closeInputRequestsWhere } from './closed-input-requests'
 import { conversationParticipantIds } from './participants'
 import { NOT_A_BOT } from './read-state'
 import { agentConversations } from './shared'
@@ -206,15 +207,15 @@ async function setTreeArchived(
  */
 export async function withdrawQuestionsAbout(userId: string, archived: string[]): Promise<void> {
   if (archived.length === 0) return
-  await agentConversations().updateMany(
+  const archivedSet = new Set(archived)
+
+  await closeInputRequestsWhere(
     { userId, 'inputRequests.about': { $in: archived } },
-    {
-      $pull: {
-        inputRequests: {
-          about: { $exists: true, $ne: [], $not: { $elemMatch: { $nin: archived } } },
-        },
-      },
-    },
+    (request) =>
+      Boolean(request.about?.length) &&
+      Boolean(request.about?.every((ref) => archivedSet.has(ref))),
+    'withdrawn',
+    { source: 'mexerica', kind: 'withdrawn' },
   )
 }
 

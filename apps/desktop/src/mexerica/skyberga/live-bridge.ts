@@ -8,7 +8,9 @@ import {
   isLiveSnapshot,
   isLiveStartReplyFor,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
+import { isLiveCaption } from '../../../../../packages/skyberga/src/v1.5.ts'
 
+import type { LiveCaption } from '../../../../../packages/skyberga/src/v1.5.ts'
 import type {
   LiveCommand,
   LiveCommandReply,
@@ -28,6 +30,7 @@ export type {
   LiveSnapshot,
   SkybergaLiveBridge,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
+export type { LiveCaption, LiveCaptionKind } from '../../../../../packages/skyberga/src/v1.5.ts'
 
 /**
  * The Live bridge as the panel uses it. It is the contract's bridge after this side read it
@@ -41,6 +44,11 @@ export type SkybergaLiveFeed = {
   onSnapshot: (listener: (snapshot: LiveSnapshot) => void) => () => void
   /** A push that is not a Live snapshot arrived: what is live is not known from here on. */
   onUnreadable: (listener: () => void) => () => void
+  /**
+   * One short line of what Live heard, said or is doing. A preload without it never calls the
+   * listener, and the panel shows no line.
+   */
+  onCaption: (listener: (caption: LiveCaption) => void) => () => void
 }
 
 const LIVE = ['getSnapshot', 'command', 'onSnapshot'] as const
@@ -71,7 +79,7 @@ function readReply(command: LiveCommand, reply: unknown): LiveCommandReply {
 }
 
 export function guardLive(
-  live: SkybergaLiveBridge & Partial<Pick<SkybergaLiveFeed, 'onUnreadable'>>,
+  live: SkybergaLiveBridge & Partial<Pick<SkybergaLiveFeed, 'onUnreadable' | 'onCaption'>>,
 ): SkybergaLiveFeed {
   const deaf = new Set<() => void>()
 
@@ -98,6 +106,16 @@ export function guardLive(
       const off: unknown = live.onSnapshot((next: unknown) => {
         if (isLiveSnapshot(next)) listener(next)
         else for (const tell of deaf) tell()
+      })
+
+      return () => {
+        if (typeof off === 'function') (off as () => void)()
+      }
+    },
+    onCaption: (listener) => {
+      if (typeof live.onCaption !== 'function') return () => undefined
+      const off: unknown = live.onCaption((next: unknown) => {
+        if (isLiveCaption(next)) listener(next)
       })
 
       return () => {

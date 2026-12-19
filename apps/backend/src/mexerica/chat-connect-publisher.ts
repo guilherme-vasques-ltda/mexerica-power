@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
-import { resolveInputRequest } from '@/lib/agent/db/pending-decision'
+import { resolveInputRequestRecord } from '@/lib/agent/db/pending-decision'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-system-sender'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
@@ -16,7 +16,8 @@ import { say } from './chat-settings/words'
 import type { ChatAnswerDeps } from './chat-connect-answer'
 import type * as ConversationTurn from '@/lib/agent/conversation-turn'
 import type { AgentConversation } from '@/lib/agent/db'
-import type { InputRequest } from '@/lib/agent/db/pending-decision'
+import type { DecisionClosureMeta } from '@/lib/agent/db/closed-input-requests'
+import type { InputRequest, SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 import type { DecisionAnswer } from '@/lib/agent/decision-channel-reply'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
 
@@ -87,12 +88,14 @@ export async function chatConnectAnswerRefused(
   if ((request.mexericaConnect === undefined && request.mexericaSettings === undefined) || verified)
     return false
   const picked = answer.choices ?? []
+  const choice = picked[0]
 
   return (
     answer.text !== undefined ||
     answer.questions !== undefined ||
     picked.length !== 1 ||
-    !request.options?.includes(picked[0]!) ||
+    choice === undefined ||
+    !request.options?.includes(choice) ||
     !(await releaseSettingsCard(request))
   )
 }
@@ -108,10 +111,13 @@ export async function closeAnswer(
     requestId: string
     answer: DecisionAnswer
     verifiedChatConnect?: VerifiedChatConnect
+    expectedRevision?: number
+    requireUnarchived?: boolean
+    resolution?: DecisionClosureMeta
   },
   asked: InputRequest,
   notice: (said: DecisionAnswer) => string,
-): Promise<DecisionAnswer> {
+): Promise<{ answer: DecisionAnswer; slackMessages?: SlackDecisionMessageRef[] }> {
   const { sessionId, userId } = args.conversation
   const pending = (text: string): PendingAnswer => ({
     ...buildPendingUserMessage({
@@ -121,14 +127,26 @@ export async function closeAnswer(
     }),
     answers: asked,
   })
-  const answer = args.verifiedChatConnect
-    ? await args.verifiedChatConnect(pending)
-    : (await resolveInputRequest(sessionId, userId, args.requestId)) && args.answer
 
-  if (!answer)
+  if (args.verifiedChatConnect) {
+    const answer = await args.verifiedChatConnect(pending)
+
+    if (!answer)
+      throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
+
+    return { answer }
+  }
+  const closed = await resolveInputRequestRecord(sessionId, userId, args.requestId, {
+    expectedRevision: args.expectedRevision,
+    requireUnarchived: args.requireUnarchived,
+    resolution: args.resolution ?? { source: 'mexerica', kind: 'answered' },
+    skipSlackReconcile: true,
+  })
+
+  if (!closed)
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
 
-  return answer
+  return { answer: args.answer, slackMessages: closed.slackMessages }
 }
 
 /**
@@ -163,7 +181,7 @@ export async function deliver(
     conversation,
     message.renderedText,
     'agent.resource',
-    message.metadata!,
+    message.metadata ?? systemSender('nuphos:decision', 'Nuphos'),
   ).catch(async (error: unknown) => {
     const cause = turnFailureCause(error)
 

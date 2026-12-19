@@ -52,7 +52,7 @@ test('fresh account offers Quick and respects the master switch hierarchy', (t) 
   assert.equal(enabled.quick?.enabled, true)
   assert.equal(enabled.quick?.ink, true)
   assert.equal(enabled.quick?.verify, true)
-  assert.equal(enabled.quick?.instant, false)
+  assert.equal(enabled.quick?.instant, true)
   assert.equal(effectiveQuickSettings(enabled).ink, true)
   assert.equal(effectiveQuickSettings(enabled).verify, true)
 
