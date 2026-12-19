@@ -1692,6 +1692,18 @@ test('a step outcome shows its label, plain-text details and a held reply notice
       },
       {
         botId: 'agenda',
+        title: 'Conferir valores',
+        status: 'done',
+        outcome: {
+          kind: 'done',
+          summary: 'Os valores conferem.',
+          evidence: 'Conferiu os itens 1 a 4.',
+          remaining: '',
+          at: '2026-12-19T12:01:00Z',
+        },
+      },
+      {
+        botId: 'agenda',
         title: 'Separar horários',
         status: 'ready',
         reasonCode: 'missing_outcome',
@@ -1706,13 +1718,21 @@ test('a step outcome shows its label, plain-text details and a held reply notice
   const view = await render()
 
   await view.click('Contrato da Aurora')
-  const summary = view.container.querySelector('details summary')
+  const details = view.container.querySelector('details')
+  const summary = details?.querySelector('summary')
 
-  assert.ok(summary, 'outcome details summary')
+  assert.ok(details && summary, 'outcome details summary')
+  assert.equal(details.open, false)
+  assert.equal(summary.getAttribute('aria-label'), 'Outcome details')
+  assert.match(view.text(), /Faltou a página 2/)
+  assert.match(view.text(), /View details/)
   await act(async () => (summary as HTMLElement).click())
+  assert.equal(details.open, true)
   assert.match(view.text(), /Incomplete/)
-  assert.match(view.text(), /A newer reply was held for review/)
-  assert.match(view.text(), /Outcome details/)
+  assert.match(
+    view.text(),
+    /A newer reply arrived after the outcome. Open the conversation to review it\./,
+  )
   assert.match(view.text(), /Evidence/)
   assert.match(view.text(), /Next steps/)
   assert.match(view.text(), /Faltou a página 2/)
@@ -1721,6 +1741,14 @@ test('a step outcome shows its label, plain-text details and a held reply notice
   assert.equal(view.container.querySelector('details b'), null)
   assert.ok(view.container.querySelector('p.whitespace-pre-wrap'))
   assert.match(view.text(), /Ready for review/)
-  assert.match(view.text(), /The step reported done without evidence; it awaits review/)
+  assert.match(view.text(), /It finished without evidence\./)
+  const readyIcon = view.container.querySelector('svg[aria-label="Ready for review"]')
+  const doneIcon = view.container.querySelector('svg[aria-label="Completed"]')
+
+  assert.ok(readyIcon && doneIcon)
+  assert.match(readyIcon.getAttribute('class') ?? '', /lucide-circle-alert/)
+  assert.match(readyIcon.getAttribute('class') ?? '', /text-status-attention/)
+  assert.match(doneIcon.getAttribute('class') ?? '', /lucide-circle-check/)
+  assert.match(doneIcon.getAttribute('class') ?? '', /text-status-success/)
   await act(() => view.root.unmount())
 })

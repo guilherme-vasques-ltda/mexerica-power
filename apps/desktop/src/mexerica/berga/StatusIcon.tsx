@@ -31,7 +31,7 @@ const ICON = {
   waiting: Clock3,
   blocked: CircleMinus,
   failed: CircleX,
-  ready: CircleCheck,
+  ready: CircleAlert,
   done: CircleCheck,
   unknown: CircleHelp,
 } as const

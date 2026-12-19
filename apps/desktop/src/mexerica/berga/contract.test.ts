@@ -120,7 +120,7 @@ test('a step outcome and held flag are optional: absent falls back to status, ma
   assert.equal(broken?.outcome, undefined)
   assert.equal(stepLabel(broken!), 'Delivered')
   assert.equal(missing?.reasonCode, 'missing_outcome')
-  assert.equal(stepReason(missing!), 'The step reported done without evidence; it awaits review.')
+  assert.equal(stepReason(missing!), 'It finished without evidence.')
 })
 
 test('every operation maps to its route under /teams/:teamId/berga', () => {

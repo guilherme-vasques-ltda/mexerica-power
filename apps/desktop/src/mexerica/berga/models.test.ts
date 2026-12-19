@@ -112,10 +112,7 @@ test('step outcomes get clear labels and old requests fall back to the status', 
   )
   assert.equal(stepLabel({ status: 'blocked' }), 'Blocked')
   assert.equal(stepLabel({ status: 'ready' }), 'Ready for review')
-  assert.equal(
-    stepReason({ reasonCode: 'missing_outcome' }),
-    'The step reported done without evidence; it awaits review.',
-  )
+  assert.equal(stepReason({ reasonCode: 'missing_outcome' }), 'It finished without evidence.')
 })
 
 test('shortTime is empty for a missing or broken time', () => {

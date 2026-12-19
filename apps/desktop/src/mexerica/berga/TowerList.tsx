@@ -158,6 +158,7 @@ function RequestRow({
         >
           {request.steps.map((step, index) => {
             const { sessionId } = step
+            const bot = botName(step.botId)
 
             return (
               <li
@@ -173,8 +174,9 @@ function RequestRow({
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 truncate text-[12px] text-secondary">
-                  {[botName(step.botId), stepLabel(step)].filter(Boolean).join(' · ')}
+                <span className="flex shrink-0 items-center gap-1.5 text-[12px]">
+                  <span className="font-medium text-primary">{stepLabel(step)}</span>
+                  {bot && <span className="max-w-24 truncate text-secondary">{bot}</span>}
                 </span>
                 {sessionId && (
                   <button

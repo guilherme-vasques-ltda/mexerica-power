@@ -1,4 +1,4 @@
-import { ArrowLeft, MessageSquare, X } from 'lucide-react'
+import { ArrowLeft, CircleAlert, MessageSquare, X } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
@@ -248,8 +248,11 @@ export function RequestDetail({
                 />
                 <div className="min-w-0 flex-1 text-[12.5px]">
                   <p className="font-medium text-primary">{step.title || t('Untitled')}</p>
-                  <p className="text-secondary">
-                    {[common.botName(step.botId), stepLabel(step)].filter(Boolean).join(' · ')}
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12.5px]">
+                    <span className="font-medium text-primary">{stepLabel(step)}</span>
+                    {common.botName(step.botId) && (
+                      <span className="text-secondary">{common.botName(step.botId)}</span>
+                    )}
                   </p>
                   {step.routingReason && (
                     <p className="mt-0.5 text-secondary">{step.routingReason}</p>
@@ -260,12 +263,20 @@ export function RequestDetail({
                     </p>
                   )}
                   {step.outcome && <OutcomeDetails outcome={step.outcome} />}
+                  {stepReason(step) && <p className="mt-0.5 text-secondary">{stepReason(step)}</p>}
                   {step.held && (
-                    <p className="mt-1 text-[12px] text-secondary">
-                      {t('A newer reply was held for review')}
+                    <p className="mt-1 flex items-start gap-1.5 text-[12px] text-secondary">
+                      <CircleAlert
+                        aria-hidden
+                        className="mt-0.5 size-3.5 shrink-0 text-status-attention"
+                      />
+                      <span>
+                        {t(
+                          'A newer reply arrived after the outcome. Open the conversation to review it.',
+                        )}
+                      </span>
                     </p>
                   )}
-                  {stepReason(step) && <p className="mt-0.5 text-secondary">{stepReason(step)}</p>}
                 </div>
                 {sessionId && (
                   <Button size="xs" variant="ghost" onClick={() => common.onOpenSession(sessionId)}>

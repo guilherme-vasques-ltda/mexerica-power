@@ -172,7 +172,7 @@ export function decisionTitle(decision: AutonomyDecision) {
 export function outcomeKindLabel(kind: BergaOutcomeKind): string {
   switch (kind) {
     case 'done':
-      return t('Completed')
+      return t('Completed|outcome')
     case 'blocked':
       return t('Blocked|outcome')
     case 'incomplete':
@@ -191,8 +191,7 @@ export function stepLabel(step: Pick<BergaStep, 'status' | 'outcome'>): string {
 export function stepReason(step: Pick<BergaStep, 'reason' | 'reasonCode'>): string | undefined {
   if (step.reasonCode === 'stalled_after_retry')
     return t('The step stopped twice without a result, even after one automatic retry.')
-  if (step.reasonCode === 'missing_outcome')
-    return t('The step reported done without evidence; it awaits review.')
+  if (step.reasonCode === 'missing_outcome') return t('It finished without evidence.')
 
   return step.reason
 }
