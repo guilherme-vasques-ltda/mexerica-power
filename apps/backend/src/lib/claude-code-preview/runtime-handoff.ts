@@ -216,7 +216,7 @@ export async function adoptRuntimeHandoff(
             turnOrigin: handoff.turnOrigin,
             handoffAdoptionId: adoptionId,
             confirmBeforeLoad: () =>
-              fence.confirmHandoffBeforeLoad({
+              admission.confirmHandoffBeforeLoad({
                 handoff,
                 expectedMode: initialCheck.mode,
                 adoptionId,

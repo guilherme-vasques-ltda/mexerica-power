@@ -39,6 +39,7 @@ import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { startSlackDecisionReconcileSweep } from '@/mexerica/slack-decision-retry'
+import { registerSlackDecisionCardHooks } from '@/mexerica/slack-decision-wiring'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger-routes'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
@@ -109,6 +110,7 @@ import type { Context } from 'hono'
 export { websocket } from 'hono/bun'
 
 configureTurnRunner(agentRoutes)
+registerSlackDecisionCardHooks()
 
 export const app = new Hono()
 
