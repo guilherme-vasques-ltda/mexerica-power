@@ -95,7 +95,7 @@ export function NotesInsightsPanel({ notes }: { notes: readonly NoteSummary[] })
                     {count > 0 ? count : ''}
                   </span>
                   <div
-                    className="w-full rounded-sm bg-data-1"
+                    className="w-full rounded-sm bg-action-primary"
                     style={{
                       height: `${String(count === 0 ? 0 : Math.max(4, Math.round((count / maxDay) * 64)))}px`,
                     }}
