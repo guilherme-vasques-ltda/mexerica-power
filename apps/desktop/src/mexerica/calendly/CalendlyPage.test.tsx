@@ -243,7 +243,7 @@ test('every action asks first and then saves all four for that Bot only', async 
 
   await view.click(everything)
   assert.equal(calls.filter(({ name }) => name === 'setBot').length, 0)
-  assert.ok(view.text().includes('All actions of this account, including new ones'))
+  assert.ok(view.text().includes('Allow Vendas to do everything on Calendly?'))
   assert.ok(
     view.text().includes('cancels meetings. Calendly e-mails the guests, and there is no undo.'),
   )

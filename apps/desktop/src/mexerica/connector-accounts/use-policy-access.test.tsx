@@ -159,6 +159,11 @@ test('an account without separate actions asks before allowing every action', as
   assert.deepEqual(writes, [])
   const confirm = view.dom.document.querySelector('[data-confirm] button')
 
+  assert.ok(
+    confirm?.parentElement
+      ?.getAttribute('data-confirm')
+      ?.startsWith('Allow Ana to do everything on'),
+  )
   await view.click(confirm)
   assert.deepEqual(writes, [
     {
@@ -193,6 +198,12 @@ test('chosen actions show in words, and changing them asks again with the revisi
 
   await view.click(change)
   assert.deepEqual(writes, [])
+  assert.ok(
+    view.dom.document
+      .querySelector('[data-confirm]')
+      ?.getAttribute('data-confirm')
+      ?.startsWith('What Ana may do on'),
+  )
   await view.click(view.dom.document.querySelector('[data-confirm] button'))
   assert.deepEqual(writes, [
     {

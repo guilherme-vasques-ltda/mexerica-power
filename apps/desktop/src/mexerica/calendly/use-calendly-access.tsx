@@ -31,7 +31,11 @@ const levelOf = (effects: CalendlyEffect[]): Level =>
       : 'custom'
 
 /** The confirmation's wording names the account; the Calendly list itself is written, not the Bot's permissions. */
-const choiceFor = (account: CalendlyAccount, level: 'all' | 'custom'): PendingChoice => {
+const choiceFor = (
+  account: CalendlyAccount,
+  level: 'all' | 'custom',
+  bot: string,
+): PendingChoice => {
   const entry = {
     connection: `calendly:${account.id}`,
     source: 'personal' as const,
@@ -43,7 +47,7 @@ const choiceFor = (account: CalendlyAccount, level: 'all' | 'custom'): PendingCh
     policy: { mode: 'unset' as const, effects: [], revision: 0 },
   }
 
-  return { level, entries: [entry], fitting: [entry], name: account.name }
+  return { level, entries: [entry], fitting: [entry], name: account.name, bot }
 }
 
 /**
@@ -70,7 +74,7 @@ export function useCalendlyAccess(teamId: string) {
       const pick = (level: Level) => {
         if (level === 'read') return write(account, bot.sessionId, ['read'])
         setEffects(chosen.length > 0 ? chosen : ['read'])
-        setPending({ account, botId: bot.sessionId, choice: choiceFor(account, level) })
+        setPending({ account, botId: bot.sessionId, choice: choiceFor(account, level, bot.title) })
       }
 
       return {
