@@ -1,11 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { BRAND_NAME, brandText } from '../../src/mexerica/brand.ts'
+import { BRAND_NAME } from '../../src/mexerica/brand.ts'
+import { t } from '../main/i18n.ts'
 
-export const SUCCESS_HTML = brandText(`<!DOCTYPE html>
+// Built when served, so the tab speaks the language picked in the app.
+function donePage(title: string, heading: string, detail: string): string {
+  return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Logged in</title>
+  <title>${escapeHtml(title)}</title>
   <style>
     html,body{margin:0;padding:0;height:100%;background:#0f0e11;color:#fff;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
     .wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px}
@@ -17,31 +20,35 @@ export const SUCCESS_HTML = brandText(`<!DOCTYPE html>
 <body>
   <div class="wrap">
     <div class="check">✓</div>
-    <div class="title">You're logged in</div>
-    <div class="sub">You can close this tab and return to Nuphos.</div>
+    <div class="title">${escapeHtml(heading)}</div>
+    <div class="sub">${escapeHtml(detail)}</div>
   </div>
 </body>
-</html>`)
+</html>`
+}
+
+export function successHtml(): string {
+  return donePage(
+    t("You're logged in"),
+    t("You're logged in"),
+    t('You can close this tab and return to Nuphos.'),
+  )
+}
 
 // The browser part is done, but the account has two-factor authentication on,
 // so the app asks for the code.
-export const MFA_HTML = SUCCESS_HTML.replace(
-  '<title>Logged in</title>',
-  '<title>Almost there</title>',
-)
-  .replace("You're logged in", 'Almost there')
-  .replace(
-    brandText('You can close this tab and return to Nuphos.'),
-    brandText('Return to Nuphos and enter the code from your authenticator app.'),
+export function mfaHtml(): string {
+  return donePage(
+    t('Almost there'),
+    t('Almost there'),
+    t('Return to Nuphos and enter the code from your authenticator app.'),
   )
+}
 
 // The browser part of a passkey ceremony is done; the app takes it from here.
-export const PASSKEY_DONE_HTML = SUCCESS_HTML.replace(
-  '<title>Logged in</title>',
-  '<title>Passkey</title>',
-)
-  .replace("You're logged in", brandText('Return to Nuphos'))
-  .replace(brandText('You can close this tab and return to Nuphos.'), 'You can close this tab.')
+export function passkeyDoneHtml(): string {
+  return donePage(t('Passkey'), t('Return to Nuphos'), t('You can close this tab.'))
+}
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = {
@@ -60,7 +67,7 @@ export function errorPage(message: string): string {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Sign-in failed</title>
+  <title>${escapeHtml(t('Sign-in failed'))}</title>
   <style>
     html,body{margin:0;padding:0;height:100%;background:#0f0e11;color:#fff;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
     .wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;padding:0 24px;text-align:center}
@@ -72,9 +79,9 @@ export function errorPage(message: string): string {
 <body>
   <div class="wrap">
     <div class="mark">!</div>
-    <div class="title">Sign-in failed</div>
+    <div class="title">${escapeHtml(t('Sign-in failed'))}</div>
     <div class="sub">${escapeHtml(message)}</div>
-    <div class="sub">You can close this tab and try again from ${BRAND_NAME}.</div>
+    <div class="sub">${escapeHtml(t('You can close this tab and try again from {brand}.', { brand: BRAND_NAME }))}</div>
   </div>
 </body>
 </html>`
@@ -86,23 +93,29 @@ export function errorPage(message: string): string {
  * shape: shipped builds are sent a human sentence in `error` and no
  * `error_description`.
  */
-const CALLBACK_ERROR_COPY: Record<string, string> = {
-  access_denied: 'Sign-in was cancelled.',
-  disposable_email_not_allowed:
-    'Temporary email addresses are not accepted. Use another email address.',
-  google_signup_needs_code:
-    'To create a new account with Google, use a @gmail.com email. With another email, sign in with the code sent to it and connect Google in Settings.',
-  account_exists:
-    'An account with this email already exists. Sign in with the code sent to it and connect Google in Settings.',
-  invalid_request: 'Sign-in did not complete. Please try again.',
-  server_error: brandText('Nuphos could not complete the sign-in. Please try again.'),
-  temporarily_unavailable: brandText('Nuphos took too long to answer. Please try again.'),
+const CALLBACK_ERROR_COPY: Record<string, () => string> = {
+  access_denied: () => t('Sign-in was cancelled.'),
+  disposable_email_not_allowed: () =>
+    t('Temporary email addresses are not accepted. Use another email address.'),
+  google_signup_needs_code: () =>
+    t(
+      'To create a new account with Google, use a @gmail.com email. With another email, sign in with the code sent to it and connect Google in Settings.',
+    ),
+  account_exists: () =>
+    t(
+      'An account with this email already exists. Sign in with the code sent to it and connect Google in Settings.',
+    ),
+  invalid_request: () => t('Sign-in did not complete. Please try again.'),
+  server_error: () => t('Nuphos could not complete the sign-in. Please try again.'),
+  temporarily_unavailable: () => t('Nuphos took too long to answer. Please try again.'),
 }
 
 /** Anything on this machine can reach the listener, so treat both fields as untrusted text. */
 export function describeCallbackFailure(params: URLSearchParams): string {
   const code = params.get('error') ?? ''
-  const raw = params.get('error_description') ?? CALLBACK_ERROR_COPY[code] ?? code
+  const raw =
+    params.get('error_description') ??
+    (Object.hasOwn(CALLBACK_ERROR_COPY, code) ? CALLBACK_ERROR_COPY[code]() : code)
 
-  return raw.trim().slice(0, 300) || 'Sign-in failed'
+  return raw.trim().slice(0, 300) || t('Sign-in failed')
 }
