@@ -9,12 +9,15 @@ nonisolated struct BotStorageAPI: Sendable {
         let status: Int
         /// The server's own error code, e.g. `storage_unavailable` when the file is on a computer that is off.
         var code: String?
+        /// The server's own words for it, already in the person's language.
+        var message: String?
 
         /// The file is kept on the person's computer and that computer is off (MEP-180 S11): not a failure, a place.
         var deviceOff: Bool { status == 503 && code == "storage_unavailable" }
 
         static func from(_ status: Int, _ body: Data?) -> Failed {
-            Failed(status: status, code: (BotStorageJSON.object(body)?["error"] as? [String: Any])?["code"] as? String)
+            let error = BotStorageJSON.object(body)?["error"] as? [String: Any]
+            return Failed(status: status, code: error?["code"] as? String, message: error?["message"] as? String)
         }
     }
     struct RefusedLink: Error {}
@@ -60,6 +63,14 @@ nonisolated struct BotStorageAPI: Sendable {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = (try? JSONSerialization.data(withJSONObject: body)) ?? Data("{}".utf8)
         }
+        return request
+    }
+
+    /// The request with a JSON body, for any method.
+    static func json(_ request: URLRequest, _ body: [String: Any]) -> URLRequest {
+        var request = request
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = (try? JSONSerialization.data(withJSONObject: body)) ?? Data("{}".utf8)
         return request
     }
 
