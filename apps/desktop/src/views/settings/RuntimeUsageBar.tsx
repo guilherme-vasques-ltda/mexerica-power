@@ -7,13 +7,13 @@ import {
   formatResetsDuration,
   formatResetsIn,
   mostConstrainedWindow,
-  quotaDetailLines,
   quotaLeftPercent,
   quotaRows,
   quotaSummary,
   quotaWindowLine,
   quotaWindowTone,
 } from '../../lib/runtimeQuota'
+import { quotaPaceSummary, quotaWindowPace } from '../../mexerica/quota/quotaPace'
 
 import { QUOTA_FILL_CLASS, QUOTA_LABEL_CLASS } from './runtimePresentation'
 
@@ -43,6 +43,7 @@ export function RuntimeUsageBar({ quota, chip = false }: { quota?: RuntimeQuota;
             window={window}
             label={t('Usage remaining')}
             valueText={[quotaSummary(quota), reset].filter(Boolean).join(' · ') || undefined}
+            showPace
             className="h-1.5 w-10 shrink-0"
           />
           <ResetsIn
@@ -61,24 +62,33 @@ export function RuntimeUsageBar({ quota, chip = false }: { quota?: RuntimeQuota;
 
 function UsageTooltip({
   quota,
+  now = new Date(),
   triggerClassName,
   children,
 }: {
   quota?: RuntimeQuota
+  now?: Date
   triggerClassName?: string
   children: ReactNode
 }) {
+  const windows = quota?.available ? quota.windows : []
+  const content = (
+    <span className="flex flex-col gap-0.5">
+      {windows.map((window) => {
+        const pace = quotaWindowPace(window, now)
+
+        return (
+          <span key={window.id} className="flex flex-col">
+            <span>{quotaWindowLine(window, now)}</span>
+            {pace && <span className="text-tertiary">{quotaPaceSummary(pace)}</span>}
+          </span>
+        )
+      })}
+    </span>
+  )
+
   return (
-    <Tooltip
-      triggerClassName={triggerClassName}
-      content={
-        <span className="flex flex-col gap-0.5">
-          {quotaDetailLines(quota).map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </span>
-      }
-    >
+    <Tooltip triggerClassName={triggerClassName} content={content}>
       {children}
     </Tooltip>
   )
@@ -114,6 +124,7 @@ function ChipRows({ quota }: { quota?: RuntimeQuota }) {
               window={window}
               label={t('Usage remaining')}
               valueText={quotaWindowLine(window, new Date())}
+              showPace
               className="h-1.5 w-10 shrink-0"
             />
             <span className={QUOTA_LABEL_CLASS[tone]}>{String(quotaLeftPercent(window))}%</span>
@@ -177,6 +188,7 @@ export function RuntimeUsageRows({
                 window={window}
                 label={t('Usage remaining')}
                 valueText={quotaWindowLine(window, new Date())}
+                showPace
                 className="h-1.5"
               />
               <span className={`text-right ${QUOTA_LABEL_CLASS[tone]}`}>
@@ -211,15 +223,23 @@ export function QuotaBar({
   window,
   label,
   valueText,
+  now = new Date(),
+  showPace = false,
   className,
 }: {
   window: RuntimeQuotaWindow
   label: string
   valueText?: string
+  now?: Date
+  showPace?: boolean
   className: string
 }) {
   const left = quotaLeftPercent(window)
   const tone = quotaWindowTone(window)
+  const pace = showPace ? quotaWindowPace(window, now) : null
+  const paceSummary = pace ? quotaPaceSummary(pace) : null
+  const baseText = valueText ?? (paceSummary ? t('{percent}% left', { percent: left }) : undefined)
+  const ariaValueText = paceSummary ? `${baseText} · ${paceSummary}` : baseText
 
   return (
     <span
@@ -228,13 +248,21 @@ export function QuotaBar({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={left}
-      aria-valuetext={valueText}
-      className={`block overflow-hidden rounded-full bg-surface-sunken ${className}`}
+      aria-valuetext={ariaValueText}
+      className={`relative block overflow-hidden rounded-full bg-surface-sunken ${className}`}
     >
       <span
         className={`block h-full rounded-full ${QUOTA_FILL_CLASS[tone]}`}
         style={{ width: `${String(left)}%` }}
       />
+      {pace && (
+        <span
+          aria-hidden
+          data-pace-marker={pace.status}
+          className="pointer-events-none absolute inset-y-0 w-px bg-current text-primary/70"
+          style={{ left: `clamp(2px, ${String(pace.positionPercent)}%, calc(100% - 3px))` }}
+        />
+      )}
     </span>
   )
 }
@@ -250,8 +278,6 @@ export function ResetsIn({
   resetsAt: string | null | undefined
   className?: string
 }) {
-  // Every reset takes the room of the widest, even an unknown one, so bars stacked above
-  // one another end at the same x and the text never moves a bar as it ticks.
   const widest = WIDEST_MINUTES.map((minutes) =>
     formatResetsIn(new Date(minutes * 60_000).toISOString(), new Date(0)),
   )

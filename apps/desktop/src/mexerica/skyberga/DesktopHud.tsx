@@ -77,7 +77,9 @@ export function DesktopHud() {
                     ? 'Skyberga is paused. Resume before running commands.'
                     : result === 'quick_not_allowed'
                       ? 'Switch to Act mode to run this instant command.'
-                      : 'This instant command is not available on this device. Try asking Skyberga normally.',
+                      : result === 'quick_find_term_not_written'
+                        ? 'Find opened. Type the search term yourself; Skyberga did not write it.'
+                        : 'This instant command is not available on this device. Try asking Skyberga normally.',
                 ),
               )
           })

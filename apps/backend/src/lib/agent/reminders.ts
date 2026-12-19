@@ -45,6 +45,8 @@ export type Reminder = {
   lastError?: string
   /** Set once the reminder is saved where its owner reads it. Nothing else sets it. */
   ackedAt?: Date
+  /** Mexerica (MEP-1207): true when a loop's scheduled gate skipped waking the Bot (0 tokens). */
+  skippedByGate?: boolean
   failedAt?: Date
   failureReason?: string
   /** Set once the owner's failure notice is in their conversation. */

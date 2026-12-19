@@ -3,7 +3,9 @@ import clsx from 'clsx'
 import { File as FileIcon, Folder as FolderIcon, X } from 'lucide-react'
 import { useState } from 'react'
 
+import { api } from '../../../api'
 import { t } from '../../../i18n'
+import { saveAnnotatedAttachment } from '../../../mexerica/image-annotation/saveAnnotatedAttachment'
 import { UiIcon } from '../../ui/ui-icon'
 
 import { setAttachmentDragData } from './attachmentDrag'
@@ -19,6 +21,7 @@ export function AttachmentChips({
   deferredPreviewPaths,
   onPreview,
   onRemove,
+  onReplaceImage,
 }: {
   filePaths: string[]
   folderPaths: Set<string>
@@ -26,6 +29,7 @@ export function AttachmentChips({
   deferredPreviewPaths: string[]
   onPreview: (filePath: string) => void
   onRemove: (filePath: string) => void
+  onReplaceImage?: (oldPath: string, newPath: string, previewUrl: string) => void
 }) {
   const [preview, setPreview] = useState<string | null>(null)
   const previewable = filePaths.filter(
@@ -134,6 +138,33 @@ export function AttachmentChips({
         images={previewable.map((p) => ({ url: imageThumbs[p], fileName: fileNameFromPath(p) }))}
         index={previewIndex < 0 ? null : previewIndex}
         onIndexChange={(index) => setPreview(index === null ? null : (previewable[index] ?? null))}
+        loadOriginalImage={
+          onReplaceImage
+            ? async (idx) => {
+                const path = previewable[idx]
+
+                if (!path) return null
+                const orig = await api.readOriginalImageAttachment(path).catch(() => null)
+
+                if (!orig) return null
+
+                return new Blob([new Uint8Array(orig.bytes)], { type: orig.mimeType })
+              }
+            : undefined
+        }
+        onAnnotateImage={
+          onReplaceImage
+            ? async (idx, file) => {
+                const oldPath = previewable[idx]
+
+                if (!oldPath) return
+                const saved = await saveAnnotatedAttachment(file)
+
+                onReplaceImage(oldPath, saved.filePath, saved.previewUrl)
+                setPreview((current) => (current === oldPath ? saved.filePath : current))
+              }
+            : undefined
+        }
       />
     </div>
   )

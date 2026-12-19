@@ -91,7 +91,7 @@ describe('render_ui', () => {
   test('offered only to a client that announced blocks', () => {
     expect(renderUiTools({ sessionId: 's' })).toEqual({})
     expect(renderUiTools({ sessionId: 's', uiCatalog: [] })).toEqual({})
-    expect(renderUiTools({ sessionId: 's', uiCatalog: ['map@1'] })).toEqual({})
+    expect(renderUiTools({ sessionId: 's', uiCatalog: ['timeline@1'] })).toEqual({})
     expect(Object.keys(renderUiTools({ sessionId: 's', uiCatalog: ['callout@1'] }))).toEqual([
       'render_ui',
     ])

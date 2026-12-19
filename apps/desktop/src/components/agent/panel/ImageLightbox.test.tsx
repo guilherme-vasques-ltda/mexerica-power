@@ -18,6 +18,7 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { ImageLightbox } = await import('./ImageLightbox')
+const { UploadingPreviews } = await import('./UploadingPreviews')
 const { createRoot } = await import('react-dom/client')
 
 const images = [
@@ -57,6 +58,7 @@ async function open(
     index?: number
     onDownload?: (index: number) => void
     onCopy?: () => void
+    onAnnotateImage?: (index: number, file: File) => Promise<void>
   } = {},
 ) {
   const calls = { index: [] as (number | null)[], link: 0 }
@@ -367,4 +369,98 @@ test('arrows at the image sides step through the group and wrap', async () => {
 test('a single image has no side arrows', async () => {
   await open({ images: images.slice(0, 1), index: 0 })
   assert.equal(dom.document.querySelectorAll('button[aria-hidden="true"]').length, 0)
+})
+
+test('Annotate is hidden when naturalWidth is 0 and works in BarDock once loaded', async () => {
+  const { calls, button, popup, key } = await open({
+    onAnnotateImage: async () => {},
+  })
+
+  // happy-dom never loads images by default, so naturalWidth === 0
+  assert.equal(button('Annotate'), null)
+
+  // Simulate image load with real natural dimensions
+  const img = popup.querySelector('img') as HTMLImageElement
+
+  Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 800 })
+  Object.defineProperty(img, 'naturalHeight', { configurable: true, value: 600 })
+  await act(async () => {
+    img.dispatchEvent(new dom.Event('load', { bubbles: true }) as never)
+    await settle()
+  })
+
+  const annotateBtn = button('Annotate')
+
+  assert.ok(annotateBtn, 'Annotate appears once natural size is known')
+  await act(async () => annotateBtn.click())
+
+  const toolbar = popup.querySelector('[role="toolbar"][aria-label="Annotation tools"]')
+
+  assert.ok(toolbar, 'AnnotationToolbar renders')
+  assert.equal(
+    popup.querySelector('[role="group"][aria-label="Viewer controls"]'),
+    null,
+    'ViewerBar is replaced by AnnotationToolbar inside BarDock',
+  )
+  assert.equal(
+    toolbar.closest('[role="region"][aria-label="Image viewport"]'),
+    null,
+    'AnnotationToolbar is outside ZoomableImage overflow-auto container',
+  )
+
+  // Arrow keys and zoom shortcuts are blocked while annotating
+  await key({ key: 'ArrowRight' })
+  await key({ key: 'ArrowLeft' })
+  await key({ key: '=', metaKey: true })
+  assert.deepEqual(calls.index, [])
+
+  // Esc exits annotation mode without closing the lightbox Dialog
+  await act(async () => {
+    dom.document.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }) as never,
+    )
+  })
+  assert.deepEqual(calls.index, [], 'Dialog stays open when Esc exits annotation')
+  assert.ok(popup.querySelector('[role="group"][aria-label="Viewer controls"]'))
+})
+
+test('UploadingPreviews does not expose Annotate button', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(async () => {
+    root.render(
+      createElement(UploadingPreviews, {
+        files: [
+          {
+            fileName: 'sent.png',
+            size: 1024,
+            previewUrl: 'data:image/png;base64,iVBORw0KGgo=',
+          },
+        ],
+      }),
+    )
+    await settle()
+  })
+  unmount = () => act(() => root.unmount())
+
+  const thumb = container.querySelector('button') as HTMLButtonElement | null
+
+  assert.ok(thumb)
+  await act(async () => {
+    thumb.click()
+    await settle()
+  })
+
+  const img = dom.document.querySelector('[role="dialog"] img') as HTMLImageElement
+
+  Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 800 })
+  Object.defineProperty(img, 'naturalHeight', { configurable: true, value: 600 })
+  await act(async () => {
+    img.dispatchEvent(new dom.Event('load', { bubbles: true }) as never)
+    await settle()
+  })
+  assert.equal(dom.document.querySelector('button[aria-label="Annotate"]'), null)
 })

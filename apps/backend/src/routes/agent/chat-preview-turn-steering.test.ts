@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Mid-turn steering on the Claude Code runtime: messages queued while a
 // prompt runs are delivered right after it resolves, in the same run, and the
 // steered exchange is persisted; on abort the queue survives for the next
@@ -27,14 +28,18 @@ const SESSION = 'conv-loop'
 const seen = {
   prompts: [] as string[],
   actors: [] as string[],
+  executionIds: [] as (string | undefined)[],
+  preparedKeys: [] as string[],
   finish: [] as Record<string, unknown>[],
 }
 let onPrompt: (message: string) => Promise<void> = (_message) => Promise.resolve()
 let prompting: Parameters<typeof runClaudeCodePreviewPrompt>[0]
 
 useChatPreviewPrepare({
-  preparePreviewTurn: () =>
-    Promise.resolve({
+  preparePreviewTurn: (_args, turnKey) => {
+    seen.preparedKeys.push(turnKey)
+
+    return Promise.resolve({
       memory: null,
       systemPrompt: undefined,
       message: 'first prompt',
@@ -42,13 +47,15 @@ useChatPreviewPrepare({
       carried: [],
       openPromptSuggestion: () => Promise.resolve(),
       clearActiveTurn: () => Promise.resolve(),
-    }),
+    })
+  },
   carriedUserMessages: () => [],
 })
 useClaudeCodePreviewRuntime({
   runClaudeCodePreviewPrompt: async (args) => {
     seen.prompts.push(args.message)
     seen.actors.push(args.userId)
+    seen.executionIds.push(args.executionId)
     const emitDelta = args.onTextDelta
 
     prompting = args
@@ -86,6 +93,8 @@ function turnArgs(run: ReturnType<typeof createAgentRun>) {
 beforeEach(async () => {
   seen.prompts = []
   seen.actors = []
+  seen.executionIds = []
+  seen.preparedKeys = []
   seen.finish = []
   onPrompt = () => Promise.resolve()
   await drainPendingUserMessages(USER, SESSION)
@@ -242,5 +251,29 @@ describe('runClaudeCodePreviewChatTurn steering', () => {
       ['background', undefined],
       ['no-args', undefined],
     ])
+  })
+
+  test('generates a dedicated cryptographic executionId per turn independent of client X-Request-Id', async () => {
+    const run = createAgentRun(USER, SESSION, 'stream-exec-id', {
+      requestId: 'attacker-supplied-x-request-id',
+      userId: USER,
+      sessionId: SESSION,
+      streamId: 'stream-exec-id',
+      route: 'agent.chat',
+      method: 'POST',
+    })
+
+    await runClaudeCodePreviewChatTurn(turnArgs(run))
+
+    expect(seen.executionIds).toHaveLength(1)
+    expect(seen.preparedKeys).toHaveLength(1)
+    const execId = seen.executionIds[0]
+
+    expect(execId).toBe(seen.preparedKeys[0])
+    expect(execId).not.toBe('attacker-supplied-x-request-id')
+    expect(execId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u)
+    expect((seen.finish[0] as { requestId?: string }).requestId).toBe(
+      'attacker-supplied-x-request-id',
+    )
   })
 })

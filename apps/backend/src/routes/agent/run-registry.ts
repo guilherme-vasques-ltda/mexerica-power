@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { hasPendingUserMessage, removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { runnableQueue, takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { agentRuns, claimAgentRunForSession } from '@/lib/agent/run-admission'
@@ -85,6 +86,7 @@ export function createAgentRun(
     releaseOwnership: startAgentRunOwnership(userId, sessionId, streamId, {
       actorUserId: trace?.userId ?? userId,
       teamId: trace?.teamId,
+      turnKey: trace?.requestId,
       runtimeOwned: options.runtimeOwned,
       onCancellationRequested: () => {
         abortController.abort()

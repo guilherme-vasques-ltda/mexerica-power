@@ -80,7 +80,7 @@ const recentSignIn = () =>
   recent
     ? Promise.resolve()
     : Promise.reject(new AppError(403, 'reauth_required', 'Sign in again to continue.'))
-const good = { version: 1, bots: [BOT], actions: ['task', 'event'], minutes: 30, heard: true }
+const good = { version: 1, bots: [BOT], actions: ['event'], minutes: 30, heard: true }
 
 beforeEach(() => {
   now = START
@@ -152,7 +152,7 @@ describe('what the Berga may do by voice in one call', () => {
   test('nothing is in force until it is given; given, it names the team, the Bots, the actions and when it lapses', async () => {
     expect((await ask('GET')).body).toEqual({
       version: 1,
-      actions: ['task', 'event'],
+      actions: ['event'],
       minutes: [15, 30, 60],
     })
     const given = await ask('PUT', { body: good })
@@ -161,7 +161,7 @@ describe('what the Berga may do by voice in one call', () => {
     expect(given.body.active).toEqual({
       teamId: TEAM,
       bots: [BOT],
-      actions: ['task', 'event'],
+      actions: ['event'],
       expiresAt: '2026-12-18T12:30:00.000Z',
       used: false,
     })
@@ -233,8 +233,11 @@ describe('what the Berga may do by voice in one call', () => {
       { ...good, minutes: 600 },
       { ...good, actions: [] },
       { ...good, actions: ['message'] },
-      { ...good, actions: ['task', 'delete'] },
-      { ...good, actions: 'task' },
+      { ...good, actions: ['event', 'delete'] },
+      { ...good, actions: 'event' },
+      // A private task has no voice path yet: it is neither offered nor taken.
+      { ...good, actions: ['task'] },
+      { ...good, actions: ['task', 'event'] },
       { ...good, bots: BOT },
       { ...good, bots: [''] },
       { ...good, bots: many },

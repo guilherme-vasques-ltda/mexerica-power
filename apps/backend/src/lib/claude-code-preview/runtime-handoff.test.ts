@@ -1,26 +1,31 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The replica that adopts a handed-off session carries the rest of the turn:
 // its output streams on a run clients can attach to and lands in the transcript.
 import '@/routes/agent'
 
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 
-import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
+import { claimAgentRunForSession, getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { resetSessionResumeGenerations } from '@/mexerica/handoff-admission'
 import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './agent-chat-runtime'
+import { verifyPreviewMcpToken } from './mcp-token'
 import {
   adoptRuntimeHandoff,
   adoptRuntimeHandoffs,
   publishRuntimeHandoffs,
 } from './runtime-handoff'
+import { publishLostSessionHandoff, sessionHandoff } from './runtime-handoff-store'
 import {
+  HANDOFF_CLAIM_LEASE_MS,
   HANDOFF_MAX_AGE_MS,
   HANDOFF_SETTLE_MS,
   claimRuntimeHandoffs,
@@ -46,6 +51,26 @@ let replay: OpenAbSessionUpdate[] = []
 let hasAttachment = true
 let attachedRuntimeUrl = endpoint.url
 let activeStream: string | null = null
+let forceRedisReservation = false
+let failRedisVerify = false
+let failRedisRequeue = false
+const reservationKeys = new Map<string, string>()
+let conversationGeneration: number | undefined
+let activePreviewContext:
+  | {
+      activeTurnKey?: string
+      activeTurnOrigin?: 'user' | 'trigger'
+      handedOffTurnKey?: string
+      handoffAdoptionId?: string
+      handoffAdoptionExpiresAt?: Date
+      handoffEpoch?: number
+    }
+  | undefined
+let onResolveRuntime: (() => Promise<void>) | undefined
+let onAppendTurn: (() => Promise<void>) | undefined
+let onClearHandedOffTurn: (() => Promise<void>) | undefined
+let onConfirmAdoption: (() => Promise<void>) | undefined
+let forceClaimFail = false
 let restoredOwner = false
 let emit: (update: OpenAbSessionUpdate) => void = noop
 let acquire: ReturnType<typeof spyOn>
@@ -69,15 +94,46 @@ const client = {
 } as unknown as TeamPreviewClient
 
 useRedis({
-  redisEnabled: () => activeStream !== null,
+  redisEnabled: () => activeStream !== null || forceRedisReservation,
   withRedis: (op) =>
     op({
       hgetall: async () => Object.fromEntries(stored),
       hmget: async () => [activeStream, '0', 'actor'],
       get: async () => (activeStream || restoredOwner ? 'live-replica' : null),
-      set: async () => 'OK',
-      eval: async (_script: string, _count: number, _key: string, field: string, raw: string) =>
-        stored.get(field) === raw && stored.delete(field) ? 1 : 0,
+      set: async (key: string, value: string, ...args: unknown[]) => {
+        if (args.includes('NX')) {
+          if (reservationKeys.has(key)) return null
+          reservationKeys.set(key, value)
+        }
+
+        return 'OK'
+      },
+      eval: async (
+        script: string,
+        _count: number,
+        key: string,
+        arg1: string,
+        arg2: string,
+        arg3?: string,
+      ) => {
+        if (script.includes("'DEL'")) {
+          return reservationKeys.get(key) === arg1 && reservationKeys.delete(key) ? 1 : 0
+        }
+        if (script.includes("'EXPIRE'")) {
+          if (failRedisVerify) return null
+
+          return reservationKeys.get(key) === arg1 ? 1 : 0
+        }
+        if (script.includes("'HSET'")) {
+          if (failRedisRequeue && !arg3?.includes('claimToken')) return null
+          if (stored.get(arg1) !== arg2) return 0
+          stored.set(arg1, arg3!)
+
+          return 1
+        }
+
+        return stored.get(arg1) === arg2 && stored.delete(arg1) ? 1 : 0
+      },
       hset: async (_key: string, fields: Record<string, string>) => {
         for (const [field, value] of Object.entries(fields)) stored.set(field, value)
 
@@ -102,6 +158,10 @@ useAgentDb({
     claudeCodePreview: hasAttachment
       ? { ...attachment, runtimeUrl: attachedRuntimeUrl }
       : undefined,
+    ...(conversationGeneration !== undefined
+      ? { claudeCodePreviewGeneration: conversationGeneration }
+      : {}),
+    ...(activePreviewContext ? { claudeCodePreviewContext: activePreviewContext } : {}),
   }),
   getConversationPreviewAttachment: async () => attachment,
   appendAutonomousConversationTurn: async (data: {
@@ -109,6 +169,7 @@ useAgentDb({
     userId: string
     message: { parts: unknown[] }
   }) => {
+    await onAppendTurn?.()
     persisted.push({ sessionId: data.sessionId, userId: data.userId, parts: data.message.parts })
   },
   markConversationWorkLost: async (
@@ -118,9 +179,114 @@ useAgentDb({
   ) => {
     workLost.push({ sessionId, reason })
   },
+  acquireConversationHandoffAdoption: async (input: {
+    adoptionId: string
+    mode: 'active' | 'handedOff' | 'untagged'
+    turnKey?: string
+    turnOrigin?: 'user' | 'trigger'
+    previousAdoptionId?: string
+    expectedGeneration?: number
+    now?: Date
+    leaseMs?: number
+  }) => {
+    if (forceClaimFail) return false
+    const now = input.now ?? new Date(Date.now())
+    const ctx = activePreviewContext
+    const genMatches =
+      input.expectedGeneration === undefined ||
+      (conversationGeneration ?? 0) === input.expectedGeneration
+    const turnMatches =
+      input.mode === 'active'
+        ? ctx?.activeTurnKey === input.turnKey &&
+          (!input.turnOrigin || ctx?.activeTurnOrigin === input.turnOrigin)
+        : input.mode === 'handedOff'
+          ? !ctx?.activeTurnKey && ctx?.handedOffTurnKey === input.turnKey
+          : !ctx?.activeTurnKey
+    const unownedOrExpired =
+      !ctx?.handoffAdoptionId ||
+      (ctx.handoffAdoptionExpiresAt !== undefined && ctx.handoffAdoptionExpiresAt <= now) ||
+      (input.previousAdoptionId !== undefined && ctx.handoffAdoptionId === input.previousAdoptionId)
+
+    if (!genMatches || !turnMatches || !unownedOrExpired) return false
+    activePreviewContext ??= {}
+    activePreviewContext.handoffAdoptionId = input.adoptionId
+    activePreviewContext.handoffAdoptionExpiresAt = new Date(
+      now.getTime() + (input.leaseMs ?? 45_000),
+    )
+    activePreviewContext.handoffEpoch = (activePreviewContext.handoffEpoch ?? 0) + 1
+
+    return true
+  },
+  confirmConversationHandoffAdoption: async (input: {
+    adoptionId: string
+    mode: 'active' | 'handedOff' | 'untagged'
+    turnKey?: string
+    turnOrigin?: 'user' | 'trigger'
+    expectedGeneration?: number
+    now?: Date
+    leaseMs?: number
+  }) => {
+    if (forceClaimFail) return false
+    const now = input.now ?? new Date(Date.now())
+    const ctx = activePreviewContext
+    const genMatches =
+      input.expectedGeneration === undefined ||
+      (conversationGeneration ?? 0) === input.expectedGeneration
+    const turnMatches =
+      input.mode === 'active'
+        ? ctx?.activeTurnKey === input.turnKey &&
+          (!input.turnOrigin || ctx?.activeTurnOrigin === input.turnOrigin)
+        : input.mode === 'handedOff'
+          ? !ctx?.activeTurnKey && ctx?.handedOffTurnKey === input.turnKey
+          : !ctx?.activeTurnKey
+    const ownsLease =
+      ctx?.handoffAdoptionId === input.adoptionId &&
+      ctx.handoffAdoptionExpiresAt !== undefined &&
+      ctx.handoffAdoptionExpiresAt > now
+
+    if (!genMatches || !turnMatches || !ownsLease) return false
+    ctx.handoffAdoptionExpiresAt = new Date(now.getTime() + (input.leaseMs ?? 45_000))
+    await onConfirmAdoption?.()
+
+    return true
+  },
+  releaseConversationHandoffAdoption: async (
+    _sessionId: string,
+    _teamId: string,
+    adoptionId: string,
+  ) => {
+    if (activePreviewContext?.handoffAdoptionId === adoptionId) {
+      delete activePreviewContext.handoffAdoptionId
+      delete activePreviewContext.handoffAdoptionExpiresAt
+    }
+  },
+  clearConversationHandedOffTurn: async (
+    _sessionId: string,
+    _teamId: string,
+    turnKey: string,
+    adoptionId?: string,
+  ) => {
+    await onClearHandedOffTurn?.()
+    if (
+      activePreviewContext &&
+      !activePreviewContext.activeTurnKey &&
+      activePreviewContext.handedOffTurnKey === turnKey &&
+      (!adoptionId ||
+        !activePreviewContext.handoffAdoptionId ||
+        activePreviewContext.handoffAdoptionId === adoptionId)
+    ) {
+      delete activePreviewContext.handedOffTurnKey
+      delete activePreviewContext.handoffAdoptionId
+      delete activePreviewContext.handoffAdoptionExpiresAt
+    }
+  },
 })
 useConversationChatRoute({
-  resolveConversationChatRuntime: async () => ({ endpoint }),
+  resolveConversationChatRuntime: async () => {
+    await onResolveRuntime?.()
+
+    return { endpoint }
+  },
 })
 
 async function until(check: () => boolean): Promise<void> {
@@ -142,6 +308,18 @@ beforeEach(() => {
   hasAttachment = true
   attachedRuntimeUrl = endpoint.url
   activeStream = null
+  forceRedisReservation = false
+  failRedisVerify = false
+  failRedisRequeue = false
+  reservationKeys.clear()
+  conversationGeneration = undefined
+  resetSessionResumeGenerations()
+  activePreviewContext = undefined
+  onResolveRuntime = undefined
+  onAppendTurn = undefined
+  onClearHandedOffTurn = undefined
+  onConfirmAdoption = undefined
+  forceClaimFail = false
   restoredOwner = false
   loads.length = 0
   persisted.length = 0
@@ -681,5 +859,695 @@ test('an offline adoption failure logs which offline condition refused it', asyn
     }
   } finally {
     logged.mockRestore()
+  }
+})
+
+test('sessionHandoff records active turnKey and turnOrigin on the handoff payload', () => {
+  const session = {
+    teamId: 'team',
+    conversationId: 'conv',
+    userId: 'actor-1',
+    conversationOwnerUserId: 'owner',
+    locale: 'en-US',
+    endpoint,
+    activeTurn: { cancelled: false, turnKey: 'turn-42', turnOrigin: 'trigger' as const },
+  } as unknown as TeamSession
+
+  expect(sessionHandoff(session)).toMatchObject({
+    actorUserId: 'actor-1',
+    ownerUserId: 'owner',
+    turnKey: 'turn-42',
+    turnOrigin: 'trigger',
+  })
+})
+
+test('delayed handoff without abandonedStreamId is refused once a newer turn owns the session', async () => {
+  const prevBackendUrl = (endpoint as { backendUrl?: string }).backendUrl
+
+  ;(endpoint as { backendUrl?: string }).backendUrl = 'https://backend.test'
+  try {
+    activePreviewContext = { activeTurnKey: 'turn-2', activeTurnOrigin: 'user' }
+
+    // Stale handoff from turn 1 carrying the previous turn's actor must NOT adopt or mint a token for turn 2.
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+    })
+    expect(loads).toHaveLength(0)
+
+    // Untagged handoff (no turnKey, no abandonedStreamId) must also refuse when a newer turn is active.
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+    })
+    expect(loads).toHaveLength(0)
+
+    // Matching handoff adopts and mints MCP bearer claims strictly from the validated handoff record.
+    activePreviewContext = { activeTurnKey: 'turn-1', activeTurnOrigin: 'trigger' }
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+      turnKey: 'turn-1',
+      turnOrigin: 'trigger',
+    })
+    expect(loads).toHaveLength(1)
+    const servers = loads[0]!.servers as {
+      name: string
+      headers?: { name: string; value: string }[]
+    }[]
+    const toolsServer = servers.find((server) => server.name === 'nuphos-tools')
+    const auth =
+      toolsServer?.headers?.find((header) => header.name === 'Authorization')?.value ?? ''
+    const claims = verifyPreviewMcpToken(auth.replace(/^Bearer /u, ''))
+
+    expect(claims).toMatchObject({
+      sub: 'actor-turn-1',
+      own: 'owner',
+      tky: 'turn-1',
+      tor: 'trigger',
+    })
+
+    // Forced-pause / shutdown clears activeTurnKey/activeTurnOrigin and records handedOffTurnKey:
+    // adoption resumes the attachment (calls loadSession) WITHOUT leaking active-turn tky/tor claims.
+    loads.length = 0
+    activePreviewContext = { handedOffTurnKey: 'turn-1' }
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+    })
+    expect(loads).toHaveLength(1)
+    const resumedServers = loads[0]!.servers as {
+      name: string
+      headers?: { name: string; value: string }[]
+    }[]
+    const resumedAuth =
+      resumedServers
+        .find((server) => server.name === 'nuphos-tools')
+        ?.headers?.find((header) => header.name === 'Authorization')?.value ?? ''
+    const resumedClaims = verifyPreviewMcpToken(resumedAuth.replace(/^Bearer /u, ''))
+
+    expect(resumedClaims).toMatchObject({ sub: 'actor-turn-1', own: 'owner' })
+    expect(resumedClaims?.tky).toBeUndefined()
+    expect(resumedClaims?.tor).toBeUndefined()
+
+    // Once a normal turn ends (no activeTurnKey, no handedOffTurnKey), stale handoff is refused.
+    loads.length = 0
+    activePreviewContext = {}
+    await adoptRuntimeHandoff({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      actorUserId: 'actor-turn-1',
+      turnKey: 'turn-1',
+      turnOrigin: 'user',
+    })
+    expect(loads).toHaveLength(0)
+  } finally {
+    if (prevBackendUrl === undefined) delete (endpoint as { backendUrl?: string }).backendUrl
+    else (endpoint as { backendUrl?: string }).backendUrl = prevBackendUrl
+  }
+})
+
+test('terminal finishTurn clears handedOffTurnKey so a second adoption of the same handoff is refused', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-resumed-1' }
+
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-resumed-1',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+
+  // Resumed turn emits output and completes terminally -> finishTurn clears handedOffTurnKey.
+  emit({ kind: 'status', status: 'active' })
+  emit({ kind: 'text', text: 'Completed after forced pause.' })
+  emit({ kind: 'status', status: 'idle' })
+  await until(() => persisted.length === 1 && activePreviewContext?.handedOffTurnKey === undefined)
+  expect(activePreviewContext.handedOffTurnKey).toBeUndefined()
+
+  // A second adoption attempt for the same completed handoff record must be refused (0 extra loadSession calls).
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-resumed-1',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+})
+
+test('stale adoption aborts before loadSession when a newer turn takes over during async runtime resolution', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-1' }
+  let releaseResolve!: () => void
+  let resolveEntered!: () => void
+  const entered = new Promise<void>((resolve) => {
+    resolveEntered = resolve
+  })
+  const gate = new Promise<void>((resolve) => {
+    releaseResolve = resolve
+  })
+
+  onResolveRuntime = async () => {
+    resolveEntered()
+    await gate
+  }
+
+  const adoption = adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-1',
+    turnOrigin: 'user',
+  })
+
+  await entered
+  // While runtime resolution is in flight, Turn 2 starts and replaces the turn binding in MongoDB.
+  activePreviewContext = { activeTurnKey: 'turn-2', activeTurnOrigin: 'user' }
+  releaseResolve()
+  await adoption
+
+  expect(loads).toHaveLength(0)
+
+  // Even if the atomic DB claim loses a tight race right before loadSession, loadSession is never called.
+  onResolveRuntime = undefined
+  activePreviewContext = { handedOffTurnKey: 'turn-3' }
+  forceClaimFail = true
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-3',
+    turnKey: 'turn-3',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(0)
+})
+
+test('handedOffTurnKey is cleared before appendAutonomousConversationTurn so re-adoption mid-finishTurn makes 0 loadSession calls', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-mid-finish' }
+  let enteredAppend!: () => void
+  let releaseAppend!: () => void
+  const appendStarted = new Promise<void>((resolve) => {
+    enteredAppend = resolve
+  })
+  const appendGate = new Promise<void>((resolve) => {
+    releaseAppend = resolve
+  })
+
+  onAppendTurn = async () => {
+    enteredAppend()
+    await appendGate
+  }
+
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-mid-finish',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+
+  emit({ kind: 'status', status: 'active' })
+  emit({ kind: 'text', text: 'Final answer' })
+  emit({ kind: 'status', status: 'idle' })
+
+  // Pause right inside appendAutonomousConversationTurn: handedOffTurnKey must already be cleared!
+  await appendStarted
+  expect(activePreviewContext.handedOffTurnKey).toBeUndefined()
+
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-mid-finish',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+
+  releaseAppend()
+  await until(() => persisted.length === 1)
+})
+
+test('stale adoption aborts with 0 loadSession calls when a new turn starts while acquiring client inside openConversationSession', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-during-acquire' }
+  let enteredAcquire!: () => void
+  let releaseAcquire!: () => void
+  const acquireStarted = new Promise<void>((resolve) => {
+    enteredAcquire = resolve
+  })
+  const acquireGate = new Promise<void>((resolve) => {
+    releaseAcquire = resolve
+  })
+
+  acquire.mockImplementation(async () => {
+    enteredAcquire()
+    await acquireGate
+
+    return client
+  })
+
+  const adoption = adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-during-acquire',
+    turnOrigin: 'user',
+  })
+
+  // Pause after outer fence passed, inside openConversationSession awaiting registry.acquire.
+  await acquireStarted
+  activePreviewContext = { activeTurnKey: 'turn-2-new', activeTurnOrigin: 'user' }
+  releaseAcquire()
+  await adoption
+
+  expect(loads).toHaveLength(0)
+  expect(sessionsByConversation.has('team:conv')).toBe(false)
+})
+
+test('republished handoff arriving while finishTurn awaits MongoDB cleanup cannot overwrite handoffAdoptionId or re-load', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-clear-race' }
+  let clearEntered!: () => void
+  let releaseClear!: () => void
+  const clearStarted = new Promise<void>((resolve) => {
+    clearEntered = resolve
+  })
+  const clearGate = new Promise<void>((resolve) => {
+    releaseClear = resolve
+  })
+
+  onClearHandedOffTurn = async () => {
+    clearEntered()
+    await clearGate
+  }
+
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-clear-race',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+  const firstAdoptionId = activePreviewContext.handoffAdoptionId
+
+  expect(firstAdoptionId).toBeDefined()
+
+  // Complete the resumed turn; finishTurn pauses while awaiting clearConversationHandedOffTurn in MongoDB.
+  emit({ kind: 'status', status: 'active' })
+  emit({ kind: 'text', text: 'Done' })
+  emit({ kind: 'status', status: 'idle' })
+  await clearStarted
+
+  // While finishTurn's MongoDB cleanup is still in flight, handedOffTurnKey is still present.
+  // A duplicate/republished handoff MUST be refused without overwriting handoffAdoptionId or calling loadSession.
+  expect(activePreviewContext.handedOffTurnKey).toBe('turn-clear-race')
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-clear-race',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+  expect(activePreviewContext.handoffAdoptionId).toBe(firstAdoptionId)
+
+  // Let finishTurn complete its MongoDB cleanup: handedOffTurnKey and adoption lease are removed.
+  releaseClear()
+  await until(() => persisted.length === 1 && activePreviewContext?.handedOffTurnKey === undefined)
+  expect(activePreviewContext.handedOffTurnKey).toBeUndefined()
+  expect(activePreviewContext.handoffAdoptionId).toBeUndefined()
+
+  // A subsequent republication after cleanup completes also makes 0 extra loadSession calls.
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-clear-race',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+})
+
+test('new turn is serialized against confirmBeforeLoad while MongoDB confirmation reply is in flight before loadSession', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-inflight-confirm' }
+  let confirmEntered!: () => void
+  let releaseConfirm!: () => void
+  const confirmInFlight = new Promise<void>((resolve) => {
+    confirmEntered = resolve
+  })
+  const confirmGate = new Promise<void>((resolve) => {
+    releaseConfirm = resolve
+  })
+
+  onConfirmAdoption = async () => {
+    confirmEntered()
+    await confirmGate
+  }
+
+  const adoption = adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-inflight-confirm',
+    turnOrigin: 'user',
+  })
+
+  // Pause right after MongoDB confirmed adoption, simulating the OK reply still in flight over the network.
+  await confirmInFlight
+  expect(loads).toHaveLength(0)
+  expect(reservationKeys.size).toBe(1)
+
+  // A new turn attempting to claim the session (same replica OR remote replica via Redis SET NX)
+  // is blocked until loadSession admission finishes — it cannot take over mid-flight.
+  expect(await claimAgentRunForSession('owner', 'conv')).toBeNull()
+
+  // Release the in-flight MongoDB confirmation reply: loadSession runs cleanly and releases the claim.
+  releaseConfirm()
+  await adoption
+  expect(loads).toHaveLength(1)
+  expect(reservationKeys.size).toBe(0)
+
+  // Immediately after loadSession settles, a new turn can claim the session cleanly.
+  const nextTurnRelease = await claimAgentRunForSession('owner', 'conv')
+
+  expect(nextTurnRelease).not.toBeNull()
+  nextTurnRelease?.()
+})
+
+test('handoff aborts with 0 loadSession calls when a new turn already holds the session admission claim before writing MongoDB', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-claimed-before-db' }
+  let enteredAcquire!: () => void
+  let releaseAcquire!: () => void
+  const acquireStarted = new Promise<void>((resolve) => {
+    enteredAcquire = resolve
+  })
+  const acquireGate = new Promise<void>((resolve) => {
+    releaseAcquire = resolve
+  })
+
+  acquire.mockImplementation(async () => {
+    enteredAcquire()
+    await acquireGate
+
+    return client
+  })
+
+  const adoption = adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-claimed-before-db',
+    turnOrigin: 'user',
+  })
+
+  await acquireStarted
+  // New turn claims the session BEFORE writing setConversationPreviewContext (handedOffTurnKey is still in MongoDB!).
+  const releaseNewTurn = await claimAgentRunForSession('owner', 'conv')
+
+  expect(releaseNewTurn).not.toBeNull()
+  releaseAcquire()
+  await adoption
+
+  // Serialized admission rejects the stale handoff with 0 loadSession calls and releases its adoption lease.
+  expect(loads).toHaveLength(0)
+  expect(sessionsByConversation.has('team:conv')).toBe(false)
+  expect(activePreviewContext.handoffAdoptionId).toBeUndefined()
+  releaseNewTurn?.()
+})
+
+test('temporarily contended handoff is requeued with backoff and adopted once the claim frees', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-contend-recover' }
+  let now = Date.now()
+  const clock = spyOn(Date, 'now').mockImplementation(() => now)
+
+  try {
+    stored.set(
+      'team:conv',
+      JSON.stringify({
+        ...handoff(now - HANDOFF_SETTLE_MS),
+        turnKey: 'turn-contend-recover',
+        turnOrigin: 'user',
+      }),
+    )
+
+    // Hold a temporary session claim during the first sweep.
+    const releaseTemp = await claimAgentRunForSession('owner', 'conv')
+
+    expect(releaseTemp).not.toBeNull()
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(0)
+    // Handoff must NOT be dropped silently: it is requeued with attempts=1 and retryAfter backoff.
+    const requeued = JSON.parse(stored.get('team:conv') ?? 'null') as RuntimeHandoff | null
+
+    expect(requeued).not.toBeNull()
+    expect(requeued?.attempts).toBe(1)
+    expect(requeued?.retryAfter).toBeGreaterThan(now)
+
+    // Release temporary contention, advance past backoff, and sweep again -> adopts cleanly!
+    releaseTemp?.()
+    await Bun.sleep(0)
+    now = (requeued?.retryAfter ?? now) + 1
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(1)
+    expect(stored.size).toBe(0)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+test('publishLostSessionHandoff releases and transfers adoption ownership so the next replica adopts cleanly', async () => {
+  activePreviewContext = { handedOffTurnKey: 'turn-lost-rehandoff' }
+
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-lost-rehandoff',
+    turnOrigin: 'user',
+  })
+  expect(loads).toHaveLength(1)
+  const session = sessionsByConversation.get('team:conv')!
+  const firstAdoptionId = session.handoffAdoptionId
+
+  expect(firstAdoptionId).toBeDefined()
+
+  // Simulate transport drop on draining replica -> publishes handoff carrying previousAdoptionId and releases lease.
+  await publishLostSessionHandoff(session)
+  const publishedPayload = JSON.parse(stored.get('team:conv') ?? 'null') as RuntimeHandoff
+
+  expect(publishedPayload.previousAdoptionId).toBe(firstAdoptionId)
+  expect(activePreviewContext.handoffAdoptionId).toBeUndefined()
+
+  // Even if MongoDB still held the old lease (e.g. transient release failure), previousAdoptionId transfers ownership.
+  activePreviewContext.handoffAdoptionId = firstAdoptionId
+  activePreviewContext.handoffAdoptionExpiresAt = new Date(Date.now() + 60_000)
+  sessionsByConversation.delete('team:conv')
+
+  const outcome = await adoptRuntimeHandoff(publishedPayload)
+
+  expect(outcome).toBe('adopted')
+  expect(loads).toHaveLength(2)
+  expect(activePreviewContext.handoffAdoptionId).not.toBe(firstAdoptionId)
+  expect(activePreviewContext.handoffEpoch).toBe(2)
+})
+
+test('aborts pre-RPC with 0 loadSession calls when Redis reservation expires or is lost while confirmBeforeLoad is in flight', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-redis-lost' }
+  conversationGeneration = 1
+  let confirmEntered!: () => void
+  let releaseConfirm!: () => void
+  const confirmInFlight = new Promise<void>((resolve) => {
+    confirmEntered = resolve
+  })
+  const confirmGate = new Promise<void>((resolve) => {
+    releaseConfirm = resolve
+  })
+
+  onConfirmAdoption = async () => {
+    confirmEntered()
+    await confirmGate
+  }
+
+  const adoption = adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-redis-lost',
+    turnOrigin: 'user',
+  })
+
+  // Pause while MongoDB confirmation is in flight, then drop/replace the Redis reservation key (TTL expiry / failover).
+  await confirmInFlight
+  expect(reservationKeys.size).toBe(1)
+  const [resKey] = [...reservationKeys.keys()]
+
+  reservationKeys.set(resKey!, 'other-replica-token')
+  releaseConfirm()
+
+  const outcome = await adoption
+
+  expect(outcome).toBe('contended')
+  expect(loads).toHaveLength(0)
+  expect(sessionsByConversation.has('team:conv')).toBe(false)
+})
+
+test('aborts pre-RPC with 0 loadSession calls when Redis verify returns null (timeout/error)', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-redis-null-verify' }
+  conversationGeneration = 1
+
+  onConfirmAdoption = async () => {
+    // Simulate Redis returning null (timeout/connection error) right when verify() runs post-MongoDB.
+    failRedisVerify = true
+  }
+
+  const outcome = await adoptRuntimeHandoff({
+    ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+    actorUserId: 'actor-turn-1',
+    turnKey: 'turn-redis-null-verify',
+    turnOrigin: 'user',
+  })
+
+  expect(outcome).toBe('contended')
+  expect(loads).toHaveLength(0)
+  expect(sessionsByConversation.has('team:conv')).toBe(false)
+})
+
+test('failed Redis requeue during contention preserves leased handoff and recovers after lease expiry', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-requeue-fail' }
+  let now = Date.now()
+  const clock = spyOn(Date, 'now').mockImplementation(() => now)
+  const logged = spyOn(console, 'log')
+  const warned = spyOn(console, 'warn')
+
+  try {
+    stored.set(
+      'team:conv',
+      JSON.stringify({
+        ...handoff(now - HANDOFF_SETTLE_MS),
+        turnKey: 'turn-requeue-fail',
+        turnOrigin: 'user',
+      }),
+    )
+
+    // Hold a temporary session claim AND make Redis requeue return null (simulating Redis write outage).
+    const releaseTemp = await claimAgentRunForSession('owner', 'conv')
+
+    expect(releaseTemp).not.toBeNull()
+    failRedisRequeue = true
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(0)
+
+    // Record MUST still be preserved in Redis with an in-flight claim lease (not dropped!).
+    expect(stored.has('team:conv')).toBe(true)
+    const preserved = JSON.parse(stored.get('team:conv')!) as RuntimeHandoff
+
+    expect(preserved.claimToken).toBeDefined()
+    expect(preserved.claimExpiresAt).toBe(now + HANDOFF_CLAIM_LEASE_MS)
+
+    // Must NOT falsely log contention_requeued when Redis failed to persist.
+    const infoEvents = logged.mock.calls.map(([line]) => String(line))
+    const warnEvents = warned.mock.calls.map(([line]) => String(line))
+
+    expect(infoEvents.some((line) => line.includes('contention_requeued'))).toBe(false)
+    expect(warnEvents.some((line) => line.includes('contention_requeue_failed'))).toBe(true)
+
+    // Release temporary contention, restore Redis, advance past claim lease expiry -> recovers cleanly!
+    releaseTemp?.()
+    await Bun.sleep(0)
+    failRedisRequeue = false
+    now += HANDOFF_CLAIM_LEASE_MS + 1
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(1)
+    expect(stored.size).toBe(0)
+  } finally {
+    warned.mockRestore()
+    logged.mockRestore()
+    clock.mockRestore()
+  }
+})
+
+test('adopter crashing after acquiring MongoDB lease does not lose handoff; next replica recovers once short lease expires', async () => {
+  forceRedisReservation = true
+  let now = Date.now()
+  const clock = spyOn(Date, 'now').mockImplementation(() => now)
+
+  try {
+    // Replica 1 claimed Redis (30s lease) and acquired/renewed MongoDB (45s lease at t+25s -> expires t+70s),
+    // then crashed without ACK or release.
+    activePreviewContext = {
+      handedOffTurnKey: 'turn-crashed-adopter',
+      handoffAdoptionId: 'crashed-replica-1',
+      handoffAdoptionExpiresAt: new Date(now + 70_000),
+      handoffEpoch: 1,
+    }
+    stored.set(
+      'team:conv',
+      JSON.stringify({
+        ...handoff(now - HANDOFF_SETTLE_MS),
+        turnKey: 'turn-crashed-adopter',
+        turnOrigin: 'user',
+        claimToken: 'crashed-claim-1',
+        claimExpiresAt: now + HANDOFF_CLAIM_LEASE_MS,
+      }),
+    )
+
+    // After 30s, Redis claim expires while MongoDB lease is still active until t+70s.
+    // 6 consecutive contention retries (> MAX_ADOPT_ATTEMPTS = 5) across t+30s..t+62s MUST NOT ACK/drop the handoff!
+    now += HANDOFF_CLAIM_LEASE_MS + 1
+    for (let i = 0; i < 6; i++) {
+      await adoptRuntimeHandoffs()
+      expect(loads).toHaveLength(0)
+      expect(stored.has('team:conv')).toBe(true)
+      const pending = JSON.parse(stored.get('team:conv')!) as RuntimeHandoff
+
+      now = (pending.retryAfter ?? now) + 1
+    }
+
+    // Once the short MongoDB lease expires (well inside HANDOFF_MAX_AGE_MS), Replica 2 recovers cleanly!
+    now += 15_000
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(1)
+    expect(stored.size).toBe(0)
+    expect(activePreviewContext.handoffAdoptionId).not.toBe('crashed-replica-1')
+    expect(activePreviewContext.handoffEpoch).toBe(2)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+test('live adopter startup exceeding 45s without intermediate renewal requeues instead of ACKing as skipped and recovers', async () => {
+  forceRedisReservation = true
+  activePreviewContext = { handedOffTurnKey: 'turn-slow-startup' }
+  conversationGeneration = 1
+  let now = Date.now()
+  const clock = spyOn(Date, 'now').mockImplementation(() => now)
+
+  try {
+    stored.set(
+      'team:conv',
+      JSON.stringify({
+        ...handoff(now - HANDOFF_SETTLE_MS),
+        turnKey: 'turn-slow-startup',
+        turnOrigin: 'user',
+      }),
+    )
+
+    // Simulate startup stalling 45,001 ms during registry.acquire before confirmConversationHandoffAdoption runs.
+    acquire.mockImplementationOnce(() => {
+      now += 45_001
+
+      return Promise.resolve(client)
+    })
+    await adoptRuntimeHandoffs()
+
+    // Handoff MUST NOT be ACKed/dropped as skipped; it MUST be requeued in Redis!
+    expect(loads).toHaveLength(0)
+    expect(stored.has('team:conv')).toBe(true)
+    expect(activePreviewContext.handedOffTurnKey).toBe('turn-slow-startup')
+    const requeued = JSON.parse(stored.get('team:conv')!) as RuntimeHandoff
+
+    // Next sweep after retryAfter adopts cleanly!
+    now = (requeued.retryAfter ?? now) + 1
+    await adoptRuntimeHandoffs()
+    expect(loads).toHaveLength(1)
+    expect(stored.size).toBe(0)
+  } finally {
+    clock.mockRestore()
   }
 })
