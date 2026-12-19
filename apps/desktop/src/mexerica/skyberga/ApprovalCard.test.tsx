@@ -31,7 +31,7 @@ afterEach(async () => {
 })
 
 /** A card on a clock the test moves by hand, beside a text field standing in for another app. */
-async function mount() {
+async function mount(target = overlay) {
   const container = dom.document.createElement('div')
   const elsewhere = dom.document.createElement('input')
   const decisions: string[] = []
@@ -46,7 +46,7 @@ async function mount() {
     root.render(
       createElement(ApprovalCard, {
         approval,
-        target: overlay,
+        target,
         now: () => clock.now,
         handle,
         onDecide: (decision) => decisions.push(decision),
@@ -321,4 +321,30 @@ test('the key cap on the filled button takes the label’s own colour, so it rea
   assert.doesNotMatch(cap.className, /border-white|text-inverse/)
   // On the paper button beside it the cap keeps its usual quiet colour.
   assert.doesNotMatch(button('Decline').querySelector('kbd')?.className ?? '', /!text-inherit/)
+})
+
+test('at the fixed lock the card says why it asks, and on an ordinary target it says nothing', async () => {
+  const plain = await mount({
+    ...overlay,
+    redactedWindowTitle: null,
+    appName: 'TextEdit',
+    semantic: { ...overlay.semantic, role: 'AXButton', redactedLabel: 'Salvar' },
+  })
+
+  assert.doesNotMatch(plain.container.textContent, /Why|Payment/)
+  dom.document.body.innerHTML = ''
+  for (const [semantic, reason] of [
+    [{ role: 'AXSecureTextField', redactedLabel: '' }, 'Password field'],
+    [{ role: 'AXTextField', redactedLabel: 'Card number' }, 'Payment'],
+    [{ role: 'AXButton', redactedLabel: 'Open the Vault' }, 'Vault'],
+  ] as const) {
+    const card = await mount({
+      ...overlay,
+      redactedWindowTitle: null,
+      appName: 'TextEdit',
+      semantic: { ...overlay.semantic, ...semantic },
+    })
+
+    assert.match(card.container.textContent, new RegExp(`Why${reason}`))
+  }
 })

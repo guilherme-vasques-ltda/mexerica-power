@@ -15,7 +15,8 @@ aprovação de 20 s, o overlay nativo, o fluxo Apontar e Pedir e a tela de Confi
 ## 1. Princípios
 
 1. **O controle é da pessoa, e isso se vê.** Parar está sempre no mesmo lugar. Pausa nunca se
-   desfaz sozinha. Nada sensível acontece sem um sim explícito.
+   desfaz sozinha. Nada sensível acontece sem um sim explícito: senha, Cofre e pagamento
+   passam pela trava fixa e pedem o cartão de aprovação (seção 5).
 2. **Abrir para agir.** Com “Permitir os modos que agem” ligado, toda sessão abre em Agir:
    é para isso que a pessoa abre o Skyberga. Mostre-me e Segundo plano ficam no seletor. Com o
    ajuste desligado, a sessão abre em Mostre-me e só mostra.
@@ -152,6 +153,7 @@ Regras:
 - **A sessão abre em Agir** quando “Permitir os modos que agem” está ligado (e o recurso existe
   nesta versão); com ele desligado, abre em Mostre-me. Depois disso, o modo só troca por clique da
   pessoa (ou setas, com o HUD em foco). O agente não troca o modo.
+- Em Agir, o Skyberga age sem perguntar, exceto na trava fixa (seção 5).
 - Se **Permitir o modo Agir** estiver desligado nas Configurações, a opção Agir fica apagada, com a
   dica “Ligue em Configurações › Skyberga”.
 - Na **primeira vez** neste Mac, escolher Agir abre uma confirmação dentro do HUD: “No modo Agir o
@@ -223,11 +225,19 @@ Todos usam o Berga `erro`, a linha em `status.danger` e um aviso com `role="aler
 Aparece no miolo do HUD quando chega um `ApprovalChallenge`. É descartável: vale para **uma** ação,
 com **aqueles** argumentos, naquele alvo, por 20 s.
 
+Fora da trava fixa, o Skyberga age sem cartão. A trava fixa (`confirm-policy.ts`) pede o cartão só
+em três casos, e nenhum ajuste a desliga: **campo de senha** (papel de entrada segura ou rótulo de
+senha), **Cofre** (alvo ou janela que nomeia o Cofre ou um código de verificação) e **pagamento**
+(rótulo de campo de cartão, ou app, janela ou site da lista fechada em `payment-surfaces.ts`). O
+painel, o Live e o Rápido passam pela mesma trava. Apps protegidos e entrada segura continuam
+barrados antes, como sempre.
+
 ### 5.1 Conteúdo
 
 1. **Ação e alvo**, em uma frase: “Clicar em **Enviar pedido**”. O alvo vem numa etiqueta Laranja
    com um quadradinho de contorno, o mesmo desenho do anel na tela.
 2. **Grade de fatos** (`dl`, como em `DeviceAppCard`):
+   - **Por quê:** o motivo da trava: “Campo de senha”, “Cofre” ou “Pagamento”.
    - **App:** ícone + nome.
    - **Janela:** título, com o meio cortado em 48 caracteres.
    - **Alvo:** papel + rótulo + onde fica (“Botão ‘Enviar pedido’, no rodapé do formulário”).

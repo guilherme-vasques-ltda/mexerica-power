@@ -4,14 +4,17 @@
 
 The active session reads Jev settings on start and publishes a new revision on source or consent changes.
 A session opt-out remains in force until the session explicitly opts in or ends. Native typing requires a
-freshly observed editable control and a single-use approval. The HUD receives only a description of the edit.
+freshly observed editable control. The HUD receives only a description of the edit.
 
 The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
 the feature operationally. The per-account `enabled` switch starts off on a new profile and survives
 app restarts once the person sets it; a profile saved before that choice was recorded starts off. A new session
 still requires an explicit user action. It starts in Act when the account allows the modes
-that act (on by default on a new profile) and in Show me otherwise. Every action still
-needs its own approval. Live has no default provider, media or consent.
+that act (on by default on a new profile) and in Show me otherwise. An action runs without
+asking, except at the fixed lock in `confirm-policy.ts`: a password field, the Vault and a
+payment (the closed list in `payment-surfaces.ts`). There, the action waits for a single-use
+approval. No setting turns the lock off, and the panel, Live and Quick all pass through it.
+Live has no default provider, media or consent.
 This release offers Jev through a dedicated per-account TypeSafe key, validated in a
 separate connection test before storage. Cloud decisions are not offered.
 

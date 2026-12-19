@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { isActionResult, isSessionSnapshot } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type {
   ActionIntent,
+  CuaGateResult,
   OverlayTarget,
   SessionSnapshot,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -29,7 +30,7 @@ const target: OverlayTarget = {
   scale: 2,
   snapshotId: 'initial',
   appName: 'Calculator',
-  redactedWindowTitle: null,
+  redactedWindowTitle: 'PayPal Checkout',
   semantic: {
     role: 'AXButton',
     redactedLabel: 'Add',
@@ -812,7 +813,7 @@ async function checkNativeApproval(mode: 'act' | 'background', action: 'click' |
         displayId: intent.target.displayId,
         scale: intent.target.scale,
         appName: intent.target.appName,
-        windowTitle: 'Real window',
+        windowTitle: 'PayPal Checkout',
         nodes: [
           {
             index: 0,
@@ -1260,4 +1261,71 @@ test('a session opens in the start mode main allows: Act when acting is allowed,
     assert.ok(shown.ok)
     assert.equal(shown.snapshot.mode, 'show')
   }
+})
+
+test('an action runs without the card, except at a password field, the Vault and a payment (MEP-1220)', async () => {
+  const written: string[] = []
+  const acting = async (gate: CuaGateResult = { kind: 'allowed' }) => {
+    const r = rig({
+      actionGate: () => gate,
+      dispatch: async (observed, _signal, beforeWrite) => {
+        if (!beforeWrite()) return 'not_dispatched'
+        written.push(observed.intent.requestId)
+
+        return 'verified'
+      },
+    })
+
+    await r.start()
+    await r.command('setMode', { mode: 'act' })
+    await flush()
+
+    return r
+  }
+  const at = (
+    r: Awaited<ReturnType<typeof acting>>,
+    requestId: string,
+    change: Partial<OverlayTarget> = {},
+    semantic = {},
+  ): ActionIntent => ({
+    ...r.intent(requestId),
+    target: {
+      ...target,
+      redactedWindowTitle: null,
+      ...change,
+      semantic: { ...target.semantic, ...semantic },
+    },
+  })
+  const ordinary = await acting()
+
+  assert.equal((await ordinary.controller.run(at(ordinary, 'ordinary'))).status, 'completed')
+  assert.notEqual(ordinary.controller.snapshot(owner)?.state, 'awaiting_approval')
+  assert.deepEqual(written, ['ordinary'])
+  for (const [requestId, change, semantic] of [
+    ['secure-field', {}, { role: 'AXSecureTextField', redactedLabel: '' }],
+    ['password-label', {}, { redactedLabel: 'Senha' }],
+    ['vault', { redactedWindowTitle: 'Cofre' }, {}],
+    ['card', {}, { redactedLabel: 'Número do cartão' }],
+    ['checkout', { appName: 'Mercado Pago' }, {}],
+  ] as const) {
+    const r = await acting()
+    const work = r.controller.run(at(r, requestId, change, semantic))
+
+    await flush()
+    await r.command('respondApproval', { ticketId: r.ticket(), decision: 'deny' })
+    assert.equal((await work).status, 'cancelled', requestId)
+    assert.deepEqual(written, ['ordinary'], requestId)
+  }
+  const showing = await acting()
+  const shown = await showing.controller.run({
+    ...at(showing, 'shown', {}, { redactedLabel: 'CVV' }),
+    action: 'show',
+    args: {},
+  } as ActionIntent)
+
+  assert.equal(shown.status, 'completed')
+  const guarded = await acting({ kind: 'policy_denied', status: 403 })
+
+  assert.equal((await guarded.controller.run(at(guarded, 'protected'))).status, 'failed')
+  assert.deepEqual(written, ['ordinary'])
 })
