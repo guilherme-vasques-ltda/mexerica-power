@@ -68,6 +68,11 @@ export type BergaRequestDoc = {
   teamId: string
   originSessionId: string
   originChannelId?: string
+  /**
+   * The chat that asked was held as started from a live call when this was made. Written with the
+   * request and never changed: every step of it is born held too (voice/relay/origin.ts).
+   */
+  voice?: true
   slot?: number
   parkedSlot?: number
   turnKey: string
@@ -228,3 +233,10 @@ export function requestView(doc: BergaRequestDoc): BergaRequestView {
     })),
   }
 }
+
+/** Whether this Task is a step of a request made while the chat that asked was held by a live call. */
+export const bergaVoiceStep = async (sessionId: string) =>
+  (await bergaRequests().findOne(
+    { 'steps.sessionId': sessionId, voice: true },
+    { projection: { _id: 1 } },
+  )) !== null
