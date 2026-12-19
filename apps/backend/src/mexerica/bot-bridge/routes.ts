@@ -10,6 +10,7 @@ import { attach, enroll, invite, list, pause, revoke } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { withoutBridgeTelemetry } from './privacy'
+import { bridgeCapabilities, bridgeProviderIds } from './providers'
 import { takeMcpSlot } from './rate-limit'
 import { bridgeLinks } from './store'
 import { ask } from './turns'
@@ -35,7 +36,15 @@ const label = z
   .regex(/^[\p{L}\p{M}\p{N} ._-]+$/u)
 const operation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('list') }).strict(),
-  z.object({ kind: z.literal('invite'), name: label, account: label }).strict(),
+  z.object({ kind: z.literal('capabilities') }).strict(),
+  z
+    .object({
+      kind: z.literal('invite'),
+      name: label,
+      account: label,
+      provider: z.enum(bridgeProviderIds).optional(),
+    })
+    .strict(),
   z.object({ kind: z.literal('enroll'), id, code: z.string().regex(/^[\w-]{43}$/u) }).strict(),
   z
     .object({ kind: z.literal('attach'), id, channel: id, mode: z.enum(['direct', 'room']) })
@@ -113,7 +122,9 @@ export function createBotBridge({
     if (c.req.path !== mcpPath) return c.body(null, 404)
     if (c.req.raw.headers.has('Origin')) return c.body(null, 403)
     if (Number(c.req.header('Content-Length')) > 48_000) return c.body(null, 413)
-    const slot = await takeSlot()
+    const slot = await takeSlot(
+      /^Bearer ([\w-]{43})$/u.exec(c.req.header('Authorization') ?? '')?.[1],
+    )
 
     if (slot === 'unavailable') return c.body(null, 503)
     if (slot === 'limited') {
@@ -180,7 +191,9 @@ export function createBotBridge({
       const op = parsed.data
 
       if (op.kind === 'list') return c.json(await list(scope))
-      if (op.kind === 'invite') return c.json(await invite(scope, op.name, op.account))
+      if (op.kind === 'capabilities') return c.json(bridgeCapabilities())
+      if (op.kind === 'invite')
+        return c.json(await invite(scope, op.name, op.account, op.provider ?? 'grok'))
       if (op.kind === 'enroll') return c.json(await enroll(scope, op.id, op.code))
       if (op.kind === 'attach') await attach(scope, op.id, op.channel, op.mode)
       if (op.kind === 'ask') return c.json(await ask(scope, op.id, op.channel, op.request, op.text))

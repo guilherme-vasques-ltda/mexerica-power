@@ -60,6 +60,24 @@ test('only the exact POST reaches the global quota; Origin and oversized bodies 
   expect(isBridgeRequest()).toBe(false)
 })
 
+test('the quota lane is the presented connector credential, never another value', async () => {
+  const credential = 'k'.repeat(43)
+  const seen: (string | undefined)[] = []
+  const takeSlot = mock(async (lane?: string) => {
+    seen.push(lane)
+
+    return 'limited' as const
+  })
+  const app = new Hono().route(GROK_BRIDGE_PATH, createBotBridge({ allowed, takeSlot }))
+
+  for (const authorization of [`Bearer ${credential}`, 'Bearer short', undefined])
+    await app.request(mcp, {
+      method: 'POST',
+      headers: authorization ? { Authorization: authorization } : {},
+    })
+  expect(seen).toEqual([credential, undefined, undefined])
+})
+
 test('shared rate limit denies requests; quota errors do not disclose input or exceptions', async () => {
   for (const [takeSlot, status] of [
     [async () => 'limited' as const, 429],
