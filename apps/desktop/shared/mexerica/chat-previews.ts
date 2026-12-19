@@ -61,6 +61,7 @@ export type FetchedStaticMap = {
 export type StaticMapAnswer = { enabled: boolean; map: FetchedStaticMap | null }
 
 const SVG_IMAGE = /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/
+
 /** The same as @mexerica/chat-ui's MAX_MAP_IMAGE_LENGTH (a test keeps them equal). */
 export const MAX_MAP_IMAGE_LENGTH = 4_000_000
 
@@ -101,7 +102,7 @@ export function parseLinkPreviewAnswer(raw: unknown, url: string): LinkPreviewAn
   if (!body || typeof body.enabled !== 'boolean') return null
   const preview = record(body.preview)
 
-  if (!body.enabled || !preview || preview.url !== url)
+  if (!body.enabled || preview?.url !== url)
     return { enabled: body.enabled, preview: null }
   const image =
     typeof preview.image === 'string' &&
