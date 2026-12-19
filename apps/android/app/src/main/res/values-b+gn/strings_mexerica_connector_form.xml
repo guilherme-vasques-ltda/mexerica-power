@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">Mba’éichapa ojehupyty clave</string>
+    <string name="mexerica_connector_get_setup">Mba’éichapa oñemboheko</string>
+    <string name="mexerica_connector_help_label">Peteĩ téra rehechakuaa hag̃ua ko cuenta, ha’eháicha “Producción”.</string>
+    <string name="mexerica_connector_help_url">Dirección eipe’áva navegador-pe eike hag̃ua %1$s-pe.</string>
+    <string name="mexerica_connector_help_secret">Clave ha contraseña opyta servidor-pe ha ndojehechái mo’ãvéima app-pe.</string>
+    <string name="mexerica_connector_summary_aws">Omoneĩ ne Bots omba’apo hag̃ua ko cuenta AWS recurso ndive.</string>
+    <string name="mexerica_connector_summary_azure">Omoneĩ ne Bots omba’apo hag̃ua ko suscripción Azure recurso ndive.</string>
+    <string name="mexerica_connector_summary_linode">Omoneĩ ne Bots omba’apo hag̃ua ne servidor Linode ndive.</string>
+    <string name="mexerica_connector_summary_hetzner">Omoneĩ ne Bots omba’apo hag̃ua ne servidor Hetzner Cloud ndive.</string>
+    <string name="mexerica_connector_summary_zeabur">Omoneĩ ne Bots omba’apo hag̃ua ne proyecto Zeabur ndive.</string>
+    <string name="mexerica_connector_summary_betterstack">Omoneĩ ne Bots ohecha hag̃ua monitor, incidente ha registro Better Stack-pe.</string>
+    <string name="mexerica_connector_summary_uptime_kuma">Omoneĩ ne Bots ohecha hag̃ua monitor ne Uptime Kuma-pe.</string>
+    <string name="mexerica_connector_summary_grafana">Omoneĩ ne Bots omoñe’ẽ hag̃ua panel ha alerta Grafana-gui.</string>
+    <string name="mexerica_connector_summary_tailscale">Omoneĩ ne Bots ohecha hag̃ua dispositivo ne red Tailscale-pe.</string>
+    <string name="mexerica_connector_summary_vanta">Omoneĩ ne Bots omoirũ hag̃ua ne prueba ha control cumplimiento rehegua Vanta-pe.</string>
+    <string name="mexerica_connector_summary_secureframe">Omoneĩ ne Bots omoirũ hag̃ua ne prueba ha control cumplimiento rehegua Secureframe-pe.</string>
+    <string name="mexerica_connector_summary_sonarqube">Omoneĩ ne Bots omoñe’ẽ hag̃ua código calidad ha seguridad apañuãi SonarQube-gui.</string>
+    <string name="mexerica_connector_summary_notion">Omoneĩ ne Bots omoñe’ẽ ha ohai hag̃ua umi página Notion emoherakuãva integración ndive.</string>
+    <string name="mexerica_connector_summary_upstash">Omoneĩ ne Bots omba’apo hag̃ua ne base de datos Upstash ndive.</string>
+    <string name="mexerica_connector_summary_resend">Omoneĩ ne Bots omondo hag̃ua correo ha omoirũ entrega Resend rupive.</string>
+    <string name="mexerica_connector_either_betterstack">Emyenyhẽ mokõi clave-gui peteĩ jepe.</string>
+    <string name="mexerica_connector_either_uptime_kuma">Eiporu clave, térã usuario ha contraseña.</string>
+</resources>

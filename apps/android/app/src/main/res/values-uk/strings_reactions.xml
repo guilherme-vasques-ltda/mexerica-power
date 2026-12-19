@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reactions_add">Додайте реакцію</string>
+    <string name="reactions_save_failed">Не вдалося зберегти реакцію</string>
+    <string name="reactions_search">Пошук емодзі</string>
+    <string name="reactions_empty">Емодзі не знайдено</string>
+    <string name="reactions_you">Ви</string>
+    <string name="reactions_by">%1$s відреагував %2$s</string>
+    <string name="reactions_names_two">%1$s та %2$s</string>
+    <plurals name="reactions_names_more">
+        <item quantity="one">%1$s, %2$s і ще %3$d</item>
+        <item quantity="other">%1$s, %2$s і ще %3$d</item>
+    </plurals>
+</resources>

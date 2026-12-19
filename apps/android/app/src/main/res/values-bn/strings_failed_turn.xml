@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_turn_failed">বাঁক ব্যর্থ হয়েছে.</string>
+    <string name="failed_turn_timed_out">সময় শেষ.</string>
+    <string name="failed_turn_stopped">থামানো হয়েছে।</string>
+    <string name="failed_turn_retry">আবার চেষ্টা করুন</string>
+    <string name="failed_turn_copy">কপি</string>
+    <string name="failed_turn_copied">কপি করা হয়েছে</string>
+    <string name="failed_message_not_sent">পাঠানো হয়নি</string>
+    <string name="failed_message_edit">সম্পাদনা করুন</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">Отправлено голосом</string>
+    <string name="mexerica_voice_mark_delegated">Источник: звонок</string>
+    <string name="mexerica_voice_suspended">Полный доступ приостанавливается голосовым запросом.</string>
+    <string name="mexerica_voice_suspended_type">Полный доступ приостанавливается голосовым запросом. Введите новый запрос для возобновления.</string>
+    <string name="mexerica_voice_suspended_type_waiting">Полный доступ приостановлен голосовым запросом. После завершения напишите новый.</string>
+    <string name="mexerica_voice_not_run">Этот голосовой запрос не был выполнен. Введите запрос в приложении.</string>
+</resources>

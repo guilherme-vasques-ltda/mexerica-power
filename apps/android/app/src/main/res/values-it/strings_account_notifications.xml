@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_computer_alerts">Notifiche del computer</string>
+    <string name="computer_notifications_intro_title">Scegli cosa conta</string>
+    <string name="computer_notifications_intro">Segui i computer su cui fai affidamento. Tutto il resto resta silenzioso.</string>
+    <string name="computer_notifications_empty">Nessun computer in questo team.</string>
+    <string name="computer_notifications_help">Disattivato per impostazione predefinita. I computer scelti ti avvisano dopo 2 minuti offline e quando si ricollegano. Riguarda solo il tuo account.</string>
+    <string name="computer_notifications_online">In linea</string>
+    <string name="computer_notifications_offline">Non in linea</string>
+    <string name="account_notifications">Notifiche</string>
+    <string name="computer_notifications_load_failed">Impossibile caricare i computer.</string>
+    <string name="computer_access_title">Accesso al computer</string>
+    <string name="computer_access_intro_title">Cosa può fare il Bot senza chiedere</string>
+    <string name="computer_access_intro">Attivo per impostazione predefinita sul tuo computer, disattivato su un computer del team. Ciò che attivi qui, il bot lo fa da solo mentre sei assente; qualsiasi cosa ti venga chiesta prima nella chat e nulla viene eseguito senza la tua risposta.</string>
+    <string name="computer_access_empty">Nessun computer gestito in questo team.</string>
+    <string name="computer_access_help">Mentre controlli lo schermo di un computer dal telefono, il Bot va in pausa. Fermare una risposta interrompe subito il suo accesso.</string>
+    <string name="computer_access_screen">Guarda lo schermo</string>
+    <string name="computer_access_screen_body">Il bot può guardare cosa c\'è su questo schermo e leggere Windows. Gli screenshot possono riportare ciò che è sullo schermo alla chat.</string>
+    <string name="computer_access_apps">Apri e usa le app</string>
+    <string name="computer_access_apps_body">Il bot può fare clic e digitare app su questo computer. Può agire a tuo nome in qualunque cosa sia aperta.</string>
+    <string name="computer_access_terminal">Usa il terminale</string>
+    <string name="computer_access_terminal_body">Il bot può eseguire comandi in un terminale su questo computer. Un comando può leggere, modificare o eliminare file.</string>
+    <string name="computer_access_load_failed">Impossibile caricare i computer.</string>
+    <string name="account_computer_access">Accesso al computer</string>
+</resources>

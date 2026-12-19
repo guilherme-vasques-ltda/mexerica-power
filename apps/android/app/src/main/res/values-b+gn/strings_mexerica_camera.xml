@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_composer_take_photo">Eguenohẽ ta’ãnga</string>
+    <string name="mx_composer_no_camera">Ko dispositivo-pe ndaipóri cámara app. Eiporavo peteĩ ta’ãnga Photos-gui.</string>
+</resources>

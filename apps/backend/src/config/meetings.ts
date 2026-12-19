@@ -29,7 +29,7 @@ export type RecallMeetingsConfig = {
   /** Deepgram streaming model (default `nova-3`). */
   deepgramModel: string
   /**
-   * Default STT language (`multi` covers 9 of Mexerica's 10 locales on Deepgram Nova-3:
+   * Default STT language (`multi` covers 9 of Mexerica's 21 locales on Deepgram Nova-3:
    * en, pt-BR, es, fr, id, zh-CN, ja, ko, th; zh-TW requires explicit monolingual `zh-TW`).
    */
   sttLanguage: string

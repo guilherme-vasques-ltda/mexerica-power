@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Utilizzando Mexerica Plugins</string>
+    <string name="mexerica_tool_using_connected_app">Utilizzando un\'app connessa</string>
+    <string name="mexerica_tool_reading_file">Leggere un file</string>
+    <string name="mexerica_tool_editing_file">Modifica di un file</string>
+    <string name="mexerica_tool_running_command">Esecuzione di un comando</string>
+    <string name="mexerica_tool_searching_files">Ricerca di file</string>
+    <string name="mexerica_tool_opening_page">Apertura di una pagina web</string>
+    <string name="mexerica_tool_searching_web">Ricerca nel web</string>
+    <string name="mexerica_tool_running_subtask">Esecuzione di un\'attività secondaria</string>
+    <string name="mexerica_tool_updating_todos">Aggiornamento dell\'elenco delle cose da fare</string>
+    <string name="mexerica_tool_using_tool">Utilizzando uno strumento</string>
+    <string name="mexerica_tool_linear_accounts">Mostra account Linear</string>
+    <string name="mexerica_tool_linear_search_issues">Cerca problemi Linear</string>
+    <string name="mexerica_tool_linear_get_issue">Leggi un problema Linear</string>
+    <string name="mexerica_tool_linear_list_comments">Leggi i commenti Linear</string>
+    <string name="mexerica_tool_linear_my_issues">Mostra i miei problemi Linear</string>
+    <string name="mexerica_tool_linear_team_context">Leggi team Linear</string>
+    <string name="mexerica_tool_linear_list_projects">Elenca progetti Linear</string>
+    <string name="mexerica_tool_linear_get_project">Leggi un progetto Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">Elenca cicli Linear</string>
+</resources>

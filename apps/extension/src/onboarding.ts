@@ -194,10 +194,10 @@ chrome.storage.onChanged?.addListener((changes, area) => {
   if (changes['mexerica.settings']?.newValue) {
     const next = changes['mexerica.settings'].newValue as {
       theme?: 'system' | 'light' | 'dark'
-      language?: 'auto' | 'pt-BR' | 'en'
+      language?: import('./shared/storage').LanguagePref
     }
     const prev = changes['mexerica.settings'].oldValue as {
-      language?: 'auto' | 'pt-BR' | 'en'
+      language?: import('./shared/storage').LanguagePref
     } | null
 
     if (next.theme) applyTheme(next.theme)

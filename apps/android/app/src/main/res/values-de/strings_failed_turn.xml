@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_turn_failed">Der Zug ist fehlgeschlagen.</string>
+    <string name="failed_turn_timed_out">Zeitüberschreitung beim Turnen.</string>
+    <string name="failed_turn_stopped">Gestoppt.</string>
+    <string name="failed_turn_retry">Versuche es noch einmal</string>
+    <string name="failed_turn_copy">Kopieren</string>
+    <string name="failed_turn_copied">Kopiert</string>
+    <string name="failed_message_not_sent">Nicht gesendet</string>
+    <string name="failed_message_edit">Bearbeiten</string>
+</resources>

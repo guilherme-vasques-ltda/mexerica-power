@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_connector_get_key">কী কীভাবে পাবেন</string>
+    <string name="mexerica_connector_get_setup">কীভাবে সেট আপ করবেন</string>
+    <string name="mexerica_connector_help_label">এই অ্যাকাউন্ট চেনার জন্য একটি নাম, যেমন “Production”।</string>
+    <string name="mexerica_connector_help_url">যে ঠিকানাটি আপনি %1$s-এ সাইন ইন করতে ব্রাউজারে খোলেন।</string>
+    <string name="mexerica_connector_help_secret">কী এবং পাসওয়ার্ড সার্ভারে থাকে এবং অ্যাপে আর কখনো দেখায় না।</string>
+    <string name="mexerica_connector_summary_aws">আপনার Bots-কে এই AWS অ্যাকাউন্টের রিসোর্স নিয়ে কাজ করতে দেয়।</string>
+    <string name="mexerica_connector_summary_azure">আপনার Bots-কে এই Azure সাবস্ক্রিপশনের রিসোর্স নিয়ে কাজ করতে দেয়।</string>
+    <string name="mexerica_connector_summary_linode">আপনার Bots-কে আপনার Linode সার্ভার নিয়ে কাজ করতে দেয়।</string>
+    <string name="mexerica_connector_summary_hetzner">আপনার Bots-কে আপনার Hetzner Cloud সার্ভার নিয়ে কাজ করতে দেয়।</string>
+    <string name="mexerica_connector_summary_zeabur">আপনার Bots-কে আপনার Zeabur প্রজেক্ট নিয়ে কাজ করতে দেয়।</string>
+    <string name="mexerica_connector_summary_betterstack">আপনার Bots-কে Better Stack-এ মনিটর, ঘটনা ও লগ দেখতে দেয়।</string>
+    <string name="mexerica_connector_summary_uptime_kuma">আপনার Bots-কে আপনার Uptime Kuma-র মনিটর দেখতে দেয়।</string>
+    <string name="mexerica_connector_summary_grafana">আপনার Bots-কে Grafana থেকে ড্যাশবোর্ড ও অ্যালার্ট পড়তে দেয়।</string>
+    <string name="mexerica_connector_summary_tailscale">আপনার Bots-কে আপনার Tailscale নেটওয়ার্কের ডিভাইস দেখতে দেয়।</string>
+    <string name="mexerica_connector_summary_vanta">আপনার Bots-কে Vanta-তে আপনার কমপ্লায়েন্স টেস্ট ও কন্ট্রোল দেখতে দেয়।</string>
+    <string name="mexerica_connector_summary_secureframe">আপনার Bots-কে Secureframe-এ আপনার কমপ্লায়েন্স টেস্ট ও কন্ট্রোল দেখতে দেয়।</string>
+    <string name="mexerica_connector_summary_sonarqube">আপনার Bots-কে SonarQube থেকে কোডের মান ও নিরাপত্তা সমস্যা পড়তে দেয়।</string>
+    <string name="mexerica_connector_summary_notion">আপনার Bots-কে ইন্টিগ্রেশনের সাথে শেয়ার করা Notion পেজ পড়তে ও লিখতে দেয়।</string>
+    <string name="mexerica_connector_summary_upstash">আপনার Bots-কে আপনার Upstash ডেটাবেস নিয়ে কাজ করতে দেয়।</string>
+    <string name="mexerica_connector_summary_resend">আপনার Bots-কে Resend দিয়ে ইমেল পাঠাতে ও ডেলিভারি দেখতে দেয়।</string>
+    <string name="mexerica_connector_either_betterstack">দুটি কী-এর অন্তত একটি পূরণ করুন।</string>
+    <string name="mexerica_connector_either_uptime_kuma">কী ব্যবহার করুন, অথবা ইউজারনেম ও পাসওয়ার্ড।</string>
+</resources>

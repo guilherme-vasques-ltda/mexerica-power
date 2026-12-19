@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Використання плагінів Mexerica</string>
+    <string name="mexerica_tool_using_connected_app">Використання підключеної програми</string>
+    <string name="mexerica_tool_reading_file">Читання файлу</string>
+    <string name="mexerica_tool_editing_file">Редагування файлу</string>
+    <string name="mexerica_tool_running_command">Виконання команди</string>
+    <string name="mexerica_tool_searching_files">Пошук файлів</string>
+    <string name="mexerica_tool_opening_page">Відкриття веб-сторінки</string>
+    <string name="mexerica_tool_searching_web">Пошук в Інтернеті</string>
+    <string name="mexerica_tool_running_subtask">Виконання підзавдання</string>
+    <string name="mexerica_tool_updating_todos">Оновлення списку справ</string>
+    <string name="mexerica_tool_using_tool">Використання інструменту</string>
+    <string name="mexerica_tool_linear_accounts">Показати облікові записи Linear</string>
+    <string name="mexerica_tool_linear_search_issues">Шукати проблеми Linear</string>
+    <string name="mexerica_tool_linear_get_issue">Прочитати проблему Linear</string>
+    <string name="mexerica_tool_linear_list_comments">Прочитати коментарі Linear</string>
+    <string name="mexerica_tool_linear_my_issues">Показати мої проблеми Linear</string>
+    <string name="mexerica_tool_linear_team_context">Прочитати команду Linear</string>
+    <string name="mexerica_tool_linear_list_projects">Показати проєкти Linear</string>
+    <string name="mexerica_tool_linear_get_project">Прочитати проєкт Linear</string>
+    <string name="mexerica_tool_linear_list_cycles">Показати цикли Linear</string>
+</resources>
