@@ -19,7 +19,6 @@ import {
   Terminal,
   Network,
   Palette,
-  Sparkles,
   Puzzle,
   FolderKanban,
   ListTodo,
@@ -66,7 +65,7 @@ export const CONNECTORS_NAV_ITEM: TeamOverviewNavItem = {
 /** Team pages hosted in Team Settings. Their keys still name them in links and ⌘K. */
 export const TEAM_SETTINGS_PAGE_NAV_ITEMS: TeamOverviewNavItem[] = [
   { key: 'team.agents', label: t('Computers'), icon: Monitor },
-  { key: 'team.agent-skills', label: t('Skills'), icon: Sparkles },
+  { key: 'team.agent-skills', label: t('Skills'), icon: BookOpen },
   { key: 'team.agent-memories', label: t('Memories'), icon: Brain },
 ]
 

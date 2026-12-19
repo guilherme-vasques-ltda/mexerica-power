@@ -2,6 +2,7 @@
 
 import {
   Archive,
+  BookOpen,
   Brain,
   CircleUserRound,
   CreditCard,
@@ -15,7 +16,6 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
-  Sparkles,
   SquareTerminal,
   SunMedium,
   Users,
@@ -84,7 +84,7 @@ const TEAM_GROUPS: SettingsNavGroup[] = [
       { key: 'workspace.members', label: t('Members'), icon: Users },
       { key: 'workspace.billing', label: t('Billing'), icon: CreditCard },
       { key: 'workspace.instructions', label: t('Instructions'), icon: FileText },
-      { key: 'workspace.skills', label: t('Skills'), icon: Sparkles },
+      { key: 'workspace.skills', label: t('Skills'), icon: BookOpen },
       { key: 'workspace.memories', label: t('Memories'), icon: Brain },
       { key: 'workspace.webhooks', label: t('Webhooks'), icon: Webhook },
       { key: 'workspace.archived', label: t('Archived'), icon: Archive },
