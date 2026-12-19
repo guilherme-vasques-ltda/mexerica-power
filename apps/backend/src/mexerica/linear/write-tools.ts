@@ -12,6 +12,7 @@ import {
   internalConversationUrl,
   linkConversationResource,
   openLinearOperation,
+  releaseLinearOperation,
   saveConversationItemLink,
   saveLinearOperationPartial,
   savePrItemLink,
@@ -157,13 +158,19 @@ async function withOperation<T>(
   })
 
   if (opened.cached) return opened.result as T
-  const result = await work(opened.partial ?? {}, async (patch) => {
-    await saveLinearOperationPartial(opened.record, patch)
-  })
 
-  await finishLinearOperation(opened.record, result)
+  try {
+    const result = await work(opened.partial ?? {}, async (patch) => {
+      await saveLinearOperationPartial(opened.record, patch)
+    })
 
-  return result
+    await finishLinearOperation(opened.record, result)
+
+    return result
+  } catch (error) {
+    await releaseLinearOperation(opened.record).catch(() => undefined)
+    throw error
+  }
 }
 
 type CreateIssueArgs = WriteArgs['createIssue']
@@ -240,8 +247,8 @@ export async function createLabelTool(
 ): Promise<Record<string, unknown>> {
   const { provenance } = await prepareAndCheckWrite(ctx, account, deps, 'content')
   const description =
-    args.description && provenance.kind !== 'owner_direct'
-      ? stamp(args.description, provenance)
+    provenance.kind !== 'owner_direct'
+      ? stamp(args.description ?? '', provenance)
       : args.description
 
   return withOperation(
@@ -290,7 +297,10 @@ export async function projectUpdateTool(
   deps: LinearToolDeps,
 ): Promise<Record<string, unknown>> {
   const { provenance } = await prepareAndCheckWrite(ctx, account, deps, 'content')
-  const body = provenance.kind !== 'owner_direct' ? stamp(args.body, provenance) : args.body
+  const body = provenance.kind !== 'owner_direct' ? stamp(args.body ?? '', provenance) : args.body
+
+  if (!body)
+    throw new AppError(400, 'invalid_request', 'Project update body is required in a direct chat.')
 
   return withOperation(
     ctx,

@@ -8,7 +8,7 @@ import { teams } from '@/lib/identity/shared'
 import { config } from '@/config'
 import { encryptLinearSecret } from '@/lib/byos/secrets'
 
-import { findConversationItemLink } from './links'
+import { findConversationItemLink, stableArgsHash } from './links'
 import { nativeLinearResourceAllowed, resolveNativeLinearResource } from './native-resources'
 import { consumeLinearToolCall, resetLinearLimits } from './limits'
 import { sealKey } from './seal'
@@ -489,6 +489,113 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
       expect(JSON.stringify(result)).not.toContain(TOKEN)
       expect(JSON.stringify(result)).not.toContain('envelope')
     }
+  })
+
+  test('stamps labels, project updates and issues when optional text is empty outside a direct chat', async () => {
+    const fake = fakeFetch()
+    const account = ownerAccount()
+    const grouped = await linearToolModuleFor(ctx(), groupedDeps(fake, account))
+    const label = await grouped.handlers(ctx())[LINEAR_TOOLS.createLabel]!({
+      team: 'MEX',
+      name: 'sem-descricao',
+    })
+
+    expect(label.isError).toBeUndefined()
+    const labelInput = fake.calls.find((call) => call.query.includes('labelCreate'))!.variables
+      .input as { name: string; description: string }
+
+    expect(labelInput.description).toContain('Mexerica bot')
+    expect(labelInput.description).not.toContain('sem-descricao')
+    const update = await grouped.handlers(ctx())[LINEAR_TOOLS.projectUpdate]!({
+      project: 'project-1',
+    })
+
+    expect(update.isError).toBeUndefined()
+    const updateInput = fake.calls.find((call) => call.query.includes('projectUpdateCreate'))!
+      .variables.input as { projectId: string; body: string }
+
+    expect(updateInput.body).toContain('Mexerica bot')
+    const issue = await grouped.handlers(ctx())[LINEAR_TOOLS.createIssue]!({
+      team: 'MEX',
+      title: 'Issue sem descricao',
+    })
+
+    expect(issue.isError).toBeUndefined()
+    const issueInput = fake.calls.find((call) => call.query.includes('issueCreate'))!.variables
+      .input as { title: string; description: string }
+
+    expect(issueInput.description).toContain('Mexerica bot')
+    for (const result of [label, update, issue]) {
+      expect(JSON.stringify(result)).not.toContain(TOKEN)
+      expect(JSON.stringify(result)).not.toContain('envelope')
+    }
+  })
+
+  test('runs two identical overlapping tool calls through Linear only once', async () => {
+    const fake = fakeFetch()
+    const slowFetch = async (url: string, init: RequestInit) => {
+      if (typeof init.body === 'string' && init.body.includes('issueCreate'))
+        await new Promise((resolve) => setTimeout(resolve, 150))
+
+      return fake.fetchImpl(url, init)
+    }
+    const account = ownerAccount()
+    const module = await linearToolModuleFor(ctx(), {
+      ...deps(fake, account),
+      fetch: slowFetch,
+    })
+    const handlers = module.handlers(ctx())
+    const args = { team: 'MEX', title: 'Operacao concorrente' }
+    const [first, second] = await Promise.all([
+      handlers[LINEAR_TOOLS.createIssue]!(args),
+      handlers[LINEAR_TOOLS.createIssue]!(args),
+    ])
+
+    expect(first.isError).toBeUndefined()
+    expect(second.isError).toBeUndefined()
+    expect((first.structuredContent as { issue: { id: string } }).issue.id).toBe(
+      (second.structuredContent as { issue: { id: string } }).issue.id,
+    )
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(1)
+  })
+
+  test('resumes an operation whose owner lease expired', async () => {
+    const fake = fakeFetch()
+    const account = ownerAccount()
+    const args = { team: 'MEX', title: 'Lease expirada' }
+    const opKey = `${account.id}:create_issue:team:MEX:Lease expirada`
+    const now = Date.now()
+
+    await linearItemLinks().insertOne({
+      _id: new ObjectId(),
+      teamId,
+      userId: ownerId,
+      account: account.id,
+      orgId: 'org-1',
+      issueId: '',
+      kind: 'operation',
+      opKey,
+      turnKey: 'turn-1',
+      callNo: 1,
+      argsHash: stableArgsHash(args),
+      state: 'pending',
+      partial: {},
+      owner: 'processo-que-caiu',
+      leaseUntil: new Date(now - 1000),
+      createdAt: new Date(now - 10_000),
+      updatedAt: new Date(now - 10_000),
+      expiresAt: new Date(now + 86_400_000),
+    })
+    const handlers = (await linearToolModuleFor(ctx(), deps(fake, account))).handlers(ctx())
+    const result = await handlers[LINEAR_TOOLS.createIssue]!(args)
+
+    expect(result.isError).toBeUndefined()
+    expect(fake.calls.filter((call) => call.query.includes('issueCreate'))).toHaveLength(1)
+    const stored = await linearItemLinks().findOne({ opKey, kind: 'operation' })
+
+    expect(stored?.state).toBe('done')
+    expect(stored?.owner).toBeUndefined()
+    expect(stored?.leaseUntil).toBeUndefined()
   })
 
   test('runs the edit tools and stores PR associations with explicit fields only', async () => {

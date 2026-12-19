@@ -88,6 +88,9 @@ export type LinearItemLink = {
   state?: 'pending' | 'partial' | 'done'
   result?: unknown
   partial?: Record<string, unknown>
+  /** Who currently owns the operation lease; others wait or get linear_busy. */
+  owner?: string
+  leaseUntil?: Date
   createdAt: Date
   updatedAt: Date
   expiresAt?: Date

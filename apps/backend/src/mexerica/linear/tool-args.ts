@@ -53,7 +53,7 @@ export const createIssueArgs = accountArg
   .extend({
     team,
     title: z.string().trim().min(1).max(300),
-    description: text.optional(),
+    description: z.string().trim().max(30_000).optional(),
     assigneeId: id.optional(),
     priority: z.number().int().min(0).max(4).optional(),
     labelIds: z.array(id).max(20).optional(),
@@ -79,7 +79,7 @@ export const createLabelArgs = accountArg
 export const projectUpdateArgs = accountArg
   .extend({
     project: id,
-    body: text,
+    body: z.string().trim().max(30_000).optional(),
     health: z.enum(['onTrack', 'atRisk', 'offTrack']).optional(),
   })
   .strict()

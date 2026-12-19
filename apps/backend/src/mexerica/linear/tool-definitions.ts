@@ -169,14 +169,14 @@ const rawDefinitions = [
   },
   {
     name: LINEAR_TOOLS.projectUpdate,
-    description: 'Posts a Linear project update with a health and body text.',
+    description: 'Posts a Linear project update with health and body text.',
     inputSchema: base(
       {
         project: { type: 'string' },
         body: { type: 'string' },
         health: { type: 'string', enum: ['onTrack', 'atRisk', 'offTrack'] },
       },
-      ['project', 'body'],
+      ['project'],
     ),
   },
   {
