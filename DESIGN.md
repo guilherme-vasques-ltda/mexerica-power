@@ -83,7 +83,7 @@ Há duas paletas. O **escuro (Ardósia)** e o **claro**, que é o claro neutro d
 | `status.attention` | `#F47A3F`        | `#B83A0A`       | Pede a pessoa: não lido, pergunta esperando.                  |
 | `data.1`           | `#7C9CCB`        | `#2F4F7F`       | Série de gráfico e mapa de calor (intensidade por opacidade). |
 
-Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`LightScheme`), `res/values/colors.xml` (janela de abertura), `apps/extension/static/tokens.css` (`:root[data-theme='light']`) e `apps/ios/Shared/Theme.swift` (com `LaunchBackground` e `AccentColor`). Quem muda um valor claro muda nos quatro lugares no mesmo PR. O escuro do iOS ainda é próprio (MEP-1116).
+Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`LightScheme`), `res/values/colors.xml` (janela de abertura), `apps/extension/static/tokens.css` (`:root[data-theme='light']`) e `apps/ios/Shared/Theme.swift` (com `LaunchBackground` e `AccentColor`). Quem muda um valor claro muda nos quatro lugares no mesmo PR. O escuro do iOS (`Theme.swift` e `LaunchBackground`) e os widgets noturnos do Android (`colors_widget.xml`, `BotWidgetViews.kt`) também espelham Ardósia.
 
 Fundos de avatar dos Bots (iguais nos dois temas, porque a arte foi feita para discos claros): `avatar.white #FFFFFF`, `sand #F2E7D3`, `peach #F8DCCB`, `rose #F6D5DE`, `lilac #E5DCF5`, `sky #D6E6F7`, `mint #D3EEDF`, `sage #E1E9D1`, `slate #E1E4EA`.
 

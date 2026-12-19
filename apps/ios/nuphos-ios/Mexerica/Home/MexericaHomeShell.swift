@@ -14,11 +14,34 @@ struct MexericaHomeShell: ViewModifier {
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var after: MexericaAccountSheet.Destination?
 
     func body(content: Content) -> some View {
         @Bindable var home = home
         content
+            .overlay(alignment: .trailing) {
+                if enabled, page == .chats, !home.searchOpen, !home.railOpen {
+                    Color.clear
+                        .frame(width: 24)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 16)
+                                .onEnded { value in
+                                    let isLeftSwipe = value.translation.width < -36
+                                        && abs(value.translation.width) > abs(value.translation.height) * 1.4
+                                    guard isLeftSwipe else { return }
+                                    if reduceMotion {
+                                        home.railOpen = true
+                                    } else {
+                                        withAnimation(.snappy(duration: 0.24)) { home.railOpen = true }
+                                    }
+                                }
+                        )
+                        .accessibilityHidden(true)
+                }
+            }
             .overlay {
                 if enabled, home.searchOpen {
                     MexericaSearchPage(
@@ -33,11 +56,11 @@ struct MexericaHomeShell: ViewModifier {
                             inbox?.selected = question.id
                         }
                     )
-                    .safeAreaPadding(.bottom, 84)
+                    .safeAreaPadding(.bottom, 72)
                 }
             }
             .overlay(alignment: .bottom) {
-                if enabled {
+                if enabled, !home.railOpen {
                     VStack(spacing: 10) {
                         if let toast = home.toast {
                             MexericaToastView(toast: toast)
@@ -45,11 +68,31 @@ struct MexericaHomeShell: ViewModifier {
                         }
                         MexericaHomeBar(page: page, user: user, inboxCount: inbox?.waiting.count ?? 0, select: select)
                     }
-                    .animation(.snappy, value: home.toast)
-                } else if let toast = home.toast {
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: home.toast)
+                } else if !enabled, let toast = home.toast {
                     MexericaToastView(toast: toast).padding(.bottom, 16)
                 }
             }
+            .overlay {
+                if enabled, home.railOpen {
+                    MexericaRailDrawer(
+                        page: page,
+                        inboxCount: inbox?.waiting.count ?? 0,
+                        select: select,
+                        account: account,
+                        close: {
+                            if reduceMotion {
+                                home.railOpen = false
+                            } else {
+                                withAnimation(.snappy(duration: 0.22)) { home.railOpen = false }
+                            }
+                        }
+                    )
+                    .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
+                }
+            }
+            .onChange(of: page) { _, _ in home.railOpen = false }
+            .onChange(of: home.searchOpen) { _, open in if open { home.railOpen = false } }
             .sheet(item: $home.sheet) { sheet in
                 BotSectionSheet(sheet: sheet)
                     .environment(store)
@@ -79,7 +122,7 @@ extension View {
     func mexericaTab(_ enabled: Bool) -> some View {
         if enabled {
             toolbar(.hidden, for: .tabBar)
-                .safeAreaPadding(.bottom, 84)
+                .safeAreaPadding(.bottom, 72)
         } else {
             self
         }
