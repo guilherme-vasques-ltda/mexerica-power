@@ -5,8 +5,6 @@
 
 import { randomBytes } from 'node:crypto'
 
-import { AppError } from '@/lib/errors'
-
 import { ObjectId } from 'mongodb'
 
 import { admitFileTransfer } from './admission'
@@ -26,6 +24,7 @@ import type { FileTransferDirection, FileTransferGroup, FileTransferItem } from 
 
 import { config } from '@/config'
 import { getStorageProvider } from '@/lib/storage'
+import { assertConversationReads } from '@/mexerica/transfer-conversation'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
 export type {
@@ -181,17 +180,16 @@ export async function finalizeTransfer(
 
 // Issue presigned GET URLs for every ready item (consumer side). A session-scoped caller reads
 // only its own conversation's groups (MEP-392 r2): knowing another conversation's group id in
-// the same team is not permission. Team-scoped reads keep the creator rule the apps rely on.
+// the same team is not permission. The sender's own upload made before the turn (phone apps)
+// is claimed by the first conversation that reads it (MEP-1285). Team-scoped reads keep the
+// creator rule the apps rely on.
 export async function resolveDownloads(
   scope: TransferScope,
   groupId: string,
 ): Promise<TransferGroupView> {
   const group = await loadGroup(scope, groupId)
 
-  if (scope.sessionId && group.sessionId !== scope.sessionId)
-    throw new AppError(403, 'forbidden', 'This transfer belongs to another conversation')
-  if (!scope.sessionId && group.sessionId && group.userId !== scope.userId)
-    throw new AppError(403, 'forbidden', 'This transfer belongs to another conversation')
+  await assertConversationReads(scope, group)
   const provider = getStorageProvider(scope.teamId.toHexString())
   const items = await fileTransferItems().find({ groupId: group._id }).toArray()
 

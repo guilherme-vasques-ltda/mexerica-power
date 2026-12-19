@@ -1775,6 +1775,30 @@
       "bn": "এই ঠিকানা বা অঞ্চল এই সেবার সাথে মেলে না। সেবার প্যানেল থেকে আবার কপি করুন।",
       "ur": "یہ پتہ یا علاقہ اس سروس سے مطابقت نہیں رکھتا۔ اسے سروس کے پینل سے دوبارہ کاپی کریں۔",
       "gn": "Ko dirección térã región ndoikói ko servicio-pe. Ecopia jey servicio panel-gui."
+    },
+    "transfer_other_conversation": {
+      "match": "any",
+      "en": "This photo or file could not be used in this conversation. Attach it again here and send.",
+      "pt-BR": "Não deu para usar esta foto ou arquivo nesta conversa. Anexe de novo aqui e envie.",
+      "es": "No se pudo usar esta foto o archivo en esta conversación. Adjúntalo de nuevo aquí y envíalo.",
+      "fr": "Impossible d’utiliser cette photo ou ce fichier dans cette conversation. Joignez-le à nouveau ici et envoyez.",
+      "id": "Foto atau file ini tidak bisa dipakai di percakapan ini. Lampirkan lagi di sini lalu kirim.",
+      "ja": "この写真またはファイルはこの会話では使えません。ここでもう一度添付して送信してください。",
+      "ko": "이 사진 또는 파일은 이 대화에서 사용할 수 없습니다. 여기에서 다시 첨부해 보내세요.",
+      "th": "ใช้รูปภาพหรือไฟล์นี้ในการสนทนานี้ไม่ได้ แนบอีกครั้งที่นี่แล้วส่ง",
+      "zh-Hans": "这张照片或文件无法在此对话中使用。请在这里重新附加后发送。",
+      "zh-Hant": "這張照片或檔案無法在此對話中使用。請在這裡重新附加後傳送。",
+      "pt-PT": "Não foi possível usar esta foto ou ficheiro nesta conversa. Anexa-o novamente aqui e envia.",
+      "es-AR": "No se pudo usar esta foto o archivo en esta conversación. Adjuntalo de nuevo acá y envialo.",
+      "it": "Non è stato possibile usare questa foto o questo file in questa conversazione. Allegalo di nuovo qui e invia.",
+      "de": "Dieses Foto oder diese Datei konnte in diesem Gespräch nicht verwendet werden. Häng sie hier noch einmal an und sende sie.",
+      "pl": "Nie udało się użyć tego zdjęcia ani pliku w tej rozmowie. Załącz go ponownie tutaj i wyślij.",
+      "ru": "Это фото или файл нельзя использовать в этом разговоре. Прикрепи его здесь ещё раз и отправь.",
+      "uk": "Це фото або файл не можна використати в цій розмові. Прикріпи його тут ще раз і надішли.",
+      "hi": "यह फ़ोटो या फ़ाइल इस बातचीत में इस्तेमाल नहीं हो सकी। इसे यहाँ फिर से जोड़ें और भेजें।",
+      "bn": "এই ছবি বা ফাইলটি এই কথোপকথনে ব্যবহার করা যায়নি। এখানে আবার সংযুক্ত করে পাঠান।",
+      "ur": "یہ تصویر یا فائل اس گفتگو میں استعمال نہیں ہو سکی۔ اسے یہاں دوبارہ منسلک کریں اور بھیجیں۔",
+      "gn": "Ko ta'ãnga térã archivo ndaikatúi ojeporu ko ñomongetápe. Emoirũ jey ko'ápe ha emondo."
     }
   },
   "forbiddenRoles": {

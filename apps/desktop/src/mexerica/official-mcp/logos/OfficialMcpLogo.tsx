@@ -17,6 +17,9 @@ const LOGOS: Record<OfficialMcpId, string> = {
   junglescout,
 }
 
+/** Black marks on white: drawn light on the dark theme. */
+const MONO = new Set<OfficialMcpId>(['titanos'])
+
 export function OfficialMcpLogo({ id, size = 20 }: { id: OfficialMcpId; size?: number }) {
   return (
     <img
@@ -24,7 +27,7 @@ export function OfficialMcpLogo({ id, size = 20 }: { id: OfficialMcpId; size?: n
       alt=""
       width={size}
       height={size}
-      className="flex-none rounded-[4px] object-contain"
+      className={`flex-none rounded-[4px] object-contain${MONO.has(id) ? ' dark:invert' : ''}`}
       draggable={false}
     />
   )
