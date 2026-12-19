@@ -78,8 +78,6 @@ const voice = {
 const dictationState = {
   enabled: params.get('dictate') !== 'off',
   shortcut: 'CommandOrControl+Alt+Shift+D',
-  phase: 'idle',
-  lastTranscript: 'Enviar a proposta revisada para a Padaria Trigo Bom até sexta.',
 }
 const known: Record<string, (...args: unknown[]) => unknown> = {
   apiUrlSync: () => 'https://voz.exemplo.test',
@@ -174,7 +172,6 @@ const known: Record<string, (...args: unknown[]) => unknown> = {
 
     return { ok: true, state: dictationState }
   },
-  globalDictationCopyLast: () => ({ ok: true, state: dictationState }),
   mexericaBotToolsOffer: () => ({ translation: true }),
   mexericaBotTools: () => ({ transcription: true, translation: false }),
   mexericaLiveCallOptions: (provider: unknown) => ({

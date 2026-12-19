@@ -1,4 +1,3 @@
-import { Copy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import {
@@ -7,9 +6,7 @@ import {
   DEFAULT_GLOBAL_DICTATION_ENABLED,
   DEFAULT_GLOBAL_DICTATION_SHORTCUT,
 } from '../../../../../packages/personal-areas/src/global-dictation'
-import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { comboText, isMac } from '../../lib/platform'
 
@@ -25,7 +22,6 @@ import type { KeyboardEvent } from 'react'
 export function GlobalDictationCard() {
   const [enabled, setEnabled] = useState(DEFAULT_GLOBAL_DICTATION_ENABLED)
   const [shortcut, setShortcut] = useState(DEFAULT_GLOBAL_DICTATION_SHORTCUT)
-  const [lastText, setLastText] = useState('')
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -38,7 +34,6 @@ export function GlobalDictationCard() {
       if (!active) return
       setEnabled(state.enabled)
       setShortcut(state.shortcut || DEFAULT_GLOBAL_DICTATION_SHORTCUT)
-      setLastText(state.lastTranscript ?? '')
     })
 
     return () => {
@@ -61,7 +56,6 @@ export function GlobalDictationCard() {
       if (!result.state.enabled) globalDictation.cancel()
       setEnabled(result.state.enabled)
       setShortcut(result.state.shortcut)
-      setLastText(result.state.lastTranscript ?? '')
       if (!result.ok) setError(result.error ?? t('Could not register that shortcut.'))
     } finally {
       setBusy(false)
@@ -81,14 +75,6 @@ export function GlobalDictationCard() {
     if (!next) return
     setRecording(false)
     void applyConfig(enabled, next)
-  }
-
-  const copyLast = async () => {
-    if (!window.api?.globalDictationCopyLast) return
-    const result = await window.api.globalDictationCopyLast()
-
-    if (result.ok) toast.success(t('Copied'), t('Last dictation copied to clipboard.'))
-    else toast.error(t('Could not copy'), t('Select and copy the text manually.'))
   }
 
   const label = comboText(acceleratorToCombo(shortcut))
@@ -141,21 +127,6 @@ export function GlobalDictationCard() {
           </p>
         )}
       </SettingsRow>
-      <SettingsRow
-        label={t('Last dictation')}
-        description={lastText ? lastText.slice(0, 120) : t('Nothing dictated yet.')}
-        control={
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!lastText}
-            onClick={() => void copyLast()}
-          >
-            <Copy className="size-3.5" aria-hidden />
-            {t('Copy')}
-          </Button>
-        }
-      />
     </SettingsCard>
   )
 }

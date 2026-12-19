@@ -1,37 +1,28 @@
-// Electron main-process bridge for global dictation shortcut registration and clipboard delivery.
-// Registers a real OS globalShortcut (on by default, saved under userData), pauses during local
-// meeting recording, and always copies the dictated transcript to the clipboard.
+// Main-process side of dictation in other apps: registers the system shortcut (on by default,
+// saved under userData), sends each press to one window only, tells every window to drop a
+// capture when a meeting recording starts, and writes the text to the clipboard. It keeps no
+// dictated text.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { app, BrowserWindow, clipboard, globalShortcut } from 'electron'
 
 import {
-  createGlobalDictationController,
   isValidShortcut,
   parseGlobalDictationSettings,
 } from '../../../../../packages/personal-areas/src/global-dictation.ts'
 import { t } from '../i18n'
 
-import type { GlobalDictationState } from '../../../../../packages/personal-areas/src/global-dictation.ts'
+import type { GlobalDictationSettings } from '../../../../../packages/personal-areas/src/global-dictation.ts'
+import type { IpcMainInvokeEvent } from 'electron'
 
-let meetingActive = false
+const meetingWindows = new Set<number>()
+let settings: GlobalDictationSettings = parseGlobalDictationSettings(null)
 let registeredShortcut: string | null = null
-
-const controller = createGlobalDictationController({
-  inserter: {
-    // Native cross-app keystroke injection is not wired; always deliver safely via OS clipboard.
-    insertIntoFocused: async () => false,
-    copyToClipboard: async (text) => {
-      await clipboard.writeText(text)
-    },
-  },
-  isMeetingRecording: () => meetingActive,
-})
 
 const settingsFile = () => join(app.getPath('userData'), 'global-dictation.json')
 
-function readSettings() {
+function readSettings(): GlobalDictationSettings {
   try {
     return parseGlobalDictationSettings(JSON.parse(readFileSync(settingsFile(), 'utf8')))
   } catch {
@@ -39,19 +30,25 @@ function readSettings() {
   }
 }
 
-function saveSettings(enabled: boolean, shortcut: string): void {
+function saveSettings(): void {
   try {
-    writeFileSync(settingsFile(), JSON.stringify({ enabled, shortcut }))
+    writeFileSync(settingsFile(), JSON.stringify(settings))
   } catch {
     // An unwritable profile keeps today's choice for this run only.
   }
 }
 
-function sendToMainWindow(channel: string, payload: unknown): void {
-  const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+/** The oldest open window owns the dictation, so two windows never capture at once. */
+function dictationWindow(): BrowserWindow | undefined {
+  return BrowserWindow.getAllWindows()
+    .filter((win) => !win.isDestroyed())
+    .sort((a, b) => a.id - b.id)[0]
+}
 
-  if (win && !win.isDestroyed()) {
-    win.webContents.send(channel, payload)
+/** Drops any capture in every window; a meeting start also drops the chat's dictation. */
+function broadcastCancel(meeting: boolean): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.send('global-dictation:cancel', { meeting })
   }
 }
 
@@ -67,94 +64,90 @@ function unregisterCurrent(): void {
 
 export function disposeGlobalDictation(): void {
   unregisterCurrent()
-  controller.configure({ enabled: false })
 }
 
 /** Applies the saved choice at launch; a taken shortcut stays off without a prompt. */
 export function initGlobalDictation(): void {
-  const saved = readSettings()
-
-  configureGlobalDictation(saved, { persist: false })
+  configureGlobalDictation(readSettings(), { persist: false })
 }
 
 export function configureGlobalDictation(
   patch: { enabled?: boolean; shortcut?: string },
   options: { persist: boolean } = { persist: true },
-): {
-  ok: boolean
-  error?: string
-  state: GlobalDictationState
-} {
-  const prev = controller.getState()
-  const wantEnabled = patch.enabled ?? prev.enabled
-  const rawShortcut = patch.shortcut !== undefined ? patch.shortcut.trim() : prev.shortcut
+): { ok: boolean; error?: string; state: GlobalDictationSettings } {
+  const shortcut = patch.shortcut !== undefined ? patch.shortcut.trim() : settings.shortcut
 
-  if (patch.shortcut !== undefined && !isValidShortcut(rawShortcut)) {
+  if (!isValidShortcut(shortcut)) {
     return {
       ok: false,
       error: t('Use at least one modifier key with a letter, number or function key.'),
-      state: controller.getState(),
+      state: settings,
     }
   }
-
   unregisterCurrent()
+  if (!(patch.enabled ?? settings.enabled)) {
+    settings = { enabled: false, shortcut }
+    if (options.persist) saveSettings()
+    broadcastCancel(false)
 
-  if (!wantEnabled) {
-    if (options.persist) saveSettings(false, rawShortcut)
-
-    return { ok: true, state: controller.configure({ enabled: false, shortcut: rawShortcut }) }
+    return { ok: true, state: settings }
   }
 
   let registered: boolean
 
   try {
-    registered = globalShortcut.register(rawShortcut, () => {
-      if (meetingActive) {
-        sendToMainWindow('global-dictation:triggered', { pausedForMeeting: true })
-
-        return
-      }
-      sendToMainWindow('global-dictation:triggered', { pausedForMeeting: false })
+    registered = globalShortcut.register(shortcut, () => {
+      dictationWindow()?.webContents.send('global-dictation:triggered', {
+        pausedForMeeting: meetingWindows.size > 0,
+      })
     })
   } catch {
     registered = false
   }
-
   if (!registered) {
+    settings = { enabled: false, shortcut }
+    broadcastCancel(false)
+
     return {
       ok: false,
       error: t('Another app already uses this shortcut. Choose a different one.'),
-      state: controller.configure({ enabled: false, shortcut: rawShortcut }),
+      state: settings,
     }
   }
+  registeredShortcut = shortcut
+  settings = { enabled: true, shortcut }
+  if (options.persist) saveSettings()
 
-  registeredShortcut = rawShortcut
-  if (options.persist) saveSettings(true, rawShortcut)
+  return { ok: true, state: settings }
+}
 
-  return { ok: true, state: controller.configure({ enabled: true, shortcut: rawShortcut }) }
+function setMeetingActive(event: IpcMainInvokeEvent, active: boolean): { ok: boolean } {
+  const id = event.sender.id
+
+  if (active) {
+    if (!meetingWindows.has(id)) {
+      meetingWindows.add(id)
+      event.sender.once('destroyed', () => meetingWindows.delete(id))
+    }
+    broadcastCancel(true)
+  } else meetingWindows.delete(id)
+
+  return { ok: true }
 }
 
 export const globalDictationChannels = {
-  'global-dictation:get-state': () => controller.getState(),
+  'global-dictation:get-state': () => settings,
   'global-dictation:configure': (
     _event: unknown,
     patch: { enabled?: boolean; shortcut?: string },
   ) => configureGlobalDictation(patch),
-  'global-dictation:set-meeting-active': (_event: unknown, active: boolean) => {
-    meetingActive = active
-
-    return { ok: true }
-  },
-  'global-dictation:save-last': async (_event: unknown, text: string) => {
+  'global-dictation:set-meeting-active': (event: IpcMainInvokeEvent, active: unknown) =>
+    setMeetingActive(event, active === true),
+  'global-dictation:copy': (_event: unknown, text: string) => {
     const clean = typeof text === 'string' ? text.trim() : ''
 
-    if (!clean) return { ok: false, state: controller.getState() }
-    const result = await controller.finish(clean)
+    if (clean) void clipboard.writeText(clean)
 
-    return { ok: true, delivery: result.kind, state: controller.getState() }
+    return { ok: Boolean(clean) }
   },
-  'global-dictation:copy-last': async () => ({
-    ok: await controller.copyLastDictation(),
-    state: controller.getState(),
-  }),
 } as const

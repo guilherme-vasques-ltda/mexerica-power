@@ -18,7 +18,7 @@ function fakeStream() {
   return { track, stream: { getTracks: () => [track] } }
 }
 
-function fakeRecorder(onData: (data: Blob) => void) {
+function fakeRecorder(onData: (data: Blob) => void, holdStop = false) {
   let onStop: (() => void) | null = null
   const recorder = {
     state: 'inactive',
@@ -29,6 +29,9 @@ function fakeRecorder(onData: (data: Blob) => void) {
     stop() {
       recorder.state = 'inactive'
       onData(new Blob(['voz']))
+      if (!holdStop) onStop?.()
+    },
+    finishStop() {
       onStop?.()
     },
     addEventListener(_: 'stop', listener: () => void) {
@@ -46,10 +49,13 @@ function setup(overrides: Partial<DictationCaptureDeps> = {}) {
   const grants: ((stream: { getTracks(): FakeTrack[] }) => void)[] = []
   let team: string | null = 'team-a'
   let meeting = false
+  let chat = false
   const capture = createDictationCapture({
     getUserMedia: () => new Promise((resolve) => grants.push(resolve)),
     createRecorder: (_, onData) => fakeRecorder(onData),
-    transcribe: async (teamId) => {
+    transcribe: async (teamId, _blob, _mime, current) => {
+      await Promise.resolve()
+      if (!current()) return ''
       sentTo.push(teamId)
 
       return 'Enviar a proposta até sexta.'
@@ -58,7 +64,7 @@ function setup(overrides: Partial<DictationCaptureDeps> = {}) {
       delivered.push(text)
     },
     activeTeam: () => team,
-    meetingActive: () => meeting,
+    micBusy: () => (meeting ? 'meeting' : chat ? 'dictation' : null),
     inBackground: () => false,
     notify: (notice) => notices.push(notice),
     maxMs: 300_000,
@@ -78,6 +84,9 @@ function setup(overrides: Partial<DictationCaptureDeps> = {}) {
     },
     setMeeting: (next: boolean) => {
       meeting = next
+    },
+    setChat: (next: boolean) => {
+      chat = next
     },
   }
 }
@@ -239,4 +248,93 @@ test('a recorder that fails to stop still releases the microphone and copies not
   assert.equal(track.stopped, true)
   assert.equal(s.capture.phase(), 'idle')
   assert.deepEqual(s.delivered, [])
+})
+
+test('switching teams while recording drops the capture at the next chunk', async () => {
+  let push: (data: Blob) => void = () => {}
+  const s = setup({
+    createRecorder: (_, onData) => {
+      push = onData
+
+      return fakeRecorder(onData)
+    },
+  })
+  const pending = s.capture.toggle()
+  const { track, stream } = fakeStream()
+
+  s.grants[0]!(stream)
+  await pending
+  s.setTeam('team-b')
+  push(new Blob(['fala']))
+  s.setTeam('team-a')
+  await s.capture.stop()
+  assert.equal(track.stopped, true)
+  assert.equal(s.capture.phase(), 'idle')
+  assert.deepEqual(s.sentTo, [])
+  assert.deepEqual(s.notices, ['team_changed'])
+})
+
+test('nothing is sent when the capture is cancelled before the upload starts', async () => {
+  let release: () => void = () => {}
+  const sent: string[] = []
+  const s = setup({
+    transcribe: async (teamId, _blob, _mime, current) => {
+      await new Promise<void>((resolve) => {
+        release = resolve
+      })
+      if (!current()) return ''
+      sent.push(teamId)
+
+      return 'texto'
+    },
+  })
+  const pending = s.capture.toggle()
+
+  s.grants[0]!(fakeStream().stream)
+  await pending
+  const stopping = s.capture.stop()
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  s.capture.cancel()
+  release()
+  await stopping
+  assert.deepEqual(sent, [])
+  assert.deepEqual(s.delivered, [])
+})
+
+test('the chat dictation keeps the microphone; the shortcut waits', async () => {
+  const s = setup()
+
+  s.setChat(true)
+  await s.capture.toggle()
+  assert.equal(s.grants.length, 0)
+  assert.deepEqual(s.notices, ['mic_busy'])
+})
+
+test('a slow stop of an old capture never releases a newer one', async () => {
+  let held: ReturnType<typeof fakeRecorder> | undefined
+  const streams = [fakeStream(), fakeStream()]
+  let next = 0
+  const s = setup({
+    getUserMedia: () => Promise.resolve(streams[next++]!.stream),
+    createRecorder: (_, onData) => {
+      const recorder = fakeRecorder(onData, held === undefined)
+
+      held ??= recorder
+
+      return recorder
+    },
+  })
+
+  await s.capture.toggle()
+  const stopping = s.capture.stop()
+
+  s.capture.cancel()
+  await s.capture.toggle()
+  assert.equal(s.capture.phase(), 'recording')
+  held!.finishStop()
+  await stopping
+  assert.equal(streams[0]!.track.stopped, true)
+  assert.equal(streams[1]!.track.stopped, false)
+  assert.equal(s.capture.phase(), 'recording')
 })

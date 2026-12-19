@@ -6,7 +6,7 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 
 import { useLocalMeetingPhase } from './localMeetingHooks'
-import { startLocalMeeting } from './localMeetingSession'
+import { cancelLocalMeeting, startLocalMeeting } from './localMeetingSession'
 
 import type { NotesScope } from '../personal-notes/contract'
 
@@ -32,6 +32,10 @@ export function LocalMeetingSetup({
   const [participants, setParticipants] = useState('')
   const [consent, setConsent] = useState(false)
   const phase = useLocalMeetingPhase()
+  const close = () => {
+    if (phase === 'starting') cancelLocalMeeting()
+    onClose()
+  }
 
   const start = async () => {
     if (!consent || disabled) return
@@ -54,7 +58,7 @@ export function LocalMeetingSetup({
       aria-labelledby="local-meeting-setup-title"
       className="w-full max-w-[560px] space-y-4 self-center rounded-xl border border-main bg-surface p-4"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose()
+        if (event.key === 'Escape') close()
       }}
     >
       <div className="space-y-1">
@@ -103,7 +107,7 @@ export function LocalMeetingSetup({
         </label>
       </div>
       <div className="flex justify-end gap-2">
-        <Button size="sm" variant="secondary" onClick={onClose}>
+        <Button size="sm" variant="secondary" onClick={close}>
           {t('Cancel')}
         </Button>
         <Button

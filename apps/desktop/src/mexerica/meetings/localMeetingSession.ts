@@ -18,7 +18,11 @@ import {
 import { announceMeetingStarting } from './meetingStartSignal'
 
 import type { NotesScope } from '../personal-notes/contract'
-import type { LocalMeetingUIState } from './localMeetingSave'
+import type {
+  LocalMeetingUIState,
+  MeetingRecoverySource,
+  PendingMeetingRecovery,
+} from './localMeetingSave'
 
 /** Safe ceiling below backend 25 MB / 90 s transcription limits. */
 export const MAX_LOCAL_MEETING_MS = 20 * 60_000
@@ -39,6 +43,8 @@ let elapsedTimer: ReturnType<typeof setInterval> | null = null
 let warnTimer: ReturnType<typeof setTimeout> | null = null
 let capTimer: ReturnType<typeof setTimeout> | null = null
 let startingInFlight = false
+/** Bumped by every start and cancel: a microphone granted to an older attempt is stopped. */
+let attempt = 0
 let unloadBound = false
 let uiState: LocalMeetingUIState = IDLE_LOCAL_MEETING_UI
 
@@ -74,11 +80,7 @@ function ensureUnloadGuard(): void {
   if (unloadBound || typeof window === 'undefined') return
   unloadBound = true
   window.addEventListener('beforeunload', (event) => {
-    if (
-      uiState.phase === 'recording' ||
-      uiState.phase === 'transcribing' ||
-      uiState.phase === 'saving'
-    ) {
+    if (uiState.phase !== 'idle') {
       event.preventDefault()
       event.returnValue = ''
     }
@@ -102,6 +104,21 @@ export function dismissMeetingRecovery(): void {
   emit(IDLE_LOCAL_MEETING_UI)
 }
 
+function startTimers(startedAt: number): void {
+  elapsedTimer = setInterval(() => emit({ elapsedMs: Math.max(0, Date.now() - startedAt) }), 500)
+  warnTimer = setTimeout(() => {
+    emit({ warningShown: true })
+    toast.info(
+      t('2 minutes left'),
+      t('Local recordings stop automatically at 20 minutes to keep transcription reliable.'),
+    )
+  }, WARN_LOCAL_MEETING_MS)
+  capTimer = setTimeout(() => {
+    toast.info(t('Time limit reached'), t('Stopping and saving your meeting note now.'))
+    void stopAndSaveLocalMeeting()
+  }, MAX_LOCAL_MEETING_MS)
+}
+
 export async function startLocalMeeting(input: {
   scope: NotesScope
   title: string
@@ -119,59 +136,51 @@ export async function startLocalMeeting(input: {
     return false
   }
   ensureUnloadGuard()
+  const mine = ++attempt
+  const title = input.title.trim() || t('Local meeting')
+
   startingInFlight = true
   announceMeetingStarting()
-  emit({ phase: 'starting', title: input.title.trim() || t('Local meeting'), error: null })
+  setMeetingActiveFlag(true)
+  emit({ phase: 'starting', title, error: null })
 
   try {
     const mic = await navigator.mediaDevices.getUserMedia({ audio: true })
 
+    if (mine !== attempt) {
+      for (const track of mic.getTracks()) track.stop()
+
+      return false
+    }
     activeStream = mic
-    activeChunks = []
+    const chunks: Blob[] = []
+    const recorder = new MediaRecorder(mic)
+
+    activeChunks = chunks
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunks.push(event.data)
+    }
+    activeRecorder = recorder
+    recorder.start(1_000)
+    const startedAt = Date.now()
+
     activeScope = input.scope
     activeParticipants = input.participants
     activeOnSaved = input.onSaved
-
-    const startedAt = Date.now()
-    const recorder = new MediaRecorder(mic)
-
-    recorder.ondataavailable = (event) => {
-      if (event.data.size > 0) activeChunks.push(event.data)
-    }
-    recorder.start(1_000)
-    activeRecorder = recorder
     controller.start({
       meetingId: crypto.randomUUID(),
-      title: input.title.trim() || t('Local meeting'),
+      title,
       consentConfirmed: true,
       includeSystemAudio: false,
       nowMs: startedAt,
     })
-    setMeetingActiveFlag(true)
-    elapsedTimer = setInterval(() => {
-      const started = controller.getState().startedAtMs ?? startedAt
-
-      emit({ elapsedMs: Math.max(0, Date.now() - started) })
-    }, 500)
-    warnTimer = setTimeout(() => {
-      emit({ warningShown: true })
-      toast.info(
-        t('2 minutes left'),
-        t('Local recordings stop automatically at 20 minutes to keep transcription reliable.'),
-      )
-    }, WARN_LOCAL_MEETING_MS)
-    capTimer = setTimeout(() => {
-      toast.info(t('Time limit reached'), t('Stopping and saving your meeting note now.'))
-      void stopAndSaveLocalMeeting()
-    }, MAX_LOCAL_MEETING_MS)
+    startTimers(startedAt)
     emit({ phase: 'recording', elapsedMs: 0, warningShown: false, recovery: null })
 
     return true
   } catch {
-    releaseMedia()
-    activeChunks = []
-    controller.cancel()
-    emit(IDLE_LOCAL_MEETING_UI)
+    if (mine !== attempt) return false
+    cancelLocalMeeting()
     toast.error(
       t('Could not start recording'),
       t('Check microphone permission in your system settings and try again.'),
@@ -179,11 +188,13 @@ export async function startLocalMeeting(input: {
 
     return false
   } finally {
-    startingInFlight = false
+    if (mine === attempt) startingInFlight = false
   }
 }
 
+/** Drops the recording or a start still waiting for the microphone; nothing is transcribed. */
 export function cancelLocalMeeting(): void {
+  attempt += 1
   try {
     if (activeRecorder && activeRecorder.state !== 'inactive') activeRecorder.stop()
   } catch {
@@ -194,42 +205,78 @@ export function cancelLocalMeeting(): void {
   activeScope = null
   activeParticipants = []
   activeOnSaved = undefined
+  startingInFlight = false
   controller.cancel()
   emit(IDLE_LOCAL_MEETING_UI)
 }
 
-export async function retrySaveMeetingRecovery(): Promise<void> {
-  const recovery = uiState.recovery
-
-  if (!recovery) return
-  emit({ phase: 'saving', error: null })
+async function saveRecovery(recovery: PendingMeetingRecovery): Promise<void> {
+  emit({ phase: 'saving', error: null, recovery })
   try {
     await saveMeetingNote(recovery)
-    controller.markSaved(recovery.noteId)
-    toast.success(t('Meeting saved to Notes'), t('Added under the Meetings category.'))
-    const onSaved = activeOnSaved
-
-    activeOnSaved = undefined
-    emit(IDLE_LOCAL_MEETING_UI)
-    onSaved?.(recovery.noteId)
   } catch {
     controller.fail('Could not save meeting note')
-    emit({ phase: 'error', error: t('Could not save meeting note') })
+    emit({ phase: 'error', error: t('Could not save meeting note'), recovery })
     toast.error(
       t('Could not save meeting note'),
       t('Your meeting text is kept here. Retry saving or copy it.'),
     )
+
+    return
   }
+  controller.markSaved(recovery.noteId)
+  const audioKept = !recovery.transcribed && recovery.audioBlob !== null
+
+  toast.success(
+    t('Meeting saved to Notes'),
+    audioKept
+      ? t('Added under Meetings. Audio was kept in the bar so you can download it.')
+      : t('Added under the Meetings category.'),
+  )
+  const onSaved = activeOnSaved
+
+  activeOnSaved = undefined
+  activeScope = null
+  activeParticipants = []
+  if (audioKept) emit({ phase: 'error', error: t('Audio kept for download'), recovery })
+  else emit(IDLE_LOCAL_MEETING_UI)
+  onSaved?.(recovery.noteId)
+}
+
+async function transcribeInto(
+  source: MeetingRecoverySource,
+  audio: Blob,
+  noteId?: string,
+): Promise<PendingMeetingRecovery> {
+  const result = await transcribeMeetingBlob(source.scope, audio, source.mimeType, source.startedAt)
+
+  return buildMeetingRecovery(source, { ...result, audio }, noteId)
+}
+
+/** Saves again; audio that never got a transcript is transcribed again first. */
+export async function retrySaveMeetingRecovery(): Promise<void> {
+  const recovery = uiState.recovery
+
+  if (!recovery) return
+  if (recovery.transcribed || !recovery.audioBlob) return saveRecovery(recovery)
+  emit({ phase: 'transcribing', error: null })
+  await saveRecovery(await transcribeInto(recovery.source, recovery.audioBlob, recovery.noteId))
 }
 
 export async function stopAndSaveLocalMeeting(): Promise<void> {
   if (uiState.phase !== 'recording') return
   const recorder = activeRecorder
+  const chunks = activeChunks
   const scope = activeScope
-  const participants = [...activeParticipants]
   const snapshot = controller.markTranscribing(Date.now())
-  const startedAt = snapshot.startedAtMs ?? Date.now()
-  const mimeType = recorder?.mimeType || 'audio/webm'
+  const source = {
+    scope,
+    title: snapshot.title,
+    startedAt: snapshot.startedAtMs ?? Date.now(),
+    durationMs: snapshot.durationMs,
+    participants: [...activeParticipants],
+    mimeType: recorder?.mimeType || 'audio/webm',
+  }
 
   emit({ phase: 'transcribing' })
   try {
@@ -237,63 +284,14 @@ export async function stopAndSaveLocalMeeting(): Promise<void> {
   } finally {
     releaseMedia()
   }
-
-  const blob = new Blob(activeChunks, { type: mimeType })
-
   activeChunks = []
-  if (!scope) {
+  if (!source.scope) {
     controller.cancel()
     emit(IDLE_LOCAL_MEETING_UI)
 
     return
   }
+  const audio = new Blob(chunks, { type: source.mimeType })
 
-  const { transcriptLines, transcriptExcerpt, keepAudio } = await transcribeMeetingBlob(
-    scope,
-    blob,
-    mimeType,
-    startedAt,
-  )
-  const recovery = buildMeetingRecovery({
-    scope,
-    title: snapshot.title,
-    startedAt,
-    durationMs: snapshot.durationMs,
-    participants,
-    transcriptLines,
-    transcriptExcerpt,
-    audioBlob: keepAudio ? blob : null,
-    mimeType,
-  })
-
-  emit({ phase: 'saving', recovery })
-  try {
-    await saveMeetingNote(recovery)
-    controller.markSaved(recovery.noteId)
-    toast.success(
-      t('Meeting saved to Notes'),
-      keepAudio
-        ? t('Added under Meetings. Audio was kept in the bar so you can download it.')
-        : t('Added under the Meetings category.'),
-    )
-    const onSaved = activeOnSaved
-
-    activeOnSaved = undefined
-    activeScope = null
-    activeParticipants = []
-    if (keepAudio) emit({ phase: 'error', error: t('Audio kept for download'), recovery })
-    else emit(IDLE_LOCAL_MEETING_UI)
-    onSaved?.(recovery.noteId)
-  } catch {
-    controller.fail('Could not save meeting note')
-    emit({
-      phase: 'error',
-      error: t('Could not save meeting note'),
-      recovery: { ...recovery, audioBlob: blob.size > 0 ? blob : null },
-    })
-    toast.error(
-      t('Could not save meeting note'),
-      t('Your meeting text is kept here. Retry saving or copy it.'),
-    )
-  }
+  await saveRecovery(await transcribeInto({ ...source, scope: source.scope }, audio))
 }

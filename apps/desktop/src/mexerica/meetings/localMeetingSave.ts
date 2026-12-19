@@ -14,6 +14,15 @@ import type { NotesScope } from '../personal-notes/contract'
 /** Safe ceiling below backend 25 MB / 90 s transcription limits. */
 export const MAX_LOCAL_AUDIO_BYTES = 22 * 1024 * 1024
 
+export type MeetingRecoverySource = {
+  scope: NotesScope
+  title: string
+  startedAt: number
+  durationMs: number
+  participants: string[]
+  mimeType: string
+}
+
 export type PendingMeetingRecovery = {
   noteId: string
   scope: NotesScope
@@ -22,6 +31,9 @@ export type PendingMeetingRecovery = {
   audioBlob: Blob | null
   mimeType: string
   startedAt: number
+  /** False while the audio still waits for a transcript; a retry transcribes it again. */
+  transcribed: boolean
+  source: MeetingRecoverySource
 }
 
 export type LocalMeetingUIState = {
@@ -47,7 +59,11 @@ export function stopRecorderSafely(recorder: MediaRecorder | null): Promise<void
 
   return new Promise<void>((resolve) => {
     recorder.addEventListener('stop', () => resolve(), { once: true })
-    recorder.stop()
+    try {
+      recorder.stop()
+    } catch {
+      resolve()
+    }
   })
 }
 
@@ -102,17 +118,17 @@ export async function transcribeMeetingBlob(
   }
 }
 
-export function buildMeetingRecovery(input: {
-  scope: NotesScope
-  title: string
-  startedAt: number
-  durationMs: number
-  participants: string[]
-  transcriptLines: MeetingTranscriptLine[]
-  transcriptExcerpt: string | undefined
-  audioBlob: Blob | null
-  mimeType: string
-}): PendingMeetingRecovery {
+export function buildMeetingRecovery(
+  source: MeetingRecoverySource,
+  transcript: {
+    transcriptLines: MeetingTranscriptLine[]
+    transcriptExcerpt: string | undefined
+    audio: Blob
+    keepAudio: boolean
+  },
+  noteId: string = crypto.randomUUID(),
+): PendingMeetingRecovery {
+  const input = { ...source, ...transcript }
   const built = buildMeetingNote({
     title: input.title || t('Local meeting'),
     startedAt: new Date(input.startedAt),
@@ -137,13 +153,15 @@ export function buildMeetingRecovery(input: {
   })
 
   return {
-    noteId: crypto.randomUUID(),
-    scope: input.scope,
+    noteId,
+    scope: source.scope,
     title: built.title,
     body: built.body,
-    audioBlob: input.audioBlob,
-    mimeType: input.mimeType,
-    startedAt: input.startedAt,
+    audioBlob: transcript.keepAudio && transcript.audio.size > 0 ? transcript.audio : null,
+    mimeType: source.mimeType,
+    startedAt: source.startedAt,
+    transcribed: !transcript.keepAudio,
+    source,
   }
 }
 

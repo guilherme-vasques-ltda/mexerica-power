@@ -5,6 +5,9 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { isLocalMeetingRecording } from '../meetings/localMeetingSession'
+
+import { cancelDictationSession } from './dictationSession'
 import { globalDictation, onDictationNotice } from './globalDictationSession'
 
 import type { DictationNotice } from './globalDictationCapture'
@@ -34,6 +37,12 @@ function showNotice(notice: DictationNotice): void {
       break
     case 'no_team':
       toast.info(t('Dictation stopped'), t('Sign in and open a team to use dictation.'))
+      break
+    case 'mic_busy':
+      toast.info(
+        t('Dictation paused'),
+        t('The microphone is already recording in a conversation. Finish that first.'),
+      )
       break
     case 'team_changed':
       toast.info(t('Dictation stopped'), t('You changed teams, so this dictation was discarded.'))
@@ -78,13 +87,24 @@ export function GlobalDictationHost() {
 
   useEffect(() => {
     const offNotice = onDictationNotice(showNotice)
-    const offTrigger = window.api?.onGlobalDictationTriggered?.(() => {
+    const offTrigger = window.api?.onGlobalDictationTriggered?.((payload) => {
+      if (payload.pausedForMeeting) {
+        globalDictation.cancel()
+        showNotice('paused_for_meeting')
+
+        return
+      }
       void globalDictation.toggle()
+    })
+    const offCancel = window.api?.onGlobalDictationCancel?.(({ meeting }) => {
+      globalDictation.cancel()
+      if (meeting && !isLocalMeetingRecording()) cancelDictationSession()
     })
 
     return () => {
       offNotice()
       offTrigger?.()
+      offCancel?.()
       globalDictation.cancel()
     }
   }, [])

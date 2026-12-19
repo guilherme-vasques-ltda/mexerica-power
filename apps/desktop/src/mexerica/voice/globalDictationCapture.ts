@@ -6,6 +6,7 @@ export type DictationPhase = 'idle' | 'starting' | 'recording' | 'transcribing'
 
 export type DictationNotice =
   | 'paused_for_meeting'
+  | 'mic_busy'
   | 'no_team'
   | 'mic_unavailable'
   | 'listening_in_background'
@@ -28,10 +29,17 @@ type Recorder = {
 export type DictationCaptureDeps = {
   getUserMedia: () => Promise<Stream>
   createRecorder: (stream: Stream, onData: (data: Blob) => void) => Recorder
-  transcribe: (teamId: string, blob: Blob, mimeType: string) => Promise<string>
+  /** `current` turns false once the capture is cancelled: nothing may be sent after that. */
+  transcribe: (
+    teamId: string,
+    blob: Blob,
+    mimeType: string,
+    current: () => boolean,
+  ) => Promise<string>
   deliver: (text: string) => Promise<void>
   activeTeam: () => string | null
-  meetingActive: () => boolean
+  /** Another capture holding the microphone: a meeting recording or the chat's dictation. */
+  micBusy: () => 'meeting' | 'dictation' | null
   inBackground: () => boolean
   notify: (notice: DictationNotice) => void
   maxMs: number
@@ -82,8 +90,10 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
 
   async function start(): Promise<void> {
     if (phase !== 'idle') return
-    if (deps.meetingActive()) {
-      deps.notify('paused_for_meeting')
+    const busy = deps.micBusy()
+
+    if (busy) {
+      deps.notify(busy === 'meeting' ? 'paused_for_meeting' : 'mic_busy')
 
       return
     }
@@ -119,7 +129,14 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     chunks = []
     try {
       const next = deps.createRecorder(granted, (data) => {
-        if (mine === generation && data.size > 0) chunks.push(data)
+        if (mine !== generation) return
+        if (deps.activeTeam() !== teamId) {
+          cancel()
+          deps.notify('team_changed')
+
+          return
+        }
+        if (data.size > 0) chunks.push(data)
       })
 
       recorder = next
@@ -142,6 +159,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     if (phase !== 'recording') return
     const mine = generation
     const active = recorder
+    const own = stream
     const mimeType = active?.mimeType || 'audio/webm'
     const team = teamId
 
@@ -156,7 +174,8 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     } catch {
       chunks = []
     } finally {
-      release()
+      if (mine === generation) release()
+      else for (const track of own?.getTracks() ?? []) track.stop()
     }
     if (mine !== generation) return
     const blob = new Blob(chunks, { type: mimeType })
@@ -176,7 +195,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
       return
     }
     try {
-      const text = (await deps.transcribe(team, blob, mimeType)).trim()
+      const text = (await deps.transcribe(team, blob, mimeType, () => mine === generation)).trim()
 
       if (mine !== generation) return
       if (!text) deps.notify('no_speech')
@@ -200,7 +219,7 @@ export function createDictationCapture(deps: DictationCaptureDeps) {
     },
     /** The shortcut: starts when idle, stops and copies while recording, ignored mid-step. */
     toggle(): Promise<void> {
-      if (phase === 'recording' && deps.meetingActive()) {
+      if (phase === 'recording' && deps.micBusy()) {
         cancel()
 
         return Promise.resolve()
