@@ -22,7 +22,8 @@ type MicKind = 'chat' | 'global' | 'meeting'
 let holder: { id: number; kind: MicKind } | null = null
 let takingOver = false
 const releaseWaiters = new Set<() => void>()
-const watched = new Set<number>()
+/** Bumped whenever a renderer's page goes away, so a claim made by the old page is void. */
+const pages = new Map<number, number>()
 let lastFocusedWindow: number | null = null
 let settings: GlobalDictationSettings = parseGlobalDictationSettings(null)
 let registeredShortcut: string | null = null
@@ -153,17 +154,18 @@ function setHolder(next: typeof holder): void {
 function watch(sender: WebContents): void {
   const id = sender.id
 
-  if (watched.has(id)) return
-  watched.add(id)
+  if (pages.has(id)) return
+  pages.set(id, 0)
   const forget = () => {
+    pages.set(id, (pages.get(id) ?? 0) + 1)
     if (holder?.id === id) setHolder(null)
   }
 
   sender.on('did-navigate', forget)
-  sender.once('render-process-gone', forget)
+  sender.on('render-process-gone', forget)
   sender.once('destroyed', () => {
-    watched.delete(id)
     forget()
+    pages.delete(id)
   })
 }
 
@@ -184,15 +186,17 @@ function released(): Promise<void> {
 /** Nothing shares the microphone; a meeting waits for a dictation to stop, then takes it. */
 async function claimMic(sender: WebContents, kind: MicKind): Promise<boolean> {
   if (takingOver) return false
+  watch(sender)
   if (holder) {
     if (kind !== 'meeting' || holder.kind === 'meeting') return false
+    const page = pages.get(sender.id)
+
     takingOver = true
     broadcastCancel(true)
     await released()
     takingOver = false
-    if (sender.isDestroyed()) return false
+    if (holder || sender.isDestroyed() || pages.get(sender.id) !== page) return false
   } else if (kind === 'meeting') broadcastCancel(true)
-  watch(sender)
   setHolder({ id: sender.id, kind })
 
   return true

@@ -9171,6 +9171,7 @@
   "Waiting for logs…": "กำลังรอล็อก…",
   "Waiting for memory to free up on {name}. The message goes out by itself.": "กำลังรอให้หน่วยความจำว่างบน {name} ข้อความจะส่งเอง",
   "Waiting for metrics": "กำลังรอเมตริก",
+  "Waiting for microphone permission…": "กำลังรอสิทธิ์ใช้ไมโครโฟน…",
   "Waiting for plan approval": "กำลังรอการอนุมัติแผน",
   "Waiting for quiet hours to end.": "รอให้ช่วงเวลาเงียบสิ้นสุด",
   "Waiting for risk.": "กำลังรอความเสี่ยง",

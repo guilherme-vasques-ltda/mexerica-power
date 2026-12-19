@@ -119,3 +119,32 @@ test('a release for another kind never frees the holder', async () => {
   assert.deepEqual(await mic(a, 'claim', 'chat'), { ok: false })
   await mic(a, 'release', 'meeting')
 })
+
+test('a meeting is refused when the dictation never lets go, and nothing is overwritten', async () => {
+  const a = sender()
+  const b = sender()
+
+  await mic(a, 'claim', 'global')
+  assert.deepEqual(await mic(b, 'claim', 'meeting'), { ok: false })
+  assert.deepEqual(await mic(b, 'claim', 'chat'), { ok: false })
+  await mic(a, 'release', 'global')
+  assert.deepEqual(await mic(b, 'claim', 'chat'), { ok: true })
+  await mic(b, 'release', 'chat')
+})
+
+test('a page that reloads while its meeting waits never gets the microphone', async () => {
+  const a = sender()
+  const b = sender()
+  const c = sender()
+
+  await mic(b, 'claim', 'chat')
+  await mic(b, 'release', 'chat')
+  await mic(a, 'claim', 'chat')
+  const meeting = mic(b, 'claim', 'meeting')
+
+  b.handlers['did-navigate']!()
+  await mic(a, 'release', 'chat')
+  assert.deepEqual(await meeting, { ok: false })
+  assert.deepEqual(await mic(c, 'claim', 'chat'), { ok: true })
+  await mic(c, 'release', 'chat')
+})

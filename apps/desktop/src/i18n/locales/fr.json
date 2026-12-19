@@ -9171,6 +9171,7 @@
   "Waiting for logs…": "En attente des journaux…",
   "Waiting for memory to free up on {name}. The message goes out by itself.": "En attente de mémoire libre sur {name}. Le message partira tout seul.",
   "Waiting for metrics": "En attente des métriques",
+  "Waiting for microphone permission…": "En attente de l’autorisation du micro…",
   "Waiting for plan approval": "En attente de l’approbation du plan",
   "Waiting for quiet hours to end.": "En attente de la fin des heures calmes.",
   "Waiting for risk.": "En attente du risque.",

@@ -16,12 +16,30 @@ import {
   subscribeLocalMeeting,
 } from './localMeetingSession'
 
+import type { LocalMeetingUIState } from './localMeetingSession'
+
 const formatElapsed = (elapsedMs: number) => {
   const totalSec = Math.max(0, Math.floor(elapsedMs / 1_000))
   const min = Math.floor(totalSec / 60)
   const sec = totalSec % 60
 
   return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+}
+
+function statusText(state: LocalMeetingUIState): string {
+  switch (state.phase) {
+    case 'starting':
+      return t('Waiting for microphone permission…')
+    case 'recording':
+      return `${t('Recording locally')} · ${formatElapsed(state.elapsedMs)}`
+    case 'transcribing':
+      return t('Transcribing meeting…')
+    case 'saving':
+      return t('Saving to Meetings…')
+    case 'idle':
+    case 'error':
+      return state.error ?? t('Could not save meeting note')
+  }
 }
 
 /**
@@ -44,7 +62,7 @@ export function LocalMeetingIndicator() {
     return () => clearInterval(timer)
   }, [state.recovery])
 
-  if (state.phase === 'idle' || state.phase === 'starting') return null
+  if (state.phase === 'idle') return null
   if (state.recovery && !recoveryForActiveTeam()) return null
 
   return (
@@ -58,15 +76,14 @@ export function LocalMeetingIndicator() {
       ) : (
         <CheckCircle2 className="size-4 shrink-0 text-secondary" aria-hidden />
       )}
-      <span className="font-medium">
-        {state.phase === 'recording'
-          ? `${t('Recording locally')} · ${formatElapsed(state.elapsedMs)}`
-          : state.phase === 'transcribing'
-            ? t('Transcribing meeting…')
-            : state.phase === 'saving'
-              ? t('Saving to Meetings…')
-              : (state.error ?? t('Could not save meeting note'))}
-      </span>
+      <span className="font-medium">{statusText(state)}</span>
+
+      {state.phase === 'starting' && (
+        <Button size="xs" variant="ghost" onClick={cancelLocalMeeting}>
+          <X className="size-3.5" aria-hidden />
+          {t('Cancel')}
+        </Button>
+      )}
 
       {state.phase === 'recording' && (
         <>

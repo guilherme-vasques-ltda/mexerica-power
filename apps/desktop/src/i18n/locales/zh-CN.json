@@ -9171,6 +9171,7 @@
   "Waiting for logs…": "正在等待日志…",
   "Waiting for memory to free up on {name}. The message goes out by itself.": "正在等待 {name} 释放内存，消息会自动发送。",
   "Waiting for metrics": "等待指标数据",
+  "Waiting for microphone permission…": "正在等待麦克风权限…",
   "Waiting for plan approval": "等待计划批准",
   "Waiting for quiet hours to end.": "等待免打扰时段结束。",
   "Waiting for risk.": "等待风险信息。",

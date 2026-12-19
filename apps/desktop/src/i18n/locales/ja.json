@@ -9171,6 +9171,7 @@
   "Waiting for logs…": "ログを待機中…",
   "Waiting for memory to free up on {name}. The message goes out by itself.": "{name} のメモリが空くのを待っています。メッセージは自動で送信されます。",
   "Waiting for metrics": "メトリクスを待機中",
+  "Waiting for microphone permission…": "マイクの許可を待っています…",
   "Waiting for plan approval": "プランの承認を待っています",
   "Waiting for quiet hours to end.": "サイレント時間の終了を待っています。",
   "Waiting for risk.": "リスクを待っています。",

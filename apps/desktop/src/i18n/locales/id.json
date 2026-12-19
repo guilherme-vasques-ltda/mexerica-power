@@ -9171,6 +9171,7 @@
   "Waiting for logs…": "Menunggu log…",
   "Waiting for memory to free up on {name}. The message goes out by itself.": "Menunggu memori kosong di {name}. Pesan terkirim sendiri.",
   "Waiting for metrics": "Menunggu metrik",
+  "Waiting for microphone permission…": "Menunggu izin mikrofon…",
   "Waiting for plan approval": "Menunggu persetujuan rencana",
   "Waiting for quiet hours to end.": "Menunggu jam tenang selesai.",
   "Waiting for risk.": "Menunggu risiko.",

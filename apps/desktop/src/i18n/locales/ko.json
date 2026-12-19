@@ -9171,6 +9171,7 @@
   "Waiting for logs…": "로그 대기 중…",
   "Waiting for memory to free up on {name}. The message goes out by itself.": "{name}의 메모리가 비기를 기다리는 중입니다. 메시지는 자동으로 전송됩니다.",
   "Waiting for metrics": "메트릭 대기 중",
+  "Waiting for microphone permission…": "마이크 권한을 기다리는 중…",
   "Waiting for plan approval": "계획 승인을 기다리는 중",
   "Waiting for quiet hours to end.": "방해 금지 시간이 끝날 때까지 대기 중입니다.",
   "Waiting for risk.": "위험 정보를 기다리는 중입니다.",
