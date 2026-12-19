@@ -88,7 +88,9 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
       `${NAMES[provider]} is connected through Composio: run tools through POST /teams/:teamId/composio/execute instead of asking for a raw token.`,
     )
   }
-  requireDirectGoogleOAuth()
+  if (provider === 'gmail' || provider === 'google-drive' || provider === 'google-calendar') {
+    requireDirectGoogleOAuth()
+  }
   blockRawWriteTokenHandout(NAMES[provider])
 })
 

@@ -73,6 +73,8 @@ const CANONICAL_ROUTES: { method: string; path: RegExp }[] = [
   { method: 'POST', path: /^\/personal-credentials\/gmail\/send$/u },
   { method: 'POST', path: /^\/personal-credentials\/linear\/graphql$/u },
   { method: 'POST', path: /^\/personal-credentials\/github\/write$/u },
+  { method: 'POST', path: /^\/personal-credentials\/github\/read$/u },
+  { method: 'POST', path: /^\/personal-credentials\/google\/read$/u },
   { method: 'POST', path: /^\/composio\/execute$/u },
   // A Gmail message proposed for the owner's review (MEP-805); it sends nothing.
   { method: 'POST', path: /^\/composio\/gmail-reviews$/u },
@@ -122,6 +124,15 @@ const GITHUB_READ_ROUTES = [
   /^\/github-installations\/\d+\/repositories\/[^/]+\/[^/]+\/actions\/runs$/u,
 ]
 
+// Conversation runtimes may also request a downscoped GitHub App token (git/read-only,
+// never issues/pull_requests write or personal fallback) and commit trailers; dashboard
+// panels remain restricted to GITHUB_READ_ROUTES, and /install-url stays denied (MEP-900).
+const GITHUB_CONVERSATION_ROUTES = [
+  ...GITHUB_READ_ROUTES,
+  /^\/github-installations\/\d+\/token$/u,
+  /^\/github-installations\/session-trailer$/u,
+]
+
 // Connector discovery and read/proxy surfaces stay on their canonical
 // handlers so they retain the same team-role, member allow-list, audit, and
 // response behavior as Desktop. Raw credential paths that participate in a
@@ -133,10 +144,8 @@ function conversationConnectorApiPathAllowed(method: string, path: string): bool
   // denied; only the already-bound instance's proxy subtree is exposed.
   if (/^\/grafana-instances\/[^/]+\/proxy\//u.test(path)) return true
   if (method !== 'GET') return false
-  // GitHub installations expose only explicit non-secret read routes to conversation
-  // and panel principals; /token, /install-url, and /session-trailer stay denied (MEP-900).
   if (/^\/github-installations(?:\/|$)/u.test(path)) {
-    return GITHUB_READ_ROUTES.some((pattern) => pattern.test(path))
+    return GITHUB_CONVERSATION_ROUTES.some((pattern) => pattern.test(path))
   }
   if (/^\/connectors\/?$/u.test(path)) return true
   const match = /^\/([^/]+)(?:\/(.*))?$/u.exec(path)

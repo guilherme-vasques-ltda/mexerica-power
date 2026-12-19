@@ -19,6 +19,8 @@ export type ProvenanceConversationSnapshot = Pick<
   | 'teamId'
   | 'archivedAt'
   | 'kind'
+  | 'title'
+  | 'avatar'
   | 'external'
   | 'delegation'
   | 'webhookId'

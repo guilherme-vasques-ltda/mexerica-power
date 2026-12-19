@@ -6,13 +6,25 @@ import { normalizeConversationTriggerRun } from '@/lib/agent/conversation-trigge
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { getNuphosUserById } from '@/lib/identity'
 
-import {
+import { sanitizeProvenanceLabel } from './connector-provenance-format'
+import { DIRECT_APP_SOURCES, originFromSource } from './connector-provenance-turn'
+
+import type {
+  AutomationProvenanceOrigin,
+  ResolvedProvenance,
+  TokenProvenance,
+} from './connector-provenance-format'
+import type { ProvenanceConversationSnapshot } from './connector-provenance-turn'
+import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
+
+export {
   provenanceHandoutMetadata,
   stampDirectGmailMimeMessage,
   stampGitHubWritePayload,
   stampLinearMutationVariables,
 } from './connector-provenance-direct'
-import {
+export type { ProvenanceHandoutMetadata } from './connector-provenance-direct'
+export {
   appendProvenanceBlock,
   appendProvenanceStamp,
   escapeProvenanceHtml,
@@ -22,71 +34,29 @@ import {
   isTokenProvenance,
   sanitizeProvenanceLabel,
 } from './connector-provenance-format'
-import {
+export type {
+  AutomationProvenanceOrigin,
+  ProvenanceFormat,
+  ResolvedProvenance,
+  TokenProvenance,
+} from './connector-provenance-format'
+export {
   applyProvenanceToExternalPayload,
   enforceComposioToolProvenance,
   enforceComposioToolProvenanceWithFields,
   stampComposioToolArguments,
 } from './connector-provenance-payloads'
-import {
+export type { ExternalPayloadTarget } from './connector-provenance-payloads'
+export {
   classifyComposioToolProvenance,
   isProvenanceStampedComposioTool,
 } from './connector-provenance-tools'
-import {
-  DIRECT_APP_SOURCES,
-  originFromSource,
-  resolveTurnOwnerRequestId,
-  resolveTurnProvenanceToken,
-} from './connector-provenance-turn'
-
-import type { ProvenanceHandoutMetadata } from './connector-provenance-direct'
-import type {
-  AutomationProvenanceOrigin,
-  ProvenanceFormat,
-  ResolvedProvenance,
-  TokenProvenance,
-} from './connector-provenance-format'
-import type { ExternalPayloadTarget } from './connector-provenance-payloads'
-import type { ComposioProvenanceAction } from './connector-provenance-tools'
-import type {
-  ProvenanceConversationSnapshot,
-  TurnProvenanceArgs,
-} from './connector-provenance-turn'
-import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
-
-export {
-  appendProvenanceBlock,
-  appendProvenanceStamp,
-  applyProvenanceToExternalPayload,
-  classifyComposioToolProvenance,
-  enforceComposioToolProvenance,
-  enforceComposioToolProvenanceWithFields,
-  escapeProvenanceHtml,
-  escapeProvenanceMarkdown,
-  formatProvenanceLine,
-  formatProvenanceStamp,
-  isProvenanceStampedComposioTool,
-  isTokenProvenance,
-  provenanceHandoutMetadata,
-  resolveTurnOwnerRequestId,
-  resolveTurnProvenanceToken,
-  sanitizeProvenanceLabel,
-  stampComposioToolArguments,
-  stampDirectGmailMimeMessage,
-  stampGitHubWritePayload,
-  stampLinearMutationVariables,
-}
+export type { ComposioProvenanceAction } from './connector-provenance-tools'
+export { resolveTurnOwnerRequestId, resolveTurnProvenanceToken } from './connector-provenance-turn'
 export type {
-  AutomationProvenanceOrigin,
-  ComposioProvenanceAction,
-  ExternalPayloadTarget,
   ProvenanceConversationSnapshot,
-  ProvenanceFormat,
-  ProvenanceHandoutMetadata,
-  ResolvedProvenance,
-  TokenProvenance,
   TurnProvenanceArgs,
-}
+} from './connector-provenance-turn'
 
 export type ResolveProvenanceInput = {
   ownerUserId: string
@@ -206,8 +176,12 @@ function contextMatchesDirectTurn(
 
 function hasActivePendingUnsignedSteer(
   entries: ProvenanceConversationSnapshot['pendingUnsignedSteers'],
+  activeTurnKey: string | undefined,
 ): boolean {
-  return Array.isArray(entries) && entries.length > 0
+  if (!Array.isArray(entries) || entries.length === 0) return false
+  const key = activeTurnKey?.trim()
+
+  return !key || entries.some((entry) => !entry.turnKey || entry.turnKey === key)
 }
 
 function conversationMatchesOwner(
@@ -217,8 +191,10 @@ function conversationMatchesOwner(
   expectedTeamId: string | null | undefined,
 ): boolean {
   if (!conv || conv.archivedAt || conv.userId !== ownerUserId) return false
-  if (hasActivePendingUnsignedSteer(conv.pendingUnsignedSteers)) return false
-  if (!contextMatchesDirectTurn(conv.claudeCodePreviewContext, reqId)) return false
+  const ctx = conv.claudeCodePreviewContext
+
+  if (!contextMatchesDirectTurn(ctx, reqId)) return false
+  if (hasActivePendingUnsignedSteer(conv.pendingUnsignedSteers, ctx?.activeTurnKey)) return false
   if (expectedTeamId && conv.teamId !== expectedTeamId) return false
   const rawSource = conv.metadata?.source?.trim().toLowerCase()
 
@@ -267,10 +243,22 @@ export function resolveConnectorProvenance(input: ResolveProvenanceInput): Resol
   return { kind: 'automation', origin: origin ?? 'trigger', botTitle }
 }
 
+function trustedBotTitleFor(
+  conv: ProvenanceConversationSnapshot | null | undefined,
+): string | null {
+  if (!conv || conv.kind === 'channel' || conv.avatar == null) return null
+
+  return typeof conv.title === 'string' && conv.title.trim() ? conv.title : null
+}
+
 export async function resolveProvenanceForClaims(
   claims: ProvenanceClaims,
 ): Promise<ResolvedProvenance> {
   const conversation = await getConversationBySessionId(claims.sid).catch(() => null)
+  const botConv =
+    claims.botId && claims.botId !== claims.sid
+      ? await getConversationBySessionId(claims.botId).catch(() => null)
+      : conversation
   const actor =
     claims.sub !== claims.own ? await getNuphosUserById(claims.sub).catch(() => null) : null
 
@@ -286,5 +274,6 @@ export async function resolveProvenanceForClaims(
     ownerRequestId: claims.req ?? null,
     conversation,
     botSessionId: claims.botId ?? claims.sid,
+    trustedBotLabel: trustedBotTitleFor(botConv),
   })
 }

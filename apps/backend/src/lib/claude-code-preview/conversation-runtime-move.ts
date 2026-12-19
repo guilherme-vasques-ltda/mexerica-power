@@ -189,6 +189,7 @@ export async function moveConversationRuntime(
           runtimeOperation: '',
           claudeCodePreviewContext: '',
           claudeCodePreview: '',
+          pendingUnsignedSteers: '',
           ...(pick ? {} : { initialSessionConfig: '' }),
         },
       },

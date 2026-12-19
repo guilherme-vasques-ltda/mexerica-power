@@ -70,6 +70,25 @@ const rawHandoutBlocked = (providerName: string) =>
     `Raw ${providerName} bearer tokens with write scope are only issued to direct human sessions; use the server-side proxy endpoints so provenance is enforced on the server for every turn.`,
   )
 
+/** Returns true only for authenticated direct human sessions (never conversation runtimes, panels, CLI tokens, or agent runs). */
+export function isDirectHumanSessionPrincipal(
+  authorization: string | undefined,
+  principal?: TokenHandoutPrincipal,
+): boolean {
+  const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null
+
+  if (token && (verifyPreviewMcpToken(token) || verifyDashboardPanelToken(token))) return false
+  if (!principal) return true
+
+  return (
+    typeof principal.sessionId === 'string' &&
+    principal.sessionId.length > 0 &&
+    !principal.conversationAgent &&
+    !principal.cliToken &&
+    !principal.agentRun
+  )
+}
+
 /**
  * Never hand out raw write-scoped provider bearers to conversation runtimes, dashboard
  * panels, CLI tokens, or agent runs — only authenticated direct human sessions (MEP-900).
@@ -79,20 +98,8 @@ export function requireDirectConversationTokenHandout(
   authorization: string | undefined,
   principal?: TokenHandoutPrincipal,
 ): Promise<void> {
-  const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : null
-
-  if (token && (verifyPreviewMcpToken(token) || verifyDashboardPanelToken(token))) {
+  if (!isDirectHumanSessionPrincipal(authorization, principal)) {
     throw rawHandoutBlocked(providerName)
-  }
-  if (principal) {
-    const isDirectHumanSession =
-      typeof principal.sessionId === 'string' &&
-      principal.sessionId.length > 0 &&
-      !principal.conversationAgent &&
-      !principal.cliToken &&
-      !principal.agentRun
-
-    if (!isDirectHumanSession) throw rawHandoutBlocked(providerName)
   }
 
   return Promise.resolve()
@@ -198,4 +205,47 @@ export function githubWriteUrl(input: {
   return input.method === 'PATCH'
     ? `${base}/pulls/comments/${num}`
     : `${base}/pulls/${num}/comments`
+}
+
+const GITHUB_READ_ONLY_DOWNSCOPED_PERMS = new Set([
+  'metadata',
+  'issues',
+  'pull_requests',
+  'actions',
+  'checks',
+  'statuses',
+  'commit_statuses',
+  'deployments',
+  'environments',
+  'packages',
+  'pages',
+  'repository_projects',
+  'organization_projects',
+  'members',
+  'vulnerability_alerts',
+  'secret_scanning_alerts',
+  'security_events',
+])
+
+/**
+ * Intersects an installation's granted permissions with the safe runtime subset:
+ * keeps `contents` (write if granted and not readOnly, else read) for git clone/push and
+ * downgrades all other allowed scopes to `read` (never `issues: write` or `pull_requests: write`).
+ */
+export function intersectGithubDownscopedPermissions(
+  granted: Record<string, string> | undefined,
+  options?: { readOnly?: boolean },
+): Record<string, string> {
+  const out: Record<string, string> = {}
+
+  for (const [key, level] of Object.entries(granted ?? {})) {
+    if (level !== 'read' && level !== 'write' && level !== 'admin') continue
+    if (key === 'contents') {
+      out.contents = !options?.readOnly && level === 'write' ? 'write' : 'read'
+      continue
+    }
+    if (GITHUB_READ_ONLY_DOWNSCOPED_PERMS.has(key)) out[key] = 'read'
+  }
+
+  return out
 }

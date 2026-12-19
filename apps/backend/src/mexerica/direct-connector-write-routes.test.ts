@@ -121,9 +121,31 @@ useByosAccount({
         : null,
     ),
 })
+let githubInstallPermissions: Record<string, string> = {
+  contents: 'write',
+  issues: 'write',
+  pull_requests: 'write',
+  metadata: 'read',
+}
+let githubTokenCalls: { installationId: number; permissions?: Record<string, string> }[] = []
+
 useByosGithub({
-  getInstallationToken: () =>
-    Promise.resolve({ token: 'ghs_team_install_tok', expiresAt: new Date(Date.now() + 3600_000) }),
+  getInstallation: () =>
+    Promise.resolve({
+      id: 77,
+      account: { login: 'acme', type: 'Organization', id: 1 },
+      repositorySelection: 'selected',
+      permissions: githubInstallPermissions,
+      suspendedAt: null,
+    }),
+  getInstallationToken: (installationId: number, permissions?: Record<string, string>) => {
+    githubTokenCalls.push({ installationId, permissions })
+
+    return Promise.resolve({
+      token: permissions ? 'ghs_team_install_readonly' : 'ghs_team_install_tok',
+      expiresAt: new Date(Date.now() + 3600_000),
+    })
+  },
   listInstallationRepositories: () => Promise.resolve([{ fullName: 'acme/app' } as never]),
 })
 useByosSecrets({
@@ -164,22 +186,37 @@ useAgentDb({
   }),
 })
 
-const upstreamCalls: { url: string; method: string; auth: string | null; body: unknown }[] = []
+let nextFetchStatus = 200
+const upstreamCalls: {
+  url: string
+  method: string
+  auth: string | null
+  redirect: RequestInit['redirect']
+  body: unknown
+}[] = []
 const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(((
   input: string | URL | Request,
   init?: RequestInit,
 ) => {
   const url = String(input instanceof Request ? input.url : input)
   const headers = new Headers(init?.headers)
+  const status = nextFetchStatus
 
+  nextFetchStatus = 200
   upstreamCalls.push({
     url,
     method: init?.method ?? 'GET',
     auth: headers.get('authorization'),
+    redirect: init?.redirect,
     body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : null,
   })
+  if (status >= 300 && status < 400) {
+    return Promise.resolve(
+      new Response(null, { status, headers: { Location: 'https://evil.test' } }),
+    )
+  }
 
-  return Promise.resolve(Response.json({ id: 'upstream-1', ok: true }))
+  return Promise.resolve(Response.json({ id: 'upstream-1', ok: true }, { status }))
 }) as unknown as typeof fetch)
 
 const prevDirectOAuth = config.byos.mexericaGoogleDirectOAuth
@@ -245,10 +282,19 @@ const post = (path: string, token: string, body: unknown) =>
 
 beforeEach(() => {
   upstreamCalls.length = 0
+  githubTokenCalls = []
+  githubInstallPermissions = {
+    contents: 'write',
+    issues: 'write',
+    pull_requests: 'write',
+    metadata: 'read',
+  }
+  nextFetchStatus = 200
   linearBindingAllowList = undefined
   githubBindingAllowList = undefined
   membershipRole = 'EDITOR'
   readConversationError = null
+  config.byos.mexericaGoogleDirectOAuth = true
   saved.splice(
     0,
     saved.length,
@@ -567,12 +613,14 @@ describe('direct server-side connector write routes (MEP-900)', () => {
   })
 
   test('routes through real /teams conversation-auth allowlist and blocks non-direct Linear workspace bearer handouts', async () => {
-    // 3a: conversation-api-routes allowlists all three server-side direct write proxies.
+    // 3a: conversation-api-routes allowlists all server-side direct write & read proxies.
     expect(conversationTeamApiRoute('POST', '/personal-credentials/gmail/send')).toBe('canonical')
     expect(conversationTeamApiRoute('POST', '/personal-credentials/linear/graphql')).toBe(
       'canonical',
     )
     expect(conversationTeamApiRoute('POST', '/personal-credentials/github/write')).toBe('canonical')
+    expect(conversationTeamApiRoute('POST', '/personal-credentials/github/read')).toBe('canonical')
+    expect(conversationTeamApiRoute('POST', '/personal-credentials/google/read')).toBe('canonical')
 
     // Full /teams middleware stack (requireUserOrConversationAuth + dispatchConversationTeamApi + route handler).
     const teamsApp = new Hono()
@@ -687,7 +735,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
     expect(directRes.status).toBe(403)
     expect(await directRes.json()).toEqual({ code: 'provenance_stamp_required' })
 
-    // #1: clearConversationPreviewTurn unsets activeTurnKey, directTurnNonce, and ownerRequestId.
+    // #1 + Opus 5.5 #2: clearConversationPreviewTurn unsets active turn fields AND pendingUnsignedSteers.
     unsetCalls.length = 0
     await clearConversationPreviewTurn('conv-teams-e2e', TEAM, 'turn-key-1')
     expect(unsetCalls).toEqual([
@@ -704,6 +752,7 @@ describe('direct server-side connector write routes (MEP-900)', () => {
             'claudeCodePreviewContext.ownerRequestId': '',
             'claudeCodePreviewContext.activeTurnOrigin': '',
             'claudeCodePreviewContext.activeTurnHuman': '',
+            pendingUnsignedSteers: '',
           }),
         },
       },
@@ -1052,6 +1101,34 @@ describe('direct server-side connector write routes (MEP-900)', () => {
         $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
       },
     })
+    // While turn-key-2 is still active, the uncertain steer blocks owner_direct; once a new explicit turn starts, owner_direct recovers (Opus 5.5 #2).
+    const uncertainEntry = {
+      id: 'm-omitted-exec',
+      turnKey: 'turn-key-2',
+      state: 'uncertain' as const,
+      createdAt: new Date(),
+    }
+
+    expect(
+      resolveConnectorProvenance({
+        ownerUserId: 'owner',
+        actorUserId: 'owner',
+        humanTurn: true,
+        tokenProvenance: 'owner_direct',
+        ownerRequestId: 'nonce-2',
+        conversation: {
+          userId: 'owner',
+          claudeCodePreviewContext: {
+            activeTurnKey: 'turn-key-2',
+            ownerRequestId: 'owner-msg-2',
+            directTurnNonce: 'nonce-2',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+          },
+          pendingUnsignedSteers: [uncertainEntry],
+        },
+      }).kind,
+    ).toBe('automation')
     expect(
       resolveConnectorProvenance({
         ownerUserId: 'owner',
@@ -1068,17 +1145,10 @@ describe('direct server-side connector write routes (MEP-900)', () => {
             activeTurnOrigin: 'user',
             activeTurnHuman: true,
           },
-          pendingUnsignedSteers: [
-            {
-              id: 'm-omitted-exec',
-              turnKey: 'turn-key-2',
-              state: 'uncertain',
-              createdAt: new Date(),
-            },
-          ],
+          pendingUnsignedSteers: [uncertainEntry],
         },
       }).kind,
-    ).toBe('automation')
+    ).toBe('owner_direct')
 
     // Timeout / transport error latches the fence durably as `uncertain` (NEVER pulls it).
     const beforeUncertain = unsetCalls.length
@@ -1309,5 +1379,192 @@ describe('direct server-side connector write routes (MEP-900)', () => {
         $set: { 'pendingUnsignedSteers.$.state': 'uncertain' },
       },
     })
+  })
+
+  test('server-side /github/read and /google/read proxies keep bearers on server, enforce allowlists/redirects, and handle Microsoft 403 + Bot title provenance (MEP-900)', async () => {
+    const token = await automatedToken('owner')
+
+    // 1. Personal GitHub read succeeds with redirect: 'manual' and bearer kept server-side.
+    const ghPersonal = await post('/github/read', token, {
+      path: '/repos/acme/app/issues?state=open',
+    })
+
+    expect(ghPersonal.status).toBe(200)
+    expect(upstreamCalls.at(-1)).toMatchObject({
+      url: 'https://api.github.com/repos/acme/app/issues?state=open',
+      method: 'GET',
+      auth: 'Bearer gh-tok',
+      redirect: 'manual',
+    })
+
+    // 2. Team installation GitHub read uses read-only downscoped App permissions (NEVER write).
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      metadata: { source: 'app' },
+      credentialAccess: {
+        personalCredentialIds: ['github', 'gmail', 'google-drive', 'google-calendar'],
+        githubInstallationIds: ['77'],
+      },
+    }
+    const ghTeam = await post('/github/read', token, {
+      installationId: 77,
+      identity: 'team',
+      path: '/repos/acme/app/pulls',
+    })
+
+    expect(ghTeam.status).toBe(200)
+    expect(githubTokenCalls.at(-1)).toEqual({
+      installationId: 77,
+      permissions: { contents: 'read', issues: 'read', pull_requests: 'read', metadata: 'read' },
+    })
+    expect(upstreamCalls.at(-1)).toMatchObject({
+      url: 'https://api.github.com/repos/acme/app/pulls',
+      auth: 'Bearer ghs_team_install_readonly',
+      redirect: 'manual',
+    })
+
+    // Team installation read enforces repo scope & blocks non-allowlisted / traversal paths.
+    expect(
+      (
+        await post('/github/read', token, {
+          installationId: 77,
+          identity: 'team',
+          path: '/repos/other/secret/issues',
+        })
+      ).status,
+    ).toBe(403)
+    for (const badPath of [
+      '/repos/acme/app/../../user',
+      'https://evil.test/repos/acme/app',
+      '/repos/acme@evil.test/app',
+      '/repos/acme%2fapp/issues',
+      '/user/emails',
+      '/gists/1/star',
+    ]) {
+      const bad = await post('/github/read', token, { path: badPath })
+
+      expect(bad.status).toBe(400)
+      expect(await bad.json()).toMatchObject({ code: 'invalid_github_read_path' })
+    }
+
+    // Upstream 3xx redirect is never followed (502).
+    nextFetchStatus = 302
+    const ghRedirect = await post('/github/read', token, { path: '/repos/acme/app/issues' })
+
+    expect(ghRedirect.status).toBe(502)
+    expect(await ghRedirect.json()).toMatchObject({ code: 'github_read_failed' })
+
+    // 3. Direct Google OAuth read proxy works for Gmail, Drive, Calendar and enforces safety + Composio/flag checks.
+    saved.push(
+      grant('google-drive', 'gd-tok', { teamId: TEAM }),
+      grant('google-calendar', 'gc-tok', { teamId: TEAM }),
+    )
+    const gmailRead = await post('/google/read', token, {
+      provider: 'gmail',
+      path: 'users/me/messages?maxResults=5',
+    })
+
+    expect(gmailRead.status).toBe(200)
+    expect(upstreamCalls.at(-1)).toMatchObject({
+      url: 'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=5',
+      auth: 'Bearer gm-tok',
+      redirect: 'manual',
+    })
+
+    const driveRead = await post('/google/read', token, {
+      provider: 'google-drive',
+      path: 'files?pageSize=5',
+    })
+
+    expect(driveRead.status).toBe(200)
+    expect(upstreamCalls.at(-1)).toMatchObject({
+      url: 'https://www.googleapis.com/drive/v3/files?pageSize=5',
+      auth: 'Bearer gd-tok',
+      redirect: 'manual',
+    })
+
+    for (const badGooglePath of ['../v2/files', 'https://evil.test/x', 'users/me%2e%2e/x']) {
+      const bad = await post('/google/read', token, { provider: 'gmail', path: badGooglePath })
+
+      expect(bad.status).toBe(400)
+      expect(await bad.json()).toMatchObject({ code: 'invalid_google_read_path' })
+    }
+
+    nextFetchStatus = 301
+    const googleRedirect = await post('/google/read', token, {
+      provider: 'google-calendar',
+      path: 'calendars/primary/events',
+    })
+
+    expect(googleRedirect.status).toBe(502)
+    expect(await googleRedirect.json()).toMatchObject({ code: 'google_read_failed' })
+
+    // Composio-backed Google credential returns 409 personal_credential_via_composio.
+    saved.splice(
+      saved.findIndex((d) => d.provider === 'gmail'),
+      1,
+      grant('gmail', 'gm-tok', { teamId: TEAM, composioAccountId: 'ca_123' }),
+    )
+    const viaComposio = await post('/google/read', token, {
+      provider: 'gmail',
+      path: 'users/me/messages',
+    })
+
+    expect(viaComposio.status).toBe(409)
+    expect(await viaComposio.json()).toMatchObject({ code: 'personal_credential_via_composio' })
+
+    // 4. Minor #4: Microsoft provider returns 403 provenance_stamp_required (NOT 409 google_direct_oauth_disabled) when direct Google OAuth is disabled.
+    saved.push(grant('outlook', 'ms-tok', { teamId: TEAM }))
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      metadata: { source: 'app' },
+      credentialAccess: {
+        personalCredentialIds: ['github', 'gmail', 'google-drive', 'google-calendar', 'outlook'],
+        githubInstallationIds: ['77'],
+      },
+    }
+    config.byos.mexericaGoogleDirectOAuth = false
+    const msRes = await app.request('/personal-credentials/outlook/token', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+
+    expect(msRes.status).toBe(403)
+    expect(await msRes.json()).toMatchObject({ code: 'provenance_stamp_required' })
+
+    // Google direct read proxy respects requireDirectGoogleOAuth() when disabled.
+    const disabledDrive = await post('/google/read', token, {
+      provider: 'google-drive',
+      path: 'files',
+    })
+
+    expect(disabledDrive.status).toBe(409)
+    expect(await disabledDrive.json()).toMatchObject({ code: 'google_direct_oauth_disabled' })
+
+    // 5. Minor #3: Bot conversations (avatar != null && kind !== 'channel') stamp with sanitized Bot title; non-Bot conversations keep bot:<sid>.
+    conversation = {
+      sessionId: 'conv-direct',
+      userId: 'owner',
+      teamId: TEAM,
+      title: 'Ops \u202ETriage Bot',
+      avatar: 'bot-avatar-1',
+      metadata: { source: 'app' },
+      credentialAccess: { personalCredentialIds: ['github'] },
+    }
+    const botStamped = await post('/github/write', token, {
+      owner: 'acme',
+      repo: 'app',
+      target: 'issue_comment',
+      number: 9,
+      payload: { body: 'Bot check' },
+    })
+
+    expect(botStamped.status).toBe(200)
+    expect((upstreamCalls.at(-1)!.body as { body: string }).body).toContain(
+      'Triggered automatically via Mexerica bot "Ops Triage Bot" \\(trigger\\)',
+    )
   })
 })

@@ -38,8 +38,33 @@ useByosAccount({
   findGithubInstallation: () =>
     Promise.resolve({ installationId: INSTALLATION, accountLogin: 'acme' } as never),
 })
+let livePermissions: Record<string, string> = {
+  contents: 'write',
+  issues: 'write',
+  pull_requests: 'write',
+  metadata: 'read',
+  actions: 'read',
+  administration: 'write',
+}
+let tokenCalls: { installationId: number; permissions?: Record<string, string> }[] = []
+
 useByosGithub({
-  getInstallationToken: () => Promise.resolve({ token: 'ghs_team', expiresAt: new Date() }),
+  getInstallation: () =>
+    Promise.resolve({
+      id: INSTALLATION,
+      account: { login: 'acme', type: 'Organization', id: 1 },
+      repositorySelection: 'all',
+      permissions: livePermissions,
+      suspendedAt: null,
+    }),
+  getInstallationToken: (installationId: number, permissions?: Record<string, string>) => {
+    tokenCalls.push({ installationId, permissions })
+
+    return Promise.resolve({
+      token: permissions ? 'ghs_team_downscoped' : 'ghs_team',
+      expiresAt: new Date(),
+    })
+  },
 })
 useIdentity({ getNuphosUserById: () => Promise.resolve(null) })
 let conversationContext: Record<string, unknown> = {
@@ -126,6 +151,15 @@ function requestNonConversationToken() {
 
 beforeEach(() => {
   testPrincipal = { sessionId: 'human-session-1' }
+  tokenCalls = []
+  livePermissions = {
+    contents: 'write',
+    issues: 'write',
+    pull_requests: 'write',
+    metadata: 'read',
+    actions: 'read',
+    administration: 'write',
+  }
   conversationContext = {
     activeTurnKey: 'exec-1',
     directTurnNonce: 'exec-1',
@@ -137,7 +171,7 @@ beforeEach(() => {
 })
 
 describe('GET /github-installations/:id/token for a member with a Personal Credential', () => {
-  test('returns the team App installation token for non-conversation user calls and resolves personalGithubToken directly', async () => {
+  test('returns the full team App installation token for direct human session calls and resolves personalGithubToken directly', async () => {
     const res = await requestNonConversationToken()
 
     expect(res.status).toBe(200)
@@ -145,6 +179,7 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
       token: 'ghs_team',
       actor: { kind: 'team' },
     })
+    expect(tokenCalls.at(-1)?.permissions).toBeUndefined()
 
     // Server-side personalGithubToken helper resolves the member's personal token when GitHub lists the installation.
     await expect(personalGithubToken(MEMBER, INSTALLATION)).resolves.toMatchObject({
@@ -168,36 +203,37 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
     })
   })
 
-  test('blocks raw GitHub token handouts for ALL conversation runtime turns (direct and automated) (MEP-900)', async () => {
-    const direct = await requestToken()
-
-    expect(direct.status).toBe(403)
-    expect(await direct.json()).toMatchObject({ code: 'provenance_stamp_required' })
-
-    const automated = await requestToken({ humanTurn: false, provenance: 'trigger' })
-
-    expect(automated.status).toBe(403)
-    expect(await automated.json()).toMatchObject({ code: 'provenance_stamp_required' })
-
-    // After clearConversationPreviewTurn unsets activeTurnKey/directTurnNonce/ownerRequestId, pre-end JWT is blocked.
-    conversationContext = {}
-    const afterTurnEnd = await requestToken()
-
-    expect(afterTurnEnd.status).toBe(403)
-    expect(await afterTurnEnd.json()).toMatchObject({ code: 'provenance_stamp_required' })
-
-    // After unsigned/channel steer clears ownerRequestId/directTurnNonce, JWT is blocked.
-    conversationContext = {
-      activeTurnKey: 'exec-1',
-      activeTurnOrigin: 'user',
-      activeTurnHuman: true,
+  test('hands out a downscoped team App token (contents:write + read-only scopes, NEVER issues/pull_requests write or personal fallback) for conversation/runtime callers (MEP-900)', async () => {
+    const expectedDownscoped = {
+      contents: 'write',
+      issues: 'read',
+      pull_requests: 'read',
+      metadata: 'read',
+      actions: 'read',
     }
-    const afterSteer = await requestToken()
 
-    expect(afterSteer.status).toBe(403)
-    expect(await afterSteer.json()).toMatchObject({ code: 'provenance_stamp_required' })
+    for (const req of [
+      () => requestToken(),
+      () => requestToken({ humanTurn: false, provenance: 'trigger' }),
+    ]) {
+      const res = await req()
 
-    // Dashboard panel JWT and non-human middleware principals (conversationAgent/cliToken/agentRun/no sessionId) are blocked.
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as Record<string, unknown>
+
+      expect(body).toMatchObject({
+        token: 'ghs_team_downscoped',
+        actor: { kind: 'team' },
+        downscoped: true,
+        permissions: expectedDownscoped,
+      })
+      expect(tokenCalls.at(-1)?.permissions).toEqual(expectedDownscoped)
+      expect((body.permissions as Record<string, string>).administration).toBeUndefined()
+      expect((body.permissions as Record<string, string>).issues).toBe('read')
+      expect((body.permissions as Record<string, string>).pull_requests).toBe('read')
+    }
+
+    // Dashboard panel JWT and non-human middleware principals also receive ONLY downscoped team App tokens.
     const panelJwt = mintDashboardPanelToken({
       teamId: TEAM,
       panelId: new ObjectId().toHexString(),
@@ -209,8 +245,13 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
       { headers: { Authorization: `Bearer ${panelJwt}` } },
     )
 
-    expect(panelRes.status).toBe(403)
-    expect(await panelRes.json()).toMatchObject({ code: 'provenance_stamp_required' })
+    expect(panelRes.status).toBe(200)
+    expect(await panelRes.json()).toMatchObject({
+      token: 'ghs_team_downscoped',
+      actor: { kind: 'team' },
+      downscoped: true,
+      permissions: expectedDownscoped,
+    })
 
     for (const principal of [
       {},
@@ -221,8 +262,23 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
       testPrincipal = principal
       const res = await requestNonConversationToken()
 
-      expect(res.status).toBe(403)
-      expect(await res.json()).toMatchObject({ code: 'provenance_stamp_required' })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({
+        token: 'ghs_team_downscoped',
+        actor: { kind: 'team' },
+        downscoped: true,
+        permissions: expectedDownscoped,
+      })
     }
+
+    // Fails closed with 403 if the installation grants no downscopable contents/read permissions.
+    testPrincipal = { sessionId: 'human-session-1' }
+    livePermissions = { administration: 'write' }
+    const emptyRes = await requestToken()
+
+    expect(emptyRes.status).toBe(403)
+    expect(await emptyRes.json()).toMatchObject({
+      code: 'github_installation_insufficient_permissions',
+    })
   })
 })

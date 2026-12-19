@@ -29,9 +29,13 @@ if [ -z "${NUPHOS_TOKEN:-}" ]; then
 fi
 
 team_enc="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$team_id")"
-proxy_path="/teams/${team_enc}/personal-credentials/gmail/send"
+read_path="/teams/${team_enc}/personal-credentials/google/read"
+send_path="/teams/${team_enc}/personal-credentials/gmail/send"
 composio_path="/teams/${team_enc}/composio/execute"
 
-echo "Raw Google Workspace write bearer tokens are never persisted in the runtime (MEP-900)." >&2
-echo "Use server-side proxies instead: POST ${base}${proxy_path} (direct Gmail) or POST ${base}${composio_path} (Composio)." >&2
+echo "Raw Google Workspace OAuth bearer tokens are never persisted in the runtime (MEP-900)." >&2
+echo "Use the server-side proxies instead (no ~/.google/*.env file is created):" >&2
+echo "  Direct OAuth read (${provider}): POST ${base}${read_path} {\"provider\":\"${provider}\",\"path\":\"...\"}" >&2
+echo "  Direct Gmail send (stamped):     POST ${base}${send_path}" >&2
+echo "  Mexerica Plugins (Composio):     POST ${base}${composio_path}" >&2
 exit 1

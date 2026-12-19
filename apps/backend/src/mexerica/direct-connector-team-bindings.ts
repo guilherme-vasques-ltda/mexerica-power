@@ -4,7 +4,11 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { canPrincipalsUseAllowList, isPrivateAccess } from '@/lib/byos/access'
 import { findGithubInstallation, findLinearWorkspace } from '@/lib/byos/account'
 import { canMintCredentials } from '@/lib/byos/credential-role'
-import { getInstallationToken, listInstallationRepositories } from '@/lib/byos/github'
+import {
+  getInstallation,
+  getInstallationToken,
+  listInstallationRepositories,
+} from '@/lib/byos/github'
 import { getAccessTokenWithExpiry, LinearReconnectRequired } from '@/lib/byos/linear'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
@@ -16,6 +20,8 @@ import {
   personalGithubToken,
   personalLinearToken,
 } from '@/lib/personal-credentials'
+
+import { intersectGithubDownscopedPermissions } from './direct-connector-write-helpers'
 
 import type { AgentRef } from '@/lib/agents/identity'
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
@@ -104,7 +110,7 @@ async function resolveOptionalPersonalToken(params: {
       throw new AppError(
         403,
         'personal_identity_forbidden',
-        `Personal ${params.provider} identity is not permitted for this conversation turn`,
+        `Personal ${params.provider} identity is not permitted`,
       )
     }
 
@@ -116,7 +122,7 @@ async function resolveOptionalPersonalToken(params: {
     throw new AppError(
       404,
       'personal_credential_not_connected',
-      `This member has not connected personal ${params.provider} for this team connector`,
+      `Personal ${params.provider} is not connected`,
     )
   }
 
@@ -137,18 +143,10 @@ export async function resolveTeamLinearProxyToken(params: {
   )
 
   if (!(await canMintCredentials(claims.tid, [claims.sub, claims.own]))) {
-    throw new AppError(
-      403,
-      'forbidden',
-      'Linear workspace proxy requires editor or administrator role',
-    )
+    throw new AppError(403, 'forbidden', 'Linear workspace proxy requires editor or admin role')
   }
   if (!effectiveAccess.linearWorkspaceIds.includes(params.bindingId)) {
-    throw new AppError(
-      403,
-      'linear_workspace_agent_access_denied',
-      'This Linear workspace is not enabled for this agent session',
-    )
+    throw new AppError(403, 'linear_workspace_agent_access_denied', 'Linear workspace not enabled')
   }
   const teamId = parseObjectId(claims.tid, 'teamId')
   const binding = await findLinearWorkspace(teamId, parseObjectId(params.bindingId, 'bindingId'))
@@ -164,65 +162,95 @@ export async function resolveTeamLinearProxyToken(params: {
 
   if (personal) return { claims, token: personal }
   try {
-    const { token } = await getAccessTokenWithExpiry(teamId, binding)
-
-    return { claims, token }
+    return { claims, token: (await getAccessTokenWithExpiry(teamId, binding)).token }
   } catch (error) {
     if (error instanceof LinearReconnectRequired) {
       throw new AppError(
         409,
         'linear_reconnect_required',
-        'Linear authorization expired or was revoked. Reconnect the Linear workspace to continue.',
+        'Reconnect the Linear workspace to continue.',
       )
     }
     throw error
   }
 }
 
-export async function resolveTeamGithubProxyToken(params: {
+async function resolveSelectedGithubBinding(params: {
+  claims: PreviewMcpClaims
+  effectiveAccess: DirectConnectorCredentialAccess
+  installationId: number
+  repo?: { owner: string; repo: string }
+}) {
+  const key = String(params.installationId)
+  const selectedIds = params.effectiveAccess.githubInstallationIds
+
+  if (selectedIds !== undefined && !selectedIds.includes(key)) {
+    throw new AppError(
+      403,
+      'github_installation_agent_access_denied',
+      'GitHub installation not enabled',
+    )
+  }
+  const binding = await findGithubInstallation(
+    parseObjectId(params.claims.tid, 'teamId'),
+    params.installationId,
+  )
+
+  if (!binding)
+    throw new AppError(404, 'github_installation_not_found', 'GitHub installation not found')
+  if (params.repo) {
+    const repos = await listInstallationRepositories(params.installationId)
+    const targetRepo = `${params.repo.owner}/${params.repo.repo}`.toLowerCase()
+
+    if (!repos.some((entry) => entry.fullName.toLowerCase() === targetRepo)) {
+      throw new AppError(
+        403,
+        'github_repo_not_in_installation',
+        `Repository ${params.repo.owner}/${params.repo.repo} is not in installation ${key}`,
+      )
+    }
+  }
+
+  return binding
+}
+
+type TeamGithubBaseParams = {
   authorization: string
   installationId: number
-  owner: string
-  repo: string
+  repo?: { owner: string; repo: string }
   getCredentialAccess: GetDirectConnectorCredentialAccess
   identity?: 'personal' | 'team'
   expectedTeamId?: string
-}): Promise<{ claims: PreviewMcpClaims; token: string }> {
+}
+
+async function resolveGithubProxyTokenBase(
+  params: TeamGithubBaseParams & { requireWriteRole: boolean },
+): Promise<{ claims: PreviewMcpClaims; personal: string | null }> {
   const { claims, role, effectiveAccess } = await authenticateBindingProxyCaller(
     params.authorization,
     params.getCredentialAccess,
     params.expectedTeamId,
   )
 
-  if (!(await canMintCredentials(claims.tid, [claims.sub, claims.own]))) {
+  if (
+    params.requireWriteRole &&
+    !(await canMintCredentials(claims.tid, [claims.sub, claims.own]))
+  ) {
     throw new AppError(403, 'forbidden', 'GitHub writes require editor or administrator role')
   }
-  const key = String(params.installationId)
-  const selectedIds = effectiveAccess.githubInstallationIds
+  const binding = await resolveSelectedGithubBinding({
+    claims,
+    effectiveAccess,
+    installationId: params.installationId,
+    repo: params.repo,
+  })
 
-  if (selectedIds !== undefined && !selectedIds.includes(key)) {
-    throw new AppError(
-      403,
-      'github_installation_agent_access_denied',
-      'This GitHub installation is not enabled for this agent session',
-    )
-  }
-  const teamId = parseObjectId(claims.tid, 'teamId')
-  const binding = await findGithubInstallation(teamId, params.installationId)
-
-  if (!binding) {
-    throw new AppError(404, 'github_installation_not_found', 'GitHub installation not found')
-  }
-  assertBindingAccess(claims, role, binding.access, 'github_access_denied')
-  const repos = await listInstallationRepositories(params.installationId)
-  const targetRepo = `${params.owner}/${params.repo}`.toLowerCase()
-
-  if (!repos.some((entry) => entry.fullName.toLowerCase() === targetRepo)) {
-    throw new AppError(
-      403,
-      'github_repo_not_in_installation',
-      `Repository ${params.owner}/${params.repo} does not belong to GitHub installation ${key}`,
-    )
+  if (params.requireWriteRole) {
+    assertBindingAccess(claims, role, binding.access, 'github_access_denied')
+  } else if (
+    !canPrincipalsUseAllowList(binding.access?.memberAllowList, [claims.sub, claims.own])
+  ) {
+    throw new AppError(403, 'github_access_denied', 'Connector restricted to specific team members')
   }
   const personal = await resolveOptionalPersonalToken({
     provider: 'github',
@@ -231,8 +259,39 @@ export async function resolveTeamGithubProxyToken(params: {
     lookup: (userId) => personalGithubToken(userId, params.installationId),
   })
 
-  if (personal) return { claims, token: personal }
-  const { token } = await getInstallationToken(params.installationId)
+  return { claims, personal }
+}
 
-  return { claims, token }
+export async function resolveTeamGithubProxyToken(
+  params: Omit<TeamGithubBaseParams, 'repo'> & { owner: string; repo: string },
+): Promise<{ claims: PreviewMcpClaims; token: string }> {
+  const { claims, personal } = await resolveGithubProxyTokenBase({
+    ...params,
+    repo: { owner: params.owner, repo: params.repo },
+    requireWriteRole: true,
+  })
+
+  if (personal) return { claims, token: personal }
+
+  return { claims, token: (await getInstallationToken(params.installationId)).token }
+}
+
+export async function resolveTeamGithubReadProxyToken(
+  params: TeamGithubBaseParams,
+): Promise<string> {
+  const { personal } = await resolveGithubProxyTokenBase({ ...params, requireWriteRole: false })
+
+  if (personal) return personal
+  const live = await getInstallation(params.installationId)
+  const readPerms = intersectGithubDownscopedPermissions(live.permissions, { readOnly: true })
+
+  if (Object.keys(readPerms).length === 0) {
+    throw new AppError(
+      403,
+      'github_installation_insufficient_permissions',
+      'This GitHub installation has no readable permissions granted for proxy reads',
+    )
+  }
+
+  return (await getInstallationToken(params.installationId, readPerms)).token
 }

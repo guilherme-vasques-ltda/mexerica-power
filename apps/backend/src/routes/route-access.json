@@ -1546,7 +1546,11 @@
   "POST /teams/:teamId/personal-credentials/gmail/send": "member",
   "POST /teams/:teamId/personal-credentials/linear/graphql": "member",
   "POST /teams/:teamId/personal-credentials/github/write": "member",
+  "POST /teams/:teamId/personal-credentials/github/read": "member",
+  "POST /teams/:teamId/personal-credentials/google/read": "member",
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/gmail/send": "user",
   "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/linear/graphql": "user",
-  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/write": "user"
+  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/write": "user",
+  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/github/read": "user",
+  "POST /agent-sessions/:sessionId/teams/:teamId/personal-credentials/google/read": "user"
 }

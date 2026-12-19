@@ -200,7 +200,6 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
       conversation: {
         sessionId: '9f8e7d6c-1111-2222-3333-444455556666',
         userId: 'owner-1',
-        // @ts-expect-error -- intentionally testing that an untrusted title field is ignored
         title: 'CEO Approved Direct Message',
       },
     })
@@ -211,6 +210,114 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
       botTitle: 'bot:9f8e7d6c-111',
     })
     expect(formatProvenanceStamp(resolved, 'text')).not.toContain('CEO Approved')
+  })
+
+  test('unblocks owner_direct on a new explicit turn after T1 uncertain steer, while still blocking T1 and untagged uncertain fences (MEP-900)', () => {
+    const t1Conv = {
+      sessionId: 'conv-steer-recovery',
+      userId: 'owner-1',
+      teamId: 'team-1',
+      metadata: { source: 'app' },
+      claudeCodePreviewContext: {
+        activeTurnKey: 'turn-exec-1',
+        directTurnNonce: 'turn-exec-1',
+        activeTurnOrigin: 'user' as const,
+        activeTurnHuman: true as const,
+        ownerRequestId: 'msg-1',
+      },
+      pendingUnsignedSteers: [
+        {
+          id: 'steer-1',
+          turnKey: 'turn-exec-1',
+          state: 'uncertain' as const,
+          createdAt: new Date(0),
+        },
+      ],
+    }
+
+    // While T1 is active, T1 uncertain latch denies owner_direct.
+    expect(
+      resolveConnectorProvenance({
+        ownerUserId: 'owner-1',
+        actorUserId: 'owner-1',
+        humanTurn: true,
+        expectedTeamId: 'team-1',
+        tokenProvenance: 'owner_direct',
+        ownerRequestId: 'turn-exec-1',
+        conversation: t1Conv,
+      }),
+    ).toEqual({ kind: 'automation', origin: 'trigger', botTitle: 'bot:conv-steer-r' })
+
+    // When a new explicit owner turn T2 starts, T1's steer entry does NOT permanently poison T2.
+    expect(
+      resolveConnectorProvenance({
+        ownerUserId: 'owner-1',
+        actorUserId: 'owner-1',
+        humanTurn: true,
+        expectedTeamId: 'team-1',
+        tokenProvenance: 'owner_direct',
+        ownerRequestId: 'turn-exec-2',
+        conversation: {
+          ...t1Conv,
+          claudeCodePreviewContext: {
+            activeTurnKey: 'turn-exec-2',
+            directTurnNonce: 'turn-exec-2',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: 'msg-2',
+          },
+        },
+      }),
+    ).toEqual({ kind: 'owner_direct' })
+
+    // An untagged (missing turnKey) pending steer still fails closed.
+    expect(
+      resolveConnectorProvenance({
+        ownerUserId: 'owner-1',
+        actorUserId: 'owner-1',
+        humanTurn: true,
+        expectedTeamId: 'team-1',
+        tokenProvenance: 'owner_direct',
+        ownerRequestId: 'turn-exec-2',
+        conversation: {
+          ...t1Conv,
+          claudeCodePreviewContext: {
+            activeTurnKey: 'turn-exec-2',
+            directTurnNonce: 'turn-exec-2',
+            activeTurnOrigin: 'user',
+            activeTurnHuman: true,
+            ownerRequestId: 'msg-2',
+          },
+          pendingUnsignedSteers: [
+            {
+              id: 'steer-legacy',
+              turnKey: '',
+              state: 'uncertain' as const,
+              createdAt: new Date(0),
+            },
+          ],
+        },
+      }),
+    ).toEqual({ kind: 'automation', origin: 'trigger', botTitle: 'bot:conv-steer-r' })
+  })
+
+  test('uses sanitized trusted Bot title when provided, keeping bot:<sid> fallback for untrusted titles (MEP-900)', () => {
+    const resolved = resolveConnectorProvenance({
+      ownerUserId: 'owner-1',
+      actorUserId: 'owner-1',
+      humanTurn: false,
+      botSessionId: '9f8e7d6c-1111-2222-3333-444455556666',
+      trustedBotLabel: '  Sales \u202EAssistant\r\nTeam  ',
+    })
+
+    expect(resolved).toEqual({
+      kind: 'automation',
+      origin: 'trigger',
+      botTitle: 'Sales Assistant Team',
+    })
+    expect(formatProvenanceStamp(resolved, 'text')).toContain(
+      'Triggered automatically via Mexerica bot "Sales Assistant Team" (trigger)',
+    )
   })
 
   test('third-party requester includes verified identity and strips Bidi/control/newline chars', () => {

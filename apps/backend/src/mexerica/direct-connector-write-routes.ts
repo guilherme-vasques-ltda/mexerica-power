@@ -15,6 +15,7 @@ import { zv } from '@/lib/validate'
 
 import { enforcePersonalConnectionPolicy } from './connection-policy-store'
 import { resolveProvenanceForClaims } from './connector-provenance'
+import { registerDirectConnectorReadRoutes } from './direct-connector-read-routes'
 import {
   resolveTeamGithubProxyToken,
   resolveTeamLinearProxyToken,
@@ -273,6 +274,8 @@ export function createDirectConnectorWriteRoutes(deps: {
 
     return c.json({ ok: true, data })
   })
+
+  registerDirectConnectorReadRoutes(routes, deps)
 
   return routes
 }
