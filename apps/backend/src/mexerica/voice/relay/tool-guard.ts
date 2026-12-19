@@ -5,13 +5,14 @@ import { isBergaSession } from '@/mexerica/berga/marker'
 import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 
 import { spokenOverviewResult } from './berga-call'
+import { BERGA_DELEGATE, bergaActsByVoice, delegateByVoice } from './berga-delegate-voice'
 import { heldByVoice } from './origin'
 
 import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
-import type { ToolHandler } from '@/lib/mcp/protocol'
+import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
 const REFUSAL =
   'Not available in a turn started from a live call: only reading and replying to the owner in the private chat are allowed. Tell the owner, in their language, to type the request in the app if they want this done.'
@@ -21,12 +22,19 @@ type Deps = {
   /** Whether the conversation is the Berga's own; a test that leaves it out has none. */
   berga?: (sessionId: string) => Promise<boolean>
   ownerChat: (sessionId: string, userId: string) => Promise<string | undefined>
+  /** The Berga's one action in a call, confirmed aloud; a test that leaves it out has none. */
+  delegate?: (
+    ctx: { userId: string; sessionId: string },
+    args: unknown,
+    handler: ToolHandler,
+  ) => Promise<ToolResult>
 }
 
 const real: Deps = {
   held: (sessionId) => heldByVoice(sessionId),
   berga: isBergaSession,
   ownerChat: oneToOneChat,
+  delegate: delegateByVoice,
 }
 
 /** The one read of the Berga's own conversation while it is held, and only as berga-call.ts gives it. */
@@ -40,7 +48,9 @@ const BERGA_READ = 'berga_overview'
  * later included, and so is every tool when it cannot be told whether the conversation is held.
  *
  * The Berga's own conversation is held tighter: what it answers in a call is read aloud, so it has
- * one tool there, its overview, and gets only what a call may hear of it (berga-call.ts). The read
+ * one tool there, its overview, and gets only what a call may hear of it (berga-call.ts). Forwarding
+ * one request to a Bot is the one action it may ask for, decided by the person's own yes inside
+ * what they allowed for that call (berga-delegate-voice.ts), and refused in every other case. The read
  * list does not apply to it, and when it cannot be told whether this is the Berga, it is.
  */
 export function guardVoiceTurn(
@@ -58,10 +68,15 @@ export function guardVoiceTurn(
           name,
           async (args) => {
             if (await deps.held(ctx.sessionId).catch(() => true)) {
-              if (await (deps.berga?.(ctx.sessionId) ?? Promise.resolve(false)).catch(() => true))
+              if (await (deps.berga?.(ctx.sessionId) ?? Promise.resolve(false)).catch(() => true)) {
+                // With the server switch off, as it ships, this is refused as every other tool is.
+                if (name === BERGA_DELEGATE && deps.delegate && bergaActsByVoice())
+                  return deps.delegate(ctx, args, handler)
+
                 return name === BERGA_READ
                   ? spokenOverviewResult(await handler(args))
                   : toolError(REFUSAL)
+              }
               const allowed = Object.hasOwn(AFTER_READ, name) ? AFTER_READ[name] : undefined
               const chat =
                 name === 'channel_post'

@@ -1,4 +1,5 @@
 import { mongoBergaDriveStore } from './berga-drive'
+import { endDelegatesOfCall } from './berga-delegate-voice'
 
 import type { BergaDrive, BergaDriveStore } from './berga-drive'
 import type { CallTicket } from './limits'
@@ -50,6 +51,7 @@ export function bergaDriveOfCall(
     /** The call is over: what it took ends, and a take that comes after this gets nothing. */
     end: async () => {
       taking ??= Promise.resolve(null)
+      endDelegatesOfCall(ticket.id)
       const took = await taking
 
       if (took)
