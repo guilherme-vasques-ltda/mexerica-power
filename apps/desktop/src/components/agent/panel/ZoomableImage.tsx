@@ -6,6 +6,7 @@ import { t } from '../../../i18n'
 import { findThumbnail, flyImage } from './imageFlight'
 
 import type { ImageZoom } from './useImageZoom'
+import type { ReactNode } from 'react'
 
 type Point = { x: number; y: number }
 
@@ -22,6 +23,8 @@ export function ZoomableImage({
   opener,
   onLanded,
   onDismiss,
+  overlay,
+  disableInteractions = false,
 }: {
   url: string
   fileName: string
@@ -35,6 +38,8 @@ export function ZoomableImage({
   /** The opening image has grown into place, faded in, or failed to load. */
   onLanded: () => void
   onDismiss: () => void
+  overlay?: ReactNode
+  disableInteractions?: boolean
 }) {
   const pointers = useRef(new Map<number, Point>())
   const dragStart = useRef<Point | null>(null)
@@ -92,13 +97,17 @@ export function ZoomableImage({
       aria-label={t('Image viewport')}
       tabIndex={0}
       className="h-full w-full overflow-auto overscroll-contain outline-none focus-visible:ring-1 focus-visible:ring-line-focus group-data-[ending-style]/viewer:ring-0"
-      style={{ touchAction: 'none', cursor: enlarged ? 'zoom-out' : 'zoom-in' }}
+      style={{
+        touchAction: 'none',
+        cursor: disableInteractions ? 'default' : enlarged ? 'zoom-out' : 'zoom-in',
+      }}
       onKeyDown={(event) => {
+        if (disableInteractions) return
         if (event.target === event.currentTarget && zoom.handleViewportKey(event))
           event.preventDefault()
       }}
       onPointerDown={(event) => {
-        if (event.button !== 0) return
+        if (disableInteractions || event.button !== 0) return
         if (!pointers.current.size) {
           dragStart.current = { x: event.clientX, y: event.clientY }
           dragged.current = false
@@ -109,6 +118,7 @@ export function ZoomableImage({
         event.currentTarget.focus()
       }}
       onPointerMove={(event) => {
+        if (disableInteractions) return
         const previous = pointers.current.get(event.pointerId)
 
         if (!previous) return
@@ -147,7 +157,7 @@ export function ZoomableImage({
       <div
         className="grid place-items-center"
         onClick={(event) => {
-          if (dragged.current) return
+          if (disableInteractions || dragged.current) return
           if (event.target === event.currentTarget) onDismiss()
           else if (event.target instanceof HTMLImageElement && viewport) {
             const bounds = viewport.getBoundingClientRect()
@@ -160,25 +170,34 @@ export function ZoomableImage({
           height: Math.max(view.height, size.height * scale),
         }}
       >
-        <img
-          ref={image}
-          src={url}
-          alt={fileName}
-          draggable={false}
-          onError={onLanded}
-          onLoad={(event) =>
-            zoom.setSize({
-              width: event.currentTarget.naturalWidth,
-              height: event.currentTarget.naturalHeight,
-            })
-          }
-          className="max-w-none rounded-lg shadow-2xl"
+        <div
+          className="relative"
           style={{
             width: size.width * scale || undefined,
             height: size.height * scale || undefined,
-            visibility: size.width ? 'visible' : 'hidden',
           }}
-        />
+        >
+          <img
+            ref={image}
+            src={url}
+            alt={fileName}
+            draggable={false}
+            onError={onLanded}
+            onLoad={(event) =>
+              zoom.setSize({
+                width: event.currentTarget.naturalWidth,
+                height: event.currentTarget.naturalHeight,
+              })
+            }
+            className="block max-w-none rounded-lg shadow-2xl"
+            style={{
+              width: size.width * scale || undefined,
+              height: size.height * scale || undefined,
+              visibility: size.width ? 'visible' : 'hidden',
+            }}
+          />
+          {overlay}
+        </div>
       </div>
     </div>
   )

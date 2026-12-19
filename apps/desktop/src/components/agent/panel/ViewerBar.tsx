@@ -7,6 +7,7 @@ import {
   Download,
   Minus,
   PanelRight,
+  Pencil,
   Plus,
   TextCursorInput,
   X,
@@ -180,6 +181,7 @@ export function ViewerBar({
   zoom,
   onCopy,
   onDownload,
+  onAnnotate,
   details,
   onDetailsChange,
   onClose,
@@ -187,16 +189,34 @@ export function ViewerBar({
   items: readonly ViewerItem[]
   index: number
   onSelect: (index: number) => void
-  /** Only a still image zooms. */
   zoom?: ImageZoom
   onCopy?: () => void
   onDownload?: () => void
+  onAnnotate?: () => void
   details: boolean
   onDetailsChange: (open: boolean) => void
   onClose: () => void
 }) {
   const count = items.length
   const step = (delta: number) => onSelect((index + delta + count) % count)
+  const iconBtn = (
+    label: string,
+    Icon: typeof Copy,
+    onClick: () => void,
+    extra?: { className?: string; pressed?: boolean },
+  ) => (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      className={clsx(ICON_BUTTON, extra?.className)}
+      aria-label={label}
+      aria-pressed={extra?.pressed}
+      title={label}
+      onClick={onClick}
+    >
+      <Icon className="h-4 w-4" />
+    </Button>
+  )
 
   return (
     <div
@@ -207,39 +227,15 @@ export function ViewerBar({
       {count > 1 && (
         <div className={clsx(WIDE, 'flex-shrink-0 items-center gap-2')}>
           <div className="flex items-center gap-px">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className={ICON_BUTTON}
-              aria-label={t('Previous image')}
-              title={t('Previous image')}
-              onClick={() => step(-1)}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className={ICON_BUTTON}
-              aria-label={t('Next image')}
-              title={t('Next image')}
-              onClick={() => step(1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+            {iconBtn(t('Previous image'), ChevronLeft, () => step(-1))}
+            {iconBtn(t('Next image'), ChevronRight, () => step(1))}
           </div>
           <Divider />
         </div>
       )}
       <div className={clsx(WIDE, 'min-w-0 flex-1')}>
         <div className="min-w-0">
-          <FileMenu
-            items={items}
-            index={index}
-            onSelect={onSelect}
-            onCopy={onCopy}
-            onDownload={onDownload}
-          />
+          <FileMenu {...{ items, index, onSelect, onCopy, onDownload }} />
         </div>
       </div>
       {zoom && (
@@ -249,52 +245,15 @@ export function ViewerBar({
         </div>
       )}
       <div className="flex flex-shrink-0 items-center gap-px">
-        {onCopy && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className={ICON_BUTTON}
-            aria-label={t('Copy image')}
-            title={t('Copy image')}
-            onClick={onCopy}
-          >
-            <Copy className="h-4 w-4" />
-          </Button>
-        )}
-        {onDownload && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className={ICON_BUTTON}
-            aria-label={t('Download')}
-            title={t('Download')}
-            onClick={onDownload}
-          >
-            <Download className="h-4 w-4" />
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className={clsx(ICON_BUTTON, details && 'bg-state-selected text-primary')}
-          aria-label={t('Details')}
-          aria-pressed={details}
-          title={t('Details')}
-          onClick={() => onDetailsChange(!details)}
-        >
-          <PanelRight className="h-4 w-4" />
-        </Button>
+        {onAnnotate && iconBtn(t('Annotate'), Pencil, onAnnotate)}
+        {onCopy && iconBtn(t('Copy image'), Copy, onCopy)}
+        {onDownload && iconBtn(t('Download'), Download, onDownload)}
+        {iconBtn(t('Details'), PanelRight, () => onDetailsChange(!details), {
+          className: details ? 'bg-state-selected text-primary' : undefined,
+          pressed: details,
+        })}
       </div>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className={clsx(ICON_BUTTON, 'flex-shrink-0')}
-        aria-label={t('Close preview')}
-        title={t('Close preview')}
-        onClick={onClose}
-      >
-        <X className="h-4 w-4" />
-      </Button>
+      {iconBtn(t('Close preview'), X, onClose, { className: 'flex-shrink-0' })}
     </div>
   )
 }
