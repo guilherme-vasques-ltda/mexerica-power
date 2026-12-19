@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">Volta</string>
+    <string name="vault_intro">Conserva segreti leggibili solo dai tuoi dispositivi approvati. Nuphos li salva crittografati.</string>
+    <string name="vault_load_failed">Impossibile caricare il tuo vault.</string>
+    <string name="vault_failed">Qualcosa è andato storto. Riprova.</string>
+    <string name="vault_changed">Modificato su un altro dispositivo. Riprova.</string>
+    <string name="vault_unlock">Sblocca il Caveau</string>
+    <string name="vault_set_up">Configura questo telefono</string>
+    <string name="vault_set_up_body">Aggiungi questo telefono al Caveau. La chiave è protetta sul dispositivo.</string>
+    <string name="vault_needs_lock">Imposta un blocco schermo per usare il Caveau.</string>
+    <string name="vault_devices">Dispositivi</string>
+    <string name="vault_this_device">%1$s (questo telefono)</string>
+    <string name="vault_waiting">In attesa di approvazione</string>
+    <string name="vault_waiting_note">Approva questo telefono da un dispositivo già nel Caveau.</string>
+    <string name="vault_approve">Approvare</string>
+    <string name="vault_approve_title">Approvare %1$s?</string>
+    <string name="vault_approve_body">Approva solo se questo codice coincide con l’altro dispositivo:\n\n%1$s</string>
+    <string name="vault_remove">Rimuovi</string>
+    <string name="vault_remove_title">Rimuovere %1$s dal tuo caveau?</string>
+    <string name="vault_remove_body">Non riceverà più nuovi elementi.</string>
+    <string name="vault_items">Articoli</string>
+    <string name="vault_empty">Il tuo caveau è vuoto.</string>
+    <string name="vault_shared_with">Condiviso con %1$s</string>
+    <string name="vault_add">Aggiungi elemento</string>
+    <string name="vault_edit">Modifica</string>
+    <string name="vault_save">Salva</string>
+    <string name="vault_show">Mostra</string>
+    <string name="vault_hide">Nasconditi</string>
+    <string name="vault_copy">Copia</string>
+    <string name="vault_delete">Elimina</string>
+    <string name="vault_delete_title">Eliminare %1$s?</string>
+    <string name="vault_delete_body">Ogni dispositivo lo perde. Questa operazione non può essere annullata.</string>
+    <string name="vault_name">Nome</string>
+    <string name="vault_name_rules">Lettere, cifre, “.”, “_” o “-”, fino a 128.</string>
+    <string name="vault_value">Valore</string>
+    <string name="vault_too_large">Fino a 64 KiB.</string>
+    <string name="vault_key_lost">La chiave su questo telefono non è più utilizzabile. Rimuovilo e riconfiguralo.</string>
+    <string name="vault_backend_old">Il tuo server Nuphos non supporta ancora l’aggiunta dal telefono.</string>
+</resources>

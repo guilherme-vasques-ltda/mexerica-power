@@ -36,11 +36,11 @@ test('the text falls back to English, fills placeholders and picks the plural', 
   assert.equal(sky('Stop'), 'Stop')
 })
 
-test('Quick settings strings exist in all 10 app locales with matching placeholders', () => {
+test('Quick settings strings exist in all 21 app locales with matching placeholders', () => {
   const nonEnglish = LOCALES.map((item) => item.code).filter((code) => code !== 'en')
   const quickKeys = Object.keys(QUICK_PT_BR) as (keyof typeof QUICK_PT_BR)[]
 
-  assert.equal(LOCALES.length, 10)
+  assert.equal(LOCALES.length, 21)
   for (const code of nonEnglish) {
     const table = QUICK_LOCALES[code]
 
@@ -59,7 +59,7 @@ test('Quick settings strings exist in all 10 app locales with matching placehold
   assert.equal(sky('Skyberga Quick', undefined, 'ja'), 'Skyberga クイック')
 })
 
-test('the engine card strings exist in all 10 app locales with matching placeholders (MEP-1078)', () => {
+test('the engine card strings exist in all 21 app locales with matching placeholders (MEP-1078)', () => {
   for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
     const table = ENGINE_LOCALES[code as keyof typeof ENGINE_LOCALES]
 
@@ -73,7 +73,7 @@ test('the engine card strings exist in all 10 app locales with matching placehol
   assert.equal(sky('Skyberga engine', undefined, 'pt-BR'), 'Motor do Skyberga')
 })
 
-test('the Settings page strings exist in all 10 app locales, with no internal name (MEP-1212)', () => {
+test('the Settings page strings exist in all 21 app locales, with no internal name (MEP-1212)', () => {
   for (const { code } of LOCALES.filter((item) => item.code !== 'en' && item.code !== 'pt-BR')) {
     const table = SETTINGS_LOCALES[code as keyof typeof SETTINGS_LOCALES]
 
@@ -95,7 +95,7 @@ test('the Settings page strings exist in all 10 app locales, with no internal na
   }
 })
 
-test('what Live and Act do on their own reads in all 10 app locales (MEP-1217)', () => {
+test('what Live and Act do on their own reads in all 21 app locales (MEP-1217)', () => {
   for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
     const table = LIVE_ACT_LOCALES[code as keyof typeof LIVE_ACT_LOCALES]
 
@@ -108,7 +108,7 @@ test('what Live and Act do on their own reads in all 10 app locales (MEP-1217)',
   }
 })
 
-test('why the card asks at the fixed lock reads in all 10 app locales (MEP-1220)', () => {
+test('why the card asks at the fixed lock reads in all 21 app locales (MEP-1220)', () => {
   for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
     const table = LOCK_LOCALES[code as keyof typeof LOCK_LOCALES]
 
@@ -121,7 +121,7 @@ test('why the card asks at the fixed lock reads in all 10 app locales (MEP-1220)
   assert.equal(sky('Payment|lock', undefined, 'en'), 'Payment')
 })
 
-test('the Live caption labels exist in all 10 app locales and name no internal part', () => {
+test('the Live caption labels exist in all 21 app locales and name no internal part', () => {
   for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
     const table = LIVE_CAPTION_LOCALES[code as keyof typeof LIVE_CAPTION_LOCALES]
 
@@ -137,7 +137,7 @@ test('the Live caption labels exist in all 10 app locales and name no internal p
 })
 
 // The app's own i18n test reads every source file for `t(`: a literal there must exist in all
-// nine locales, and anything else fails as a key it cannot read. Not even a comment may say it.
+// twenty non-English locales, and anything else fails as a key it cannot read. Not even a comment may say it.
 test('these files stay out of the app catalog until their keys are in every locale', () => {
   for (const { file, code } of sources) {
     assert.doesNotMatch(code, /\bt\(/, `${file} would be read as a call to the app catalog`)

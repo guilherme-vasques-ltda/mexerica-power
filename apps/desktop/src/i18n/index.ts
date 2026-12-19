@@ -3,7 +3,7 @@ import { readLocalStorage, writeLocalStorage } from '../app/localStorage.ts'
 import { brandText } from '../mexerica/brand.ts'
 import { translateEngineNameWith } from '../mexerica/engine/builtInName.ts'
 
-import { englishText, fillText, LOCALES, matchLocale } from './languages.ts'
+import { englishText, fillText, isRtlLocale, LOCALES, matchLocale } from './languages.ts'
 
 import type { Locale } from './languages.ts'
 
@@ -14,7 +14,7 @@ import type { Locale } from './languages.ts'
  */
 export type Messages = Record<string, string>
 
-export { LOCALES, matchLocale } from './languages.ts'
+export { isRtlLocale, LOCALES, matchLocale } from './languages.ts'
 export type { Locale } from './languages.ts'
 
 type Loader = () => Promise<{ default: Messages }>
@@ -28,8 +28,19 @@ const loaders: Record<Exclude<Locale, 'en'>, Loader> = {
   th: () => import('./loaders/th.ts'),
   id: () => import('./loaders/id.ts'),
   es: () => import('./loaders/es.ts'),
+  'es-AR': () => import('./loaders/es-AR.ts'),
   'pt-BR': () => import('./loaders/pt-BR.ts'),
+  'pt-PT': () => import('./loaders/pt-PT.ts'),
   fr: () => import('./loaders/fr.ts'),
+  hi: () => import('./loaders/hi.ts'),
+  it: () => import('./loaders/it.ts'),
+  bn: () => import('./loaders/bn.ts'),
+  ru: () => import('./loaders/ru.ts'),
+  ur: () => import('./loaders/ur.ts'),
+  gn: () => import('./loaders/gn.ts'),
+  de: () => import('./loaders/de.ts'),
+  pl: () => import('./loaders/pl.ts'),
+  uk: () => import('./loaders/uk.ts'),
 }
 
 const KEY = 'nuphos.locale'
@@ -52,7 +63,10 @@ function detectLocale(): Locale {
 
 export const locale: Locale = detectLocale()
 
-if (typeof document !== 'undefined') document.documentElement.lang = locale
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = locale
+  document.documentElement.dir = isRtlLocale(locale) ? 'rtl' : 'ltr'
+}
 
 async function loadMessages(code: Locale): Promise<Messages> {
   if (code === 'en') return {}

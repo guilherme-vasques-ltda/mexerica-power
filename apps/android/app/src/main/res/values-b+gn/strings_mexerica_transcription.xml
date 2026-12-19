@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_transcription_title">Transcripción audio ha video rehegua</string>
+    <string name="mexerica_transcription_usage">%1$s / %2$s ojeipuru ko jasýpe</string>
+    <string name="mexerica_translation_usage">Ñembohasa: %1$s %2$s taikuéra rehegua</string>
+    <string name="mexerica_translation_quota_exceeded">Reipuru umi tai ojetradusíva ko jasýpe.</string>
+    <string name="mexerica_transcription_quota_exceeded">Reiporúma %1$s transcripción gratis ko jasýpe. Eiporu nde clave.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy">Reiporúma %1$s transcripción gratis. Eiporu nde clave térã ejogua ve.</string>
+    <string name="mexerica_transcription_key_title">Nde transcripción clave</string>
+    <string name="mexerica_transcription_key_privacy">Mamute oñongatu audio ha jehaipyre 7 ára pukukue ha upéi ombogue ijehegui; ndaikatúi oñembogue pya’eve.</string>
+    <string name="mexerica_transcription_key_unreachable">Ndikatúi ohupyty pe transcripción ome’ẽvape. Eñeha’ã jey.</string>
+    <string name="mexerica_transcription_hours">%1$d aravo</string>
+    <string name="mexerica_transcription_hours_minutes">%1$d h %2$d min</string>
+    <string name="mexerica_transcription_minutes">%1$d min</string>
+    <string name="mexerica_transcription_usage_failed">Ndaikatúi ojehupi jeporu.</string>
+    <string name="mexerica_transcription_quota_exceeded_plain">Reiporúma %1$s transcripción gratis ko jasýpe.</string>
+    <string name="mexerica_transcription_quota_exceeded_buy_only">Reiporúma %1$s transcripción gratis. Ejogua ve.</string>
+    <string name="mexerica_transcription_key_off">Transcripción clave teete ndive oñembogue. Ikatu reipe’a nde clave.</string>
+</resources>

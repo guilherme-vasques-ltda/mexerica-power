@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_toolbar_runtimes">Computadoras &amp; tembipuru AI rehegua</string>
+    <string name="home_toolbar_switch_team">Ombohasa equipo</string>
+    <string name="home_toolbar_choose_team">Eiporavo aty</string>
+    <string name="home_toolbar_create">Omoheñói</string>
+    <string name="home_toolbar_new_bot">Ipyahu Bot.</string>
+    <string name="home_toolbar_new_task">Tembiaporã Pyahu</string>
+    <string name="home_toolbar_account">Cuenta rehegua</string>
+    <string name="home_toolbar_close_workspace">Oñemboty</string>
+    <string name="home_toolbar_add_computer">Oñemoĩve computadora</string>
+</resources>

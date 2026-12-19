@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Mexerica สำหรับ Chrome"
+  },
+  "extDescription": {
+    "message": "แชทข้างหน้าเว็บใดก็ได้ ทำเครื่องหมายบนหน้าจอ และให้ Mexerica ช่วยทำงานในแท็บเบื้องหลังที่แยกไว้ภายใต้การควบคุมของคุณ"
+  },
+  "actionTitle": {
+    "message": "เปิดแผงด้านข้าง Mexerica"
+  }
+}

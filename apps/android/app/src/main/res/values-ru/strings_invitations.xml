@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invitations_title">Приглашения в команду</string>
+    <string name="invitations_banner_one">%1$s пригласил вас</string>
+    <plurals name="invitations_count">
+        <item quantity="one">%1$d приглашение в команду</item>
+        <item quantity="few">%1$d приглашения в команду</item>
+        <item quantity="many">%1$d приглашений в команду</item>
+        <item quantity="other">%1$d приглашения в команду</item>
+    </plurals>
+    <string name="invitations_review">Обзор</string>
+    <string name="invitations_retry">Повторить попытку</string>
+    <string name="invitations_empty_hint">Новые приглашения появятся здесь.</string>
+    <string name="invitations_accept">Принять</string>
+    <string name="invitations_reject">Отклонить</string>
+    <string name="invitations_none">Нет ожидающих приглашений.</string>
+    <string name="invitations_gone">Это приглашение уже обработано или отозвано.</string>
+    <string name="invitations_team_gone">Эта команда больше не существует.</string>
+    <string name="invitations_forbidden">Вы не можете ответить на это приглашение.</string>
+    <string name="invitations_failed">Не удалось ответить на приглашение. Попробуйте снова.</string>
+</resources>

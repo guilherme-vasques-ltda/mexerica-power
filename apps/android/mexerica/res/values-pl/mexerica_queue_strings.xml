@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">Wyślij teraz</string>
+    <string name="mexerica_queue_send_now_hint">Wyślij teraz dołącza do bieżącej tury i może przerwać aktywne narzędzie.</string>
+    <string name="mexerica_queue_reorder_failed">Nie udało się zmienić kolejności. Kolejka wróciła do kolejności serwera.</string>
+    <string name="mexerica_queue_drag">Przytrzymaj i przeciągnij, aby zmienić kolejność</string>
+    <string name="mexerica_queue_edit">Edytuj</string>
+</resources>

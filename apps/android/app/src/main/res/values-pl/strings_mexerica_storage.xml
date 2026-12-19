@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_storage_place_title">Gdzie przechowywane są pliki</string>
+    <string name="mexerica_storage_place_bucket">Nowe pliki trafiają do bucketa „%1$s”.</string>
+    <string name="mexerica_storage_place_none">W tym zespole nie podłączono własnego bucketa.</string>
+    <string name="mexerica_storage_move_start">Przenieś moje pliki</string>
+    <string name="mexerica_storage_move_start_note">Kopiuje pliki w nowe miejsce. Stare kopie zostają, aż potwierdzisz.</string>
+    <string name="mexerica_storage_move_progress">Przenoszenie plików… %1$d z %2$d</string>
+    <string name="mexerica_storage_move_to_bucket">Do Twojego bucketa „%1$s”</string>
+    <string name="mexerica_storage_move_to_device">Na Twój komputer</string>
+    <string name="mexerica_storage_move_to_server">Do przestrzeni tego serwera</string>
+    <string name="mexerica_storage_move_cancel">Zatrzymaj przenoszenie</string>
+    <string name="mexerica_storage_move_copied">Pliki skopiowane. Stare kopie wciąż zajmują miejsce: %1$s.</string>
+    <string name="mexerica_storage_move_cancelled">Przenoszenie zatrzymane. Skopiowane pliki zachowują stare kopie: %1$s.</string>
+    <string name="mexerica_storage_move_destination_changed">Przenoszenie zostało zatrzymane, ponieważ zmieniło się miejsce, w którym trafiają nowe pliki.</string>
+    <string name="mexerica_storage_move_cleaning">Usuwanie starych kopii…</string>
+    <string name="mexerica_storage_move_done">Przenoszenie zakończone.</string>
+    <string name="mexerica_storage_move_remove_old">Usuń stare kopie</string>
+    <string name="mexerica_storage_move_confirm_title">Usunąć stare kopie?</string>
+    <string name="mexerica_storage_move_confirm_body">%1$s mają już kopię w nowym miejscu. Stare kopie zostaną trwale usunięte.</string>
+    <string name="mexerica_storage_move_confirm_yes">Tak, usuń je</string>
+    <string name="mexerica_storage_move_failed">Nie przeniesiono:</string>
+    <string name="mexerica_storage_move_unnamed">Plik</string>
+    <string name="mexerica_storage_move_retrying">spróbuje ponownie</string>
+    <string name="mexerica_storage_move_running">Przenoszenie już trwa. Poczekaj, aż się skończy.</string>
+    <string name="mexerica_storage_backup_title">Kopia i eksport</string>
+    <string name="mexerica_storage_backup_note">Zapisuje kopię Bota lub jego rozmów w jego przestrzeni.</string>
+    <string name="mexerica_storage_backup_make">Utwórz kopię Bota</string>
+    <string name="mexerica_storage_export_make">Eksportuj rozmowy</string>
+    <string name="mexerica_storage_backup_done">Kopia zapisana w Kopiach zapasowych.</string>
+    <string name="mexerica_storage_backup_left">Niektóre elementy nie zmieściły się w kopii: %1$d.</string>
+    <string name="mexerica_storage_open_folder">Otwórz folder</string>
+    <string name="mexerica_storage_busy">Trwa tworzenie innej kopii. Spróbuj za chwilę.</string>
+    <string name="mexerica_storage_device_off">To jest na Twoim komputerze, który jest wyłączony. Włącz tam Mexerica i spróbuj ponownie.</string>
+    <string name="mexerica_storage_failed">Nie udało się. Spróbuj ponownie.</string>
+    <string name="mexerica_storage_cancel">Anuluj</string>
+    <plurals name="mexerica_storage_exported">
+        <item quantity="one">%1$d rozmowa zapisana w Rozmowach.</item>
+        <item quantity="few">%1$d rozmowy zapisane w Rozmowach.</item>
+        <item quantity="many">%1$d rozmów zapisanych w Rozmowach.</item>
+        <item quantity="other">%1$d rozmowy zapisanej w Rozmowach.</item>
+    </plurals>
+    <plurals name="mexerica_storage_export_left">
+        <item quantity="one">%1$d rozmowa nie zmieściła się i została pominięta.</item>
+        <item quantity="few">%1$d rozmowy nie zmieściły się i zostały pominięte.</item>
+        <item quantity="many">%1$d rozmów nie zmieściło się i zostało pominiętych.</item>
+        <item quantity="other">%1$d rozmowy nie zmieściło się.</item>
+    </plurals>
+</resources>

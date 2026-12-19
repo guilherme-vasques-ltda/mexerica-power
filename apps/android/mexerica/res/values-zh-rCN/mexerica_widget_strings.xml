@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_bot_description">Bot 状态。显示需要你的 Bot，或手动选择一个。</string>
+    <string name="widget_bots_description">你的 Bot 状态，需要你的排在前面。</string>
+    <string name="widget_signed_out_message">你的 Bot 及其状态会显示在这里。</string>
+</resources>

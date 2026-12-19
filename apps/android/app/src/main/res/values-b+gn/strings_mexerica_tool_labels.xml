@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Oipurúvo Mexerica Plugins</string>
+    <string name="mexerica_tool_using_connected_app">Oipurúvo peteĩ app oñembojoajúva</string>
+    <string name="mexerica_tool_reading_file">Omoñe’ẽvo peteĩ archivo</string>
+    <string name="mexerica_tool_editing_file">Oñemohenda peteĩ vore</string>
+    <string name="mexerica_tool_running_command">Oñemongu’évo peteĩ tembiapoukapy</string>
+    <string name="mexerica_tool_searching_files">Ojehekávo umi archivo</string>
+    <string name="mexerica_tool_opening_page">Oipe’ávo peteĩ página web</string>
+    <string name="mexerica_tool_searching_web">Ojehekávo web-pe</string>
+    <string name="mexerica_tool_running_subtask">Oñemongu’évo peteĩ tembiapo michĩva</string>
+    <string name="mexerica_tool_updating_todos">Ombopyahúvo lista de tareas</string>
+    <string name="mexerica_tool_using_tool">Oipurúvo peteĩ tembipuru</string>
+</resources>

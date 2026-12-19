@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">والٹ</string>
+    <string name="vault_intro">خفیہ معلومات رکھیں جنہیں صرف منظور شدہ ڈیوائسز پڑھ سکیں۔</string>
+    <string name="vault_load_failed">آپ کی والٹ لوڈ نہیں ہو سکی۔</string>
+    <string name="vault_failed">کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔</string>
+    <string name="vault_changed">دوسری ڈیوائس پر بدلا گیا۔ دوبارہ کوشش کریں۔</string>
+    <string name="vault_unlock">والٹ ان لاک کریں</string>
+    <string name="vault_set_up">اس فون کو سیٹ کریں</string>
+    <string name="vault_set_up_body">اس فون کو والٹ میں شامل کریں۔</string>
+    <string name="vault_needs_lock">والٹ کے لیے اسکرین لاک سیٹ کریں۔</string>
+    <string name="vault_devices">آلات</string>
+    <string name="vault_this_device">%1$s (یہ فون)</string>
+    <string name="vault_waiting">منظوری کا انتظار ہے</string>
+    <string name="vault_waiting_note">والٹ والی ڈیوائس سے اس فون کو منظور کریں۔</string>
+    <string name="vault_approve">منظور کرو</string>
+    <string name="vault_approve_title">%1$s کو منظور کریں؟</string>
+    <string name="vault_approve_body">صرف تب منظور کریں جب یہ کوڈ دوسری ڈیوائس سے ملتا ہو:\n\n%1$s</string>
+    <string name="vault_remove">ہٹا دیں</string>
+    <string name="vault_remove_title">اپنے والٹ سے %1$s کو ہٹائیں؟</string>
+    <string name="vault_remove_body">اسے نئے آئٹمز نہیں ملیں گے۔</string>
+    <string name="vault_items">اشیاء</string>
+    <string name="vault_empty">آپ کی والٹ خالی ہے۔</string>
+    <string name="vault_shared_with">%1$s کے ساتھ اشتراک کیا گیا</string>
+    <string name="vault_add">آئٹم شامل کریں</string>
+    <string name="vault_edit">ترمیم کریں</string>
+    <string name="vault_save">محفوظ کریں</string>
+    <string name="vault_show">دکھائیں</string>
+    <string name="vault_hide">چھپائیں</string>
+    <string name="vault_copy">کاپی</string>
+    <string name="vault_delete">حذف کریں</string>
+    <string name="vault_delete_title">%1$s کو حذف کریں؟</string>
+    <string name="vault_delete_body">ہر آلہ اسے کھو دیتا ہے۔ اسے کالعدم نہیں کیا جا سکتا۔</string>
+    <string name="vault_name">نام</string>
+    <string name="vault_name_rules">حروف، ہندسے، “.”، “_” یا “-”، زیادہ سے زیادہ 128۔</string>
+    <string name="vault_value">قدر</string>
+    <string name="vault_too_large">زیادہ سے زیادہ 64 KiB۔</string>
+    <string name="vault_key_lost">اس فون کی کلید کام نہیں کر رہی۔ ہٹا کر دوبارہ سیٹ کریں۔</string>
+    <string name="vault_backend_old">آپ کا Nuphos سرور ابھی فون سے شامل کرنے کی سہولت نہیں دیتا۔</string>
+</resources>

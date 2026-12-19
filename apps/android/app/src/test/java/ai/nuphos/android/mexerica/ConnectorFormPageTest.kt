@@ -49,7 +49,7 @@ class ConnectorFormPageTest {
         fun strings(dir: File) = names.findAll(File(dir, "strings_mexerica_connector_form.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
         val base = strings(File(res, "values"))
         val dirs = res.listFiles()!!.filter { it.name.startsWith("values-") && File(it, "strings_mexerica_connector_form.xml").exists() }
-        assertEquals(10, dirs.size)
+        assertEquals(21, dirs.size)
         val internal = Regex("nuphos|engine|runtime|harness|composio|mcp__|token", RegexOption.IGNORE_CASE)
         (dirs + File(res, "values")).forEach { dir ->
             val translated = strings(dir)

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">Głos na tekst</string>
+    <string name="mexerica_voice_stt_server">Standardowe dyktando</string>
+    <string name="mexerica_voice_stt_help">Używany przez mikrofon w skrzynce wiadomości. Dostawca jest obciążany Twoim kluczem i pobiera nagranie za pośrednictwem tego serwera, który nic nie zatrzymuje.</string>
+    <string name="mexerica_voice_stt_needs_key">Dodaj klucz głosowy w Konto &gt; Głos, aby używać mikrofonu.</string>
+    <string name="mexerica_voice_stt_key_broken">Twój klucz głosowy przestał działać. Sprawdź go w Konto &gt; Głos.</string>
+    <string name="mexerica_voice_stt_key_lost">Wybrany klucz głosowy nie działa. Zmień go w Konto &gt; Głos.</string>
+    <string name="mexerica_voice_stt_limited">Zbyt wiele żądań zamiany głosu na tekst. Spróbuj ponownie później.</string>
+    <string name="mexerica_voice_stt_audio_invalid">Ten format nagrywania nie jest obsługiwany.</string>
+    <string name="mexerica_voice_stt_too_large">Nagranie jest za długie, aby je transkrybować.</string>
+    <string name="mexerica_voice_stt_refused">Ten klucz nie zamienia mowy na tekst. Wybierz inny w Konto &gt; Głos.</string>
+    <string name="mexerica_voice_stt_dictation_note">Z kluczem głosowym nagrania trafiają do dostawcy przez ten serwer, który nic nie zapisuje.</string>
+</resources>
