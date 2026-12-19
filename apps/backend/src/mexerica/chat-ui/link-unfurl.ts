@@ -71,7 +71,13 @@ export async function linkTarget(
 }
 
 /** GET with every redirect checked again before it is followed. */
-async function guardedGet(raw: string, accept: string, deps: LinkFetchDeps, signal: AbortSignal) {
+export async function guardedGet(
+  raw: string,
+  accept: string,
+  deps: LinkFetchDeps,
+  signal: AbortSignal,
+  userAgent: string = LINK_FETCH.userAgent,
+) {
   const request = deps.request ?? pinnedRequest
   let url = new URL(raw)
 
@@ -80,7 +86,7 @@ async function guardedGet(raw: string, accept: string, deps: LinkFetchDeps, sign
     const headers = new Headers({
       accept,
       'accept-encoding': 'identity',
-      'user-agent': LINK_FETCH.userAgent,
+      'user-agent': userAgent,
     })
     const response = await request({ url, method: 'GET', headers, signal, target })
     const location = response.headers.get('location')
@@ -93,7 +99,7 @@ async function guardedGet(raw: string, accept: string, deps: LinkFetchDeps, sign
 }
 
 /** The body up to `limit` bytes; the rest is never downloaded. */
-async function readUpTo(
+export async function readUpTo(
   response: Response,
   limit: number,
 ): Promise<{ bytes: Uint8Array; whole: boolean }> {
@@ -117,7 +123,7 @@ async function readUpTo(
   }
 }
 
-const mediaType = (response: Response) =>
+export const mediaType = (response: Response) =>
   (response.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase()
 
 function decodePage(bytes: Uint8Array, contentType: string | null): string {
@@ -132,7 +138,7 @@ function decodePage(bytes: Uint8Array, contentType: string | null): string {
   }
 }
 
-const IMAGE_SIGNATURES: Record<string, (b: Uint8Array) => boolean> = {
+export const IMAGE_SIGNATURES: Record<string, (b: Uint8Array) => boolean> = {
   'image/png': (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,
   'image/jpeg': (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
   'image/gif': (b) => b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38,

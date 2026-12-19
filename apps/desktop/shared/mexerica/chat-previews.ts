@@ -2,7 +2,9 @@
 // Link previews in chat (MEP-1100): the server opens the page a Bot cites and answers on
 // /teams/:teamId/mexerica-chat-previews/link; the app never contacts the site. A team may turn
 // previews off (/settings); an old server answers 404 and the card keeps the Bot's own title.
-export type ChatPreviewSettings = { linkPreviews: boolean }
+// Maps in chat (MEP-1101) are drawn by the same server (/map) from map tiles it reads itself; a
+// server older than maps has no `maps` switch, and the card then shows only the list of places.
+export type ChatPreviewSettings = { linkPreviews: boolean; maps?: boolean }
 
 export type FetchedLinkPreview = {
   url: string
@@ -28,7 +30,67 @@ function text(raw: unknown, max: number): string | undefined {
 export function parseChatPreviewSettings(raw: unknown): ChatPreviewSettings | null {
   const body = record(raw)
 
-  return body && typeof body.linkPreviews === 'boolean' ? { linkPreviews: body.linkPreviews } : null
+  if (!body || typeof body.linkPreviews !== 'boolean') return null
+
+  return typeof body.maps === 'boolean'
+    ? { linkPreviews: body.linkPreviews, maps: body.maps }
+    : { linkPreviews: body.linkPreviews }
+}
+
+/** The switches to change, only those given and only as booleans. */
+export function chatPreviewSettingsPatch(raw: unknown): Partial<ChatPreviewSettings> {
+  const body = record(raw) ?? {}
+
+  return {
+    ...(typeof body.linkPreviews === 'boolean' ? { linkPreviews: body.linkPreviews } : {}),
+    ...(typeof body.maps === 'boolean' ? { maps: body.maps } : {}),
+  }
+}
+
+export type MapPinRequest = { lat: number; lng: number; label: string }
+
+export type FetchedStaticMap = {
+  /** A `data:image/svg+xml;base64,` image the server drew; it loads nothing else. */
+  image: string
+  width: number
+  height: number
+  zoom: number
+  attribution: string
+}
+
+export type StaticMapAnswer = { enabled: boolean; map: FetchedStaticMap | null }
+
+const SVG_IMAGE = /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}$/
+const MAX_MAP_IMAGE_LENGTH = 4_000_000
+
+const dimension = (raw: unknown, max: number) =>
+  typeof raw === 'number' && Number.isInteger(raw) && raw > 0 && raw <= max ? raw : null
+
+/** The server's map; anything else reads as none. */
+export function parseStaticMapAnswer(raw: unknown): StaticMapAnswer | null {
+  const body = record(raw)
+
+  if (!body || typeof body.enabled !== 'boolean') return null
+  const map = record(body.map)
+
+  if (!body.enabled || !map) return { enabled: body.enabled, map: null }
+  const width = dimension(map.width, 2048)
+  const height = dimension(map.height, 2048)
+  const zoom = dimension(map.zoom, 18)
+  const attribution = text(map.attribution, 120)
+
+  if (
+    typeof map.image !== 'string' ||
+    map.image.length > MAX_MAP_IMAGE_LENGTH ||
+    !SVG_IMAGE.test(map.image) ||
+    !width ||
+    !height ||
+    !zoom ||
+    !attribution
+  )
+    return { enabled: true, map: null }
+
+  return { enabled: true, map: { image: map.image, width, height, zoom, attribution } }
 }
 
 /** The server's answer for `url`; anything else, or a preview of another link, reads as none. */
