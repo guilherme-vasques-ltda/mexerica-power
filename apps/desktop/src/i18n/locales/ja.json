@@ -7298,6 +7298,7 @@
   "Status to confirm": "状態は未確認",
   "Status unavailable": "状態を取得できません",
   "Status unknown": "Status unknown",
+  "Stay on this page; leaving it cancels sign-in.": "このページから移動しないでください。移動するとサインインはキャンセルされます。",
   "Step": "ステップ",
   "Step changed. Review this screen.": "手順が変更されました。この画面を確認してください。",
   "Step {current} of {total} · {title}": "ステップ {current}/{total} · {title}",

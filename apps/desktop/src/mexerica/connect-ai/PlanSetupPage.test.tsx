@@ -38,11 +38,17 @@ const flow =
     </Frame>
   )
 let finishSignIn = () => {}
+let shownOn: string | undefined
 let finishSetup = () => {}
 
 mock.module('../../views/settings/RuntimeLoginDialog', () => ({
-  RuntimeLoginDialog: (props: { frame: Frame; onClose: (connected: boolean) => void }) => {
+  RuntimeLoginDialog: (props: {
+    frame: Frame
+    instance: { local?: { deviceLabel?: string } }
+    onClose: (connected: boolean) => void
+  }) => {
     finishSignIn = () => props.onClose(false)
+    shownOn = props.instance.local?.deviceLabel
 
     return flow('Sign in with ChatGPT', () => finishSignIn())(props)
   },
@@ -59,7 +65,7 @@ const { createRoot } = await import('react-dom/client')
 const { PlanSetupPage } = await import('./PlanSetupPage')
 
 const device = { deviceId: 'fixture', label: 'Test computer' } as PlanOpening['device']
-const signIn = { id: 'codex-1', provider: 'codex', local: { signedIn: false } }
+const signIn = { id: 'codex-1', provider: 'codex', local: { signedIn: false, deviceLabel: '' } }
 
 async function show(opening: PlanOpening, run: (node: HTMLElement) => Promise<void>) {
   const node = dom.document.createElement('div') as unknown as HTMLElement
@@ -102,6 +108,8 @@ test('a sign-in shows on the page with its trail, and leaving by the trail cance
     assert.equal(node.querySelector('[role="dialog"]'), null)
     assert.equal(node.querySelector('h1')?.textContent, 'Sign in with ChatGPT')
     assert.match(node.textContent ?? '', /Enter this one-time code/u)
+    // An agent listed without its computer's name takes the device's, so no step reads "started on".
+    assert.equal(shownOn, 'Test computer')
     assert.match(
       node.querySelector('nav')?.textContent ?? '',
       /Connect your AI.*Add connection.*Codex/u,

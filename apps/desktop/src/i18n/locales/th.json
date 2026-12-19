@@ -7298,6 +7298,7 @@
   "Status to confirm": "รอยืนยันสถานะ",
   "Status unavailable": "ไม่ทราบสถานะ",
   "Status unknown": "Status unknown",
+  "Stay on this page; leaving it cancels sign-in.": "อยู่ในหน้านี้ หากออกไป การลงชื่อเข้าใช้จะถูกยกเลิก",
   "Step": "ขั้นตอน",
   "Step changed. Review this screen.": "ขั้นตอนเปลี่ยนไป โปรดตรวจสอบหน้าจอนี้",
   "Step {current} of {total} · {title}": "ขั้นตอนที่ {current} จาก {total} · {title}",

@@ -7,8 +7,10 @@ import { RuntimeLoginDialog } from '../../views/settings/RuntimeLoginDialog'
 import { programName } from '../ai-for-bots/model'
 
 import { ConnectAiCrumbs } from './ConnectAiCrumbs'
+import { SignInOnPage } from './signInOnPage'
 
 import type { PlanOpening } from './PlanRuntimeCards'
+import type { RuntimeInstance } from '../../types/runtime'
 import type { Modal } from '../../components/Modal'
 import type { ComponentProps, ReactNode } from 'react'
 
@@ -48,6 +50,12 @@ function PageFrame({
   )
 }
 
+/** The sign-in's steps name the computer; an agent listed without its label takes the device's. */
+const onComputer = (instance: RuntimeInstance, device: PlanOpening['device']): RuntimeInstance =>
+  instance.local && !instance.local.deviceLabel
+    ? { ...instance, local: { ...instance.local, deviceLabel: device.label } }
+    : instance
+
 /** Signing in to a subscription on this computer, as a page of Connect your AI. */
 export function PlanSetupPage({
   opening,
@@ -83,24 +91,26 @@ export function PlanSetupPage({
 
   return (
     <TrailContext.Provider value={{ trail, heading }}>
-      {signIn ? (
-        <RuntimeLoginDialog
-          teamId={teamId}
-          instance={signIn}
-          signedIn={signIn.local?.signedIn === true}
-          frame={PageFrame}
-          onClose={done}
-        />
-      ) : (
-        <BoxAgentSetup
-          teamId={teamId}
-          device={device}
-          provider={provider}
-          agents={agents}
-          frame={PageFrame}
-          onDone={done}
-        />
-      )}
+      <SignInOnPage.Provider value>
+        {signIn ? (
+          <RuntimeLoginDialog
+            teamId={teamId}
+            instance={onComputer(signIn, device)}
+            signedIn={signIn.local?.signedIn === true}
+            frame={PageFrame}
+            onClose={done}
+          />
+        ) : (
+          <BoxAgentSetup
+            teamId={teamId}
+            device={device}
+            provider={provider}
+            agents={agents}
+            frame={PageFrame}
+            onDone={done}
+          />
+        )}
+      </SignInOnPage.Provider>
     </TrailContext.Provider>
   )
 }

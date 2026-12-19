@@ -7298,6 +7298,7 @@
   "Status to confirm": "상태 확인 필요",
   "Status unavailable": "상태를 확인할 수 없음",
   "Status unknown": "Status unknown",
+  "Stay on this page; leaving it cancels sign-in.": "이 페이지에 머물러 주세요. 나가면 로그인이 취소됩니다.",
   "Step": "단계",
   "Step changed. Review this screen.": "단계가 변경되었습니다. 이 화면을 검토하세요.",
   "Step {current} of {total} · {title}": "{current}/{total}단계 · {title}",

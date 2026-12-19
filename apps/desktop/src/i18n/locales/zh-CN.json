@@ -7298,6 +7298,7 @@
   "Status to confirm": "状态待确认",
   "Status unavailable": "状态不可用",
   "Status unknown": "Status unknown",
+  "Stay on this page; leaving it cancels sign-in.": "请留在此页面；离开会取消登录。",
   "Step": "步骤",
   "Step changed. Review this screen.": "步骤已更改。请审核此屏幕。",
   "Step {current} of {total} · {title}": "第 {current} 步，共 {total} 步 · {title}",
