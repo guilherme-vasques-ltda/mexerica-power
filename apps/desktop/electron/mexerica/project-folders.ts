@@ -4,11 +4,7 @@ import path from 'node:path'
 
 import { app, BrowserWindow, dialog } from 'electron'
 
-import {
-  FOLDER_MOVED,
-  LOCAL_FOLDER_KINDS,
-  folderRequest,
-} from '../../src/mexerica/projects/folders-contract.ts'
+import { FOLDER_MOVED, folderRequest } from '../../src/mexerica/projects/folders-contract.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 import { folderIdentity } from '../project-workspaces/paths.ts'
@@ -23,18 +19,21 @@ import {
   tooBroad,
 } from './project-folders-core.ts'
 
-import type { PickedFolders } from './project-folders-core.ts'
 import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
 import type { FolderOperation } from '../../src/mexerica/projects/folders-contract.ts'
+import type { PickedFolders } from './project-folders-core.ts'
 
 let store: JsonStore<PickedFolders> | undefined
 
-const picked = () =>
-  (store ??= new JsonStore<PickedFolders>(
+function picked() {
+  store ??= new JsonStore<PickedFolders>(
     path.join(app.getPath('userData'), 'mexerica-project-folders.json'),
     () => ({ folders: [] }),
     isPickedFolders,
-  ))
+  )
+
+  return store
+}
 
 const UUID = /^[a-f0-9-]{36}$/u
 
@@ -122,7 +121,7 @@ async function localFolder(teamId: string, op: { folder: unknown; projectId?: un
 
 /** A folder operation of a project; local ones never leave this computer. */
 export async function runFolders(teamId: string, op: FolderOperation): Promise<ProjectResponse> {
-  if (!LOCAL_FOLDER_KINDS.has(op.kind)) {
+  if (op.kind === 'folders' || op.kind === 'forgetComputer') {
     const { method, path: route } = folderRequest(teamId, op)
 
     return {
@@ -153,7 +152,5 @@ export async function runFolders(teamId: string, op: FolderOperation): Promise<P
 
       return { ok: true, value: await look(teamId, op) }
     }
-    default:
-      throw new Error('Invalid project request')
   }
 }

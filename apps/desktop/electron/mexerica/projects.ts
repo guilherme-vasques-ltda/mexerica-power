@@ -4,11 +4,11 @@ import { isFolderOperation } from '../../src/mexerica/projects/folders-contract.
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
 
-import { runFolders } from './project-folders.ts'
 import { defaultProjectFolder } from './project-folders-core.ts'
 import { privateOperation } from './project-notes/private-notes.ts'
 
-import type { ProjectOperation, ProjectResponse } from '../../src/mexerica/projects/contract.ts'
+import type { ProjectResponse } from '../../src/mexerica/projects/contract.ts'
+import type { AnyProjectOperation } from '../../src/mexerica/projects/folders-contract.ts'
 
 /** Where a project's default folder is on this computer: under its home, never anywhere else. */
 export const localProjectFolder = defaultProjectFolder
@@ -17,9 +17,14 @@ export const localProjectFolder = defaultProjectFolder
  * One project operation as the signed-in account. The status comes back as data: Electron drops it
  * from a thrown IPC error, and the renderer needs 404 (old server), 403 and 409.
  */
-export async function runProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse> {
+export async function runProjects(
+  teamId: string,
+  op: AnyProjectOperation,
+): Promise<ProjectResponse> {
   try {
-    if (isFolderOperation(op)) return await runFolders(teamId, op)
+    // Loaded on use: it reaches Electron's dialog and this computer's identity.
+    if (isFolderOperation(op))
+      return await (await import('./project-folders.ts')).runFolders(teamId, op)
     const own = await privateOperation(teamId, op)
 
     if (own) return own
@@ -43,6 +48,6 @@ export async function runProjects(teamId: string, op: ProjectOperation): Promise
 }
 
 export const projectChannels = {
-  'mexerica:projects': (_e: unknown, teamId: string, op: ProjectOperation) =>
+  'mexerica:projects': (_e: unknown, teamId: string, op: AnyProjectOperation) =>
     runProjects(teamId, op),
 }

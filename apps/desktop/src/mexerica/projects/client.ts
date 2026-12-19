@@ -1,13 +1,8 @@
 import { parseArea } from './area-contract.ts'
 import { parseNotes, parseProject } from './contract.ts'
 
-import type {
-  NoteDraft,
-  ProjectDraft,
-  ProjectNote,
-  ProjectOperation,
-  ServerProject,
-} from './contract.ts'
+import type { NoteDraft, ProjectDraft, ProjectNote, ServerProject } from './contract.ts'
+import type { AnyProjectOperation } from './folders-contract.ts'
 import type { PrivateDevice, PrivateNote, PrivateNotes } from './private-contract.ts'
 
 /** A refused request, with the HTTP status the server answered (0 when none). */
@@ -21,7 +16,7 @@ export class ProjectError extends Error {
   }
 }
 
-export async function request(teamId: string, op: ProjectOperation): Promise<unknown> {
+export async function request(teamId: string, op: AnyProjectOperation): Promise<unknown> {
   const response = await window.api.mexericaProjects(teamId, op)
 
   if (!response.ok) throw new ProjectError(response.message, response.status)

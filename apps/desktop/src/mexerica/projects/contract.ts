@@ -4,7 +4,6 @@
 import { repoEntries, repoEntry } from './repo-entry.ts'
 
 import type { RoutedElsewhere } from './area-contract.ts'
-import type { FolderOperation } from './folders-contract.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
 
@@ -41,7 +40,8 @@ export type ProjectOperation =
   | { kind: 'addNote'; projectId: string; note: NoteDraft }
   | { kind: 'editNote'; projectId: string; noteId: string; version: number; note: NoteDraft }
   | { kind: 'dropNote'; projectId: string; noteId: string; version: number; purge: boolean }
-  | FolderOperation
+  /** Answered by main itself: where the project's folder is on this computer. */
+  | { kind: 'localFolder'; folder: string; projectId?: string }
   | RoutedElsewhere
 
 export type NoteKind = 'note' | 'decision'

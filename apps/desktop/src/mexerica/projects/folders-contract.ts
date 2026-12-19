@@ -1,7 +1,7 @@
 // Folders of a project on each computer (MEP-1314). The path is this computer's alone: main picks
 // it in a native dialog, keeps it in its own file and checks it is still the same folder. The
 // server only hears, per computer, an opaque reference, its name and whether each folder is ready.
-import type { ProjectHttpRequest } from './contract.ts'
+import type { ProjectHttpRequest, ProjectOperation } from './contract.ts'
 
 export type FolderState = 'default' | 'chosen' | 'moved'
 export type RepoFolderState = 'ready' | 'missing'
@@ -31,12 +31,10 @@ export type FolderOperation =
   /** Where a task here works: the chosen folder, or the default one. Refused while it moved. */
   | { kind: 'localFolder'; folder: string; projectId?: string }
 
-export const LOCAL_FOLDER_KINDS = new Set([
-  'thisComputer',
-  'chooseFolder',
-  'defaultFolder',
-  'localFolder',
-])
+/** Everything the renderer may ask main about projects. */
+export type AnyProjectOperation = ProjectOperation | FolderOperation
+
+const LOCAL_FOLDER_KINDS = new Set(['thisComputer', 'chooseFolder', 'defaultFolder', 'localFolder'])
 
 const FOLDER_KINDS = new Set(['folders', 'forgetComputer', ...LOCAL_FOLDER_KINDS])
 
@@ -48,6 +46,7 @@ export const isFolderOperation = (
 export const FOLDER_MOVED = 409
 
 const UUID = /^[a-f0-9-]{36}$/u
+
 export const DEVICE_REF = /^[a-f0-9]{32}$/u
 
 function checked(value: unknown, pattern: RegExp): string {
