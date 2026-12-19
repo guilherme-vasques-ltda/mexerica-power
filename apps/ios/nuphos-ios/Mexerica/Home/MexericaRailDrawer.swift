@@ -44,7 +44,7 @@ struct MexericaRailDrawer: View {
                     Button(action: close) {
                         MexericaIcon("x", size: 16)
                             .foregroundStyle(Theme.muted)
-                            .frame(width: 32, height: 32)
+                            .frame(width: 44, height: 44)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
