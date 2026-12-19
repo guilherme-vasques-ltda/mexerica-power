@@ -308,7 +308,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a call with the Berga, as it is 
 
       expect((await tools.berga_delegate!(short)).isError).toBe(true)
       expect((await call(CALL).waiting()).count).toBe(0)
-      Object.assign(config.mexericaVoice, { berga: true, bergaActs: true })
+      Object.assign(config.mexericaVoice, {
+        berga: true,
+        bergaActs: true,
+        bergaActsFor: [`${team.toHexString()}:${owner.toHexString()}`],
+      })
       // Allowed, but no call took it; taken by a call, but for another Bot; more than one step.
       for (const [callId, bots, args] of [
         [undefined, [mike], short],

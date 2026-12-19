@@ -1,3 +1,5 @@
+import { bergaActsAllowed } from '@/config/mexerica-voice'
+
 import { mongoBergaDriveStore } from './berga-drive'
 
 import type { BergaDrive, BergaDriveStore } from './berga-drive'
@@ -25,7 +27,7 @@ export type CallDriveDeps = {
  */
 export function bergaDriveOfCall(
   ticket: CallTicket,
-  settings: Pick<MexericaVoiceSettings, 'berga' | 'bergaActs'>,
+  settings: Pick<MexericaVoiceSettings, 'berga' | 'bergaActs' | 'bergaActsFor'>,
   deps: CallDriveDeps,
 ) {
   const store = () => deps.store ?? mongoBergaDriveStore()
@@ -33,7 +35,11 @@ export function bergaDriveOfCall(
   const take = async () => {
     const { teamId } = ticket
 
-    if (!settings.berga || !settings.bergaActs || ticket.provider === 'google' || !teamId)
+    if (
+      !bergaActsAllowed(settings, teamId, ticket.userId) ||
+      ticket.provider === 'google' ||
+      !teamId
+    )
       return null
     if (!(await deps.isBerga(ticket.sessionId))) return null
 
