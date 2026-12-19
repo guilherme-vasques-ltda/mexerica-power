@@ -1,5 +1,7 @@
 import { BrowserWindow } from 'electron'
 
+import { keyIssuerConflict } from '../../src/mexerica/connect-ai/apiKeyIssuer.ts'
+import { connectAiProviderFor } from '../../src/mexerica/connect-ai/catalog.ts'
 import { validModel } from '../../src/mexerica/connect-ai/checks.ts'
 import { showAppDialog } from '../app-dialog.ts'
 import { authSession } from '../auth-session.ts'
@@ -61,6 +63,9 @@ export async function modelCheck(event: IpcMainInvokeEvent, value: unknown): Pro
     const input = parse(value)
 
     if (!input) return { status: 'api' }
+    const card = connectAiProviderFor(input.baseUrl)
+
+    if (card && keyIssuerConflict(card.id, input.apiKey)) return { status: 'key' }
     const lifetime = AbortSignal.any([signal, closed.signal])
 
     if (input.action !== 'tools') {

@@ -8331,6 +8331,7 @@
   "This key cannot turn voice into text at its provider. Pick another in Settings > Voice.": "此密钥无法在其服务商处将语音转为文字。请在“设置 > 语音”中选择其他密钥。",
   "This key did not work. Check it and try again.": "此密钥无法使用。请检查后重试。",
   "This key is not complete.": "此密钥不完整。",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "这个密钥看起来来自 {issuer}，而此栏用于 {provider}。请粘贴正确的密钥，或切换提供商。",
   "This key works.": "此密钥可用。",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "此旧版角色连接已失效，Bot 和任务无法使用。如需访问此云账号，请将其移除并连接普通角色。",
   "This legacy service account connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular service account if you need access to this cloud account.": "此旧版服务账号连接已失效，Bot 和任务无法使用。如需访问此云账号，请将其移除并连接普通服务账号。",

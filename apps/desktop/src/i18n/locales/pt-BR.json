@@ -8331,6 +8331,7 @@
   "This key cannot turn voice into text at its provider. Pick another in Settings > Voice.": "Esta chave não pode transformar voz em texto no provedor dela. Escolha outra em Configurações > Voz.",
   "This key did not work. Check it and try again.": "Essa chave não funcionou. Confira e tente de novo.",
   "This key is not complete.": "Esta chave está incompleta.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "Esta chave parece ser da {issuer}, e este campo é da {provider}. Cole a chave certa ou troque de provedor.",
   "This key works.": "Esta chave está funcionando.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "Esta conexão de papel legada foi descontinuada e não pode ser usada por Bots e tarefas. Remova-a e conecte um papel normal se precisar de acesso a esta conta de nuvem.",
   "This legacy service account connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular service account if you need access to this cloud account.": "Esta conexão de conta de serviço legada foi descontinuada e não pode ser usada por Bots e tarefas. Remova-a e conecte uma conta de serviço normal se precisar de acesso a esta conta de nuvem.",

@@ -8,6 +8,8 @@ import path from 'node:path'
 
 import { app } from 'electron'
 
+import { keyIssuerConflict } from '../../src/mexerica/connect-ai/apiKeyIssuer.ts'
+import { connectAiProviderFor } from '../../src/mexerica/connect-ai/catalog.ts'
 import { parseConnectAiLinks } from '../../src/mexerica/connect-ai/links.ts'
 import { stillCurrent } from '../account-request.ts'
 import { authSession } from '../auth-session.ts'
@@ -74,7 +76,10 @@ export const connectAiChannels = {
       typeof key !== 'string'
     )
       throw new Error('Invalid request.')
-    if (!/^\S{1,4096}$/u.test(key.trim())) return { failure: { reason: 'key', request: '' } }
+    const card = connectAiProviderFor(baseUrl)
+
+    if (!/^\S{1,4096}$/u.test(key.trim()) || (card && keyIssuerConflict(card.id, key)))
+      return { failure: { reason: 'key', request: '' } }
 
     return provedKeyFailure(baseUrl, protocol, key.trim())
   },

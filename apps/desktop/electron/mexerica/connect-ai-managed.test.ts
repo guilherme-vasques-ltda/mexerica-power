@@ -89,3 +89,18 @@ test('the managed offer returns all supported models in order only to the curren
     await new Promise<void>((closed) => server.close(() => closed()))
   }
 })
+
+test('proving a key from another company refuses it before any request', async (t) => {
+  const fetches = t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
+  const prove = connectAiChannels['agent:mexericaConnectAiProveKey']
+  const result = await prove(
+    undefined,
+    'https://generativelanguage.googleapis.com/v1beta/openai',
+    'openai-chat',
+    ' sk-ant-SYNTHETIC-MARKER-123\n',
+  )
+
+  assert.deepEqual(result, { failure: { reason: 'key', request: '' } })
+  assert.doesNotMatch(JSON.stringify(result), /SYNTHETIC-MARKER/u)
+  assert.equal(fetches.mock.callCount(), 0)
+})

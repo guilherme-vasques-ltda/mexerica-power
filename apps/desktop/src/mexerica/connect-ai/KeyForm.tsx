@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { useBotsOn } from './bots'
 import { ConnectionFields } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
+import { keyIssuerMessage } from './keyIssuerMessage'
 
 import type { ConnectAiProvider } from './catalog'
 import type { CardsDraft } from './connectAiDraft'
@@ -45,10 +46,16 @@ export function KeyForm({
   onSave: () => void
 }) {
   const bots = useBotsOn(teamId, embedded?.runtimeId)
+  const conflict = entry && keyIssuerMessage(entry.id, entry.name, apiKey)
 
   return (
     <div className="max-w-xl space-y-4">
       <ConnectionFields {...{ cards, saving, change, setKey, entry, apiKey }} />
+      {conflict && (
+        <p role="alert" className="text-xs leading-5 text-error">
+          {conflict}
+        </p>
+      )}
       {entry?.keysUrl && (
         <a
           href={entry.keysUrl}
@@ -81,7 +88,12 @@ export function KeyForm({
         <Button size="sm" variant="ghost" type="button" onClick={onCancel}>
           {t('Cancel')}
         </Button>
-        <Button size="sm" type="button" disabled={!canSave || saving} onClick={onSave}>
+        <Button
+          size="sm"
+          type="button"
+          disabled={!canSave || saving || Boolean(conflict)}
+          onClick={onSave}
+        >
           {saving ? t('Saving…') : embedded ? t('Save') : t('Connect')}
         </Button>
       </div>

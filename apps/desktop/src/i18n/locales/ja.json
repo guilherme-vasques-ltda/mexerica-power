@@ -8331,6 +8331,7 @@
   "This key cannot turn voice into text at its provider. Pick another in Settings > Voice.": "このキーはプロバイダーで音声をテキストにできません。設定 > 音声 で別のキーを選んでください。",
   "This key did not work. Check it and try again.": "このキーは使えませんでした。確認してもう一度お試しください。",
   "This key is not complete.": "このキーは不完全です。",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "このキーは {issuer} のもののようですが、この欄は {provider} 用です。正しいキーを貼り付けるか、プロバイダーを切り替えてください。",
   "This key works.": "このキーは使えます。",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "この旧式のロール接続は廃止されており、ボットやタスクでは使用できません。このクラウドアカウントへのアクセスが必要な場合は、削除して通常のロールを接続してください。",
   "This legacy service account connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular service account if you need access to this cloud account.": "この旧式のサービスアカウント接続は廃止されており、ボットやタスクでは使用できません。このクラウドアカウントへのアクセスが必要な場合は、削除して通常のサービスアカウントを接続してください。",

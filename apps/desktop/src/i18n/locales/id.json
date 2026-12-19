@@ -8331,6 +8331,7 @@
   "This key cannot turn voice into text at its provider. Pick another in Settings > Voice.": "Kunci ini tidak bisa mengubah suara menjadi teks di penyedianya. Pilih yang lain di Pengaturan > Suara.",
   "This key did not work. Check it and try again.": "Kunci ini tidak berfungsi. Periksa dan coba lagi.",
   "This key is not complete.": "Kunci ini belum lengkap.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "Kunci ini sepertinya dari {issuer}, sedangkan kolom ini untuk {provider}. Tempel kunci yang benar atau ganti penyedia.",
   "This key works.": "Kunci ini berfungsi.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "Koneksi peran lama ini tidak berlaku lagi dan tidak dapat digunakan oleh Bot dan tugas. Hapus dan hubungkan peran biasa jika Anda memerlukan akses ke akun cloud ini.",
   "This legacy service account connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular service account if you need access to this cloud account.": "Koneksi akun layanan lama ini tidak berlaku lagi dan tidak dapat digunakan oleh Bot dan tugas. Hapus dan hubungkan akun layanan biasa jika Anda memerlukan akses ke akun cloud ini.",

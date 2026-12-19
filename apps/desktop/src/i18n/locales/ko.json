@@ -8331,6 +8331,7 @@
   "This key cannot turn voice into text at its provider. Pick another in Settings > Voice.": "이 키는 제공업체에서 음성을 텍스트로 바꿀 수 없습니다. 설정 > 음성에서 다른 키를 선택하세요.",
   "This key did not work. Check it and try again.": "이 키가 작동하지 않았습니다. 확인 후 다시 시도하세요.",
   "This key is not complete.": "이 키가 완전하지 않습니다.",
+  "This key looks like it is from {issuer}, and this field is for {provider}. Paste the right key or switch provider.": "이 키는 {issuer}의 키로 보이지만, 이 칸은 {provider}용입니다. 올바른 키를 붙여 넣거나 제공업체를 바꾸세요.",
   "This key works.": "이 키는 정상입니다.",
   "This legacy role connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular role if you need access to this cloud account.": "이 레거시 역할 연결은 폐기되어 봇과 작업이 사용할 수 없습니다. 이 클라우드 계정에 접근해야 한다면 제거한 후 일반 역할을 연결하세요.",
   "This legacy service account connection is retired and cannot be used by Bots and tasks. Remove it and connect a regular service account if you need access to this cloud account.": "이 레거시 서비스 계정 연결은 폐기되어 봇과 작업이 사용할 수 없습니다. 이 클라우드 계정에 접근해야 한다면 제거한 후 일반 서비스 계정을 연결하세요.",
