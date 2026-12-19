@@ -509,7 +509,7 @@ test('Box actions keep their state and permission gates; shared computers have n
       box: { provider: 'instabox', state: 'paused' },
     }),
     async (view) => {
-      assert.match(view.textContent ?? '', /Paused.*Host offline/s)
+      assert.match(view.textContent ?? '', /Paused.*Computer offline/s)
       assert.equal(view.querySelector('[role=meter]'), null)
       await click(view, 'Resume')
       assert.deepEqual(resume.mock.lastCall, ['paused', 'team'])

@@ -12,6 +12,7 @@ import { overviewQueues } from './agent-queues'
 import { alwaysLoaded } from './always-loaded'
 import { directorTools } from './director-tools'
 import { berga } from './hooks'
+import { ownerAsked } from './owner-asked'
 import { TOWER_TOOL } from './tower-tool'
 
 import type {
@@ -95,7 +96,7 @@ function tool<T extends z.ZodType>(
           const { userId, teamId, locale, sessionId } = ctx
           const turnKey = ctx.ownerRequestId ?? ctx.turnKey
 
-          if (ctx.bergaRole === 'leader' && !LEADER_READS.has(name) && !ctx.ownerRequestId) {
+          if (ctx.bergaRole === 'leader' && !LEADER_READS.has(name) && !ownerAsked(ctx, name)) {
             return toolError(
               'A new request from the owner is required. Check the existing request instead.',
             )

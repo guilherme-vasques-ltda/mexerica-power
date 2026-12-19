@@ -7,6 +7,8 @@ import {
   isLiveStartReplyFor,
   SKYBERGA_LIVE_IPC,
 } from '../../../../packages/skyberga/src/v1.4.ts'
+import { isLiveCaption, SKYBERGA_LIVE_CAPTION_IPC } from '../../../../packages/skyberga/src/v1.5.ts'
+import type { LiveCaption } from '../../../../packages/skyberga/src/v1.5.ts'
 import { LIVE_KEY_PROMPT } from '../main/skyberga/live/live-key-wire.ts'
 import type { LiveProvider, SkybergaLiveBridge } from '../../../../packages/skyberga/src/v1.4.ts'
 
@@ -15,7 +17,11 @@ type Ipc = {
   on(channel: string, listener: (event: unknown, data: unknown) => void): unknown
   removeListener(channel: string, listener: (event: unknown, data: unknown) => void): unknown
 }
-type LiveFeed = SkybergaLiveBridge & { onUnreadable: (listener: () => void) => () => void }
+type LiveFeed = SkybergaLiveBridge & {
+  onUnreadable: (listener: () => void) => () => void
+  /** Caption lines main pushes beside the snapshots. A line that cannot be read is dropped. */
+  onCaption: (listener: (caption: LiveCaption) => void) => () => void
+}
 
 export function createSkybergaLiveBridge(ipc: Ipc, mainFrame: boolean): LiveFeed | null {
   if (!mainFrame) return null
@@ -58,6 +64,15 @@ export function createSkybergaLiveBridge(ipc: Ipc, mainFrame: boolean): LiveFeed
       ipc.on(SKYBERGA_LIVE_IPC.snapshot, receive)
 
       return () => ipc.removeListener(SKYBERGA_LIVE_IPC.snapshot, receive)
+    },
+    onCaption(listener) {
+      const receive = (_event: unknown, value: unknown) => {
+        if (isLiveCaption(value)) listener(value)
+      }
+
+      ipc.on(SKYBERGA_LIVE_CAPTION_IPC, receive)
+
+      return () => ipc.removeListener(SKYBERGA_LIVE_CAPTION_IPC, receive)
     },
   }
 }

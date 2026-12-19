@@ -5,6 +5,7 @@ import type { ChildProcess } from 'node:child_process'
 import type { createAxResolver, AxSnapshot, AxTarget } from './ax-resolver.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { describeAction } from './action-description.ts'
+import { confirmReason } from './confirm-policy.ts'
 import type { TextEffect } from './action-description.ts'
 import { redactAxLabel } from './decision-client.ts'
 import type { createStageTelemetry } from './decision-client.ts'
@@ -164,6 +165,7 @@ export function createActionRunner(options: Options) {
       elementToken: ax.token,
       redactedSummary,
       geometryExpiresAt: ax.geometryExpiresAt,
+      lock: ax.lock ?? confirmReason({ url: updated.browser?.url }),
     }
   }
 

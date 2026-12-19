@@ -190,8 +190,8 @@ test('a queue held by the usage limit says so, with the reset when known', () =>
   })
 
   assert.equal(usageHoldNotice(held.queueHeld)?.status, 'pending')
-  assert.match(usageHoldNotice(held.queueHeld)?.text ?? '', /usage resets in 1h 30m/)
-  assert.equal(usageHoldNotice({})?.text, 'Out of usage. These run when usage resets.')
+  assert.match(usageHoldNotice(held.queueHeld)?.text ?? '', /renews in 1h 30m/)
+  assert.equal(usageHoldNotice({})?.text, 'Usage limit reached. These are sent when it renews.')
   // An ordinary queue, or one whose hold has lifted, keeps its own copy.
   assert.equal(usageHoldNotice(syncQueued(held, []).queueHeld), null)
 })

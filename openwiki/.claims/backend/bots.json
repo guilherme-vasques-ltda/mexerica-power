@@ -154,11 +154,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
-          "version": "repo-file-v1:sha256:c3c01559475b26682152f4cbde04776a9feee55ce5ea3c717bb42d10a0061844"
+          "version": "repo-file-v1:sha256:d600011ad65939ab38276375882d6c7a6ace49d2d0fb5db60f6dc198952a567a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",
-          "version": "repo-file-v1:sha256:67e8890a285d1413802301fd6ba7419633e37f6d3170d415f4da4c7d40a7f3c6"
+          "version": "repo-file-v1:sha256:421c016efa160c27f54413f3363555707ba68a4df995290bd932badb930a4d36"
         }
       ]
     },
@@ -218,11 +218,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.tsx",
-          "version": "repo-file-v1:sha256:7ac1ceb987cd86ec17d5ed48f56bc2e176d0463ce6afd1e991e3d407e093919c"
+          "version": "repo-file-v1:sha256:3a70be564f69d00ef221f86b7364bf409e072087c6427e91050a13b094cd072d"
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
-          "version": "repo-file-v1:sha256:3ec9125742fe5f656fee772211ab2aa202f676e2641270773ddf077a9a3c6005"
+          "version": "repo-file-v1:sha256:63500ed73f9d3d8bc384bd3bd7873729a20b7ff487361ad1be1381b9628983d5"
         }
       ]
     },
@@ -236,7 +236,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx",
-          "version": "repo-file-v1:sha256:e4a5a5f80b02326b93f6c8287e3505240b95137755f5bee81d1f93a5c8d0444b"
+          "version": "repo-file-v1:sha256:289698661e7b5bf67fbe7a2e012e2cf6badf8422abd050d2d786c88c1cb0369b"
         }
       ]
     },
@@ -330,7 +330,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx",
-          "version": "repo-file-v1:sha256:d9e61d918ddc67ce320e553c1aa1510db31af2a387004f71d772120c4e87b768"
+          "version": "repo-file-v1:sha256:af87edc1e5995f98a4e30c5fdda454e858ca782df15d09d8728c1547bcd2ae3e"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/connection-policy-view.ts",

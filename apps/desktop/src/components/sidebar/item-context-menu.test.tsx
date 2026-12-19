@@ -116,7 +116,7 @@ test("a Bot's chat row copies the Bot's id, the one MCP and the API take for the
   })
   // In Bots, a Bot with a chat is listed as that chat: the row is the chat, the Bot is its face.
   const items = menuFor({ kind: 'channel', faces: [{ id: 'bot-a', name: 'Bot', agent: {} }] })
-  const copyId = items.find((item) => item.label === 'Copy Bot ID')
+  const copyId = items.find((item) => item.label === 'Copy Bot code')
 
   copyId?.onSelect()
   await Promise.resolve()

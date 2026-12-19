@@ -375,7 +375,7 @@ async function createConnectedBot(enabled: boolean, coordinate = false) {
     )
     if (coordinate && enabled) {
       assert.equal(created.length, 0)
-      assert.match(container.textContent ?? '', /unavailable with Mexerica Engine/)
+      assert.match(container.textContent ?? '', /Coordination doesn't work with this AI yet/)
       assert.equal(
         container.querySelector('[role="checkbox"]')?.getAttribute('aria-checked'),
         'false',
@@ -544,7 +544,7 @@ test('a VPS must be picked for this Bot and a changed model cannot silently repl
 
       assert.ok(choice)
       await act(() => choice.click())
-      assert.match(container.textContent ?? '', /unavailable with Mexerica Engine/)
+      assert.match(container.textContent ?? '', /Coordination doesn't work with this AI yet/)
       assert.equal(
         container.querySelector('[role="checkbox"]')?.getAttribute('aria-disabled'),
         'true',

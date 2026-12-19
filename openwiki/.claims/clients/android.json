@@ -372,11 +372,11 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:703e86a75470d380764a612c8e027e40d8f5a566bc1bdaeab02f00b45886ca01"
+          "version": "repo-file-v1:sha256:e3ab56df7cc12e997ef0f2d74127ea9034c9e7cb8946a186f69285ea9509fe7f"
         },
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:703e86a75470d380764a612c8e027e40d8f5a566bc1bdaeab02f00b45886ca01"
+          "version": "repo-file-v1:sha256:e3ab56df7cc12e997ef0f2d74127ea9034c9e7cb8946a186f69285ea9509fe7f"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt",

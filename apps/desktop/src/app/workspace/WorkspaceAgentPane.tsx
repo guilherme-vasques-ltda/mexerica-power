@@ -18,6 +18,7 @@ import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
+import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import { ProjectCommandsDock } from '../../mexerica/project-workspaces/commands-dock.ts'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
@@ -224,6 +225,7 @@ export function WorkspaceAgentPane({
             />
           )}
           {(!savedSessionId || berga) && pane?.split && <PaneMenu onClosePane={pane.closePane} />}
+          {berga && savedSessionId && <IncognitoToggle bot={savedSessionId} />}
           {berga && <TowerToggle teamId={teamId} userId={user.id} />}
           {savedSessionId && (
             <ChatSummaryToggle
@@ -279,6 +281,7 @@ export function WorkspaceAgentPane({
               />
             </ProjectCommandsDock.Provider>
           </div>
+          {berga && savedSessionId && <IncognitoSidePanel teamId={teamId} bot={savedSessionId} />}
           {berga && (
             <TowerSidePanel
               teamId={teamId}
