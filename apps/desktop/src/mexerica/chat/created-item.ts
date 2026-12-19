@@ -1,13 +1,18 @@
-// What a personal area tool created, read from its result (MEP-983): the chat shows one line
-// with what was saved and a way to open it, never the raw result.
+// What a personal area tool created or updated, read from its result (MEP-983, MEPO-487): the chat
+// shows one line with what was saved, a way to open it and, when the server sent what it needs, to
+// undo it. Never the raw result.
+export type SaveUndo = { id: string; rev: number; fields?: Record<string, unknown> }
 export type CreatedItem = {
   area: 'tasks' | 'people' | 'notes'
   title: string
+  updated?: boolean
   due?: { date: string; time?: string }
   open?: string
+  undo?: SaveUndo
 }
 
-const TOOL = /(?:^|__|: )personal_(?:task|person|note)_create$/u
+const TOOL = /(?:^|__|: )personal_(?:task|person|note)_(?:create|update)$/u
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu
 const AREAS = new Set(['tasks', 'people', 'notes'])
 const PAGE = /^\/teams\/[^/?#]+\/(?:personal-tasks|people|notes)$/u
 
@@ -46,9 +51,24 @@ function payloadOf(output: unknown): Record<string, unknown> | undefined {
   )
 }
 
+/** Undo for a person's own notes and contacts; a task is undone in My tasks. */
+function undoOf(value: unknown, area: string, updated: boolean): SaveUndo | undefined {
+  const undo = objectOf(value)
+
+  if (area === 'tasks' || typeof undo?.id !== 'string' || !UUID.test(undo.id)) return
+  if (typeof undo.rev !== 'number' || !Number.isSafeInteger(undo.rev) || undo.rev < 1) return
+  const fields = objectOf(undo.fields)
+
+  if (updated && !fields) return
+
+  return { id: undo.id, rev: undo.rev, ...(updated && fields ? { fields } : {}) }
+}
+
 export function readCreatedItem(toolName: string, output: unknown): CreatedItem | null {
   if (!TOOL.test(toolName)) return null
-  const created = objectOf(payloadOf(output)?.created)
+  const payload = payloadOf(output)
+  const updated = toolName.endsWith('_update')
+  const created = objectOf(updated ? payload?.updated : payload?.created)
   const area = created?.area
   const title = created?.title
 
@@ -58,10 +78,14 @@ export function readCreatedItem(toolName: string, output: unknown): CreatedItem 
   const open =
     typeof created?.open === 'string' && PAGE.test(created.open) ? created.open : undefined
 
+  const undo = undoOf(created?.undo, area, updated)
+
   return {
     area: area as CreatedItem['area'],
     title: title.trim(),
+    ...(updated ? { updated } : {}),
     ...(due ? { due } : {}),
     ...(open ? { open } : {}),
+    ...(open && undo ? { undo } : {}),
   }
 }

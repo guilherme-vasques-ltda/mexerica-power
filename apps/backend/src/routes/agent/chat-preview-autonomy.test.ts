@@ -172,6 +172,15 @@ test('reading the Tower and the person’s own areas never shows a card, with or
     tool('personal_task_create', { title: 'Comprar pão', date: '2026-12-18' }),
     tool('personal_person_create', { name: 'Ana' }),
     tool('personal_note_create', { body: 'Ideia' }),
+    tool('personal_person_update', {
+      id: '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c10',
+      addNote: 'Fechou desconto de 10%',
+      auto: true,
+    }),
+    tool('personal_note_update', {
+      id: '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c11',
+      append: 'Entrega em janeiro',
+    }),
     tool('memory_get', { label: 'Memória', scope: 'personal', query: 'café' }),
     tool('save_memory', { scope: 'personal', text: 'Gosta de café' }),
   ]) {
@@ -207,6 +216,8 @@ test('ambiguous calls, nested tools, other tools and unattended runs still ask',
     tool('personal_task_create', { title: '' }),
     tool('personal_task_create', { title: 'x', time: '10:00' }),
     tool('personal_note_create', { body: 'x', owner: 'other' }),
+    tool('personal_person_update', { id: 'not-an-id', addNote: 'x' }),
+    tool('personal_note_update', { id: '0b7c3f8e-2d4a-4f6b-9c1e-5a7d9e3b2c11' }),
     tool('berga_tower', { status: 'everything' }),
     tool('berga_tower', { cursor: 'x', channelId: 'chat' }),
   ]) {

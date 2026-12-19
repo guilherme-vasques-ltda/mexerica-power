@@ -1,4 +1,4 @@
-// What each personal-area tool accepts and how it is described to the model (MEP-983).
+// What each personal-area tool accepts and how it is described to the model (MEP-983, MEPO-487).
 import { z } from 'zod'
 
 import type { PersonalArea } from './gate'
@@ -8,15 +8,34 @@ export const PERSONAL_AREA_TOOLS = {
   personal_task_create: 'tasks',
   personal_people_find: 'people',
   personal_person_create: 'people',
+  personal_person_update: 'people',
   personal_notes_find: 'notes',
   personal_note_create: 'notes',
+  personal_note_update: 'notes',
 } as const satisfies Record<string, PersonalArea>
 
 export type PersonalAreaTool = keyof typeof PERSONAL_AREA_TOOLS
 
+/** The tools that write; each one counts toward the per-message limit and is checked for secrets. */
+export const WRITES: ReadonlySet<PersonalAreaTool> = new Set([
+  'personal_task_create',
+  'personal_person_create',
+  'personal_person_update',
+  'personal_note_create',
+  'personal_note_update',
+])
+
 const label = z.string().max(200).optional()
 const query = z.string().trim().min(1).max(200).optional()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u)
+const id = z.string().uuid()
+/** True when the agent saves on its own, without the person asking for this save. */
+const auto = z.boolean().optional()
+const name = z.string().trim().min(1).max(120)
+const relation = z.string().trim().max(60).optional()
+const contact = z.string().trim().max(200).optional()
+const personNotes = z.string().max(4_000).optional()
+const addNote = z.string().trim().min(1).max(400).optional()
 
 export const inputs = {
   personal_tasks_list: z.object({ label, query }).strict(),
@@ -40,11 +59,31 @@ export const inputs = {
   personal_person_create: z
     .object({
       label,
-      name: z.string().trim().min(1).max(120),
-      relation: z.string().trim().max(60).optional(),
-      notes: z.string().max(4_000).optional(),
+      name,
+      relation,
+      contact,
+      notes: personNotes,
+      addNote,
+      distinct: z.boolean().optional(),
+      auto,
     })
     .strict(),
+  personal_person_update: z
+    .object({
+      label,
+      id,
+      name: name.optional(),
+      relation,
+      contact,
+      notes: personNotes,
+      addNote,
+      auto,
+    })
+    .strict()
+    .refine(
+      (v) => [v.name, v.relation, v.contact, v.notes, v.addNote].some((f) => f !== undefined),
+      { message: 'Nothing to change.' },
+    ),
   personal_notes_find: z.object({ label, query }).strict(),
   personal_note_create: z
     .object({
@@ -52,17 +91,45 @@ export const inputs = {
       title: z.string().trim().max(200).optional(),
       body: z.string().min(1).max(20_000),
       category: z.string().trim().max(40).optional(),
+      auto,
     })
     .strict(),
+  personal_note_update: z
+    .object({
+      label,
+      id,
+      title: z.string().trim().max(200).optional(),
+      body: z.string().min(1).max(20_000).optional(),
+      append: z.string().trim().min(1).max(4_000).optional(),
+      category: z.string().trim().max(40).optional(),
+      auto,
+    })
+    .strict()
+    .refine((v) => [v.title, v.body, v.append, v.category].some((f) => f !== undefined), {
+      message: 'Nothing to change.',
+    }),
 } satisfies Record<PersonalAreaTool, z.ZodType>
+
+const AUTO =
+  ' Set auto true when you save on your own, without the person asking for this save; if the person turned automatic saving off, the call is refused and you save only what they ask for.'
 
 export const DESCRIPTIONS: Record<PersonalAreaTool, string> = {
   personal_tasks_list:
     "List the person's open tasks and appointments in My tasks (title, date, list), optionally filtered by words in the title.",
   personal_task_create:
     "Create a task or reminder in My tasks, in the Inbox list, right away. Use date (YYYY-MM-DD) for a day; add time (HH:MM) only with the person's IANA timeZone.",
-  personal_people_find: "Find people in the person's People area by name, relation or notes.",
-  personal_person_create: "Add a contact to the person's People area right away.",
-  personal_notes_find: "Find the person's notes by words in the title, text or category.",
-  personal_note_create: "Save a note in the person's Notes area right away.",
+  personal_people_find:
+    "Find contacts in the person's People area by name, category, e-mail, phone, notes or history. Returns each contact's id, category (relation), contact details, notes and latest history lines. Look a person up here before talking about them or acting on them, and before adding anyone.",
+  personal_person_create:
+    "Add a contact to the person's People area right away. relation is the category (e.g. client, supplier, family, team); contact holds e-mails and phones; addNote starts the contact's history with one dated line. Refused when the contact already exists (same e-mail or phone, or the same name): update that one instead. Pass distinct true only after checking that a contact with a similar name is someone else." +
+    AUTO,
+  personal_person_update:
+    'Update a contact found with personal_people_find, right away: change its name, category (relation), contact details (send the whole new value, keeping what was there) or notes, and add one dated line to its history with addNote (a recent fact, a decision, a preference). Never removes the contact.' +
+    AUTO,
+  personal_notes_find:
+    "Find the person's notes by words in the title, text or category. Returns each note's id.",
+  personal_note_create: "Save a note in the person's Notes area right away." + AUTO,
+  personal_note_update:
+    'Update a note found with personal_notes_find, right away: replace its title, body or category, or add text to its end with append. Never removes the note.' +
+    AUTO,
 }

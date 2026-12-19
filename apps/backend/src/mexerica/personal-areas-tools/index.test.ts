@@ -156,6 +156,7 @@ test('a task, a contact and a note reach the real area services as valid operati
     notes: {
       list: () => Promise.resolve([]),
       search: () => Promise.resolve([]),
+      read: () => Promise.reject(new Error('not read here')),
       apply: (_: unknown, command: unknown) => {
         notes.push(command)
 
