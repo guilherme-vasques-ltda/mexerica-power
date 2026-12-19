@@ -34,7 +34,7 @@ export type ProjectNote = { kind: 'note' | 'decision'; text: string }
 export const NOTES_BUDGET = 6_000
 
 /** Team-written text cannot open or close the project block. */
-const inert = (text: string) => text.replace(/<(\/?\s*mexerica_project)/giu, '&lt;$1')
+export const inert = (text: string) => text.replace(/<(\/?\s*mexerica_project)/giu, '&lt;$1')
 
 export function renderProjectBlock(
   project: ProjectDoc,
