@@ -13,7 +13,8 @@ class RuntimeIdentityTest {
     @Test fun namesRemainIndependentOfInstanceAndHost() {
         assertEquals("Codex", RuntimeIdentity.detail("codex", "Codex"))
         assertEquals("Codex · Studio laptop", RuntimeIdentity.detail("codex", "Studio laptop"))
-        assertEquals("Mexerica Engine · Claude", RuntimeIdentity.detail("opencode", "Claude"))
+        assertEquals("Built-in AI · Claude", RuntimeIdentity.detail("opencode", "Claude"))
+        assertEquals("Built-in AI", RuntimeIdentity.detail("opencode", "Mexerica Engine"))
         assertEquals(RuntimeIdentity.name("unknown"), RuntimeIdentity.name("mexerica-engine"))
         assertEquals(listOf("openai", "claude", "grok", "opencode", "antigravity", "deepseek", "hermes", "pi", "cursor", "codebuddy", "minimax"),
             listOf("codex", "claude-code", "grok", "opencode", "antigravity", "dsh", "hermes", "pi", "cursor", "codebuddy", "minimax").map(RuntimeIdentity::logo))
@@ -22,5 +23,12 @@ class RuntimeIdentityTest {
         assertTrue(RuntimeIdentity.originalColor("claude-code"))
         assertFalse(RuntimeIdentity.originalColor("antigravity"))
         assertFalse(RuntimeIdentity.originalColor("codex"))
+    }
+    @Test fun namesTheServerSavedForTheEngineReadAsTheBuiltInAi() {
+        assertEquals("Built-in AI", RuntimeIdentity.shown("Mexerica Engine"))
+        assertEquals("Built-in AI 2", RuntimeIdentity.shown("Mexerica Engine 2"))
+        assertEquals("Mexerica Engineering", RuntimeIdentity.shown("Mexerica Engineering"))
+        assertEquals("Mexerica Engine spare", RuntimeIdentity.shown("Mexerica Engine spare"))
+        assertEquals("Studio", RuntimeIdentity.shown("Studio"))
     }
 }

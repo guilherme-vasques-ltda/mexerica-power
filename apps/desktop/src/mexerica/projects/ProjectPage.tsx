@@ -22,6 +22,7 @@ import { openProjectPage } from './project-page'
 import { ProjectNotes } from './ProjectNotes'
 import { refreshProjects, useProjectNotesEnabled, useServerProject } from './queries'
 import { RepoList } from './RepoList'
+import { projectSaveFailed } from './save-error'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
@@ -105,6 +106,7 @@ function ProjectForm({
         }
       : blank,
   )
+  const [revision] = useState(project?.revision ?? 0)
   const [removing, setRemoving] = useState(false)
   const change = (patch: Partial<ProjectDraft>) => setDraft((old) => ({ ...old, ...patch }))
   const badBranch = draft.repos.some((repo) => !isBranchName(repo.branch))
@@ -112,16 +114,14 @@ function ProjectForm({
   const save = useMutation(
     {
       mutationFn: () =>
-        project
-          ? updateProject(teamId, project.id, project.revision, draft)
-          : createProject(teamId, draft),
+        project ? updateProject(teamId, project.id, revision, draft) : createProject(teamId, draft),
       onSuccess: async (saved) => {
         await refreshProjects(teamId, userId)
         toast.success(project ? t('Project saved') : t('Project created'))
         if (project) onClose()
         else onCreated(saved.id)
       },
-      onError: (error: unknown) => toast.apiError(t('Could not save the project'), error),
+      onError: projectSaveFailed,
     },
     queryClient,
   )

@@ -49,6 +49,8 @@ export type ProjectCapabilities = {
   area: boolean
   /** The page that lists and manages every project (MEP-1293). */
   management: boolean
+  /** A repository can stay linked while Bots stop getting it. */
+  reposForBots: boolean
 }
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
@@ -59,6 +61,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       sealedProjectNotes?: unknown
       projectsArea?: unknown
       projectManagement?: unknown
+      reposForBots?: unknown
     } | null
 
     return {
@@ -67,10 +70,18 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       privateNotes: value?.sealedProjectNotes === 1,
       area: value?.projectsArea === 1,
       management: value?.projectManagement === 1,
+      reposForBots: value?.reposForBots === 1,
     }
   } catch (error) {
     if (error instanceof ProjectError && error.status === 404)
-      return { projects: false, notes: false, privateNotes: false, area: false, management: false }
+      return {
+        projects: false,
+        notes: false,
+        privateNotes: false,
+        area: false,
+        management: false,
+        reposForBots: false,
+      }
     throw error
   }
 }

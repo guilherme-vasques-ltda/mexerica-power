@@ -115,7 +115,7 @@ final class ChatSession {
     }
 
     var runtimeDisplayName: String? {
-        runtimeLabel ?? runtime?.label ?? agentRuntime.map { RuntimeInstance.Provider.name($0) }
+        (runtimeLabel ?? runtime?.label).map(RuntimeInstance.Provider.shown) ?? agentRuntime.map { RuntimeInstance.Provider.name($0) }
     }
 
     private let observations: RuntimeObservations

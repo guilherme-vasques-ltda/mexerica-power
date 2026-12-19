@@ -3,6 +3,7 @@
 import { t } from '../../i18n/index.ts'
 import { listedAgents, unavailable } from '../../lib/agentName.ts'
 import { AGENT_PROVIDERS, agentProvider } from '../../types/runtime.ts'
+import { shownEngineName } from '../engine/builtInName.ts'
 
 import type { RuntimeInstance } from '../../types/runtime'
 
@@ -107,7 +108,7 @@ export function chatEngines(
 
     for (const place of engine.places) seen.set(place.label, (seen.get(place.label) ?? 0) + 1)
     for (const place of engine.places) {
-      const detail = place.instance.local?.agentLabel ?? place.instance.label
+      const detail = shownEngineName(place.instance.local?.agentLabel ?? place.instance.label)
 
       if ((seen.get(place.label) ?? 0) > 1 && detail !== place.label) place.detail = detail
     }
