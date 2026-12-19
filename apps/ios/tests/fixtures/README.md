@@ -77,3 +77,11 @@ and opens the one with no runtime.
 
 `ThisIPhoneUITests` uses the same file, and a copy with no runtimes and no devices, to check
 the This iPhone rows with `-preview-this-iphone` and the page without them.
+
+# Store screenshots fixture
+
+`mexerica-home-responses.json` serves a made-up shop in Brazilian Portuguese, "Loja da Ana": its Bots
+in Sessions, Tasks, one Task and one Bot's chat, two questions in the Inbox, Berga with its
+conversation, and the Voice settings with a working key. `MexericaLojaCapturasUITests` opens each
+screen and saves it to `NUPHOS_SHOTS`; without that variable it is skipped.
+`bash mexerica/loja/capturas.sh` sets a 6.9" iPhone and a 13" iPad Simulator to Portuguese and runs it.
