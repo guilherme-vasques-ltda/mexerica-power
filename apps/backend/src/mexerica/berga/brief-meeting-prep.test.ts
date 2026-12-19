@@ -109,3 +109,18 @@ describe('buildPreMeetingPrep', () => {
     expect(recap.bullets[0]).toContain('Confirmed launch date')
   })
 })
+
+describe('buildRecentMeetingNotesRecap in any app language', () => {
+  test('skips the metadata line and reads the first section, whatever its heading', () => {
+    const recap = buildRecentMeetingNotesRecap([
+      {
+        id: 'n1',
+        title: '定例会議',
+        body: '2026-12-18 10:00 · 30 min · このコンピューターで録音\n\n## 文字起こしの抜粋\n来月の見積もりを金曜までに送る。',
+        updatedAt: '2026-12-18T13:00:00.000Z',
+      },
+    ])
+
+    expect(recap.bullets).toEqual(['定例会議 (2026-12-18): 来月の見積もりを金曜までに送る。'])
+  })
+})

@@ -95,9 +95,9 @@ function scoreNote(note: PastMeetingNote, meeting: UpcomingMeetingRef): number {
 function extractSummaryBullet(note: PastMeetingNote): string | null {
   const datePart = note.updatedAt.slice(0, 10)
   const lines = note.body.split('\n').map((line) => line.trim())
-  const summaryStart = lines.findIndex((line) =>
-    /^##\s*(summary|resumo|transcript excerpt|trecho da transcricao)/i.test(fold(line)),
-  )
+  // Meeting notes open with a metadata line and their first section is the summary or the
+  // excerpt, in whatever language the app wrote them.
+  const summaryStart = lines.findIndex((line) => /^##\s+/.test(line))
   const searchLines = summaryStart >= 0 ? lines.slice(summaryStart + 1) : lines
 
   for (const line of searchLines) {

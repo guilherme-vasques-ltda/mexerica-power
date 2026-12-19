@@ -3,7 +3,6 @@
 // prevents double-click microphone leaks, notifies global dictation to pause, and retains
 // unsaved notes/audio for retry or download if transcription or saving fails.
 import { createLocalMeetingController } from '../../../../../packages/personal-areas/src/local-meeting'
-
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
@@ -17,8 +16,8 @@ import {
   triggerRecoveryDownload,
 } from './localMeetingSave'
 
-import type { LocalMeetingUIState } from './localMeetingSave'
 import type { NotesScope } from '../personal-notes/contract'
+import type { LocalMeetingUIState } from './localMeetingSave'
 
 /** Safe ceiling below backend 25 MB / 90 s transcription limits. */
 export const MAX_LOCAL_MEETING_MS = 20 * 60_000

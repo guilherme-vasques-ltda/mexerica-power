@@ -74,25 +74,24 @@ import './main/account-leave'
 import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
 import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser-sessions'
 import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
-import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
-import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
 import { initLocalDiagnostics, stopLocalDiagnostics } from './main/local-diagnostics-electron'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
+import { resumeLocalSetupSync } from './main/local-setup-watch'
+import { installApplicationMenu } from './main/menu'
 import { chromeAgentChannels } from './main/mexerica/chrome-agent/channels'
 import {
   disposeGlobalDictation,
   globalDictationChannels,
+  initGlobalDictation,
 } from './main/mexerica/global-dictation-bridge'
-import { resumeLocalSetupSync } from './main/local-setup-watch'
-import { installApplicationMenu } from './main/menu'
+import { startSkyberga } from './main/mexerica/skyberga/bootstrap.ts'
+import { skybergaEnabled } from './main/mexerica/skyberga/entry.ts'
 import { installTray } from './main/mexerica/tray.ts'
 import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
 import { initWindowChannels } from './main/window-channels'
 import { markAppQuitting } from './main/window-session'
-import { stopProjectCommands } from './project-workspaces/command-processes.ts'
-import { registerWorkspaceTurnGuard } from './project-workspaces/service.ts'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
 import { mexericaAgentChannels } from './mexerica/agent-channels'
 import { appWebOrigins } from './mexerica/app-web-origins.ts'
@@ -101,6 +100,8 @@ import { registerOwnOrigins, registerOwnProcesses } from './mexerica/own-desktop
 import * as plaudInstall from './plaud-install'
 import * as podExec from './pod-exec'
 import * as posthogInstall from './posthog-install'
+import { stopProjectCommands } from './project-workspaces/command-processes.ts'
+import { registerWorkspaceTurnGuard } from './project-workspaces/service.ts'
 import * as sentryInstall from './sentry-install'
 import { resolveShellEnv } from './shell-env'
 import * as slackInstall from './slack-install'
@@ -218,6 +219,7 @@ function startDeferredStartup() {
     console.error('[tray]', err)
   })
   startSkillPackNotices()
+  initGlobalDictation()
   // Load saved locale first so the application menu is built once, then stay in sync.
   void initMainLocale()
     .catch(() => {})

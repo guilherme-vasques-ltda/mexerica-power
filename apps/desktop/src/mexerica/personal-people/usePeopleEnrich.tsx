@@ -6,11 +6,12 @@ import {
   extractContactHintFromNotes,
   mergeEmptyPersonFields,
 } from '../../../../../packages/personal-areas/src/people-enrich'
-
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { notesCall } from '../personal-notes/client'
+
+import { fieldsOf } from './labels'
 
 import type { PersonFields } from '../../../../../packages/personal-areas/src/people'
 import type { PeopleCommand, PeopleScope, Person } from './contract'
@@ -54,17 +55,7 @@ export function usePeopleEnrich(
         if (match.preview) noteTexts.push(match.preview)
       }
       const contactHint = extractContactHintFromNotes(target.name, noteTexts)
-      const merged = mergeEmptyPersonFields(
-        {
-          name: target.name,
-          relation: target.relation,
-          notes: target.notes,
-          ...(target.contact !== undefined ? { contact: target.contact } : {}),
-          dates: target.dates,
-          routines: target.routines,
-        },
-        { contact: contactHint },
-      )
+      const merged = mergeEmptyPersonFields(fieldsOf(target), { contact: contactHint })
 
       if (merged.filledKeys.length === 0 || !contactHint) {
         toast.info(t('Nothing new to complete'), t('Existing details were kept untouched.'))

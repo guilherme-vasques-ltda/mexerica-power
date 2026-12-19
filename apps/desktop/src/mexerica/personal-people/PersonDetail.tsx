@@ -1,4 +1,4 @@
-import { CalendarHeart, Pencil, Plus, Repeat, Sparkles, StickyNote, Users } from 'lucide-react'
+import { CalendarHeart, Pencil, Plus, Repeat, SearchCheck, StickyNote, Users } from 'lucide-react'
 
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/button'
@@ -91,7 +91,7 @@ export function PersonDetail({
         <div className="flex shrink-0 items-center gap-2">
           {onEnrich && (
             <Button variant="secondary" size="sm" disabled={enriching} onClick={onEnrich}>
-              <Sparkles className="size-3.5" aria-hidden />
+              <SearchCheck className="size-3.5" aria-hidden />
               {t('Complete details')}
             </Button>
           )}

@@ -25,6 +25,34 @@ export type MeetingNoteInput = {
   transcriptExcerpt?: string
   actionItems?: readonly string[]
   transcript: readonly MeetingTranscriptLine[]
+  /** Words written into the note, in the app's language; English when left out. */
+  labels?: Partial<MeetingNoteLabels>
+}
+
+export type MeetingNoteLabels = {
+  localSource: string
+  botSource: string
+  consent: string
+  participants: string
+  summary: string
+  excerpt: string
+  actionItems: string
+  transcript: string
+  truncated: string
+  speaker: string
+}
+
+export const DEFAULT_MEETING_NOTE_LABELS: MeetingNoteLabels = {
+  localSource: 'Local recording (no bot)',
+  botSource: 'Bot in call',
+  consent: 'Consent confirmed',
+  participants: 'Participants',
+  summary: 'Summary',
+  excerpt: 'Transcript excerpt',
+  actionItems: 'Action items',
+  transcript: 'Transcript',
+  truncated: 'Transcript truncated to fit note size limit',
+  speaker: 'Speaker',
 }
 
 export type BuiltMeetingNote = {
@@ -124,10 +152,11 @@ export function parseMeetingDurationMinutes(text: string): number | null {
  * intact even when a very long transcript has to be trimmed to fit `MAX_MEETING_NOTE_BODY`.
  */
 export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
+  const words = { ...DEFAULT_MEETING_NOTE_LABELS, ...input.labels }
   const title = input.title.trim().slice(0, 200) || 'Meeting'
   const started = input.startedAt instanceof Date ? input.startedAt : new Date(input.startedAt)
   const dateLabel = Number.isFinite(started.getTime()) ? formatLocalDateTime(started) : ''
-  const sourceLabel = input.source === 'bot' ? 'Bot in call' : 'Local recording (no bot)'
+  const sourceLabel = input.source === 'bot' ? words.botSource : words.localSource
   const participants = (input.participants ?? [])
     .map((name) => name.trim())
     .filter(Boolean)
@@ -136,8 +165,8 @@ export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
     dateLabel,
     formatMeetingDuration(input.durationMs),
     sourceLabel,
-    ...(input.consentConfirmed ? ['Consent confirmed'] : []),
-    ...(participants.length > 0 ? [`Participants: ${participants.join(', ')}`] : []),
+    ...(input.consentConfirmed ? [words.consent] : []),
+    ...(participants.length > 0 ? [`${words.participants}: ${participants.join(', ')}`] : []),
   ].filter(Boolean)
 
   const sections: string[] = [headerParts.join(' · ')]
@@ -145,14 +174,14 @@ export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
   const excerpt = input.transcriptExcerpt?.trim()
 
   if (bullets.length > 0) {
-    sections.push(`## Summary\n${bullets.map((item) => `- ${item}`).join('\n')}`)
+    sections.push(`## ${words.summary}\n${bullets.map((item) => `- ${item}`).join('\n')}`)
   } else if (excerpt) {
-    sections.push(`## Transcript excerpt\n${excerpt}`)
+    sections.push(`## ${words.excerpt}\n${excerpt}`)
   }
   const actions = (input.actionItems ?? []).map((item) => item.trim()).filter(Boolean)
 
   if (actions.length > 0) {
-    sections.push(`## Action items\n${actions.map((item) => `- [ ] ${item}`).join('\n')}`)
+    sections.push(`## ${words.actionItems}\n${actions.map((item) => `- [ ] ${item}`).join('\n')}`)
   }
 
   const head = sections.join('\n\n')
@@ -162,7 +191,7 @@ export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
 
       if (!text) return ''
       const stamp = formatTranscriptOffset(line.offsetMs)
-      const speaker = line.speaker.trim() || 'Speaker'
+      const speaker = line.speaker.trim() || words.speaker
 
       return stamp ? `${stamp} ${speaker}: ${text}` : `${speaker}: ${text}`
     })
@@ -177,8 +206,8 @@ export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
     }
   }
 
-  const transcriptHeader = '\n\n## Transcript\n'
-  const truncationNotice = '\n\n[Transcript truncated to fit note size limit]'
+  const transcriptHeader = `\n\n## ${words.transcript}\n`
+  const truncationNotice = `\n\n[${words.truncated}]`
   const fullTranscript = transcriptLines.join('\n')
   const fullBody = `${head}${transcriptHeader}${fullTranscript}`
 

@@ -1,18 +1,13 @@
-import { Award } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import {
   computeNotesInsights,
   MIN_MEETINGS_FOR_WEEKDAY,
 } from '../../../../../packages/personal-areas/src/insights'
-
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import type {
-  InsightsBadgeId,
-  InsightsRange,
-} from '../../../../../packages/personal-areas/src/insights'
+import type { InsightsRange } from '../../../../../packages/personal-areas/src/insights'
 import type { NoteSummary } from '../personal-notes/contract'
 
 const RANGES: readonly { id: InsightsRange; label: () => string }[] = [
@@ -31,97 +26,78 @@ const WEEKDAYS = [
   () => t('Sun'),
 ]
 
-const BADGE_LABELS: Record<InsightsBadgeId, () => string> = {
-  first_meeting: () => t('First meeting'),
-  five_meetings: () => t('5 meetings'),
-  ten_notes: () => t('10 notes saved'),
-  three_categories: () => t('3+ categories'),
-  active_week: () => t('7 active days'),
-}
-
-/** Personal activity insights computed locally from the user's own active Notes summaries. */
+/** Personal activity computed on this device from the person's own active notes. */
 export function NotesInsightsPanel({ notes }: { notes: readonly NoteSummary[] }) {
   const [range, setRange] = useState<InsightsRange>('30d')
   const insights = useMemo(() => computeNotesInsights(notes, range), [notes, range])
   const maxDay = insights.weekdayCounts ? Math.max(1, ...insights.weekdayCounts) : 1
+  const rows = [
+    { label: t('Meetings'), value: String(insights.meetingsCount) },
+    { label: t('Notes'), value: String(insights.notesCount) },
+    { label: t('Days with notes'), value: String(insights.activeDays) },
+    {
+      label: t('Typical meeting'),
+      value:
+        insights.medianDurationMinutes === null
+          ? t('No duration yet')
+          : t('{minutes} min', { minutes: insights.medianDurationMinutes }),
+    },
+  ]
 
   return (
     <section
-      aria-label={t('Personal insights')}
-      className="space-y-4 rounded-xl border border-main bg-surface p-4"
+      aria-labelledby="notes-insights-title"
+      className="w-full max-w-[560px] space-y-4 self-center rounded-xl border border-main bg-surface p-4"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-[14px] font-semibold text-main">{t('Your insights')}</h2>
-          <p className="text-[12px] text-secondary">
-            {t('Private summary from your notes and saved meetings.')}
-          </p>
-        </div>
+        <h2 id="notes-insights-title" className="text-[14px] font-semibold text-main">
+          {t('Insights')}
+        </h2>
         <div className="flex gap-1" role="group" aria-label={t('Time range')}>
-          {RANGES.map((entry) => {
-            const active = range === entry.id
-
-            return (
-              <Button
-                key={entry.id}
-                size="xs"
-                variant={active ? 'primary' : 'secondary'}
-                aria-pressed={active}
-                className={
-                  active
-                    ? 'rounded-full bg-action-primary text-inverse hover:bg-action-primary/90'
-                    : 'rounded-full'
-                }
-                onClick={() => setRange(entry.id)}
-              >
-                {entry.label()}
-              </Button>
-            )
-          })}
+          {RANGES.map((entry) => (
+            <Button
+              key={entry.id}
+              size="xs"
+              variant={range === entry.id ? 'secondary' : 'ghost'}
+              aria-pressed={range === entry.id}
+              onClick={() => setRange(entry.id)}
+            >
+              {entry.label()}
+            </Button>
+          ))}
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-lg border border-main bg-surface-raised p-3">
-          <div className="text-[20px] font-bold text-main">{insights.meetingsCount}</div>
-          <div className="text-[11.5px] text-secondary">{t('Meetings')}</div>
-        </div>
-        <div className="rounded-lg border border-main bg-surface-raised p-3">
-          <div className="text-[20px] font-bold text-main">{insights.notesCount}</div>
-          <div className="text-[11.5px] text-secondary">{t('Notes')}</div>
-        </div>
-        <div className="rounded-lg border border-main bg-surface-raised p-3">
-          <div className="text-[20px] font-bold text-main">{insights.activeDays}</div>
-          <div className="text-[11.5px] text-secondary">{t('Active days')}</div>
-        </div>
-        <div className="rounded-lg border border-main bg-surface-raised p-3">
-          <div className="text-[20px] font-bold text-main">
-            {insights.medianDurationMinutes !== null
-              ? `${String(insights.medianDurationMinutes)}m`
-              : '—'}
+      <dl className="divide-y divide-line-control/60 text-[13px]">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-baseline justify-between gap-4 py-2">
+            <dt className="text-secondary">{row.label}</dt>
+            <dd className="font-medium tabular-nums text-main">{row.value}</dd>
           </div>
-          <div className="text-[11.5px] text-secondary">{t('Median duration')}</div>
-        </div>
-      </div>
+        ))}
+      </dl>
 
       {insights.weekdayCounts ? (
-        <div className="space-y-2">
-          <p className="text-[12px] font-medium text-secondary">{t('Meetings by weekday')}</p>
-          <div className="grid h-20 grid-cols-7 items-end gap-2">
+        <figure className="space-y-2">
+          <figcaption className="text-[12px] text-secondary">{t('Meetings by weekday')}</figcaption>
+          <div className="grid h-16 grid-cols-7 items-end gap-2">
             {insights.weekdayCounts.map((count, index) => (
-              <div key={index} className="flex h-full flex-col items-center justify-end gap-1">
+              <div
+                key={index}
+                className="flex h-full flex-col items-center justify-end gap-1"
+                aria-label={`${WEEKDAYS[index]()}: ${String(count)}`}
+              >
                 <div
-                  className="w-full rounded-t bg-action-primary/85"
+                  className="w-full rounded-sm bg-action-primary"
                   style={{
-                    height: `${Math.max(count > 0 ? 12 : 4, Math.round((count / maxDay) * 100))}%`,
+                    height: `${String(count === 0 ? 0 : Math.max(8, Math.round((count / maxDay) * 100)))}%`,
                   }}
-                  aria-label={`${WEEKDAYS[index]!()}: ${String(count)}`}
                 />
-                <span className="text-[10.5px] text-tertiary">{WEEKDAYS[index]!()}</span>
+                <span className="text-[11px] text-tertiary">{WEEKDAYS[index]()}</span>
               </div>
             ))}
           </div>
-        </div>
+        </figure>
       ) : (
         <p className="text-[12px] text-tertiary">
           {t('Weekday patterns appear after at least {count} saved meetings in this range.', {
@@ -130,19 +106,9 @@ export function NotesInsightsPanel({ notes }: { notes: readonly NoteSummary[] })
         </p>
       )}
 
-      {insights.badges.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {insights.badges.map((badge) => (
-            <span
-              key={badge}
-              className="inline-flex items-center gap-1 rounded-full border border-line-control bg-surface-raised px-2.5 py-1 text-[11.5px] font-medium text-main"
-            >
-              <Award className="size-3.5 text-secondary" aria-hidden />
-              {BADGE_LABELS[badge]()}
-            </span>
-          ))}
-        </div>
-      )}
+      <p className="text-[12px] text-tertiary">
+        {t('Counted on this device from your own notes. Archived notes are left out.')}
+      </p>
     </section>
   )
 }

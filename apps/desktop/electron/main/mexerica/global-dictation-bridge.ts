@@ -1,12 +1,17 @@
 // Electron main-process bridge for global dictation shortcut registration and clipboard delivery.
-// Registers a real OS globalShortcut (default off), pauses automatically during local meeting
-// recording, and always copies the dictated transcript to the clipboard so nothing is lost.
-import { BrowserWindow, clipboard, globalShortcut } from 'electron'
+// Registers a real OS globalShortcut (on by default, saved under userData), pauses during local
+// meeting recording, and always copies the dictated transcript to the clipboard.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { app, BrowserWindow, clipboard, globalShortcut } from 'electron'
 
 import {
   createGlobalDictationController,
   isValidShortcut,
+  parseGlobalDictationSettings,
 } from '../../../../../packages/personal-areas/src/global-dictation.ts'
+import { t } from '../i18n'
 
 import type { GlobalDictationState } from '../../../../../packages/personal-areas/src/global-dictation.ts'
 
@@ -23,6 +28,24 @@ const controller = createGlobalDictationController({
   },
   isMeetingRecording: () => meetingActive,
 })
+
+const settingsFile = () => join(app.getPath('userData'), 'global-dictation.json')
+
+function readSettings() {
+  try {
+    return parseGlobalDictationSettings(JSON.parse(readFileSync(settingsFile(), 'utf8')))
+  } catch {
+    return parseGlobalDictationSettings(null)
+  }
+}
+
+function saveSettings(enabled: boolean, shortcut: string): void {
+  try {
+    writeFileSync(settingsFile(), JSON.stringify({ enabled, shortcut }))
+  } catch {
+    // An unwritable profile keeps today's choice for this run only.
+  }
+}
 
 function sendToMainWindow(channel: string, payload: unknown): void {
   const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
@@ -47,7 +70,17 @@ export function disposeGlobalDictation(): void {
   controller.configure({ enabled: false })
 }
 
-export function configureGlobalDictation(patch: { enabled?: boolean; shortcut?: string }): {
+/** Applies the saved choice at launch; a taken shortcut stays off without a prompt. */
+export function initGlobalDictation(): void {
+  const saved = readSettings()
+
+  configureGlobalDictation(saved, { persist: false })
+}
+
+export function configureGlobalDictation(
+  patch: { enabled?: boolean; shortcut?: string },
+  options: { persist: boolean } = { persist: true },
+): {
   ok: boolean
   error?: string
   state: GlobalDictationState
@@ -59,7 +92,7 @@ export function configureGlobalDictation(patch: { enabled?: boolean; shortcut?: 
   if (patch.shortcut !== undefined && !isValidShortcut(rawShortcut)) {
     return {
       ok: false,
-      error: 'Invalid shortcut format. Use modifiers plus a key, e.g. CommandOrControl+Shift+D.',
+      error: t('Use at least one modifier key with a letter, number or function key.'),
       state: controller.getState(),
     }
   }
@@ -67,6 +100,8 @@ export function configureGlobalDictation(patch: { enabled?: boolean; shortcut?: 
   unregisterCurrent()
 
   if (!wantEnabled) {
+    if (options.persist) saveSettings(false, rawShortcut)
+
     return { ok: true, state: controller.configure({ enabled: false, shortcut: rawShortcut }) }
   }
 
@@ -88,12 +123,13 @@ export function configureGlobalDictation(patch: { enabled?: boolean; shortcut?: 
   if (!registered) {
     return {
       ok: false,
-      error: 'Could not register that shortcut. It may already be used by another app.',
+      error: t('Another app already uses this shortcut. Choose a different one.'),
       state: controller.configure({ enabled: false, shortcut: rawShortcut }),
     }
   }
 
   registeredShortcut = rawShortcut
+  if (options.persist) saveSettings(true, rawShortcut)
 
   return { ok: true, state: controller.configure({ enabled: true, shortcut: rawShortcut }) }
 }

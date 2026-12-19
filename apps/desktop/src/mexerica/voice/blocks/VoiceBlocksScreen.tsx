@@ -49,7 +49,7 @@ export function VoiceBlocksScreen({
       {intro}
       <DictationBlock userId={userId} voice={voice} keys={keys} />
       <CostLine block="dictation" cost={cost} />
-      <GlobalDictationCard teamId={teamId} />
+      <GlobalDictationCard />
       <ReadAloudBlock userId={userId} voice={voice} keys={keys} deviceVoices={deviceVoices} />
       <CostLine block="readAloud" cost={cost} />
       <LiveCallBlock userId={userId} voice={voice} keys={keys} />

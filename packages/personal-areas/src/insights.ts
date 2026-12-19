@@ -6,19 +6,14 @@ export type InsightsRange = '7d' | '30d' | 'all'
 
 export const MIN_MEETINGS_FOR_WEEKDAY = 5
 
-export type InsightsBadgeId =
-  'first_meeting' | 'five_meetings' | 'ten_notes' | 'three_categories' | 'active_week'
-
 export type NotesInsights = {
   range: InsightsRange
   meetingsCount: number
   notesCount: number
   activeDays: number
-  streakDays: number
   medianDurationMinutes: number | null
   /** Monday-first (0=Mon..6=Sun) in local time. Null until >= `MIN_MEETINGS_FOR_WEEKDAY` meetings exist. */
   weekdayCounts: number[] | null
-  badges: InsightsBadgeId[]
 }
 
 const DAY_MS = 86_400_000
@@ -44,19 +39,6 @@ function median(values: number[]): number | null {
   const mid = Math.floor(sorted.length / 2)
 
   return sorted.length % 2 === 1 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2)
-}
-
-function computeStreak(dayKeys: Set<string>, nowMs: number): number {
-  let streak = 0
-  let cursor = nowMs
-
-  if (!dayKeys.has(localDayKey(cursor))) cursor -= DAY_MS
-  while (dayKeys.has(localDayKey(cursor))) {
-    streak += 1
-    cursor -= DAY_MS
-  }
-
-  return streak
 }
 
 /**
@@ -104,36 +86,12 @@ export function computeNotesInsights(
     weekdayCounts = buckets
   }
 
-  // Badges reflect all-time active milestones so filtering by range doesn't hide achievements.
-  const allMeetings = activeNotes.filter(
-    (note) => note.category.trim().toLowerCase() === MEETINGS_CATEGORY,
-  )
-  const distinctCategories = new Set(
-    activeNotes.map((note) => note.category.trim().toLowerCase()).filter(Boolean),
-  )
-  const allTimeDays = new Set(
-    activeNotes
-      .map((note) => Date.parse(note.createdAt))
-      .filter(Number.isFinite)
-      .map(localDayKey),
-  )
-  const streakDays = computeStreak(allTimeDays, nowMs)
-  const badges: InsightsBadgeId[] = []
-
-  if (allMeetings.length >= 1) badges.push('first_meeting')
-  if (allMeetings.length >= 5) badges.push('five_meetings')
-  if (activeNotes.length >= 10) badges.push('ten_notes')
-  if (distinctCategories.size >= 3) badges.push('three_categories')
-  if (streakDays >= 7 || allTimeDays.size >= 7) badges.push('active_week')
-
   return {
     range,
     meetingsCount: meetings.length,
     notesCount: scoped.length,
     activeDays: allDays.size,
-    streakDays,
     medianDurationMinutes: median(durations),
     weekdayCounts,
-    badges,
   }
 }

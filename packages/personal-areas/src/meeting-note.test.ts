@@ -82,3 +82,29 @@ test('records consent audit marker and uses honest Transcript excerpt heading', 
   assert.match(note.body, /## Transcript excerpt\nFirst words captured in the meeting\./)
   assert.doesNotMatch(note.body, /## Summary/)
 })
+
+test('writes the note in the language the app passes', () => {
+  const note = buildMeetingNote({
+    title: 'Alinhamento',
+    startedAt: new Date(2026, 11, 19, 10, 0),
+    durationMs: 30 * 60_000,
+    consentConfirmed: true,
+    participants: ['Ana'],
+    transcriptExcerpt: 'Primeiras palavras.',
+    transcript: [{ speaker: '', text: 'Bom dia', offsetMs: 0 }],
+    labels: {
+      localSource: 'Gravada neste computador',
+      consent: 'Participantes avisados',
+      participants: 'Participantes',
+      excerpt: 'Trecho da transcrição',
+      transcript: 'Transcrição',
+      speaker: 'Pessoa',
+    },
+  })
+
+  assert.match(note.body, /Gravada neste computador · Participantes avisados · Participantes: Ana/)
+  assert.match(note.body, /## Trecho da transcrição\nPrimeiras palavras\./)
+  assert.match(note.body, /## Transcrição\n\[00:00\] Pessoa: Bom dia/)
+  assert.doesNotMatch(note.body, /Transcript|Consent|Speaker/)
+  assert.equal(parseMeetingDurationMinutes(note.body), 30)
+})

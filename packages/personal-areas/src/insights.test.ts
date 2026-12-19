@@ -33,11 +33,9 @@ test('hides weekday distribution until at least 5 meetings exist in the selected
   assert.equal(insights.notesCount, 3)
   assert.equal(insights.medianDurationMinutes, 30)
   assert.equal(insights.weekdayCounts, null)
-  assert.ok(insights.badges.includes('first_meeting'))
-  assert.ok(!insights.badges.includes('five_meetings'))
 })
 
-test('shows weekday distribution and milestone badges once threshold is met', () => {
+test('shows weekday distribution once threshold is met', () => {
   const notes = [
     ...Array.from({ length: MIN_MEETINGS_FOR_WEEKDAY }, (_, index) =>
       makeNote(`m${index}`, 'meetings', index, '2026-12-19 · 30 min · Local'),
@@ -56,9 +54,6 @@ test('shows weekday distribution and milestone badges once threshold is met', ()
     insights.weekdayCounts?.reduce((sum, count) => sum + count, 0),
     5,
   )
-  assert.ok(insights.badges.includes('five_meetings'))
-  assert.ok(insights.badges.includes('ten_notes'))
-  assert.ok(insights.badges.includes('three_categories'))
 })
 
 test('excludes archived notes and handles meetings with no duration', () => {
@@ -69,5 +64,4 @@ test('excludes archived notes and handles meetings with no duration', () => {
   assert.equal(insights.meetingsCount, 1)
   assert.equal(insights.notesCount, 1)
   assert.equal(insights.medianDurationMinutes, null)
-  assert.ok(insights.badges.includes('first_meeting'))
 })

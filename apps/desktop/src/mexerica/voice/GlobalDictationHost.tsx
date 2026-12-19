@@ -1,15 +1,29 @@
 import { Loader2, Mic, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { MAX_GLOBAL_DICTATION_MS } from '../../../../../packages/personal-areas/src/global-dictation'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { MAX_GLOBAL_DICTATION_MS } from '../../../../../packages/personal-areas/src/global-dictation'
+import { activeTeam } from '../../lib/analytics'
 import { isLocalMeetingRecording } from '../meetings/localMeetingSession'
 
-const TEAM_KEY = 'mexerica.globalDictation.teamId'
-
 type HostPhase = 'idle' | 'recording' | 'transcribing'
+
+/** The microphone opening while the window is in the background is always announced. */
+function announceBackgroundListening(): void {
+  if (document.hasFocus() || typeof Notification === 'undefined') return
+  try {
+    const notice = new Notification(t('Dictation is listening'), {
+      body: t('Press the shortcut again to stop and copy the text.'),
+      silent: true,
+    })
+
+    notice.onclick = () => window.focus()
+  } catch {
+    // The in-app bar still shows the microphone is on.
+  }
+}
 
 /**
  * App-level listener for the OS global dictation shortcut. Records from the microphone
@@ -61,20 +75,11 @@ export function GlobalDictationHost() {
     const blob = new Blob(chunksRef.current, { type: mimeType })
 
     chunksRef.current = []
-    let teamId: string | null
-
-    try {
-      teamId = window.localStorage.getItem(TEAM_KEY)
-    } catch {
-      teamId = null
-    }
+    const teamId = activeTeam()
 
     if (blob.size === 0 || !teamId || !window.api?.voiceTranscribe) {
       setHostPhase('idle')
-      toast.info(
-        t('Dictation stopped'),
-        t('Open Settings > Voice once while signed in so global dictation knows your team.'),
-      )
+      toast.info(t('Dictation stopped'), t('Sign in and open a team to use dictation.'))
 
       return
     }
@@ -116,6 +121,11 @@ export function GlobalDictationHost() {
       return
     }
     if (!navigator.mediaDevices?.getUserMedia) return
+    if (!activeTeam()) {
+      toast.info(t('Dictation stopped'), t('Sign in and open a team to use dictation.'))
+
+      return
+    }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -130,6 +140,7 @@ export function GlobalDictationHost() {
       recorder.start(500)
       recorderRef.current = recorder
       setHostPhase('recording')
+      announceBackgroundListening()
       capTimerRef.current = setTimeout(() => {
         toast.info(
           t('Safety limit reached'),
