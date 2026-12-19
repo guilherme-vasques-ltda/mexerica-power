@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { themes } from '../../../../../../packages/design-tokens/src/tokens.mjs'
-import { mexericaLight } from '../../../../src/mexerica/theme/lightPalette.ts'
+import tokens from '../../../../../../design/tokens.json' with { type: 'json' }
 import { activeLocaleCode, t } from '../../i18n.ts'
 
 import type { Theme } from '../../../../../../packages/design-tokens/src/tokens.mjs'
@@ -44,8 +43,8 @@ const PASTE_ICON = `<svg ${ICON}><rect x="8" y="2" width="8" height="4" rx="1"/>
 const EYE_ICON = `<svg ${ICON}><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>`
 
 const STYLE = `
-:root{color-scheme:light;${tokenVars(mexericaLight)}}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;${tokenVars(themes.dark)}}}
+:root{color-scheme:light;${tokenVars(tokens.cor.claro)}}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;${tokenVars(tokens.cor.escuro)}}}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--surface-sheet);color:var(--text-primary);font:13px/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
