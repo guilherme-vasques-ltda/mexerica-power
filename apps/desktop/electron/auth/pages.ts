@@ -1,53 +1,97 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { BRAND_NAME } from '../../src/mexerica/brand.ts'
-import { t } from '../main/i18n.ts'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-// Built when served, so the tab speaks the language picked in the app.
-function donePage(title: string, heading: string, detail: string): string {
+import tokens from '../../../../design/tokens.json' with { type: 'json' }
+import { appLink } from '../../../backend/src/mexerica/app-link.ts'
+import { tokenVars } from '../main/mexerica/skyberga/credential-page.ts'
+import { activeLocaleCode, t } from '../main/i18n.ts'
+
+type Mood = 'feliz' | 'pensativo' | 'preocupado'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+// Built app: next to dist-electron. Source and tests: the copied public folder or brand/.
+const ART_ROOTS = [
+  path.resolve(here, '..', 'dist', 'mexerica', 'login'),
+  path.resolve(here, '..', '..', 'public', 'mexerica', 'login'),
+  path.resolve(here, '..', '..', '..', '..', 'brand', 'assets', 'login'),
+]
+const artCache = new Map<Mood, string | null>()
+
+/** The Mexeriquinha inline, since the tab is served by the sign-in listener alone. */
+function mexeriquinha(mood: Mood): string | null {
+  if (!artCache.has(mood)) {
+    const file = ART_ROOTS.map((root) => path.join(root, `mexeriquinha-${mood}.png`)).find(
+      (candidate) => existsSync(candidate),
+    )
+
+    artCache.set(
+      mood,
+      file ? `data:image/png;base64,${readFileSync(file).toString('base64')}` : null,
+    )
+  }
+
+  return artCache.get(mood) ?? null
+}
+
+const STYLE = `
+:root{color-scheme:light;${tokenVars(tokens.cor.claro)}}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;${tokenVars(tokens.cor.escuro)}}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;place-items:center;padding:32px 24px;background:var(--surface-canvas);color:var(--text-primary);font:14px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-align:center}
+main{display:flex;flex-direction:column;align-items:center;max-width:26rem}
+img{width:112px;height:112px;margin-bottom:20px}
+h1{margin:0 0 8px;font-size:22px;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+p{max-width:22rem;margin:0;color:var(--text-secondary);text-wrap:pretty}
+p+p{margin-top:6px}
+a.primary{display:inline-flex;align-items:center;height:36px;margin-top:24px;padding:0 16px;border-radius:10px;background:var(--action-primary);color:var(--text-inverse);font-weight:500;text-decoration:none;transition:transform 150ms ease-out}
+a.primary:hover{filter:brightness(1.08)}
+a.primary:active{transform:scale(.97)}
+a.primary:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px}
+small{margin-top:12px;font-size:12px;color:var(--text-tertiary)}
+@media (prefers-reduced-motion:reduce){a.primary{transition:none}}
+`
+
+function page(mood: Mood, title: string, lines: string[]): string {
+  const art = mexeriquinha(mood)
+
   return `<!DOCTYPE html>
-<html>
+<html lang="${activeLocaleCode()}">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>${escapeHtml(title)}</title>
-  <style>
-    html,body{margin:0;padding:0;height:100%;background:#0f0e11;color:#fff;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
-    .wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px}
-    .check{width:48px;height:48px;border-radius:50%;background:rgb(34,209,128);display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;font-weight:600}
-    .title{font-size:18px;font-weight:600}
-    .sub{font-size:13.5px;color:rgba(255,255,255,.6)}
-  </style>
+  <style>${STYLE}</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="check">✓</div>
-    <div class="title">${escapeHtml(heading)}</div>
-    <div class="sub">${escapeHtml(detail)}</div>
-  </div>
+  <main>
+    ${art ? `<img src="${art}" alt="" />` : ''}
+    <h1>${escapeHtml(title)}</h1>
+    ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n    ')}
+    <a class="primary" href="${appLink('open')}">${escapeHtml(t('Back to Nuphos'))}</a>
+    <small>${escapeHtml(t('You can close this tab.'))}</small>
+  </main>
 </body>
 </html>`
 }
 
 export function successHtml(): string {
-  return donePage(
-    t("You're logged in"),
-    t("You're logged in"),
-    t('You can close this tab and return to Nuphos.'),
-  )
+  return page('feliz', t("You're logged in"), [])
 }
 
 // The browser part is done, but the account has two-factor authentication on,
 // so the app asks for the code.
 export function mfaHtml(): string {
-  return donePage(
-    t('Almost there'),
-    t('Almost there'),
+  return page('pensativo', t('Almost there'), [
     t('Return to Nuphos and enter the code from your authenticator app.'),
-  )
+  ])
 }
 
 // The browser part of a passkey ceremony is done; the app takes it from here.
 export function passkeyDoneHtml(): string {
-  return donePage(t('Passkey'), t('Return to Nuphos'), t('You can close this tab.'))
+  return page('feliz', t('Passkey ready'), [])
 }
 
 function escapeHtml(value: string): string {
@@ -63,28 +107,7 @@ function escapeHtml(value: string): string {
 }
 
 export function errorPage(message: string): string {
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>${escapeHtml(t('Sign-in failed'))}</title>
-  <style>
-    html,body{margin:0;padding:0;height:100%;background:#0f0e11;color:#fff;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
-    .wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;padding:0 24px;text-align:center}
-    .mark{width:48px;height:48px;border-radius:50%;background:rgb(232,72,85);display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;font-weight:600}
-    .title{font-size:18px;font-weight:600}
-    .sub{font-size:13.5px;color:rgba(255,255,255,.6);max-width:34rem}
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="mark">!</div>
-    <div class="title">${escapeHtml(t('Sign-in failed'))}</div>
-    <div class="sub">${escapeHtml(message)}</div>
-    <div class="sub">${escapeHtml(t('You can close this tab and try again from {brand}.', { brand: BRAND_NAME }))}</div>
-  </div>
-</body>
-</html>`
+  return page('preocupado', t("Couldn't sign you in"), [message])
 }
 
 /**
