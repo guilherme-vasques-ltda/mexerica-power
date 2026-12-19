@@ -46,4 +46,4 @@ When the server administrator turns it on, grants private Bots controlled per-Bo
 ### Rented Computers (Boxes / instabox)
 Available when connected to `https://api.mexerica.app` and enabled on the server (or using the team's own instabox account).
 - Pre-installed with Claude Code, Codex, OpenCode, Pi, Grok, and `agent-browser` (Xvnc/XFCE/Chromium). Starts with `vault: false`.
-- **Plans:** **Starter** 4 vCPU ($20/mo), **Pro** 12 vCPU ($50/mo), **Scale** 24 vCPU ($100/mo). Only **running** Boxes consume vCPU; paused Boxes do not. Access can be Private, Everyone, or Shared with specific members.
+- **Plans:** **Starter** 4 vCPU, **Pro** 12 vCPU, **Scale** 24 vCPU. Mexerica is not selling plans yet, so never quote a price for them. Only **running** Boxes consume vCPU; paused Boxes do not. Access can be Private, Everyone, or Shared with specific members.
