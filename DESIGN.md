@@ -315,6 +315,10 @@ Todo diálogo do Desktop usa o `Modal` (`components/Modal.tsx`) com as partes de
 - **Ativação:** interruptor `Switch` em Configurações → Privacidade (com atalho `Kbd` `mod+shift+b` e aviso explícito de que é mitigação apenas visual), menu Visualizar e paleta de comandos (`⌘K`). Desligado por padrão.
 - **Indicador ativo:** pílula flutuante discreta (`BroadcastModeHost`, `z-floating`, `bottom-4 right-4`) em `surface.raised` com borda `line.control` (elevação única), ícone Lucide `EyeOff`, texto `text-xs` ("Modo transmissão ativado") e `Button` `ghost` `xs` ("Desativar"), respeitando `motion-reduce:transition-none`.
 
+### 5.12 Contadores da barra lateral
+
+`mexerica/home/SidebarStatusBadges.tsx` e `sidebarStatusCounts.ts` (Desktop): cada Bot, grupo recolhido e lista recolhida de sub-tarefas mostra, só quando há algo, pílulas compactas (11 px, `tabular-nums`, raio total) — âmbar `bg-status-attention` para conversas ou sub-tarefas esperando a pessoa e `bg-status-danger` para as que falharam, ambas com `text-inverse`. O número é `1`…`9` e `9+`; a dica (`Tooltip`) e o texto `sr-only` dizem a contagem cheia por extenso ("2 esperando você", "1 falhou"), com singular e plural. Em zero, ou com "Mostrar contadores na barra lateral" desligada em Configurações → Aparência, nada aparece. No grupo recolhido a pílula é a soma dos Bots e sub-tarefas; aberto, cada linha mostra a própria. O contador ocupa o slot `trailing` da linha: na linha de uma linha some no hover que revela o menu e na linha de Bot fica na segunda linha, sem sobrepor o menu.
+
 ## 6. Padrões de tela e estados
 
 Toda tela nova prevê os estados abaixo antes do PR.

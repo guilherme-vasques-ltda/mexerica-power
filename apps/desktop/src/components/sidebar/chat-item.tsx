@@ -128,6 +128,7 @@ export function chatSidebarItem({
     // Only a status that shows: a folded parent shows the first one.
     foldedStatus: chatRowIndicator(runtimeState, false) === 'none' ? undefined : status,
     dot,
+    failed: chatRowIndicator(runtimeState, false) === 'error',
     taskState:
       isBot || conversation.kind === 'channel'
         ? undefined

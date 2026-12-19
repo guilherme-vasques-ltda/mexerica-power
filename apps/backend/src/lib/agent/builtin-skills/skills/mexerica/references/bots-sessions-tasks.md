@@ -26,6 +26,9 @@
 - **Task plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the task sees its plan; approving a plan does not auto-trigger a Bot.
 - **Shared tasks (human-to-human 1:1):** separate **Shared tasks** area to assign tasks directly between two people in a team (**Assigned to me**, **Assigned by me**, **Closed**, with Start, Complete, Cancel, and History). Visible only to the assigner and assignee.
 
+## Sidebar counters (Desktop)
+In Bots, Session groups and the folded Bot sub-tasks list, compact counters show what needs you: an amber badge for conversations or sub-tasks waiting for you and a red badge for ones that failed. The badge shows `1` to `9`, then `9+`; hovering it shows the full count in words, and screen readers hear the same. A folded group sums its Bots and sub-tasks; when open, each row shows its own. Nothing shows at zero. Turn it off in **Settings → Appearance → Show counters in the sidebar** (on by default).
+
 ## Inbox ("Needs your reply")
 Centralizes everything waiting on you so nothing gets lost as chats scroll:
 - **Decision cards:** multiple-choice or free-text questions (`Choose`, `Send`, `Dismiss`). Only a conversation's owner can approve connection requests.

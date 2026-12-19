@@ -40,13 +40,14 @@ mock.module('../../components/sidebar/sections-list', () => ({
       null,
       shown.flatMap((entry) =>
         entry.items.map((item) =>
-          createElement('li', { key: item.key, 'data-row': item.key }, item.label),
+          createElement('li', { key: item.key, 'data-row': item.key }, item.label, item.trailing),
         ),
       ),
     ),
 }))
 
 const { BotSessionGroups } = await import('./BotSessionGroups')
+const { setSidebarStatusCounters } = await import('./sidebarStatusPreference')
 const { SESSION_DRAG_TYPE } = await import('../../app/workspace/splitLayout')
 const { createRoot } = await import('react-dom/client')
 
@@ -57,12 +58,14 @@ const bot = (id: string, label: string, extra: Partial<Item> = {}): Item => ({
   bot: true,
   ...extra,
 })
-const items = [bot('a', 'Ana'), bot('b', 'Beto'), bot('c', 'Caio')]
+const defaultItems = [bot('a', 'Ana'), bot('b', 'Beto'), bot('c', 'Caio')]
+let activeItems = defaultItems
 const listProps = {} as never
 
 beforeEach(() => {
   edits.length = 0
   sections = []
+  activeItems = defaultItems
   dom.document.body.innerHTML = ''
   dom.localStorage.clear()
 })
@@ -77,7 +80,7 @@ async function render() {
       root.render(
         createElement(BotSessionGroups, {
           teamId: 't1',
-          sections: [{ items }],
+          sections: [{ items: activeItems }],
           listProps,
           sessions: {
             sections,
@@ -117,6 +120,12 @@ const named = (scope: Element, label: string) =>
   [...scope.querySelectorAll('button')].find((node) =>
     node.getAttribute('aria-label')?.startsWith(label),
   ) as HTMLButtonElement | undefined
+
+const statusPill = (scope: Element, kind: 'waiting' | 'failed') =>
+  scope.querySelector(`[data-sidebar-status="${kind}"]`) as HTMLElement | null
+const statusPills = (scope: Element) => [...scope.querySelectorAll('[data-sidebar-status]')]
+const pillNumber = (el: HTMLElement) => el.querySelector('[aria-hidden="true"]')?.textContent
+const pillLabel = (el: HTMLElement) => el.querySelector('.sr-only')?.textContent
 
 test('with no Session the Bots list as before, and a New Session button', async () => {
   const view = await render()
@@ -250,4 +259,53 @@ test('a pinned Bot dropped on a Session is unpinned and moved there, on My Bots 
     { kind: 'move', sessionId: 'a', sectionId: null },
   ])
   await act(() => root.unmount())
+})
+
+const statusItems = [
+  bot('a', 'Ana', { dot: 'waiting' }),
+  bot('b', 'Beto', { dot: 'waiting' }),
+  bot('c', 'Caio', { failed: true }),
+]
+
+test('a closed Session shows the sum of waiting and failed Bots in its header', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: true, sessionIds: ['a', 'b', 'c'] }]
+  activeItems = statusItems
+  const view = await render()
+  const [loja] = [...view.container.querySelectorAll('[data-session-drop]')]
+
+  assert.deepEqual(rows(loja), [])
+  const waiting = statusPill(loja, 'waiting') as HTMLElement
+  const failed = statusPill(loja, 'failed') as HTMLElement
+
+  assert.equal(pillNumber(waiting), '2')
+  assert.equal(pillLabel(waiting), '2 waiting for you')
+  assert.equal(pillNumber(failed), '1')
+  assert.equal(pillLabel(failed), '1 failed')
+  await view.unmount()
+})
+
+test('an open Session shows each Bot’s own counters on its row and none on the header', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a', 'b', 'c'] }]
+  activeItems = statusItems
+  const view = await render()
+  const [loja] = [...view.container.querySelectorAll('[data-session-drop]')]
+  const row = (id: string) => loja.querySelector(`[data-row="agent-session:${id}"]`) as HTMLElement
+
+  assert.equal(statusPills(named(loja, 'Loja')?.parentElement ?? loja).length, 0)
+  assert.equal(pillNumber(statusPill(row('a'), 'waiting') as HTMLElement), '1')
+  assert.equal(pillLabel(statusPill(row('a'), 'waiting') as HTMLElement), '1 waiting for you')
+  assert.equal(pillNumber(statusPill(row('b'), 'waiting') as HTMLElement), '1')
+  assert.equal(statusPill(row('c'), 'failed')?.querySelector('.sr-only')?.textContent, '1 failed')
+  assert.equal(statusPill(row('a'), 'failed'), null)
+  await view.unmount()
+})
+
+test('with the sidebar counters preference off, neither the group nor the rows show badges', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: true, sessionIds: ['a', 'b', 'c'] }]
+  activeItems = statusItems
+  setSidebarStatusCounters(false)
+  const view = await render()
+
+  assert.equal(statusPills(view.container).length, 0)
+  await view.unmount()
 })

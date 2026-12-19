@@ -10,6 +10,8 @@ import { MAX_SECTIONS, groupBots, rootSessionIds, rowSessionId } from './section
 import { SessionDialogHost } from './SessionDialogHost'
 import { openSessionDialog } from './sessionDialogs'
 import { SessionDropTarget } from './SessionDropTarget'
+import { SidebarStatusBadges } from './SidebarStatusBadges'
+import { countSidebarStatuses, hasStatusCounts } from './sidebarStatusCounts'
 
 import type { BotSection, BotSectionsEdit } from './sections'
 import type { Item, Section } from '../../components/sidebar/types'
@@ -138,11 +140,27 @@ export function BotSessionGroups({
     void sessions.edit({ kind: 'move', sessionId, sectionId })
   }
   const list = (items: Item[]) => <SidebarSectionList {...listProps} sections={[{ items }]} />
+  const withStatusBadges = (items: Item[]) =>
+    items.map((item) => {
+      const counts = countSidebarStatuses([item])
+
+      return hasStatusCounts(counts)
+        ? {
+            ...item,
+            trailing: (
+              <>
+                {item.trailing}
+                <SidebarStatusBadges counts={counts} />
+              </>
+            ),
+          }
+        : item
+    })
 
   return (
     <>
       {others.length > 0 && <SidebarSectionList {...listProps} sections={others} />}
-      {!hasSessions && list(bots)}
+      {!hasSessions && list(withStatusBadges(bots))}
       {hasSessions &&
         groups.map(({ section, items, count }) => {
           const toggle = () =>
@@ -165,9 +183,12 @@ export function BotSessionGroups({
                   collapsed={section.collapsed}
                   onToggle={toggle}
                 />
+                {section.collapsed && (
+                  <SidebarStatusBadges counts={countSidebarStatuses(items)} className="mr-1" />
+                )}
                 <SessionMenu teamId={teamId} section={section} onToggle={toggle} />
               </div>
-              {!section.collapsed && items.length > 0 && list(items)}
+              {!section.collapsed && items.length > 0 && list(withStatusBadges(items))}
             </SessionDropTarget>
           )
         })}
@@ -180,8 +201,11 @@ export function BotSessionGroups({
               collapsed={looseCollapsed}
               onToggle={() => setLooseCollapsed((value) => !value)}
             />
+            {looseCollapsed && (
+              <SidebarStatusBadges counts={countSidebarStatuses(loose.items)} className="mr-2" />
+            )}
           </div>
-          {!looseCollapsed && loose.items.length > 0 && list(loose.items)}
+          {!looseCollapsed && loose.items.length > 0 && list(withStatusBadges(loose.items))}
         </SessionDropTarget>
       )}
       <SessionDialogHost listed={listed} />
