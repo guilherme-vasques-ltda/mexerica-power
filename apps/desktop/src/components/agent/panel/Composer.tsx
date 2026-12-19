@@ -256,6 +256,7 @@ export function Composer({
               deferredPreviewPaths={state.deferredPreviewPaths}
               onPreview={(path) => state.allowAttachmentPreviews([path])}
               onRemove={state.removeAttachment}
+              onReplaceImage={state.replaceImageAttachment}
             />
           )}
           <ComposerCard
