@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_queue_send_now">Envoyer maintenant</string>
+    <string name="mexerica_queue_send_now_hint">Envoyer maintenant s’ajoute au tour en cours et peut interrompre l’outil en cours d’exécution.</string>
+    <string name="mexerica_queue_reorder_failed">Impossible de modifier l’ordre. La file est revenue à l’ordre du serveur.</string>
+    <string name="mexerica_queue_drag">Appuyez longuement, puis faites glisser pour réorganiser</string>
+    <string name="mexerica_queue_edit">Modifier</string>
+</resources>

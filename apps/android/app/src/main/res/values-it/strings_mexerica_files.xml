@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">File</string>
+    <string name="mexerica_files_open">File e media</string>
+    <string name="mexerica_files_takes_up">Occupa %1$s</string>
+    <string name="mexerica_files_usage">%1$d%% usato · %2$s di %3$s · %4$s liberi</string>
+    <string name="mexerica_files_usage_near">Quasi senza spazio. Elimina file o svuota il cestino per liberarne alcuni.</string>
+    <string name="mexerica_files_usage_full">Nessuno spazio rimasto. Bot non può conservare nuovi file finché non ne liberi alcuni.</string>
+    <string name="mexerica_files_usage_zero">Spazio insufficiente per i file su questo account. L\'Bot non può conservare nuovi file.</string>
+    <string name="mexerica_files_biggest">Occupa più spazio</string>
+    <string name="mexerica_files_folder_received">Ricevuto</string>
+    <string name="mexerica_files_folder_generated">Generato</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Conversazioni</string>
+    <string name="mexerica_files_folder_backups">Backup</string>
+    <string name="mexerica_files_folder_exports">Esportazioni</string>
+    <string name="mexerica_files_trash">Cestino</string>
+    <string name="mexerica_files_trash_note">I file nel cestino occupano ancora spazio. Ripristinali o eliminali definitivamente.</string>
+    <string name="mexerica_files_empty_trash">Svuota cestino</string>
+    <string name="mexerica_files_empty_trash_title">Svuotare il cestino?</string>
+    <string name="mexerica_files_delete_many_title">Eliminare questi file per sempre?</string>
+    <string name="mexerica_files_delete_many_body">Questa operazione non può essere annullata. %1$s (%2$s) verrà eliminato definitivamente e non potrà essere recuperato.</string>
+    <string name="mexerica_files_delete_one_title">Eliminare \"%1$s\" definitivamente?</string>
+    <string name="mexerica_files_delete_one_body">Questa operazione non può essere annullata. Il file viene eliminato definitivamente e non può essere recuperato.</string>
+    <string name="mexerica_files_delete_for_good">Elimina per sempre</string>
+    <string name="mexerica_files_cancel">Annulla</string>
+    <string name="mexerica_files_move_to_trash">Sposta nel cestino</string>
+    <string name="mexerica_files_restore">Ripristina</string>
+    <string name="mexerica_files_download">Scarica</string>
+    <string name="mexerica_files_deletion_title">Bot chiede di eliminare definitivamente i file</string>
+    <string name="mexerica_files_deletion_lost">Cosa andrà perso: %1$s, %2$s. Questa operazione non può essere annullata.</string>
+    <string name="mexerica_files_and_more">e %1$d altro ancora</string>
+    <string name="mexerica_files_already_confirmed">Hai già confermato. L\'eliminazione è stata interrotta prima del termine.</string>
+    <string name="mexerica_files_decline">Rifiutare</string>
+    <string name="mexerica_files_confirm">Conferma</string>
+    <string name="mexerica_files_finish_deleting">Termina l\'eliminazione</string>
+    <string name="mexerica_files_trash_empty">Il cestino è vuoto</string>
+    <string name="mexerica_files_folder_empty">Niente in questa cartella</string>
+    <string name="mexerica_files_failed_load">Impossibile caricare i file</string>
+    <string name="mexerica_files_failed_change">Impossibile modificare il file</string>
+    <string name="mexerica_files_failed_download">Impossibile scaricare il file</string>
+    <string name="mexerica_files_saved">File salvato</string>
+    <string name="mexerica_files_not_available">Non disponibile</string>
+    <string name="mexerica_files_purge_on">Eliminato definitivamente il %1$s</string>
+    <string name="mexerica_files_bucket_note">Se questi file si trovano in un tuo bucket, le versioni precedenti e le copie rimaste lì rimangono con chiunque possieda quel bucket.</string>
+    <string name="mexerica_files_back">Indietro</string>
+    <string name="mexerica_files_retry">Riprova</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 file</item>
+        <item quantity="other">%1$d file</item>
+    </plurals>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="box_title">Комп’ютер Mexerica</string>
+    <string name="box_setup">Налаштування рушія ШІ</string>
+    <string name="box_connect">Підключіть комп\'ютер</string>
+    <string name="box_guide_body">Вашим Bot і завданням потрібен рушій ШІ. Підключіть комп’ютер через Mexerica Desktop або попросіть адміністратора команди поділитися ним.</string>
+    <string name="box_description">Комп’ютер Linux, який Mexerica запускає для вас, із Claude Code, Codex, Mexerica та іншими інструментами ШІ. Увійдіть під власним обліковим записом.</string>
+    <string name="box_description_opencode">Комп’ютер Linux, який Mexerica запускає для вас, із Claude Code, Codex, OpenCode та іншими інструментами ШІ. Увійдіть під власним обліковим записом.</string>
+    <string name="box_step1">1. Відкрийте Mexerica на комп’ютері.</string>
+    <string name="box_step2">2. Увійдіть і виберіть цю команду.</string>
+    <string name="box_step3">3. Підключіть комп’ютер і додайте рушій ШІ.</string>
+    <string name="box_body">Комп’ютер Linux із Claude Code, Codex, Mexerica та іншими інструментами ШІ. Активні комп’ютери враховуються у vCPU тарифу; призупинені — ні.</string>
+    <string name="box_body_opencode">Комп’ютер Linux із Claude Code, Codex, OpenCode та іншими інструментами ШІ. Активні комп’ютери враховуються у vCPU тарифу; призупинені — ні.</string>
+    <string name="box_name_help">Залиште поле порожнім, щоб назвати його %1$s.</string>
+    <string name="box_create">Створити комп\'ютер</string>
+    <string name="box_creating">Створення…</string>
+    <string name="box_starting">Запуск комп’ютера та його інструментів ШІ, зазвичай від 10 до 30 секунд…</string>
+    <string name="box_ready">Ваш комп\'ютер працює. Виберіть інструмент ШІ для входу.</string>
+    <string name="box_failed">Не вдалося запустити комп’ютер.</string>
+    <string name="box_timeout">Комп’ютер не запустився за 5 хвилин.</string>
+    <string name="box_plan">Виберіть тариф у Mexerica на комп’ютері.</string>
+    <string name="box_state_starting">Запуск</string>
+    <string name="box_state_connecting">Підключення</string>
+    <string name="box_state_paused">Призупинено</string>
+    <string name="box_state_error">Не почався</string>
+    <string name="box_resume">Резюме</string>
+    <string name="box_create_failed">Не вдалося створити комп’ютер</string>
+    <string name="box_refresh_failed">Не вдалося оновити комп’ютери. Спробуйте ще раз.</string>
+    <string name="box_resume_failed">Не вдалося відновити комп’ютер. Спробуйте ще раз.</string>
+    <string name="box_uncertain">Запит міг виконатися. Перевірте Комп’ютери й рушії ШІ перед створенням нового.</string>
+    <string name="box_visit">Відкрити Mexerica</string>
+    <string name="box_name">Ім\'я</string>
+    <string name="box_not_available">Створення комп’ютера Mexerica більше недоступне для цієї команди.</string>
+</resources>

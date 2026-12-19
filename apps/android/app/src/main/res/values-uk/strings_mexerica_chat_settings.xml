@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot ім\'я</string>
+    <string name="mexerica_chat_settings_bot_avatar">Фото Bot</string>
+    <string name="mexerica_chat_settings_bot_model_config">Параметри моделі</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">До</string>
+    <string name="mexerica_chat_settings_after">Після</string>
+    <string name="mexerica_chat_settings_empty">(порожньо)</string>
+    <string name="mexerica_chat_settings_expires">Дійсний до %1$s</string>
+    <string name="mexerica_chat_settings_authorize">Авторизувати</string>
+    <string name="mexerica_chat_settings_keep">Залишити як є</string>
+    <string name="mexerica_chat_settings_executing">Виконання зміни…</string>
+    <string name="mexerica_chat_settings_done">Готово. Налаштування змінено.</string>
+    <string name="mexerica_chat_settings_failed">Зміну не внесено. Нічого не змінилося.</string>
+    <string name="mexerica_chat_settings_refused">Залишено як було. Нічого не змінилося.</string>
+    <string name="mexerica_chat_settings_expired">Термін пропозиції закінчився. Нічого не змінилося.</string>
+    <string name="mexerica_chat_settings_load_failed">Не вдалося завантажити зміну налаштування.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">Рішення не збережено: лише ви в застосунку можете вирішити.</string>
+    <string name="mexerica_chat_settings_error_not_found">Рішення не збережено: цієї пропозиції більше немає.</string>
+    <string name="mexerica_chat_settings_error_decided">Рішення не збережено: цю пропозицію вже вирішено.</string>
+    <string name="mexerica_chat_settings_error_busy">Рішення не збережено: триває інша зміна. Спробуйте трохи пізніше.</string>
+    <string name="mexerica_chat_settings_error_not_open">Рішення не збережено: ця картка більше не відкрита.</string>
+    <string name="mexerica_chat_settings_error_changed">Рішення не збережено: налаштування змінилося після пропозиції. Нічого не змінилося.</string>
+    <string name="mexerica_chat_settings_error_failed">Рішення не збережено. Спробуйте трохи пізніше.</string>
+    <string name="mexerica_chat_settings_tool_read">Читання налаштувань</string>
+    <string name="mexerica_chat_settings_tool_propose">Пропозиція зміни налаштувань</string>
+    <string name="mexerica_chat_settings_unknown">Не вдалося підтвердити, що сталося зі зміною.</string>
+    <string name="mexerica_chat_settings_other_team">Відкрийте команду цієї розмови, щоб побачити зміну.</string>
+    <string name="mexerica_chat_settings_detail_read">Налаштування прочитано.</string>
+    <string name="mexerica_chat_settings_detail_proposed">Зміну запропоновано. Подивіться картку, щоб схвалити.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">Не вдалося прочитати налаштування.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">Не вдалося запропонувати зміну.</string>
+    <string name="mexerica_chat_settings_check_again">Перевірте ще раз</string>
+</resources>

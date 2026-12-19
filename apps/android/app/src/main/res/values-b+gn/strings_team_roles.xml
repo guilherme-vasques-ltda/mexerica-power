@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="team_role_administrator">Administrador rehegua</string>
+    <string name="team_role_editor">Editor rehegua</string>
+    <string name="team_role_viewer">Ohecháva</string>
+    <string name="team_role_summary_administrator">Opa mba’e ikatúva ojapo peteĩ Editor, ha avei miembro, integración ha equipo ñemboheko.</string>
+    <string name="team_role_summary_editor">Omohenda equipo rembiapo oñemboja’óva ha oipuru icredencial, ha katu ndaikatúi ombojoaju integración térã oisãmbyhy miembrokuéra.</string>
+    <string name="team_role_summary_viewer">Ohecha equipo rembiapo, oñe’ẽ Bots ndive ha omongu’e porandu base de datos moñe’ẽrãnte, ha katu ndaikatúi omohenda tembiapo oñemboja’óva térã oipuru cloud, Kubernetes térã Git credencial.</string>
+    <string name="team_role_can">Ikatu</string>
+    <string name="team_role_cannot">Ndaikatúi</string>
+    <string name="team_capability_view_team">Ehecha umi miembro equipo-pegua, Junta-kuéra, cuadro de mando ha cuenta oñembojoajúva</string>
+    <string name="team_capability_chat">Eñemongeta Bots ndive ha emba’apo tembiaporãme</string>
+    <string name="team_capability_query_databases">Emongu’e porandu moñe’ẽrãnte umi equipo base de datos-pe</string>
+    <string name="team_capability_use_credentials">Eipuru equipo arai, Kubernetes ha Git credencial</string>
+    <string name="team_capability_edit_shared_work">Ojapo ha omohenda Tablero, diseño, diagrama arquitectura ha cuadro de mando equipo rehegua</string>
+    <string name="team_capability_change_databases">Embosako’i, emonéĩ ha emongu’e umi ñemoambue base de datos rehegua</string>
+    <string name="team_capability_change_monitors">Oñemoĩ, omoambue ha ojepytu’u umi monitor tiempo de funcionamiento rehegua</string>
+    <string name="team_capability_write_team_knowledge">Ohai equipo katupyry, instrucción ha mandu’a</string>
+    <string name="team_capability_create_triggers">Ejapo Trigger oñepyrũva ombaꞌapo peteĩ horario térã peteĩ evento-pe</string>
+    <string name="team_capability_rename_team">Embohéra jey pe ekípo ha emoambue ta’anga</string>
+    <string name="team_capability_connect_integrations">Embojoaju térã eipe’a cloud cuenta, clúster, base de datos ha ambue integración</string>
+    <string name="team_capability_manage_members">Peinvita tapichakuérape, pemoambue rol ha peipe’a miembro-kuérape</string>
+    <string name="team_capability_manage_team_settings">Emohenda webhooks, MCP servidor, tembipuru AI ha umi dominio correo electrónico ojehejáva</string>
+    <string name="team_role_change_confirm">¿Oñemoambue %1$s %2$s-pe? %3$s rehegua.</string>
+</resources>

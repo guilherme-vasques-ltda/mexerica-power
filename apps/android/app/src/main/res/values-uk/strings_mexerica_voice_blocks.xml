@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">Диктант (мікрофон)</string>
+    <string name="mexerica_voice_block_dictation_help">Ви говорите на кнопку мікрофона, і текст з’являється у вікні повідомлення.</string>
+    <string name="mexerica_voice_tag_included">В комплекті</string>
+    <string name="mexerica_voice_tag_paid">Оплачується провайдеру, Вашим ключем</string>
+    <string name="mexerica_voice_tag_needs_connecting">Потрібне підключення</string>
+    <string name="mexerica_voice_block_read_title">Bot голос (читати вголос)</string>
+    <string name="mexerica_voice_block_read_help">Кнопка прослуховування під кожною відповіддю: Bot читає те, що написав.</string>
+    <string name="mexerica_voice_phone_voice">Голос цього телефона</string>
+    <string name="mexerica_voice_tag_free">безкоштовно</string>
+    <string name="mexerica_voice_block_live_title">Жива розмова</string>
+    <string name="mexerica_voice_tag_costs_more">коштує більше</string>
+    <string name="mexerica_voice_block_live_help">Дзвінок із Bot: ви говорите, і він одразу відповідає вголос.</string>
+    <string name="mexerica_voice_block_live_unavailable">Жива бесіда зараз недоступна на цьому сервері.</string>
+    <string name="mexerica_voice_block_transcription_title">Транскрибувати аудіо та відео</string>
+    <string name="mexerica_voice_block_transcription_help">Ваш Bots може перетворювати отримані аудіо- та відеоповідомлення на текст.</string>
+    <string name="mexerica_voice_block_transcription_unavailable">Транскрибування аудіо та відео недоступне на цьому сервері.</string>
+    <string name="mexerica_voice_block_tools_title">Аудіоінструменти для Bots</string>
+    <string name="mexerica_voice_tag_soon">Скоро буде</string>
+    <string name="mexerica_voice_block_tools_help">Незабаром ваш Bots зможе створювати аудіо, як-от дикторський текст і голос, за допомогою служби, яку ви підключите.</string>
+    <string name="mexerica_voice_block_tools_empty">Ще нічого не потрібно налаштовувати. Тут нічого не використовується і не виставляється рахунок.</string>
+    <string name="mexerica_voice_accounts_title">Підключені облікові записи</string>
+    <string name="mexerica_voice_accounts_help">Один ключ для кожного постачальника обслуговує все, що робить постачальник. Він зберігається в зашифрованому вигляді й більше ніколи не показується.</string>
+    <string name="mexerica_voice_used_for">Використовується для: %1$s</string>
+    <string name="mexerica_voice_used_nowhere">Ніщо на цьому сервері ще не використовує його.</string>
+    <string name="mexerica_voice_use_dictation">Диктант</string>
+    <string name="mexerica_voice_use_bot_voice">Bot голос</string>
+</resources>

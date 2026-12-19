@@ -11,14 +11,14 @@ import { teamByosBindings } from '@/models'
 
 import { normalizeName } from '../connection-name-text'
 
-import { linearKeys, ready } from './store'
+import { linearGrants, linearKeys, ready } from './store'
 import { LINEAR_VERBS } from './types'
 
 import type { LinearFetch } from './api'
-import type { LinearKeyConnection } from './store'
+import type { LinearGrant, LinearKeyConnection } from './store'
 import type { LinearAccountView, LinearVerb } from './types'
 import type { NuphosTeamRole } from '@/lib/identity'
-import type { LinearWorkspaceBinding } from '@/models'
+import type { LinearWorkspaceBinding, PersonalCredential } from '@/models'
 
 export type LinearDeps = { fetch?: LinearFetch }
 export type Owner = {
@@ -30,6 +30,21 @@ export type Owner = {
 
 export const MAX_ACCOUNTS = 10
 export const DEFAULT_NAME = 'Linear'
+export const DEFAULT_BOT = '*'
+
+export type LinearOAuthSummary = {
+  id: string
+  login: string
+  workspaceName: string | null
+  teamId: string | null
+  connectedAt: string
+  status: 'connected' | 'reconnect_required'
+}
+
+export type ViewGrants = {
+  bots: LinearAccountView['bots']
+  newBots: LinearVerb[]
+}
 
 export const notFound = () => new AppError(404, 'linear_not_found', 'Linear account not found')
 
@@ -43,7 +58,24 @@ export const failed = () => new AppError(502, 'linear_failed', 'Linear did not a
 
 export const newBotsDefault = (): LinearVerb[] => [...LINEAR_VERBS]
 
-export const keyView = (row: LinearKeyConnection): LinearAccountView => ({
+export const defaultGrantView = (): ViewGrants => ({ bots: [], newBots: newBotsDefault() })
+
+/** The grants rows of one account as the app reads them: Bots with a row, and the new-Bot default. */
+export function grantViewOf(rows: readonly LinearGrant[], account: string): ViewGrants {
+  const mine = rows.filter((row) => row.account === account)
+  const bots = mine
+    .filter((row) => row.botId !== DEFAULT_BOT)
+    .map(({ botId, verbs }) => ({ botId, verbs: [...verbs] }))
+    .sort((a, b) => a.botId.localeCompare(b.botId))
+  const fallback = mine.find((row) => row.botId === DEFAULT_BOT)
+
+  return { bots, newBots: fallback ? [...fallback.verbs] : newBotsDefault() }
+}
+
+export const keyView = (
+  row: LinearKeyConnection,
+  grants: ViewGrants = defaultGrantView(),
+): LinearAccountView => ({
   id: `key:${row._id.toHexString()}`,
   source: 'key',
   name: row.name,
@@ -52,13 +84,23 @@ export const keyView = (row: LinearKeyConnection): LinearAccountView => ({
   tokenTail: row.tokenTail,
   status: row.status,
   canManage: true,
-  bots: [],
-  newBots: newBotsDefault(),
+  bots: grants.bots,
+  newBots: grants.newBots,
   createdAt: row.createdAt.toISOString(),
 })
 
-const oauthView = (
-  credential: Awaited<ReturnType<typeof listPersonalCredentials>>[number],
+export const oauthSummaryOf = (credential: PersonalCredential): LinearOAuthSummary => ({
+  id: credential._id.toHexString(),
+  login: credential.login,
+  workspaceName: credential.workspaceName ?? null,
+  teamId: credential.teamId ?? null,
+  connectedAt: credential.createdAt.toISOString(),
+  status: credential.reconnectRequiredAt ? 'reconnect_required' : 'connected',
+})
+
+export const oauthView = (
+  credential: LinearOAuthSummary,
+  grants: ViewGrants = defaultGrantView(),
 ): LinearAccountView => ({
   id: `oauth:${credential.id}`,
   source: 'oauth',
@@ -68,12 +110,16 @@ const oauthView = (
   tokenTail: null,
   status: credential.status === 'reconnect_required' ? 'reconnect' : 'active',
   canManage: true,
-  bots: [],
-  newBots: newBotsDefault(),
+  bots: grants.bots,
+  newBots: grants.newBots,
   createdAt: credential.connectedAt,
 })
 
-const workspaceView = (binding: LinearWorkspaceBinding, owner: Owner): LinearAccountView => ({
+export const workspaceView = (
+  binding: LinearWorkspaceBinding,
+  owner: Owner,
+  grants: ViewGrants = defaultGrantView(),
+): LinearAccountView => ({
   id: `workspace:${binding.id.toHexString()}`,
   source: 'workspace',
   name: binding.label,
@@ -82,8 +128,8 @@ const workspaceView = (binding: LinearWorkspaceBinding, owner: Owner): LinearAcc
   tokenTail: null,
   status: 'active',
   canManage: owner.teamRole === 'ADMINISTRATOR',
-  bots: [],
-  newBots: newBotsDefault(),
+  bots: grants.bots,
+  newBots: grants.newBots,
   createdAt: binding.createdAt.toISOString(),
 })
 
@@ -128,6 +174,12 @@ export async function accountsOf(owner: Owner): Promise<LinearKeyConnection[]> {
     .toArray()
 }
 
+export async function grantsOfUser(owner: Pick<Owner, 'teamId' | 'userId'>) {
+  await ready()
+
+  return linearGrants().find({ teamId: owner.teamId, userId: owner.userId }).toArray()
+}
+
 async function teamWorkspaces(owner: Owner): Promise<LinearWorkspaceBinding[]> {
   if (!ObjectId.isValid(owner.teamId)) return []
   const doc = await teamByosBindings().findOne(
@@ -142,7 +194,9 @@ async function teamWorkspaces(owner: Owner): Promise<LinearWorkspaceBinding[]> {
 
 /** Every Linear account available to the person in this team, from all three sources. */
 export async function listAccounts(owner: Owner): Promise<LinearAccountView[]> {
-  const keys = (await accountsOf(owner)).map(keyView)
+  const rows = await accountsOf(owner)
+  const grants = await grantsOfUser(owner)
+  const keys = rows.map((row) => keyView(row, grantViewOf(grants, `key:${row._id.toHexString()}`)))
   const oauth = (await listPersonalCredentials(owner.userId))
     .filter(
       (credential) =>
@@ -150,8 +204,10 @@ export async function listAccounts(owner: Owner): Promise<LinearAccountView[]> {
         (!credential.teamId || credential.teamId === owner.teamId),
     )
     .sort((a, b) => a.connectedAt.localeCompare(b.connectedAt) || a.id.localeCompare(b.id))
-    .map(oauthView)
-  const workspaces = (await teamWorkspaces(owner)).map((binding) => workspaceView(binding, owner))
+    .map((credential) => oauthView(credential, grantViewOf(grants, `oauth:${credential.id}`)))
+  const workspaces = (await teamWorkspaces(owner)).map((binding) =>
+    workspaceView(binding, owner, grantViewOf(grants, `workspace:${binding.id.toHexString()}`)),
+  )
 
   return [...keys, ...oauth, ...workspaces]
 }
@@ -182,20 +238,29 @@ export async function renameAccount(
   )
 
   if (!updated) throw notFound()
+  const account = `key:${updated._id.toHexString()}`
+  const grants = await linearGrants()
+    .find({ teamId: owner.teamId, userId: owner.userId, account })
+    .toArray()
 
-  return keyView(updated)
+  return keyView(updated, grantViewOf(grants, account))
 }
 
-/** Removes one key account and its sealed key at once. The key stays in Linear. */
+/** Removes one key account, its sealed key and its Bot permissions at once. The key stays in Linear. */
 export async function disconnectAccount(owner: Owner, id: string): Promise<void> {
   await ready()
   const removed = await linearKeys().findOneAndDelete(accountFilter(owner, id))
 
   if (!removed) throw notFound()
+  await linearGrants().deleteMany({
+    teamId: owner.teamId,
+    userId: owner.userId,
+    account: `key:${removed._id.toHexString()}`,
+  })
   logEvent('info', 'mexerica.linear.disconnected', {})
 }
 
-/** Every key account matched, removed with its key: erasure and departures. */
+/** Every key account, grant and sealed key matched: erasure and departures. */
 export async function eraseWhere(filter: {
   teamId?: string
   userId?: string
@@ -203,5 +268,5 @@ export async function eraseWhere(filter: {
 }): Promise<void> {
   if (!filter.teamId && !filter.userId) throw new AppError(500, 'internal', 'Unscoped erase')
   await ready()
-  await linearKeys().deleteMany(filter)
+  await Promise.all([linearKeys().deleteMany(filter), linearGrants().deleteMany(filter)])
 }

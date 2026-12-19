@@ -111,6 +111,17 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     const block = await projectBlock(await agentConversations().findOne({ sessionId: task }))
 
     expect(block).toContain('acme/app')
+
+    await agentConversations().updateOne(
+      { sessionId: task },
+      {
+        $set: { workspace: { kind: 'folder', path: '/Users/ana/Clientes/loja', runtimeId: 'r1' } },
+      },
+    )
+    const chosen = await projectBlock(await agentConversations().findOne({ sessionId: task }))
+
+    expect(chosen).toContain('your working directory')
+    expect(chosen).not.toContain('/Users/ana')
   })
 
   test('only its owner moves a Bot, and a task is no Bot', async () => {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_turn_failed">Skręt nie powiódł się.</string>
+    <string name="failed_turn_timed_out">Przekroczono limit czasu.</string>
+    <string name="failed_turn_stopped">Zatrzymano.</string>
+    <string name="failed_turn_retry">Spróbuj ponownie</string>
+    <string name="failed_turn_copy">Kopiuj</string>
+    <string name="failed_turn_copied">Skopiowano</string>
+    <string name="failed_message_not_sent">Nie wysłano</string>
+    <string name="failed_message_edit">Edytuj</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">तिजोरी</string>
+    <string name="vault_intro">ऐसे गुप्त मान रखें जिन्हें केवल आपके मंज़ूर डिवाइस पढ़ सकें।</string>
+    <string name="vault_load_failed">आपकी तिजोरी लोड नहीं की जा सकी.</string>
+    <string name="vault_failed">कुछ गलत हुआ। फिर प्रयास करें।</string>
+    <string name="vault_changed">दूसरे डिवाइस पर बदला गया। फिर प्रयास करें।</string>
+    <string name="vault_unlock">वॉल्ट अनलॉक करें</string>
+    <string name="vault_set_up">इस फ़ोन को सेट करें</string>
+    <string name="vault_set_up_body">इस फ़ोन को वॉल्ट में जोड़ें।</string>
+    <string name="vault_needs_lock">वॉल्ट के लिए स्क्रीन लॉक सेट करें।</string>
+    <string name="vault_devices">उपकरण</string>
+    <string name="vault_this_device">%1$s (यह फ़ोन)</string>
+    <string name="vault_waiting">मंजूरी का इंतजार है</string>
+    <string name="vault_waiting_note">वॉल्ट में मौजूद डिवाइस से इस फ़ोन को मंज़ूर करें।</string>
+    <string name="vault_approve">स्वीकृत करें</string>
+    <string name="vault_approve_title">%1$s स्वीकृत करें?</string>
+    <string name="vault_approve_body">तभी मंज़ूर करें जब यह कोड दूसरे डिवाइस से मेल खाता हो:\n\n%1$s</string>
+    <string name="vault_remove">हटाओ</string>
+    <string name="vault_remove_title">अपनी तिजोरी से %1$s निकालें?</string>
+    <string name="vault_remove_body">इसे नए आइटम नहीं मिलेंगे।</string>
+    <string name="vault_items">आइटम</string>
+    <string name="vault_empty">आपकी तिजोरी खाली है.</string>
+    <string name="vault_shared_with">%1$s के साथ साझा किया गया</string>
+    <string name="vault_add">आइटम जोड़ें</string>
+    <string name="vault_edit">संपादित करें</string>
+    <string name="vault_save">सहेजें</string>
+    <string name="vault_show">दिखाओ</string>
+    <string name="vault_hide">छिपाओ</string>
+    <string name="vault_copy">प्रतिलिपि</string>
+    <string name="vault_delete">हटाएँ</string>
+    <string name="vault_delete_title">%1$s हटाएं?</string>
+    <string name="vault_delete_body">प्रत्येक उपकरण इसे खो देता है। इसे असंपादित नहीं किया जा सकता है।</string>
+    <string name="vault_name">नाम</string>
+    <string name="vault_name_rules">अक्षर, अंक, “.”, “_” या “-”, अधिकतम 128।</string>
+    <string name="vault_value">मूल्य</string>
+    <string name="vault_too_large">अधिकतम 64 KiB।</string>
+    <string name="vault_key_lost">इस फ़ोन की कुंजी अब काम नहीं करती। इसे हटाकर फिर सेट करें।</string>
+    <string name="vault_backend_old">आपका Nuphos सर्वर अभी फ़ोन से आइटम जोड़ने का समर्थन नहीं करता।</string>
+</resources>

@@ -11,6 +11,17 @@ export const LIVE_AVAILABILITY = {
   ko: { setup: '사용 가능 · 설정 필요', off: 'Skyberga 꺼짐' },
   th: { setup: 'พร้อมใช้งาน · ต้องตั้งค่า', off: 'ปิด Skyberga อยู่' },
   id: { setup: 'Tersedia · perlu dikonfigurasi', off: 'Skyberga dinonaktifkan' },
+  'es-AR': { setup: 'Disponible · falta configurar', off: 'Skyberga desactivado' },
+  'pt-PT': { setup: 'Disponível · falta configurar', off: 'Skyberga desativado' },
+  hi: { setup: 'उपलब्ध · सेटअप ज़रूरी है', off: 'Skyberga बंद है' },
+  it: { setup: 'Disponibile · configurazione richiesta', off: 'Skyberga è disattivato' },
+  bn: { setup: 'উপলব্ধ · সেটআপ প্রয়োজন', off: 'Skyberga বন্ধ আছে' },
+  ru: { setup: 'Доступно · нужна настройка', off: 'Skyberga выключен' },
+  ur: { setup: 'دستیاب · سیٹ اپ درکار ہے', off: 'Skyberga بند ہے' },
+  gn: { setup: 'Oĩma · tekotevẽ oñemohenda', off: 'Skyberga ogue' },
+  de: { setup: 'Verfügbar · Einrichtung nötig', off: 'Skyberga ist aus' },
+  pl: { setup: 'Dostępne · wymaga konfiguracji', off: 'Skyberga wyłączony' },
+  uk: { setup: 'Доступно · потрібне налаштування', off: 'Skyberga вимкнено' },
 } satisfies Record<Locale, { setup: string; off: string }>
 
 // Skyberga's texts for Live mode, contract 1.4 (English key, pt-BR beside it): the microphone

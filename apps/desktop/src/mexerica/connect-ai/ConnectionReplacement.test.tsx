@@ -348,3 +348,40 @@ test('a gateway card says the conversation goes to it with the person’s key', 
     }
   }
 })
+
+test('only the Vercel card explains the Token Pass and how the key is billed', async () => {
+  enabled = true
+  engine = { build: 'fixture', profiles: [] }
+  for (const [selected, shown] of [
+    ['vercel-ai-gateway', true],
+    ['openrouter', false],
+  ] as const) {
+    keepDraft({ selected, url: '', model: '' })
+    const ui = await openSettings()
+
+    try {
+      const note = ui.container.querySelector('[role="note"]')
+
+      if (!shown) {
+        assert.equal(note, null, selected)
+        continue
+      }
+      assert.ok(note)
+      assert.match(note.textContent ?? '', /Vercel Token Pass/)
+      assert.match(note.textContent ?? '', /billed separately/)
+      assert.match(note.textContent ?? '', /Restrict to Token Pass only/)
+      const link = note.querySelector('a')
+
+      assert.equal(
+        link?.getAttribute('href'),
+        'https://vercel.com/docs/ai-gateway/token-pass/getting-started',
+      )
+      assert.equal(link?.getAttribute('target'), '_blank')
+      assert.equal(link?.getAttribute('rel'), 'noopener noreferrer')
+    } finally {
+      await ui.close()
+      dropDraft()
+    }
+  }
+  engine = null
+})

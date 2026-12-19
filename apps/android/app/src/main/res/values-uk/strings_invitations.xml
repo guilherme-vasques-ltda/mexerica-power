@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="invitations_title">Командні запрошення</string>
+    <string name="invitations_banner_one">%1$s запросив вас</string>
+    <plurals name="invitations_count">
+        <item quantity="one">%1$d запрошення до команди</item>
+        <item quantity="few">%1$d запрошення до команди</item>
+        <item quantity="many">%1$d запрошень до команди</item>
+        <item quantity="other">%1$d запрошення до команди</item>
+    </plurals>
+    <string name="invitations_review">огляд</string>
+    <string name="invitations_retry">Повторіть спробу</string>
+    <string name="invitations_empty_hint">Нові запрошення з’являться тут.</string>
+    <string name="invitations_accept">прийняти</string>
+    <string name="invitations_reject">Відхиляти</string>
+    <string name="invitations_none">Немає незавершених запрошень.</string>
+    <string name="invitations_gone">Це запрошення вже оброблено або відкликано.</string>
+    <string name="invitations_team_gone">Ця команда більше не існує.</string>
+    <string name="invitations_forbidden">Ви не можете відповісти на це запрошення.</string>
+    <string name="invitations_failed">Не вдалося відповісти на запрошення. Спробуйте ще раз.</string>
+</resources>

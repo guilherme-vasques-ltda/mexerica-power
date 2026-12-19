@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_mark_spoken">Gesendet per Stimme</string>
+    <string name="mexerica_voice_mark_delegated">Quelle: Anruf</string>
+    <string name="mexerica_voice_suspended">Der Vollzugriff wird durch eine Sprachanfrage gesperrt.</string>
+    <string name="mexerica_voice_suspended_type">Der Vollzugriff wird durch eine Sprachanfrage gesperrt. Gib eine neue Anfrage zum Fortsetzen ein.</string>
+    <string name="mexerica_voice_suspended_type_waiting">Voller Zugriff ist durch eine Sprachanfrage pausiert. Tippe danach eine neue Anfrage, um fortzufahren.</string>
+    <string name="mexerica_voice_not_run">Diese Sprachanfrage wurde nicht ausgeführt. Gib die Anfrage in die App ein.</string>
+</resources>

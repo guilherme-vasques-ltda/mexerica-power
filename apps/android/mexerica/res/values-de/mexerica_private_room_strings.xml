@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">Privates Gespräch</string>
+    <string name="mexerica_private_warning">Bevor du startest: Dieses Gespräch liegt nur auf deinen Geräten und deinem Bot-Computer.</string>
+    <string name="mexerica_private_warning_body">Wenn du alle Geräte und deinen Bot-Computer verlierst, kommt der Verlauf nicht zurück. Nur Text – keine Fotos, Dateien oder Reaktionen.</string>
+    <string name="mexerica_private_understand">Ich verstehe</string>
+    <string name="mexerica_private_new">Neues privates Gespräch</string>
+    <string name="mexerica_private_no_bot">Noch kein Bot verfügbar.</string>
+    <string name="mexerica_private_no_bot_device">Dein Bot-Computer ist noch nicht im Tresor. Öffne Mexerica dort und genehmige ihn zuerst.</string>
+    <string name="mexerica_private_approve_first">Genehmige dieses Gerät zuerst in Mexerica Desktop (Tresor-Geräte) und versuche es erneut.</string>
+    <string name="mexerica_private_failed">Das hat nicht geklappt. Versuche es erneut.</string>
+    <string name="mexerica_private_message_hint">Nachricht</string>
+    <string name="mexerica_private_notification">Neue Nachricht</string>
+    <string name="mexerica_private_host_confirm_title">Bestätige deinen Bot-Computer</string>
+    <string name="mexerica_private_host_confirm_body">Name: %1$s\nID: %2$s\nFingerabdruck: %3$s\n\nPrüfe, ob dieser Fingerabdruck zu deinem Bot-Computer passt. Der Raumschlüssel wird nur für dieses Gerät verschlüsselt.</string>
+    <string name="mexerica_private_host_confirm_use">Diesen Computer verwenden</string>
+    <string name="mexerica_private_host_pin_changed">Der Schlüssel dieses Bot-Computers hat sich geändert. Nichts wurde gesendet. Prüfe die Tresor-Geräte auf dem Desktop.</string>
+    <string name="mexerica_private_host_ambiguous">Dein Bot-Computer konnte nicht sicher erkannt werden. Nichts wurde gesendet. Prüfe die Tresor-Geräte auf dem Desktop.</string>
+</resources>
