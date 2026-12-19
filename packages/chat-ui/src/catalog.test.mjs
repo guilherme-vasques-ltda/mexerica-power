@@ -1129,7 +1129,8 @@ describe('evidence-check@1 block', () => {
     const escapedMd = toMarkdown(injected.block)
     assert.doesNotMatch(escapedMd, /!\[x\]\(/)
     assert.doesNotMatch(escapedMd, /\[a\]\(javascript:/)
-    assert.doesNotMatch(escapedMd, /<script>/)
+    assert.equal(escapedMd.toLowerCase().includes('<script>'), false)
+    assert.ok(escapedMd.includes('\\<script\\>'))
 
     // Internal kinds list is frozen immutable.
     assert.equal(Object.isFrozen(EVIDENCE_INTERNAL_SOURCE_KINDS), true)
