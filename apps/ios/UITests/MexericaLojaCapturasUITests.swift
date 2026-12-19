@@ -66,11 +66,14 @@ final class MexericaLojaCapturasUITests: XCTestCase {
 
     func test09Voice() {
         launch(["-page", "chats", "-preview-saved-account"])
-        for names in [["Account", "Conta"], ["Settings", "Configurações"], ["Voice", "Voz"]] {
+        // The iPad's account sheet lists Voice itself; the iPhone's keeps it under Settings.
+        for names in [["Account", "Conta"], ["Settings", "Configurações"]] {
             let button = app.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
-            guard reach(button) else { return shot("09-voz", after: button) }
-            button.tap()
+            if button.waitForExistence(timeout: 8) { button.tap() }
         }
+        let voice = app.buttons.matching(NSPredicate(format: "label IN %@", ["Voice", "Voz"])).firstMatch
+        guard reach(voice) else { return shot("09-voz", after: voice) }
+        voice.tap()
         shot("09-voz", after: text("Ditado (microfone)"))
         let drive = text("Antes de dirigir")
         if reach(drive) {
