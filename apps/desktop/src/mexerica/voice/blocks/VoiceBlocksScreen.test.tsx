@@ -144,7 +144,7 @@ test('the transcription block says when it is not offered, and the 7 days when i
   html = renderToStaticMarkup(createElement(VoiceSettingsSection, { userId: USER }))
   assert.ok(html.includes('Mamute keeps the audio and the text for 7 days'), html)
   assert.ok(html.includes('Used for: Transcribe audio and video'), html)
-  assert.equal(html.split('Mamute API key').length, 2, html)
+  assert.equal(html.split('Mamute access key').length, 2, html)
 })
 
 test('no visible word of jargon on the new screen', () => {
