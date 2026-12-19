@@ -2,7 +2,7 @@
 import * as agentDb from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { logError, logEvent } from '@/lib/observability'
-import { releaseIdleHandedOffSession } from '@/mexerica/handoff-turn-fence'
+import { releaseIdleHandedOffSession } from '@/mexerica/handoff-admission'
 
 import {
   clearCodexAsyncTaskState,

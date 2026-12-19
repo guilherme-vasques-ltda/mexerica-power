@@ -1,18 +1,14 @@
 import { logError, logEvent } from '@/lib/observability'
 import { updateSlackMessage } from '@/lib/slack/api'
 
+import { resolveVerifiedBotForTarget } from './slack-decision-bot-access'
 import { buildResolvedCopy, buildResolvedDecisionBlocks } from './slack-decision-format'
 import { loadConversationForJob } from './slack-decision-retry-payload'
-import {
-  handleVerifiedTargetError,
-  queueReconcileRetry,
-  sendCardWithLeaseGuard,
-  shouldRetryCardUpdateError,
-} from './slack-decision-retry-store'
+import { handleVerifiedTargetError, sendCardWithLeaseGuard } from './slack-decision-retry-send'
+import { queueReconcileRetry, shouldRetryCardUpdateError } from './slack-decision-retry-store'
 import {
   collectUniqueSlackCardTargets,
   noteCardProgress,
-  resolveVerifiedBotForTarget,
   runSerializedForRequestAndCard,
   slackCardKey,
 } from './slack-decision-sync'

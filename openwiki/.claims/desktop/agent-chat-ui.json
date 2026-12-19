@@ -554,7 +554,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:c8b382d989be8a26a7ea1a0b764555dcf6f0b01bf32ec58aa04d88904b9cbe53"
+          "version": "repo-file-v1:sha256:c5581a3fa26f5ae7ef39c2bae7544c558f70fd7925f784e1fec88e76d37570b2"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
@@ -808,7 +808,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
-          "version": "repo-file-v1:sha256:c8b382d989be8a26a7ea1a0b764555dcf6f0b01bf32ec58aa04d88904b9cbe53"
+          "version": "repo-file-v1:sha256:c5581a3fa26f5ae7ef39c2bae7544c558f70fd7925f784e1fec88e76d37570b2"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",

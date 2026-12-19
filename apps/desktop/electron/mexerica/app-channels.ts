@@ -13,6 +13,7 @@ import { chatConnectChannels } from './chat-connect-channels'
 import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
+import { readTeamDefaultModel, saveTeamDefaultModel } from './team-default-model'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
@@ -122,6 +123,9 @@ export const mexericaAppChannels = {
     target: ConnectionNameTarget,
     change: ConnectionRenameChange,
   ) => renameConnection(target, change),
+  'mexerica:teamDefaultModel': (_e: unknown, teamId: string) => readTeamDefaultModel(teamId),
+  'mexerica:saveTeamDefaultModel': (_e: unknown, teamId: string, value: unknown) =>
+    saveTeamDefaultModel(teamId, value),
   'atlas:connectionPolicies': (_e: unknown, teamId: string, botId: string) =>
     readConnectionPolicies(teamId, botId),
   'atlas:writeConnectionPolicy': (_e: unknown, teamId: string, change: ConnectionPolicyChange) =>

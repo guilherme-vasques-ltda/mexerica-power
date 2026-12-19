@@ -33,6 +33,7 @@
     "test-fixtures/connectors/*.tsx",
     "test-fixtures/connectors/*.ts",
     "test-fixtures/plugins/*.tsx",
+    "test-fixtures/skyberga/*.tsx",
     "test-fixtures/plugins/*.ts",
     "test-fixtures/projects/*.tsx",
     "test-fixtures/projects/*.ts",

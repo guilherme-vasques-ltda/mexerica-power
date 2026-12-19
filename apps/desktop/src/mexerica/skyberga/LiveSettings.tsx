@@ -1,7 +1,7 @@
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import clsx from 'clsx'
-import { AudioLines, TriangleAlert } from 'lucide-react'
+import { AudioLines } from 'lucide-react'
 import { useState } from 'react'
 
 import {
@@ -28,6 +28,7 @@ import {
   NO_LIVE_CHOICE,
 } from './live-settings.ts'
 import { LIVE_CREDENTIAL_COPY, LIVE_PROVIDER_COPY } from './live-view.ts'
+import { LearnMore } from './LearnMore'
 import { LiveCostCap } from './LiveCostCap'
 import { LiveConsent, LiveKey } from './LiveSettingsParts'
 
@@ -205,18 +206,14 @@ export function LiveSettings({
               onAskKey={onAskKey}
             />
           )}
-          <p
-            role="note"
-            className="flex gap-2 rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-[12px] leading-[17px] text-secondary"
-          >
-            <TriangleAlert aria-hidden size={15} className="mt-0.5 shrink-0 text-status-warning" />
-            <span>
-              <strong className="font-bold text-main">{sky('No silent switching.')}</strong>{' '}
+          <LearnMore>
+            <p role="note">
+              {sky('No silent switching.')}{' '}
               {sky(
                 'If the chosen provider fails, Live stops and says so. Skyberga never switches providers or credentials on its own, and never uses a subscription sign-in.',
               )}
-            </span>
-          </p>
+            </p>
+          </LearnMore>
         </div>
         <SettingsRow
           label={sky('Voice|live')}

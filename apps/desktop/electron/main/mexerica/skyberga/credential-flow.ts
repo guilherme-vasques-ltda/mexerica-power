@@ -6,6 +6,8 @@ export type CredentialActions = {
   test: (key: string, signal: AbortSignal) => Promise<boolean>
   save: (key: string, current: () => boolean) => Promise<boolean>
   remove?: (current: () => boolean) => Promise<boolean>
+  /** Saves the key the person already keeps elsewhere in Mexerica. Main reads it; the page never does. */
+  reuse?: (current: () => boolean, signal: AbortSignal) => Promise<boolean>
 }
 
 export function createCredentialFlow(actions: CredentialActions) {
@@ -28,8 +30,21 @@ export function createCredentialFlow(actions: CredentialActions) {
     },
     async run(action: unknown, value?: unknown) {
       if (busy || !current()) return 'denied'
-      if (action !== 'test' && action !== 'save' && action !== 'remove') return 'denied'
+      if (action !== 'test' && action !== 'save' && action !== 'remove' && action !== 'reuse')
+        return 'denied'
       if (action === 'remove' && (value !== undefined || !actions.remove)) return 'denied'
+      if (action === 'reuse') {
+        if (value !== undefined || !actions.reuse) return 'denied'
+        tested = undefined
+        busy = true
+        try {
+          return (await actions.reuse(current, abort.signal)) && current() ? 'saved' : 'failed'
+        } catch {
+          return 'failed'
+        } finally {
+          busy = false
+        }
+      }
       const key = typeof value === 'string' && value.length <= 2048 ? value.trim() : ''
 
       if (action !== 'remove' && !/^[\x21-\x7e]{1,2048}$/.test(key)) {

@@ -269,8 +269,13 @@ test('open_app refuses sensitive/own apps and open_url rejects unsafe URLs witho
 
 test('label click requires approval card, revalidates pixels and rejects stale or ambiguous targets', async () => {
   const h = makeHarness()
+  const checkout = {
+    kind: 'allowed' as const,
+    surface: surface({ windowTitle: 'PayPal Checkout' }),
+  }
 
-  // Happy path: SafetyGate -> OCR -> approval -> pixel match -> click.
+  h.state.surfaceState = checkout
+  // Happy path at the fixed lock: SafetyGate -> OCR -> approval -> pixel match -> click.
   const ok = await h.runner.run('clica em Salvar')
 
   assert.equal(ok.handled && ok.ok, true)
@@ -301,6 +306,8 @@ test('label click requires approval card, revalidates pixels and rejects stale o
       return makeGrid(captureCount === 1 ? 20 : 200)
     },
   })
+
+  staleHarness.state.surfaceState = checkout
   const stale = await staleHarness.runner.run('clica em Salvar')
 
   assert.equal(stale.handled && !stale.ok && stale.error, 'quick_stale_target')
@@ -326,6 +333,39 @@ test('label click requires approval card, revalidates pixels and rejects stale o
 
   assert.equal(ambiguous.handled && !ambiguous.ok && ambiguous.error, 'quick_ambiguous')
   assert.equal(h.calls.includes('approve:Salvar'), false)
+})
+
+test('a label click acts without asking, except at the fixed lock (MEP-1220)', async () => {
+  const h = makeHarness()
+  const ordinary = await h.runner.run('clica em Salvar')
+
+  assert.equal(ordinary.handled && ordinary.ok, true)
+  assert.deepEqual(h.calls, ['safetyCheck', 'readLabels', 'safetyCheck', 'click:Salvar'])
+
+  for (const [label, title] of [
+    ['Senha', 'Practice'],
+    ['CVV', 'Practice'],
+    ['Salvar', 'Mercado Pago'],
+    ['Salvar', 'Cofre'],
+  ]) {
+    const locked = makeHarness()
+
+    locked.state.labels = [
+      {
+        text: label,
+        role: 'AXButton',
+        rect: { x: 20, y: 30, width: 80, height: 28 },
+        windowId: 101,
+      },
+    ]
+    locked.state.surfaceState = { kind: 'allowed', surface: surface({ windowTitle: title }) }
+    locked.state.approval = 'cancelled'
+    const refused = await locked.runner.run(`clica em ${label}`)
+
+    assert.equal(refused.handled && !refused.ok && refused.error, 'quick_review_cancelled', label)
+    assert.ok(locked.calls.includes(`approve:${label}`), label)
+    assert.equal(locked.calls.includes(`click:${label}`), false, label)
+  }
 })
 
 test('repeat scroll remembers last direction in session and non-Mac OCR returns quick_unsupported', async () => {

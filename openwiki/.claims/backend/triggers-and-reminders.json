@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:5aee0d06606676f060e3878bb19564916fa38d37b5e710a4ab86a9363237b794"
+          "version": "repo-file-v1:sha256:af3e9c54342a6acc3bed12a55dbe40cd7e7851e269f469bfa32c5194181283a9"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:279d2a4b87a3e6ebbbcb9ac065ebb33d0642ccbc396ebc0f11514abbe673b007"
+          "version": "repo-file-v1:sha256:728000cfddef5526a5001a8db2a5f30fa8c81f8d56255ea29b6ccaaf28fd1be8"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
-          "version": "repo-file-v1:sha256:7fe488af6e8cdcd0ef64e73a36eda1d3b527296d1a14644fc98c3a6718056369"
+          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
         }
       ]
     },
@@ -206,11 +206,21 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts",
-          "version": "repo-file-v1:sha256:5aee0d06606676f060e3878bb19564916fa38d37b5e710a4ab86a9363237b794"
+          "version": "repo-file-v1:sha256:af3e9c54342a6acc3bed12a55dbe40cd7e7851e269f469bfa32c5194181283a9"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:279d2a4b87a3e6ebbbcb9ac065ebb33d0642ccbc396ebc0f11514abbe673b007"
+          "version": "repo-file-v1:sha256:728000cfddef5526a5001a8db2a5f30fa8c81f8d56255ea29b6ccaaf28fd1be8"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a0fca3964704fbfa63df1087c5b32f5",
+      "statement": "The trigger scheduler runs a BullMQ queue and worker on Redis, is skipped with a warning when Redis is disabled, and the same worker also runs task-report delivery, resource-session turns, answer delivery and held-delivery flushes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
+          "version": "repo-file-v1:sha256:6cfe99abad0ee600a9bb6ea25b13dea6e121f41c091d824cd468609f4561ed03"
         }
       ]
     }

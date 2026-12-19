@@ -46,15 +46,15 @@ export const V12_PT_BR = {
 
   OpenRouter: 'OpenRouter',
   'OpenRouter model': 'Modelo do OpenRouter',
-  'Jev (TypeSafe)': 'Jev (TypeSafe)',
+  'Jev (TypeSafe)': 'TypeSafe',
   'Gemini Decision 2': 'Gemini Decision 2',
-  'TypeSafe key': 'Chave TypeSafe',
+  'TypeSafe key': 'Chave da TypeSafe',
   'OpenRouter key': 'Chave OpenRouter',
-  'Your TypeSafe key': 'Sua chave TypeSafe',
+  'Your TypeSafe key': 'Sua chave da TypeSafe',
   'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
-    'A sua chave da OpenRouter, guardada nas Chaves do macOS, separada da chave da TypeSafe. A OpenRouter cobra de você, e a chave nunca chega aos Bots nem ao chat.',
-  'Add the TypeSafe key': 'Adicionar a chave TypeSafe',
-  'Replace the TypeSafe key': 'Trocar a chave TypeSafe',
+    'A sua chave da OpenRouter. Fica só no Chaveiro deste Mac, e a OpenRouter cobra de você.',
+  'Add the TypeSafe key': 'Adicionar a chave da TypeSafe',
+  'Replace the TypeSafe key': 'Trocar a chave da TypeSafe',
   'Add the OpenRouter key': 'Adicionar a chave OpenRouter',
   'Replace the OpenRouter key': 'Trocar a chave OpenRouter',
   Model: 'Modelo',
@@ -64,7 +64,7 @@ export const V12_PT_BR = {
   'You chose {source}, but {reason}. No other source steps in.':
     'Você escolheu {source}, mas {reason}. Nenhuma outra origem entra no lugar.',
   'If the chosen source fails, Skyberga says so in the panel and carries on without Jev, stopping when in doubt. It never uses another source on its own.':
-    'Se a origem escolhida falhar, o Skyberga avisa no painel e segue sem o Jev, parando quando ficar em dúvida. Ele nunca usa outra origem por conta própria.',
+    'Se a opção escolhida falhar, o Skyberga avisa no painel e segue sem essa ajuda, parando se ficar em dúvida. Ele nunca troca de opção sozinho.',
   'Allow the modes that act': 'Permitir os modos que agem',
   'In these apps Skyberga does not read the screen, point or act, in any mode.':
     'Nesses apps o Skyberga não lê a tela, não aponta e não age, em nenhum modo.',
