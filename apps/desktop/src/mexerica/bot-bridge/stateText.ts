@@ -31,6 +31,12 @@ export function stateText(state: BridgeState, now: number) {
       return t('Not connected in Grok yet')
     case 'waiting':
       return t('Connected — waiting for Grok to fetch your message')
+    case 'rung':
+      return t('Grok was notified {time} — waiting for it to come', {
+        time: ago(state.at, now, locale),
+      })
+    case 'missed':
+      return t('We notified Grok and it did not come')
     case 'seen':
       return t('Last contact from Grok: {time}', { time: ago(state.at, now, locale) })
     case 'unknown':
@@ -39,7 +45,8 @@ export function stateText(state: BridgeState, now: number) {
 }
 
 export function stateTone(state: BridgeState): StatusDotTone {
-  if (state.kind === 'expired' || state.kind === 'setup') return 'warning'
+  if (state.kind === 'expired' || state.kind === 'setup' || state.kind === 'missed')
+    return 'warning'
 
   return state.kind === 'paused' ? 'unread' : 'running'
 }

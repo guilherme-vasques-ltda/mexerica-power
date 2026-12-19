@@ -1,6 +1,7 @@
 // The Grok connection of a chat, with made-up data, for screenshots:
 // vite --config vite.grok-bridge-preview.config.mjs; ?theme=dark, ?lang=en,
-// ?state=setup (just connected, value offered once) | waiting (the chat with the hint) | seen | expired.
+// ?state=setup (just connected, value offered once) | waiting (the chat with the hint) | seen | expired,
+// and the routine that wakes Grok: bell-form (step 5 to fill) | bell-on | rung | missed (the chat or page).
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
@@ -22,11 +23,30 @@ const link = {
   activation: 'manual' as const,
   seenAt: state === 'setup' ? null : minutesAgo(2),
   expiresAt:
-    state === 'expired' ? minutesAgo(5) : new Date(Date.now() + 20 * 3_600_000).toISOString(),
-  conversations: [{ channel, kind: 'direct' as const, waiting: state === 'waiting' }],
+    state === 'expired' ? minutesAgo(5) : new Date(Date.now() + 30 * 86_400_000).toISOString(),
+  renews: true,
+  bell:
+    state === 'bell-on' || state === 'rung' || state === 'missed'
+      ? {
+          configured: true as const,
+          on: true,
+          host: 'grok.com',
+          state: state === 'bell-on' ? ('idle' as const) : state,
+          notifiedAt: minutesAgo(1),
+        }
+      : { configured: false as const },
+  conversations: [
+    {
+      channel,
+      kind: 'direct' as const,
+      waiting: state === 'waiting' || state === 'rung' || state === 'missed',
+    },
+  ],
 }
 
-Object.assign(window, { api: { apiUrlSync: () => 'https://api.exemplo.test' } })
+Object.assign(window, {
+  api: { apiUrlSync: () => 'https://api.exemplo.test', mexericaOpenBotSetup: async () => {} },
+})
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 document.documentElement.setAttribute('data-mexerica-style', 'classic')

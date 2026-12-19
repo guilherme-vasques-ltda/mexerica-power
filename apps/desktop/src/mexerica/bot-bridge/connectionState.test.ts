@@ -54,3 +54,33 @@ test('connector address and relative time', () => {
   assert.equal(ago('2026-12-19T11:58:00Z', now, 'en'), '2 min. ago')
   assert.equal(ago('2026-12-19T11:59:40Z', now, 'en'), 'this minute')
 })
+
+test('with the routine, the state says when Grok was notified and when it did not come', () => {
+  const seenAt = '2026-12-19T11:50:00Z'
+  const bell = {
+    configured: true as const,
+    on: true,
+    host: 'grok.com',
+    notifiedAt: '2026-12-19T11:59:00Z',
+  }
+
+  assert.deepEqual(
+    bridgeState(link({ seenAt, bell: { ...bell, state: 'rung' } }, true), channel, now),
+    {
+      kind: 'rung',
+      at: bell.notifiedAt,
+    },
+  )
+  assert.deepEqual(
+    bridgeState(link({ seenAt, bell: { ...bell, state: 'missed' } }, true), channel, now),
+    { kind: 'missed' },
+  )
+  // Nothing waits: the last contact counts, whatever the routine said before.
+  assert.deepEqual(
+    bridgeState(link({ seenAt, bell: { ...bell, state: 'missed' } }, false), channel, now),
+    { kind: 'seen', at: seenAt },
+  )
+  assert.deepEqual(bridgeState(link({ seenAt, bell: { configured: false } }, true), channel, now), {
+    kind: 'waiting',
+  })
+})
