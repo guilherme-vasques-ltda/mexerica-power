@@ -2,6 +2,7 @@
 import { t } from '../../i18n'
 
 import { bridgeState } from './connectionState'
+import { useNow } from './stateText'
 
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
 
@@ -13,8 +14,9 @@ export function ExternalBotHint({
   bots?: readonly BridgeLink[]
   channel?: string
 }) {
+  const now = useNow()
   const bot = bots.find((item) => item.conversations.some((c) => c.channel === channel))
-  const state = bot && channel ? bridgeState(bot, channel, Date.now()) : undefined
+  const state = bot && channel ? bridgeState(bot, channel, now) : undefined
   const notified = bot?.bell?.configured && bot.bell.on
 
   return (
