@@ -8,8 +8,7 @@ import { voicePreferenceCollection } from '../speech-voices'
 import { capState, costSummary } from './estimate'
 import { monthUsage } from './usage'
 
-import type { CapState, CostSummary } from './estimate'
-import type { UsageRow } from './estimate'
+import type { CapState, CostSummary, UsageRow } from './estimate'
 import type { Collection } from 'mongodb'
 
 /** The most a cap may be, in USD; a typo of a few more digits is refused. */

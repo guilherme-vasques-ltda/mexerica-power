@@ -5,8 +5,8 @@ import { usageEvents } from '@/mexerica/metering/events'
 
 import { audioUsageCollection } from '../audio-tools/store'
 
-import type { CostBlock } from './prices'
 import type { UsageRow } from './estimate'
+import type { CostBlock } from './prices'
 
 const BLOCK_OF: Record<string, CostBlock> = {
   'voice-dictation': 'dictation',
@@ -82,7 +82,7 @@ export async function monthUsage(userId: string, at: Date, botId?: string): Prom
       },
     ]
   })
-  const calls = audio.reduce((sum, day) => sum + (day.count ?? 0), 0)
+  const calls = audio.reduce((sum, day) => sum + day.count, 0)
 
   if (calls > 0)
     rows.push({

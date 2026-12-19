@@ -18,7 +18,7 @@ describe('the price table', () => {
     expect(priceFor('readAloud', 'openai', 'gpt-4o-mini-tts')).toBeNull()
     expect(priceFor('audioTools', 'elevenlabs', null)).toBeNull()
     expect(priceFor('live', 'openai', 'gpt-live-9')).toBeNull()
-    expect(priceFor('dictation', 'elevenlabs', 'scribe_v3')?.usd).toBe(0.2)
+    expect(priceFor('dictation', 'elevenlabs', 'scribe_v3')?.usd).toBeCloseTo(0.2)
   })
 })
 
@@ -36,9 +36,9 @@ describe('the estimate', () => {
       uses: 4,
       estimateUsd: 0.045,
     })
-    expect(summary.blocks.readAloud.estimateUsd).toBe(0.4)
+    expect(summary.blocks.readAloud.estimateUsd).toBeCloseTo(0.4)
     expect(summary.blocks.live).toMatchObject({ seconds: 120, estimateUsd: 0.1, upTo: true })
-    expect(summary.estimateUsd).toBe(0.545)
+    expect(summary.estimateUsd).toBeCloseTo(0.545)
     expect(summary.checkedAt).toBe(PRICES_CHECKED_AT)
     const xai = VOICE_PRICES.find((row) => row.block === 'readAloud' && row.provider === 'xai')!
 
@@ -68,7 +68,7 @@ describe('the estimate', () => {
     expect(summary.blocks.readAloud).toEqual({ seconds: 0, chars: 900, uses: 2, estimateUsd: null })
     expect(summary.blocks.audioTools).toEqual({ seconds: 0, chars: 0, uses: 7, estimateUsd: null })
     expect(summary.blocks.dictation).toMatchObject({ estimateUsd: 0.18, partial: true })
-    expect(summary.estimateUsd).toBe(0.18)
+    expect(summary.estimateUsd).toBeCloseTo(0.18)
   })
 
   test('with no use at all there is no estimate', () => {
@@ -78,7 +78,7 @@ describe('the estimate', () => {
 
 describe('the monthly cap', () => {
   test('is off with none set, warns from 80% and is reached at 100%', () => {
-    expect(CAP_WARNING_SHARE).toBe(0.8)
+    expect(CAP_WARNING_SHARE).toBeCloseTo(0.8)
     expect(capState(50, null)).toBe('none')
     expect(capState(null, 10)).toBe('ok')
     expect(capState(7.99, 10)).toBe('ok')

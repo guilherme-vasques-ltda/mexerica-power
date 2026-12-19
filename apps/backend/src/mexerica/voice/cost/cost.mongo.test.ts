@@ -21,7 +21,7 @@ const BOT = `bot-${person}`
 const NOW = new Date('2026-12-19T12:00:00Z')
 
 const event = (n: number, fields: Partial<UsageEvent>): UsageEvent => ({
-  _id: `cost-test:${person}:${n}`,
+  _id: `cost-test:${person}:${String(n)}`,
   at: new Date('2026-12-10T10:00:00Z'),
   service: 'voice-dictation',
   provider: 'openai',
@@ -112,7 +112,11 @@ describe.skipIf(!mongoEnabled)('voice cost with MongoDB', () => {
     expect(byBlock.audioTools).toMatchObject({ amount: 3, uses: 3 })
     const bot = await monthUsage(person, NOW, BOT)
 
-    expect(bot.map((row) => row.block).sort()).toEqual(['audioTools', 'readAloud', 'transcription'])
+    expect(bot.map((row) => row.block).sort((a, b) => a.localeCompare(b))).toEqual([
+      'audioTools',
+      'readAloud',
+      'transcription',
+    ])
     expect(await monthUsage(other, NOW, BOT)).toEqual([])
   })
 
@@ -135,9 +139,9 @@ describe.skipIf(!mongoEnabled)('voice cost with MongoDB', () => {
   test('a cap saved while the account is being deleted does not outlive it', async () => {
     const store = mongoCostCapStore((userId) => Promise.resolve(userId === leaving))
 
-    expect(await store.save(leaving, 5).catch((error: { code?: string }) => error.code)).toBe(
-      'account_deletion_pending',
-    )
+    expect(
+      await store.save(leaving, 5).catch((error: unknown) => (error as { code?: string }).code),
+    ).toBe('account_deletion_pending')
     expect(await voicePreferenceCollection().findOne({ _id: leaving })).toBeNull()
   })
 })

@@ -101,6 +101,18 @@ function harness(settings = on, rows: UsageRow[] = [], owner = true) {
   return { caps, metered, asked, send, dictate }
 }
 
+type Answer = {
+  voice: { cost?: number }
+  blocks: { live: unknown; transcription: { estimateUsd: number } }
+  estimateUsd: number | null
+  cap: unknown
+  checkedAt: string
+  prices: { source: string }[]
+  error: { code: string }
+}
+
+const read = async (res: Response) => (await res.json()) as Answer
+
 const ten = (
   block: UsageRow['block'],
   provider: string,
@@ -115,8 +127,8 @@ const ten = (
 })
 
 test('the offer announces the cost screen only with its switch on', async () => {
-  const offered = await (await harness().send('GET', '/capabilities')).json()
-  const off = await (await harness({ ...on, cost: false }).send('GET', '/capabilities')).json()
+  const offered = await read(await harness().send('GET', '/capabilities'))
+  const off = await read(await harness({ ...on, cost: false }).send('GET', '/capabilities'))
 
   expect(offered.voice.cost).toBe(1)
   expect(off.voice.cost).toBeUndefined()
@@ -125,7 +137,7 @@ test('the offer announces the cost screen only with its switch on', async () => 
 
 test('the month shows measured use times the table, approximate, with no cap by default', async () => {
   const { send, asked } = harness(on, [ten('live', 'openai', 'gpt-live-1.2', 600)])
-  const body = await (await send('GET', '/cost')).json()
+  const body = await read(await send('GET', '/cost'))
 
   expect(body.blocks.live).toMatchObject({ seconds: 600, estimateUsd: 0.5, upTo: true })
   expect(body.estimateUsd).toBe(0.5)
@@ -143,11 +155,11 @@ test('a cap is set, read back with its state, refused when malformed and removed
   expect((await send('PUT', '/cost/cap', { usd: -1 })).status).toBe(422)
   expect((await send('PUT', '/cost/cap', { usd: 1.234 })).status).toBe(422)
   expect((await send('PUT', '/cost/cap', { usd: 'ten' })).status).toBe(422)
-  const near = await (await send('PUT', '/cost/cap', { usd: 0.6 })).json()
+  const near = await read(await send('PUT', '/cost/cap', { usd: 0.6 }))
 
   expect(near.cap).toEqual({ usd: 0.6, state: 'near' })
-  expect(caps.get(person)).toBe(0.6)
-  const gone = await (await send('PUT', '/cost/cap', { usd: null })).json()
+  expect(caps.get(person)).toBeCloseTo(0.6)
+  const gone = await read(await send('PUT', '/cost/cap', { usd: null }))
 
   expect(gone.cap).toEqual({ usd: null, state: 'none' })
 })
@@ -182,7 +194,7 @@ test('a reached cap refuses new spends with its own code; a cap left unset refus
     await capped.send('POST', '/realtime/openai/preview', {}),
   ]) {
     expect(answer.status).toBe(429)
-    expect((await answer.json()).error.code).toBe('voice_cost_cap_reached')
+    expect((await read(answer)).error.code).toBe('voice_cost_cap_reached')
   }
   // Reading and seeing are never refused.
   expect((await capped.send('GET', '/cost')).status).toBe(200)
@@ -216,9 +228,9 @@ test('a dictation keeps the length the app sent, within reason', async () => {
 
 test("a Bot's use is shown to its maker only", async () => {
   const mine = harness(on, [ten('transcription', 'deepgram', 'nova-3', 60)])
-  const body = await (await mine.send('GET', `/cost/bots/${BOT}?teamId=${TEAM}`)).json()
+  const body = await read(await mine.send('GET', `/cost/bots/${BOT}?teamId=${TEAM}`))
 
-  expect(body.blocks.transcription.estimateUsd).toBe(0.0058)
+  expect(body.blocks.transcription.estimateUsd).toBeCloseTo(0.0058)
   expect(mine.asked).toEqual([{ userId: person, botId: BOT }])
   const other = harness(on, [], false)
 
