@@ -9,6 +9,8 @@ import { t } from '../../../i18n'
 import { useTeamMembers } from '../../../lib/bindingAccess'
 import { queryClient } from '../../../lib/query/client'
 import { LoadFailed } from '../../../views/settings/shared'
+import { useProjectPageHome } from '../../projects/page-home'
+import { ProjectPageFrame } from '../../projects/PageFrame'
 import { openProjectPage } from '../../projects/project-page'
 import { useServerProject } from '../../projects/queries'
 
@@ -30,8 +32,6 @@ import {
 import { changesFromDraft, draftFrom, draftProblem, isDraftDirty } from './draft'
 import { authorName, updatedLabel } from './labels'
 import { openDeliverablesPage } from './navigation'
-import { DeliverablesFrame } from './PageFrame'
-import { useProjectHome } from './page-home'
 import {
   deliverableKeys,
   deliverableQuery,
@@ -56,7 +56,7 @@ export function DeliverablePage({
 }) {
   const enabled = useDeliverablesEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
-  const { home, goHome } = useProjectHome(teamId)
+  const { area, onClose } = useProjectPageHome(teamId)
   const { project } = useServerProject(teamId, projectId)
   const members = useTeamMembers(teamId)
   const query = useQuery(
@@ -161,6 +161,7 @@ export function DeliverablePage({
     }
     go()
   }
+  const goHome = () => leave(onClose)
   const goDeliverables = () => leave(() => openDeliverablesPage(teamId, projectId))
   const goProject = () => leave(() => openProjectPage(teamId, projectId))
   const baseTrail = [
@@ -172,22 +173,22 @@ export function DeliverablePage({
 
   if (!enabled)
     return (
-      <DeliverablesFrame home={home} onHome={goHome} trail={trail}>
+      <ProjectPageFrame area={area} onClose={goHome} trail={trail}>
         <p className="text-[13px] text-secondary">
           {t('Deliverables are not available on this server yet.')}
         </p>
-      </DeliverablesFrame>
+      </ProjectPageFrame>
     )
 
   if (query.isLoading || (!query.isError && !item))
     return (
-      <DeliverablesFrame home={home} onHome={goHome} trail={trail}>
+      <ProjectPageFrame area={area} onClose={goHome} trail={trail}>
         <DeliverableSkeleton />
-      </DeliverablesFrame>
+      </ProjectPageFrame>
     )
   if (query.isError || !item)
     return (
-      <DeliverablesFrame home={home} onHome={goHome} trail={trail}>
+      <ProjectPageFrame area={area} onClose={goHome} trail={trail}>
         {denied ? (
           <DeliverableMissing onBack={() => openDeliverablesPage(teamId, projectId)} />
         ) : (
@@ -196,7 +197,7 @@ export function DeliverablePage({
             onRetry={() => void query.refetch()}
           />
         )}
-      </DeliverablesFrame>
+      </ProjectPageFrame>
     )
 
   const author = authorName(item.source, userId, members)
@@ -238,7 +239,7 @@ export function DeliverablePage({
   }
 
   return (
-    <DeliverablesFrame home={home} onHome={goHome} trail={trail}>
+    <ProjectPageFrame area={area} onClose={goHome} trail={trail}>
       {conflict && <DeliverableConflict busy={busy} onReload={() => void reload()} />}
       {confirm && (
         <UnsavedConfirm
@@ -283,7 +284,7 @@ export function DeliverablePage({
       ) : (
         <article className="max-w-[72ch]">
           {item.content.trim() ? (
-            <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId}>
+            <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId} disableRawHtml>
               {item.content}
             </MessageResponse>
           ) : (
@@ -291,6 +292,6 @@ export function DeliverablePage({
           )}
         </article>
       )}
-    </DeliverablesFrame>
+    </ProjectPageFrame>
   )
 }

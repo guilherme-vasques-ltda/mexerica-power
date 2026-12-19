@@ -1,6 +1,10 @@
 import { BookOpen, ClipboardList, Eye, FileText, ListChecks } from 'lucide-react'
 
 import { locale, t } from '../../../i18n'
+import { memberDisplayName } from '../../../lib/bindingAccess'
+import { removedPersonName } from '../../removed-person/removedPerson'
+
+import { DELIVERABLE_KINDS, DELIVERABLE_STATUSES } from './contract'
 
 import type { DeliverableKind, DeliverableSource, DeliverableStatus } from './contract'
 import type { TeamMember } from '../../../types/team'
@@ -43,11 +47,11 @@ export function statusLabel(status: DeliverableStatus): string {
   }
 }
 
-export const statusTextClass: Record<DeliverableStatus, string> = {
-  todo: 'text-tertiary',
-  in_progress: 'text-status-warning',
-  done: 'text-status-success',
-}
+export const kindOptions = () =>
+  DELIVERABLE_KINDS.map((value) => ({ value, label: kindLabel(value) }))
+
+export const statusOptions = () =>
+  DELIVERABLE_STATUSES.map((value) => ({ value, label: statusLabel(value) }))
 
 export const folderLabel = (folder: string) => folder || t('No folder')
 
@@ -61,9 +65,9 @@ export function authorName(
   const member = members.find((item) => item.id === source.userId)
 
   if (!member) return t('Someone')
-  if (member.removedAt) return t('Removed person')
+  if (member.removedAt) return removedPersonName()
 
-  return member.name || member.username || member.email || t('Someone')
+  return memberDisplayName(member) || t('Someone')
 }
 
 export function updatedLabel(iso: string): string {

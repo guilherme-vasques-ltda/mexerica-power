@@ -1,12 +1,14 @@
 import { ExternalLink, MessageSquare, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
+import { api } from '../../../api'
 import { Button } from '../../../components/ui/button'
 import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 
-import { DELIVERABLE_STATUSES } from './contract'
-import { KIND_ICONS, folderLabel, kindLabel, statusLabel, statusTextClass } from './labels'
+import { isWebLink } from './contract'
+import { KIND_ICONS, folderLabel, kindLabel, statusOptions } from './labels'
+import { StatusBadge } from './StatusBadge'
 
 import type { Deliverable, DeliverableStatus } from './contract'
 
@@ -35,10 +37,7 @@ export function DeliverableHeader({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const Icon = KIND_ICONS[item.kind]
   const sessionId = item.source.sessionId
-  const statusOptions = DELIVERABLE_STATUSES.map((value) => ({
-    value,
-    label: statusLabel(value),
-  }))
+  const link = item.link && isWebLink(item.link) ? item.link : null
 
   return (
     <>
@@ -64,8 +63,8 @@ export function DeliverableHeader({
                     size="sm"
                     className="w-[140px]"
                     value={item.status}
-                    ariaLabel={t('Status')}
-                    options={statusOptions}
+                    ariaLabel={t('Status|deliverable')}
+                    options={statusOptions()}
                     disabled={busy}
                     onValueChange={(value) => onChangeStatus(value as DeliverableStatus)}
                   />
@@ -82,12 +81,7 @@ export function DeliverableHeader({
                   </Button>
                 </>
               ) : (
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium ${statusTextClass[item.status]}`}
-                >
-                  <span className="size-1.5 rounded-full bg-current" aria-hidden />
-                  {statusLabel(item.status)}
-                </span>
+                <StatusBadge status={item.status} />
               )}
             </div>
           )}
@@ -111,16 +105,11 @@ export function DeliverableHeader({
       {!editing && (
         <>
           <div className="mb-5 flex flex-wrap items-center gap-2">
-            {item.link && (
-              <a
-                href={item.link}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-link hover:underline"
-              >
+            {link && (
+              <Button size="sm" variant="secondary" onClick={() => void api.appOpenExternal(link)}>
                 <ExternalLink className="size-3.5" aria-hidden />
                 {t('Open file or page')}
-              </a>
+              </Button>
             )}
             {sessionId && (
               <Button

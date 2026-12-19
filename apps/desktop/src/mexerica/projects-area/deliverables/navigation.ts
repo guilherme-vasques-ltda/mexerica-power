@@ -4,6 +4,8 @@
 import { openInApp } from '../../../app/workspace/openInApp'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 
+import { isDeliverableId } from './contract'
+
 export type DeliverablesPageRef = { projectId: string; deliverableId?: string }
 
 export type GroupDeliverablesFilter = {
@@ -18,12 +20,15 @@ let pendingGroup: GroupDeliverablesFilter | null = null
 export const deliverablesFilter = (projectId: string, deliverableId?: string) =>
   deliverableId ? `${projectId}/deliverables/${deliverableId}` : `${projectId}/deliverables`
 
+/** The deliverables page an address under Projects asks for, when its ids are well formed. */
 export function deliverablesPageOf(filter: string | undefined): DeliverablesPageRef | null {
-  const [projectId, page, deliverableId] = (filter ?? '').split('/')
+  const parts = (filter ?? '').split('/')
+  const [projectId, page, deliverableId] = parts
 
-  if (!projectId || page !== 'deliverables') return null
+  if (page !== 'deliverables' || !isDeliverableId(projectId) || parts.length > 3) return null
+  if (parts.length === 2) return { projectId }
 
-  return deliverableId ? { projectId, deliverableId } : { projectId }
+  return isDeliverableId(deliverableId) ? { projectId, deliverableId } : null
 }
 
 const hrefOf = (teamId: string, filter: string) =>

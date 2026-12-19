@@ -144,7 +144,8 @@ const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
 const { ProjectPage } = await import('../../projects/ProjectPage')
 const { ProjectsPage } = await import('../ProjectsPage')
-const { clearGroupDeliverablesFilter, groupDeliverablesFilter } = await import('./navigation')
+const { clearGroupDeliverablesFilter, deliverablesPageOf, groupDeliverablesFilter } =
+  await import('./navigation')
 
 async function settle(check: () => boolean, what: string) {
   for (let attempt = 0; attempt < 80; attempt += 1) {
@@ -258,4 +259,19 @@ test('a group shows Deliverables only with the capability and opens the filtered
   } finally {
     await older.close()
   }
+})
+
+test('a deliverables address opens a page only with valid ids', () => {
+  const deliverableId = '10000000-0000-4000-8000-000000000001'
+
+  assert.deepEqual(deliverablesPageOf(`${projectId}/deliverables`), { projectId })
+  assert.deepEqual(deliverablesPageOf(`${projectId}/deliverables/${deliverableId}`), {
+    projectId,
+    deliverableId,
+  })
+  assert.equal(deliverablesPageOf('..%2F..%2Fx/deliverables'), null)
+  assert.equal(deliverablesPageOf(`${projectId}/deliverables/../../etc`), null)
+  assert.equal(deliverablesPageOf(`${projectId}/deliverables/not-an-id`), null)
+  assert.equal(deliverablesPageOf(`${projectId}/${groupId}`), null)
+  assert.equal(deliverablesPageOf(undefined), null)
 })

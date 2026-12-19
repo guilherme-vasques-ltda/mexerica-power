@@ -73,15 +73,8 @@ export function createDraft(draft: DeliverableFormDraft): DeliverableDraft {
   }
 }
 
-export function changesFromDraft(draft: DeliverableFormDraft): DeliverableChanges {
-  const link = draft.kind === 'file' ? draft.link.trim() || null : null
-
-  return {
-    kind: draft.kind,
-    title: draft.title.trim(),
-    folder: draft.folder.trim(),
-    status: draft.status,
-    content: draft.content,
-    link,
-  }
-}
+/** The same values for an update, where an empty link clears the one saved. */
+export const changesFromDraft = (draft: DeliverableFormDraft): DeliverableChanges => ({
+  link: null,
+  ...createDraft(draft),
+})

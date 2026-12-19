@@ -305,7 +305,7 @@ test('lists the deliverables in folders and filters by type and status', async (
       filter: { kind: 'plan' },
     })
 
-    await choose(view, 'Status', 'done')
+    await choose(view, 'Estado', 'done')
     await settle(
       () => (view.container.textContent ?? '').includes('Nenhum entregável com esse filtro.'),
       'the empty filtered state',

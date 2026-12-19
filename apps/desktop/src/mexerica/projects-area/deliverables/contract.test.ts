@@ -7,10 +7,8 @@ import {
   DELIVERABLE_LIMITS,
   deliverablesRequest,
   isDeliverablesOperation,
-  parseDeliverable,
-  parseDeliverableAnswer,
-  parseDeliverableList,
 } from './contract.ts'
+import { parseDeliverable, parseDeliverableAnswer, parseDeliverableList } from './parse.ts'
 
 import type { Deliverable, DeliverablesOperation } from './contract.ts'
 
@@ -199,6 +197,16 @@ test('a deliverable reads back and unknown fields are ignored, never kept', () =
   assert.equal(parseDeliverable({ ...item, kind: 'unknown' }), null)
   assert.equal(parseDeliverable({ ...item, revision: 0 }), null)
   assert.equal(parseDeliverable(null), null)
+  assert.equal(parseDeliverable({ ...item, source: { by: 'robot', userId: 'ana' } }), null)
+  assert.equal(parseDeliverable({ ...item, canManage: 'yes' }), null)
+  assert.equal(
+    parseDeliverable({ ...item, kind: 'file', link: ['java', 'script:alert(1)'].join('') })?.link,
+    null,
+  )
+  assert.equal(
+    parseDeliverable({ ...item, kind: 'file', link: 'https://example.com/a' })?.link,
+    'https://example.com/a',
+  )
   assert.equal(parseDeliverableAnswer({ item: null }), null)
 })
 

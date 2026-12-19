@@ -3,7 +3,7 @@
 // status and the server code so the page says what happened in words.
 import { parseAtlasError } from '../../../api/errors.ts'
 
-import { parseDeliverableAnswer, parseDeliverableList } from './contract.ts'
+import { parseDeliverableAnswer, parseDeliverableList } from './parse.ts'
 
 import type { ProjectOperation, ProjectResponse } from '../../projects/contract.ts'
 import type {

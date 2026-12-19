@@ -1,9 +1,8 @@
-/* eslint-disable max-lines -- the Deliverables entry adds lines to the project page */
 // A project's page (MEP-500), opened from Tasks or a project's row: a name, the team's GitHub
 // repositories with one branch each, the instructions every task and Bot in it follows, and who
 // sees it.
 import { useMutation } from '@tanstack/react-query'
-import { FileText, FolderGit2 } from 'lucide-react'
+import { FolderGit2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
@@ -13,26 +12,19 @@ import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { PageCrumbs } from '../shell/PageCrumbs'
+import { DeliverablesEntry } from '../projects-area/deliverables/DeliverablesEntry'
 
 import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
-import { leaveProjectPage, openProjectPage } from './project-page'
+import { ProjectPageFrame } from './PageFrame'
+import { useProjectPageHome } from './page-home'
+import { openProjectPage } from './project-page'
 import { ProjectNotes } from './ProjectNotes'
-import { openDeliverablesPage } from '../projects-area/deliverables/navigation'
-import { useDeliverablesEnabled } from '../projects-area/deliverables/queries'
-import {
-  refreshProjects,
-  useProjectManagementEnabled,
-  useProjectNotesEnabled,
-  useProjectsAreaEnabled,
-  useServerProject,
-} from './queries'
+import { refreshProjects, useProjectNotesEnabled, useServerProject } from './queries'
 import { RepoList } from './RepoList'
 import { WhoSees } from './WhoSees'
 
 import type { ProjectDraft, ServerProject } from './contract'
-import type { ReactNode } from 'react'
 
 const blank: ProjectDraft = {
   name: '',
@@ -44,9 +36,7 @@ const blank: ProjectDraft = {
 
 /** The page Projects shows for settings/new or settings/<id>: a new project, or one to change. */
 export function ProjectPage({ teamId, projectId }: { teamId: string; projectId?: string }) {
-  const listed = useProjectManagementEnabled(teamId)
-  const area = useProjectsAreaEnabled(teamId) || listed
-  const onClose = () => leaveProjectPage(teamId, area, listed)
+  const { area, listed, onClose } = useProjectPageHome(teamId)
 
   const created = listed ? (id: string) => openProjectPage(teamId, id) : onClose
 
@@ -80,36 +70,11 @@ function SavedProject({
     )
 
   return (
-    <PageFrame area={area} title={t('Project settings')} onClose={onClose}>
+    <ProjectPageFrame area={area} trail={[{ label: t('Project settings') }]} onClose={onClose}>
       <p role="status" className="text-[13px] text-secondary">
         {loading ? t('Loading…') : t('This project is no longer available.')}
       </p>
-    </PageFrame>
-  )
-}
-
-function PageFrame({
-  area,
-  title,
-  onClose,
-  children,
-}: {
-  area: boolean
-  title: string
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-      <div className="mx-auto w-full max-w-[640px] px-6 pt-6 pb-10">
-        <PageCrumbs
-          home={area ? t('Projects') : t('Tasks')}
-          onHome={onClose}
-          trail={[{ label: title }]}
-        />
-        {children}
-      </div>
-    </div>
+    </ProjectPageFrame>
   )
 }
 
@@ -129,7 +94,6 @@ function ProjectForm({
   const userId = useCurrentUser()?.id ?? ''
   const editable = !project || project.canEdit
   const notesEnabled = useProjectNotesEnabled(teamId)
-  const deliverablesEnabled = useDeliverablesEnabled(teamId)
   const [draft, setDraft] = useState<ProjectDraft>(
     project
       ? {
@@ -175,7 +139,11 @@ function ProjectForm({
   const busy = save.isPending || remove.isPending
 
   return (
-    <PageFrame area={area} title={project ? project.name : t('New project')} onClose={onClose}>
+    <ProjectPageFrame
+      area={area}
+      trail={[{ label: project ? project.name : t('New project') }]}
+      onClose={onClose}
+    >
       <header className="mb-5 space-y-2">
         <h1 className="flex items-center gap-2 text-[22px] font-semibold text-main">
           <FolderGit2 className="size-5 text-secondary" aria-hidden />
@@ -187,18 +155,7 @@ function ProjectForm({
           )}
         </p>
       </header>
-      {project && deliverablesEnabled && (
-        <div className="mb-4">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => openDeliverablesPage(teamId, project.id)}
-          >
-            <FileText className="size-3.5" aria-hidden />
-            {t('Deliverables')}
-          </Button>
-        </div>
-      )}
+      {project && <DeliverablesEntry teamId={teamId} projectId={project.id} />}
       <fieldset disabled={!editable || busy} className="space-y-4 text-[13px] text-main">
         <label className="block space-y-1">
           {t('Project name')}
@@ -268,7 +225,7 @@ function ProjectForm({
           onClose={() => setRemoving(false)}
         />
       )}
-    </PageFrame>
+    </ProjectPageFrame>
   )
 }
 

@@ -1,7 +1,5 @@
 // Project deliverables (MEP-1296) as the server sends them: specs, plans, tasks, reviews,
 // walkthroughs and files a person or a Bot leaves inside a project. Unknown fields are ignored.
-import { z } from 'zod'
-
 export const DELIVERABLE_KINDS = ['spec', 'plan', 'task', 'review', 'walkthrough', 'file'] as const
 export const DELIVERABLE_STATUSES = ['todo', 'in_progress', 'done'] as const
 
@@ -16,33 +14,30 @@ export const DELIVERABLE_LIMITS = {
   link: 2_048,
 } as const
 
-const sourceSchema = z.object({
-  by: z.enum(['person', 'bot']),
-  userId: z.string(),
-  botId: z.string().optional(),
-  sessionId: z.string().optional(),
-})
+export type DeliverableSource = {
+  by: 'person' | 'bot'
+  userId: string
+  botId?: string
+  sessionId?: string
+}
 
-const summarySchema = z.object({
-  id: z.string(),
-  projectId: z.string(),
-  folder: z.string(),
-  kind: z.enum(DELIVERABLE_KINDS),
-  title: z.string(),
-  status: z.enum(DELIVERABLE_STATUSES),
-  link: z.string().nullable(),
-  source: sourceSchema,
-  revision: z.number().int().positive(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  canManage: z.boolean(),
-})
+export type DeliverableSummary = {
+  id: string
+  projectId: string
+  folder: string
+  kind: DeliverableKind
+  title: string
+  status: DeliverableStatus
+  link: string | null
+  source: DeliverableSource
+  revision: number
+  createdAt: string
+  updatedAt: string
+  canManage: boolean
+}
 
-const itemSchema = summarySchema.extend({ content: z.string() })
+export type Deliverable = DeliverableSummary & { content: string }
 
-export type DeliverableSource = z.infer<typeof sourceSchema>
-export type DeliverableSummary = z.infer<typeof summarySchema>
-export type Deliverable = z.infer<typeof itemSchema>
 export type DeliverableFilter = {
   kind?: DeliverableKind
   status?: DeliverableStatus
@@ -56,14 +51,7 @@ export type DeliverableDraft = {
   content?: string
   link?: string | null
 }
-export type DeliverableChanges = {
-  kind?: DeliverableKind
-  title?: string
-  folder?: string
-  status?: DeliverableStatus
-  content?: string
-  link?: string | null
-}
+export type DeliverableChanges = Partial<DeliverableDraft>
 
 export type DeliverablesOperation =
   | { kind: 'deliverables'; projectId: string; filter?: DeliverableFilter }
@@ -98,15 +86,22 @@ export const isDeliverablesOperation = (
 const SEGMENT = /^[\w.:-]{1,128}$/u
 const ID = /^[a-f0-9-]{36}$/u
 const PART = /^[^/\\\p{Cc}]+$/u
-const KIND = new Set<string>(DELIVERABLE_KINDS)
-const STATUS = new Set<string>(DELIVERABLE_STATUSES)
+
+const KIND = new Set<unknown>(DELIVERABLE_KINDS)
+const STATUS = new Set<unknown>(DELIVERABLE_STATUSES)
+
+export const isDeliverableKind = (value: unknown): value is DeliverableKind => KIND.has(value)
+export const isDeliverableStatus = (value: unknown): value is DeliverableStatus => STATUS.has(value)
 
 const fail = (message: string): never => {
   throw new Error(message)
 }
 
-const uuid = (value: unknown): string =>
-  typeof value === 'string' && ID.test(value) ? value : fail('Invalid id')
+/** Whether a value is a project or deliverable id, as the server makes them. */
+export const isDeliverableId = (value: unknown): value is string =>
+  typeof value === 'string' && ID.test(value)
+
+const uuid = (value: unknown): string => (isDeliverableId(value) ? value : fail('Invalid id'))
 
 const teamIdValue = (value: unknown): string =>
   typeof value === 'string' && SEGMENT.test(value) ? value : fail('Invalid id')
@@ -138,12 +133,10 @@ const titleValue = (value: unknown): string => {
 }
 
 const kindValue = (value: unknown): DeliverableKind =>
-  typeof value === 'string' && KIND.has(value) ? (value as DeliverableKind) : fail('Invalid kind')
+  isDeliverableKind(value) ? value : fail('Invalid kind')
 
 const statusValue = (value: unknown): DeliverableStatus =>
-  typeof value === 'string' && STATUS.has(value)
-    ? (value as DeliverableStatus)
-    : fail('Invalid status')
+  isDeliverableStatus(value) ? value : fail('Invalid status')
 
 const contentValue = (value: unknown): string => {
   const text = value === undefined ? '' : value
@@ -267,27 +260,4 @@ export function deliverablesRequest(
       }
   }
   throw new Error('Invalid deliverables request')
-}
-
-/** A deliverable as the server sent it, or null for anything else. Extra fields are dropped. */
-export function parseDeliverable(value: unknown): Deliverable | null {
-  const parsed = itemSchema.safeParse(value)
-
-  return parsed.success ? parsed.data : null
-}
-
-/** A deliverable from a `{ item }` answer, or null when it does not fit. */
-export function parseDeliverableAnswer(value: unknown): Deliverable | null {
-  return parseDeliverable((value as { item?: unknown } | null)?.item)
-}
-
-/** The list a server sent, keeping only well-formed summaries. Unknown fields are dropped. */
-export function parseDeliverableList(value: unknown): DeliverableSummary[] {
-  const items = (value as { items?: unknown } | null)?.items
-
-  return (Array.isArray(items) ? items : []).flatMap((item: unknown) => {
-    const parsed = summarySchema.safeParse(item)
-
-    return parsed.success ? [parsed.data] : []
-  })
 }

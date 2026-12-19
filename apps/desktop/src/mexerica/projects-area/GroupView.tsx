@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ArrowUp, FileText, Pencil, Trash2 } from 'lucide-react'
+import { ArrowUp, Pencil, Trash2 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -9,8 +9,8 @@ import { startNextTaskIn } from '../../lib/taskProjects'
 import { BergaFace } from '../berga/Welcome'
 import { localProjectFolder, renameGroup } from '../projects/client'
 
+import { DeliverablesEntry } from './deliverables/DeliverablesEntry'
 import { Crumbs, DeleteGroupDialog, NameDialog } from './dialogs'
-import { openGroupDeliverables } from './deliverables/navigation'
 import { tasksText } from './labels'
 import { countStates } from './model'
 import { StateSummary, TaskRow } from './parts'
@@ -35,7 +35,6 @@ export function GroupView({
   onNavigate,
   onMove,
   onOpenAgentChat,
-  deliverables,
 }: {
   teamId: string
   project: ServerProject
@@ -49,7 +48,6 @@ export function GroupView({
   onNavigate: (filter: string) => void
   onMove: (task: AreaTask, groupId: string | null) => void
   onOpenAgentChat: (prompt: string, options?: { send?: boolean }) => void
-  deliverables?: boolean
 }) {
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
   const [ask, setAsk] = useState('')
@@ -90,23 +88,7 @@ export function GroupView({
       <header className="projects-head">
         <h1>{group.name}</h1>
         <span className="projects-head-actions">
-          {deliverables && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                openGroupDeliverables(
-                  teamId,
-                  project.id,
-                  group.tasks.flatMap((task) => (task.sessionId ? [task.sessionId] : [])),
-                  group.name,
-                )
-              }
-            >
-              <FileText aria-hidden className="size-3.5" />
-              {t('Deliverables')}
-            </Button>
-          )}
+          <DeliverablesEntry teamId={teamId} projectId={project.id} group={group} />
           {group.id && (
             <>
               <Button

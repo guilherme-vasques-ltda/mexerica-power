@@ -31,6 +31,7 @@ const opened: string[] = []
 const messages: string[] = []
 const ops: DeliverablesOperation[] = []
 const conversations: string[] = []
+const external: string[] = []
 const at = '2026-12-19T18:00:00.000Z'
 const project = {
   id: projectId,
@@ -71,6 +72,9 @@ const errorResponse = (status: number, code: string, message: string): ProjectRe
 
 Object.assign(dom, {
   api: {
+    appOpenExternal: async (url: string) => {
+      external.push(url)
+    },
     mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       if (raw.kind === 'capabilities')
         return { ok: true, value: { projects: 1, area: 1, deliverables: 1 } }
@@ -137,10 +141,19 @@ mock.module('../../../components/ui/toast', () => ({
   },
 }))
 mock.module('../../../components/agent/MessageResponse', () => ({
-  MessageResponse: (props: { children: string; teamId: string; className?: string }) =>
+  MessageResponse: (props: {
+    children: string
+    teamId: string
+    className?: string
+    disableRawHtml?: boolean
+  }) =>
     createElement(
       'div',
-      { 'data-testid': 'deliverable-doc', 'data-team': props.teamId },
+      {
+        'data-testid': 'deliverable-doc',
+        'data-team': props.teamId,
+        'data-raw-html': String(!props.disableRawHtml),
+      },
       props.children,
     ),
 }))
@@ -226,6 +239,7 @@ afterEach(() => {
   messages.length = 0
   ops.length = 0
   conversations.length = 0
+  external.length = 0
 })
 
 test('reads the deliverable in place and opens its source conversation', async () => {
@@ -239,12 +253,13 @@ test('reads the deliverable in place and opens its source conversation', async (
     const doc = view.container.querySelector('[data-testid="deliverable-doc"]')
 
     assert.equal(doc?.getAttribute('data-team'), team)
+    assert.equal(doc?.getAttribute('data-raw-html'), 'false')
     assert.match(doc?.textContent ?? '', /# Plano/)
     assert.match(view.container.textContent ?? '', /Você/)
     assert.match(view.container.textContent ?? '', /Atualizado em /)
     assert.match(view.container.textContent ?? '', /documentos/)
     assert.equal(
-      view.container.querySelector<HTMLSelectElement>('select[aria-label="Status"]')?.value,
+      view.container.querySelector<HTMLSelectElement>('select[aria-label="Estado"]')?.value,
       'in_progress',
     )
     await act(async () => button(view, 'Abrir conversa de origem').click())
@@ -269,14 +284,9 @@ test('a file shows its link and a deliverable with no text says so', async () =>
       () => view.container.querySelector('h1')?.textContent === 'Plano da vitrine',
       'the item',
     )
-    const link = view.container.querySelector<HTMLAnchorElement>(
-      'a[href="https://example.com/vendas"]',
-    )
-
-    assert.ok(link)
-    assert.equal(link.target, '_blank')
-    assert.equal(link.rel, 'noreferrer')
-    assert.match(link.textContent ?? '', /Abrir arquivo ou página/)
+    assert.equal(view.container.querySelector('a[href]'), null)
+    await act(async () => button(view, 'Abrir arquivo ou página').click())
+    assert.deepEqual(external, ['https://example.com/vendas'])
     assert.equal(view.container.querySelector('[data-testid="deliverable-doc"]'), null)
     assert.match(view.container.textContent ?? '', /Este entregável ainda não tem texto\./)
   } finally {
@@ -292,10 +302,10 @@ test('changes the status over the revision it was read at', async () => {
       () => view.container.querySelector('h1')?.textContent === 'Plano da vitrine',
       'the item',
     )
-    await choose(view, 'Status', 'done')
+    await choose(view, 'Estado', 'done')
     await settle(
       () =>
-        view.container.querySelector<HTMLSelectElement>('select[aria-label="Status"]')?.value ===
+        view.container.querySelector<HTMLSelectElement>('select[aria-label="Estado"]')?.value ===
         'done',
       'the new status',
     )
@@ -551,6 +561,27 @@ test('the form blocks an invalid folder before calling the server', async () => 
       ops.some((op) => op.kind === 'updateDeliverable'),
       false,
     )
+  } finally {
+    await view.close()
+  }
+})
+
+test('a link that is not a web address never shows a way to open it', async () => {
+  item = { ...item, kind: 'file', link: ['java', 'script:alert(1)'].join('') }
+  const view = await mount()
+
+  try {
+    await settle(
+      () => view.container.querySelector('h1')?.textContent === 'Plano da vitrine',
+      'the item',
+    )
+    assert.equal(
+      [...view.container.querySelectorAll('button')].some(
+        (entry) => entry.textContent?.trim() === 'Abrir arquivo ou página',
+      ),
+      false,
+    )
+    assert.deepEqual(external, [])
   } finally {
     await view.close()
   }

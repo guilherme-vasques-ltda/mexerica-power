@@ -13,7 +13,6 @@ import {
 } from '../projects/queries'
 
 import { CaptainChat } from './CaptainChat'
-import { useDeliverablesEnabled } from './deliverables/queries'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
@@ -63,7 +62,6 @@ function ProjectsArea({
 }: Props) {
   const projects = useServerProjects(teamId)
   const manage = useProjectManagementEnabled(teamId)
-  const deliverables = useDeliverablesEnabled(teamId)
   const native = useNativeTasks(teamId)
   const external = useExternalTasks(teamId)
   const [projectId, groupKey] = (filter ?? '').split('/')
@@ -210,7 +208,6 @@ function ProjectsArea({
         onNavigate={onFilterChange}
         onMove={move}
         onOpenAgentChat={onOpenAgentChat}
-        deliverables={deliverables}
       />
       {detail}
       {sideChat}

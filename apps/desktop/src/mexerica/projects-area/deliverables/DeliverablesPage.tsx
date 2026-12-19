@@ -10,21 +10,20 @@ import { t } from '../../../i18n'
 import { useTeamMembers } from '../../../lib/bindingAccess'
 import { queryClient } from '../../../lib/query/client'
 import { LoadFailed } from '../../../views/settings/shared'
+import { useProjectPageHome } from '../../projects/page-home'
+import { ProjectPageFrame } from '../../projects/PageFrame'
 import { openProjectPage } from '../../projects/project-page'
 import { useServerProject } from '../../projects/queries'
 
 import { isDeliverableMissing } from './client'
-import { DELIVERABLE_KINDS, DELIVERABLE_STATUSES } from './contract'
 import { CreateDeliverable } from './CreateDeliverable'
 import { DeliverableTree } from './DeliverableTree'
-import { kindLabel, statusLabel } from './labels'
+import { kindOptions, statusOptions } from './labels'
 import {
   clearGroupDeliverablesFilter,
   groupDeliverablesFilter,
   openDeliverablesPage,
 } from './navigation'
-import { DeliverablesFrame } from './PageFrame'
-import { useProjectHome } from './page-home'
 import { deliverablesListQuery, useDeliverablesEnabled } from './queries'
 
 import type { DeliverableFilter, DeliverableKind, DeliverableStatus } from './contract'
@@ -33,7 +32,7 @@ import type { DeliverableFilter, DeliverableKind, DeliverableStatus } from './co
 export function DeliverablesPage({ teamId, projectId }: { teamId: string; projectId: string }) {
   const enabled = useDeliverablesEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
-  const { home, goHome } = useProjectHome(teamId)
+  const { area, onClose } = useProjectPageHome(teamId)
   const { project } = useServerProject(teamId, projectId)
   const members = useTeamMembers(teamId)
   const [kind, setKind] = useState('')
@@ -67,18 +66,18 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
 
   if (!enabled)
     return (
-      <DeliverablesFrame home={home} onHome={goHome} trail={trail}>
+      <ProjectPageFrame area={area} onClose={onClose} trail={trail}>
         <p className="text-[13px] text-secondary">
           {t('Deliverables are not available on this server yet.')}
         </p>
-      </DeliverablesFrame>
+      </ProjectPageFrame>
     )
 
   if (creating)
     return (
-      <DeliverablesFrame
-        home={home}
-        onHome={goHome}
+      <ProjectPageFrame
+        area={area}
+        onClose={onClose}
         trail={[
           ...(project
             ? [{ label: project.name, go: () => openProjectPage(teamId, projectId) }]
@@ -94,11 +93,11 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           onCancel={() => setCreating(false)}
           onCreated={(item) => openDeliverablesPage(teamId, projectId, item.id)}
         />
-      </DeliverablesFrame>
+      </ProjectPageFrame>
     )
 
   return (
-    <DeliverablesFrame home={home} onHome={goHome} trail={trail}>
+    <ProjectPageFrame area={area} onClose={onClose} trail={trail}>
       <header className="mb-5 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <h1 className="text-[22px] font-semibold text-main">{t('Deliverables')}</h1>
@@ -142,21 +141,15 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
               className="w-[170px]"
               value={kind}
               ariaLabel={t('Type')}
-              options={[
-                { value: '', label: t('All types') },
-                ...DELIVERABLE_KINDS.map((value) => ({ value, label: kindLabel(value) })),
-              ]}
+              options={[{ value: '', label: t('All types') }, ...kindOptions()]}
               onValueChange={setKind}
             />
             <AppSelect
               size="sm"
               className="w-[170px]"
               value={status}
-              ariaLabel={t('Status')}
-              options={[
-                { value: '', label: t('All statuses') },
-                ...DELIVERABLE_STATUSES.map((value) => ({ value, label: statusLabel(value) })),
-              ]}
+              ariaLabel={t('Status|deliverable')}
+              options={[{ value: '', label: t('All statuses|deliverable') }, ...statusOptions()]}
               onValueChange={setStatus}
             />
           </div>
@@ -219,7 +212,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           onOpen={(id) => openDeliverablesPage(teamId, projectId, id)}
         />
       )}
-    </DeliverablesFrame>
+    </ProjectPageFrame>
   )
 }
 

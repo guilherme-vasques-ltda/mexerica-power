@@ -1,14 +1,7 @@
 import { ChevronRight, Folder } from 'lucide-react'
 
-import {
-  KIND_ICONS,
-  authorName,
-  folderLabel,
-  kindLabel,
-  statusLabel,
-  statusTextClass,
-  updatedLabel,
-} from './labels'
+import { KIND_ICONS, authorName, folderLabel, kindLabel, updatedLabel } from './labels'
+import { StatusBadge } from './StatusBadge'
 
 import type { DeliverableSummary } from './contract'
 import type { TeamMember } from '../../../types/team'
@@ -76,12 +69,7 @@ export function DeliverableTree({
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-tertiary">
                         <span>{kindLabel(item.kind)}</span>
                         <span aria-hidden>·</span>
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium ${statusTextClass[item.status]}`}
-                        >
-                          <span className="size-1.5 rounded-full bg-current" aria-hidden />
-                          {statusLabel(item.status)}
-                        </span>
+                        <StatusBadge status={item.status} />
                         <span aria-hidden>·</span>
                         <span>{author}</span>
                         {when && (

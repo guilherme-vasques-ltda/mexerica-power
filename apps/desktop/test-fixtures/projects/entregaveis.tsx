@@ -28,8 +28,8 @@ const TASK_ID = '26666666-6666-4666-8666-666666666666'
 
 const project = {
   id: PROJECT_ID,
-  name: 'Loja da esquina',
-  folder: 'Mexerica/loja-da-esquina',
+  name: 'Loja da Ana',
+  folder: 'Mexerica/loja-da-ana',
   repos: [],
   instructions: '',
   visibility: 'team',
@@ -178,6 +178,7 @@ const api = {
       }
     if (raw.kind === 'list') return { ok: true, value: { projects: [project] } }
     const op = raw as DeliverablesOperation
+
     if (op.kind === 'deliverables') {
       if (screen === 'empty') return { ok: true, value: { items: [] } }
       const summaries = items.map(({ content: _content, ...summary }) => summary)
@@ -247,7 +248,7 @@ const api = {
     return { ok: true, value: {} }
   },
   atlasListTeamMembers: async () => [
-    { id: 'demo', name: 'Guilherme', username: 'demo', email: 'demo@example.invalid' },
+    { id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' },
     { id: 'bia', name: 'Bia', username: 'bia', email: 'bia@example.invalid' },
   ],
 }
@@ -264,6 +265,8 @@ const { DeliverablePage } =
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
 
+const DETAIL: Record<string, string> = { readonly: SPEC_ID, file: FILE_ID }
+
 export function Demo() {
   return (
     <div className="flex min-h-screen bg-appBg text-main">
@@ -274,7 +277,7 @@ export function Demo() {
           <DeliverablePage
             teamId={TEAM}
             projectId={PROJECT_ID}
-            deliverableId={PLAN_ID}
+            deliverableId={DETAIL[screen] ?? PLAN_ID}
             onOpenConversation={() => undefined}
           />
         )}
@@ -283,13 +286,10 @@ export function Demo() {
   )
 }
 
-const root = document.getElementById('root')
-
-if (!root) throw new Error('Missing preview mount point')
-createRoot(root).render(
+createRoot(document.getElementById('root') ?? document.body).render(
   <QueryClientProvider client={queryClient}>
     <CurrentUserContext.Provider
-      value={{ id: 'demo', name: 'Guilherme', username: 'demo', email: 'demo@example.invalid' }}
+      value={{ id: 'demo', name: 'Ana', username: 'demo', email: 'demo@example.invalid' }}
     >
       <ToastProvider>
         <Demo />

@@ -2,17 +2,11 @@ import { fieldClass } from '../../../components/ui/input-group'
 import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 
-import { DELIVERABLE_KINDS, DELIVERABLE_LIMITS, DELIVERABLE_STATUSES } from './contract'
-import { kindLabel, statusLabel } from './labels'
+import { DELIVERABLE_LIMITS } from './contract'
+import { kindOptions, statusOptions } from './labels'
 
 import type { DeliverableKind, DeliverableStatus } from './contract'
 import type { DeliverableFormDraft } from './draft'
-
-const kindOptions = DELIVERABLE_KINDS.map((kind) => ({ value: kind, label: kindLabel(kind) }))
-const statusOptions = DELIVERABLE_STATUSES.map((status) => ({
-  value: status,
-  label: statusLabel(status),
-}))
 
 export function DeliverableFields({
   draft,
@@ -45,18 +39,18 @@ export function DeliverableFields({
             size="sm"
             value={draft.kind}
             ariaLabel={t('Type')}
-            options={kindOptions}
+            options={kindOptions()}
             disabled={disabled}
             onValueChange={(value) => change({ kind: value as DeliverableKind })}
           />
         </div>
         <div className="space-y-1">
-          <span>{t('Status')}</span>
+          <span>{t('Status|deliverable')}</span>
           <AppSelect
             size="sm"
             value={draft.status}
-            ariaLabel={t('Status')}
-            options={statusOptions}
+            ariaLabel={t('Status|deliverable')}
+            options={statusOptions()}
             disabled={disabled}
             onValueChange={(value) => change({ status: value as DeliverableStatus })}
           />

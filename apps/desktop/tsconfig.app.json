@@ -40,7 +40,6 @@
     "test-fixtures/personal-save/*.ts",
     "test-fixtures/projects/*.tsx",
     "test-fixtures/projects/*.ts",
-    "test-fixtures/deliverables/*.tsx",
     "test-fixtures/skills/*.tsx",
     "test-fixtures/dialogs/*.tsx",
     "test-fixtures/incognito/*.tsx",
