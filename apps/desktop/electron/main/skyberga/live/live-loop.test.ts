@@ -8,6 +8,7 @@ import type {
   LiveConfig,
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
+import { SkybergaSessionController } from '../../mexerica/skyberga/session-controller.ts'
 import { createLiveController } from './live-controller.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import type { Events, ToolOutcome } from './live-transport.ts'
@@ -36,8 +37,9 @@ function loop(options: {
   mode: SkybergaGrant['mode']
   allowAct: boolean
   run?: (intent: ActionIntent) => { status: 'completed' } | { status: 'failed'; error: string }
+  session?: SkybergaSessionController
 }) {
-  const grant: SkybergaGrant = {
+  const grant: SkybergaGrant = options.session?.grant() ?? {
     userId: 'u',
     deviceId: 'mac',
     conversationId: 'chat',
@@ -52,6 +54,7 @@ function loop(options: {
     context: () => ({ grant, allowAct: options.allowAct, target }),
     submit: async (intent) => {
       ran.push(intent)
+      if (options.session) return actionOutcome(await options.session.run(intent))
 
       return actionOutcome(options.run?.(intent) ?? { status: 'completed' })
     },
@@ -115,4 +118,68 @@ test('the model hears why nothing ran: acting off, session only shows, a decline
   assert.deepEqual(await declined.say('c1', click), { ok: false, reason: 'cancelled' })
   assert.equal(off.ran.length + show.ran.length, 0)
   assert.equal(declined.ran.length, 1)
+})
+
+test('a Live act runs at once on an ordinary control; at the fixed lock it waits on the card (MEP-1220)', async (t) => {
+  const owner = { deviceId: 'mac', userId: 'u', conversationId: 'chat' }
+  const written: string[] = []
+  const controller = new SkybergaSessionController({
+    enabled: () => true,
+    blockingReason: () => null,
+    captureGate: () => ({
+      kind: 'allowed',
+      surface: { windowId: target.windowId, appPid: target.appPid, identity: 'notes' },
+    }),
+    actionGate: () => ({ kind: 'allowed' }),
+    observe: async (intent) => ({
+      intent: { ...intent, target: { ...intent.target, snapshotId: 'seen' } },
+      elementToken: 'seen:0',
+      identity: 'notes window and control',
+      geometryExpiresAt: performance.now() + 1000,
+      redactedSummary: `Clicar em ${intent.target.semantic.redactedLabel}`,
+      // What the resolver read on the raw node: only "Pagar" sits at the payment lock here.
+      lock: intent.target.semantic.redactedLabel === 'Pagar' ? 'payment' : null,
+    }),
+    dispatch: async (observed, _signal, beforeWrite) => {
+      if (!beforeWrite()) return 'not_dispatched'
+      written.push(observed.intent.target.semantic.redactedLabel)
+
+      return 'verified'
+    },
+    interrupt: async () => true,
+    capturePointing: async () => null,
+    confirmCrop: () => {},
+  })
+
+  await controller.command(owner, { type: 'start', conversationId: 'chat' })
+  const scope = () => {
+    const { sessionId, generation } = controller.snapshot(owner)!
+
+    return { sessionId, generation }
+  }
+
+  await controller.command(owner, { ...scope(), type: 'setMode', mode: 'act' })
+  const r = loop({ mode: 'act', allowAct: true, session: controller })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.start()).ok)
+  const call = (id: string, label: string) => r.say(id, { role: 'AXButton', label })
+
+  assert.deepEqual(await call('c1', 'Enviar'), { ok: true })
+  assert.deepEqual(written, ['Enviar'])
+  const locked = call('c2', 'Pagar')
+
+  await new Promise((resolve) => setImmediate(resolve))
+  const waiting = controller.snapshot(owner)
+
+  assert.ok(waiting?.state === 'awaiting_approval')
+  assert.equal(waiting.approval.lock, 'payment')
+  await controller.command(owner, {
+    ...scope(),
+    type: 'respondApproval',
+    ticketId: waiting.approval.ticketId,
+    decision: 'deny',
+  })
+  assert.deepEqual(await locked, { ok: false, reason: 'cancelled' })
+  assert.deepEqual(written, ['Enviar'])
 })
