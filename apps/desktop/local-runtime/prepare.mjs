@@ -341,7 +341,13 @@ function buildRtcHost(out, arch) {
     return `${module}\n\n${texts.join('\n')}`
   })
   const goroot = execFileSync('go', ['env', 'GOROOT'], go).toString().trim()
-  notices.push(`Go standard library\n\n${readFileSync(join(goroot, 'LICENSE'), 'utf8')}`)
+  // A Homebrew Go keeps its LICENSE one level above GOROOT (libexec).
+  const goLicense = [join(goroot, 'LICENSE'), join(goroot, '..', 'LICENSE')].find((file) =>
+    existsSync(file),
+  )
+
+  if (!goLicense) throw new Error('rtc-host: the Go toolchain has no LICENSE')
+  notices.push(`Go standard library\n\n${readFileSync(goLicense, 'utf8')}`)
 
   writeFileSync(join(out, 'rtc-host-LICENSES.txt'), notices.join(`\n${'-'.repeat(72)}\n\n`))
 }
