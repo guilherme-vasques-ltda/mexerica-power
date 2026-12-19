@@ -25,6 +25,19 @@ export type DelegateWait = {
   until: Date
   /** What the call heard, once it heard it. */
   answer?: boolean
+  /**
+   * Set when what waits is no forwarding but one event to create (event-by-voice.ts): the step
+   * that asked, where it goes and what is created, all as the server resolved them when it asked.
+   * What is created is this, never what is sent again after the yes.
+   */
+  event?: {
+    requestId: string
+    step: number
+    accountId: string
+    calendarId: string
+    /** What the call reads of it, and nothing else of it leaves the server. */
+    read: { title: string; start: string; end: string; calendar: string; timeZone?: string }
+  }
 }
 
 type Call = { id: string; teamId: string }
@@ -36,11 +49,11 @@ export type DelegateStore = {
   read(userId: string, callId: string, now: Date): Promise<DelegateWait | null>
   /** The call's answer, kept once: a second answer, or one after its time, is not kept. */
   answer(userId: string, callId: string, waitId: string, yes: boolean, now: Date): Promise<boolean>
-  /** Uses a yes, once, and counts it: only while the permission still holds for that Bot. */
+  /** Uses a yes, once, in its time, and counts it: only while the permission still holds for it. */
   use(
     userId: string,
     call: Call,
-    wait: { waitId: string; botId: string },
+    wait: Pick<DelegateWait, 'waitId' | 'botId' | 'event'>,
     max: number,
     now: Date,
   ): Promise<boolean>
@@ -48,12 +61,16 @@ export type DelegateStore = {
   drop(userId: string, waitId: string): Promise<void>
 }
 
-const held = (userId: string, call: Call, botId: string, max: number, now: Date) => ({
+type Asked = Pick<DelegateWait, 'botId' | 'event'>
+
+/** The permission a request needs: of that call, for that Bot, and for an event, events allowed. */
+const held = (userId: string, call: Call, wait: Asked, max: number, now: Date) => ({
   _id: userId,
+  ...(wait.event ? { 'bergaDrive.actions': 'event' as const } : {}),
   'bergaDrive.version': BERGA_DRIVE_VERSION,
   'bergaDrive.callId': call.id,
   'bergaDrive.teamId': call.teamId,
-  'bergaDrive.bots': botId,
+  'bergaDrive.bots': wait.botId,
   'bergaDrive.expiresAt': { $gt: now },
   'bergaDrive.confirmed': { $not: { $gte: max } },
 })
@@ -66,7 +83,7 @@ export function mongoDelegateStore(): DelegateStore {
       (
         await docs().updateOne(
           {
-            ...held(userId, call, wait.botId, max, now),
+            ...held(userId, call, wait, max, now),
             'bergaDrive.waiting.until': { $not: { $gt: now } },
           },
           { $set: { 'bergaDrive.waiting': wait } },
@@ -96,9 +113,10 @@ export function mongoDelegateStore(): DelegateStore {
       (
         await docs().updateOne(
           {
-            ...held(userId, call, wait.botId, max, now),
+            ...held(userId, call, wait, max, now),
             'bergaDrive.waiting.waitId': wait.waitId,
             'bergaDrive.waiting.answer': true,
+            'bergaDrive.waiting.until': { $gt: now },
           },
           { $unset: { 'bergaDrive.waiting': '' }, $inc: { 'bergaDrive.confirmed': 1 } },
         )

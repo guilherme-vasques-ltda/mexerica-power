@@ -10,8 +10,15 @@ import { logEvent } from '@/lib/observability'
 import { mongoDelegateStore } from './berga-delegate-store'
 import { bergaDriveLive, mongoBergaDriveStore } from './berga-drive'
 import { REDACTED_MAX } from './redact'
+import {
+  CONFIRM_LOOK_MS,
+  CONFIRM_WAIT_MS,
+  CONFIRMS_PER_CALL,
+  confirmByVoice,
+} from './voice-confirm'
 
-import type { DelegateStore, DelegateWait } from './berga-delegate-store'
+import type { DelegateWait } from './berga-delegate-store'
+import type { ConfirmDeps } from './voice-confirm'
 import type { BergaDriveStore } from './berga-drive'
 import type { ChatBridge } from './chat'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
@@ -38,19 +45,16 @@ import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
  */
 
 export const BERGA_DELEGATE = 'berga_delegate'
+/** The other thing a call may confirm: one simple event of the person's own (event-by-voice.ts). */
+export const EVENT_BY_VOICE = 'calendar_create_event'
 /** The request has to be said whole, in one sentence with the Bot's name. */
 export const DELEGATE_PROMPT_MAX = 100
 export const DELEGATE_BOT_NAME_MAX = 30
 /** Requests one call may confirm. */
-export const DELEGATES_PER_CALL = 3
-/** How long a request waits for its answer. */
-export const DELEGATE_WAIT_MS = 45_000
+export const DELEGATES_PER_CALL = CONFIRMS_PER_CALL
 
 const REFUSED =
   'Not forwarded. By voice only one short request to one of the Bots the owner allowed for this call can be forwarded, after the owner says yes. Tell the owner, in their language, to send this from the app.'
-
-/** How often the Berga's turn looks for the call's answer. */
-const LOOK_MS = 250
 
 /**
  * A request the person confirmed aloud is being forwarded now, and the call that heard the yes:
@@ -94,11 +98,7 @@ export type DelegateDeps = {
   /** The Bot's own name, when it is the person's own Bot in this team. */
   botName: (bot: { userId: string; teamId: string; botId: string }) => Promise<string | null>
   teamOf: (sessionId: string) => Promise<string | undefined>
-  /** What waits for a call's yes, wherever that call runs. */
-  waits: DelegateStore
-  waitMs: number
-  lookMs: number
-}
+} & ConfirmDeps
 
 const real: DelegateDeps = {
   store: mongoBergaDriveStore(),
@@ -112,8 +112,8 @@ const real: DelegateDeps = {
     (await agentConversations().findOne({ sessionId }, { projection: { teamId: 1 } }))?.teamId ??
     undefined,
   waits: mongoDelegateStore(),
-  waitMs: DELEGATE_WAIT_MS,
-  lookMs: LOOK_MS,
+  waitMs: CONFIRM_WAIT_MS,
+  lookMs: CONFIRM_LOOK_MS,
 }
 
 /** The permission this request may use now: of a call, in force, in this team, naming this Bot. */
@@ -166,39 +166,21 @@ export async function askDelegateByVoice(
   const title = `ask ${name.trim()}: ${step.prompt}`
 
   if (title.length > REDACTED_MAX.card) return null
-  const call = { id: callId, teamId }
-  const wait: DelegateWait = {
-    waitId: `voice-delegate:${randomUUID()}`,
-    sessionId: ctx.sessionId,
-    ...step,
-    title,
-    until: new Date(deps.now().getTime() + deps.waitMs),
-  }
+  const result = await confirmByVoice(
+    deps,
+    ctx.userId,
+    { id: callId, teamId },
+    { waitId: `voice-delegate:${randomUUID()}`, sessionId: ctx.sessionId, ...step, title },
+  )
 
-  // Kept only when nothing else waits and this call has not confirmed its few yet.
-  if (!(await deps.waits.ask(ctx.userId, call, wait, DELEGATES_PER_CALL, deps.now()))) return null
-  let answer: boolean | undefined
+  if (result !== 'unasked')
+    logEvent('info', 'mexerica.voice.relay.berga_delegate', {
+      callId,
+      tool: BERGA_DELEGATE,
+      result,
+    })
 
-  while (answer === undefined) {
-    await Bun.sleep(deps.lookMs)
-    const seen = await deps.waits.read(ctx.userId, callId, deps.now()).catch(() => null)
-
-    // Gone, replaced or out of time is a no: the call ended, or the permission did.
-    answer = seen?.waitId === wait.waitId ? seen.answer : false
-  }
-  // Used once, in one write that holds only while the permission is still this call's, for this
-  // Bot: taken back, lapsed or another call's by now is a no, on whichever server this runs.
-  const used =
-    answer && (await deps.waits.use(ctx.userId, call, wait, DELEGATES_PER_CALL, deps.now()))
-
-  if (!used) await deps.waits.drop(ctx.userId, wait.waitId).catch(() => undefined)
-  logEvent('info', 'mexerica.voice.relay.berga_delegate', {
-    callId,
-    tool: BERGA_DELEGATE,
-    result: used ? 'confirmed' : answer ? 'lapsed' : 'refused',
-  })
-
-  return used ? { ...step, callId } : null
+  return result === 'confirmed' ? { ...step, callId } : null
 }
 
 /**
@@ -247,9 +229,9 @@ export function withDelegateCard(
     waitId: wait.waitId,
     toolCallId: wait.waitId,
     approvalId: `voice:${wait.waitId}`,
-    tool: BERGA_DELEGATE,
+    tool: wait.event ? EVENT_BY_VOICE : BERGA_DELEGATE,
     title: wait.title,
-    input: { botId: wait.botId, prompt: wait.prompt },
+    input: wait.event ? wait.event.read : { botId: wait.botId, prompt: wait.prompt },
     server: true as const,
   })
   const answer = async (waitId: string, yes: boolean) =>
