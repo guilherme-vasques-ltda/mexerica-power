@@ -250,11 +250,130 @@ export function openStreetMapUrl(view: MapView, marker?: boolean): string
 export function mapToMarkdown(block: MapBlock): string
 export const mapBlockSpec: BlockSpec<'map', MapProps>
 
+export type EvidenceMode = 'check' | 'compare'
+export type EvidenceConflictPolicy = 'contested' | 'abstain'
+export type EvidenceSourceKind = 'wiki' | 'notebook' | 'project' | 'document' | 'web' | 'quoted'
+export type EvidenceRelation = 'supports' | 'contradicts' | 'qualifies'
+export type EvidenceDecision = 'supported' | 'refuted' | 'contested' | 'conditional' | 'unknown'
+export type EvidenceGapReason =
+  | 'no-evidence'
+  | 'need-two-sources'
+  | 'expired'
+  | 'low-authority'
+  | 'conflict'
+  | 'unverified-source'
+
+export interface EvidenceSource {
+  id: number
+  refId?: string
+  title: string
+  kind: EvidenceSourceKind
+  quoted?: boolean
+  expiresAt?: string
+  excerpt?: string
+}
+
+export interface EvidenceRef {
+  sourceId: number
+  relation: EvidenceRelation
+}
+
+export interface EvidenceClaim {
+  id: string
+  text: string
+  required?: boolean
+  decision?: EvidenceDecision
+  note?: string
+  evidence: EvidenceRef[]
+}
+
+export interface EvidenceGap {
+  text: string
+  reason: EvidenceGapReason
+}
+
+export interface EvidenceCheckProps {
+  title?: string
+  mode: EvidenceMode
+  asOf?: string
+  onConflict: EvidenceConflictPolicy
+  sources: EvidenceSource[]
+  claims: EvidenceClaim[]
+  overall?: EvidenceDecision
+  gaps?: EvidenceGap[]
+}
+
+export interface EvidenceCheckBlock {
+  v: 1
+  type: 'evidence-check'
+  props: EvidenceCheckProps
+  fallback?: string
+}
+
+export interface TurnEvidenceSource {
+  refId: string
+  title: string
+  kind: EvidenceSourceKind
+  quoted?: boolean
+  expiresAt?: string
+  excerpt?: string
+}
+
+export type BindEvidenceResult =
+  | { ok: true; props: EvidenceCheckProps }
+  | { ok: false; code: 'EVIDENCE_SOURCE_UNBOUND'; missing: string[]; reason: string }
+
+export interface BindEvidenceOptions {
+  asOf?: string
+}
+
+export const EVIDENCE_MODES: readonly EvidenceMode[]
+export const EVIDENCE_CONFLICT_POLICIES: readonly EvidenceConflictPolicy[]
+export const EVIDENCE_SOURCE_KINDS: readonly EvidenceSourceKind[]
+export const EVIDENCE_INTERNAL_SOURCE_KINDS: readonly EvidenceSourceKind[]
+export const EVIDENCE_RELATIONS: readonly EvidenceRelation[]
+export const EVIDENCE_DECISIONS: readonly EvidenceDecision[]
+export const EVIDENCE_GAP_REASONS: readonly EvidenceGapReason[]
+export const EVIDENCE_CHECK_LIMITS: Readonly<Record<string, number>>
+export const evidenceSourceSchema: z.ZodType<EvidenceSource>
+export const evidenceRefSchema: z.ZodType<EvidenceRef>
+export const evidenceClaimSchema: z.ZodType<EvidenceClaim>
+export const evidenceGapSchema: z.ZodType<EvidenceGap>
+export const evidenceCheckPropsSchema: z.ZodType<EvidenceCheckProps>
+export function isValidIsoDateOrDateTime(value: unknown): value is string
+export function isEvidenceSourceExpired(
+  source: Pick<EvidenceSource, 'expiresAt'>,
+  asOf?: string,
+): boolean
+export function evaluateEvidenceCheck(
+  props: EvidenceCheckProps,
+  options?: { asOf?: string },
+): EvidenceCheckProps & { overall: EvidenceDecision }
+export function bindEvidenceCheckToTurnSources(
+  props: EvidenceCheckProps,
+  turnSources: ReadonlyMap<string, TurnEvidenceSource> | readonly TurnEvidenceSource[],
+  options?: BindEvidenceOptions,
+): BindEvidenceResult
+export function evidenceCheckToMarkdown(block: EvidenceCheckBlock): string
+export const evidenceCheckBlockSpec: BlockSpec<'evidence-check', EvidenceCheckProps>
+
 export type ChatUiBlock =
-  CalloutBlock | InfoCardBlock | DataTableBlock | SourcesBlock | LinkPreviewBlock | MapBlock
+  | CalloutBlock
+  | InfoCardBlock
+  | DataTableBlock
+  | SourcesBlock
+  | LinkPreviewBlock
+  | MapBlock
+  | EvidenceCheckBlock
 export type ChatUiBlockType = ChatUiBlock['type']
 export type ChatUiCatalogId =
-  'callout@1' | 'info-card@1' | 'data-table@1' | 'sources@1' | 'link-preview@1' | 'map@1'
+  | 'callout@1'
+  | 'info-card@1'
+  | 'data-table@1'
+  | 'sources@1'
+  | 'link-preview@1'
+  | 'map@1'
+  | 'evidence-check@1'
 
 export interface BlockEnvelope<TType extends string = string, TProps = unknown> {
   v: 1
@@ -268,6 +387,7 @@ export interface BlockSpec<TType extends string = string, TProps = unknown> {
   readonly version: number
   readonly schema: z.ZodType<TProps>
   readonly toMarkdown: (block: BlockEnvelope<TType, TProps>) => string
+  readonly authoritativeFallback?: boolean
   readonly limits?: Readonly<Record<string, number>>
 }
 
@@ -277,6 +397,7 @@ export interface BlockDefinition<TType extends string = string, TProps = unknown
 > {
   readonly id: `${TType}@${number}`
   readonly envelopeSchema: z.ZodType<BlockEnvelope<TType, TProps>>
+  readonly authoritativeFallback: boolean
   readonly limits: Readonly<Record<string, number>>
 }
 
@@ -324,6 +445,7 @@ export const BUILTIN_BLOCK_SPECS: readonly [
   typeof sourcesBlockSpec,
   typeof linkPreviewBlockSpec,
   typeof mapBlockSpec,
+  typeof evidenceCheckBlockSpec,
 ]
 
 export const CATALOG: Catalog<ChatUiBlock>

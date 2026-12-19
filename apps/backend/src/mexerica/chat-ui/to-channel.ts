@@ -3,7 +3,15 @@ import { CATALOG_IDS } from '@mexerica/chat-ui'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 
 import { renderUiBlock } from './render-ui-tool'
-import { FENCE, isRenderUi, ownFallback, parseJson, record, toolName } from './stored-ui-blocks'
+import {
+  FENCE,
+  isEvidenceCheck,
+  isRenderUi,
+  ownFallback,
+  parseJson,
+  record,
+  toolName,
+} from './stored-ui-blocks'
 
 /** A block's text in a chat app (WhatsApp, Telegram, Discord, LINE, Slack): short, with a pointer to the full block. */
 export const CHANNEL_BLOCK_MAX_CHARS = 1_000
@@ -38,9 +46,16 @@ function shorten(text: string, max: number, language?: string | null): string {
  * A block as text where no block is drawn (MEP-1096): the catalog's Markdown for a valid block,
  * else the Bot's own fallback, else nothing. Never the block's JSON.
  */
-export function blockText(value: unknown, max?: number, language?: string | null): string {
+export function blockText(
+  value: unknown,
+  max?: number,
+  language?: string | null,
+  fromFence = false,
+): string {
+  if (fromFence && isEvidenceCheck(value)) return ''
   const valid = renderUiBlock(value, CATALOG_IDS)
-  const text = (valid.ok ? valid.block.fallback : ownFallback(value)) ?? ''
+  const fallback = isEvidenceCheck(value) ? null : ownFallback(value)
+  const text = (valid.ok ? valid.block.fallback : fallback) ?? ''
 
   return max === undefined ? text.trim() : shorten(text.trim(), max, language)
 }
@@ -54,7 +69,7 @@ export function blocksToText(text: string, max?: number, language?: string | nul
 
   return text
     .replace(FENCE, (_whole, _fence: string, body: string) =>
-      blockText(parseJson(body), max, language),
+      blockText(parseJson(body), max, language, true),
     )
     .replace(OPEN_FENCE, '$1')
     .replace(/\n{3,}/gu, '\n\n')

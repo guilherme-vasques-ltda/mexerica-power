@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
 
+import { EvidenceCheck } from './EvidenceCheck'
 import { InfoCard } from './InfoCard'
 import { LinkPreview } from './LinkPreview'
 import { MapBlock } from './MapBlock'
@@ -14,6 +15,7 @@ export function UiBlockView({ block }: { block: ChatUiBlock }): ReactNode {
   if (block.type === 'info-card') return <InfoCard block={block} />
   if (block.type === 'link-preview') return <LinkPreview block={block} />
   if (block.type === 'map') return <MapBlock block={block} />
+  if (block.type === 'evidence-check') return <EvidenceCheck block={block} />
 
   return null
 }

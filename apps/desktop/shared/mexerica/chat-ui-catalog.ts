@@ -9,6 +9,7 @@ export const DESKTOP_UI_CATALOG: readonly ChatUiCatalogId[] = [
   'info-card@1',
   'link-preview@1',
   'map@1',
+  'evidence-check@1',
 ]
 
 /** What /agent/mexerica-chat-ui/capabilities announced; an older server announces nothing. */

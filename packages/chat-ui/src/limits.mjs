@@ -32,6 +32,17 @@ export const MAX_SOURCE_DOMAIN_LENGTH = 120
 export const MAX_SOURCE_FILE_NAME_LENGTH = 200
 export const MAX_SOURCE_SNIPPET_LENGTH = 300
 
+export const MAX_EVIDENCE_SOURCES = 20
+export const MAX_EVIDENCE_CLAIMS = 20
+export const MAX_EVIDENCE_REFS_PER_CLAIM = 10
+export const MAX_EVIDENCE_GAPS = 12
+export const MAX_EVIDENCE_ID_LENGTH = 64
+export const MAX_EVIDENCE_REF_ID_LENGTH = 128
+export const MAX_EVIDENCE_TEXT_LENGTH = 300
+export const MAX_EVIDENCE_NOTE_LENGTH = 300
+export const MAX_EVIDENCE_GAP_TEXT_LENGTH = 200
+export const MAX_EVIDENCE_DATE_LENGTH = 64
+
 export const MAX_MAP_PINS = 50
 export const MAX_MAP_PIN_LABEL_LENGTH = 60
 /** The longest map image (a `data:` URL) the server sends and the apps accept. */

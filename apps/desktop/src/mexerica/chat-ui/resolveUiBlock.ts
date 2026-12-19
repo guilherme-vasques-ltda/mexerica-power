@@ -16,17 +16,29 @@ const ownFallback = (value: unknown): string | null => {
 
 const capped = (markdown: string): string => markdown.slice(0, MAX_FALLBACK_LENGTH)
 
+const isEvidenceCheck = (value: unknown): boolean =>
+  Boolean(
+    value && typeof value === 'object' && (value as { type?: unknown }).type === 'evidence-check',
+  )
+
 /**
  * What the app shows for a block (MEP-1092): it is validated again here, and only the blocks this
  * app draws are drawn. Any other valid block, or an invalid one with a fallback, shows its Markdown.
+ * Raw `mexerica-ui` fences never render `evidence-check` blocks or trust their model fallback,
+ * because raw fences bypass the server's turn source verification.
  */
-export function resolveUiBlock(value: unknown): ResolvedUiBlock {
+export function resolveUiBlock(
+  value: unknown,
+  options: { fromFence?: boolean } = {},
+): ResolvedUiBlock {
+  if (options.fromFence && isEvidenceCheck(value)) return { kind: 'none' }
   const drawn = parseBlock(value, { allowedIds: DESKTOP_UI_CATALOG })
 
   if (drawn.ok) return { kind: 'block', block: drawn.block }
   const known = parseBlock(value)
 
   if (known.ok) return { kind: 'fallback', markdown: capped(fallbackOf(known.block)) }
+  if (isEvidenceCheck(value)) return { kind: 'none' }
   const markdown = ownFallback(value)
 
   return markdown ? { kind: 'fallback', markdown: capped(markdown) } : { kind: 'none' }

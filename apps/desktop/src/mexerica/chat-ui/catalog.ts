@@ -16,6 +16,7 @@ export type {
   ChatUiBlockType,
   ChatUiCatalogId,
   DataTableBlock,
+  EvidenceCheckBlock,
   InfoCardBlock,
   ParseBlockOptions,
   ParseBlockResult,

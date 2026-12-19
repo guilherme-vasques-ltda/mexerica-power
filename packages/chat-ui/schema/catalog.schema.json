@@ -10,7 +10,8 @@
     "data-table@1",
     "sources@1",
     "link-preview@1",
-    "map@1"
+    "map@1",
+    "evidence-check@1"
   ],
   "x-limits": {
     "catalogVersion": 1,
@@ -41,6 +42,9 @@
     },
     {
       "$ref": "#/definitions/map@1"
+    },
+    {
+      "$ref": "#/definitions/evidence-check@1"
     }
   ],
   "definitions": {
@@ -550,6 +554,190 @@
         "maxTitleLength": 120,
         "minZoom": 1,
         "maxZoom": 18
+      }
+    },
+    "evidence-check@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "evidence-check"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "mode": {
+              "type": "string",
+              "enum": ["check", "compare"],
+              "default": "check"
+            },
+            "asOf": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "onConflict": {
+              "type": "string",
+              "enum": ["contested", "abstain"],
+              "default": "contested"
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "refId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": ["wiki", "notebook", "project", "document", "web", "quoted"]
+                  },
+                  "quoted": {
+                    "type": "boolean"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["id", "title", "kind"],
+                "additionalProperties": false
+              },
+              "maxItems": 20
+            },
+            "claims": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": ["supported", "refuted", "contested", "conditional", "unknown"]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "sourceId": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "relation": {
+                          "type": "string",
+                          "enum": ["supports", "contradicts", "qualifies"]
+                        }
+                      },
+                      "required": ["sourceId", "relation"],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 10
+                  }
+                },
+                "required": ["id", "text", "evidence"],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 20
+            },
+            "overall": {
+              "type": "string",
+              "enum": ["supported", "refuted", "contested", "conditional", "unknown"]
+            },
+            "gaps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "no-evidence",
+                      "need-two-sources",
+                      "expired",
+                      "low-authority",
+                      "conflict",
+                      "unverified-source"
+                    ]
+                  }
+                },
+                "required": ["text", "reason"],
+                "additionalProperties": false
+              },
+              "maxItems": 12
+            }
+          },
+          "required": ["sources", "claims"],
+          "additionalProperties": false
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["v", "type", "props"],
+      "additionalProperties": false,
+      "x-block-id": "evidence-check@1",
+      "x-block-version": 1,
+      "x-limits": {
+        "maxTitleLength": 120,
+        "maxSources": 20,
+        "minClaims": 1,
+        "maxClaims": 20,
+        "maxRefsPerClaim": 10,
+        "maxGaps": 12,
+        "maxTextLength": 300,
+        "maxNoteLength": 300
       }
     }
   }

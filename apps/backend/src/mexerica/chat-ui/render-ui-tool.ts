@@ -1,6 +1,8 @@
 import {
   MAX_BLOCKS_PER_MESSAGE,
   MAX_FALLBACK_LENGTH,
+  bindEvidenceCheckToTurnSources,
+  evaluateEvidenceCheck,
   fallbackOf,
   getBlockDefinition,
   parseBlock,
@@ -10,9 +12,10 @@ import { z } from 'zod'
 
 import { labelField } from '@/lib/agent/tools-skilled/labeling'
 
+import { getTurnSources, turnLedgerKey } from './turn-sources'
 import { normalizeClientUiCatalog } from './ui-catalog-capabilities'
 
-import type { ChatUiBlock, ChatUiCatalogId } from '@mexerica/chat-ui'
+import type { ChatUiBlock, ChatUiCatalogId, TurnEvidenceSource } from '@mexerica/chat-ui'
 
 export const RENDER_UI_TOOL = 'render_ui'
 
@@ -48,10 +51,29 @@ function withFallback(block: ChatUiBlock): RenderedUiBlock {
 export function renderUiBlock(
   input: unknown,
   allowedIds: readonly ChatUiCatalogId[],
+  options: {
+    /** Closed list of sources read during this turn, enforced on `evidence-check` blocks. */
+    turnSources?: ReadonlyMap<string, TurnEvidenceSource> | readonly TurnEvidenceSource[]
+  } = {},
 ): { ok: true; block: RenderedUiBlock } | { ok: false; reason: string } {
   const parsed = parseBlock(input, { allowedIds })
 
-  return parsed.ok ? { ok: true, block: withFallback(parsed.block) } : parsed
+  if (!parsed.ok) return parsed
+  if (parsed.block.type === 'evidence-check') {
+    if (options.turnSources !== undefined) {
+      const bound = bindEvidenceCheckToTurnSources(parsed.block.props, options.turnSources)
+
+      if (!bound.ok) return { ok: false, reason: bound.reason }
+      const normalized = { ...parsed.block, props: bound.props }
+
+      return { ok: true, block: withFallback(normalized) }
+    }
+    const normalized = { ...parsed.block, props: evaluateEvidenceCheck(parsed.block.props) }
+
+    return { ok: true, block: withFallback(normalized) }
+  }
+
+  return { ok: true, block: withFallback(parsed.block) }
 }
 
 function propsSchema(allowedIds: readonly ChatUiCatalogId[]): z.ZodTypeAny {
@@ -85,8 +107,12 @@ export function createRenderUiTool(options: {
       `Show a visual block inline in the chat. This app draws: ${allowedIds.join(', ')}. ` +
       'Use it when a block says more than prose: a callout for a warning or tip, an info-card for ' +
       'a few headline numbers, a data-table for rows people will sort or export, sources for the ' +
-      'pages and files an answer is based on, a link-preview for one page you point people to, a map for places with known ' +
-      'coordinates (up to 50 pins). ' +
+      'pages and files an answer is based on, evidence-check for important claims with status badges ' +
+      '(and mode "compare" requiring at least two distinct sources per claim; internal ' +
+      'wiki/notebook/project/document sources must pass the refId returned by read tools in this turn; ' +
+      'unverified web sources never yield a confirmed badge; the fallback Markdown is always generated ' +
+      'from the verified verdict), a link-preview for one page ' +
+      'you point people to, a map for places with known coordinates (up to 50 pins). ' +
       'Keep your text as the answer; the block illustrates it. ' +
       `At most ${String(MAX_BLOCKS_PER_MESSAGE)} blocks per message. ` +
       'Optionally pass fallback: Markdown that says the same for apps that cannot draw it; when ' +
@@ -116,7 +142,9 @@ export function createRenderUiTool(options: {
           ),
         )
       }
-      const checked = renderUiBlock(input, allowedIds)
+      const checked = renderUiBlock(input, allowedIds, {
+        turnSources: getTurnSources(turn),
+      })
 
       if (!checked.ok) return Promise.reject(new Error(checked.reason))
       countDrawn(turn)
@@ -139,7 +167,7 @@ export function renderUiTools(ctx: {
   return {
     [RENDER_UI_TOOL]: createRenderUiTool({
       allowedIds,
-      ...(ctx.turnKey ? { turn: `${ctx.sessionId}:${ctx.turnKey}` } : {}),
+      ...(ctx.turnKey ? { turn: turnLedgerKey(ctx) } : {}),
     }),
   }
 }

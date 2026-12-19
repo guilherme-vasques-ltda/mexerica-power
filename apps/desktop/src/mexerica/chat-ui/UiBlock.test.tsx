@@ -4,6 +4,8 @@ import { test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { t } from '../../i18n'
+
 import type { ToolPart } from '../../components/agent/panel/parts'
 
 const { MessageResponse } = await import('../../components/agent/MessageResponse')
@@ -90,4 +92,23 @@ test('a failed render_ui call keeps the tool row', () => {
   const html = toolPart({ state: 'output-error', errorText: 'invalid', input: CARD })
 
   assert.doesNotMatch(html, /<section/)
+})
+
+test('an evidence-check render_ui call stays loading until output-available', () => {
+  const forged = {
+    v: 1,
+    type: 'evidence-check',
+    props: {
+      title: 'Regra secreta',
+      mode: 'check',
+      onConflict: 'contested',
+      sources: [{ id: 1, refId: 'w1', title: 'Wiki', kind: 'wiki' }],
+      claims: [{ id: 'c1', text: 'Liberado', evidence: [{ sourceId: 1, relation: 'supports' }] }],
+    },
+  }
+  const streaming = toolPart({ state: 'input-available', input: forged })
+
+  assert.doesNotMatch(streaming, /<section/)
+  assert.doesNotMatch(streaming, /Regra secreta/)
+  assert.ok(streaming.includes(t('Preparing the block…')))
 })

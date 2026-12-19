@@ -36,6 +36,10 @@ export function parseJson(text: string): unknown {
   }
 }
 
+export function isEvidenceCheck(value: unknown): boolean {
+  return record(value)?.type === 'evidence-check'
+}
+
 /**
  * The blocks of a Bot message as they are stored (MEP-1090): each `mexerica-ui` fence and
  * `render_ui` result is validated against the catalog and keeps a filled fallback; an invalid one,
@@ -45,9 +49,14 @@ export function parseJson(text: string): unknown {
 export function withStoredUiBlocks(parts: unknown[], role = 'assistant'): unknown[] {
   if (role !== 'assistant') return parts
   let kept = 0
-  const keep = (value: unknown) => {
+  const keep = (value: unknown, fromFence = false) => {
     if (kept >= MAX_BLOCKS_PER_MESSAGE) return null
-    const checked = renderUiBlock(value, CATALOG_IDS)
+    // Raw fences bypass render_ui's live turn ledger: never store an evidence-check fence as a
+    // live block, and never trust its model-supplied fallback.
+    if (fromFence && isEvidenceCheck(value)) {
+      return { ok: false as const, reason: 'evidence-check requires render_ui' }
+    }
+    const checked = renderUiBlock(value, CATALOG_IDS, fromFence ? { turnSources: [] } : {})
 
     if (checked.ok) kept += 1
 
@@ -61,11 +70,14 @@ export function withStoredUiBlocks(parts: unknown[], role = 'assistant'): unknow
     if (row.type === 'text' && typeof row.text === 'string' && row.text.includes('mexerica-ui')) {
       const text = row.text.replace(FENCE, (_whole, fence: string, body: string) => {
         const value = parseJson(body)
-        const checked = keep(value)
+        const checked = keep(value, true)
 
         if (checked?.ok) return `${fence}mexerica-ui\n${JSON.stringify(checked.block)}\n${fence}`
+        if (isEvidenceCheck(value)) {
+          return '> [!WARNING] Conferência de fontes não validada nesta conversa.'
+        }
         if (checked === null) {
-          const valid = renderUiBlock(value, CATALOG_IDS)
+          const valid = renderUiBlock(value, CATALOG_IDS, { turnSources: [] })
 
           if (valid.ok) return valid.block.fallback
         }
@@ -81,7 +93,11 @@ export function withStoredUiBlocks(parts: unknown[], role = 'assistant'): unknow
 
     if (checked?.ok) return { ...row, output: checked.block }
     const valid = renderUiBlock(output, CATALOG_IDS)
-    const text = valid.ok ? valid.block.fallback : ownFallback(output)
+    const text = valid.ok
+      ? valid.block.fallback
+      : isEvidenceCheck(output)
+        ? null
+        : ownFallback(output)
 
     return text === null ? { ...row, output: null } : { type: 'text', text }
   })
