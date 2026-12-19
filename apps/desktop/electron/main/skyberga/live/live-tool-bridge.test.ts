@@ -5,7 +5,10 @@ import { LIVE_TOOLS } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { makeLiveSnapshot } from './live-snapshot.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
-import { toolSchema } from './live-tools-schema.ts'
+import { toolInstructions, toolSchema } from './live-tools-schema.ts'
+import { TOOL_REFUSALS } from './live-transport.ts'
+import { directLine, liveStepText } from './live-step-copy.ts'
+import type { LiveStepLine } from './live-step-copy.ts'
 
 for (const tool of LIVE_TOOLS) {
   test(
@@ -389,13 +392,187 @@ test('a Live act carries exactly one step: click, right click, typing or scrolli
   )
 })
 
-test('the write tools tell the model the four steps, show a selector and a note, the rest a selector', () => {
+test('the write tools tell the model every step, show a selector and a note, the rest a selector', () => {
   for (const tool of toolSchema) {
     const keys = Object.keys(tool.parameters.properties).sort()
 
     if (tool.name === 'act' || tool.name === 'background')
-      assert.deepEqual(keys, ['action', 'amount', 'direction', 'label', 'role', 'text'])
+      assert.deepEqual(keys, [
+        'action',
+        'amount',
+        'app',
+        'direction',
+        'keys',
+        'label',
+        'role',
+        'text',
+        'url',
+      ])
     else if (tool.name === 'show') assert.deepEqual(keys, ['label', 'note', 'role'])
     else assert.deepEqual(keys, ['label', 'role'])
   }
+})
+
+test('Live keys, window scroll, apps and web addresses go to main, never to a control', async () => {
+  const grant: SkybergaGrant = {
+    userId: 'owner',
+    conversationId: 'chat',
+    deviceId: 'mac',
+    sessionId: 'session',
+    generation: 1,
+    mode: 'act',
+  }
+  const bounds = { x: 1, y: 1, width: 10, height: 10 }
+  const snapshot = makeLiveSnapshot(
+    grant,
+    1,
+    {
+      provider: 'gemini_live',
+      credentialSource: 'cloud',
+      voiceEnabled: true,
+      videoEnabled: false,
+      maxFps: 0,
+    },
+    { speaking: false, muted: false, connecting: false, pause: null },
+    { framesSent: 0, lastBargeInMs: 0 },
+  )
+  let mode: SkybergaGrant['mode'] = 'act'
+  let submits = 0
+  const steps: unknown[] = []
+  const lines: LiveStepLine[] = []
+  const bridge = createLiveToolBridge({
+    step: (_grant, line) => lines.push(line),
+    context: () => ({
+      grant: { ...grant, mode },
+      allowAct: true,
+      target: {
+        appPid: 10,
+        windowId: 20,
+        appName: 'Test',
+        redactedWindowTitle: null,
+        snapshotId: 'main',
+        bounds,
+        scale: 1,
+        displayId: 'screen',
+        semantic: { role: 'AXWindow', redactedLabel: '', hierarchy: [], relativeBounds: bounds },
+      },
+    }),
+    submit: async () => {
+      submits++
+
+      return { ok: true }
+    },
+    direct: async (step, current) => {
+      assert.deepEqual(current, { ...grant, mode })
+      steps.push(step)
+
+      return { ok: true }
+    },
+  })
+  const signal = new AbortController().signal
+  let id = 0
+  const call = (input: object, tool: 'act' | 'background' = 'act') =>
+    bridge(snapshot, { ...grant, mode }, { id: 'd' + String(++id), tool, input }, signal)
+  const valid = [
+    { action: 'keys', keys: 'return' },
+    { action: 'keys', keys: 'cmd+q' },
+    { action: 'window_scroll', direction: 'down' },
+    { action: 'open_app', app: 'Safari' },
+    { action: 'switch_app', app: 'com.apple.Safari' },
+    { action: 'open_url', url: 'https://example.com' },
+  ]
+
+  for (const input of valid)
+    assert.deepEqual(await call(input), { ok: true }, JSON.stringify(input))
+  assert.deepEqual(steps, [
+    { action: 'keys', keys: 'return' },
+    { action: 'keys', keys: 'cmd+q' },
+    { action: 'window_scroll', direction: 'down', amount: 3 },
+    { action: 'open_app', app: 'Safari' },
+    { action: 'switch_app', app: 'com.apple.Safari' },
+    { action: 'open_url', url: 'https://example.com' },
+  ])
+  assert.deepEqual(
+    lines.map((line) => liveStepText(line, 'pt-BR')),
+    [
+      'Apertando ↩',
+      'Pronto',
+      'Apertando ⌘Q',
+      'Pronto',
+      'Rolando…',
+      'Pronto',
+      'Abrindo Safari',
+      'Pronto',
+      'Indo para com.apple.Safari',
+      'Pronto',
+      'Abrindo site…',
+      'Pronto',
+    ],
+  )
+  assert.doesNotMatch(JSON.stringify(lines), /example\.com/)
+  const malformed = [
+    { action: 'keys', keys: 'ctrl+cmd+q' },
+    { action: 'keys', keys: 'cmd+shift+q' },
+    { action: 'keys', keys: 'cmd+opt+escape' },
+    { action: 'keys', keys: 'return', role: 'AXButton', label: 'Send' },
+    { action: 'keys' },
+    { action: 'window_scroll', direction: 'left' },
+    { action: 'window_scroll', direction: 'up', amount: 11 },
+    { action: 'open_app', app: 'Safari\nrm' },
+    { action: 'open_url', url: 'https://example.com', text: 'x' },
+  ]
+
+  for (const input of malformed)
+    assert.deepEqual(
+      await call(input),
+      { ok: false, reason: 'invalid_request' },
+      JSON.stringify(input),
+    )
+  assert.deepEqual(
+    await bridge(
+      snapshot,
+      grant,
+      { id: 'f9', tool: 'find', input: { action: 'keys', keys: 'return' } },
+      signal,
+    ),
+    { ok: false, reason: 'invalid_request' },
+  )
+  mode = 'show'
+  assert.deepEqual(await call({ action: 'keys', keys: 'return' }), {
+    ok: false,
+    reason: 'show_mode',
+  })
+  assert.equal(steps.length, valid.length)
+  assert.equal(submits, 0)
+})
+
+test('the model hears what every refusal means, and locked and act_only come with a sentence to say', () => {
+  for (const reason of TOOL_REFUSALS.filter(
+    (r) => !['invalid_request', 'already_handled', 'target_changed', 'failed'].includes(r),
+  ))
+    assert.match(toolInstructions, new RegExp(`\\b${reason} means`), reason)
+  assert.match(
+    toolInstructions,
+    /locked means [^;]*"I stopped: this is a payment \(or Vault\) screen\. This part is yours\." in the language the user speaks/,
+  )
+  assert.match(
+    toolInstructions,
+    /act_only means [^;]*"I can only press keys or scroll in Act; switch this session to Act\." in the language the user speaks/,
+  )
+})
+
+test('locked and act_only reach the step line as plain sentences, and keys as signs', () => {
+  assert.equal(
+    liveStepText({ kind: 'failed', reason: 'locked' }, 'pt-BR'),
+    'Parei: é uma tela de pagamento ou do Cofre. Essa parte é com você.',
+  )
+  assert.equal(
+    liveStepText({ kind: 'failed', reason: 'act_only' }, 'pt-BR'),
+    'Teclas e rolagem só no modo Agir.',
+  )
+  assert.equal(liveStepText(directLine({ action: 'keys', keys: 'cmd+l' }), 'pt-BR'), 'Apertando ⌘L')
+  assert.equal(
+    liveStepText(directLine({ action: 'keys', keys: 'ctrl+shift+tab' }), 'en'),
+    'Pressing ⌃⇧⇥',
+  )
 })

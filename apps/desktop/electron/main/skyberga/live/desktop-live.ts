@@ -27,6 +27,7 @@ import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import { sameScope } from './live-snapshot.ts'
 import { liveStepText } from './live-step-copy.ts'
 import { LiveFault } from './live-transport.ts'
+import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { permitsLive } from './live-preferences.ts'
 import { surfacePause } from './live-surface.ts'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
@@ -96,6 +97,7 @@ export function registerDesktopLive(
   })
   const pointer = createLivePoint({ ink: core.ink, sessions: controller })
   const tool = createLiveToolBridge({
+    direct: liveDirectFor(core),
     context(grant) {
       const current = controller.grant()
       const access = allowed(grant)
