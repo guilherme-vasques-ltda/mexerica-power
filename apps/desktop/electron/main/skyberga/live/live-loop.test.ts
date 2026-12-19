@@ -10,6 +10,7 @@ import type {
 } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { SkybergaSessionController } from '../../mexerica/skyberga/session-controller.ts'
 import { createLiveController } from './live-controller.ts'
+import { liveStepText } from './live-step-copy.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
 import type { Events, ToolOutcome } from './live-transport.ts'
 
@@ -58,6 +59,7 @@ function loop(options: {
 
       return actionOutcome(options.run?.(intent) ?? { status: 'completed' })
     },
+    step: (on, line) => live.caption.step(on, liveStepText(line, 'pt-BR')),
   })
   const live = createLiveController({
     grant: () => grant,
@@ -75,10 +77,16 @@ function loop(options: {
   })
 
   live.sync(scope)
+  const steps: string[] = []
+
+  live.caption.subscribe((caption) => {
+    if (caption.kind === 'step') steps.push(caption.text)
+  })
 
   return {
     live,
     ran,
+    steps,
     start: () => live.command({ ...scope, type: 'startLive', config }),
     say: (id: string, input: object): Promise<ToolOutcome> =>
       provider.tool({ id, tool: 'act', input }),
@@ -98,6 +106,7 @@ test('speaking "type hello in Subject" in an Act session types it and the model 
   assert.equal(r.ran[0]!.action, 'type_text')
   assert.deepEqual(r.ran[0]!.args, { text: 'hello' })
   assert.equal(r.ran[0]!.target.windowId, 20)
+  assert.deepEqual(r.steps, ['Digitando…', 'Pronto'])
 })
 
 test('the model hears why nothing ran: acting off, session only shows, a declined approval', async (t) => {
@@ -118,6 +127,10 @@ test('the model hears why nothing ran: acting off, session only shows, a decline
   assert.deepEqual(await declined.say('c1', click), { ok: false, reason: 'cancelled' })
   assert.equal(off.ran.length + show.ran.length, 0)
   assert.equal(declined.ran.length, 1)
+  // The panel's "Now" line says the same reason in the app language.
+  assert.deepEqual(off.steps, ['Agir está desligado nos ajustes.'])
+  assert.deepEqual(show.steps, ['Esta sessão só mostra. Mude para Agir.'])
+  assert.deepEqual(declined.steps, ['Clicando em Send', 'Cancelado.'])
 })
 
 test('a Live act runs at once on an ordinary control; at the fixed lock it waits on the card (MEP-1220)', async (t) => {
