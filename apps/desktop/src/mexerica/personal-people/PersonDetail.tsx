@@ -1,4 +1,4 @@
-import { CalendarHeart, Pencil, Plus, Repeat, StickyNote, Users } from 'lucide-react'
+import { CalendarHeart, Pencil, Plus, Repeat, Sparkles, StickyNote, Users } from 'lucide-react'
 
 import { EmptyState } from '../../components/EmptyState'
 import { Button } from '../../components/ui/button'
@@ -16,11 +16,15 @@ export function PersonDetail({
   today,
   initials,
   onEdit,
+  onEnrich,
+  enriching,
 }: {
   person: Person
   today: string
   initials: string
   onEdit: () => void
+  onEnrich?: () => void
+  enriching?: boolean
 }) {
   const group = categoryLabel('people', person.relation)
 
@@ -44,10 +48,18 @@ export function PersonDetail({
             <p className="truncate text-[12.5px] text-secondary">{person.contact}</p>
           )}
         </div>
-        <Button variant="secondary" size="sm" onClick={onEdit}>
-          <Pencil className="size-3.5" aria-hidden />
-          {t('Edit')}
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          {onEnrich && (
+            <Button variant="secondary" size="sm" disabled={enriching} onClick={onEnrich}>
+              <Sparkles className="size-3.5" aria-hidden />
+              {t('Complete details')}
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={onEdit}>
+            <Pencil className="size-3.5" aria-hidden />
+            {t('Edit')}
+          </Button>
+        </div>
       </header>
       {person.notes && (
         <section>

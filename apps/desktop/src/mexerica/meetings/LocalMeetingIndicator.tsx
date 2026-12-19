@@ -1,0 +1,100 @@
+import { CheckCircle2, Copy, Download, RotateCw, Square, X } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { t } from '../../i18n'
+
+import {
+  cancelLocalMeeting,
+  copyRecoveryText,
+  dismissMeetingRecovery,
+  downloadRecoveryAudio,
+  getLocalMeetingSnapshot,
+  retrySaveMeetingRecovery,
+  stopAndSaveLocalMeeting,
+  subscribeLocalMeeting,
+} from './localMeetingSession'
+
+const formatElapsed = (elapsedMs: number) => {
+  const totalSec = Math.max(0, Math.floor(elapsedMs / 1_000))
+  const min = Math.floor(totalSec / 60)
+  const sec = totalSec % 60
+
+  return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+}
+
+/**
+ * App-level floating pill for local meeting recording. Stays visible across navigation
+ * so leaving Notes never drops an active recording, and exposes retry/copy/download recovery
+ * actions when transcription or saving fails.
+ */
+export function LocalMeetingIndicator() {
+  const state = useSyncExternalStore(
+    subscribeLocalMeeting,
+    getLocalMeetingSnapshot,
+    getLocalMeetingSnapshot,
+  )
+
+  if (state.phase === 'idle' || state.phase === 'starting') return null
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-4 left-1/2 z-floating flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-full border border-line-control bg-surface-raised py-1.5 pl-4 pr-2 text-[12.5px] text-main shadow-[var(--surface-shadow)]"
+    >
+      {state.phase === 'recording' ? (
+        <span className="size-2.5 shrink-0 rounded-full bg-status-danger" aria-hidden />
+      ) : (
+        <CheckCircle2 className="size-4 shrink-0 text-secondary" aria-hidden />
+      )}
+      <span className="font-medium">
+        {state.phase === 'recording'
+          ? `${t('Recording locally')} · ${formatElapsed(state.elapsedMs)}`
+          : state.phase === 'transcribing'
+            ? t('Transcribing meeting…')
+            : state.phase === 'saving'
+              ? t('Saving to Meetings…')
+              : (state.error ?? t('Could not save meeting note'))}
+      </span>
+
+      {state.phase === 'recording' && (
+        <>
+          <Button size="xs" variant="ghost" onClick={cancelLocalMeeting}>
+            <X className="size-3.5" aria-hidden />
+            {t('Cancel')}
+          </Button>
+          <Button size="xs" variant="destructive" onClick={() => void stopAndSaveLocalMeeting()}>
+            <Square className="size-3" aria-hidden />
+            {t('Stop and save')}
+          </Button>
+        </>
+      )}
+
+      {state.phase === 'error' && state.recovery && (
+        <>
+          {state.error !== t('Audio kept for download') && (
+            <Button size="xs" variant="secondary" onClick={() => void retrySaveMeetingRecovery()}>
+              <RotateCw className="size-3" aria-hidden />
+              {t('Try again')}
+            </Button>
+          )}
+          <Button size="xs" variant="ghost" onClick={() => void copyRecoveryText()}>
+            <Copy className="size-3" aria-hidden />
+            {t('Copy text')}
+          </Button>
+          {state.recovery.audioBlob && (
+            <Button size="xs" variant="ghost" onClick={downloadRecoveryAudio}>
+              <Download className="size-3" aria-hidden />
+              {t('Download audio')}
+            </Button>
+          )}
+          <Button size="xs" variant="ghost" onClick={dismissMeetingRecovery}>
+            <X className="size-3.5" aria-hidden />
+            {t('Close')}
+          </Button>
+        </>
+      )}
+    </div>
+  )
+}

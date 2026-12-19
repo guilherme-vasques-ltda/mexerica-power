@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Archive, LayoutGrid, List, NotebookPen, Plus, Search } from 'lucide-react'
+import { Archive, BarChart3, LayoutGrid, List, NotebookPen, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -13,9 +13,11 @@ import { queryClient } from '../../lib/query/client'
 import { categoriesFor, inCategory } from '../personal-areas/categories'
 import { CategoryBar } from '../personal-areas/CategoryBar'
 
+import { LocalMeetingRecorder } from '../meetings/LocalMeetingRecorder'
 import { notesSearchQuery } from './client'
 import { NewNoteModal } from './NewNoteModal'
 import { NoteBoard } from './NoteBoard'
+import { NotesInsightsPanel } from './NotesInsightsPanel'
 import { NoteLoader } from './NoteLoader'
 
 import type { NotesScope, NoteSummary } from './contract'
@@ -38,6 +40,7 @@ export function NotesContent({
   const [selected, setSelected] = useState<string>()
   const [writing, setWriting] = useState(false)
   const [archived, setArchived] = useState(false)
+  const [showInsights, setShowInsights] = useState(false)
   const [leaving, setLeaving] = useState<string | null>()
   const open = useRef<OpenNote | null>(null)
   const register = useCallback((note: OpenNote | null) => {
@@ -119,8 +122,24 @@ export function NotesContent({
             icon={layout === 'list' ? <LayoutGrid aria-hidden /> : <List aria-hidden />}
             onClick={() => setLayout(layout === 'list' ? 'grid' : 'list')}
           />
+          <IconButton
+            label={t('Insights')}
+            icon={<BarChart3 aria-hidden />}
+            aria-pressed={showInsights}
+            onClick={() => setShowInsights((open) => !open)}
+          />
+          <LocalMeetingRecorder
+            scope={scope}
+            disabled={offline}
+            onSaved={(noteId) => {
+              setCategory('meetings')
+              setArchived(false)
+              setSelected(noteId)
+            }}
+          />
           {newNote}
         </header>
+        {showInsights && <NotesInsightsPanel notes={notes} />}
         {notes.length === 0 && !query ? (
           <EmptyState
             icon={NotebookPen}

@@ -280,6 +280,41 @@ export type WindowAppApi = MexericaWindowApi &
       file: { filename: string; bytes: Uint8Array; contentType?: string },
       prompt?: string,
     ): Promise<{ text: string; language: string | null }>
+    globalDictationGetState?(): Promise<{
+      enabled: boolean
+      shortcut: string
+      phase: 'idle' | 'listening' | 'transcribing'
+      startedAtMs: number | null
+      pausedForMeeting: boolean
+      lastTranscript: string | null
+      lastDelivery: 'inserted' | 'copied' | null
+    }>
+    globalDictationConfigure?(patch: { enabled?: boolean; shortcut?: string }): Promise<{
+      ok: boolean
+      error?: string
+      state: {
+        enabled: boolean
+        shortcut: string
+        phase: 'idle' | 'listening' | 'transcribing'
+        startedAtMs: number | null
+        pausedForMeeting: boolean
+        lastTranscript: string | null
+        lastDelivery: 'inserted' | 'copied' | null
+      }
+    }>
+    globalDictationSetMeetingActive?(active: boolean): Promise<{ ok: boolean }>
+    globalDictationSaveLast?(text: string): Promise<{
+      ok: boolean
+      delivery?: 'inserted' | 'copied'
+      state: { lastTranscript: string | null; lastDelivery: 'inserted' | 'copied' | null }
+    }>
+    globalDictationCopyLast?(): Promise<{
+      ok: boolean
+      state: { lastTranscript: string | null; lastDelivery: 'inserted' | 'copied' | null }
+    }>
+    onGlobalDictationTriggered?(
+      listener: (payload: { pausedForMeeting: boolean }) => void,
+    ): () => void
     localSetupStatus(teamId: string): Promise<LocalSetupStatus>
     localSetupSync(teamId: string): Promise<LocalSetupResult>
     localSetupApproveLinks(

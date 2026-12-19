@@ -10,10 +10,13 @@ All three areas are **strictly private per person and team**, synced across your
 
 ## People (*Pessoas*)
 - Personal contact book separate from team channels: relationship, contact info, notes, important dates, and follow-up routines.
+- **Complete details (*Completar dados*):** optional action that checks your own saved Notes for missing contact info (such as an email mentioned in a meeting note), shows the match for your confirmation, and fills **only empty fields** — never overwriting details you already typed.
 - **Limits:** up to **500 people**, **20 important dates** per person, and **20 routines** per person.
 
 ## Notes (*Notas*)
-- Card wall or list view, categories, colors, pinning, archiving, and search across titles and bodies. Local drafts survive brief disconnects while the tab stays open.
+- Card wall or list view, built-in categories including **Meetings (*Reuniões*)**, colors, pinning, archiving, and search across titles and bodies. Local drafts survive brief disconnects while the tab stays open.
+- **Local meeting recording:** inside Notes on Desktop, **Record meeting** captures your microphone directly on your computer (no visible bot in the call, up to 20 minutes) after explicit participant consent, keeps recording across app navigation, transcribes with your configured transcription service when available, and saves the transcript and excerpt as a note under **Meetings** (with recovery actions to retry, copy text, or download audio if saving or transcription fails).
+- **Personal Insights:** inside Notes, **Insights** summarizes your active (non-archived) meetings and notes in local time over **7 days**, **30 days**, or **All time** (active days, median duration, weekday distribution once you have at least 5 meetings in the range, and simple local milestone badges).
 - **Limits:** up to **1,000 notes**, **100,000 characters** per note, up to **50 search results** (query max 200 chars).
 - **Privacy note:** Personal Notes are private to your account and team on the server, **not** end-to-end encrypted with the Vault (unlike **Project private notes ("Only me")**, which are Vault-encrypted with `A256GCM`).
 

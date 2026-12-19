@@ -13,6 +13,7 @@ import { categoriesFor, categoryLabel, inCategory } from '../personal-areas/cate
 import { CategoryBar } from '../personal-areas/CategoryBar'
 
 import { newOperation, peopleCall, peopleKeys } from './client'
+import { usePeopleEnrich } from './usePeopleEnrich'
 import { civilToday, normalized } from './dates'
 import { discardDraft, draftKey } from './drafts'
 import { blocked, failure, formatDay, initials, transient, upcoming } from './labels'
@@ -94,6 +95,7 @@ export function PeopleContent({
     }
   }
   const submit = (command: PeopleCommand) => send(newOperation(command))
+  const { enriching, enrichPerson, enrichDialog } = usePeopleEnrich(scope, offline, submit)
 
   function choose(id: string | undefined) {
     if (id === selected) return
@@ -215,6 +217,8 @@ export function PeopleContent({
             today={today}
             initials={initials(person.name)}
             onEdit={() => setEditing(true)}
+            onEnrich={offline || !extras ? undefined : () => void enrichPerson(person)}
+            enriching={enriching || apply.isPending}
           />
         ) : (
           <PeopleEmpty none={people.length === 0} offline={offline} onAdd={() => setAdding(true)} />
@@ -273,6 +277,7 @@ export function PeopleContent({
           onClose={() => setAdding(false)}
         />
       )}
+      {enrichDialog}
       <ConfirmDialog
         open={leaving}
         title={t('Discard changes?')}

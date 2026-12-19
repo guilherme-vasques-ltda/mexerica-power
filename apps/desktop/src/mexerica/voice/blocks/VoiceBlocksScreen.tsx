@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react'
 
+import { GlobalDictationCard } from '../GlobalDictationCard'
 import { TranscriptionSettings } from '../TranscriptionSettings'
 
 import { AudioToolsBlock } from './AudioToolsBlock'
@@ -42,6 +43,7 @@ export function VoiceBlocksScreen({
     <div>
       {intro}
       <DictationBlock userId={userId} voice={voice} keys={keys} />
+      <GlobalDictationCard teamId={teamId} />
       <ReadAloudBlock userId={userId} voice={voice} keys={keys} deviceVoices={deviceVoices} />
       <LiveCallBlock userId={userId} voice={voice} keys={keys} />
       {voice.botVoice && <BotVoicesRow />}
