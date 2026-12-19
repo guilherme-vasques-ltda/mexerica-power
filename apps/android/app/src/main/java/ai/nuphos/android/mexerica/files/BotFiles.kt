@@ -12,15 +12,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -46,9 +51,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.async
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Where the person is in a Bot's space: a folder, or null for the trash. */
 private typealias Place = String?
@@ -92,7 +99,9 @@ private fun BotFilesSheet(api: BotStorageApi, token: String, capabilities: Stora
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp)
             .testTag("mexerica-files")) {
-            BotFilesView(api, token, capabilities)
+            var storagePage by rememberSaveable { mutableStateOf(false) }
+            if (storagePage) MyStoragePage(api) { storagePage = false }
+            else BotFilesView(api, token, capabilities) { storagePage = true }
         }
     }
 }
@@ -112,7 +121,7 @@ internal sealed interface Confirm {
 }
 
 @Composable
-private fun BotFilesView(api: BotStorageApi, token: String, capabilities: StorageCapabilities) {
+private fun BotFilesView(api: BotStorageApi, token: String, capabilities: StorageCapabilities, onConnectStorage: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var place by remember { mutableStateOf<Place>(BOT_FOLDERS.first()) }
@@ -123,6 +132,8 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
     var confirm by remember { mutableStateOf<Confirm?>(null) }
     var downloading by rememberSaveable(stateSaver = StoredFileSaver) { mutableStateOf<StoredFile?>(null) }
     var computerOff by remember { mutableStateOf(false) }
+    var uploading by remember { mutableStateOf<String?>(null) }
+    var uploadRefused by remember { mutableStateOf<Refusal?>(null) }
 
     /** A computer that is off (S11) is told as such; anything else is [otherwise]. */
     fun fail(failure: Throwable, otherwise: Int) {
@@ -178,6 +189,25 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
             })
     }
 
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val folder = place
+        if (uri == null || folder == null || uploading != null) return@rememberLauncherForActivityResult
+        uploadRefused = null
+        scope.launch {
+            val picked = withContext(Dispatchers.IO) { runCatching { pickedFile(context.contentResolver, uri) }.getOrNull() }
+            if (picked == null) { uploadRefused = Refusal(null); return@launch }
+            uploading = picked.name
+            runCatching { api.upload(folder, picked.name, picked.size, picked.type) { context.contentResolver.openInputStream(uri) } }
+                .onSuccess {
+                    android.widget.Toast.makeText(context, context.getString(R.string.mexerica_files_uploaded, picked.name),
+                        android.widget.Toast.LENGTH_SHORT).show()
+                }
+                .onFailure { uploadRefused = Refusal(refusalText(it)) }
+            uploading = null
+            version++
+        }
+    }
+
     Text(stringResource(R.string.mexerica_files_title), style = MaterialTheme.typography.titleLarge)
     val data = loaded
     if (data == null) {
@@ -189,7 +219,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
         UsageBar(context, if (capabilities.quota) data.quota else null, data.usage)
         if (computerOff) ComputerOffNote()
         if (capabilities.backup) BackupSection(api, onSaved = { version++ }, onOpen = { place = it; version++ })
-        if (capabilities.move) MoveSection(api)
+        if (capabilities.move) MoveSection(api, onConnect = if (capabilities.s3) onConnectStorage else null)
         data.deletions.forEach { request ->
             DeletionCard(context, request, data.known, busy,
                 onConfirm = { confirm = Confirm.Deletion(request) },
@@ -197,6 +227,8 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
         }
         Biggest(context, data.usage, data.known)
         FolderTabs(context, place, data.usage) { place = it }
+        if (canUpload(place, data.listing.canWrite)) UploadRow(uploading, busy) { picker.launch(arrayOf("*/*")) }
+        uploadRefused?.let { RefusalNote(R.string.mexerica_files_upload_failed, it) }
         val inTrash = place == null
         if (inTrash) {
             Text(stringResource(R.string.mexerica_files_trash_note), style = MaterialTheme.typography.bodySmall)
@@ -249,6 +281,23 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.mexerica_files_cancel)) } },
         )
+    }
+}
+
+/** "Upload file" in an open folder, busy with the file's name while it goes. */
+@Composable
+internal fun UploadRow(uploading: String?, busy: Boolean, onUpload: () -> Unit) = Row(
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    OutlinedButton(onClick = onUpload, enabled = uploading == null && !busy,
+        modifier = Modifier.heightIn(min = 48.dp).testTag("mexerica-files-upload")) {
+        Icon(Icons.Outlined.UploadFile, null, Modifier.size(18.dp))
+        Text(stringResource(R.string.mexerica_files_upload), Modifier.padding(start = 8.dp))
+    }
+    if (uploading != null) {
+        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        Text(stringResource(R.string.mexerica_files_uploading, uploading), style = MaterialTheme.typography.bodySmall,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }
 
