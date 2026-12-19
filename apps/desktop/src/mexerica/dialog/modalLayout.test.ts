@@ -169,7 +169,7 @@ const BASE_UI_DIALOGS = new Set([
   'components/ui/alert-dialog.tsx',
   'dashboards/AlertModal.tsx',
   'dashboards/PanelEditorModal.tsx',
-  'mexerica/paste-secret/usePastedSecretGuard.tsx',
+  'mexerica/paste-secret/PastedSecretDialog.tsx',
   'views/monitoring/WatchDestinationDialog.tsx',
   'views/onboarding/tour/PoweredByInstaBox.tsx',
   'views/settings/AddAgentDialog.tsx',
