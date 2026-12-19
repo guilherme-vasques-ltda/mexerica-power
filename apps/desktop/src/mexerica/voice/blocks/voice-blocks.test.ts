@@ -39,6 +39,13 @@ test('a key serves every block its provider does on this server', () => {
 
   assert.deepEqual(keyUses({ ...offer, relay }, 'openai'), ['Dictation', 'Live conversation'])
   assert.deepEqual(keyUses({ ...offer, stt: [] }, 'xai'), [])
+  const audioTools = {
+    services: ['elevenlabs' as const],
+    tools: ['speech' as const],
+    dailyLimit: 20,
+  }
+
+  assert.deepEqual(keyUses({ ...offer, audioTools }, 'elevenlabs'), ['Audio tools for Bots'])
 })
 
 test('the call provider keeps the choice saved before: the call one, then the earlier engine', () => {

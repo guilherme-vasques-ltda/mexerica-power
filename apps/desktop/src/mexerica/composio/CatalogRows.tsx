@@ -5,12 +5,20 @@ import type { BrowseCard } from './browse-card'
 import type { CategoryPick } from './catalog-pick'
 import type { ReactNode } from 'react'
 
+/** What a section's title offers beside it: the whole category, when only its first few show. */
+export type BlockAction = { label: string; onClick: () => void }
+
 /** A section of the list: its title and the cards read so far. */
-export type CatalogBlock = { id: CategoryPick; title: string; cards: readonly BrowseCard[] }
+export type CatalogBlock = {
+  id: CategoryPick | 'popular'
+  title: string
+  cards: readonly BrowseCard[]
+  action?: BlockAction
+}
 
 type Row =
-  | { kind: 'title'; key: string; id: CategoryPick; title: string }
-  | { kind: 'cards'; key: string; id: CategoryPick; cards: readonly ReactNode[] }
+  | { kind: 'title'; key: string; id: CatalogBlock['id']; title: string; action?: BlockAction }
+  | { kind: 'cards'; key: string; id: CatalogBlock['id']; cards: readonly ReactNode[] }
 
 /** The narrowest a card gets: four fit the modal's usual width, more on a wider one. */
 const CARD_MIN = 150
@@ -33,8 +41,8 @@ function scrollParent(node: HTMLElement | null): HTMLElement | null {
 }
 
 function rowsOf(blocks: readonly CatalogBlock[], columns: number): Row[] {
-  return blocks.flatMap(({ id, title, cards }) => [
-    { kind: 'title' as const, key: `t-${id}`, id, title },
+  return blocks.flatMap(({ id, title, cards, action }) => [
+    { kind: 'title' as const, key: `t-${id}`, id, title, action },
     ...Array.from({ length: Math.ceil(cards.length / columns) }, (_, row) => ({
       kind: 'cards' as const,
       key: `c-${id}-${String(row)}`,
@@ -72,8 +80,21 @@ export function CardSkeletons({ columns, count }: { columns: number; count: numb
   )
 }
 
-function Title({ title }: { title: string }) {
-  return <h2 className="pb-2 pt-4 text-[13px] font-medium text-main first:pt-0">{title}</h2>
+function Title({ title, action }: { title: string; action?: BlockAction }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 pb-2 pt-4 first:pt-0">
+      <h2 className="text-[13px] font-medium text-main">{title}</h2>
+      {action && (
+        <button
+          type="button"
+          onClick={action.onClick}
+          className="rounded-md text-[12px] text-secondary transition-colors hover:text-main focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
+        >
+          {action.label}
+        </button>
+      )}
+    </div>
+  )
 }
 
 /** Calls `onNear` when the end of the list comes within a screen of the view, as the person scrolls. */
@@ -149,7 +170,7 @@ function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
             style={{ transform: `translateY(${String(item.start - margin)}px)` }}
           >
             {row.kind === 'title' ? (
-              <Title title={row.title} />
+              <Title title={row.title} action={row.action} />
             ) : (
               <div style={{ paddingBottom: GAP }}>
                 <Cards columns={columns}>{row.cards}</Cards>
@@ -203,9 +224,9 @@ export function CatalogRows({
       {rows.length > VIRTUAL_FROM ? (
         <VirtualRows rows={rows} columns={columns} />
       ) : (
-        blocks.map(({ id, title, cards }) => (
+        blocks.map(({ id, title, cards, action }) => (
           <section key={id} data-category={id} className="pb-2">
-            <Title title={title} />
+            <Title title={title} action={action} />
             <Cards columns={columns}>{cards.map(({ node }) => node)}</Cards>
           </section>
         ))

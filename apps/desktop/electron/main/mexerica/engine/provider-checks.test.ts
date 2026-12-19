@@ -449,3 +449,25 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
     assert.deepEqual(await run('list'), { status: 'unreached' })
   })
 }
+
+test('a listed output type that is not text comes back with the model', async (t) => {
+  const baseUrl = await local(t, (_, response) =>
+    response.end(
+      JSON.stringify({
+        data: [
+          { id: 'lab/chat', architecture: { output_modalities: ['text'] } },
+          { id: 'lab/picture', architecture: { output_modalities: ['image', 'text'] } },
+          { id: 'lab/film', architecture: { output_modalities: ['video'] } },
+          { id: 'lab/voice', architecture: { output_modalities: ['audio'] } },
+          { id: 'lab/plain' },
+        ],
+      }),
+    ),
+  )
+
+  assert.deepEqual(await providerChecks('list', { baseUrl, protocol, apiKey }, t.signal), {
+    status: 'ok',
+    models: ['lab/chat', 'lab/picture', 'lab/film', 'lab/voice', 'lab/plain'],
+    kinds: { 'lab/picture': 'image', 'lab/film': 'video', 'lab/voice': 'audio' },
+  })
+})
