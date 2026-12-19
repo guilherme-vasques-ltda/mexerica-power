@@ -28,7 +28,9 @@ const intent = (turnId: string, userId: string, teamId?: string) => ({
   updatedAt: now,
 })
 const turnsLeft = async () =>
-  (await idleCompactions().find({ sessionId }).toArray()).map((doc) => doc.turnId).sort()
+  (await idleCompactions().find({ sessionId }).toArray())
+    .map((doc) => doc.turnId)
+    .sort((a, b) => a.localeCompare(b))
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('idle compactions in the deletion registry', () => {
   beforeAll(connectDb)
