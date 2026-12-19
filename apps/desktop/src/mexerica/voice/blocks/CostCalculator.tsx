@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 import { inputClasses } from '../../../views/settings/styles'
-import { approxUsd, calculate, calculatorUnit } from '../cost'
+import { approxUsd, calculate, calculatorUnit, dayText } from '../cost'
 import { costBlockName, costProviderName } from '../cost-names'
 import { SettingsCard, SettingsRow } from '../SettingsCard'
 
@@ -37,7 +37,7 @@ export function CostCalculator({ prices }: { prices: VoicePrice[] }) {
         >
           {t("Price from {provider}'s page, checked on {day}", {
             provider: costProviderName(price.provider),
-            day: price.checkedAt,
+            day: dayText(price.checkedAt),
           })}
         </a>
       }

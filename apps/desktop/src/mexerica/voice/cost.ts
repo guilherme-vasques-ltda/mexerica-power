@@ -154,6 +154,14 @@ export function approxUsd(usd: number, language: string = locale): string {
   return t('≈ {amount}', { amount: money(usd) })
 }
 
+/** A table day ("2026-12-19") as a date in the app's language. */
+export function dayText(day: string, language: string = locale): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString(language, {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  })
+}
+
 export function usdText(usd: number, language: string = locale): string {
   return new Intl.NumberFormat(language, { style: 'currency', currency: 'USD' }).format(usd)
 }

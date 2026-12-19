@@ -5,6 +5,7 @@ import {
   approxUsd,
   calculate,
   calculatorUnit,
+  dayText,
   estimateText,
   parseCostSummary,
   parseVoiceCost,
@@ -111,6 +112,11 @@ test('an estimate is always marked approximate, and a use without a price says s
   assert.equal(approxUsd(0.004, 'en'), '≈ less than $0.01')
   assert.equal(estimateText({ estimateUsd: null }), 'No estimate')
   assert.equal(estimateText({ estimateUsd: 0.25, upTo: true }), 'up to ≈ $0.25')
+})
+
+test("the price table's day reads in the app's language", () => {
+  assert.equal(dayText('2026-12-19', 'en'), 'Dec 19, 2026')
+  assert.equal(dayText('2026-12-19', 'pt-BR'), '19 de dez. de 2026')
 })
 
 test('the use reads in words: minutes, characters or uses', () => {

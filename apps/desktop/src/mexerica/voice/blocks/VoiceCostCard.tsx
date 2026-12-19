@@ -2,7 +2,7 @@ import clsx from 'clsx'
 
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
-import { approxUsd, COST_BLOCKS, estimateText, usdText, useText } from '../cost'
+import { approxUsd, COST_BLOCKS, dayText, estimateText, usdText, useText } from '../cost'
 import { costBlockName } from '../cost-names'
 import { SettingsCard, SettingsRow } from '../SettingsCard'
 import { useSaveCostCap } from '../use-voice-cost'
@@ -12,9 +12,6 @@ import { CostCalculator } from './CostCalculator'
 import type { VoiceCost } from '../cost'
 
 const CAP_CHOICES = [5, 10, 25, 50, 100] as const
-
-const dayText = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
 /**
  * The month on the person's own keys, block by block, at the providers' list prices: always an
