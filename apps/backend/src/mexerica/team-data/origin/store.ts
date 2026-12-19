@@ -45,6 +45,8 @@ export type Job = {
   /** The domains the receipt covers; a domain added later reopens the job. */
   covered?: string[]
   receipt?: { at: Date; counts: Record<string, Record<string, number>> }
+  /** The account made anonymous at its due date, before its receipt (MEP-1272). */
+  anonymized?: { at: Date; fields: string[]; copies?: Record<string, number>; copiesAt?: Date }
   createdAt: Date
   updatedAt: Date
 }

@@ -18,6 +18,8 @@ export type AgentConversationPerson = {
   avatarURL?: string
   /** Former team member (removed, or account deleted) — render dimmed with a "Deactivated" tag. */
   deactivated?: boolean
+  /** Mexerica: the account was deleted and anonymized; shown as "Removed person". */
+  removed?: true
 }
 
 /** Who in the team may open a session without an invite; only a chat offers 'reply'. */
@@ -201,7 +203,9 @@ export type AgentMessageMetadata = {
     avatarURL?: string
     agentRuntime?: AgentProvider
     /** An agent token's message: the user it acts for. */
-    onBehalfOf?: { id: string; displayName: string }
+    onBehalfOf?: { id: string; displayName: string; removed?: true }
+    /** Mexerica: the person's account was deleted; the name is the app's own label. */
+    removed?: true
   }
   source: 'nuphos' | 'slack' | 'discord' | 'lark' | 'whatsapp' | 'agent.thread' | 'agent.resource'
   sentAt: string

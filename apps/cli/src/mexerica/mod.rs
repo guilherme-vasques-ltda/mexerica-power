@@ -9,6 +9,7 @@ pub mod files_upload;
 pub mod lang;
 pub mod private;
 pub mod projects;
+pub mod removed;
 pub mod storage;
 pub mod transcription;
 pub mod ui_blocks;

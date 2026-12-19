@@ -1205,6 +1205,7 @@ private val AVATAR = 20.dp
 @Composable
 private fun SenderAvatar(post: ChannelPost) {
     if (post.isAgent) { AgentAvatar(post.senderId, runtime = post.runtime, size = AVATAR); return }
+    if (post.removed) { ai.nuphos.android.mexerica.removed.RemovedPersonAvatar(AVATAR); return }
     Box(Modifier.size(AVATAR).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center) {
         Text(post.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() },

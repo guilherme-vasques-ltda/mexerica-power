@@ -41775,6 +41775,64 @@
         }
       }
     },
+    "Removed person" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Persona eliminada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personne supprimée"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orang yang dihapus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除されたユーザー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제된 사용자"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pessoa removida"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บุคคลที่ถูกลบ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除的用户"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除的使用者"
+          }
+        }
+      }
+    },
     "Replace" : {
       "localizations" : {
         "es" : {
@@ -110074,31 +110132,31 @@
         }
       }
     },
-    "Within 30 days of your request, your account is disabled and we automatically delete your sign-ins and sessions, password vault, personal memories and instructions, devices registered for notifications, unfinished connections to other services, the data Mexerica keeps about you, and the AI run records linked to you. Your personal GitHub and Linear connections and your photo are removed right away. Teams where you are the only owner are deleted too, and their data is erased 30 days later; if you own a team with other members, transfer it first. Conversations and some integration records are erased in a later step we are completing; contact support if you want them removed sooner." : {
+    "Within 30 days of your request, your account is disabled and anonymized: we permanently remove your email address, name, photo, phone number and sign-in methods (password, Apple, Google and company sign-in), and we automatically delete your sign-ins and sessions, password vault, personal memories and instructions, devices registered for notifications, unfinished connections to other services, the data Mexerica keeps about you, and the AI run records linked to you. Your personal GitHub and Linear connections and your photo are removed right away. Messages you left in teams that continue stay with the team and show as “Removed person”, with no name, email or photo. Teams where you are the only owner are deleted too, and their data is erased 30 days later; if you own a team with other members, transfer it first. The rest of your conversations and some integration records are erased in a later step, already without your name, email or photo; contact support if you want them removed sooner." : {
       "comment" : "Legal text",
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En un plazo de 30 días desde tu solicitud, tu cuenta se desactiva y eliminamos automáticamente tus accesos y sesiones, el baúl de contraseñas, tus memorias e instrucciones personales, los dispositivos registrados para notificaciones, las conexiones a otros servicios que quedaron a medias, los datos que Mexerica guarda sobre ti y los registros técnicos de ejecución de la IA vinculados a ti. Tus conexiones personales de GitHub y Linear y tu foto se eliminan al momento. Los equipos en los que eres el único propietario también se eliminan, y sus datos se borran 30 días después; si eres propietario de un equipo con otros miembros, transfiérelo antes. Las conversaciones y algunos registros de integraciones se borran en una etapa posterior que estamos completando; contacta con soporte si quieres que se eliminen antes."
+            "value" : "En un plazo de 30 días desde tu solicitud, tu cuenta se desactiva y se anonimiza: eliminamos para siempre tu correo electrónico, nombre, foto, teléfono y formas de iniciar sesión (contraseña, Apple, Google e inicio de sesión de empresa), y eliminamos automáticamente tus accesos y sesiones, el baúl de contraseñas, tus memorias e instrucciones personales, los dispositivos registrados para notificaciones, las conexiones con otros servicios que quedaron a medias, los datos que Mexerica guarda sobre ti y los registros técnicos de ejecución de la IA vinculados a ti. Tus conexiones personales de GitHub y Linear y tu foto se eliminan en el acto. Los mensajes que dejaste en equipos que siguen activos se quedan con el equipo y aparecen como “Persona eliminada”, sin nombre, correo ni foto. Los equipos de los que eres el único propietario también se eliminan, y sus datos se borran 30 días después; si eres propietario de un equipo con otros miembros, transfiérelo antes. El resto de tus conversaciones y algunos registros de integraciones se eliminan en una etapa posterior, ya sin tu nombre, correo ni foto; si quieres que se eliminen antes, contacta con soporte."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em até 30 dias após o pedido, sua conta é desativada e apagamos automaticamente seus acessos e sessões, o cofre de senhas, suas memórias e instruções pessoais, os aparelhos cadastrados para notificações, conexões com outros serviços que ficaram pela metade, os dados que o Mexerica guarda sobre você e os registros técnicos de execução da IA ligados a você. Suas conexões pessoais do GitHub e do Linear e sua foto saem na hora. Equipes em que você é o único dono também são excluídas, e os dados delas são apagados 30 dias depois; se você é dono de uma equipe com outros membros, transfira a equipe antes. As conversas e alguns registros de integrações são apagados numa etapa posterior, que estamos concluindo; se quiser a remoção deles antes, fale com o suporte."
+            "value" : "Em até 30 dias após o pedido, sua conta é desativada e anonimizada: apagamos de vez seu e-mail, nome, foto, telefone e formas de entrar (senha, Apple, Google e login da empresa), e apagamos automaticamente seus acessos e sessões, o cofre de senhas, suas memórias e instruções pessoais, os aparelhos cadastrados para notificações, conexões com outros serviços que ficaram pela metade, os dados que o Mexerica guarda sobre você e os registros técnicos de execução da IA ligados a você. Suas conexões pessoais do GitHub e do Linear e sua foto saem na hora. As mensagens que você deixou em equipes que continuam ficam com a equipe e passam a aparecer como “Pessoa removida”, sem nome, e-mail ou foto. Equipes em que você é o único dono também são excluídas, e os dados delas são apagados 30 dias depois; se você é dono de uma equipe com outros membros, transfira a equipe antes. O restante das suas conversas e alguns registros de integrações são apagados numa etapa posterior, já sem seu nome, e-mail ou foto; se quiser a remoção antes, fale com o suporte."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提交请求后 30 天内，你的账号会被停用，我们会自动删除你的登录和会话、密码保险库、个人记忆和指令、用于通知的已登记设备、未完成的其他服务连接、Mexerica 保存的关于你的数据，以及与你相关的 AI 运行记录。你的个人 GitHub 和 Linear 连接以及头像会立即移除。你作为唯一所有者的团队也会被删除，其数据在 30 天后清除；如果你拥有的团队还有其他成员，请先转让该团队。对话和部分集成记录会在我们正在完成的后续步骤中删除；如需更早删除，请联系支持团队。"
+            "value" : "在你提出请求后的 30 天内，你的账号会被停用并匿名化：我们会永久删除你的电子邮箱、姓名、照片、电话号码和登录方式（密码、Apple、Google 和企业登录），并自动删除你的登录和会话、密码保险库、个人记忆和指令、用于通知的已注册设备、与其他服务未完成的连接、Mexerica 保存的关于你的数据，以及与你相关的 AI 运行技术记录。你的个人 GitHub 和 Linear 连接以及你的照片会立即删除。你在仍然存在的团队中留下的消息会留给团队，并显示为“已删除的用户”，不再显示姓名、电子邮箱或照片。你是唯一所有者的团队也会被删除，其数据会在 30 天后清除；如果你拥有一个还有其他成员的团队，请先转让。你的其余对话和部分集成记录会在之后的步骤中删除，届时已不含你的姓名、电子邮箱或照片；如果你希望更早删除，请联系支持团队。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提出請求後 30 天內，你的帳號會被停用，我們會自動刪除你的登入與工作階段、密碼保險庫、個人記憶與指示、用於通知的已登記裝置、未完成的其他服務連線、Mexerica 保存的關於你的資料，以及與你相關的 AI 執行紀錄。你的個人 GitHub 與 Linear 連線及大頭貼會立即移除。你是唯一擁有者的團隊也會被刪除，其資料在 30 天後清除；如果你擁有的團隊還有其他成員，請先轉讓該團隊。對話與部分整合紀錄會在我們正在完成的後續步驟中刪除；如需更早刪除，請聯絡支援團隊。"
+            "value" : "在你提出請求後的 30 天內，你的帳號會被停用並匿名化：我們會永久刪除你的電子郵件、姓名、照片、電話號碼和登入方式（密碼、Apple、Google 和企業登入），並自動刪除你的登入和工作階段、密碼保險庫、個人記憶和指示、用於通知的已註冊裝置、與其他服務未完成的連線、Mexerica 保存的關於你的資料，以及與你相關的 AI 執行技術記錄。你的個人 GitHub 和 Linear 連線以及你的照片會立即刪除。你在仍然存在的團隊中留下的訊息會留給團隊，並顯示為“已刪除的使用者”，不再顯示姓名、電子郵件或照片。你是唯一擁有者的團隊也會被刪除，其資料會在 30 天後清除；如果你擁有一個還有其他成員的團隊，請先轉讓。你的其餘對話和部分整合記錄會在之後的步驟中刪除，屆時已不含你的姓名、電子郵件或照片；如果你希望更早刪除，請聯絡支援團隊。"
           }
         }
       }

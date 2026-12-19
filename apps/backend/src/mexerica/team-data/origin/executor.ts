@@ -5,6 +5,8 @@ import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
 
+import { anonymize } from './anonymize'
+
 import {
   LostLease,
   Superseded,
@@ -177,6 +179,7 @@ async function step(job: Job, token: string, plan: Plan, target: Target): Promis
       break
     }
     case 'parents':
+      await anonymize(job, token, plan.parent, target, destroying)
       if (plan.pending.length)
         return { state: 'held', reason: 'pending_domains', detail: plan.pending.join(',') }
       // The parent and the mark that it went are one write: a crash between them cannot leave a
