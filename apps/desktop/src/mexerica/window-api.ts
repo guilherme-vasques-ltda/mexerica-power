@@ -7,6 +7,7 @@ import type { ComputerWaitWindowApi } from './computer-wait/window-api'
 import type { AudioToolsWindowApi } from './voice/audio-tools-window-api'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { BergaOperation, BergaResponse } from './berga/contract'
+import type { BlindPickRequest } from './blind-pick/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
@@ -223,6 +224,7 @@ type MexericaBridge = AiBridge & {
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse>
   mexericaTaskPlan: PlanRequest
+  mexericaBlindPick: BlindPickRequest
   mexericaSharedTaskEpoch: () => Promise<number | null>
   onMexericaSharedTaskScope: (listener: (epoch: number) => void) => () => void
   mexericaSharedTasks: (scope: TaskScope, op: TaskOperation) => Promise<TaskResult>

@@ -31,6 +31,7 @@ import { supportPreloadApi } from './support-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
+import type { BlindPickArgs } from '../../src/mexerica/blind-pick/contract'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
 import type { CatalogProject } from '../../src/mexerica/composio/contract'
@@ -226,6 +227,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...chatPreviewsPreloadApi,
     ...projectsPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
+    mexericaBlindPick: (...args: BlindPickArgs) =>
+      ipcRenderer.invoke('agent:mexericaBlindPick', ...args),
     ...sharedTasksPreloadApi,
     ...personalAreasPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),

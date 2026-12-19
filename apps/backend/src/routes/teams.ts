@@ -15,6 +15,7 @@ import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-hi
 import { zv } from '@/lib/validate'
 import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
+import { createBlindPickRoutes } from '@/mexerica/blind-pick/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { officialMcpRoutes } from '@/mexerica/official-mcp/routes'
@@ -342,6 +343,7 @@ teamScoped.route('/personal-people/v1', createPersonalPeopleRoutes())
 teamScoped.route('/personal-notes/v1', createPersonalNotesRoutes())
 teamScoped.route('/mexerica-projects', createProjectRoutes())
 teamScoped.route('/mexerica-task-plans', createTaskPlanRoutes())
+teamScoped.route('/mexerica-blind-picks', createBlindPickRoutes())
 teamScoped.route('/mexerica-shared-tasks', createSharedTaskRoutes())
 teamScoped.route('/database-connections', databaseConnectionsRoutes)
 teamsRoutes.route('/:teamId', teamScoped)

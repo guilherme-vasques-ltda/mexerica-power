@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { adminChannels } from './admin'
+import { blindPickChannels } from './blind-pick'
 import { connectAiChannels } from './connect-ai'
 import { engineChannels } from './engine-choice'
 import { deviceAppsChannels } from './device-apps'
@@ -19,6 +20,7 @@ export const mexericaAgentChannels = {
   ...messageQueueChannels,
   ...machineMemoryChannels,
   ...taskPlanChannels,
+  ...blindPickChannels,
   ...sharedTaskChannels,
   ...adminChannels,
   ...reactionChannels,

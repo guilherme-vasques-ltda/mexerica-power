@@ -187,7 +187,13 @@ function SummaryBody({
             failed={requestsFailed}
             onSelect={select}
           />
-          {conversation && <ChatSummaryTaskActions conversation={conversation} teamId={teamId} />}
+          {conversation && (
+            <ChatSummaryTaskActions
+              conversation={conversation}
+              teamId={teamId}
+              onOpenSession={onOpenSession}
+            />
+          )}
           {!loaded && <Skeleton />}
           <SummaryLayout
             key={teamId}
