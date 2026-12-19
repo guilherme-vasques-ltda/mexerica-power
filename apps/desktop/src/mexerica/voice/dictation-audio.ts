@@ -24,9 +24,7 @@ export function dictationAudioText(provider: SpeechToText): string | null {
 /** The notice about Meta, in plain words, shown before the first Muse dictation. */
 export function museNoticeText(): string[] {
   return [
-    t(
-      'When you pick Muse, the audio of your dictation goes to Meta and is handled under its terms.',
-    ),
+    `${t('When you pick Muse, the audio of your dictation goes to Meta and is handled under its terms.')} ${t('Meta does not promise a date for deleting it.')}`,
     t(
       "Meta's terms list Muse as a standard model, so Meta does not use what you send to train its models. A key that came with a Meta coding subscription is different: it starts in contributor mode, where Meta may use what you send for training until you change that in your Meta account, and Meta allows that key only in its coding tool.",
     ),

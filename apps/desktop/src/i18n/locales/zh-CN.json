@@ -4363,6 +4363,7 @@
   "Messages brought from the phone when it was linked. Off: only you see them here.": "关联时从手机导入的消息。关闭时：只有你能在这里看到。",
   "Messages with customers.": "与客户的消息。",
   "Meta Ads": "Meta Ads",
+  "Meta does not promise a date for deleting it.": "Meta 没有承诺删除这段音频的期限。",
   "Meta's terms list Muse as a standard model, so Meta does not use what you send to train its models. A key that came with a Meta coding subscription is different: it starts in contributor mode, where Meta may use what you send for training until you change that in your Meta account, and Meta allows that key only in its coding tool.": "Meta 的条款将 Muse 列为标准模型,因此 Meta 不会用你发送的内容训练其模型。随 Meta 编程订阅附带的密钥不同:它默认处于贡献者模式,在你于 Meta 账户中更改该设置之前,Meta 可能会将你发送的内容用于训练;而且 Meta 只允许在其编程工具中使用该密钥。",
   "Metadata only": "仅元数据",
   "Methods": "方法",

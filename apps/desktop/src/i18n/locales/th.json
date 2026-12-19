@@ -4363,6 +4363,7 @@
   "Messages brought from the phone when it was linked. Off: only you see them here.": "ข้อความที่ดึงมาจากโทรศัพท์ตอนเชื่อมต่อ ปิด: มีเพียงคุณที่เห็นข้อความเหล่านี้ที่นี่",
   "Messages with customers.": "ข้อความกับลูกค้า",
   "Meta Ads": "Meta Ads",
+  "Meta does not promise a date for deleting it.": "Meta ไม่ได้สัญญาว่าจะลบเสียงนั้นภายในเวลาใด",
   "Meta's terms list Muse as a standard model, so Meta does not use what you send to train its models. A key that came with a Meta coding subscription is different: it starts in contributor mode, where Meta may use what you send for training until you change that in your Meta account, and Meta allows that key only in its coding tool.": "ข้อกำหนดของ Meta จัดให้ Muse เป็นโมเดลมาตรฐาน Meta จึงไม่ใช้สิ่งที่คุณส่งไปเพื่อฝึกโมเดลของตน คีย์ที่มาพร้อมการสมัครสมาชิกด้านการเขียนโปรแกรมของ Meta ต่างออกไป: คีย์นั้นเริ่มในโหมดผู้ร่วมให้ข้อมูล ซึ่ง Meta อาจใช้สิ่งที่คุณส่งไปเพื่อการฝึกจนกว่าคุณจะเปลี่ยนการตั้งค่านั้นในบัญชี Meta และ Meta อนุญาตให้ใช้คีย์นั้นได้เฉพาะในเครื่องมือเขียนโปรแกรมของตนเท่านั้น",
   "Metadata only": "เฉพาะเมทาดาทา",
   "Methods": "วิธีการ",

@@ -4363,6 +4363,7 @@
   "Messages brought from the phone when it was linked. Off: only you see them here.": "リンク時にスマートフォンから取り込んだメッセージです。オフ: ここではあなただけが見られます。",
   "Messages with customers.": "顧客とのメッセージ。",
   "Meta Ads": "Meta Ads",
+  "Meta does not promise a date for deleting it.": "Metaはその音声を削除する期限を約束していません。",
   "Meta's terms list Muse as a standard model, so Meta does not use what you send to train its models. A key that came with a Meta coding subscription is different: it starts in contributor mode, where Meta may use what you send for training until you change that in your Meta account, and Meta allows that key only in its coding tool.": "Metaの規約ではMuseは標準モデルに分類されているため、Metaは送信された内容をモデルのトレーニングに使いません。Metaのプログラミング用サブスクリプションに付属するキーは別です。そのキーはコントリビューターモードで始まり、Metaのアカウントで設定を変えるまで、送信内容がトレーニングに使われることがあります。また、Metaはそのキーを自社のプログラミングツールでのみ許可しています。",
   "Metadata only": "メタデータのみ",
   "Methods": "手順",
