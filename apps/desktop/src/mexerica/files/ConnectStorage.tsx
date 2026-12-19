@@ -6,7 +6,7 @@ import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { Field, LoadFailed, SectionHeader } from '../../views/settings/shared'
+import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
 
 import { connectDraft, connectProblems, serviceGuide } from './connect'
@@ -66,6 +66,18 @@ function ConnectedCard({
   )
 }
 
+/** Where the value is in the service's panel: closed until the person asks. */
+function WhereToFind({ children }: { children: string }) {
+  return (
+    <details className="group text-[12px] text-tertiary">
+      <summary className="w-fit cursor-pointer list-none rounded text-secondary underline underline-offset-2 outline-none hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus [&::-webkit-details-marker]:hidden">
+        {t('Where do I find this?')}
+      </summary>
+      <p className="mt-1.5 leading-relaxed">{children}</p>
+    </details>
+  )
+}
+
 const FIELDS: { key: ConnectField; label: () => string; secret?: true }[] = [
   { key: 'bucket', label: () => t('Bucket name') },
   { key: 'region', label: () => t('Region') },
@@ -110,7 +122,10 @@ function ConnectForm({
     region: help.place,
     endpoint: help.place,
     accessKeyId: help.keys,
-    secretAccessKey: changing ? t('Enter the secret key again to save the change.') : '',
+    secretAccessKey: '',
+  }
+  const notes: Partial<Record<ConnectField, string>> = {
+    secretAccessKey: changing ? t('Enter the secret key again to save the change.') : undefined,
   }
   const examples: Record<ConnectField, string> = {
     bucket: 'team-files',
@@ -150,16 +165,12 @@ function ConnectForm({
   }
 
   return (
-    <form className="space-y-5" onSubmit={submit} data-testid="storage-connect-form">
+    <form className="space-y-6" onSubmit={submit} data-testid="storage-connect-form">
       <div>
         <p id="storage-service-label" className="text-[12.5px] font-medium text-secondary">
           {t('Choose the service')}
         </p>
-        <p className="mb-2 text-[12px] text-tertiary">
-          {t(
-            "Don't have an account yet? Pick a service and follow its guide. You pay the service directly.",
-          )}
-        </p>
+        <p className="mb-2 text-[12px] text-tertiary">{t('You pay the service directly.')}</p>
         <ServicePicker
           services={services}
           selected={service.id}
@@ -171,25 +182,36 @@ function ConnectForm({
         {help.note && <p className="mt-2 text-[12px] text-secondary">{help.note}</p>}
       </div>
       <ServiceSteps service={service} steps={help.steps} />
-      {fields.map(({ key, label, secret }) => (
-        <Field key={key} label={label()} hint={hints[key] || undefined}>
-          <input
-            type={secret ? 'password' : 'text'}
-            autoComplete="off"
-            spellCheck={false}
-            name={key}
-            value={input[key]}
-            placeholder={secret ? undefined : t('Example: {example}', { example: examples[key] })}
-            aria-invalid={wrong.includes(key) ? true : undefined}
-            onChange={(event) => set(key, event.target.value)}
-            className={clsx(
-              inputClasses,
-              key !== 'bucket' && 'font-mono',
-              wrong.includes(key) && 'border-warning',
-            )}
-          />
-        </Field>
-      ))}
+      <div className="space-y-4">
+        {fields.map(({ key, label, secret }) => (
+          <div key={key} className="space-y-1.5">
+            <label
+              htmlFor={`storage-${key}`}
+              className="block text-[12.5px] font-medium text-secondary"
+            >
+              {label()}
+            </label>
+            <input
+              id={`storage-${key}`}
+              type={secret ? 'password' : 'text'}
+              autoComplete="off"
+              spellCheck={false}
+              name={key}
+              value={input[key]}
+              placeholder={secret ? undefined : t('Example: {example}', { example: examples[key] })}
+              aria-invalid={wrong.includes(key) ? true : undefined}
+              onChange={(event) => set(key, event.target.value)}
+              className={clsx(
+                inputClasses,
+                key !== 'bucket' && 'font-mono',
+                wrong.includes(key) && 'border-warning',
+              )}
+            />
+            {notes[key] && <p className="text-[12px] text-tertiary">{notes[key]}</p>}
+            {hints[key] && <WhereToFind>{hints[key]}</WhereToFind>}
+          </div>
+        ))}
+      </div>
       <div className="flex flex-wrap justify-end gap-2">
         {onCancel && (
           <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
@@ -239,7 +261,7 @@ export function ConnectStoragePage({ teamId, onBack }: { teamId: string; onBack:
       <SectionHeader
         title={t('Connect my storage')}
         description={t(
-          "Keep your Bots' new files in a bucket that is yours. Mexerica tests the bucket before saving, and your secret key never comes back to the app.",
+          "Your Bots' new files go to a storage space of yours. Mexerica tests it before saving.",
         )}
       />
       {page.isPending && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}
