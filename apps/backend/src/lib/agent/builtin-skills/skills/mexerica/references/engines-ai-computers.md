@@ -28,7 +28,6 @@ Connect and manage all AI sources in one screen:
 ### Watching a Computer's Screen Live
 - In Mexerica Desktop, a Linux computer's screen (including Boxes) can arrive over a faster direct connection when the server is set up for it; if that connection can't be made, the app quietly keeps the usual one. Nothing to turn on, and taking or handing back control works the same way.
 - iPhone, Android, Mac and Windows computers keep the usual connection for now.
-- A computer's owner can turn the faster connection off on that computer with an advanced start-up setting; the screen then keeps the usual connection.
 
 ### Device Apps (`Settings → Device apps`, macOS 14+ & iOS)
 When the server administrator turns it on, grants private Bots controlled per-Bot access to native OS apps:

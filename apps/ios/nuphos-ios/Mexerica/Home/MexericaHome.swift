@@ -43,6 +43,7 @@ final class MexericaHome {
 
     var searchOpen = false
     var showAccount = false
+    var railOpen = false
     var tasksView: TasksView = .list
     var sheet: SectionSheet?
     var toast: Toast?
