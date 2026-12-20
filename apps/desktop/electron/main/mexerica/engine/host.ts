@@ -3,10 +3,20 @@ import { rmSync } from 'node:fs'
 
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
-import { encode, readBinding, resolveBinding, runtimeBinding, unavailable } from './bindings.ts'
+import {
+  bindingSession,
+  claimToolCall,
+  encode,
+  isManaged,
+  readBinding,
+  resolveBinding,
+  runtimeBinding,
+  unavailable,
+} from './bindings.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
-import { checkedTools, projectSettings } from './policy.ts'
+import { checkedTools, engineProtocol, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
+import { turnHistory } from './responses-history.ts'
 import { inspectWorker, runTurn } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
@@ -14,11 +24,6 @@ import type { TurnPermission } from './grant.ts'
 import type { Identity } from './profile.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
-type Session = {
-  histories: Map<string, unknown[]>
-  tokens: number
-  active: Map<string, AbortController>
-}
 type Options = Sources & {
   root: string
   file: string
@@ -31,10 +36,9 @@ type Options = Sources & {
 /** Main-process API only. No CLI, shell, remote create request or default account. */
 export class EngineHost {
   private readonly options: Options
-  private readonly sessions = new Map<string, Session>()
+  private readonly sessions = new Map<string, ReturnType<typeof bindingSession>>()
   private readonly changing = new Set<string>()
   private epoch = 0
-
   constructor(options: Options) {
     this.options = options
   }
@@ -86,12 +90,7 @@ export class EngineHost {
 
   private session(account: string) {
     if (this.changing.has(account)) throw unavailable()
-    // Mark the session before the first await. Late reads must not undo a sign-out.
-    const session = this.sessions.get(account) ?? {
-      histories: new Map<string, unknown[]>(),
-      tokens: 0,
-      active: new Map<string, AbortController>(),
-    }
+    const session = this.sessions.get(account) ?? bindingSession()
 
     this.sessions.set(account, session)
 
@@ -122,10 +121,11 @@ export class EngineHost {
 
     if (turn?.revision && turn.revision !== binding.revision) throw unavailable()
     const connection = await resolveBinding(this.options, identity, binding, turn, folder)
+    const protocol = engineProtocol(connection, isManaged(binding))
 
     check()
 
-    return { ...profile, connection }
+    return { ...profile, connection: { ...connection, protocol } }
   }
 
   async probe(id: string) {
@@ -221,7 +221,7 @@ export class EngineHost {
     try {
       const permission = grant?.claim(this.options.identity(), id, turn.conversation)
 
-      await this.execute(id, { ...request, grant: permission })
+      return await this.execute(id, { ...request, grant: permission })
     } finally {
       grant?.revoke()
     }
@@ -230,11 +230,8 @@ export class EngineHost {
   private async execute(id: string, turn: Turn) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
-    const { account, home, bytes, connection, binding, check, session, tools } = await this.ready(
-      id,
-      turn,
-    )
-
+    const ready = await this.ready(id, turn)
+    const { account, home, bytes, connection, binding, check, session, tools } = ready
     const slot = turn.revision ? turn.conversation : ''
 
     if (session.active.has(slot)) throw unavailable()
@@ -260,7 +257,8 @@ export class EngineHost {
 
       return value
     }
-    const historyId = JSON.stringify([binding.revision, turn.conversation])
+    const allowedTools = turn.tools ? checkedTools(turn.tools) : tools
+    const history = turnHistory(ready, turn, allowedTools)
 
     session.active.set(slot, controller)
     try {
@@ -274,8 +272,9 @@ export class EngineHost {
           signal,
           monitorAccount: this.options.monitorAccount?.(),
           key,
-          tools: turn.tools ? checkedTools(turn.tools) : tools,
-          history: session.histories.get(historyId),
+          tools: allowedTools,
+          ...history.launch,
+          claimToolCall: (callId) => claimToolCall(session.toolCalls, history.id, callId),
           check: current,
         },
         connection.baseUrl,
@@ -283,8 +282,9 @@ export class EngineHost {
       )
 
       current()
-      session.histories.set(historyId, reply.history)
       session.tokens += reply.tokens
+
+      return history.finish(reply)
     } finally {
       session.active.delete(slot)
       controller.abort()

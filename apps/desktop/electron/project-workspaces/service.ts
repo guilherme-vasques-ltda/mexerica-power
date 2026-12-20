@@ -9,6 +9,7 @@ import { stillCurrent } from '../account-request.ts'
 import { callJson } from '../agent/http.ts'
 import { localTerminals } from '../local-terminal.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
+import { waitForClones } from '../mexerica/project-clone/clone.ts'
 import { digest } from '../project-memory/sources-git.ts'
 
 import { processes } from './command-processes.ts'
@@ -102,7 +103,10 @@ export async function requireNewConversation(account: SignedIn, teamId: string, 
 }
 
 export function registerWorkspaceTurnGuard() {
-  validateWorkspaceTurns(validateConversationWorktree)
+  validateWorkspaceTurns(async (turn) => {
+    await waitForClones(turn)
+    await validateConversationWorktree(turn)
+  })
 }
 
 export async function validateConversationWorktree({

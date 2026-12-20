@@ -227,6 +227,7 @@ test('advertises support for role avatars', async () => {
     mexericaEngineProfileSwitch: 1,
     mexericaEngineModelList: 1,
     channelReplyFailures: true,
+    equivalentFallbackModels: 1,
     teamDefaultModel: 1,
     botResourceMonitor: 1,
     turnUndo: 1,
