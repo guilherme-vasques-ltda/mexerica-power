@@ -1,0 +1,300 @@
+version: 1
+recipes:
+  - name: exa-public
+    kind: search
+    tier: free
+    priority: 10
+    enabledByDefault: true
+    pricing:
+      perCallUsd: 0
+      perItemUsd: 0
+    transport: mcp-http
+    endpoint: https://mcp.exa.ai/mcp
+    toolName: web_search_exa
+    args:
+      query: ${query}
+      numResults: ${count}
+      type: auto
+    recentArgs:
+      query: ${query}
+      numResults: ${count}
+      type: auto
+      startPublishedDate: ${sinceIso}
+    parser: exa-text
+
+  - name: duckduckgo
+    kind: search
+    tier: free
+    priority: 20
+    enabledByDefault: true
+    pricing:
+      perCallUsd: 0
+      perItemUsd: 0
+    transport: http
+    method: POST
+    url: https://html.duckduckgo.com/html/
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+      Accept: text/html
+    form:
+      q: ${query}
+      kl: wt-wt
+    recent:
+      form:
+        q: ${query}
+        kl: wt-wt
+        df: ${range}
+    ranges:
+      day: d
+      week: w
+      month: m
+      year: y
+    parser: duckduckgo-html
+
+  - name: brave
+    kind: search
+    tier: paid
+    priority: 30
+    enabledByDefault: true
+    secretRef:
+      provider: brave
+      required: true
+    pricing:
+      perCallUsd: 0.005
+      perItemUsd: 0
+    transport: http
+    method: GET
+    url: https://api.search.brave.com/res/v1/web/search
+    headers:
+      Accept: application/json
+      X-Subscription-Token: ${apiKey}
+    params:
+      q: ${query}
+      count: ${count}
+    recent:
+      params:
+        q: ${query}
+        count: ${count}
+        freshness: ${range}
+    ranges:
+      day: pd
+      week: pw
+      month: pm
+      year: py
+    parser: json
+    resultsPath: web.results
+    itemMap:
+      title: title
+      url: url
+      snippet: description
+      date: age
+
+  - name: tavily
+    kind: search
+    tier: paid
+    priority: 40
+    enabledByDefault: true
+    secretRef:
+      provider: tavily
+      required: true
+    pricing:
+      perCallUsd: 0.008
+      perItemUsd: 0
+    transport: http
+    method: POST
+    url: https://api.tavily.com/search
+    headers:
+      Content-Type: application/json
+      Authorization: Bearer ${apiKey}
+    json:
+      query: ${query}
+      max_results: ${count}
+      search_depth: basic
+    recent:
+      json:
+        query: ${query}
+        max_results: ${count}
+        search_depth: basic
+        days: ${days}
+    parser: json
+    resultsPath: results
+    itemMap:
+      title: title
+      url: url
+      snippet: content
+      date: published_date
+
+  - name: direct-html
+    kind: fetch
+    tier: free
+    priority: 10
+    enabledByDefault: true
+    pricing:
+      perCallUsd: 0
+      perItemUsd: 0
+    transport: http
+    method: GET
+    url: ${url}
+    headers:
+      Accept: text/html,application/xhtml+xml,text/plain;q=0.9
+    parser: direct-html
+
+  - name: hn-algolia
+    kind: social
+    tier: free
+    priority: 10
+    enabledByDefault: true
+    platform: hn
+    pricing:
+      perCallUsd: 0
+      perItemUsd: 0
+    transport: http
+    method: GET
+    url: https://hn.algolia.com/api/v1/search_by_date
+    params:
+      query: ${query}
+      tags: story
+      hitsPerPage: ${count}
+    recent:
+      params:
+        query: ${query}
+        tags: story
+        hitsPerPage: ${count}
+        numericFilters: created_at_i>${sinceEpoch}
+    parser: json
+    resultsPath: hits
+    itemMap:
+      title: title
+      url: url
+      snippet: story_text
+      date: created_at
+      author: author
+      likes: points
+      comments: num_comments
+      fallbackUrlTemplate: https://news.ycombinator.com/item?id=${objectID}
+
+  - name: exa-reddit
+    kind: social
+    tier: free
+    priority: 20
+    enabledByDefault: true
+    platform: reddit
+    pricing:
+      perCallUsd: 0
+      perItemUsd: 0
+    transport: mcp-http
+    endpoint: https://mcp.exa.ai/mcp
+    toolName: web_search_exa
+    args:
+      query: site:reddit.com ${query}
+      numResults: ${count}
+      type: auto
+    recentArgs:
+      query: site:reddit.com ${query}
+      numResults: ${count}
+      type: auto
+      startPublishedDate: ${sinceIso}
+    parser: exa-text
+
+  - name: exa-x
+    kind: social
+    tier: free
+    priority: 30
+    enabledByDefault: true
+    platform: x
+    pricing:
+      perCallUsd: 0
+      perItemUsd: 0
+    transport: mcp-http
+    endpoint: https://mcp.exa.ai/mcp
+    toolName: web_search_exa
+    args:
+      query: site:x.com OR site:twitter.com ${query}
+      numResults: ${count}
+      type: auto
+    recentArgs:
+      query: site:x.com OR site:twitter.com ${query}
+      numResults: ${count}
+      type: auto
+      startPublishedDate: ${sinceIso}
+    parser: exa-text
+
+  - name: reddit-public
+    kind: social
+    tier: free
+    priority: 40
+    enabledByDefault: false
+    platform: reddit
+    pricing:
+      perCallUsd: 0
+      perItemUsd: 0
+    transport: http
+    method: GET
+    url: https://www.reddit.com/search.json
+    headers:
+      Accept: application/json
+      User-Agent: MexericaWebSearch/1.0
+    params:
+      q: ${query}
+      limit: ${count}
+      sort: new
+    recent:
+      params:
+        q: ${query}
+        limit: ${count}
+        sort: new
+        t: ${range}
+    ranges:
+      day: day
+      week: week
+      month: month
+      year: year
+    parser: json
+    resultsPath: data.children
+    itemMap:
+      title: data.title
+      url: data.url
+      snippet: data.selftext
+      date: data.created_utc
+      author: data.author
+      likes: data.ups
+      comments: data.num_comments
+
+  - name: tavily-social
+    kind: social
+    tier: paid
+    priority: 50
+    enabledByDefault: true
+    platforms:
+      - x
+      - reddit
+      - hn
+    secretRef:
+      provider: tavily
+      required: true
+    pricing:
+      perCallUsd: 0.008
+      perItemUsd: 0
+    transport: http
+    method: POST
+    url: https://api.tavily.com/search
+    headers:
+      Content-Type: application/json
+      Authorization: Bearer ${apiKey}
+    json:
+      query: site:${platformDomain} ${query}
+      max_results: ${count}
+      search_depth: basic
+    recent:
+      json:
+        query: site:${platformDomain} ${query}
+        max_results: ${count}
+        search_depth: basic
+        days: ${days}
+    parser: json
+    resultsPath: results
+    itemMap:
+      title: title
+      url: url
+      snippet: content
+      date: published_date

@@ -522,6 +522,7 @@ expect 0 "path-case: sem colisoes de caixa no repositorio" node "$root/scripts/c
 
 # ---- GitHub release drafts ---------------------------------------------------
 expect 0 "github-release: testes unitarios passam" node --test "$root/scripts/mexerica/github-release.test.mjs"
+expect 0 "release-draft: fluxo so cria rascunho, com permissoes minimas" node --test "$root/scripts/mexerica/release-draft-workflow.test.mjs"
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."

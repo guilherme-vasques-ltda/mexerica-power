@@ -29,7 +29,7 @@ export const REPORT_CARD_TTL_MS = 60 * 60_000
 /** A report, text and facts together, never passes this. */
 export const REPORT_MAX_BYTES = 1_000_000
 
-const LIMITS = { title: [5, 200], description: [20, 20_000], steps: [0, 10_000] } as const
+export const LIMITS = { title: [5, 200], description: [20, 20_000], steps: [0, 10_000] } as const
 
 export type ReportToolDeps = {
   store: SupportReportStore
@@ -115,7 +115,7 @@ export async function proposeReport(
       `and a button to send it to the ${BRAND_NAME} team or dismiss it. Point to the card in one short sentence in their language. ` +
       `The card opens in the ${BRAND_NAME} Desktop app; on another app, tell them to open this chat on the Desktop to send it. ` +
       'They can add screenshots there and mark each one that goes. ' +
-      'Never say it was sent: only their button sends it. To change the text, call this tool again for a new card.',
+      'Never say it was sent: only their button sends it. On an app that supports it, the person can also edit the text in the card before sending; if they ask you to change it, call this tool again for a new card.',
   })
 }
 

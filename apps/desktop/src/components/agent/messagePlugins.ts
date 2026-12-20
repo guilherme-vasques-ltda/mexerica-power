@@ -6,6 +6,7 @@ import { defaultRemarkPlugins } from 'streamdown'
 
 import { remarkCodexDirectives } from '../../lib/codexDirectives'
 import { remarkCallouts } from '../../mexerica/chat-ui/remarkCallouts'
+import { remarkSourceCitations } from '../../mexerica/chat-ui/remarkSourceCitations'
 
 import { hasCodeFence, hasMathBlock, hasMermaidFence } from './messagePluginDetectors'
 import { VisualizeBlock } from './visualize/VisualizeBlock'
@@ -20,6 +21,7 @@ export const messageRemarkPlugins = [
   ...Object.values(defaultRemarkPlugins),
   remarkCodexDirectives,
   remarkCallouts,
+  remarkSourceCitations,
 ]
 
 // A ```nuphos-visualize fence runs its HTML in a sandboxed frame; elsewhere it stays code.

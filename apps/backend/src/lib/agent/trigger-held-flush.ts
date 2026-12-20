@@ -24,10 +24,20 @@ export async function flushHeldDeliveries(
     return
   }
   const deliveries = (claim.payload as { coalesced?: number } | undefined)?.coalesced ?? 1
+  const metaOptions = claim.coalesced
+    ? claim.deliveryIds.length > 0
+      ? { deliveryIds: claim.deliveryIds }
+      : {}
+    : {
+        ...(claim.meta?.deliveryId ? { deliveryId: claim.meta.deliveryId } : {}),
+        ...(claim.meta?.source ? { webhookSource: claim.meta.source } : {}),
+        ...(claim.meta?.event ? { webhookEvent: claim.meta.event } : {}),
+      }
 
   logEvent('info', 'webhook.held_fired', { trigger_id: triggerId, deliveries })
   const { run } = await fireTrigger(trigger, claim.payload, {
     runKind: deliveryRunKind(trigger.triggerType),
+    ...metaOptions,
   }).catch((error: unknown) => {
     logError('webhook.held_lost', error, { trigger_id: triggerId, deliveries })
 

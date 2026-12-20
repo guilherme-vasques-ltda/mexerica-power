@@ -5,11 +5,12 @@ import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
 import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
 import { resolveLanguage } from '@/mexerica/error-copy'
+import { checkedMcpCallId, checkedMcpFailure } from '@/mexerica/mcp-call-diagnostic'
 import {
-  checkedMcpCallId,
-  checkedMcpFailure,
-  checkedMcpReply,
-} from '@/mexerica/mcp-call-diagnostic'
+  extractMcpToolName,
+  interceptMcpProxyResponse,
+  negotiateInitializeBody,
+} from '@/mexerica/mcp-extras/proxy-elicitation'
 import {
   DISCOVERY_BODY_LIMIT,
   DISCOVERY_ROUTE,
@@ -28,12 +29,14 @@ import {
 } from '@/mexerica/mcp-discovery/forward-scope'
 import { runQueryMcp } from '@/mexerica/mcp-query-dispatch'
 import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
+import { readCappedBody } from '@/mexerica/strict-json'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import { mcpServerUrlReason, teamMcpServers } from './team-servers'
 
 import type { AgentRef } from '@/lib/agents/identity'
 import type { CatalogBridge } from '@/mexerica/mcp-discovery/bridge'
+import type { ProxyElicitationDeps } from '@/mexerica/mcp-extras/proxy-elicitation'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { AgentVars } from '@/routes/agent-sessions/shared'
 import type { Context } from 'hono'
@@ -50,38 +53,13 @@ const PASSTHROUGH_RESPONSE_HEADERS = ['content-type', 'mcp-session-id', 'cache-c
 
 const MAX_PROXY_BODY_BYTES = 1024 * 1024 // 1 MiB
 
-function tooLargeError(): AppError {
-  return new AppError(413, 'payload_too_large', 'MCP proxy request body exceeds 1 MiB limit.')
-}
-
 async function readBoundedBody(req: Request, maxBytes: number): Promise<Uint8Array> {
-  const declared = Number(req.headers.get('content-length'))
+  const body = await readCappedBody(req, maxBytes)
 
-  if (Number.isFinite(declared) && declared > maxBytes) throw tooLargeError()
+  if (!body)
+    throw new AppError(413, 'payload_too_large', 'MCP proxy request body exceeds 1 MiB limit.')
 
-  const stream = req.body
-
-  if (!stream) return new Uint8Array(0)
-
-  const reader = (stream as ReadableStream<Uint8Array>).getReader()
-  const chunks: Uint8Array[] = []
-  let total = 0
-
-  for (;;) {
-    const { done, value } = await reader.read()
-
-    if (done) break
-    total += value.byteLength
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => {
-        // Ignore stream cancellation error once size limit is exceeded.
-      })
-      throw tooLargeError()
-    }
-    chunks.push(value)
-  }
-
-  return Buffer.concat(chunks, total)
+  return body
 }
 
 export type McpProxyFetch = typeof pinnedFetch
@@ -90,6 +68,7 @@ export type TeamMcpProxyDeps = {
   fetch?: McpProxyFetch
   ordinaryTransport?: NonNullable<Parameters<typeof catalogFetch>[1]>
   getAccess?: typeof getAgentCredentialAccess
+  elicitation?: ProxyElicitationDeps
   discovery?: (request: {
     path: string
     agent: AgentRef
@@ -99,15 +78,7 @@ export type TeamMcpProxyDeps = {
   }) => Promise<CatalogBridge | undefined>
 }
 
-/**
- * Proxies one Streamable HTTP MCP request (POST / GET / DELETE) from a runtime
- * session to a team's registered remote MCP server.
- *
- * Every request is authorized against the conversation's live `mcpServerIds`
- * selection, decrypted headers are attached only on the backend, and the
- * outbound dial uses `pinnedFetch` (DNS-pinned per call, private hosts blocked
- * unless `OUTBOUND_ALLOW_PRIVATE_HOSTS` is set, and redirects refused).
- */
+/** Proxies one Streamable HTTP MCP request from a runtime session to a team's MCP server. */
 export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
   const fetchUpstream = deps.fetch ?? pinnedFetch
   const getAccess = deps.getAccess ?? getAgentCredentialAccess
@@ -234,19 +205,43 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     }
 
     await enforceMcpConnectionPolicy(teamId, c.get('agent'), serverObjectId.toHexString(), body)
-
     if (isOrdinaryCatalogForward()) return forward(headers, body)
-    const callId = checkedMcpCallId(body)
+    const nextBody = await negotiateInitializeBody({
+      body,
+      boundaryKind: boundary.kind,
+      ordinaryForward: false,
+      agent: c.get('agent'),
+      teamId,
+      isInteractiveHumanTurn: deps.elicitation?.isInteractiveHumanTurn,
+    })
+    const callId = checkedMcpCallId(nextBody)
 
-    if (callId === undefined) return forward(headers, body)
+    if (callId === undefined && method !== 'GET') return forward(headers, nextBody)
     const locale = resolveLanguage({
       atlasLocale: c.req.header('X-Atlas-Locale'),
       acceptLanguage: c.req.header('Accept-Language'),
     })
 
     try {
-      return await checkedMcpReply(await forward(headers, body), callId, server, locale)
+      const upstream = await forward(headers, nextBody)
+
+      return await interceptMcpProxyResponse({
+        upstream,
+        method,
+        callId,
+        toolName: extractMcpToolName(nextBody),
+        server,
+        teamId,
+        agent: c.get('agent'),
+        requestHeaders: headers,
+        locale,
+        signal: c.req.raw.signal,
+        fetchUpstream: catalogFetch(fetchUpstream, deps.ordinaryTransport),
+        deps: deps.elicitation,
+      })
     } catch (error) {
+      if (callId === undefined) throw error
+
       return c.json(checkedMcpFailure(callId, server, locale, error))
     }
   }
