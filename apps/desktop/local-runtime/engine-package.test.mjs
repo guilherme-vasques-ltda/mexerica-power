@@ -91,6 +91,8 @@ test('each desktop bundle stamp tracks pins and build inputs', (t) => {
     assert.ok(stagedStamp(platform).includes(digestOf(ENGINE_SOURCES)))
   for (const file of [
     '../electron/main/mexerica/engine/inventory.ts',
+    'mexerica/engine/responses-context.mjs',
+    'mexerica/engine/responses-usage.mjs',
     'mexerica/engine/worker.mjs',
   ]) {
     const before = digestOf(ENGINE_SOURCES, dir)

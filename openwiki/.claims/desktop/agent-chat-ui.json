@@ -294,11 +294,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
+          "version": "repo-file-v1:sha256:deef93eba63601c6f663889774f0df247123e646116256bae046af647eede6ac"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+          "version": "repo-file-v1:sha256:d1fafdc2eb65e85fc761f17e7c816ec2bcccc07773aeea8e77482ae5fed5f14a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",
@@ -750,7 +750,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/AppearanceParts.tsx",
-          "version": "repo-file-v1:sha256:cc987b0d61294d6d3cdba261f4d9b0ce46f6d3b5c7735076132d69d7b4cb9d39"
+          "version": "repo-file-v1:sha256:cb18085b3118bfff76eac9a9ef9dae7d9a2dcfa49632f3a32c5ad72a5c2d6f2c"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.test.ts",
@@ -758,7 +758,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/settings/catalog.ts",
-          "version": "repo-file-v1:sha256:3f3c7aad98aed03df7e7db222a998f7013b34e09cfe8aa39a4da9cc907dbed71"
+          "version": "repo-file-v1:sha256:e9a0faa7a77b3ded42daa51fee413b673055c80bb41e769f726a2701c872aeb1"
         }
       ]
     },
@@ -892,11 +892,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:da06db36108176e19ff974ded397ec19e407485df0ec5a2ea4136cedeba0e9be"
+          "version": "repo-file-v1:sha256:deef93eba63601c6f663889774f0df247123e646116256bae046af647eede6ac"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:04a9901e186845343a0194360eb4ba7af4da1f1377bcd83f3d15219588d03800"
+          "version": "repo-file-v1:sha256:d1fafdc2eb65e85fc761f17e7c816ec2bcccc07773aeea8e77482ae5fed5f14a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx",

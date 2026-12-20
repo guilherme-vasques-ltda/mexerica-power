@@ -61,6 +61,7 @@ export function mountSpeechRoute(
         'Too many read-aloud requests; try again later',
       )
     }
+    const at = deps.now()
     const audio = await synthesize(
       provider,
       deps.sealer.open(stored.secret),
@@ -77,8 +78,8 @@ export function mountSpeechRoute(
       provider,
       model: choice.model,
       payerUserId: userId,
-      units: { chars: text.length },
-      at: deps.now(),
+      units: { chars: text.length, ...audio.usage },
+      at,
     })
 
     return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })

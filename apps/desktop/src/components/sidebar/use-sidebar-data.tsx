@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQueryClient } from '@tanstack/react-query'
 import { FileBox } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -11,10 +12,11 @@ import { onChatTitleChanged } from '../../lib/chatTitleEvents'
 import { customResourceNavigationKey } from '../../lib/customResourceNavigation'
 import { cssDurationMs } from '../../lib/motion'
 import { queryKeys } from '../../lib/query/keys'
+import { useSidebarLifecycleListing } from '../../mexerica/conversation-lifecycle/useSidebarLifecycleListing'
 import { readSwrCache, writeSwrCache } from '../../lib/swrCache'
 import { toast } from '../ui/toast'
 
-import { removeChat, retitleChat, useAgentSessions } from './agentSessions'
+import { removeChat, retitleChat } from './agentSessions'
 import { useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
 import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 import { crdCacheKey } from './state'
@@ -129,7 +131,8 @@ export function useSidebarChats({
   onBotArchiveSelect?: (key: string) => void
 }) {
   const client = useQueryClient()
-  const listing = useAgentSessions(teamId)
+  const { lifecycleEnabled, lifecycleFilter, setLifecycleFilter, listing } =
+    useSidebarLifecycleListing(teamId)
   const externalBots = useExternalBots(teamId)
   const agentSessions = listing.data ?? NONE
   const refresh = useCallback(
@@ -146,7 +149,13 @@ export function useSidebarChats({
 
   const [archivingIds, setArchivingIds] = useState<ReadonlySet<string>>(() => new Set())
   const archiving = useRef(new Set<string>())
-  const rawChatItems = useChatItems({ agentSessions, teamId, chatShown, agentSessionId })
+  const rawChatItems = useChatItems({
+    agentSessions,
+    teamId,
+    chatShown,
+    agentSessionId,
+    lifecycleEnabled,
+  })
   const external = new Map(
     externalBots.links.flatMap((bot) =>
       bot.conversations
@@ -263,6 +272,11 @@ export function useSidebarChats({
     archiveChat,
     unlinkChat,
     archivingIds,
+    lifecycle: {
+      enabled: lifecycleEnabled,
+      filter: lifecycleFilter,
+      setFilter: setLifecycleFilter,
+    },
   }
 }
 

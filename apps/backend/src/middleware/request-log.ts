@@ -2,13 +2,14 @@
 import { responseErrorCode } from '@/lib/errors'
 import { trackInFlight } from '@/lib/event-loop-stall'
 import { logEvent } from '@/lib/observability'
+import { isOpenAIAsyncPath } from '@/mexerica/openai-async/privacy'
 import { isSharedTaskPath } from '@/mexerica/shared-tasks/privacy'
 
 import type { MiddlewareHandler } from 'hono'
 
 export function requestLog(log: typeof logEvent = logEvent): MiddlewareHandler {
   return async (c, next) => {
-    if (isSharedTaskPath(c.req.path)) {
+    if (isSharedTaskPath(c.req.path) || isOpenAIAsyncPath(c.req.path)) {
       await next()
 
       return

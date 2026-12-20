@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { connectKubernetesCluster } from '../../lib/kubernetesCluster'
 import { WorkspaceRowLinkProvider } from '../../lib/WorkspaceRowLinkProvider'
+import { SimulatorDockPane } from '../../mexerica/mobile-simulator/SimulatorDockPane.tsx'
 import { ProjectCommandsPanel } from '../../mexerica/project-workspaces/ProjectCommandsPanel.tsx'
 import { DEFAULT_GITLAB_NAV } from '../../views/gitlabNav'
 import { PageMetaContext } from '../pageMetaContext'
@@ -109,7 +110,6 @@ export const WorkspaceTabPane = memo(
       if (paneTeamId) onRequestBindGitlab({ teamId: paneTeamId, tabId })
     }, [paneTeamId, tabId, onRequestBindGitlab])
     const namespace = tab.scope.kind === 'cluster' ? (tab.scope.namespace ?? '') : ''
-
     // RBAC mask re-check: re-fetch the cluster's kubeconfig and point the tab at
     // the returned context before re-probing. For VKE this issues a FRESH
     // credential — VKE materializes in-cluster RBAC bindings at kubeconfig issue
@@ -127,7 +127,6 @@ export const WorkspaceTabPane = memo(
         kubeconfigContextError: null,
       }))
     }, [tab.scope, tabId, updateTab])
-
     const detailSetters = useTabDetailSetters(tabId, updateTab)
     const pageHref = pageLocationForTab(tab).href
     // "Has this team connected a cloud?" — the same question the sidebar's
@@ -169,9 +168,11 @@ export const WorkspaceTabPane = memo(
                   <div className="h-full min-w-0 flex flex-col">
                     <PageMetaContext.Provider value={pageMetaContext}>
                       <KubeContextProvider context={tab.kubeconfigContext}>
-                        {tab.active === 'team.project-commands' &&
-                        tab.projectCommands &&
-                        paneTeamId ? (
+                        {tab.active === 'team.mobile-simulator' ? (
+                          <SimulatorDockPane tab={tab} visible={active && dockVisible} />
+                        ) : tab.active === 'team.project-commands' &&
+                          tab.projectCommands &&
+                          paneTeamId ? (
                           <ProjectCommandsPanel
                             key={tab.id}
                             teamId={paneTeamId}

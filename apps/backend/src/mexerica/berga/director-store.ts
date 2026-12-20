@@ -8,6 +8,7 @@ import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import { MINUTE } from './brief-policy'
 import { DEFAULT_DIRECTOR_SETTINGS } from './director-policy'
 
+import type { LessonConfidence } from './director-lessons-policy'
 import type { DirectorSettings } from './director-policy'
 import type { Scope } from './proposal-store'
 
@@ -34,6 +35,9 @@ export type DirectorLesson = {
   projectId?: string
   words: string
   meaning: string
+  evidence?: string
+  confidence?: LessonConfidence
+  confounded?: boolean
   createdAt: Date
   updatedAt: Date
   via: 'window' | 'chat'
