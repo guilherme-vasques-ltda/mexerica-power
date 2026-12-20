@@ -2,13 +2,15 @@ import { expect, test } from 'bun:test'
 
 import { DICTATION, dictationTranscriptOf } from './dictation'
 import { dictationHints } from './dictation-hints'
+import { googleTranscriptionRequest } from './google-transcription'
 import { pcmToWav, providerRefusal, SPEECH, synthesize } from './speech'
-import {
-  googleTranscriptionRequest,
-  TRANSCRIPTION,
-  transcribe,
-  transcriptOf,
-} from './transcription'
+import { TRANSCRIPTION, transcribe, transcriptOf } from './transcription'
+
+function jsonBody(body: RequestInit['body']) {
+  if (typeof body !== 'string') throw new Error('Expected a JSON request body')
+
+  return JSON.parse(body) as Record<string, unknown>
+}
 
 const audio = { bytes: pcmToWav(Uint8Array.of(0, 0), 16_000), type: 'audio/wav', extension: 'wav' }
 const secret = 'fixture-voice-key'
@@ -69,7 +71,7 @@ test('compare Google dictation contracts without exposing another production mod
   expect(TRANSCRIPTION.google.model).toBe('gemini-3.5-transcribe')
   const legacy = TRANSCRIPTION.google.request(secret, audio, terms)
 
-  expect(JSON.parse(String(legacy.init.body))).not.toHaveProperty('generation_config')
+  expect(jsonBody(legacy.init.body)).not.toHaveProperty('generation_config')
   expect(dictationTranscriptOf('meta', { transcript: '  ' })).toEqual({ text: '', language: null })
   expect(transcriptOf('xai', { text: 'Olá, Ágata.', language: 'pt-BR' })).toEqual({
     text: 'Olá, Ágata.',
@@ -91,6 +93,7 @@ test('a cancelled Grok call cannot deliver a late transcript', async () => {
     async (_url, init) => {
       expect(init?.signal?.aborted).toBe(false)
       stop.abort()
+
       return Response.json({ text: 'Olá, Ágata.', language: 'pt-BR' })
     },
     undefined,
@@ -115,7 +118,8 @@ test('Google reading keeps Flash and Lite explicit, returns measured units, and 
       text,
       async (_url, init) => {
         expect(init?.redirect).toBe('error')
-        requests.push(JSON.parse(String(init?.body)))
+        requests.push(jsonBody(init?.body))
+
         return Response.json({
           steps: [{ content: [{ type: 'audio', data: 'AAA=' }] }],
           usage: { total_input_tokens: 4, total_output_tokens: outputTokens },
@@ -136,6 +140,7 @@ test('Google reading keeps Flash and Lite explicit, returns measured units, and 
       async (_url, init) => {
         expect(init?.signal?.aborted).toBe(false)
         stop.abort()
+
         return Response.json({
           steps: [{ content: [{ type: 'audio', data: 'AAA=' }] }],
         })
@@ -159,7 +164,7 @@ test('Grok reading requests automatic language and spoken normalization without 
     voice: 'eve',
   }).init.body
 
-  expect(JSON.parse(String(body))).toMatchObject({ language: 'auto', text_normalization: true })
+  expect(jsonBody(body)).toMatchObject({ language: 'auto', text_normalization: true })
   expect(providerRefusal(403, 'xai').code).toBe('voice_voice_unavailable')
   expect(providerRefusal(401, 'xai').code).toBe('voice_key_invalid')
 })

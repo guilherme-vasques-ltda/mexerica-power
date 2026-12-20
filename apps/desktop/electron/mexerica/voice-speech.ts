@@ -63,6 +63,7 @@ export async function requestSpeech(
   if (!voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const timeout = accountSignal(account, 90_000)
+
   stop?.throwIfAborted()
   const res = await fetch(`${account.api}${path}`, {
     method: 'POST',
@@ -109,6 +110,7 @@ export async function requestSpeech(
 
   stillCurrent(account)
   stop?.throwIfAborted()
+
   return {
     type,
     ...(body.reserveVersion === 1 &&

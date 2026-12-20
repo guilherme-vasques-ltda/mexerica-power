@@ -269,11 +269,7 @@ function listsAreWhole(body: unknown): boolean {
   return lists.every((field) => whole(voice?.[field]))
 }
 
-/**
- * The capabilities answer read by its HTTP status first: 404 is a server that predates voice and
- * 403 a sign-in that cannot use it from here, whatever the body says (a proxy may send HTML).
- * Both leave voice hidden; any other failure is an error worth retrying.
- */
+/** Hide voice on 404 (older server) or 403 (access denied), regardless of body. Retry other errors. */
 export function capabilitiesFromResponse(status: number, text: string): VoiceCapabilities | null {
   if (status === 404 || status === 403) return null
   if (status < 200 || status > 299) throw new Error(`HTTP ${String(status)}`)

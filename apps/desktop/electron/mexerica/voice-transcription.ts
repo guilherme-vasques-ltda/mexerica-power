@@ -122,6 +122,7 @@ async function dictate(
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const museVersion =
     fields.provider === 'meta' ? await requireMuseDictationVersion(current) : undefined
+
   stop?.throwIfAborted()
   stillCurrent(current)
   const form = new FormData()

@@ -43,6 +43,7 @@ async function interruptibleTake<T>(
     const result = await invoke(requestId)
 
     if (signal.aborted) throw new TakeDiscarded()
+
     return result
   } finally {
     signal.removeEventListener('abort', stop)

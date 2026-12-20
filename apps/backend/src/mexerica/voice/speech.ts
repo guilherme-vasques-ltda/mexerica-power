@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 
+import { pcmToWav } from './pcm-to-wav'
 import { defaultSpeechChoice } from './speech-voices'
 import { deliveryText, elevenVoiceSettings, googleSpeechInput } from './voice-tuning'
 
@@ -107,32 +108,7 @@ export function speechText(value: unknown): string {
   return text
 }
 
-/** A 16-bit mono PCM buffer with the WAV header players need. */
-export function pcmToWav(pcm: Uint8Array, sampleRate = 24_000): Uint8Array<ArrayBuffer> {
-  const header = new DataView(new ArrayBuffer(44))
-  const ascii = (offset: number, text: string) =>
-    Array.from(text).forEach((char, i) => header.setUint8(offset + i, char.charCodeAt(0)))
-
-  ascii(0, 'RIFF')
-  header.setUint32(4, 36 + pcm.length, true)
-  ascii(8, 'WAVE')
-  ascii(12, 'fmt ')
-  header.setUint32(16, 16, true)
-  header.setUint16(20, 1, true)
-  header.setUint16(22, 1, true)
-  header.setUint32(24, sampleRate, true)
-  header.setUint32(28, sampleRate * 2, true)
-  header.setUint16(32, 2, true)
-  header.setUint16(34, 16, true)
-  ascii(36, 'data')
-  header.setUint32(40, pcm.length, true)
-  const wav = new Uint8Array(44 + pcm.length)
-
-  wav.set(new Uint8Array(header.buffer), 0)
-  wav.set(pcm, 44)
-
-  return wav
-}
+export { pcmToWav }
 
 const unreachable = () =>
   new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
@@ -277,6 +253,7 @@ export async function synthesize(
   }
   if (provider !== 'google') return { body: capped(response.body, maxBytes), type: 'audio/mpeg' }
   const raw = await readCapped(response.body, maxBody)
+
   signal?.throwIfAborted()
   const json = (() => {
     try {

@@ -21,6 +21,7 @@ mock.module('./voice-transcription.ts', {
       signal?: AbortSignal,
     ) => {
       transcribing = signal
+
       return new Promise((_resolve, reject) => {
         signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
       })
@@ -67,6 +68,7 @@ test('stopping reading discards audio that arrives after the request is cancelle
 
   globalThis.fetch = () => {
     requested()
+
     return new Promise((resolve) => {
       finish = resolve
     })
