@@ -19,7 +19,6 @@ import { taskChanges } from '../project-workspaces/task-changes.ts'
 import { worktreeAction } from '../project-workspaces/worktree-actions.ts'
 import { queue } from '../project-workspaces/worktree-status.ts'
 
-
 import { projectCommandChannels } from './channels-project-commands.ts'
 import { projectWorkspaceSetChannels } from './channels-project-workspace-sets.ts'
 import { pickPaths } from './dialogs.ts'

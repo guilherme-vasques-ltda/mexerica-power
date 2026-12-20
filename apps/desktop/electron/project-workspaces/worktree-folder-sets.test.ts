@@ -15,7 +15,6 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-
 import { validRegistry } from './registry.ts'
 import { validateSetTurn } from './set-turn.ts'
 import { fixture, git, guard, makeRepo } from './worktree-set-fixture.ts'

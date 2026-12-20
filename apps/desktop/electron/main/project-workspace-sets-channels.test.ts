@@ -5,7 +5,6 @@ import { EventEmitter } from 'node:events'
 import path from 'node:path'
 import { test, mock } from 'node:test'
 
-
 import { fixture } from '../project-workspaces/worktree-set-fixture.ts'
 
 import type { IpcMainInvokeEvent } from 'electron'
