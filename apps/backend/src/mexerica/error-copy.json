@@ -731,7 +731,18 @@
       "ko": "권한 또는 범위가 부족하여 서비스가 액세스를 거부했습니다.",
       "th": "บริการปฏิเสธการเข้าถึงเนื่องจากสิทธิ์หรือขอบเขตไม่เพียงพอ",
       "zh-Hans": "由于权限或范围不足，该服务拒绝了访问。",
-      "zh-Hant": "由於權限或範圍不足，該服務拒絕了存取。"
+      "zh-Hant": "由於權限或範圍不足，該服務拒絕了存取。",
+      "pt-PT": "O serviço recusou o acesso por falta de permissões ou âmbito.",
+      "es-AR": "El servicio rechazó el acceso por falta de permisos o alcance.",
+      "it": "Il servizio ha rifiutato l'accesso per permessi o ambito insufficienti.",
+      "de": "Der Dienst hat den Zugriff wegen fehlender Berechtigungen oder fehlendem Umfang verweigert.",
+      "pl": "Usługa odmówiła dostępu z powodu niewystarczających uprawnień lub zakresu.",
+      "ru": "Сервис отказал в доступе: недостаточно прав или области доступа.",
+      "uk": "Сервіс відмовив у доступі: недостатньо дозволів або області доступу.",
+      "hi": "अनुमतियाँ या दायरा कम होने के कारण सेवा ने पहुँच से इनकार किया।",
+      "bn": "অনুমতি বা পরিসর যথেষ্ট না থাকায় সার্ভিস অ্যাক্সেস প্রত্যাখ্যান করেছে।",
+      "ur": "ناکافی اجازتوں یا دائرہ کار کی وجہ سے سروس نے رسائی سے انکار کر دیا۔",
+      "gn": "Pe servicio ndohejái oike ndaipóri rupi permiso térã alcance oikotevẽva."
     },
     "plugin_target_not_found": {
       "match": "exact",
