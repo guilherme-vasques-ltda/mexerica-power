@@ -107,6 +107,8 @@ async function refresh(doc: PersonalCredential): Promise<PersonalToken | null> {
         accessTokenExpiresAt: tokens.expiresAt,
         updatedAt: new Date(),
       },
+      // A racing refresh that lost may have flagged the grant this one just renewed.
+      $unset: { reconnectRequiredAt: true },
     },
   )
 

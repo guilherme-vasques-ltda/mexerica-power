@@ -120,6 +120,7 @@ describe('getPosthogAccessToken', () => {
     expect(updates[0]?.update.$set).toMatchObject({
       'posthogIntegrations.$.encryptedAccessToken': seal('pha_new'),
       'posthogIntegrations.$.encryptedRefreshToken': seal('phr_2'),
+      'posthogIntegrations.$.reconnectRequired': false,
     })
     invalidatePosthogAccessToken(TEAM_ID, expired.id)
   })

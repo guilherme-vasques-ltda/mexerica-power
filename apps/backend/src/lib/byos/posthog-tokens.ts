@@ -129,6 +129,8 @@ async function refreshBinding(
         : binding.encryptedRefreshToken,
       'posthogIntegrations.$.accessTokenExpiresAt': fresh.expiresAt,
       'posthogIntegrations.$.scope': fresh.scope || binding.scope,
+      // A racing refresh that lost may have flagged the grant this one just renewed.
+      'posthogIntegrations.$.reconnectRequired': false,
       updatedAt: new Date(),
     },
   })

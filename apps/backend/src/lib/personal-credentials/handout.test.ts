@@ -55,9 +55,16 @@ useModels({
       }),
       updateOne: (
         filter: Record<string, unknown>,
-        update: { $set: Partial<PersonalCredential> },
+        update: { $set: Partial<PersonalCredential>; $unset?: Record<string, true> },
       ) => {
-        rows = rows.map((row) => (matches(row, filter) ? { ...row, ...update.$set } : row))
+        rows = rows.map((row) => {
+          if (!matches(row, filter)) return row
+          const next: Record<string, unknown> = { ...row, ...update.$set }
+
+          for (const key of Object.keys(update.$unset ?? {})) delete next[key]
+
+          return next as unknown as PersonalCredential
+        })
 
         return Promise.resolve({})
       },
@@ -128,6 +135,22 @@ describe('personalGithubToken', () => {
     expect(await personalGithubToken('user-3', 7)).toMatchObject({ token: 'ghu_new', expiresAt })
     expect(rows[0]?.encryptedAccessToken).toEqual(sealed('ghu_new'))
     expect(rows[0]?.encryptedRefreshToken).toEqual(sealed('ghr_new'))
+  })
+
+  test('a successful refresh clears a reconnect flag a losing replica set meanwhile', async () => {
+    rows = [credential({ userId: 'user-4', accessTokenExpiresAt: new Date(Date.now() - 1000) })]
+    visibleInstallations = [7]
+    const expiresAt = new Date(Date.now() + 8 * 60 * 60_000)
+
+    refreshResult = () => {
+      rows = rows.map((row) => ({ ...row, reconnectRequiredAt: new Date() }))
+
+      return Promise.resolve({ accessToken: 'ghu_won', refreshToken: 'ghr_won', expiresAt })
+    }
+
+    expect(await personalGithubToken('user-4', 7)).toMatchObject({ token: 'ghu_won' })
+    expect(rows[0]?.reconnectRequiredAt).toBeUndefined()
+    expect(await personalGithubToken('user-4', 7)).toMatchObject({ token: 'ghu_won' })
   })
 
   test('keeps the grant through transient, malformed, or non-revocation refresh failures without flagging it', async () => {
