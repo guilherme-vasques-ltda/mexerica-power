@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">Speichere ein Geheimnis im Tresor</string>
+    <string name="mexerica_vault_card_requested_in">Angefordert in %1$s</string>
+    <string name="mexerica_vault_card_saves">Wird verschlüsselt in deinem Tresor gespeichert.</string>
+    <string name="mexerica_vault_card_who_new">Wer es nutzen kann: du und Bots auf %1$s.</string>
+    <string name="mexerica_vault_card_who_existing">Wer es nutzen kann: bereits freigegebene Geräte.</string>
+    <string name="mexerica_vault_card_placeholder">Füge den Wert ein</string>
+    <string name="mexerica_vault_card_reveal">Werte offenbaren</string>
+    <string name="mexerica_vault_card_hide">Werte ausblenden</string>
+    <string name="mexerica_vault_card_exists">Ein Geheimnis mit diesem Namen existiert bereits; Das Sparen ersetzt seinen Wert auf allen seinen Geräten.</string>
+    <string name="mexerica_vault_card_no_target">Aktiviere den Tresor auf dem Computer dieses Bots in den Desktop-Einstellungen › Tresor.</string>
+    <string name="mexerica_vault_card_footer">Wird nie im Chat oder der KI angezeigt.</string>
+    <string name="mexerica_vault_card_cancel">Abbrechen</string>
+    <string name="mexerica_vault_card_save">Speichern</string>
+    <string name="mexerica_vault_card_replace">Ersetzen</string>
+    <string name="mexerica_vault_card_saving">Sparen…</string>
+    <string name="mexerica_vault_card_failed">Konnte nicht im Tresor gespeichert werden: %1$s</string>
+    <string name="mexerica_vault_card_saved">Im Tresor gespeichert.</string>
+    <string name="mexerica_vault_card_dismissed">Entlassen. Es geht ohne Antwort weiter.</string>
+    <string name="mexerica_vault_card_closed">Diese Anfrage ist geschlossen. Frag im Chat noch einmal nach dem Geheimnis.</string>
+    <string name="mexerica_vault_card_confirm_first">Öffne zum Speichern den Tresor auf diesem Telefon und bestätige dort %1$s.</string>
+</resources>

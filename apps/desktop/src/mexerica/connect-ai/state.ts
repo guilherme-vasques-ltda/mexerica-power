@@ -20,11 +20,19 @@ export function connectAiLinksQuery(userId: string | undefined) {
 
 /** The cards connected on this computer whose runtime still exists here. */
 export function useConnectAiLinks(): ConnectAiLink[] {
-  const user = useCurrentUser()
   const instances = useLocalRuntimeState()?.instances
-  const links = useQuery(connectAiLinksQuery(user?.id), queryClient).data ?? []
+  const { data: links = [] } = useLegacyAiLinks()
 
   return links.filter((link) => instances?.some((item) => item.instanceId === link.instanceId))
+}
+
+export function useLegacyAiLinks(enabled = true) {
+  const user = useCurrentUser()
+
+  return useQuery(
+    { ...connectAiLinksQuery(user?.id), enabled: enabled && Boolean(user?.id) },
+    queryClient,
+  )
 }
 
 export function setConnectAiLinks(userId: string | undefined, links: ConnectAiLink[]) {

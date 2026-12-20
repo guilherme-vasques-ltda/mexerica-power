@@ -14,7 +14,6 @@ import { sessionReleased } from '@/lib/agent/session-released'
 import { startTraceSpan } from '@/lib/agent/tracing'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { AppError } from '@/lib/errors'
-import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { offerComputerWait } from '@/mexerica/computer-wait/admission'
 import { computerWaitBarrier } from '@/mexerica/computer-wait/barrier'
@@ -37,8 +36,6 @@ import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-ex
 import type { UIMessage } from 'ai'
 
 export { queuedChatContext } from './session-queue-body'
-
-const QUEUED_TOKEN_TTL_SECONDS = 8 * 60 * 60
 
 export type QueueableChat = {
   body: AgentChatBody
@@ -240,11 +237,12 @@ export async function launchQueuedChatTurn(
     requestId,
     streamId: chat.streamId,
     userId: actorUserId,
-    nuphosToken: signNuphosToken(actorUserId, QUEUED_TOKEN_TTL_SECONDS),
     locale: chat.locale,
     currentUrl: chat.currentUrl ?? null,
     localToolsEnabled: chat.localTools,
     secretCardEnabled: chat.secretCard,
+    chartTypes: chat.chartTypes,
+    uiCatalog: chat.uiCatalog,
     kubeContext: chat.kubeContext,
     canvasContext: chat.canvasContext,
     diagramId: chat.diagramId,

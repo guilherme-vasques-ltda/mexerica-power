@@ -132,7 +132,7 @@ export async function confirmTotpSetup(userId: string, code: unknown) {
   if (!modifiedCount) {
     throw new AppError(409, 'mfa_already_enabled', 'Two-factor authentication is already on')
   }
-  void notify(account.email, { kind: 'enabled' })
+  void notify(account.email, { kind: 'enabled' }, userId)
 
   return { recoveryCodes: codes }
 }
@@ -141,7 +141,7 @@ export async function disableMfa(userId: string, code: unknown): Promise<void> {
   const email = await verifySecondFactor(userId, code)
 
   await users().updateOne({ _id: new ObjectId(userId) }, { $unset: { mfa: '', mfaPending: '' } })
-  void notify(email, { kind: 'disabled' })
+  void notify(email, { kind: 'disabled' }, userId)
 }
 
 /**
@@ -163,7 +163,7 @@ export async function resetMfaForSupport(userId: string): Promise<boolean> {
     },
   )
   await signOutEverywhere(userId)
-  void notify(account.email, { kind: 'reset' })
+  void notify(account.email, { kind: 'reset' }, userId)
 
   return true
 }
@@ -234,10 +234,11 @@ export async function verifySecondFactor(
     )
 
     if (modifiedCount === 1) {
-      void notify(account.email, {
-        kind: 'recovery-code-used',
-        remaining: mfa.recoveryCodes.length - 1,
-      })
+      void notify(
+        account.email,
+        { kind: 'recovery-code-used', remaining: mfa.recoveryCodes.length - 1 },
+        userId,
+      )
 
       return account.email
     }

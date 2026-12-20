@@ -1,17 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { getConversationBySessionId } from '@/lib/agent/db'
+import { randomUUID } from 'node:crypto'
+
+import * as agentDb from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store/ownership'
 import { backfillRunIndexes, sweepAbandonedAgentRuns } from '@/lib/agent/run-store/run-index'
 import { ownerKey } from '@/lib/agent/run-store/shared'
 import { sweepQueuedSessions } from '@/lib/agent/session-released'
-import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
-import { isBerga } from '@/mexerica/berga/marker'
+import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
+import * as admission from '@/mexerica/handoff-admission'
+import * as fence from '@/mexerica/handoff-turn-fence'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -19,9 +23,13 @@ import { previewSessionAccess } from './credentials-mcp'
 import { nuphosToolsVersion } from './nuphos-tools-mcp'
 import { openConversationSession } from './open-conversation-session'
 import { parseSessionExecutionState } from './runtime-execution-snapshot'
-import { claimRuntimeHandoffs } from './runtime-handoff-claim'
 import {
-  RUNTIME_HANDOFFS_KEY as HANDOFFS_KEY,
+  HANDOFF_MAX_AGE_MS,
+  ackRuntimeHandoff,
+  claimRuntimeHandoffs,
+  requeueRuntimeHandoff,
+} from './runtime-handoff-claim'
+import {
   advertiseRuntimeHandoffs,
   runtimeHandoffField as field,
   sessionHandoff,
@@ -44,16 +52,7 @@ const RUNTIME_OWNED_PHASES = new Set([
   'background_tools',
 ])
 
-/**
- * The sessions whose output this replica still carries. A turn that runs here
- * (a person's turn force-paused by the drain keeps running on the runtime, and
- * its output keeps coming to this replica's connection) or a runtime-started
- * turn whose transcript is open here needs a new carrier. So does a session
- * whose runtime owns work it will continue on its own: its output goes to the
- * connection that last resumed it, and once this replica exits the runtime
- * parks it as "output connection lost" until something resumes the session
- * again. An idle session needs nobody.
- */
+// Sessions whose output this replica still carries; idle sessions need nobody.
 async function sessionsToHandOff(): Promise<TeamSession[]> {
   const sessions = await Promise.all(
     [...sessionsByConversation.values()].map(async (session) => {
@@ -95,26 +94,41 @@ export async function publishRuntimeHandoffs(): Promise<number> {
   for (const client of clients) client.close()
 
   if (handoffs.length === 0) return 0
+  await fence.releasePublishedHandoffAdoptions(sessions, agentDb.releaseConversationHandoffAdoption)
   await advertiseRuntimeHandoffs(handoffs)
 
   return handoffs.length
 }
 
-/**
- * Resume the session on this replica. Its observer then carries the rest of
- * the turn: output opens an autonomous run clients attach to, and the runtime
- * going idle persists it as the next assistant message.
- */
-export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void> {
-  const conversation = await getConversationBySessionId(handoff.conversationId)
+const skipStaleHandoff = (handoff: RuntimeHandoff): 'skipped' => {
+  logEvent('info', 'agent.runtime_handoff.stale_turn_skipped', {
+    team_id: handoff.teamId,
+    session_id: handoff.conversationId,
+  })
+
+  return 'skipped'
+}
+
+/** Resume the session on this replica so its observer carries the rest of the turn. */
+export async function adoptRuntimeHandoff(
+  handoff: RuntimeHandoff,
+): Promise<admission.HandoffAdoptionOutcome> {
+  const conversation = await agentDb.getConversationBySessionId(handoff.conversationId)
 
   if (conversation?.teamId !== handoff.teamId || conversation.userId !== handoff.ownerUserId)
     throw new Error('The handed-off conversation is not in this team')
+  const initialCheck = fence.evaluateHandoffTurn(handoff, conversation)
+
+  if (!initialCheck.ok) return skipStaleHandoff(handoff)
+  const activeTurnMatches = initialCheck.mode === 'active'
+  const activeTurnOrigin = initialCheck.activeTurnOrigin
+
   if (handoff.abandonedStreamId) {
     // A new turn or a runtime move supersedes this stale lease. Never create a
     // replacement runtime session as a side effect of crash recovery.
-    if (!liveAttachment(conversation)) return
-    if (await getActiveAgentRunForSession(handoff.ownerUserId, handoff.conversationId)) return
+    if (!liveAttachment(conversation)) return 'skipped'
+    if (await getActiveAgentRunForSession(handoff.ownerUserId, handoff.conversationId))
+      return 'skipped'
   }
   const { endpoint } = await resolveConversationChatRuntime(handoff.teamId, conversation, {
     userId: handoff.actorUserId,
@@ -125,7 +139,7 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
     handoff.abandonedStreamId &&
     !sameRuntimeUrl(liveAttachment(conversation)?.runtimeUrl, endpoint.url)
   )
-    return
+    return 'skipped'
   const access = await previewSessionAccess(
     handoff.conversationId,
     handoff.teamId,
@@ -135,10 +149,14 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
       external: endpoint.external,
       backendUrl: endpoint.backendUrl,
       humanTurn: handoff.humanTurn,
+      ...(activeTurnMatches && handoff.turnKey ? { turnKey: handoff.turnKey } : {}),
+      ...(activeTurnMatches && handoff.turnKey && (handoff.turnOrigin ?? activeTurnOrigin)
+        ? { turnOrigin: handoff.turnOrigin ?? activeTurnOrigin }
+        : {}),
       parentSessionId: conversation.parentSessionId,
       sessionHomeEpoch: conversation.sessionHomeEpoch,
       bot: isBot(conversation),
-      ...(isBerga(conversation) ? { coordinationOnly: true } : {}),
+      ...(coordinationOnlyFor(conversation) ? { coordinationOnly: true } : {}),
       agentRuntime: endpoint.provider,
       toolsVersion: await nuphosToolsVersion({
         userId: handoff.actorUserId,
@@ -154,67 +172,93 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
     abandonedStreamId &&
     (await withRedis((redis) => redis.get(ownerKey(handoff.ownerUserId, abandonedStreamId))))
   )
-    return
-  // A replica that served this conversation before would reuse its entry
-  // without a session/load, and the output sink left with the draining one.
+    return 'skipped'
   const stale = sessionsByConversation.get(field(handoff))
 
-  if (stale && !stale.activeTurn) {
+  if (stale?.activeTurn) return 'skipped'
+  const adoptionId = randomUUID()
+  const expectedGeneration = conversation.claudeCodePreviewGeneration
+  const input = fence.handoffAdoptionInput(
+    handoff,
+    initialCheck.mode,
+    adoptionId,
+    expectedGeneration,
+  )
+
+  if (!(await agentDb.acquireConversationHandoffAdoption(input))) {
+    const latest = await agentDb.getConversationBySessionId(handoff.conversationId)
+
+    if (fence.evaluateHandoffTurn(handoff, latest).ok) return 'contended'
+
+    return skipStaleHandoff(handoff)
+  }
+  if (stale) {
     stale.stopObserving?.()
     sessionsByConversation.delete(field(handoff))
   }
-  const session = await openConversationSession(
-    handoff.teamId,
-    handoff.conversationId,
-    handoff.actorUserId,
-    conversation.metadata?.locale ?? handoff.locale,
-    endpoint,
-    access.mcpServers,
-    undefined,
-    { provider: endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
-    undefined,
-    handoff.ownerUserId,
-  )
-
-  session.conversationOwnerUserId = handoff.ownerUserId
+  try {
+    await fence.withHandoffAdoptionRenewal(
+      input,
+      (renewal) =>
+        openConversationSession(
+          handoff.teamId,
+          handoff.conversationId,
+          handoff.actorUserId,
+          conversation.metadata?.locale ?? handoff.locale,
+          endpoint,
+          access.mcpServers,
+          undefined,
+          { provider: endpoint.provider ?? 'claude-code', env: access.runtimeEnv },
+          undefined,
+          handoff.ownerUserId,
+          {
+            turnKey: handoff.turnKey,
+            turnOrigin: handoff.turnOrigin,
+            handoffAdoptionId: adoptionId,
+            confirmBeforeLoad: () =>
+              admission.confirmHandoffBeforeLoad({
+                handoff,
+                expectedMode: initialCheck.mode,
+                adoptionId,
+                expectedGeneration,
+                renewal,
+                store: agentDb,
+                hasActiveRun: getActiveAgentRunForSession,
+                claimSessionRun: claimAgentRunForSession,
+              }),
+          },
+        ),
+      agentDb.confirmConversationHandoffAdoption,
+    )
+  } catch (error) {
+    await agentDb
+      .releaseConversationHandoffAdoption(handoff.conversationId, handoff.teamId, adoptionId)
+      .catch(() => null)
+    if (error instanceof admission.HandoffContentionError) return 'contended'
+    if (error instanceof fence.StaleHandoffAbortError) return skipStaleHandoff(handoff)
+    throw error
+  }
   logEvent('info', 'agent.runtime_handoff.adopted', {
     team_id: handoff.teamId,
     session_id: handoff.conversationId,
     handoff_age_ms: Date.now() - handoff.at,
   })
+
+  return 'adopted'
 }
 
 export async function adoptRuntimeHandoffs(
-  adopt: (handoff: RuntimeHandoff) => Promise<void> = adoptRuntimeHandoff,
+  adopt: (handoff: RuntimeHandoff) => Promise<unknown> = adoptRuntimeHandoff,
 ): Promise<void> {
   if (isShuttingDown()) return
-  for (const handoff of await claimRuntimeHandoffs()) {
-    await adopt(handoff).catch(async (error: unknown) => {
-      const offline = error instanceof AppError && error.code === 'runtime_offline'
-      const attempts = (handoff.attempts ?? 0) + (offline ? 0 : 1)
-      const retry = offline || attempts < MAX_ADOPT_ATTEMPTS
 
-      logError('agent.runtime_handoff.adopt_failed', error, {
-        team_id: handoff.teamId,
-        session_id: handoff.conversationId,
-        attempts,
-        retry,
-        offline_cause: offline
-          ? (error.details as { cause?: string } | undefined)?.cause
-          : undefined,
-      })
-      if (retry)
-        await withRedis((redis) =>
-          redis.hsetnx(
-            HANDOFFS_KEY,
-            field(handoff),
-            JSON.stringify({
-              ...handoff,
-              attempts,
-              ...(offline ? { retryAfter: Date.now() + OFFLINE_RETRY_DELAY_MS } : {}),
-            }),
-          ),
-        )
+  for (const handoff of await claimRuntimeHandoffs()) {
+    await admission.runHandoffAdoption(handoff, adopt, {
+      maxAttempts: MAX_ADOPT_ATTEMPTS,
+      maxAgeMs: HANDOFF_MAX_AGE_MS,
+      offlineRetryDelayMs: OFFLINE_RETRY_DELAY_MS,
+      enqueue: (next) => requeueRuntimeHandoff(handoff, next),
+      ack: ackRuntimeHandoff,
     })
   }
 }

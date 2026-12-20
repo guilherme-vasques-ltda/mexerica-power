@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ChevronRight, Code2, Sparkles } from 'lucide-react'
+import { ChevronRight, Code2, MessageSquare } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api, parseAtlasError } from '../../api'
@@ -166,7 +166,7 @@ export function SonarqubeConnectorGuide({
 
       <section>
         <div className="mb-3 flex items-center gap-1.5 px-3 text-[11px] uppercase text-tertiary">
-          <Sparkles className="h-3 w-3 text-primary" strokeWidth={2} />
+          <MessageSquare className="h-3 w-3 text-primary" strokeWidth={2} aria-hidden />
           <span>{t('Suggested for this connector')}</span>
         </div>
         <div className="space-y-0.5">
@@ -177,7 +177,11 @@ export function SonarqubeConnectorGuide({
               onClick={() => openPrompt(prompt)}
               className="group flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left outline-none transition-colors hover:bg-state-hover focus-visible:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
             >
-              <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" strokeWidth={1.8} />
+              <MessageSquare
+                className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary"
+                strokeWidth={1.8}
+                aria-hidden
+              />
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] text-secondary group-hover:text-main">{title}</div>
                 <div className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-tertiary">

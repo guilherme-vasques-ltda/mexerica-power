@@ -1,6 +1,8 @@
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import type { BergaOutcomeKind } from './step-outcome'
+
 export type BergaScope = { teamId: string; userId: string }
 
 /** One unit of work for one of the person's own Bots. `dependsOn` holds earlier step indexes, from 0. */
@@ -25,7 +27,7 @@ export type BergaStepStatus =
   | 'failed'
   | 'stopped'
   | 'skipped'
-export type BergaReasonCode = 'stalled_after_retry' | 'run_crashed'
+export type BergaReasonCode = 'stalled_after_retry' | 'run_crashed' | 'missing_outcome'
 export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
 export type BergaRoute = {
   runtimeId?: string
@@ -33,6 +35,23 @@ export type BergaRoute = {
   effort?: string
   reason: string
   receiptId?: string
+}
+
+export type StoredOutcome = {
+  kind: BergaOutcomeKind
+  summary: string
+  evidence: string
+  remaining: string
+  reportId: string
+  at: Date
+}
+
+export type StoredHeldReport = {
+  status: BergaStepStatus
+  kind?: BergaOutcomeKind
+  summary: string
+  reportId: string
+  at: Date
 }
 
 export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &
@@ -57,9 +76,15 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     reportId?: string
     summary?: string
     reportedAt?: Date
+    /** The structured closing report; once present, later reports are held instead of replacing it. */
+    outcome?: StoredOutcome
+    /** A different report that arrived after the outcome, kept for the owner to review. */
+    heldReport?: StoredHeldReport
     startingAt?: Date
     startedAt?: Date
     finishedAt?: Date
+    /** The one event this step had confirmed in its call, once it set out to create it (voice/relay/event-by-voice.ts). */
+    voiceEvent?: string
   }
 
 export type BergaRequestDoc = {
@@ -68,6 +93,13 @@ export type BergaRequestDoc = {
   teamId: string
   originSessionId: string
   originChannelId?: string
+  /**
+   * The chat that asked was held as started from a live call when this was made. Written with the
+   * request and never changed: every step of it is born held too (voice/relay/origin.ts).
+   */
+  voice?: true
+  /** The call it was confirmed in: its steps start only while that call's permission holds. */
+  voiceCallId?: string
   slot?: number
   parkedSlot?: number
   turnKey: string
@@ -111,6 +143,9 @@ export const LIMITS = {
   prompt: 6000,
   turnKey: 200,
   summary: 1500,
+  evidence: 2000,
+  remaining: 1000,
+  noticeSummary: 200,
   reason: 300,
   deadlineMs: 2 * 60 * 60_000,
   startLeaseMs: 2 * 60_000,
@@ -177,6 +212,14 @@ export async function reserveRequest(doc: BergaRequestDoc) {
   )
 }
 
+export type BergaStepOutcomeView = {
+  kind: BergaOutcomeKind
+  summary: string
+  evidence?: string
+  remaining?: string
+  at: string
+}
+
 export type BergaRequestView = {
   id: string
   title: string
@@ -193,12 +236,19 @@ export type BergaRequestView = {
     sessionId?: string
     reason?: string
     reasonCode?: BergaReasonCode
+    outcome?: BergaStepOutcomeView
+    held?: true
     route?: Omit<BergaRoute, 'receiptId'>
   }[]
 }
 
 /** What a person or BERGA may read: no prompt, brief, report summary or delegation key. */
-export function requestView(doc: BergaRequestDoc): BergaRequestView {
+export function requestView(
+  doc: BergaRequestDoc,
+  audience: 'person' | 'model' = 'person',
+): BergaRequestView {
+  const model = audience === 'model'
+
   return {
     id: doc._id,
     title: doc.title,
@@ -215,6 +265,19 @@ export function requestView(doc: BergaRequestDoc): BergaRequestView {
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
       ...(step.reason ? { reason: step.reason } : {}),
       ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
+      ...(step.outcome
+        ? {
+            outcome: {
+              kind: step.outcome.kind,
+              summary: step.outcome.summary,
+              ...(model
+                ? {}
+                : { evidence: step.outcome.evidence, remaining: step.outcome.remaining }),
+              at: step.outcome.at.toISOString(),
+            },
+          }
+        : {}),
+      ...(step.heldReport ? { held: true as const } : {}),
       ...(step.route
         ? {
             route: {
@@ -228,3 +291,10 @@ export function requestView(doc: BergaRequestDoc): BergaRequestView {
     })),
   }
 }
+
+/** Whether this Task is a step of a request made while the chat that asked was held by a live call. */
+export const bergaVoiceStep = async (sessionId: string) =>
+  (await bergaRequests().findOne(
+    { 'steps.sessionId': sessionId, voice: true },
+    { projection: { _id: 1 } },
+  )) !== null

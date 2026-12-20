@@ -1,3 +1,5 @@
+import { isOutsideOutputBlock } from './outside-content'
+
 const MARKER_TEXT = '[… trecho intermediário omitido pelo Mexerica …]'
 const MARKER = `\n${MARKER_TEXT}\n`
 const MAX_CHANNEL_READ_BYTES = 1_024 * 1_024
@@ -168,12 +170,15 @@ export function shortenToolResult(
     return size > MIN_TEXT_BYTES ? replacement(shortenChannelRead(content, size)) : undefined
   }
   if (typeof content === 'string') return replacement(shortenText(content))
-  if (!Array.isArray(content) || content.length !== 1) return
-  const part: unknown = content[0]
+  if (!Array.isArray(content)) return
+  const note = content.length === 2 && isOutsideOutputBlock(content[0]) ? [content[0]!] : []
+
+  if (content.length !== note.length + 1) return
+  const part: unknown = content[note.length]
 
   if (!isObject(part) || part.type !== 'text' || typeof part.text !== 'string') return
   if (Object.keys(part).length !== 2) return
   const text = shortenText(part.text)
 
-  return text === undefined ? undefined : { content: [{ ...part, text }] }
+  return text === undefined ? undefined : { content: [...note, { ...part, text }] }
 }

@@ -264,13 +264,13 @@ export const SidebarNavItem = memo(function SidebarNavItem({
               >
                 {preview || t('No messages yet')}
               </span>
+              <Fenced className="flex-shrink-0 flex h-[17px] items-center">{edge}</Fenced>
               <span
                 id={`${id}-trailing`}
                 className="flex-shrink-0 flex h-[17px] items-center empty:hidden"
               >
                 {trailing}
               </span>
-              <Fenced className="flex-shrink-0 flex h-[17px] items-center">{edge}</Fenced>
             </span>
           </span>
         </>

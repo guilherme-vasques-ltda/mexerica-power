@@ -337,10 +337,10 @@ object ChatConnectContract {
         return bots to thisBot.takeIf { id -> bots.any { it.id == id } }
     }
 
-    /** The `${scheme}://composio-connection` return's query, or null when it is not one or repeats a key. */
-    fun returnQuery(value: String): Map<String, String>? = runCatching {
+    /** The `${scheme}://<host>` return's query (`composio-connection` unless told), or null when it is not one or repeats a key. */
+    fun returnQuery(value: String, host: String = RETURN_HOST): Map<String, String>? = runCatching {
         val uri = URI(value)
-        if (uri.scheme != BuildConfig.PUBLIC_SCHEME || uri.host != RETURN_HOST || uri.userInfo != null || uri.port != -1 ||
+        if (uri.scheme != BuildConfig.PUBLIC_SCHEME || uri.host != host || uri.userInfo != null || uri.port != -1 ||
             !uri.path.isNullOrEmpty() || uri.fragment != null) return null
         val pairs = uri.rawQuery.orEmpty().split('&').filter(String::isNotEmpty).map { part ->
             val pair = part.split('=', limit = 2)

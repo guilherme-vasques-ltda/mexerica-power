@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 425] -- Keep visual epochs, acknowledgements, and helper lifetime in one owner. */
+/* eslint max-lines: ["error", 500] -- Keep visual epochs, acknowledgements, ink acks, and helper lifetime in one owner. */
 import { spawn } from 'node:child_process'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { isAbsolute } from 'node:path'
@@ -18,6 +18,9 @@ import type {
 import { redactAxLabel } from './decision-client.ts'
 import { isFreshGeometry } from './geometry.ts'
 import type { PointOverlayGeometry } from './point-capture.ts'
+import type { InkOverlayOp } from './ink-controller.ts'
+import type { InkWindow } from './bot-ink.ts'
+import { readInkAck } from './bot-ink.ts'
 
 type Bounds = OverlayTarget['bounds']
 type Options = {
@@ -60,12 +63,23 @@ export function createOverlayHost(options: Options) {
   let latestExpiresAt: number | undefined
   let latestPoints: PointOverlayGeometry | undefined
   let pending: Pending | undefined
+  let pendingInk:
+    | {
+        id: number
+        finish: (res: { ok: boolean; drawnIds: string[]; erased: number; cleared: number }) => void
+      }
+    | undefined
+  let pendingClearInk: ((res: { cleared: number }) => void) | undefined
+  const inkLoss = new Set<(id?: string) => void>()
   let protectedBounds: Bounds | undefined
   let doneUntil = 0
 
   function invalidate() {
     epoch++
     pending?.finish(null)
+    pendingInk?.finish({ ok: false, drawnIds: [], erased: 0, cleared: 0 })
+    pendingClearInk?.({ cleared: 0 })
+    for (const listener of inkLoss) listener()
   }
   function fail(current: ChildProcessWithoutNullStreams) {
     if (child !== current) return
@@ -197,6 +211,27 @@ export function createOverlayHost(options: Options) {
 
           return
         }
+        if (typeof reply.inkRevoked === 'string') {
+          for (const listener of inkLoss) listener(reply.inkRevoked)
+
+          return
+        }
+        if (pendingInk && reply.inkAck === pendingInk.id && typeof reply.ok === 'boolean') {
+          const done = pendingInk.finish
+
+          pendingInk = undefined
+          done(readInkAck(reply))
+
+          return
+        }
+        if (pendingClearInk && typeof reply.inkCleared === 'number') {
+          const done = pendingClearInk
+
+          pendingClearInk = undefined
+          done({ cleared: Math.max(0, reply.inkCleared) })
+
+          return
+        }
         const item = pending
 
         if (!item?.sent) return
@@ -284,6 +319,26 @@ export function createOverlayHost(options: Options) {
     })
   }
   if (!options.deferLaunch) start()
+
+  function inkExchange(payload: object) {
+    const empty = { ok: false, drawnIds: [] as string[], erased: 0, cleared: 0 }
+
+    if (!available()) return Promise.resolve(empty)
+    pendingInk?.finish(empty)
+    const inkId = ++serial
+
+    return new Promise<typeof empty>((resolve) => {
+      const finish = (res: typeof empty) => {
+        clearTimeout(timer)
+        if (pendingInk?.id === inkId) pendingInk = undefined
+        resolve(res)
+      }
+      const timer = setTimeout(() => finish(empty), 1500)
+
+      pendingInk = { id: inkId, finish }
+      if (!send({ ...payload, inkId })) finish(empty)
+    })
+  }
 
   return {
     render(snapshot: unknown, expiresAt?: number, pointGeometry?: PointOverlayGeometry) {
@@ -390,9 +445,47 @@ export function createOverlayHost(options: Options) {
 
       return send({ op: 'shield', displayId, rect })
     },
+    watchInk(frameId: string, window: InkWindow) {
+      return inkExchange({ op: 'watchInk', inkFrameId: frameId, inkWindow: window }).then(
+        ({ ok }) => ok,
+      )
+    },
+    onInkLoss(listener: (id?: string) => void) {
+      inkLoss.add(listener)
+
+      return () => inkLoss.delete(listener)
+    },
+    ink(ops: readonly InkOverlayOp[], displayId?: string, window?: InkWindow, frameId?: string) {
+      return inkExchange({
+        op: 'ink',
+        displayId,
+        inkWindow: window,
+        inkFrameId: frameId,
+        inkOps: ops,
+      })
+    },
+    clearInk(reason: 'user' | 'stop' | 'session' = 'user') {
+      if (!available()) return Promise.resolve({ cleared: 0 })
+      pendingClearInk?.({ cleared: 0 })
+
+      return new Promise<{ cleared: number }>((resolve) => {
+        const timer = setTimeout(() => {
+          pendingClearInk = undefined
+          resolve({ cleared: 0 })
+        }, 500)
+
+        pendingClearInk = (res) => {
+          clearTimeout(timer)
+          pendingClearInk = undefined
+          resolve(res)
+        }
+        if (!send({ op: 'clearInk', reason })) pendingClearInk?.({ cleared: 0 })
+      })
+    },
     hide() {
       invalidate()
       latestPoints = undefined
+      send({ op: 'clearInk', reason: 'stop' })
       send({ op: 'annotations', annotations: [] })
       send({ op: 'hide' })
     },

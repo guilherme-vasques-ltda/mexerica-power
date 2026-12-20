@@ -25,21 +25,30 @@ function instructions(value: unknown) {
     : chatPrompt
 }
 
-export function chatContext(meta: Fields, model: string) {
+export function chatContext(meta: Fields, model: string, available: readonly string[] = [model]) {
   const agent = fields(meta['ai.nuphos/session'])
   const env = fields(agent.env)
   const defaults = fields(meta['ai.nuphos/runtimeDefaults'] ?? {})
 
   if (
     meta['dev.openab/workingDir'] !== undefined ||
-    (defaults.model !== undefined && defaults.model !== model)
+    (defaults.model !== undefined &&
+      (typeof defaults.model !== 'string' ||
+        (defaults.model !== model && !available.includes(defaults.model))))
   )
     throw unavailable()
   const { NUPHOS_TEAM_ID: team, NUPHOS_SESSION_ID: chat } = env
 
   if (typeof team !== 'string' || typeof chat !== 'string' || !team || !chat) throw unavailable()
 
-  return { scope: JSON.stringify([team, chat]), team, chat, env, systemPrompt: agent.systemPrompt }
+  return {
+    scope: JSON.stringify([team, chat]),
+    team,
+    chat,
+    env,
+    systemPrompt: agent.systemPrompt,
+    model: typeof defaults.model === 'string' ? defaults.model : model,
+  }
 }
 
 function credential(value: unknown) {
@@ -69,11 +78,15 @@ function promptText(value: unknown) {
 export function chatTurn(
   runtime: Runtime,
   instanceId: string,
-  session: { id: string; scope: string },
+  session: { id: string; scope: string; model?: string },
   params: Fields,
 ) {
   const meta = fields(fields(params._meta)['dev.openab/sessionMeta'])
-  const { scope, team, chat, env, systemPrompt } = chatContext(meta, runtime.model)
+  const { scope, team, chat, env, systemPrompt, model } = chatContext(
+    meta,
+    session.model ?? runtime.model,
+    runtime.readModels().available,
+  )
 
   if (scope !== session.scope) throw unavailable()
 
@@ -102,6 +115,7 @@ export function chatTurn(
   return {
     request: {
       conversation: session.id,
+      model,
       access: {
         team,
         chat,

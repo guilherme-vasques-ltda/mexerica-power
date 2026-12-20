@@ -674,8 +674,12 @@ private fun ChatRowView(
                     selectable = !row.streaming && text.isNotBlank(),
                     copyText = text.takeIf { !row.streaming && it.isNotBlank() },
                 ) { selecting ->
-                    MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = selecting)
-                } else MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = !row.streaming && text.isNotBlank())
+                    CompositionLocalProvider(ai.nuphos.android.mexerica.chatui.LocalVisualizeUiBlocks provides true) {
+                        MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = selecting)
+                    }
+                } else CompositionLocalProvider(ai.nuphos.android.mexerica.chatui.LocalVisualizeUiBlocks provides true) {
+                    MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = !row.streaming && text.isNotBlank())
+                }
             }
             closing?.let { BotStickerView(it.sticker) }
             if (!row.streaming && text.isNotBlank()) ReadAloudButton(row.id, text)
@@ -692,7 +696,9 @@ private fun ChatRowView(
         is ChatRow.Tool -> {
             val reference = ai.nuphos.android.model.ThreadReference.from(row.part)
             val card = remember(row.part) { ai.nuphos.android.model.ToolCard.from(row.part) }
-            if (row.part.secretRequest != null) SecretCard(row.part, session.reply(after = row.messageId), session)
+            val uiBlock = remember(row.part) { ai.nuphos.android.mexerica.chatui.UiBlock.fromTool(row.part) }
+            if (uiBlock != null) ai.nuphos.android.mexerica.chatui.UiBlockView(uiBlock, onLink)
+            else if (row.part.secretRequest != null) SecretCard(row.part, session.reply(after = row.messageId), session)
             else if (row.part.isIntegrationRequest && !isAnswered(session.messages, row.part)) IntegrationCard(row.part, session, onOpenConnectors)
             else if (card != null) ToolCardView(card)
             else if (reference == null) ToolCallRow(row.part, row.canDecide, session, onOpenTool)
@@ -1238,7 +1244,7 @@ private fun ToolCallRow(part: ChatPart.Tool, canDecide: Boolean, session: ChatSe
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(if (tint == IosOrange) Icons.Outlined.PanTool else Icons.Outlined.Error, null, tint = tint, modifier = Modifier.size(TRACE_ICON_SIZE))
                 Text(toolLineLabel(part), Modifier.weight(1f), style = IosText.subheadline.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 ElapsedBadge(part)
             }
             part.command?.let(ai.nuphos.android.mexerica.MexericaToolLabels::shownValue)?.let {

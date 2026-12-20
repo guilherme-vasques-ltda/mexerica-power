@@ -1,18 +1,22 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 
+import { agentSessionsQuery } from '../../components/sidebar/agentSessions'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { isBotRow } from '../../lib/agentAvatarChoices'
 import { queryClient } from '../../lib/query/client'
 
+import { AutonomyIntro, BotFace } from './AutonomyIntro'
 import { answerAutonomy, BergaError } from './client'
 import { decisionTitle, readLabel, ruleStatus, shortTime, suggestion } from './labels'
 import { bergaKeys } from './queries'
 
+import type { Faces } from './AutonomyIntro'
 import type { Autonomy, AutonomyDecision, AutonomyRule } from './contract'
 
 type Props = {
@@ -21,6 +25,9 @@ type Props = {
   userId: string
   onOpenSession: (sessionId: string) => void
 }
+
+const what = (rule: AutonomyRule) =>
+  rule.kind === 'read' ? readLabel(rule) : (rule.title ?? t('Handoff between Bots'))
 
 function Scope({ rule }: { rule: AutonomyRule }) {
   return (
@@ -127,7 +134,8 @@ function RuleCard({
   autonomy,
   userId,
   onOpenSession,
-}: Props & { rule: AutonomyRule }) {
+  faces,
+}: Props & { rule: AutonomyRule; faces: Faces }) {
   const [decision, setDecision] = useState<AutonomyDecision | null>(null)
   const suggested = rule.status === 'suggested'
   const active = rule.status === 'active'
@@ -156,26 +164,27 @@ function RuleCard({
 
   return (
     <li className="space-y-2 rounded-lg border border-line-control/70 bg-surface-raised p-3 text-[12.5px]">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-secondary">
-        {(suggested || active) && (
-          <StatusDot tone={active ? 'running' : 'unread'} label={ruleStatus(rule.status)} />
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold text-primary [overflow-wrap:anywhere]">
+        <BotFace bot={faces?.find((row) => row.sessionId === rule.originSessionId)} />
+        <bdi>{rule.origin}</bdi>
+        {rule.kind === 'handoff' && (
+          <>
+            <ArrowRight aria-hidden className="size-3.5 text-secondary" />
+            <BotFace bot={faces?.find((row) => isBotRow(row) && row.title === rule.target)} />
+            <bdi>{rule.target}</bdi>
+          </>
         )}
-        {ruleStatus(rule.status)}
-      </div>
-      <div className="[overflow-wrap:anywhere]">
-        <p className="font-semibold text-primary">
-          <bdi>{rule.origin}</bdi>
-          {rule.kind === 'handoff' && (
-            <>
-              <ArrowRight aria-hidden className="mx-1 inline size-3.5 text-secondary" />
-              <bdi>{rule.target}</bdi>
-            </>
+        <span className="ml-auto flex items-center gap-1.5 text-xs font-medium text-secondary">
+          {(suggested || active) && (
+            <StatusDot tone={active ? 'running' : 'unread'} label={ruleStatus(rule.status)} />
           )}
-        </p>
-        <p className="line-clamp-2 text-secondary">
-          {rule.kind === 'read' ? readLabel(rule) : (rule.title ?? t('Handoff between Bots'))}
-        </p>
+          {ruleStatus(rule.status)}
+        </span>
       </div>
+      <p className="line-clamp-2 [overflow-wrap:anywhere]">
+        <span className="text-secondary">{t('What it approves')}: </span>
+        <span className="text-primary">{what(rule)}</span>
+      </p>
       {suggested ? (
         <p className="leading-snug text-primary">{suggestion(rule)}</p>
       ) : (
@@ -210,7 +219,7 @@ function RuleCard({
             disabled={answer.isPending}
             onClick={() => setDecision('revoke')}
           >
-            {t('Revoke')}
+            {t('Turn off')}
           </Button>
         )}
         <Button size="xs" variant="ghost" onClick={() => onOpenSession(rule.originSessionId)}>
@@ -237,30 +246,32 @@ function RuleCard({
 }
 
 export function AutonomyPanel(props: Props) {
-  const { rules } = props.autonomy
+  const { rules, maxUses, days } = props.autonomy
+  const faces = useQuery(agentSessionsQuery(props.teamId), queryClient).data
   const suggestions = rules.filter((rule) => rule.status === 'suggested')
   const active = rules.filter((rule) => rule.status === 'active')
   const history = rules.filter((rule) => rule.status !== 'suggested' && rule.status !== 'active')
   // A refresh that replaces the reviewed revision also closes its confirmation.
   const card = (rule: AutonomyRule) => (
-    <RuleCard key={`${rule.id}:${String(rule.revision)}:${rule.status}`} rule={rule} {...props} />
+    <RuleCard
+      key={`${rule.id}:${String(rule.revision)}:${rule.status}`}
+      rule={rule}
+      faces={faces}
+      {...props}
+    />
   )
 
   return (
     <section aria-label={t('Automatic approvals')} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h2 className="text-[13px] font-semibold text-primary">{t('Automatic approvals')}</h2>
-        <span className="text-xs tabular-nums text-secondary">
-          {t('{active} of {total} active', { active: active.length, total: rules.length })}
-        </span>
+        {rules.length > 0 && (
+          <span className="text-xs tabular-nums text-secondary">
+            {t('{active} of {total} active', { active: active.length, total: rules.length })}
+          </span>
+        )}
       </div>
-      {rules.length === 0 && (
-        <p className="text-[12.5px] text-secondary">
-          {t(
-            'If you approve the same handoff or lookup five times in a row, I’ll ask before approving it for you.',
-          )}
-        </p>
-      )}
+      <AutonomyIntro empty={rules.length === 0} uses={maxUses} days={days} />
       {(suggestions.length > 0 || active.length > 0) && (
         <ul className="flex flex-col gap-2">{[...suggestions, ...active].map(card)}</ul>
       )}

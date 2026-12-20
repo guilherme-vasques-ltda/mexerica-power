@@ -85,8 +85,9 @@ Cinco arquivos, todos pela **regra B** (direitos reservados, uso só dentro da M
 - **Origem:** arte gerada pelo Google Antigravity (gerador de imagens) para a Mexerica, em 05/12/2026, a partir dos conjuntos 3D, e aprovada pelo dono. O fundo branco foi recortado para transparente, e cada imagem foi reduzida de 1024 para 512 px e gravada em PNG com paleta; os metadados da origem não foram mantidos.
 - **Sem texto e sem logo de terceiros:** as imagens não têm letras, marca nem personagem de outra empresa.
 - **Personagens:** são variações do mascote da Mexerica (as Mexeriquinhas do app, em feltro), com direitos reservados como o logo. Não ficam sob a regra A, mesmo parecendo as Mexeriquinhas.
+- **Páginas de entrada do Desktop:** `brand/assets/login/mexeriquinha-feliz.png`, `mexeriquinha-pensativo.png` e `mexeriquinha-preocupado.png` são três derivados destas figurinhas e das Mexeriquinhas base (sem confetes, rosto preocupado), recentralizados em 512 px, com a mesma **regra B**.
 - Cada arquivo está em `brand/ARTE-HASHES.tsv` com o SHA-256 da origem e do arquivo atual.
 
 ## Procedência
 
-`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado, mais as artes adicionadas neste repositório. Os 826 arquivos conferem com o SHA-256 registrado.
+`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado, mais as artes adicionadas neste repositório. Os 829 arquivos conferem com o SHA-256 registrado.

@@ -126,3 +126,25 @@ export function useSaveCopy(teamId: string, bot: string) {
     queryClient,
   )
 }
+
+/** "Upload file": the picker, then the file into the open folder; the lists and quota refresh. */
+export function useBotUpload(teamId: string, bot: string) {
+  return useMutation(
+    {
+      mutationFn: (folder: string) => window.api.mexericaBotStorageUpload(teamId, bot, folder),
+      onSuccess: (name) => {
+        if (name) toast.success(t('“{name}” was uploaded', { name }))
+      },
+      onError: (err) =>
+        deviceOff(err) ? toastDeviceOff() : toast.apiError(t('Could not upload the file'), err),
+      onSettled: () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: filesKey(teamId, bot) }),
+          queryClient.invalidateQueries({
+            predicate: ({ queryKey }) => queryKey[2] === 'mexerica-storage-quota',
+          }),
+        ]),
+    },
+    queryClient,
+  )
+}

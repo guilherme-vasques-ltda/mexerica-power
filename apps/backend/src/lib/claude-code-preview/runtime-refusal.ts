@@ -6,7 +6,12 @@ import { logEvent } from '@/lib/observability'
 import { CodexTurnFailedError, withoutFailureNotice } from './codex-turn-failure'
 import { hostUpdateHint } from './host-minimum-version'
 import { agentHostAway } from './openab-acp-connect'
-import { claudeNotice, runtimeUsageExhaustedMessage, turnFailureCause } from './openab-acp-errors'
+import {
+  claudeNotice,
+  isBalanceExhaustedNotice,
+  runtimeUsageExhaustedMessage,
+  turnFailureCause,
+} from './openab-acp-errors'
 
 import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
 import type { AgentDevice } from '@/lib/agent/devices/store'
@@ -25,8 +30,15 @@ export const isRuntimeRefusal = (error: unknown) =>
 const VERIFICATION_HOLD = /^(?:API Error: )?Your account can['’]t receive replies from Claude\b/u
 
 /** Out of usage that the allowance resetting ends, unlike an account held for verification. */
-export const outOfUsageUntilReset = (error: unknown) =>
-  Boolean(runtimeUsageExhaustedMessage(error)) && !VERIFICATION_HOLD.test(claudeNotice(error) ?? '')
+export function outOfUsageUntilReset(error: unknown): boolean {
+  const notice = claudeNotice(error) ?? ''
+
+  return (
+    !VERIFICATION_HOLD.test(notice) &&
+    !isBalanceExhaustedNotice(notice) &&
+    Boolean(runtimeUsageExhaustedMessage(error))
+  )
+}
 
 /**
  * The provider's own words behind an adapter's refusal: Codex reports them as a failed

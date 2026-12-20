@@ -1,25 +1,37 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
 import { ipcRenderer } from 'electron'
 
+import { botConnectorsPreloadApi } from './bot-connectors-preload'
 import { catalogPreloadApi } from './catalog-preload'
+import { chatPreviewsPreloadApi } from './chat-previews-preload'
+import { computerUsePreloadApi } from './computer-use-preload'
+import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload'
+import { transcriptionPreloadApi } from './transcription-preload'
 import { computerWaitPreloadApi } from './computer-wait-preload'
+import { machineMemoryPreloadApi } from './machine-memory-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { gmailReviewPreloadApi } from './gmail-review-preload'
 import { homePreloadApi } from './home-preload'
+import { mcpIconsPreloadApi } from './mcp-icons-preload'
+import { skillLinksPreloadApi } from './skill-links-preload'
+import { skillsDiscoverPreloadApi } from './skills-discover-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
+import { pluginComponentsPreloadApi } from './plugin-components-preload'
 import { sealedPreloadApi } from './sealed-preload'
+import { personalAreasPreloadApi } from './personal-areas-preload'
 import { searchPreloadApi } from './search-preload'
 import { sharedTasksPreloadApi } from './shared-tasks-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { sessionRecentsPreloadApi } from './session-recents-preload'
 import { storagePreloadApi } from './storage-preload'
+import { supportPreloadApi } from './support-preload'
+import { whatsappPreloadApi } from './whatsapp-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
-import type { BergaOperation } from '../../src/mexerica/berga/contract'
-import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
 import type { CatalogProject } from '../../src/mexerica/composio/contract'
@@ -31,7 +43,6 @@ import type { ConnectionPolicyChange } from '../../src/mexerica/connection-polic
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { PlanArgs } from '../../src/mexerica/task-plan/contract'
-import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
@@ -107,10 +118,18 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:unshareConnection', teamId, connectionId),
     onCatalogConnectionDeepLink: (cb: (payload: unknown) => void) =>
       subscribeDeepLink('deep-link:catalog-connection', cb),
+    onOfficialMcpDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:official-mcp', cb),
+    onGoogleCalendarDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:google-calendar', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
       ipcRenderer.invoke('atlas:connectionNames', target),
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
       ipcRenderer.invoke('atlas:renameConnection', target, change),
+    mexericaTeamDefaultModel: (teamId: string) =>
+      ipcRenderer.invoke('mexerica:teamDefaultModel', teamId),
+    mexericaSaveTeamDefaultModel: (teamId: string, value: unknown) =>
+      ipcRenderer.invoke('mexerica:saveTeamDefaultModel', teamId, value),
     mexericaVoiceCapabilities: () => ipcRenderer.invoke('mexerica:voiceCapabilities'),
     mexericaVoiceKeys: () => ipcRenderer.invoke('mexerica:voiceKeys'),
     mexericaSaveVoiceKey: (provider: string, key: string) =>
@@ -119,14 +138,6 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:testVoiceKey', provider),
     mexericaRemoveVoiceKey: (provider: string) =>
       ipcRenderer.invoke('mexerica:removeVoiceKey', provider),
-    mexericaTranscriptionCapabilities: () =>
-      ipcRenderer.invoke('mexerica:transcriptionCapabilities'),
-    mexericaTranscriptionKeys: () => ipcRenderer.invoke('mexerica:transcriptionKeys'),
-    mexericaSaveTranscriptionKey: (key: string) =>
-      ipcRenderer.invoke('mexerica:saveTranscriptionKey', key),
-    mexericaTestTranscriptionKey: () => ipcRenderer.invoke('mexerica:testTranscriptionKey'),
-    mexericaRemoveTranscriptionKey: () => ipcRenderer.invoke('mexerica:removeTranscriptionKey'),
-    mexericaTranscriptionUsage: () => ipcRenderer.invoke('mexerica:transcriptionUsage'),
     mexericaSpeak: (
       requestId: string,
       provider: string,
@@ -134,6 +145,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       choice?: { model: string | null; voice: string },
     ) => ipcRenderer.invoke('mexerica:speak', requestId, provider, text, choice),
     mexericaSpeechVoices: () => ipcRenderer.invoke('mexerica:speechVoices'),
+    mexericaBotVoices: (teamId: string, botIds: string[]) =>
+      ipcRenderer.invoke('mexerica:botVoices', teamId, botIds),
+    mexericaBotVoice: (teamId: string, botId: string) =>
+      ipcRenderer.invoke('mexerica:botVoice', teamId, botId),
+    mexericaSaveBotVoice: (teamId: string, botId: string, voice: unknown) =>
+      ipcRenderer.invoke('mexerica:saveBotVoice', teamId, botId, voice),
     mexericaSaveSpeechVoice: (provider: string, choice: { model: string | null; voice: string }) =>
       ipcRenderer.invoke('mexerica:saveSpeechVoice', provider, choice),
     mexericaTranscribe: (
@@ -202,18 +219,27 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     },
     ...storagePreloadApi,
     ...pluginsPreloadApi,
-    mexericaBerga: (teamId: string, op: BergaOperation) =>
-      ipcRenderer.invoke('mexerica:berga', teamId, op),
+    ...botConnectorsPreloadApi,
     ...homePreloadApi,
+    ...mcpIconsPreloadApi,
+    ...skillLinksPreloadApi,
+    ...skillsDiscoverPreloadApi,
+    ...chatPreviewsPreloadApi,
     ...projectsPreloadApi,
     ...searchPreloadApi,
     mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     ...sharedTasksPreloadApi,
+    ...personalAreasPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
     ...sessionRecentsPreloadApi,
     ...computerWaitPreloadApi,
+    ...audioToolsPreloadApi,
+    ...voiceCostPreloadApi,
+    ...transcriptionPreloadApi,
+    ...computerUsePreloadApi,
+    ...machineMemoryPreloadApi,
     mexericaSkillPackCapabilities: (teamId: string) =>
       ipcRenderer.invoke('mexerica:skillPackCapabilities', teamId),
     mexericaSkillPacks: (teamId: string, scope?: SkillPackScope) =>
@@ -246,6 +272,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    ...supportPreloadApi,
     mexericaAdmin: (op: AdminOp) => ipcRenderer.invoke('mexerica:admin', op),
     ...enginePreload,
     mexericaAiModels: (userId: string) => ipcRenderer.invoke('agent:mexericaAiModels', userId),
@@ -270,30 +297,6 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...whatsappPreloadApi(),
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
-  }
-}
-
-function whatsappPreloadApi() {
-  return {
-    mexericaWhatsappCapabilities: () => ipcRenderer.invoke('mexerica:whatsappCapabilities'),
-    mexericaWhatsapp: (teamId: string, botId: string, op: WhatsappOp) =>
-      ipcRenderer.invoke('mexerica:whatsapp', teamId, botId, op),
-    mexericaWhatsappPairStart: (teamId: string, botId: string) =>
-      ipcRenderer.invoke('mexerica:whatsappPairStart', teamId, botId),
-    mexericaWhatsappPairStop: (botId: string) =>
-      ipcRenderer.invoke('mexerica:whatsappPairStop', botId),
-    mexericaBotToolsOffer: () => ipcRenderer.invoke('mexerica:botToolsOffer'),
-    mexericaBotTools: (botId: string) => ipcRenderer.invoke('mexerica:botTools', botId),
-    mexericaSaveBotTools: (botId: string, tools: BotTools) =>
-      ipcRenderer.invoke('mexerica:saveBotTools', botId, tools),
-    onMexericaWhatsappPairing: (cb: (message: unknown) => void) => {
-      const handler = (_e: unknown, message: unknown) => cb(message)
-
-      ipcRenderer.on('mexerica:whatsappPairing', handler)
-
-      return () => {
-        ipcRenderer.removeListener('mexerica:whatsappPairing', handler)
-      }
-    },
+    ...pluginComponentsPreloadApi,
   }
 }

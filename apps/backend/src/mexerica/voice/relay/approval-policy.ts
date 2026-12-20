@@ -80,14 +80,20 @@ const explicitPlainTarget = (tool: string, input: unknown) => {
 }
 
 /**
- * Whether the card stays in the app: a tool not known to only read, a read without an explicit
+ * Whether the card stays in the app: a tool not known to only read (but for the one request the
+ * server makes itself), a read without an explicit
  * plain relative target, or a sensitive word, a brace or bracket, or a path outside the plain
  * relative ones in its name, its title or anything in its input.
  */
 export function sensitive(card: { tool: string; title: string; input: unknown }): boolean {
   const tool = voiceNormalize(card.tool).trim()
+  // A request the server itself made for the call to confirm (berga-delegate-voice.ts) reads no
+  // file: it is held to the words below, and no card an agent asks for carries this mark.
+  const serverMade =
+    (card as { server?: unknown }).server === true &&
+    (tool === 'berga_delegate' || tool === 'calendar_create_event')
 
-  if (!READ_TOOLS.has(tool) || !explicitPlainTarget(tool, card.input)) return true
+  if (!serverMade && (!READ_TOOLS.has(tool) || !explicitPlainTarget(tool, card.input))) return true
   const named = [card.tool, card.title, ...strings(card.input)]
   const fragments = [...named, JSON.stringify(card.input) ?? '']
 

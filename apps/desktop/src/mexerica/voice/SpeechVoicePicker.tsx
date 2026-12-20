@@ -1,6 +1,4 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Square, Volume2 } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
@@ -8,14 +6,13 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { onReadingChange, readAloud, readingId, stopReading } from './read-aloud'
+import { stopReading } from './read-aloud'
 import { voiceLabel } from './speech-voices'
 import { voiceKey } from './use-voice'
+import { VoiceSampleButton } from './VoiceSample'
 
 import type { VoiceProvider } from './contract'
 import type { SpeechChoice, SpeechVoiceOffer } from './speech-voices'
-
-const PREVIEW = 'mexerica-voice-preview'
 
 type Offers = Partial<Record<VoiceProvider, SpeechVoiceOffer>>
 
@@ -52,7 +49,6 @@ export function SpeechVoicePicker({
     },
     queryClient,
   )
-  const previewing = useSyncExternalStore(onReadingChange, readingId) === PREVIEW
   const offer = query.data?.[provider]
 
   if (query.isError)
@@ -71,19 +67,6 @@ export function SpeechVoicePicker({
     stopReading()
     save.mutate({ provider, choice: { ...shown, ...change } })
   }
-  const preview = () => {
-    if (previewing) {
-      stopReading()
-
-      return
-    }
-    readAloud(
-      PREVIEW,
-      t('Hi! This is the voice that will read the replies to you.'),
-      provider,
-      shown,
-    ).catch((err: unknown) => toast.apiError(t('Could not play the preview'), err))
-  }
 
   return (
     <div className="space-y-2">
@@ -100,19 +83,15 @@ export function SpeechVoicePicker({
         <AppSelect
           className="flex-1"
           value={shown.voice}
-          options={offer.voices.map((voice) => ({ value: voice, label: voiceLabel(voice) }))}
+          options={offer.voices.map((voice) => ({
+            value: voice,
+            label: voiceLabel(voice, offer.labels),
+          }))}
           onValueChange={(voice) => pick({ voice })}
           ariaLabel={t('Voice')}
           disabled={pending}
         />
-        <Button size="sm" variant="secondary" onClick={preview} aria-pressed={previewing}>
-          {previewing ? (
-            <Square className="h-3.5 w-3.5" strokeWidth={1.8} />
-          ) : (
-            <Volume2 className="h-3.5 w-3.5" strokeWidth={1.8} />
-          )}
-          {previewing ? t('Stop preview') : t('Listen to a preview')}
-        </Button>
+        <VoiceSampleButton provider={provider} choice={shown} />
       </div>
     </div>
   )

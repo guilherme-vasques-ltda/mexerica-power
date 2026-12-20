@@ -45,9 +45,11 @@
     "dev:login": "bun scripts/dev-stack-cli.ts login",
     "dev:join": "bun scripts/dev-stack-cli.ts join",
     "dev:instances": "bun scripts/dev-stack-cli.ts instances",
-    "test": "node --test --experimental-strip-types brand/*.test.ts scripts/*.test.mjs scripts/*.test.ts eslint-rules/*.test.mjs packages/*/src/*.test.mjs",
+    "test": "node --test --experimental-strip-types brand/*.test.ts scripts/*.test.mjs scripts/*.test.ts eslint-rules/*.test.mjs packages/*/src/*.test.mjs 'packages/!(skyberga)/src/*.test.ts' && bun test packages/skyberga/src",
     "lint": "eslint scripts eslint-rules",
     "check:cycles": "node scripts/check-import-cycles.mjs",
+    "check:layers": "node scripts/check-layer-imports.mjs",
+    "check:path-case": "node scripts/check-path-case.mjs",
     "format": "prettier --experimental-cli --write .",
     "format:check": "prettier --experimental-cli --check ."
   },
@@ -66,7 +68,9 @@
     "playwright-core": "1.65.0",
     "prettier": "3.9.6",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.65.0"
+    "typescript-eslint": "^8.65.0",
+    "zod": "^3.23.8",
+    "zod-to-json-schema": "^3.25.0"
   },
   "overrides": {
     "cross-spawn": "^7.1.2"

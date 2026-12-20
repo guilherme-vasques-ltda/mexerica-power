@@ -15,6 +15,8 @@ export const storagePreloadApi = {
     ipcRenderer.invoke('mexerica:storagePlace', teamId, op),
   mexericaBotStorageDownload: (...args: [string | undefined, string, string, string]) =>
     ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
+  mexericaBotStorageUpload: (teamId: string | undefined, sessionId: string, folder: string) =>
+    ipcRenderer.invoke('mexerica:botStorageUpload', teamId, sessionId, folder),
   mexericaBotStorageBytes: (...args: [string | undefined, string, string]) =>
     ipcRenderer.invoke('mexerica:botStorageBytes', ...args),
 }

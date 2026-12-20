@@ -19,18 +19,15 @@ function replaceOnce(source, anchor, replacement) {
  * skills sync at fixed Linux paths; on a desktop both live beside the adapter,
  * and the bridge runs on Electron's own Node.
  */
-/** The MCP bridge beside the adapter, run on Electron's own Node. */
+/**
+ * The MCP bridge beside the adapter. It runs on Electron's own Node because the
+ * bridge config passes ELECTRON_RUN_AS_NODE on from the adapter's env.
+ */
 export function patchDesktopBridge(source) {
-  const patched = replaceOnce(
+  return replaceOnce(
     source,
     "args: ['/opt/nuphos-runtime/mcp-http-bridge.mjs', server.url],",
     "args: [env.NUPHOS_MCP_BRIDGE ?? '/opt/nuphos-runtime/mcp-http-bridge.mjs', server.url],",
-  )
-
-  return replaceOnce(
-    patched,
-    "env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }],",
-    "env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }, { name: 'ELECTRON_RUN_AS_NODE', value: '1' }],",
   )
 }
 
@@ -79,7 +76,7 @@ export function patchDesktopAdapter(source, provider) {
     patched = replaceOnce(
       patched,
       'async prompt(params) {\n        await globalThis.nuphosRefreshSkills?.(this, params);',
-      'async prompt(params) {\n        try {\n            return await this.nuphos_promptTurn(params);\n        } finally {\n            void globalThis.nuphosRefreshSkills?.(this, params, true);\n        }\n    }\n    async nuphos_promptTurn(params) {\n        await globalThis.nuphosRefreshSkills?.(this, params);',
+      'async prompt(params) {\n        try {\n            return await this.nuphos_promptTurn(params);\n        } finally {\n            if (!globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) void globalThis.nuphosRefreshSkills?.(this, params, true);\n        }\n    }\n    async nuphos_promptTurn(params) {\n        if (!globalThis.mexericaVoiceTurnSessions?.has(params.sessionId)) await globalThis.nuphosRefreshSkills?.(this, params);',
     )
   }
   if (provider === 'codex') {

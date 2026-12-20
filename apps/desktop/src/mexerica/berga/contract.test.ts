@@ -15,7 +15,7 @@ import {
   parseRouteView,
   parseTower,
 } from './contract.ts'
-import { stepReason } from './labels.ts'
+import { stepLabel, stepReason } from './labels.ts'
 
 import type { BergaOperation } from './contract.ts'
 
@@ -85,6 +85,42 @@ test('a failed step names its reason in the app only for a code the app knows', 
   assert.equal(unknown.reasonCode, undefined)
   assert.equal(stepReason(unknown), 'Server text')
   assert.equal(stepReason(quiet), undefined)
+})
+
+test('a step outcome and held flag are optional: absent falls back to status, malformed is dropped', () => {
+  const outcome = {
+    kind: 'incomplete',
+    summary: 'Faltou acesso',
+    evidence: 'Checou a pasta\nLinha 2',
+    remaining: 'Liberar a pasta',
+    at: '2026-12-19T12:00:00Z',
+  }
+  const page = parseTower({
+    items: [],
+    requests: [
+      {
+        id: 'r1',
+        title: 'R',
+        steps: [
+          { botId: 'b', title: 'Com desfecho', status: 'blocked', outcome, held: true },
+          { botId: 'b', title: 'Servidor antigo', status: 'done' },
+          { botId: 'b', title: 'Inválido', status: 'done', outcome: { kind: 'other' } },
+          { botId: 'b', title: 'Sem evidência', status: 'ready', reasonCode: 'missing_outcome' },
+        ],
+      },
+    ],
+  })
+  const [full, old, broken, missing] = page.requests[0]!.steps
+
+  assert.deepEqual(full?.outcome, outcome)
+  assert.equal(full?.held, true)
+  assert.equal(stepLabel(full!), 'Incomplete')
+  assert.equal(old?.outcome, undefined)
+  assert.equal(stepLabel(old!), 'Delivered')
+  assert.equal(broken?.outcome, undefined)
+  assert.equal(stepLabel(broken!), 'Delivered')
+  assert.equal(missing?.reasonCode, 'missing_outcome')
+  assert.equal(stepReason(missing!), 'It finished without evidence.')
 })
 
 test('every operation maps to its route under /teams/:teamId/berga', () => {
@@ -886,4 +922,58 @@ test('rule parsing keeps redacted active and closed receipts and omits private e
     assert.deepEqual(parseAutopilotRuleAnswer(receipt), receipt)
   }
   assert.throws(() => parseAutopilotRuleAnswer({ ok: true, rule }))
+})
+
+test('a tower row keeps who asked, its project and its pull requests, and drops what is unsafe', () => {
+  const page = parseTower({
+    items: [
+      {
+        sessionId: 's1',
+        title: 'Ship',
+        status: 'working',
+        updatedAt: '2026-12-17T10:00:00Z',
+        owned: true,
+        requester: { userId: 'u1', name: 'Ana', avatarUrl: 'https://cdn.example/a.png' },
+        project: { id: 'p1', name: 'Site' },
+        prs: [
+          { number: 12, state: 'merged', url: 'https://github.com/o/r/pull/12', repo: 'o/r' },
+          { number: 13, state: 'open', url: 'http://github.com/o/r/pull/13' },
+          { number: -1, state: 'open', url: 'https://github.com/o/r/pull/1' },
+          { number: 14, state: 'draft', url: 'https://github.com/o/r/pull/14' },
+        ],
+      },
+      {
+        sessionId: 's2',
+        title: 'Teammate',
+        status: 'done',
+        updatedAt: '2026-12-17T09:00:00Z',
+        requester: { userId: 'u2', name: 'Duda', avatarUrl: 'http://plain.example/a.png' },
+        project: { id: 'p2' },
+      },
+    ],
+  })
+  const [mine, theirs] = page.items
+
+  assert.deepEqual(mine.requester, {
+    userId: 'u1',
+    name: 'Ana',
+    avatarUrl: 'https://cdn.example/a.png',
+  })
+  assert.deepEqual(mine.project, { id: 'p1', name: 'Site' })
+  assert.deepEqual(mine.prs, [
+    { number: 12, state: 'merged', url: 'https://github.com/o/r/pull/12', repo: 'o/r' },
+  ])
+  assert.deepEqual(theirs.requester, { userId: 'u2', name: 'Duda' }, 'only https avatars')
+  assert.equal(theirs.project, undefined, 'a project needs its name')
+  assert.equal(theirs.prs, undefined)
+})
+
+test('a tower row from an older server has no requester, project or pull requests', () => {
+  const [item] = parseTower({
+    items: [{ sessionId: 's1', title: 'Old', status: 'working', updatedAt: '', owned: true }],
+  }).items
+
+  assert.equal(item.requester, undefined)
+  assert.equal(item.project, undefined)
+  assert.equal(item.prs, undefined)
 })

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">Deine gespeicherten Schlüssel werden geladen…</string>
+    <string name="mexerica_voice_provider_limited">Der Anbieter schränkt die Anfragen ein. Warte ein paar Minuten und versuche es erneut.</string>
+    <string name="mexerica_voice_keys_failed">Deine gespeicherten Schlüssel konnten nicht geladen werden.</string>
+</resources>

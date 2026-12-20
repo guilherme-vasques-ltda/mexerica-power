@@ -3,12 +3,13 @@ import { ArrowUp, Pencil, Trash2 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { startNextTaskIn } from '../../lib/taskProjects'
 import { BergaFace } from '../berga/Welcome'
-import { localProjectFolder, renameGroup } from '../projects/client'
+import { renameGroup } from '../projects/client'
+import { projectFolderForTask } from '../projects/task-folder'
 
+import { DeliverablesEntry } from './deliverables/DeliverablesEntry'
 import { Crumbs, DeleteGroupDialog, NameDialog } from './dialogs'
 import { tasksText } from './labels'
 import { countStates } from './model'
@@ -71,14 +72,12 @@ export function GroupView({
     const text = ask.trim()
 
     if (!text) return
-    localProjectFolder(teamId, project.folder).then(
-      (path) => {
-        startNextTaskIn(teamId, path, project.name, project.id, group.id ?? undefined)
-        onOpenAgentChat(text, { send: true })
-        setAsk('')
-      },
-      (error: unknown) => toast.apiError(t('Could not open the project'), error),
-    )
+    void projectFolderForTask(teamId, project).then((path) => {
+      if (!path) return
+      startNextTaskIn(teamId, path, project.name, project.id, group.id ?? undefined)
+      onOpenAgentChat(text, { send: true })
+      setAsk('')
+    })
   }
 
   return (
@@ -87,6 +86,7 @@ export function GroupView({
       <header className="projects-head">
         <h1>{group.name}</h1>
         <span className="projects-head-actions">
+          <DeliverablesEntry teamId={teamId} projectId={project.id} group={group} />
           {group.id && (
             <>
               <Button
@@ -156,9 +156,15 @@ export function GroupView({
           now={now}
           onAct={act}
           move={{ groups: views, current: group.id, onMove }}
+          summary={{ teamId, projectId: project.id }}
         />
       ) : view === 'board' ? (
-        <StateBoard tasks={tasks} now={now} onAct={act} />
+        <StateBoard
+          tasks={tasks}
+          now={now}
+          onAct={act}
+          summary={{ teamId, projectId: project.id }}
+        />
       ) : (
         <ol className="projects-card projects-tasks">
           {tasks.map((task) => (
@@ -170,6 +176,7 @@ export function GroupView({
               onAct={act}
               onMove={onMove}
               now={now}
+              summary={{ teamId, projectId: project.id }}
             />
           ))}
         </ol>

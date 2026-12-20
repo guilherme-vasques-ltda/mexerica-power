@@ -8,15 +8,7 @@ import { contrast, cssBlock, hex, over, resolve, tokenVariables } from './contra
 import type { Rgb, ThemeName } from './contrast.ts'
 
 const states = readFileSync(new URL('./states.css', import.meta.url), 'utf8')
-const marks = readFileSync(new URL('../plugins/provider-marks.css', import.meta.url), 'utf8')
 const STATES = ['done', 'working', 'waiting', 'stopped', 'failed'] as const
-const PROVIDERS = {
-  capy: '111 165 133',
-  devin: '98 155 218',
-  cursor: '162 146 191',
-  paradev: '173 159 83',
-  t3: '171 122 197',
-} as const
 
 function variables(theme: ThemeName, css: string): Map<string, string> {
   const dark = cssBlock(css, 'html,\n.theme-dark')
@@ -73,21 +65,6 @@ for (const theme of ['dark', 'light'] as const) {
       assert.ok(ratio >= 3, `${theme} drop outline on ${where} is ${ratio.toFixed(2)}:1`)
     }
   })
-
-  test(`${theme}: provider monograms read as text on their tint`, () => {
-    const markVars = variables(theme, marks)
-
-    for (const [provider, tint] of Object.entries(PROVIDERS)) {
-      const color = resolve(markVars, `--mx-mark-${provider}`)
-      const [r, g, b] = tint.split(' ').map(Number)
-
-      for (const where of ['sheet', 'canvas', 'panel'] as const) {
-        const ratio = contrast(color, over([r, g, b], 0.14, backgrounds(vars)[where]))
-
-        assert.ok(ratio >= 4.5, `${theme} ${provider} mark on ${where} is ${ratio.toFixed(2)}:1`)
-      }
-    }
-  })
 }
 
 test('bars and dots keep the colours they had before this change', () => {
@@ -105,21 +82,6 @@ test('bars and dots keep the colours they had before this change', () => {
     assert.equal(vars.get('--mx-state-done-fill'), 'var(--color-status-success)')
     assert.equal(vars.get('--mx-state-stopped-fill'), 'var(--color-text-tertiary)')
     assert.equal(vars.get('--mx-state-failed-fill'), 'var(--color-status-danger)')
-  }
-})
-
-test('the dark monograms keep the colours they had before this change', () => {
-  const vars = variables('dark', marks)
-  const before = {
-    capy: '#91BDA3',
-    devin: '#91BCE8',
-    cursor: '#B7AECB',
-    paradev: '#C4BB85',
-    t3: '#C8A9D8',
-  }
-
-  for (const [provider, color] of Object.entries(before)) {
-    assert.deepEqual(resolve(vars, `--mx-mark-${provider}`), hex(color))
   }
 })
 

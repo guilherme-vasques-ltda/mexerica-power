@@ -107,6 +107,7 @@ export class RuntimeTunnelClient {
         localBrowserView: Boolean(this.deps.connectBrowserView),
         localAttachments: Boolean(this.deps.connectAttachments),
         fileImport: Boolean(this.deps.connectFile),
+        folderCheck: Boolean(this.deps.connectFile),
         secureFileRead: Boolean(this.deps.connectFile),
         whatsappBridge: Boolean(this.deps.connectWhatsapp),
         secureFileWrite: Boolean(this.deps.connectAttachments && this.deps.connectFile),
@@ -251,6 +252,9 @@ export class RuntimeTunnelClient {
       case 'data': {
         if (this.instanceStreams.data(frame.s, frame.d)) return
         const stream = this.streams.get(frame.s)
+        const refused = stream && this.deps.refuseData?.(frame.d)
+
+        if (refused) return this.send({ t: 'data', s: frame.s, d: refused })
 
         if (stream?.runtime.readyState === OPEN) stream.send(frame.d)
         else stream?.pending.push(frame.d)

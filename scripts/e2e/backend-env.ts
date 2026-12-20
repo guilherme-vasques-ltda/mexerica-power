@@ -32,6 +32,8 @@ export function backendEnv(port: number, apiUrl: string, mongoUri: string) {
     NUPHOS_DASHBOARD_SCHEDULE_SWEEP_MS: '2000',
     // A failed webhook delivery is first retried after about 1 s instead of 10 s.
     NUPHOS_WEBHOOK_FIRST_RETRY_MS: '1000',
+    // A viewer and a computer on this machine find each other by their own addresses; no STUN answers.
+    WEBRTC_STUN_URLS: 'stun:127.0.0.1:3478',
     // Cloudflare is never reached: a scenario answers for it on this redirect.
     CLOUDFLARE_OAUTH_CLIENT_ID: 'e2e-cloudflare-client',
     CLOUDFLARE_OAUTH_CLIENT_SECRET: 'e2e-cloudflare-secret-not-a-production-credential',

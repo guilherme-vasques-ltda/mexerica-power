@@ -3,6 +3,7 @@
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { skipLoopAlarmByGate } from '@/mexerica/scheduled-gate'
 
 import { systemSender } from './message-metadata'
 import { SCHEDULED_WORK_SENDER } from './message-system-sender'
@@ -49,6 +50,8 @@ export async function dispatchTask(reminder: Reminder, now: Date): Promise<void>
 
   if (!conversation)
     throw new PermanentFailure('The conversation is gone, archived or not yours any more')
+  // Mexerica (MEP-1207): loop alarms with a scheduled gate skip waking the Bot on no-change.
+  if (await skipLoopAlarmByGate(reminder, now)) return
   const { startConversationTurn } = await import('./conversation-turn')
 
   const { run } = await startConversationTurn(

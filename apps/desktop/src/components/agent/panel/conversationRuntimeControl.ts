@@ -6,12 +6,17 @@ import { decideErrorToast } from '../../../api/errors'
 import { t } from '../../../i18n/index.ts'
 import { agentAvatarPick } from '../../../lib/agentAvatarChoices.ts'
 import { localAgentMoveWarning, moveNotice } from '../../../lib/localAgentSharing'
+import {
+  destinationNotice,
+  destinationRefusal,
+} from '../../../mexerica/conversation-move/destination'
+import { shownEngineName } from '../../../mexerica/engine/builtInName.ts'
 import { agentProvider } from '../../../types/runtime'
 import { toast } from '../../ui/toast'
 
+import type { RuntimeInstance } from '../../../types/runtime'
 import type { PanelViewCtx } from './ctx'
 import type { RuntimeControl } from './RuntimeSelector'
-import type { RuntimeInstance } from '../../../types/runtime'
 
 const ENGINE = 'mexerica-engine'
 
@@ -84,6 +89,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     Boolean(tab?.runtimeId?.includes('_mexerica-engine_'))
   const moving = Boolean(tab?.movingTo)
   const moveInFlight = useRef(false)
+  const checkInFlight = useRef(false)
 
   const move = useCallback(
     async (runtimeId: string, grantComputerUse?: boolean) => {
@@ -173,7 +179,9 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
         ? {
             id: tab?.runtimeId,
             provider,
-            label: current?.label ?? tab?.runtimeLabel ?? agentProvider(provider).label,
+            label: shownEngineName(
+              current?.label ?? tab?.runtimeLabel ?? agentProvider(provider).label,
+            ),
             status: current?.status,
           }
         : null,
@@ -181,28 +189,56 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
         (instance) => instance.provider !== ENGINE || instance === current,
       ),
       ...(canMove && {
-        onSelect: (runtimeId: string, access) => {
+        onSelect: async (runtimeId: string, access) => {
           const target = runtimeInstances.find((instance) => instance.id === runtimeId)
 
-          if (target?.provider === ENGINE) return
-          if (!target) return void move(runtimeId)
+          if (
+            target?.provider === ENGINE ||
+            checkInFlight.current ||
+            moving ||
+            moveInFlight.current
+          )
+            return
+          if (!target) {
+            await move(runtimeId)
+
+            return
+          }
           const hostTrust = localAgentMoveWarning(target, access, c.currentUser?.id)
 
-          void api
-            .agentCheckConversationMove(sessionId, teamId, runtimeId)
-            // A backend without the check: nobody to list, as before.
-            .catch(() => null)
-            .then((check) => {
-              const notice = moveNotice(target, hostTrust, check)
+          checkInFlight.current = true
+          try {
+            const check = await api
+              .agentCheckConversationMove(sessionId, teamId, runtimeId)
+              // A backend without the check: nobody to list, as before.
+              .catch(() => null)
+            // Mexerica (MEP-1018): the destination's RAM limit and the project folder.
+            const refusal = destinationRefusal(target, check)
 
-              if (!notice) return void move(runtimeId)
-              setPendingMove({
-                target,
-                notice,
-                docs: hostTrust !== undefined,
-                grant: Boolean(check?.canGrant && check.losing.length > 0),
-              })
+            if (refusal) {
+              toast.error(t('Could not move this task'), refusal)
+
+              return
+            }
+            const notice =
+              [moveNotice(target, hostTrust, check), destinationNotice(target, check)]
+                .filter(Boolean)
+                .join(' ') || undefined
+
+            if (!notice) {
+              await move(runtimeId)
+
+              return
+            }
+            setPendingMove({
+              target,
+              notice,
+              docs: hostTrust !== undefined,
+              grant: Boolean(check?.canGrant && check.losing.length > 0),
             })
+          } finally {
+            checkInFlight.current = false
+          }
         },
       }),
       selectDisabled: moving,

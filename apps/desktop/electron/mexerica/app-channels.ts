@@ -1,16 +1,21 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { shell } from 'electron'
 
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { areaPreferenceChannels } from './area-preferences'
+import { attachmentUploadChannels } from './attachment-upload'
 import { bergaChannels } from './berga'
+import { botBridgeChannels } from './bot-bridge'
 import { botStorageChannels } from './bot-storage'
 import { chatConnectChannels } from './chat-connect-channels'
-import { attachmentUploadChannels } from './attachment-upload'
-import { offlineOutboxChannels } from './offline-outbox-channels'
+import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
+import { readTeamDefaultModel, saveTeamDefaultModel } from './team-default-model'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
+import { deliverablesExportChannels } from './deliverables-export'
 import { engineUpdatesChannels } from './engine-updates-electron'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import { gmailReviewChannels } from './gmail-reviews'
@@ -23,16 +28,23 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
-import { pluginChannels } from './plugins'
+import { mcpIconChannels } from './mcp-icons'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
+import { offlineOutboxChannels } from './offline-outbox-channels'
+import { personalNotesChannels } from './personal-notes'
+import { personalPeopleChannels } from './personal-people'
+import { personalTasksChannels } from './personal-tasks'
+import { pluginComponentChannels } from './plugin-components-electron'
+import { pluginChannels } from './plugins'
 import { privateRoomChannels } from './private-room-channels'
+import { projectChannels } from './projects'
 import { vaultEntryChannels } from './vault-entries/channels'
-import { vaultRestartChannels } from './vault-restart'
 import { vaultFileChannels } from './vault-entries/file-channels'
+import { vaultPasswordChannels } from './vault-password/channels'
+import { vaultRestartChannels } from './vault-restart'
 import { vaultTotpChannels } from './vault-totp/channels'
 import { vaultTrustChannels } from './vault-trust-channels'
-import { projectChannels } from './projects'
 import { searchChannels } from './search'
 import { voiceChannels } from './voice-realtime'
 
@@ -52,23 +64,38 @@ export const mexericaAppChannels = {
   ...botStorageChannels,
   ...bergaChannels,
   ...pluginChannels,
+  ...botBridgeChannels,
   ...homeChannels,
+  ...mcpIconChannels,
   ...projectChannels,
+  ...deliverablesExportChannels,
+  ...personalTasksChannels,
+  ...personalPeopleChannels,
+  ...personalNotesChannels,
+  ...areaPreferenceChannels,
   ...searchChannels,
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultRestartChannels(),
+  ...vaultPasswordChannels(),
   ...vaultFileChannels(),
   ...vaultTotpChannels(),
   ...vaultTrustChannels,
   ...engineUpdatesChannels,
+  ...pluginComponentChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
     writeGmailAccount(teamId, change),
   'atlas:catalogCapabilities': () => catalog.readCatalogCapabilities(),
-  'atlas:catalogServices': (_e: unknown, query: { q?: string; cursor?: string; team?: string }) =>
-    catalog.listCatalogServices(query),
+  'atlas:catalogServices': (
+    _e: unknown,
+    query: { q?: string; cursor?: string; team?: string; all?: true },
+  ) => catalog.listCatalogServices(query),
+  'atlas:catalogPage': (_e: unknown, query: Parameters<typeof listCatalogPage>[0]) =>
+    listCatalogPage(query),
+  'atlas:catalogCounts': (_e: unknown, query: Parameters<typeof readCatalogCounts>[0]) =>
+    readCatalogCounts(query),
   'atlas:catalogConnections': (_e: unknown, teamId: string) =>
     catalog.listCatalogConnections(teamId),
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
@@ -100,6 +127,9 @@ export const mexericaAppChannels = {
     target: ConnectionNameTarget,
     change: ConnectionRenameChange,
   ) => renameConnection(target, change),
+  'mexerica:teamDefaultModel': (_e: unknown, teamId: string) => readTeamDefaultModel(teamId),
+  'mexerica:saveTeamDefaultModel': (_e: unknown, teamId: string, value: unknown) =>
+    saveTeamDefaultModel(teamId, value),
   'atlas:connectionPolicies': (_e: unknown, teamId: string, botId: string) =>
     readConnectionPolicies(teamId, botId),
   'atlas:writeConnectionPolicy': (_e: unknown, teamId: string, change: ConnectionPolicyChange) =>

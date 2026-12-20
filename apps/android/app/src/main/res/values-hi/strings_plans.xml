@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plans_title_fallback">योजना</string>
+    <string name="plans_back">वापस</string>
+    <string name="plans_actions">क्रियाएँ</string>
+    <string name="plans_mark_unplanned">अयोजित चिह्नित करें</string>
+    <string name="plans_plan_number">योजना %1$s</string>
+    <string name="plans_untitled">बिना शीर्षक की योजना</string>
+    <string name="plans_still_building">AI अभी यह योजना बना रही है — मंज़ूरी से पहले चरण, लागत और जोखिम आएँगे।</string>
+    <string name="plans_decisions">निर्णय</string>
+    <string name="plans_steps">कदम</string>
+    <string name="plans_cost">लागत</string>
+    <string name="plans_cost_one_time">एक बार %1$s</string>
+    <string name="plans_cost_monthly">मासिक %1$s</string>
+    <string name="plans_cost_savings">बचत %1$s</string>
+    <string name="plans_risk">जोखिम</string>
+    <string name="plans_risk_worst_case">सबसे खराब स्थिति %1$s</string>
+    <string name="plans_approval">अनुमोदन</string>
+    <string name="plans_approval_requester">अनुरोधकर्ता %1$s</string>
+    <string name="plans_approval_team">टीम %1$d/%2$d</string>
+    <string name="plans_loading">योजना लोड हो रही है...</string>
+    <string name="plans_unplan_confirm_title">योजना %1$s को अयोजित चिह्नित करें?</string>
+    <string name="plans_unplan_confirm_body">योजना संदर्भ के लिए रहेगी लेकिन अब नहीं चलेगी।</string>
+    <string name="plans_error_title">कुछ ग़लत हो गया</string>
+    <string name="plans_ok">ठीक है</string>
+    <string name="plans_approval_notice_title">योजना अनुमोदन</string>
+    <string name="plans_approval_already_recorded">इस योजना पर आपकी मंज़ूरी पहले से दर्ज है।</string>
+    <string name="plans_approve_failed">योजना मंज़ूर नहीं हो सकी।</string>
+    <plurals name="plans_step_count">
+        <item quantity="one">%1$d चरण</item>
+        <item quantity="other">%1$d चरण</item>
+    </plurals>
+    <plurals name="plans_job_count">
+        <item quantity="one">%1$d काम</item>
+        <item quantity="other">%1$d काम</item>
+    </plurals>
+    <plurals name="plans_command_count">
+        <item quantity="one">%1$d कमांड</item>
+        <item quantity="other">%1$d कमांड</item>
+    </plurals>
+    <plurals name="plans_approvals_recorded">
+        <item quantity="one">%1$d मंज़ूरी दर्ज की गई।</item>
+        <item quantity="other">%1$d मंज़ूरियाँ दर्ज की गईं।</item>
+    </plurals>
+</resources>

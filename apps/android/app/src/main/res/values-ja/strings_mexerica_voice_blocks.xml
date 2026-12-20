@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_block_dictation_title">音声入力（マイク）</string>
+    <string name="mexerica_voice_block_dictation_help">マイクボタンで話すと、メッセージ欄に文字が入ります。</string>
+    <string name="mexerica_voice_tag_included">込み</string>
+    <string name="mexerica_voice_tag_paid">プロバイダーへの支払い（ご自身のキー）</string>
+    <string name="mexerica_voice_tag_needs_connecting">接続が必要</string>
+    <string name="mexerica_voice_block_read_title">Botの声（読み上げ）</string>
+    <string name="mexerica_voice_block_read_help">各返信の下にある再生ボタン：Botが書いた内容を読み上げます。</string>
+    <string name="mexerica_voice_phone_voice">この電話の音声</string>
+    <string name="mexerica_voice_tag_free">無料</string>
+    <string name="mexerica_voice_block_live_title">ライブ会話</string>
+    <string name="mexerica_voice_tag_costs_more">費用が高め</string>
+    <string name="mexerica_voice_block_live_help">Botとの通話：話しかけると、すぐに声で答えます。</string>
+    <string name="mexerica_voice_block_live_unavailable">このサーバーでは現在、ライブ会話を利用できません。</string>
+    <string name="mexerica_voice_block_transcription_title">音声と動画の文字起こし</string>
+    <string name="mexerica_voice_block_transcription_help">Bot は受け取った音声や動画のメッセージをテキストに変換できます。</string>
+    <string name="mexerica_voice_block_transcription_unavailable">このサーバーでは音声と動画の文字起こしを利用できません。</string>
+    <string name="mexerica_voice_block_tools_title">Bot向けオーディオツール</string>
+    <string name="mexerica_voice_tag_soon">近日公開</string>
+    <string name="mexerica_voice_block_tools_help">近日中に、接続したサービスを使ってBotがナレーションや音声などのオーディオを作れるようになります。</string>
+    <string name="mexerica_voice_block_tools_empty">まだ設定するものはありません。ここでは何も使用・請求されません。</string>
+    <string name="mexerica_voice_accounts_title">接続済みアカウント</string>
+    <string name="mexerica_voice_accounts_help">プロバイダーごとに1つのキーで、そのプロバイダーのすべての機能に使えます。キーは暗号化して保存され、再表示されません。</string>
+    <string name="mexerica_voice_used_for">用途：%1$s</string>
+    <string name="mexerica_voice_used_nowhere">このサーバーではまだ使われていません。</string>
+    <string name="mexerica_voice_use_dictation">音声入力</string>
+    <string name="mexerica_voice_use_bot_voice">Botの声</string>
+</resources>

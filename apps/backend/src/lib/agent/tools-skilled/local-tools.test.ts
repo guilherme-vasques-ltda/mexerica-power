@@ -52,7 +52,7 @@ useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'EDITOR' } as Tea
 const { createLocalExecTool } = await import('./local-tools')
 const { createLocalTerminalTool } = await import('./local-terminal')
 /** The computer's terminal switch is on (MEP-393); the gate has its own tests. */
-const switchOn = () => Promise.resolve('switch' as const)
+const switchOn = () => Promise.resolve({ access: 'switch' as const })
 
 const turn = {
   userId: 'u1',
@@ -323,7 +323,7 @@ describe('shared dock terminal authorization', () => {
   test('a terminal the owner did not approve runs nothing (MEP-393)', async () => {
     const before = dispatchCalls.length
     const tool = createLocalTerminalTool(twoDevices, turn, () =>
-      Promise.resolve('refused'),
+      Promise.resolve({ access: 'refused' as const }),
     ) as ExecTool
     const result = await tool.execute({ label: 'open', action: 'open', device: 'd1' }, {})
 
@@ -337,11 +337,36 @@ describe('shared dock terminal authorization', () => {
       result: { stdout: '{"terminalId":"tab-1"}', stderr: '', exitCode: 0 },
     }
     const tool = createLocalTerminalTool(twoDevices, turn, () =>
-      Promise.resolve('chat'),
+      Promise.resolve({ access: 'chat' as const, stopMark: 'mark-1' }),
     ) as ExecTool
 
     await tool.execute({ label: 'open', action: 'open', device: 'd1' }, {})
-    expect(JSON.parse(dispatchCalls.at(-1)!.command)).toMatchObject({ approvedInChat: true })
+    expect(JSON.parse(dispatchCalls.at(-1)!.command)).toMatchObject({
+      approvedInChat: true,
+      stopMark: 'mark-1',
+    })
+  })
+
+  test('a terminal on a paused computer runs nothing (MEP-1077)', async () => {
+    const before = dispatchCalls.length
+    const tool = createLocalTerminalTool(twoDevices, turn, () =>
+      Promise.resolve({ access: 'paused' as const }),
+    ) as ExecTool
+    const result = await tool.execute({ label: 'open', action: 'open', device: 'd1' }, {})
+
+    expect(result).toMatchObject({ error: expect.stringContaining('paused computer use') })
+    expect(dispatchCalls).toHaveLength(before)
+  })
+
+  test('a terminal whose cut mark cannot be confirmed runs nothing (MEP-1077)', async () => {
+    const before = dispatchCalls.length
+    const tool = createLocalTerminalTool(twoDevices, turn, () =>
+      Promise.resolve({ access: 'unconfirmed' as const }),
+    ) as ExecTool
+    const result = await tool.execute({ label: 'open', action: 'open', device: 'd1' }, {})
+
+    expect(result).toMatchObject({ error: expect.stringContaining('Could not confirm') })
+    expect(dispatchCalls).toHaveLength(before)
   })
 
   test('binds requests to the server conversation and records an audit', async () => {

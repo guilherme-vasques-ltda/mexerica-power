@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c66891c12c479e705ff4a0fa21ea7ea005f75ca591f536732e25d2f6be94e3c3",
+  "pageVersion": "sha256:01f78c5f9607fec75b6744ea46f1a558eee8923cd95776fee37c7fc1cfc6efdd",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:b373ae86e2761307d545046cb48d0579b6ac441feb4bb6d8e9f77f18fcfedcb1"
+          "version": "repo-file-v1:sha256:f7300045f0620ecdaadcb117040782ed064345d9931ac378c16fb0039607d7b8"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md",
-          "version": "repo-file-v1:sha256:99aa69146464be1a394eef38886675f3623c71fa857e262b7a8d23dfb14a59a9"
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
         }
       ]
     },
@@ -35,7 +35,7 @@
           "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L74-L84",
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L75-L85",
           "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmVjMDk4ZTdlYzcxODg4MDdhNTQ3MzUzY2ViNDJmMDNkYjMwZGVmOGRlMGIyZmZlZThkMWRmZTU1ZTBiYjAifQ"
         }
       ]
@@ -56,11 +56,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-post-admission.ts",
-          "version": "repo-file-v1:sha256:a5e2306ad10183b3a4e98a278dbcea79f5a56301e9a53a4c3597f2ee698d1d79"
+          "version": "repo-file-v1:sha256:c31d8f350a3c30608668ee8a2ddd8d0c5e8dd1a597d94e0f03c1f8868999fc51"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:e1911156a16f1965e0eb312ac7242ff100671cbb6c5d5f317a5a2cd9f7a05251"
+          "version": "repo-file-v1:sha256:0d74ba9b2c45e3b5e2044c5639c8b572f6230e138eb9f5054e8d20fc2300ba4f"
         }
       ]
     },
@@ -104,11 +104,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/private-rooms/routes.ts",
-          "version": "repo-file-v1:sha256:a61a1548e6981be5848ef9fd9a6644f9fd96ea682f9e1bb126d81d7af7544e38"
+          "version": "repo-file-v1:sha256:64dd2ffc472b5b2aa94958531eb2a7818c59c1c1d67921bf169fbace20554fc6"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
-          "version": "repo-file-v1:sha256:fc03d9b21267b1cf0aeb348799749eb0e815f0894e605f213b05b4a66701a177"
+          "version": "repo-file-v1:sha256:d5d908bc381f3c0cd7addf8ba9cafa1409e35238499d5a3510408be1e8318740"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autonomy.ts",
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:fa2be48495c3f78dc99bdc67b6d459037a501fceee2521b8eff6eb3614058e14"
+          "version": "repo-file-v1:sha256:ffc02596e982b46203a3de3005eeea3e388b7e02a7df982206794a487a9e801f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -142,7 +142,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:54483ff19906532458795b3a8b071c51b7253bd3ee958c9f23be58357e7794ba"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-gate.ts",
@@ -154,11 +154,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:bac1dc8f3d5cc750faa325e48d004e04b0c6a9477c760f7a9a983f6b80a76755"
+          "version": "repo-file-v1:sha256:2d5550d143a254855f5a66f526c8755db93959a5a4ddc88dd5edb3b95c39aec7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
-          "version": "repo-file-v1:sha256:e3360278b6bac2307709872326527cf0535a6843d31fd2b77de809aacd9917b1"
+          "version": "repo-file-v1:sha256:d26a571c99daf7f0d85e0b40208465a621d9aa27fe62d37cbad932c032fe8882"
         }
       ]
     },
@@ -168,11 +168,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/availability.ts",
-          "version": "repo-file-v1:sha256:3f40d8913a3e4a33cf282cc21cb035961d7b2dd03f9fa84f970d0bf1c25a1a57"
+          "version": "repo-file-v1:sha256:1565f8d567742198f6ee3cbb4d5e3fb9a7bc1becb04713e466de9eacee431835"
         },
         {
           "resource": "repo://apps/desktop/electron/auth/passkey.ts#L27-L57",
-          "version": "repo-lines-v1:sha256:71f88261c89a32ffd4a7c4bdbdbfae29c84f6779672fc7423fb48d5acbf8a28f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
+          "version": "repo-lines-v1:sha256:d90094928a64a094c93068f3a21bee7c259de9656b53437d587e98e212ad6aaa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
         }
       ]
     },
@@ -182,11 +182,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.ts",
-          "version": "repo-file-v1:sha256:3fb64a8fd1cabfdaa23144699e412b115a09ddcfe727ea1b037eca6dc313260b"
+          "version": "repo-file-v1:sha256:7db3a5473b7bb324f6cb2fcb636ffc4f2473aa2eecec90ec11dfb6c5d4a9ad5c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/identity.mongo.test.ts",
-          "version": "repo-file-v1:sha256:dbb8024ab70be38c6fd3562cf5518ac974f89f76f518635e31acb1005214a1fb"
+          "version": "repo-file-v1:sha256:61008de32a007dff676ef9ea77d7b579152297578d8fca50e8fa59df0f4580ea"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/name.test.ts",
@@ -208,11 +208,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
+          "version": "repo-file-v1:sha256:d3545e7e57f79511a3369edffd0e38399f350ea3ea3c1a5a4a319466f0927261"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:54483ff19906532458795b3a8b071c51b7253bd3ee958c9f23be58357e7794ba"
         }
       ]
     },
@@ -244,7 +244,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
-          "version": "repo-file-v1:sha256:f0e4f68bb3995db10f2edc3de16c240b36aa057c601abd410cf1a153a4d43495"
+          "version": "repo-file-v1:sha256:5196f30d10c0565b82bfdc7d71a88531804934ca13d9f3ea24a1df963f31ffb7"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx",
@@ -252,7 +252,7 @@
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:54483ff19906532458795b3a8b071c51b7253bd3ee958c9f23be58357e7794ba"
         }
       ]
     },
@@ -274,7 +274,7 @@
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+          "version": "repo-file-v1:sha256:54483ff19906532458795b3a8b071c51b7253bd3ee958c9f23be58357e7794ba"
         }
       ]
     },
@@ -302,11 +302,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
-          "version": "repo-file-v1:sha256:3bad9513f27d044b8704587438cb4ee1c0b6d454a6f5e8d3115728e5d5ded46f"
+          "version": "repo-file-v1:sha256:9c90a8b8b674ebfb90e6a7e2a203edbbc88d8beacdfc701c2c905953cebfaf38"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:1ec2f8d4a0debc4d54149405a0ee5f60fd91b2eeddd2ea4b92d7ccca101433c7"
+          "version": "repo-file-v1:sha256:ac21dc509352ebb956df2b83e3c2d59b98023f9c558cd95554c53784bfe97400"
         }
       ]
     },
@@ -324,7 +324,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx",
-          "version": "repo-file-v1:sha256:10ff7de1f622fc32fe7e7d6789f014d2d479d1c57c6b2ce1b9534cb9777528fc"
+          "version": "repo-file-v1:sha256:1740204ca6350daac7575cffe6d22d318895faeec8b8ecdeb3a08618999f3685"
         }
       ]
     },
@@ -338,11 +338,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:1ec2f8d4a0debc4d54149405a0ee5f60fd91b2eeddd2ea4b92d7ccca101433c7"
+          "version": "repo-file-v1:sha256:ac21dc509352ebb956df2b83e3c2d59b98023f9c558cd95554c53784bfe97400"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
-          "version": "repo-file-v1:sha256:3bad9513f27d044b8704587438cb4ee1c0b6d454a6f5e8d3115728e5d5ded46f"
+          "version": "repo-file-v1:sha256:9c90a8b8b674ebfb90e6a7e2a203edbbc88d8beacdfc701c2c905953cebfaf38"
         }
       ]
     },
@@ -356,11 +356,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx",
-          "version": "repo-file-v1:sha256:10ff7de1f622fc32fe7e7d6789f014d2d479d1c57c6b2ce1b9534cb9777528fc"
+          "version": "repo-file-v1:sha256:1740204ca6350daac7575cffe6d22d318895faeec8b8ecdeb3a08618999f3685"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
+          "version": "repo-file-v1:sha256:d3545e7e57f79511a3369edffd0e38399f350ea3ea3c1a5a4a319466f0927261"
         }
       ]
     },
@@ -378,7 +378,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
-          "version": "repo-file-v1:sha256:69feda8d3d0c87b61fdee33a80115447064757f1ba59ec2de35f51f3ae65da12"
+          "version": "repo-file-v1:sha256:bd17e39840c5fe203a83acd861fbb35f141d676ec821ff3721d4dd919d4b4fd8"
         }
       ]
     },
@@ -392,11 +392,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-store.ts",
-          "version": "repo-file-v1:sha256:85665eeffdea8a18a7cc62d1d58ff98c491330627917bf39c4e4aca91a0751c9"
+          "version": "repo-file-v1:sha256:30025ce9031c9abc6c35751a481ea935c0d48dd623ee404b17677c5519594d39"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
-          "version": "repo-file-v1:sha256:69feda8d3d0c87b61fdee33a80115447064757f1ba59ec2de35f51f3ae65da12"
+          "version": "repo-file-v1:sha256:bd17e39840c5fe203a83acd861fbb35f141d676ec821ff3721d4dd919d4b4fd8"
         }
       ]
     },
@@ -406,11 +406,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:c18aca8e66cec789ac85cd289f4da889a4503cad9a052393a1fba14cc0b0acb2"
+          "version": "repo-file-v1:sha256:b6d2eed5ec09c7cbd0538238b24f0bdb42b64b51b5e8bc54de91aaa3775687b4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:9891cc3a20c52cbd7be1b6e5bf34a646c63890fa330bfafe0b7cb608bc3aa550"
+          "version": "repo-file-v1:sha256:461af463c33ec436e7e4fb1a06cd13a2ea3dfe9ef83bc83f98b47a2470dcd85b"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/RequestActions.tsx",
@@ -418,7 +418,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
+          "version": "repo-file-v1:sha256:d3545e7e57f79511a3369edffd0e38399f350ea3ea3c1a5a4a319466f0927261"
         }
       ]
     },
@@ -427,7 +427,7 @@
       "statement": "Rollout requires compatible workers and the parking index. Before rollback, block new pauses and keep owner resume available until no paused requests remain.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/producao.md#L267-L309",
+          "resource": "repo://deploy/mexerica/producao.md#L273-L315",
           "version": "repo-lines-v1:sha256:69b426484df441486a935fc60aff3c1a634fecdc73dee5a638bbe2016eeac304:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTQ5OWY2ZGZkMDcyYWE2NzUzZDc2NTYyOTM2OWJjZTI2M2FlZGIzNmEwNjc3MTU2MTRlNDY2ZTc4ZmNhMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Zjg2OWFkMmQ5MjM5NGI0MTMyODY4YmFjN2JjNDhmNjI2NmQ0NjA3YmZiYjY2ZTMyZDQ2YzkxMWQxNGY4NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhOWFlY2YyNTI5MzMwMTNiNjZjNjQzYWQxNjhkNjZhMjU4YzRmOTcwZGJiNmI0MjUwMzM3OWZhZmRiYzEwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3NGQ0MDRkMmRlYmNlNGU1ZWE2ZWNiNmEzZGEyODVkYjY5ZmM2ODI4ZmY0YjlkNDMwYzY4YzdhY2RlZDIyZTcifQ"
         }
       ]
@@ -438,14 +438,14 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:c18aca8e66cec789ac85cd289f4da889a4503cad9a052393a1fba14cc0b0acb2"
+          "version": "repo-file-v1:sha256:b6d2eed5ec09c7cbd0538238b24f0bdb42b64b51b5e8bc54de91aaa3775687b4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:9891cc3a20c52cbd7be1b6e5bf34a646c63890fa330bfafe0b7cb608bc3aa550"
+          "version": "repo-file-v1:sha256:461af463c33ec436e7e4fb1a06cd13a2ea3dfe9ef83bc83f98b47a2470dcd85b"
         },
         {
-          "resource": "repo://deploy/mexerica/producao.md#L274-L293",
+          "resource": "repo://deploy/mexerica/producao.md#L280-L299",
           "version": "repo-lines-v1:sha256:e73d09b78a0fb5cf14f2e4e9b5d897ee6475c6cd7888e582275cf18f649516d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZjRkNWI4YzA1YzYyNzgzMDQ1M2UyNTRiYTcxZDEzN2U3Zjk1ZWZjZDlmMDljMjZlYmJjOWFmNmRlNjgyYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MjYwODY5ZTdhOGUyYTc3MGEwM2IyZjVjYTYyMDg5OWZlNWI5ZTA0ZDMwMzhkNzJiY2E0ZDhlY2M0YzU3YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMjk5OWVkZjMzOGMzOTkwNDgwMGQzZWJkODcxYmFiODMwZWUzMjg4MTdiYjI5Mzk0OTRiMjQxNDkwZjcyMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ODkxNWZiMjAxODNlOTE2ZDM2Njk0MWUyYzE1NTM4OGQ2NWVlMGYxMDg1NWZjMjI2YTJiM2NiNmYzMjg1ZGQifQ"
         }
       ]
@@ -464,7 +464,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts",
-          "version": "repo-file-v1:sha256:c4f76bf74e756f7e8dfc5b04b90eab35f936446d8e95486f8ea495031f3994ad"
+          "version": "repo-file-v1:sha256:c1654fb9454afc2af6ce2da58f755cb0b027e8a07039cbf34d6a0f5fd06a3ccc"
         }
       ]
     },
@@ -488,11 +488,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-reads.ts",
-          "version": "repo-file-v1:sha256:af320a8bb5e25da28bba7e77cd9448e6471d1804f136460da7546fcbbe9f9122"
+          "version": "repo-file-v1:sha256:92231f2fdd819946c23f39e58646211c9282e2db89155e2878128c86c2c821e0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.ts",
-          "version": "repo-file-v1:sha256:e3c0d85562e796ccfb52ffa4104e72be24445cdb5bf6d1d91be3bb509d73da1d"
+          "version": "repo-file-v1:sha256:7af883d8fd88d8e386375795637c35516be19705640774405f600ee2993f4189"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/history-budget.ts",
@@ -504,11 +504,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/history.ts",
-          "version": "repo-file-v1:sha256:344c59df438c221fafebfb6d095a2c9bbe23127348b2c8fad4d601dba7931cb9"
+          "version": "repo-file-v1:sha256:31bfbb7199a8b307eef468dd7a529543cdda5c2ce0afc98cb86f98f8b3ccc0ac"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
-          "version": "repo-file-v1:sha256:6e25b0a87f709445571f6bb53e4a593bd52ab9521d4ab4be19a7fafb4122b709"
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
         }
       ]
     },
@@ -518,11 +518,11 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/README.md",
-          "version": "repo-file-v1:sha256:2ee29b16943eff60a0262c12f8d81f6385c50b01dcca9ce8a5611b92c1159dd1"
+          "version": "repo-file-v1:sha256:65678dfc596340e9befef042c8e1217a69e230fa64ddc33d852afbea76b7cb2b"
         },
         {
           "resource": "repo://apps/extension/src/panel.ts",
-          "version": "repo-file-v1:sha256:d630106cd1230e650a4e055b94ca9481bf9a2c403d22dbcd4adbc7045bc2074b"
+          "version": "repo-file-v1:sha256:857df6a009bb0f161d0f28369b96f84af52b5a441bea74f1cf4ed39153fef440"
         },
         {
           "resource": "repo://apps/extension/test/berga-and-regressions.test.ts",
@@ -550,15 +550,15 @@
     },
     {
       "id": "claim_0d007cdfec625075bfd4cbc712fd850f",
-      "statement": "Desktop has a separate team view for work one person assigns to one other eligible member of the same team. The backend requires a human session, binds access to the participant’s current membership, and does not grant visibility to other members or administrators. Shared tasks do not become Bot tasks or calendar items. The read and write settings both default off; write also requires read. Team exports omit these records; team or account erasure removes the task and its embedded history and operation receipts. The pilot also needs an explicit pair of distinct eligible accounts for each participating team. The list defaults to empty; invalid or duplicate entries leave the pilot closed. Neither an unlisted team nor an unlisted account gets task access, and the recipient selector only offers the configured counterpart when eligible. The sidebar discovers availability on mount, scope change, focus or reconnection; periodic refresh is limited to the open, authorized page. Writes confirm the human session before starting and fence the session record in the task transaction; the response checks the session again. Task writes check both participants' account deletion deadlines, regardless of whether the login or membership still exists. The check uses the MongoDB clock, not the application server clock. The transaction checks again before commit, and account erasure uses the same account fence to serialize with in-flight writes. From either participant's deletion deadline, neither can read a task or obtain its history, even before account erasure. Closed tasks stop appearing after 90 days and the periodic erasure job removes their entire records, including history and receipts. Open tasks do not expire. New closures use a MongoDB timestamp; older closed rows fall back to their last update time. The Desktop leaves no item-specific notice after a refresh removes a task. The shared-task HTTP failure count has only two outcome labels, conflict and error, and carries no task content or identifiers. The assignment form uses the desktop's labeled, keyboard-operable person selector.",
+      "statement": "Desktop has a separate team view for work one person assigns to one other eligible member of the same team. The backend requires a human session, binds access to the participant’s current membership, and does not grant visibility to other members or administrators. Shared tasks do not become Bot tasks or calendar items. The read and write settings both default off; write also requires read. Team exports omit these records; team or account erasure removes the task and its embedded history and operation receipts. An explicit team-member setting, off by default, lets active administrators and editors assign work to another eligible member of their own team without a configured pair. It does not give anyone access to tasks they did not send or receive. Each participant's task list remains bounded. Legacy deployments can still configure one distinct pair per team. Providing a nonempty pair setting prevents team-member mode; invalid pair entries leave that mode unavailable and grant no pair access. The sidebar discovers availability on mount, scope change, focus or reconnection; periodic refresh is limited to the open, authorized page. Writes confirm the human session before starting and fence the session record in the task transaction; the response checks the session again. Task writes check both participants' account deletion deadlines, regardless of whether the login or membership still exists. The check uses the MongoDB clock, not the application server clock. The transaction checks again before commit, and account erasure uses the same account fence to serialize with in-flight writes. From either participant's deletion deadline, neither can read a task or obtain its history, even before account erasure. Closed tasks stop appearing after 90 days and the periodic erasure job removes their entire records, including history and receipts. Open tasks do not expire. The recipient selector, task lists and details distinguish people with identical display names by using usernames already available in the team. Labels omit emails and internal IDs. Ambiguous recipients are not offered; for an existing task, an unavailable label stays generic without changing who can read the task. New closures use a MongoDB timestamp; older closed rows fall back to their last update time. The Desktop leaves no item-specific notice after a refresh removes a task. The shared-task HTTP failure count has only two outcome labels, conflict and error, and carries no task content or identifiers. The assignment form uses the desktop's labeled, keyboard-operable person selector.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.ts",
-          "version": "repo-file-v1:sha256:977fec2aea3356e6fbe2377a07f27b86478547816a2b56fc6394b56454fe0efa"
+          "version": "repo-file-v1:sha256:8f09b5f5342e8c872cc7e327f8da1d3d9a6e9bf56f0ce4addf53a9a0925507b7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/access.ts",
-          "version": "repo-file-v1:sha256:c70e6dc1a80cf2a37419bd0f619fa969508c690979bc8b05061d44de92111183"
+          "version": "repo-file-v1:sha256:573769f3670b0cd0826f23c87e972f0c377be5ab3c60de42c66b6247441a23e3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/collection.ts",
@@ -570,11 +570,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/routes.ts",
-          "version": "repo-file-v1:sha256:1ad3e1d5c8546e98e0fb4c7711446cec628e44f0de02e531c1fcd7050b558424"
+          "version": "repo-file-v1:sha256:883bc31884ebb6a7deb702804088218bfb3edf4999e9d444cd74f840b6d1aca3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts",
-          "version": "repo-file-v1:sha256:cfebaa1978764902cf3438639b8fa7f2cd4531494bd1552a3fd7f097584275fd"
+          "version": "repo-file-v1:sha256:b86db918226d2d246c1b5f2b0d75d026aeb4d76cdd3565220efa319c3a9c6748"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.tsx",
@@ -582,7 +582,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.test.ts",
-          "version": "repo-file-v1:sha256:db677057e92eb7803e5e259429eab1947baa9fcdb0eb713bce9c63ca79e9bd05"
+          "version": "repo-file-v1:sha256:d4425724391662d1330f9dee20fe91da6471bd77718cde5161aee67b2001e458"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts",
@@ -598,7 +598,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/store.ts",
-          "version": "repo-file-v1:sha256:f24d7dbfca1b1f8eff0141c5befca28d5daab79218f0fbb1f352160f85e532bd"
+          "version": "repo-file-v1:sha256:33ba0973d9e1707712f0c70e149e1cc6cf5ec8c44329a4df28ff777387be2d7a"
         },
         {
           "resource": "repo://apps/backend/src/otel/metrics.ts",
@@ -610,7 +610,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.ts",
-          "version": "repo-file-v1:sha256:58d3a84f1c51c7ccac958edb64815d23c5dde21ff10aeb04e44740f1a4537bfd"
+          "version": "repo-file-v1:sha256:c010fc5de8785c6a213d8b56a9ea974d812c109c58e87cf00f9599afe7172e5d"
         },
         {
           "resource": "repo://apps/desktop/src/lib/teamOverviewNav.test.ts",
@@ -622,13 +622,527 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/reads.ts",
-          "version": "repo-file-v1:sha256:fa27cc3b12ee71015cb55975645ece6f968a1b8748ad98706fac1cb9ed97bea1"
+          "version": "repo-file-v1:sha256:52740c14b0f29a191e58116e154e6b688eabdf061b48f56338c2a9a6c1cab782"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/members/memberColumns.tsx",
+          "version": "repo-file-v1:sha256:b34b33badaaf9753556ebdfa2b1b8b68f7091848d1ee89cac49aa3637390e403"
+        }
+      ]
+    },
+    {
+      "id": "claim_858fb267dac57722ef34a3a30529d974",
+      "statement": "Personal areas are scoped by person and team, enabled by default with optional pilot limits, and subject to erasure.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-personal-areas.test.ts",
+          "version": "repo-file-v1:sha256:1b6c153d8d46dac09e6f87026934ef903ee9fb0a11f13b0b1b9f3c7ab1ec8056"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-tasks/erasure.mongo.test.ts",
+          "version": "repo-file-v1:sha256:45fbab4037cabad02c3576af51b9fbe3ceb8ecd316f1ca3793734d405cea0772"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-tasks/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:3315bab2b5d3b4cc458c71ebc3d14b049079bb4273927acfcd9a137df73c5e1b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-people/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:66a3fbc1bd8f5a54a10f81b2ec69a6efda6c22a8a57c1dee3efab7e32431a961"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/personal-notes/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:4a4a1ab96601f1d9799da8266860d6d3a92fb487d0302ab470b8129286e95af0"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f658f0e4d83cb625dd85babd5b558fd",
+      "statement": "Desktop offers personal task details, routines for contacts and searchable notes with draft recovery.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx",
+          "version": "repo-file-v1:sha256:6bd4f6ad5613c87e69c3fd11b6fb653eddb2a9f571b3bde7287b7b13915e6f7e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-tasks/groups.test.ts",
+          "version": "repo-file-v1:sha256:324c270302978fad0a70c5c21f8ff121e92bb3e287a1b7a0755da85c7f7ed53f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.test.tsx",
+          "version": "repo-file-v1:sha256:a0b59d852aca7e1982e47bb5b6523d2ac1294f77529d3f8d90388ba6287ced2f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.test.tsx",
+          "version": "repo-file-v1:sha256:c0203eef63db8532102fe5bd72d20995178aa1cdc5293e49a7a4628198735da0"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a53d2ca3c3dda423449056ce679b905",
+      "statement": "Quick tasks go to Inbox without a date even from Today. People and Notes support categories and recheck availability before a write when needed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-tasks/PersonalTasksPage.test.tsx",
+          "version": "repo-file-v1:sha256:6bd4f6ad5613c87e69c3fd11b6fb653eddb2a9f571b3bde7287b7b13915e6f7e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-areas/categories.test.ts",
+          "version": "repo-file-v1:sha256:fd64874e5004a6a0d2707ab07c4bf86d5c9c8a9a7c40453be99bd3230510967f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
+          "version": "repo-file-v1:sha256:34af04f00c7969dc9e3c4f43b9d60c88c865d9d91227b6c0a9f763aa2de9787c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
+          "version": "repo-file-v1:sha256:eced99f819966dfa24806755717ae7d8abb46912c1edcce8c875ad4231a727fd"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/PersonalNotesPage.safety.test.tsx",
+          "version": "repo-file-v1:sha256:d2e4b93e93d6ad7cd5ba339800de7ec99ae75e5245b2baea30a339c34c5c9e72"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PersonalPeoplePage.safety.test.tsx",
+          "version": "repo-file-v1:sha256:ebe692e52dede41e5b233aefe16cd0c90b1931f109ca964c66b47c475437ff86"
+        }
+      ]
+    },
+    {
+      "id": "claim_f83127cc98f17a51fdc6b99bdc8940d0",
+      "statement": "The meeting shortcut opens a ready owned Bot's chat without starting a handoff.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
+          "version": "repo-file-v1:sha256:d3545e7e57f79511a3369edffd0e38399f350ea3ea3c1a5a4a319466f0927261"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.ts",
+          "version": "repo-file-v1:sha256:5645290c3ede8368236d186c248c979db4d2bcb8a84815ae9e6d85cddb3b546c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routing-catalog.mongo.test.ts",
+          "version": "repo-file-v1:sha256:7f66c049426c35835c0680db94ceb67a52232f187afcb9db5422a26f8b0363e7"
+        }
+      ]
+    },
+    {
+      "id": "claim_06c1f98363f217c6f7fc9e1eab59c1c7",
+      "statement": "The backend is a single Hono app that mounts route groups for auth, teams, agent conversations, triggers, reminders, MCP and its OAuth server, integration apps, chat platforms, vault and admin, wrapped by compression, request id, OpenTelemetry, request log, CORS, analytics and ETag middleware.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/index-app.ts",
+          "version": "repo-file-v1:sha256:f7300045f0620ecdaadcb117040782ed064345d9931ac378c16fb0039607d7b8"
+        }
+      ]
+    },
+    {
+      "id": "claim_f9703684a33d9e636834577560a1b569",
+      "statement": "Each person can turn My tasks, People, Notes and the calendar off; the choice is stored on the server with the device as fallback, and records are kept.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/area-preferences/store.ts",
+          "version": "repo-file-v1:sha256:00abb5e3911770b6ab0abc3611f934f6e4b6288b96273d56a879cbd78ec78f9c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/area-preferences/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:d776a6a375a5ae88bfe2194cb669c952fb159b3e0848e3d4de45157c615ce4d4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/areas/visibility.ts",
+          "version": "repo-file-v1:sha256:a556ec4ad2510c6d3172062161cbfd83f1b9e6cec79d121a54e8be3f15c6ddc1"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/areas/visibility.test.ts",
+          "version": "repo-file-v1:sha256:66980038e29d575cac6440bd8d84eb52d62fbd2ee1af53fc3d75f6078e93c5b2"
+        }
+      ]
+    },
+    {
+      "id": "claim_cbc79b62a5d7d84b0f7dc228dfd169be",
+      "statement": "The workspace includes [project notebooks](../backend/memory-and-skills.md#projects-and-project-memory), Drive items and comments, private rooms, and Berga's briefs and autonomy controls. The backend owns visibility and persistence. When adding team or account data, check the export and deletion registry as well as normal request handlers. The management area has separate access checks, session and usage views, and an audit trail for reads. Do not infer management access from ordinary team membership.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/drive/access.ts",
+          "version": "repo-file-v1:sha256:5422588013c6d157d990fec06d259d8a30fbe3b07fd8a0460eb4853c0e3bcc9c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/private-rooms/routes.ts",
+          "version": "repo-file-v1:sha256:64dd2ffc472b5b2aa94958531eb2a7818c59c1c1d67921bf169fbace20554fc6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
+          "version": "repo-file-v1:sha256:d5d908bc381f3c0cd7addf8ba9cafa1409e35238499d5a3510408be1e8318740"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autonomy.ts",
+          "version": "repo-file-v1:sha256:df0e4b56f93e52916210b38c4a27e42252d34f6e62e43015cb3f95b6af24c169"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
+          "version": "repo-file-v1:sha256:ffc02596e982b46203a3de3005eeea3e388b7e02a7df982206794a487a9e801f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
+          "version": "repo-file-v1:sha256:03d6496b1821dccefcca69bfaa3df309a8eda848ccba2ffd3d28ddc9b779089f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/audit-read.ts",
+          "version": "repo-file-v1:sha256:6c7447b8c0528e12d46efca2362aee8f07dd251bd1fe8c9a893ce9dac0585dd2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/usage.ts",
+          "version": "repo-file-v1:sha256:f76b5b77d2421734cd93d57273b54e3e8fc1b71429af5a4030e48cefdde35450"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/sessions.ts",
+          "version": "repo-file-v1:sha256:e4dd91d607cef3a84db46ed5fc6335c7dc85690da0206824c8c1c691ea1c0339"
+        }
+      ]
+    },
+    {
+      "id": "claim_3bbb366a5f523f87a151bc16ff2a0d2e",
+      "statement": "Desktop exposes manual stalled-task checks when Berga advertises autopilot v1. Classification is tool-free and limited to eligible private tasks; proposals are not sent automatically.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/berga.md",
+          "version": "repo-file-v1:sha256:54483ff19906532458795b3a8b071c51b7253bd3ee958c9f23be58357e7794ba"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-gate.ts",
+          "version": "repo-file-v1:sha256:a790fbf5d735134303b5b9dcef8fe44021963178d065f86a93b6baa9f81a0fe0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot.ts",
+          "version": "repo-file-v1:sha256:d8c1c4b3b6ce12fa3a310abb0f5401725deef5158f77a09cab74312cceff10c6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
+          "version": "repo-file-v1:sha256:2d5550d143a254855f5a66f526c8755db93959a5a4ddc88dd5edb3b95c39aec7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
+          "version": "repo-file-v1:sha256:d26a571c99daf7f0d85e0b40208465a621d9aa27fe62d37cbad932c032fe8882"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f4fb0c48ddd3422d0cca645f6901370",
+      "statement": "Scheduled diagnostics are opt-in per person and team, respect quiet hours, Focus and a daily limit, and produce proposals without sending replies unless separate consent is granted.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-settings-policy.ts",
+          "version": "repo-file-v1:sha256:b8d563e9f074ddff025c24dfa15fe092b17fb43fd3db30352d3f7a63dd4fcd6c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
+          "version": "repo-file-v1:sha256:5196f30d10c0565b82bfdc7d71a88531804934ca13d9f3ea24a1df963f31ffb7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx",
+          "version": "repo-file-v1:sha256:5d3517a352fa452382515073aedd6c6bf8cbada0d970def29ff421e269cfb457"
+        },
+        {
+          "resource": "repo://docs/mexerica/berga.md",
+          "version": "repo-file-v1:sha256:54483ff19906532458795b3a8b071c51b7253bd3ee958c9f23be58357e7794ba"
+        }
+      ]
+    },
+    {
+      "id": "claim_2408ec2a0d024b960b6d724cbad58f8d",
+      "statement": "Berga Director mode on the server makes one model call per approved step, checks access at read time, and declares its routes in the access table.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/permission.ts",
+          "version": "repo-file-v1:sha256:05ef3f0011b5177bd466b2d027f2aea806831ab368ca923b0250f7f4331cfb98"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/lean-tools.ts",
+          "version": "repo-file-v1:sha256:500720fbe75bb5b2e70a970100edee35a656248922d0625ad8e87d16743be88a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/lean-tools.test.ts",
+          "version": "repo-file-v1:sha256:8e0bab77740fee67c63feecd4386440fd6f4a27c3545eaed0a7c1ac54e0bd860"
+        }
+      ]
+    },
+    {
+      "id": "claim_7114f15ae8a93f12e8860ac322133726",
+      "statement": "Problem reports from a chat are offered only on the official server, masked before the person sees them, and enabled by default.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/mask.ts",
+          "version": "repo-file-v1:sha256:aa4debb437129c66f523a8aac10080057266a311f7629db47de65c070ce06213"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
+          "version": "repo-file-v1:sha256:05ba48a9232ff665a5ab8c420acbdd23a135249f84dfc8ca387539d4e6d2310d"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-support-tickets.ts",
+          "version": "repo-file-v1:sha256:e2d791da42a23626416fd4182937c7c192e344f320950148232dea80c57fdacb"
+        }
+      ]
+    },
+    {
+      "id": "claim_3017d942322d7b5e52815f72309112a2",
+      "statement": "The runtime is a long-lived container with one coding agent behind the OpenAB gateway; the backend does not run the agent but opens an ACP session against a runtime.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md",
+          "version": "repo-file-v1:sha256:3f91ddd95d6abcac02832eecb46d5a3e000aab9decde2077c1853b02c14aef83"
+        }
+      ]
+    },
+    {
+      "id": "claim_e4a82e53686b093d0fa1aec4444ac085",
+      "statement": "A report screenshot is kept only until the report is sent, and a sender can add a follow-up to a report they sent.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/routes.ts",
+          "version": "repo-file-v1:sha256:05ba48a9232ff665a5ab8c420acbdd23a135249f84dfc8ca387539d4e6d2310d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/support-tickets/issue.ts",
+          "version": "repo-file-v1:sha256:ee7f15d0904b30324961dad333f9cf58c6091b7655788b036f84afeb3914cb8c"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed75121d60563f92ee15da7592aef0e7",
+      "statement": "On a new or lost runtime session, Berga selects the original conversation’s active and paused requests before applying its limit. The recovery prompt retains complete request references, distinguishes a failed lookup from no pending requests, and does not grant permission to resume paused work. In a private owner turn, `berga_overview` puts those requests ahead of the usual recent history and uses the state returned by the later read; the Tower’s general list is unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch-reads.ts",
+          "version": "repo-file-v1:sha256:92231f2fdd819946c23f39e58646211c9282e2db89155e2878128c86c2c821e0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch.ts",
+          "version": "repo-file-v1:sha256:7af883d8fd88d8e386375795637c35516be19705640774405f600ee2993f4189"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/history-budget.ts",
+          "version": "repo-file-v1:sha256:f2e0afebe10a3b15cb94282546fc52bdc1493a2fc791ba7f9acf404ba36aea3b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/history.mongo.test.ts",
+          "version": "repo-file-v1:sha256:47df5bcf135d63027593c863c8f4e5ee472dbb01cd9db939e0192868b456a4bf"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/history.ts",
+          "version": "repo-file-v1:sha256:31bfbb7199a8b307eef468dd7a529543cdda5c2ce0afc98cb86f98f8b3ccc0ac"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
+        }
+      ]
+    },
+    {
+      "id": "claim_1b1181c6bc2d87390f0a1d9cf6eb9e6f",
+      "statement": "A server key controls Berga full access for Bots; Bot routes accept the owner Berga, and connections are set only by an explicit mark.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/permission.ts",
+          "version": "repo-file-v1:sha256:05ef3f0011b5177bd466b2d027f2aea806831ab368ca923b0250f7f4331cfb98"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.test.ts",
+          "version": "repo-file-v1:sha256:ec833d1909b908e9b643ab931641c593b8fbd18e4df3ac7713d4bbadaf9dc7c2"
+        }
+      ]
+    },
+    {
+      "id": "claim_aab132fefbbd47bc42e4db189d280cbf",
+      "statement": "Desktop has a Director window and summary card that show the Director work record and let the person review it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
+          "version": "repo-file-v1:sha256:d26a571c99daf7f0d85e0b40208465a621d9aa27fe62d37cbad932c032fe8882"
+        }
+      ]
+    },
+    {
+      "id": "claim_85cdb246cf7b7462646967570c768700",
+      "statement": "On Claude Code, Berga coordination tools are loaded up front and available without a separate lookup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.ts",
+          "version": "repo-file-v1:sha256:a7a67a5c38c4978e2e8a95fd18fc4bc1a783a8e5c19333836cd4ecb179df67a1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/tools.test.ts",
+          "version": "repo-file-v1:sha256:ec833d1909b908e9b643ab931641c593b8fbd18e4df3ac7713d4bbadaf9dc7c2"
+        }
+      ]
+    },
+    {
+      "id": "claim_b45fe0af41fcca04bf662b0b48060eb4",
+      "statement": "Notes appear as a wall of cards, and People and Notes are added and edited in a modal with category filters and counts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/NotesContent.tsx",
+          "version": "repo-file-v1:sha256:34af04f00c7969dc9e3c4f43b9d60c88c865d9d91227b6c0a9f763aa2de9787c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/NoteEditor.tsx",
+          "version": "repo-file-v1:sha256:67b261f8c006fd0a1c671f622b2f2ba009a6824a4b68e2a4d9eed4e95f8a8320"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
+          "version": "repo-file-v1:sha256:eced99f819966dfa24806755717ae7d8abb46912c1edcce8c875ad4231a727fd"
+        }
+      ]
+    },
+    {
+      "id": "claim_d5321d2439d950a6eb3a4ada96e0a8af",
+      "statement": "Notes can have a colour, be pinned or archived, a person can carry contact details, and the server can show a notice in these areas.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-notes/NoteEditor.tsx",
+          "version": "repo-file-v1:sha256:67b261f8c006fd0a1c671f622b2f2ba009a6824a4b68e2a4d9eed4e95f8a8320"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/personal-people/PeopleContent.tsx",
+          "version": "repo-file-v1:sha256:eced99f819966dfa24806755717ae7d8abb46912c1edcce8c875ad4231a727fd"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc65b6216cfb1116a55ab66e9fc41983",
+      "statement": "Mentions on X in the extension use the Mexerica bot handle.",
+      "evidence": [
+        {
+          "resource": "repo://apps/extension/src/content/x-mentions-content.ts",
+          "version": "repo-file-v1:sha256:401f6574dcce632cdb4be90c137b4c7675b1a598a6f98e63433a44f8bc8bdc5f"
+        },
+        {
+          "resource": "repo://apps/extension/src/shared/x-mentions.ts",
+          "version": "repo-file-v1:sha256:3692dd5aeb6d1dea3e7464a1b12a8124215f1ce84b61f08528f20175dd6ba0f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_113b8e9df86923943dbf99e3ed669406",
+      "statement": "POST /agent/chat resolves the team, conversation and credential access, re-attaches to an existing run for the same streamId, resolves the conversation's runtime (queuing when sign-in is pending or the computer is offline), admits the message, launches the turn in the background and returns a server-sent-event stream of the run.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-post-admission.ts",
+          "version": "repo-file-v1:sha256:c31d8f350a3c30608668ee8a2ddd8d0c5e8dd1a597d94e0f03c1f8868999fc51"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
+          "version": "repo-file-v1:sha256:0d74ba9b2c45e3b5e2044c5639c8b572f6230e138eb9f5054e8d20fc2300ba4f"
+        }
+      ]
+    },
+    {
+      "id": "claim_6e12b3c08e362b161eb8b9d92b2fd525",
+      "statement": "Desktop, Android, iOS and the CLI all send conversation messages to the backend's POST /agent/chat endpoint.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt#L39-L44",
+          "version": "repo-lines-v1:sha256:54c013417b3fb64b59bac869f15ac562bea902febbd33b24a7ae7ebc512470e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNmYjgwZDU5YzI5MGU4Yjk3NGRjNzBmNGNlN2FjYjM3YjUwNzJjMjkyOTJjMDYxYTJkZTA5ZDRhODQ4Mjk3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJmMjI3MzEzNGVjYjVhNzZhYjdhY2Q4ZDRjZWQ2YzNlNDhkY2E4ZmMwNzA1MDFiYmQzZjdjNGQyZWE3YWFiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWEyYjJkNWU3N2RkN2Q4MmU5OWQzODMzYjRmNmVhM2Q3NjdiY2M3YTIyYjZjMjg3MWQzYmU3ZTMxNDQ2MTJmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI0YjFkNjFkYmEyNjFiZGE3MTU1MTJmNDJjY2QwYWNmMDk4ODdjZWY4NGZmZWM1Zjg5NjE0MDc2OWVmNjk2YyJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/api.rs#L2-L4",
+          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L75-L85",
+          "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZmVjMDk4ZTdlYzcxODg4MDdhNTQ3MzUzY2ViNDJmMDNkYjMwZGVmOGRlMGIyZmZlZThkMWRmZTU1ZTBiYjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5375f380067ff672efc91465b34a1570",
+      "statement": "Desktop has a separate team view for work one person assigns to one other eligible member of the same team. The backend requires a human session, binds access to the participant’s current membership, and does not grant visibility to other members or administrators. Shared tasks do not become Bot tasks or calendar items. The read and write settings both default off; write also requires read. Team exports omit these records; team or account erasure removes the task and its embedded history and operation receipts. An explicit team-member setting, off by default, lets active administrators and editors assign work to another eligible member of their own team without a configured pair. It does not give anyone access to tasks they did not send or receive. Each participant's task list remains bounded. Legacy deployments can still configure one distinct pair per team. Providing a nonempty pair setting prevents team-member mode; invalid pair entries leave that mode unavailable and grant no pair access. The sidebar discovers availability on mount, scope change, focus or reconnection; periodic refresh is limited to the open, authorized page. Writes confirm the human session before starting and fence the session record in the task transaction; the response checks the session again. Task writes check both participants' account deletion deadlines, regardless of whether the login or membership still exists. The check uses the MongoDB clock, not the application server clock. The transaction checks again before commit, and account erasure uses the same account fence to serialize with in-flight writes. From either participant's deletion deadline, neither can read a task or obtain its history, even before account erasure. Closed tasks stop appearing after 90 days and the periodic erasure job removes their entire records, including history and receipts. Open tasks do not expire. The recipient selector, task lists and details distinguish people with identical display names by using usernames already available in the team. Labels omit emails and internal IDs. Ambiguous recipients are not offered; for an existing task, an unavailable label stays generic without changing who can read the task. New closures use a MongoDB timestamp; older closed rows fall back to their last update time. The Desktop leaves no item-specific notice after a refresh removes a task. The shared-task HTTP failure count has only two outcome labels, conflict and error, and carries no task content or identifiers. The assignment form uses the desktop's labeled, keyboard-operable person selector.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.ts",
+          "version": "repo-file-v1:sha256:8f09b5f5342e8c872cc7e327f8da1d3d9a6e9bf56f0ce4addf53a9a0925507b7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/access.ts",
+          "version": "repo-file-v1:sha256:573769f3670b0cd0826f23c87e972f0c377be5ab3c60de42c66b6247441a23e3"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/collection.ts",
+          "version": "repo-file-v1:sha256:fa1763c1006cf1dc71c6daa8b3f27848b8f1e528de5d21098d29e488c42ab704"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/erasure.ts",
+          "version": "repo-file-v1:sha256:a5e955cd521e4366f1b2474321b45c00f9d767c7e97fb30a5df1bb1700649991"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/routes.ts",
+          "version": "repo-file-v1:sha256:883bc31884ebb6a7deb702804088218bfb3edf4999e9d444cd74f840b6d1aca3"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/shared-tasks.mongo.test.ts",
+          "version": "repo-file-v1:sha256:b86db918226d2d246c1b5f2b0d75d026aeb4d76cdd3565220efa319c3a9c6748"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.tsx",
+          "version": "repo-file-v1:sha256:15c98b5410ae38d9ebe66aa52a660e9e82925454b9fe944c173dda74be39007a"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-shared-tasks.test.ts",
+          "version": "repo-file-v1:sha256:d4425724391662d1330f9dee20fe91da6471bd77718cde5161aee67b2001e458"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts",
+          "version": "repo-file-v1:sha256:a4843b6f7c47a48b607f8f02c25a6066822c31602ac11a91c6427e93a3c0e0c4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/board.ts",
+          "version": "repo-file-v1:sha256:401a53c51f5695223dc3be4ae4ba81bd71ded2a38a885d9ba47c214e493f7058"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/SharedTasksPage.test.tsx",
+          "version": "repo-file-v1:sha256:707bb8da78e49125b2c03465b22eef8e0229ef060632a2213f5e245ef310a81d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/store.ts",
+          "version": "repo-file-v1:sha256:33ba0973d9e1707712f0c70e149e1cc6cf5ec8c44329a4df28ff777387be2d7a"
+        },
+        {
+          "resource": "repo://apps/backend/src/otel/metrics.ts",
+          "version": "repo-file-v1:sha256:7a4c14bc832dda65773a82b338b37ef03c2ecdc08fff467a3735b3ba6b94f076"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/shared-tasks/TaskEditor.tsx",
+          "version": "repo-file-v1:sha256:5397e9b5f75ea530a3866edefe8539f06ca8f59e8f89803c34a9e4c0499738aa"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/teamOverviewNav.ts",
+          "version": "repo-file-v1:sha256:c010fc5de8785c6a213d8b56a9ea974d812c109c58e87cf00f9599afe7172e5d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/teamOverviewNav.test.ts",
+          "version": "repo-file-v1:sha256:504176da727ab229c263686b0f4c4cea44657359f143f1cbeeee5cf3f6d7c946"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/departure.ts",
+          "version": "repo-file-v1:sha256:783f871769a8021cf1ea11c4f3cd8a8f655ceeb3dffc5912c99b4562eb81c3cf"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/reads.ts",
+          "version": "repo-file-v1:sha256:52740c14b0f29a191e58116e154e6b688eabdf061b48f56338c2a9a6c1cab782"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/members/memberColumns.tsx",
+          "version": "repo-file-v1:sha256:b34b33badaaf9753556ebdfa2b1b8b68f7091848d1ee89cac49aa3637390e403"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-16T23:44:49.584Z"
+    "at": "2026-12-17T00:58:34.681Z"
   }
 }

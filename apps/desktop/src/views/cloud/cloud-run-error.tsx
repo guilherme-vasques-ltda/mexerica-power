@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ExternalLink, RotateCcw, Sparkles } from 'lucide-react'
+import { ExternalLink, RotateCcw, Wrench } from 'lucide-react'
 
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
@@ -108,7 +108,7 @@ export function CloudRunErrorBlock({
                 : t('Ask Nuphos to grant the missing role')
             }
           >
-            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.8} />
+            <Wrench className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden />
             {t('Fix in a task')}
           </Button>
         )}

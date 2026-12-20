@@ -57,6 +57,188 @@ test('only the verified build and current account can advertise an embedded prof
   )
 })
 
+test('model visibility stays in the profile file and advertises only the selected models', async (t) => {
+  const fixtures = setup(t)
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    modelList: () => true,
+    notify: t.mock.fn(),
+  })
+  const card = await catalog.connect(
+    { card: 'other', label: 'Fixture', value: { ...value, models: ['demo', 'other'] } },
+    config.model,
+  )
+  const before = [...fixtures.store.entries()]
+  const signal = new AbortController().signal
+  const unused = async () => assert.fail('Unexpected managed gateway call')
+
+  assert.deepEqual(catalog.status().mexericaEngine?.profiles[0].models, ['demo', 'other'])
+  const args = { id: card.instanceId, signal, managedModels: unused }
+
+  await catalog.models({ ...args, action: { showNew: false, visible: ['other'] } })
+  assert.deepEqual(catalog.status().mexericaEngine?.profiles[0].models, ['other'])
+  assert.deepEqual([...fixtures.store.entries()], before)
+  catalog.reset()
+  await catalog.refresh()
+  assert.deepEqual(await catalog.models({ ...args, action: 'read' }), {
+    showNew: false,
+    models: [
+      { id: 'demo', visible: false },
+      { id: 'other', visible: true },
+    ],
+  })
+  fixtures.identity.owner = 'other'
+  await assert.rejects(catalog.models({ ...args, action: 'read' }))
+})
+
+test('a card the server took out keeps its saved profile but is no longer ready', async (t) => {
+  const fixtures = setup(t)
+  let off = false
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    cardOff: (card) => off && card === 'other',
+    notify: t.mock.fn(),
+  })
+  const card = await catalog.connect({ card: 'other', label: 'Fixture', value }, config.model)
+
+  assert.equal(card.ready, true)
+  off = true
+  catalog.reset()
+  const state = await catalog.refresh()
+
+  assert.deepEqual(
+    state.profiles.map(({ instanceId, ready }) => ({ instanceId, ready })),
+    [{ instanceId: card.instanceId, ready: false }],
+  )
+  off = false
+  catalog.reset()
+  assert.equal((await catalog.refresh()).profiles[0].ready, true)
+})
+
+test('a legacy connection keeps its ID and key while sibling connections are added and edited', async (t) => {
+  const fixtures = setup(t)
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    notify: t.mock.fn(),
+  })
+  const firstSetup = { label: 'Maritaca AI', card: 'maritaca' as const, value }
+  const first = await catalog.connect(firstSetup, config.model)
+  const metadata = [...fixtures.store.keys()].find((key) =>
+    key.startsWith('mexerica-engine.catalog.'),
+  )
+
+  assert.ok(metadata)
+  const raw = fixtures.store.get(metadata) ?? ''
+  const [{ number: _number, ...legacy }] = JSON.parse(raw)
+
+  fixtures.store.set(metadata, JSON.stringify([legacy]))
+  catalog.reset()
+  const migrated = (await catalog.refresh()).profiles[0]
+
+  assert.equal(migrated.runtimeId, first.runtimeId)
+  assert.equal(migrated.label, 'Maritaca AI - Connection 1')
+  assert.equal(fixtures.store.get(metadata), JSON.stringify([legacy]))
+  const settings = (apiKey: string) => ({ ...firstSetup, value: { ...value, apiKey } })
+  const [second, third] = await Promise.all([
+    catalog.connect(settings('fixture-two'), config.model),
+    catalog.connect(settings('fixture-three'), config.model),
+  ])
+
+  assert.equal(new Set([first.instanceId, second.instanceId, third.instanceId]).size, 3)
+  assert.deepEqual([second.number, third.number], [2, 3])
+  const keyEntries = () => [...fixtures.store.entries()].filter(([key]) => key !== metadata)
+  const beforeRename = keyEntries()
+
+  await catalog.rename(second.instanceId, '  Studio  ')
+  assert.equal(
+    catalog.current()?.profiles.find((row) => row.instanceId === second.instanceId)?.label,
+    'Studio',
+  )
+  assert.deepEqual(keyEntries(), beforeRename)
+  await assert.rejects(catalog.rename(second.instanceId, 'fixture-two'))
+  await assert.rejects(
+    catalog.connect(
+      { ...settings('fixture-new'), instanceId: second.instanceId, card: 'glm' },
+      config.model,
+    ),
+  )
+  await assert.rejects(
+    catalog.connect({ ...settings('fixture-new'), instanceId: second.instanceId }, 'wrong-model'),
+  )
+  const updated = await catalog.connect(
+    { ...settings('fixture-new'), instanceId: second.instanceId },
+    config.model,
+  )
+
+  assert.equal(updated.runtimeId, second.runtimeId)
+  assert.equal(updated.label, 'Studio')
+  assert.equal(keyEntries().length, 3)
+  assert.ok(keyEntries().some(([, saved]) => saved.includes('fixture-new')))
+  assert.ok(keyEntries().every(([, saved]) => !saved.includes('fixture-two')))
+  assert.ok(keyEntries().some(([, saved]) => saved.includes(value.apiKey)))
+  assert.ok(!JSON.stringify(catalog.status()).includes('fixture-new'))
+  fixtures.identity.owner = 'other'
+  await assert.rejects(catalog.rename(second.instanceId, 'Another'))
+  await assert.rejects(catalog.remove(second.instanceId))
+  fixtures.identity.owner = 'owner'
+  await catalog.remove(second.instanceId)
+  assert.deepEqual(
+    catalog.current()?.profiles.map((row) => row.runtimeId),
+    [first.runtimeId, third.runtimeId],
+  )
+  assert.equal(catalog.current()?.profiles.at(-1)?.label, 'Maritaca AI - Connection 3')
+})
+
+test('adoption is explicit, checks the approved revision and only stores a reference', async (t) => {
+  const instanceId = randomUUID()
+  const secret = 'legacy-fixture-secret'
+  let ref = 'approved'
+  const legacy = {
+    available: (owner: string, device: string) =>
+      owner === 'owner' && device === 'device'
+        ? [{ instanceId, card: 'maritaca' as const, model: config.model, ref }]
+        : [],
+    bind: () => ({ kind: 'card' as const, sourceInstanceId: instanceId, model: config.model, ref }),
+    resolve: () => ({ ...config, key: async () => secret }),
+  }
+  const fixtures = setup(t, { cards: legacy })
+  const catalog = selectionCatalog({
+    ...fixtures,
+    legacy,
+    identity: () => fixtures.identity,
+    notify: t.mock.fn(),
+  })
+
+  assert.deepEqual((await catalog.refresh()).legacy, [{ card: 'maritaca', instanceId }])
+  assert.deepEqual(catalog.current()?.profiles, [])
+  assert.equal(fixtures.store.size, 0)
+  const offered = await catalog.legacyForApproval(instanceId)
+
+  assert.equal(offered?.ref, 'approved')
+  ref = 'rotated'
+  await assert.rejects(catalog.adoptLegacy(instanceId, 'approved'))
+  fixtures.identity.owner = 'other'
+  await assert.rejects(catalog.adoptLegacy(instanceId, ref))
+  fixtures.identity.owner = 'owner'
+  const profile = await catalog.adoptLegacy(instanceId, ref)
+
+  assert.equal(profile.ready, true)
+  assert.equal(profile.label, 'Maritaca AI - Connection 1')
+  assert.equal(profile.sourceInstanceId, instanceId)
+  assert.deepEqual(catalog.current()?.legacy, [])
+  assert.ok(!JSON.stringify([...fixtures.store.values()]).includes(secret))
+  assert.ok(!JSON.stringify([profile, catalog.status()]).includes(ref))
+  await assert.rejects(catalog.rename(profile.instanceId, secret))
+  await catalog.rename(profile.instanceId, 'Fresh')
+  assert.equal(catalog.current()?.profiles[0].label, 'Fresh')
+  await catalog.remove(profile.instanceId)
+  assert.deepEqual(catalog.current()?.profiles, [])
+  assert.deepEqual(catalog.current()?.legacy, [{ card: 'maritaca', instanceId }])
+})
+
 test('direct card exposes only its protocol to the local picker, not the runtime announcement', async (t) => {
   const fixtures = setup(t)
   const catalog = selectionCatalog({
@@ -82,7 +264,7 @@ test('direct card exposes only its protocol to the local picker, not the runtime
 
   assert.deepEqual(status.mexericaEngine?.profiles[0], {
     instanceId: profile.instanceId,
-    label: 'Direct card',
+    label: 'Other compatible AI - Connection 1',
     model: config.model,
     kind: 'card',
     sourceInstanceId: undefined,
@@ -117,7 +299,7 @@ const external: RuntimeInstance = {
   },
 }
 
-test('invite only a linked card or managed model, and return to exactly its external profile', () => {
+test('legacy linked profiles can opt in, but Pi connections never offer a switch to OpenCode', () => {
   const sourceInstanceId = external.local?.instanceId
   const offer: LocalEngine = {
     build: '1.8.0',
@@ -157,8 +339,8 @@ test('invite only a linked card or managed model, and return to exactly its exte
   }
   const different = { ...external, id: 'another', local: { ...external.local!, deviceId: 'there' } }
 
-  assert.equal(otherEngine(embedded, [different], offer, false)?.available, false)
-  assert.equal(otherEngine(embedded, [different, external], offer, false)?.id, external.id)
+  assert.equal(otherEngine(embedded, [different], offer, false), undefined)
+  assert.equal(otherEngine(embedded, [different, external], offer, false), undefined)
 })
 
 test('setting up OpenCode keeps a primary connection visible for rotation and removal', async (t) => {
@@ -188,7 +370,7 @@ test('setting up OpenCode keeps a primary connection visible for rotation and re
 
   assert.equal(paired?.primary, true)
   assert.equal(paired?.sourceInstanceId, externalId)
-  const updated = await catalog.connect(setupCard, config.model)
+  const updated = await catalog.connect({ ...setupCard, instanceId: row.instanceId }, config.model)
 
   assert.equal(updated.instanceId, row.instanceId)
   assert.equal(updated.sourceInstanceId, externalId)

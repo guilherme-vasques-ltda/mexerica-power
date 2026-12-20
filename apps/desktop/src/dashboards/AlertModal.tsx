@@ -69,9 +69,9 @@ export function AlertModal({ teamId, dashboardId, panel, onClose }: Props) {
       <Dialog.Portal>
         {/* The modal layer (lib/layers.ts) — see PanelEditorModal for why a
             dialog must not sit under Base UI's internal backdrop. */}
-        <Dialog.Backdrop className="fixed inset-0 z-modal bg-black/50" />
+        <Dialog.Backdrop className="fixed inset-0 z-modal bg-[var(--modal-scrim)]" />
         <Dialog.Viewport className="fixed inset-0 z-modal flex items-center justify-center p-6">
-          <Dialog.Popup className="relative flex w-full max-w-md flex-col overflow-hidden rounded-xl border border-line-control bg-surface-canvas shadow-2xl outline-none">
+          <Dialog.Popup className="relative flex w-full max-w-md flex-col overflow-hidden rounded-xl border border-line-control bg-surface-sheet shadow-[shadow:var(--surface-shadow-raised)] outline-none">
             <div className="flex items-center justify-between border-b border-line-control px-4 py-3">
               <Dialog.Title className="text-[14px] font-medium text-main">
                 {t('Alert · {title}', { title: panel.title })}

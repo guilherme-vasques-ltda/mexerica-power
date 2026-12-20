@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reactions_add">প্রতিক্রিয়া যোগ করুন</string>
+    <string name="reactions_save_failed">প্রতিক্রিয়া সংরক্ষণ করা যায়নি</string>
+    <string name="reactions_search">ইমোজি অনুসন্ধান করুন</string>
+    <string name="reactions_empty">কোনো ইমোজি পাওয়া যায়নি</string>
+    <string name="reactions_you">আপনি</string>
+    <string name="reactions_by">%1$s %2$s এর সাথে প্রতিক্রিয়া করেছে</string>
+    <string name="reactions_names_two">%1$s এবং %2$s</string>
+    <plurals name="reactions_names_more">
+        <item quantity="one">%1$s, %2$s এবং আরও %3$d জন</item>
+        <item quantity="other">%1$s, %2$s এবং আরও %3$d জন</item>
+    </plurals>
+</resources>

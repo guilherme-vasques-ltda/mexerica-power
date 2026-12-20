@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reactions_add">Oñemoĩ pype reacción</string>
+    <string name="reactions_save_failed">Ndaikatúi osalva reacción</string>
+    <string name="reactions_search">Ojeporeka emoji rehe</string>
+    <string name="reactions_empty">Ndojejuhúi emoji</string>
+    <string name="reactions_you">Nde</string>
+    <string name="reactions_by">%1$s orreacciona %2$s ndive.</string>
+    <string name="reactions_names_two">%1$s ha %2$s.</string>
+    <plurals name="reactions_names_more">
+        <item quantity="one">%1$s, %2$s ha %3$d ambuéva</item>
+        <item quantity="other">%1$s, %2$s ha %3$d ambuéva</item>
+    </plurals>
+</resources>

@@ -75,7 +75,8 @@ claim until it drains; shutdown prevents new claims.
 
 ## Request pipeline
 
-`src/index-app.ts` registers middleware in a deliberate order:
+`src/index-app.ts` mounts the external Bot bridge separately before
+registering the standard middleware in this order:
 
 1. `trimTrailingSlash`
 2. **compression** — outermost, so OpenTelemetry records the uncompressed

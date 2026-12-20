@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_official_mcp_text_titanos">广告、产品调研、Amazon、Mercado Livre、Shopee 和 Titanos ERP。只读。</string>
+    <string name="mexerica_official_mcp_text_otto">Otto Doti 的内容和草稿。只读。</string>
+    <string name="mexerica_official_mcp_text_visor">通过开放金融查看你的账户、卡片、支出和预算。只读。</string>
+    <string name="mexerica_official_mcp_text_higgsfield">你在 Higgsfield 的项目以及图片和视频生成。只读。</string>
+    <string name="mexerica_official_mcp_text_helium10">Helium 10 中的 Amazon 关键词、产品、竞争对手和利润。只读。</string>
+    <string name="mexerica_official_mcp_text_junglescout">Jungle Scout 中的 Amazon 类目、品牌、销量和关键词。只读。</string>
+    <string name="mexerica_official_mcp_unavailable">此服务器暂不可用</string>
+    <string name="mexerica_official_mcp_reconnect">重新登录</string>
+    <string name="mexerica_official_mcp_connected_line">已连接 · 仅你自己</string>
+    <string name="mexerica_official_mcp_reconnect_line">重新登录以继续使用</string>
+    <string name="mexerica_official_mcp_closing">正在断开…</string>
+    <string name="mexerica_official_mcp_own_sign_in">你在服务自己的页面登录。Mexerica 不会看到你的密码，连接仅属于你。</string>
+    <string name="mexerica_official_mcp_broad_title">广泛权限</string>
+    <string name="mexerica_official_mcp_broad_body">%1$s 只提供一种广泛权限。Mexerica 会自行将其限制为只读。</string>
+    <string name="mexerica_official_mcp_broad_accept">我已了解，继续</string>
+    <string name="mexerica_official_mcp_disconnect">断开连接</string>
+    <string name="mexerica_official_mcp_disconnect_title">断开 %1$s？</string>
+    <string name="mexerica_official_mcp_disconnect_body">Mexerica 会立即停止使用你的 %1$s 账户，并请求该服务撤销访问权限。</string>
+    <string name="mexerica_official_mcp_connected">已连接 %1$s。</string>
+    <string name="mexerica_official_mcp_disconnected">已断开 %1$s。</string>
+    <string name="mexerica_official_mcp_not_revoked">已在此断开 %1$s，但该服务未确认已撤销访问权限。请也在 %1$s 网站上撤销。</string>
+    <string name="mexerica_official_mcp_error_broad">请接受广泛权限以继续。</string>
+    <string name="mexerica_official_mcp_error_changed">该服务更改了登录方式。请稍后重试。</string>
+    <string name="mexerica_official_mcp_error_expired">登录已过期或在别处发起。请重试。</string>
+    <string name="mexerica_official_mcp_error_cancelled">登录已取消。</string>
+    <string name="mexerica_official_mcp_error_failed">无法连接。请重试。</string>
+</resources>

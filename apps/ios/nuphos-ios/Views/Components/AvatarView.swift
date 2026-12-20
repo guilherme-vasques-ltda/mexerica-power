@@ -8,6 +8,14 @@ struct AvatarView: View {
     var size: CGFloat = 64
 
     var body: some View {
+        if user.removed {
+            MexericaRemovedAvatar(size: size)
+        } else {
+            face
+        }
+    }
+
+    private var face: some View {
         Group {
             if let url = user.avatar {
                 CachedAsyncImage(url: url, content: { $0.resizable().scaledToFill() }, placeholder: { fallback })

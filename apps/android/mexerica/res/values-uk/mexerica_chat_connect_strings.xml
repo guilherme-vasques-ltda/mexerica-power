@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_service_with">%1$s з %2$s</string>
+    <string name="mexerica_chat_connect_sign_in">Увійдіть до %1$s</string>
+    <string name="mexerica_chat_connect_enter_key">Введіть ключ для %1$s</string>
+    <string name="mexerica_chat_connect_use">Використовуйте %1$s</string>
+    <string name="mexerica_chat_connect_waiting">Завершіть вхід. Ця картка відображатиметься, коли ви закінчите.</string>
+    <string name="mexerica_chat_connect_other_account">Було підключено інший обліковий запис</string>
+    <string name="mexerica_chat_connect_add_as_new">Додати як новий</string>
+    <string name="mexerica_chat_connect_cancel">Скасувати</string>
+    <string name="mexerica_chat_connect_name">Назва підключення</string>
+    <string name="mexerica_chat_connect_which_bots">Який Bots це використовує?</string>
+    <string name="mexerica_chat_connect_no_bots">У вас немає Bots для ввімкнення.</string>
+    <string name="mexerica_chat_connect_this_chat">%1$s (цей чат)</string>
+    <string name="mexerica_chat_connect_what_they_may_do">Що вони можуть зробити</string>
+    <string name="mexerica_chat_connect_effect_read">Прочитайте</string>
+    <string name="mexerica_chat_connect_effect_create">Створити</string>
+    <string name="mexerica_chat_connect_effect_edit">Редагувати</string>
+    <string name="mexerica_chat_connect_effect_delete">Видалити</string>
+    <string name="mexerica_chat_connect_back">Назад</string>
+    <string name="mexerica_chat_connect_finish">Готово</string>
+    <plurals name="mexerica_chat_connect_done_this">
+        <item quantity="one">Підключено. Увімкнено для %1$d Bot: цього.</item>
+        <item quantity="other">Підключено. Увімкнено для %1$d Bot, включно з цим.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_done_not_this">Підключено. Цей Bot не може використовувати його.</string>
+    <string name="mexerica_chat_connect_finish_failed">Не вдалося завершити підключення</string>
+    <string name="mexerica_chat_connect_refused">Цей Bot не може використовувати те, що ви вибрали.</string>
+    <plurals name="mexerica_chat_connect_partial">
+        <item quantity="one">Увімкнено для %1$d Bot до помилки. Перевірте в деталях Bot.</item>
+        <item quantity="other">Увімкнено для %1$d Bot до помилки. Перевірте в деталях Bot.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_connect_failed">Не вдалося підключити послугу</string>
+    <string name="mexerica_chat_connect_error_limit">Ви досягли ліміту підключень до каталогу.</string>
+    <string name="mexerica_chat_connect_error_pending_limit">Виконується забагато підключень. Завершіть або зачекайте кілька хвилин.</string>
+    <string name="mexerica_chat_connect_error_needs_setup">Цю послугу потрібно налаштувати на сервері, перш ніж її можна буде підключити.</string>
+    <string name="mexerica_chat_connect_error_not_configured">На цьому сервері не налаштовано підключення служб каталогу.</string>
+    <string name="mexerica_chat_connect_error_failed">Не вдалося завершити підключення. Спробуйте знову.</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="one">Виберіть не більше %1$d Bot.</item>
+        <item quantity="other">Виберіть не більше %1$d Bot.</item>
+    </plurals>
+</resources>

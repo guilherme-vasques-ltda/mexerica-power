@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_dock_new_tab">Nowa zakładka</string>
+    <string name="chat_dock_recent">Najnowsze</string>
+    <string name="chat_dock_workspace">Obszar roboczy</string>
+    <string name="chat_dock_browser">Przeglądarka</string>
+    <string name="chat_dock_files">Pliki</string>
+    <string name="chat_dock_local_terminal">Terminal lokalny</string>
+    <string name="chat_dock_runtime_terminal">Terminal narzędzi AI</string>
+    <string name="chat_dock_architecture">Architektura</string>
+    <string name="chat_dock_designs">Projekty</string>
+    <string name="chat_dock_dashboards">Pulpity nawigacyjne</string>
+    <string name="chat_dock_monitoring">Monitorowanie</string>
+    <string name="chat_dock_opened_on_mac">%1$s jest otwarty na Twoim Macu.</string>
+    <string name="chat_dock_favorites">Ulubione</string>
+    <string name="chat_dock_search_destinations">Wyszukaj miejsca docelowe lub historię</string>
+    <string name="chat_dock_search_for">Szukaj „%1$s”</string>
+</resources>
