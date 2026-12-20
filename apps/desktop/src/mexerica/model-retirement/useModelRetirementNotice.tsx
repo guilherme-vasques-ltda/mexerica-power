@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 
 import { modelName } from '../../components/agent/panel/modelSelectorParts'
+import { t } from '../../i18n'
 import { useEngineOffer } from '../engine/useEngineOffer'
 
 import { ModelRetirementNotice } from './ModelRetirementNotice'
@@ -9,7 +10,10 @@ import { modelRetirement, nextModel } from './retirement'
 
 import type { ModelControl } from '../../components/agent/panel/ModelSelector'
 
-/** The composer's notice for a model leaving the direct Anthropic API, or nothing. */
+/**
+ * The composer's notice for a model leaving the direct Anthropic API, and once it has left, why
+ * sending waits: the draft stays, and stopping, editing or picking another model still work.
+ */
 export function useModelRetirementNotice(control: ModelControl | undefined) {
   const offer = useEngineOffer().data
   const [now, setNow] = useState(() => new Date().toISOString())
@@ -31,13 +35,19 @@ export function useModelRetirementNotice(control: ModelControl | undefined) {
 
   const option = options?.find((row) => row.kind === 'model')
 
-  if (!control || !retirement || !model || !option) return null
+  if (!control || !retirement || !model || !option) return { notice: null, reason: null }
+  const name = modelName({ ...option, currentValue: model }) || model
 
-  return (
-    <ModelRetirementNotice
-      model={modelName({ ...option, currentValue: model }) || model}
-      retirement={retirement}
-      onChoose={() => control.setOpen(true)}
-    />
-  )
+  return {
+    notice: (
+      <ModelRetirementNotice
+        model={name}
+        retirement={retirement}
+        onChoose={() => control.setOpen(true)}
+      />
+    ),
+    reason: retirement.retired
+      ? t('{model} was retired from the Anthropic API.', { model: name })
+      : null,
+  }
 }

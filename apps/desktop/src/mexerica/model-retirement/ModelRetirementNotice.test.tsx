@@ -79,7 +79,9 @@ function control(model: string, runtimeId = 'rt-direct') {
 }
 
 function Host({ value }: { value: ModelControl }) {
-  return createElement('div', null, useModelRetirementNotice(value))
+  const { notice, reason } = useModelRetirementNotice(value)
+
+  return createElement('div', { 'data-reason': reason ?? '' }, notice)
 }
 
 async function render(value: ModelControl) {
@@ -120,6 +122,7 @@ test('before the cutoff, the direct card shows the date and keeps the choice', a
   assert.ok(text.includes('Claude Opus 4.5 stops working on the Anthropic API on'))
   assert.ok(text.includes(retirementDate('2027-01-22T00:00:00Z', locale)))
   assert.equal(view.host.querySelector('[role="alert"]'), null)
+  assert.equal(view.host.querySelector('[data-reason]')?.getAttribute('data-reason'), '')
   const button = [...view.host.querySelectorAll('button')].find(
     (node) => node.textContent === 'Choose another model',
   )
@@ -138,6 +141,10 @@ test('after the cutoff, it says why and how to choose another, without changing 
 
   assert.ok(alert?.textContent?.includes('was retired from the Anthropic API.'))
   assert.ok(alert?.textContent?.includes('Choose another model to send.'))
+  assert.match(
+    view.host.querySelector('[data-reason]')?.getAttribute('data-reason') ?? '',
+    /was retired from the Anthropic API\.$/,
+  )
   assert.equal(calls.select, 0)
   assert.equal(value.data?.options[0]?.currentValue, 'claude-opus-4-5')
   await view.unmount()
@@ -161,6 +168,7 @@ test('a gateway with the same model, an unknown connection or another model show
     const view = await at('2027-02-01T00:00:00Z', () => render(control(model, runtimeId).value))
 
     assert.equal(view.host.textContent, '', JSON.stringify({ model, runtimeId }))
+    assert.equal(view.host.querySelector('[data-reason]')?.getAttribute('data-reason'), '')
     await view.unmount()
   }
 })

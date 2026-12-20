@@ -179,8 +179,10 @@ export function Composer({
     submit: () => actions.submit(),
     chooseOther: runtimeControl?.onSelect ? () => setAgentMenuOpen(true) : undefined,
   })
+  const picker = modelSession ? modelControl : newConversationModelControl
+  const retirement = useModelRetirementNotice(readOnly ? undefined : picker)
   const sendBlocked =
-    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason) ||
+    Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
     modelControl.saving ||
     outbox?.isOffline === true
 
@@ -227,8 +229,6 @@ export function Composer({
     recall,
   })
   const hasPayload = !isEmpty || filePaths.length > 0 || citations.length > 0
-  const picker = modelSession ? modelControl : newConversationModelControl
-  const retirementNotice = useModelRetirementNotice(readOnly ? undefined : picker)
   const sendDisabled = sendBlocked || !hasPayload || readOnly
 
   return (
@@ -236,13 +236,15 @@ export function Composer({
       <div className="relative w-full">
         {queued}
         {memoryHold.notice}
-        {retirementNotice}
+        {retirement.notice}
         {pressureHandoff.banner}
         {!readOnly && (
           <OfflineComposeActions
             {...{ outbox, actions, filePaths, control: runtimeControl }}
             isEmpty={isEmpty && citations.length === 0}
-            waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
+            waitBlocked={
+              modelControl.saving || Boolean(runtimeSendBlock ?? retirement.reason) || streaming
+            }
           />
         )}
         <ComposerOverlays
@@ -351,7 +353,9 @@ export function Composer({
                 {...{ executing, hero, readOnly, slackThread }}
                 hasQueueablePayload={hasPayload}
                 sendDisabled={sendDisabled}
-                sendBlockedReason={agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason}
+                sendBlockedReason={
+                  agentSendBlock ?? runtimeSendBlock ?? memoryHold.reason ?? retirement.reason
+                }
                 onConnectAgent={runtimeControl?.onConnectAgent}
                 onSubmit={() => actions.submit()}
                 onSendNow={actions.submitNow}
