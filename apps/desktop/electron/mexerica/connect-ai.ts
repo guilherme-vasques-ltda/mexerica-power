@@ -11,7 +11,11 @@ import { app } from 'electron'
 import { parseConnectAiLinks } from '../../src/mexerica/connect-ai/links.ts'
 import { stillCurrent } from '../account-request.ts'
 import { authSession } from '../auth-session.ts'
-import { engineCatalog, reconnectLocalRuntime } from '../main/local-runtime/index.ts'
+import {
+  engineCatalog,
+  reconnectLocalRuntime,
+  testNativeTool,
+} from '../main/local-runtime/index.ts'
 import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
 import { engineActive } from '../main/mexerica/engine/activation.ts'
 import { refreshBorrowed } from '../main/mexerica/engine/announcement.ts'
@@ -110,5 +114,7 @@ export const connectAiChannels = {
     return readLinks()
   },
   'agent:mexericaModelCheck': (event: IpcMainInvokeEvent, input: unknown) =>
-    engineActive(authSession.context().signal) ? modelCheck(event, input) : { status: 'cancelled' },
+    engineActive(authSession.context().signal)
+      ? modelCheck(event, input, testNativeTool)
+      : { status: 'cancelled' },
 }

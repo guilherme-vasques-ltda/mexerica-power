@@ -2,8 +2,7 @@ package ai.nuphos.android.mexerica.transcription
 
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.voice.SavedVoiceKeys
-import ai.nuphos.android.mexerica.voice.VoiceAccountsTitle
-import ai.nuphos.android.mexerica.voice.VoiceBlock
+import ai.nuphos.android.mexerica.voice.VoiceArea
 import ai.nuphos.android.mexerica.voice.VoiceKeys
 import ai.nuphos.android.mexerica.voice.VoiceUse
 import ai.nuphos.android.ui.LocalAuthSession
@@ -23,7 +22,7 @@ import androidx.compose.ui.res.stringResource
 
 /**
  * Settings -> Voice -> transcription of received audio and video, shown only when the server offers it; a key saved earlier can always be removed.
- * As a block of the Voice screen it always shows, and the own key sits in the connected accounts.
+ * As an area of the Voice screen it always shows, with its month in sight; its own key sits in the screen's single connection list.
  */
 @Composable
 fun TranscriptionSettings(block: Boolean = false) {
@@ -37,14 +36,15 @@ fun TranscriptionSettings(block: Boolean = false) {
     LaunchedEffect(api, offer, refresh) { usage = if (offer?.managed == true) api.usage() else Result.success(null) }
     val current = offer
     if (block) {
-        VoiceBlock(R.string.mexerica_voice_block_transcription_title, R.string.mexerica_voice_block_transcription_help, "transcription") {
+        val ownKey = current != null && api.ownKey(current)
+        VoiceArea(R.string.mexerica_voice_area_files_title, R.string.mexerica_voice_block_transcription_help, "transcription") {
             Text(
                 stringResource(if (current == null) R.string.mexerica_voice_block_transcription_unavailable else R.string.mexerica_transcription_key_privacy),
                 style = MaterialTheme.typography.bodySmall,
             )
             if (current != null) UsageLines(api, current, usage) { refresh++ }
         }
-        if (loaded && (current == null || !api.ownKey(current))) SavedKeyToRemove(api)
+        if (loaded && !ownKey) SavedKeyToRemove(api)
         return
     }
     if (current == null) {
@@ -63,17 +63,20 @@ fun TranscriptionSettings(block: Boolean = false) {
     ) { refresh++ } else SavedKeyToRemove(api)
 }
 
-/** On the Voice screen in blocks: the Mamute account among the connected accounts, where the server takes an own key. */
+/**
+ * The transcription key as one more account in the Voice screen's single connection list, shown while [open]; nothing
+ * where the server takes no own key. A saved key that stopped working calls [onBroken], so the list opens by itself.
+ */
 @Composable
-fun TranscriptionAccount(titled: Boolean) {
+fun TranscriptionConnection(open: Boolean, onBroken: () -> Unit) {
     val token = LocalAuthSession.current.token ?: return
     val api = remember(token) { TranscriptionApi(token) }
     var offer by remember(token) { mutableStateOf<TranscriptionOffer?>(null) }
     LaunchedEffect(api) { offer = api.offer() }
     val current = offer ?: return
     if (!api.ownKey(current)) return
-    if (titled) VoiceAccountsTitle()
-    VoiceKeys(
+    LaunchedEffect(api) { if (runCatching { api.keys.keys() }.getOrNull().orEmpty().any { !it.working }) onBroken() }
+    if (open) VoiceKeys(
         api.keys,
         listOf(TranscriptionOffer.KEY_PROVIDER),
         title = null,

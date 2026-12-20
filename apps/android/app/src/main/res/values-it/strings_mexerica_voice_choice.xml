@@ -4,7 +4,7 @@
     <string name="mexerica_voice_voice">Voce</string>
     <string name="mexerica_voice_preview">Ascolta un\'anteprima</string>
     <string name="mexerica_voice_preview_stop">Interrompi l\'anteprima</string>
-    <string name="mexerica_voice_preview_text">Ciao! Questa è la voce che ti leggerà le risposte.</string>
+    <string name="mexerica_voice_preview_text">Ciao, sono Mexerica! Sono qui per aiutarti a organizzare la giornata e a realizzare le tue idee.</string>
     <string name="mexerica_voice_choice_failed">Impossibile salvare la voce</string>
     <string name="mexerica_voice_choices_failed">Impossibile caricare le voci</string>
     <string name="mexerica_voice_choices_retry">Riprova</string>

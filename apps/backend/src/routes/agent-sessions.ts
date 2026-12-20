@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { agentSubjectId, verifyAgentForActor } from '@/lib/agents/identity'
 import { agentSessionClusterContexts, renderAgentKubeconfig } from '@/lib/byos/agent-kubeconfig'
 import { listSelectedCredentials } from '@/lib/claude-code-preview/credential-listing'
@@ -197,11 +198,35 @@ teamScoped.post('/mcp-tools', (c) =>
     if (callsTools(payload) && isStaleTurnBoundContext(ctx, { requireActiveTurn }))
       throw new AppError(403, 'stale_turn_token', 'Turn token no longer matches the active turn')
 
-    return chatTools(
-      { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') },
-      payload,
-      c.get('engineGrant'),
-    )
+    const current = { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') }
+    const loadTools = (context: typeof current) => chatTools(context, payload, c.get('engineGrant'))
+    const base = await loadTools(current)
+
+    if (!config.readBatchTest) return base
+    const { addReadBatch } = await import('@/mexerica/read-batch/tool')
+
+    return addReadBatch(base, current, payload, {
+      signal: c.req.raw.signal,
+      loadTools: async (context) =>
+        loadTools({ ...context, blockCodingPlugins: current.blockCodingPlugins }),
+      async checkToken() {
+        const bearer = bearerOf(c.req.header('Authorization'))
+        const claims = bearer ? verifyPreviewMcpToken(bearer, c.req.path) : null
+
+        return Boolean(
+          claims?.aud === 'nuphos-preview-mcp' &&
+          claims.hum &&
+          claims.sub === current.userId &&
+          claims.own === current.userId &&
+          claims.tky === current.turnKey &&
+          claims.tor === 'user' &&
+          !claims.act &&
+          !claims.lim &&
+          scopedPathAllowed(c.req.path, claims) &&
+          !(await isTokenRevoked(claims, true)),
+        )
+      },
+    })
   }),
 )
 

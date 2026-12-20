@@ -1,9 +1,21 @@
-import { Copy, Link, Plus, SquareArrowOutUpRight, Star, StarOff, X } from 'lucide-react'
+import {
+  Copy,
+  Link,
+  Plus,
+  SquareArrowOutUpRight,
+  Star,
+  StarOff,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 
 import { ContextMenu } from '../../../components/ContextMenu'
 import { Kbd } from '../../../components/ui/kbd'
 import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
+import { toggleBrowserAudio } from '../../../mexerica/browser-audio/store'
+import { useBrowserAudio } from '../../../mexerica/browser-audio/use-browser-audio'
 
 import type { TabContextMenuState } from './tabsTypes'
 
@@ -37,6 +49,8 @@ export function WorkspaceTabsContextMenu({
   onCloseOthers,
   onDismiss,
 }: WorkspaceTabsContextMenuProps) {
+  const { muted } = useBrowserAudio(menu.tabId)
+
   return (
     <ContextMenu
       x={menu.x}
@@ -82,6 +96,16 @@ export function WorkspaceTabsContextMenu({
                   if (added) toast.success(t('Added to Favorites'), menu.title)
                   else toast.success(t('Removed from Favorites'), menu.title)
                 },
+              },
+            ]
+          : []),
+        ...(menu.browser
+          ? [
+              {
+                key: 'browser-audio',
+                label: muted ? t('Unmute tab') : t('Mute tab'),
+                icon: muted ? VolumeX : Volume2,
+                onSelect: () => toggleBrowserAudio(menu.tabId),
               },
             ]
           : []),

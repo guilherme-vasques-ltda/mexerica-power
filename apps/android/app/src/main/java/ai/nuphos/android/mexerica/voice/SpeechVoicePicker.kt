@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +60,7 @@ internal fun SpeechVoicePicker(api: VoiceApi, provider: String) {
     }
     val offer = offers?.get(provider) ?: return
     val previewText = stringResource(R.string.mexerica_voice_preview_text)
+    DisposableEffect(provider) { onDispose { if (ReadAloud.readingId == PREVIEW) ReadAloud.stop() } }
     fun pick(choice: SpeechChoice) {
         ReadAloud.stop()
         failure = null

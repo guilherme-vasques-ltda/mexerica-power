@@ -71,6 +71,7 @@ export type ConversationPreviewContext = {
   activeTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): that turn is a person's own; absent for delegations and automations. */
   activeTurnHuman?: true
+  activeTurnCompaction?: true
   activeScheduledTriggerId?: string
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }

@@ -59,8 +59,8 @@
     <string name="chats_question_snooze">Schlummern</string>
     <string name="chats_question_dismiss">Entlassen</string>
     <string name="chats_question_snooze_hour">1 Stunde</string>
-    <string name="chats_question_snooze_tomorrow">Morgen, 9:00 Uhr</string>
-    <string name="chats_question_snooze_monday">Nächsten Montag, 9:00 Uhr</string>
+    <string name="chats_question_snooze_tomorrow">Morgen, %1$s</string>
+    <string name="chats_question_snooze_monday">Nächsten Montag, %1$s</string>
     <string name="chats_question_dismiss_reason">Grund (optional)</string>
     <string name="chats_empty_bot_body">Hier erledige und %1$s deine Aufgaben. Sprichst du darüber, wofür du Hilfe benötigen, und gestalte die Art und Weise, wie du zusammenarbeiten.</string>
     <string name="chats_empty_bot_start">Du kannst damit beginnen, %1$s mitzuteilen, was du tun möchten.</string>

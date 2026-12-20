@@ -1,6 +1,9 @@
 // The one check every approval path runs on a tool call: the bridge for agents that ask per
 // call, and the computer tools' own approval for the others. Each call is read alone.
+import { logEvent } from '@/lib/observability'
+
 import { classifyToolCall } from './classify'
+import { CREDENTIAL_TARGET } from './paths'
 
 import type { CommandVerdict, NativeCall } from './classify'
 
@@ -15,7 +18,18 @@ export const GUARD_REFUSAL =
 
 /** The refusal when nobody can answer: generic for a guarded call, so it repeats no part of it. */
 export const unanswered = (verdict: CommandVerdict, otherwise: () => string) =>
-  verdict.catastrophic ? GUARD_REFUSAL : otherwise()
+  verdict.catastrophic || verdict.risk ? GUARD_REFUSAL : otherwise()
+
+export function recordGuardBlock(
+  verdict: CommandVerdict,
+  source: 'permission_bridge' | 'computer_tool',
+) {
+  if (verdict.catastrophic)
+    logEvent('info', 'agent.command_guard.catastrophic_blocked', {
+      source,
+      category: verdict.reason === CREDENTIAL_TARGET ? 'protected_folder' : 'other',
+    })
+}
 
 type Fields = Record<string, unknown>
 

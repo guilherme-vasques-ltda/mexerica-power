@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_clock_format">時刻の表示形式</string>
+    <string name="mexerica_clock_system">システム</string>
+    <string name="mexerica_clock_12h">12時間制</string>
+    <string name="mexerica_clock_24h">24時間制</string>
+    <string name="mexerica_clock_option">%1$s（%2$s）</string>
+    <string name="mexerica_clock_help">時刻の見た目だけが変わります。タイムゾーンと予定の時刻は変わりません。</string>
+</resources>

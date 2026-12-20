@@ -44,7 +44,7 @@ class VoiceSpeechTest {
             val fits = audioServer(16, declared)
             try {
                 val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${fits.address.port}", maxSpeechBytes = 16)
-                assertArrayEquals(ByteArray(16) { 7 }, runBlocking { api.speech("openai", "Hello") })
+                assertArrayEquals(ByteArray(16) { 7 }, runBlocking { api.speech("openai", "Hello").bytes })
             } finally {
                 fits.stop(0)
             }
