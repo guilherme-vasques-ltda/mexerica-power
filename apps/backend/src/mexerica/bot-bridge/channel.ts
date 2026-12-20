@@ -18,12 +18,12 @@ import {
 } from './store'
 import { agentView } from './agents'
 import { bellView } from './bell'
-import { externalBotProviders, linkProvider } from './providers'
+import { externalBotProviderIds, externalBotProviders, linkProvider } from './providers'
 import { touch } from './turns'
 
 import type { BridgeProvider } from './providers'
 
-import type { Grant, Link, Scope } from './store'
+import type { Grant, Link, Schedule, Scope } from './store'
 
 export async function list(scope: Scope) {
   await member(scope)
@@ -42,6 +42,7 @@ export async function list(scope: Scope) {
           expiresAt: 1,
           bell: 1,
           agent: 1,
+          schedule: 1,
         },
       },
       { $set: { mongoNow: '$$NOW' } },
@@ -63,6 +64,7 @@ export async function list(scope: Scope) {
       wake: externalBotProviders[providerId].wake,
       renews: true,
       ...(providerId === 'grok' ? { bell: bellView(link) } : {}),
+      ...(link.schedule ? { schedule: link.schedule } : {}),
       ...(providerId === 'capy' || providerId === 'devin' ? { agent: agentView(link) } : {}),
       seenAt: seenAt?.toISOString() ?? null,
       expiresAt: expiresAt.toISOString(),
@@ -147,6 +149,22 @@ export async function enroll(scope: Scope, id: string, code: string) {
 }
 
 /** A new secret for a connected link: the old address and header stop working at once. */
+/** When a Bot that comes by on its own was asked to check in; the Bot keeps the schedule. */
+export async function schedule(scope: Scope, id: string, hours: Schedule) {
+  await member(scope)
+  const changed = await bridgeLinks().updateOne(
+    {
+      ...live(scope),
+      _id: id,
+      bearer: { $exists: true },
+      provider: { $in: externalBotProviderIds('poll') },
+    },
+    { $set: { schedule: hours } },
+  )
+
+  if (!changed.matchedCount) throw unavailable()
+}
+
 export async function rotate(scope: Scope, id: string) {
   const bearer = key()
 

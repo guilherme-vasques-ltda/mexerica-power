@@ -63,6 +63,7 @@ export function MuseSection({
                 teamId={teamId}
                 channel={channel}
                 id={bot.id}
+                bot={bot.name}
                 service="Muse"
                 credential={credential}
               />

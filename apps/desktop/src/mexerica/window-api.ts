@@ -41,6 +41,10 @@ import type { EngineApi } from './engine/contract'
 import type { DraftWindowApi } from './files/attachment-upload'
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
+import type {
+  MessageSearchIpcResponse,
+  MessageSearchParams,
+} from '../../shared/mexerica/message-search'
 import type { GmailReviewWindowApi } from './gmail-review/window-bridge'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
@@ -63,6 +67,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { SkillApprovalWindowApi } from './skill-approval/window-api'
 import type { SkillsDiscoverWindowApi } from './skills-discover/window-api'
 import type { SupportWindowApi } from './support/window-api'
 import type { PlanRequest } from './task-plan/contract'
@@ -105,6 +110,7 @@ export type MexericaWindowApi = SealedWindowApi &
   PersonalAreasWindowApi &
   SkillLinksWindowApi &
   SkillsDiscoverWindowApi &
+  SkillApprovalWindowApi &
   ChatPreviewsWindowApi &
   ConversationLifecycleWindowApi &
   McpExtrasWindowApi &
@@ -323,4 +329,8 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+  mexericaSearchMessages(
+    teamId: string,
+    params: MessageSearchParams,
+  ): Promise<MessageSearchIpcResponse>
 }
