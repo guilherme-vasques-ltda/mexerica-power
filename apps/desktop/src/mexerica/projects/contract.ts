@@ -8,7 +8,6 @@ import { repoEntries, repoEntry } from './repo-entry.ts'
 import type { RoutedElsewhere } from './area-contract.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
-
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: boolean }
 
 export type ServerProject = {

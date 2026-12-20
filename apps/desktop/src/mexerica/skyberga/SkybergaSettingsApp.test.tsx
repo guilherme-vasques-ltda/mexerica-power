@@ -40,7 +40,7 @@ const OPENROUTER = {
   consent: true,
   availability: 'available',
 } as const
-const TITLES = { cloud: 'Mexerica Cloud', byok: 'Your TypeSafe key', openrouter: 'OpenRouter' }
+const TITLES = { cloud: 'Mexerica Cloud', byok: 'TypeSafe', openrouter: 'OpenRouter' }
 const DIRECT = ['gemini', 'openai'] as const
 const DIRECT_TITLE = { gemini: 'Gemini Decisions', openai: 'OpenAI Decisions' } as const
 const DIRECT_KEY = { gemini: 'Gemini', openai: 'OpenAI' } as const
@@ -470,7 +470,7 @@ test('a change is what main answered: the page follows main, and says when it co
   await click(toggle('Allow the modes that act'))
   assert.deepEqual(side.called('update')[0]?.args, [{ allowAct: true }])
   assert.equal(toggle('Allow the modes that act').getAttribute('aria-checked'), 'true')
-  await click(radio('Your TypeSafe key'))
+  await click(radio('TypeSafe'))
   assert.equal(side.store.current().decision.source, 'byok')
   assert.match(inUse()?.textContent ?? '', /You chose TypeSafe key, but no key is saved/)
   side.raw.settings.update = () => Promise.reject(new Error('main is gone'))
@@ -523,7 +523,7 @@ test('OpenRouter as main sends it: chosen, its model, its key by name, and in us
   )
   assert.match(container.textContent, /Connection working · typesafe\/jev-1\.14 answered in 152 ms/)
   // The TypeSafe window is asked for with nothing at all, as before 1.2.
-  await click(radio('Your TypeSafe key'))
+  await click(radio('TypeSafe'))
   await click(button('Add the TypeSafe key'))
   assert.deepEqual(side.called('openKeyPrompt').at(-1)?.args, [])
   assert.equal(side.called('openKeyPrompt').length, 2)

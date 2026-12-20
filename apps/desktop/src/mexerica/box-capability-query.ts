@@ -4,6 +4,8 @@ import { api } from '../api'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { queryKeys } from '../lib/query/keys'
 
+import { parseBoxProviders } from './box-providers'
+
 const REFRESH_MS = 30_000
 
 export function boxCapabilityQuery(userId: string | undefined) {
@@ -15,6 +17,7 @@ export function boxCapabilityQuery(userId: string | undefined) {
       return {
         deployment: list.boxAvailable === true,
         teamAccountOnly: list.boxTeamAccountOnly === true,
+        providers: parseBoxProviders(list),
       }
     },
     staleTime: REFRESH_MS,
