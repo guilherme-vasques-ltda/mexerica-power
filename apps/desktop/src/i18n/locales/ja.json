@@ -9217,6 +9217,7 @@
   "This looks like a key or password": "これはキーかパスワードのようです",
   "This message was not sent. You can prepare a draft and send it again yourself.": "このメッセージは送信されませんでした。下書きを用意して、ご自身で再送信できます。",
   "This model does not accept tools. Choose another model.": "このモデルはツールに対応していません。別のモデルを選んでください。",
+  "This model does not support chat. Choose another model.": "このモデルはチャットに対応していません。別のモデルを選んでください。",
   "This model has no effort levels.": "このモデルには推論レベルがありません。",
   "This model is no longer available. Pick another one.": "このモデルは利用できなくなりました。別のモデルを選んでください。",
   "This model or voice is not offered. Pick another one.": "このモデルまたは音声は提供されていません。別のものを選んでください。",

@@ -9217,6 +9217,7 @@
   "This looks like a key or password": "这看起来像密钥或密码",
   "This message was not sent. You can prepare a draft and send it again yourself.": "此消息未发送。你可以准备草稿，然后自行重新发送。",
   "This model does not accept tools. Choose another model.": "此模型不支持工具。请选择其他模型。",
+  "This model does not support chat. Choose another model.": "此模型不支持聊天。请选择其他模型。",
   "This model has no effort levels.": "此模型没有推理强度级别。",
   "This model is no longer available. Pick another one.": "此模型已不可用，请选择其他模型。",
   "This model or voice is not offered. Pick another one.": "不提供此模型或语音。请选择其他选项。",

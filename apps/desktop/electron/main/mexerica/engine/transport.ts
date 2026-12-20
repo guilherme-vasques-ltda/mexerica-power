@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 
 import { unavailable } from './bindings.ts'
+import { ChatModelIncompatible } from './chat-model.ts'
 import { prompt, snapshot, startSession } from './chat-session.ts'
 import { fields } from './chat-tools.ts'
 import { chatContext } from './chat-turn.ts'
@@ -119,18 +120,21 @@ class EngineSocket extends EventEmitter implements SocketLike {
       if (id !== undefined)
         void result.then(
           (value) => this.sendFrame({ id, result: value }),
-          () => this.refuse(id),
+          (error: unknown) => this.refuse(id, error),
         )
       else void result.catch(() => this.close())
-    } catch {
-      this.refuse(id)
+    } catch (error) {
+      this.refuse(id, error)
     }
   }
 
-  private refuse(id?: number) {
+  private refuse(id?: number, error?: unknown) {
     this.sendFrame({
       id: id ?? null,
-      error: { code: -32003, message: 'The AI is unavailable.' },
+      error: {
+        code: -32003,
+        message: error instanceof ChatModelIncompatible ? error.message : 'The AI is unavailable.',
+      },
     })
   }
 
@@ -182,10 +186,11 @@ class EngineSocket extends EventEmitter implements SocketLike {
         session.active ||
         (purpose !== 'control' && session.owner !== this.owner) ||
         params.configId !== 'model' ||
-        typeof params.value !== 'string' ||
-        !runtime.readModels().visible.includes(params.value)
+        typeof params.value !== 'string'
       )
         throw unavailable()
+      runtime.checkChatModel(params.value)
+      if (!runtime.readModels().visible.includes(params.value)) throw unavailable()
       session.model = params.value
 
       return config(runtime, session.model)

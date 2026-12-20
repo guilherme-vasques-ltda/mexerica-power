@@ -9217,6 +9217,7 @@
   "This looks like a key or password": "Esto parece una clave o contraseña",
   "This message was not sent. You can prepare a draft and send it again yourself.": "Este mensaje no se envió. Puedes preparar un borrador y volver a enviarlo tú mismo.",
   "This model does not accept tools. Choose another model.": "Este modelo no acepta herramientas. Elige otro modelo.",
+  "This model does not support chat. Choose another model.": "Este modelo no permite conversar. Elige otro modelo.",
   "This model has no effort levels.": "Este modelo no tiene niveles de esfuerzo.",
   "This model is no longer available. Pick another one.": "Este modelo ya no está disponible. Elige otro.",
   "This model or voice is not offered. Pick another one.": "Este modelo o voz no está disponible. Elige otro.",

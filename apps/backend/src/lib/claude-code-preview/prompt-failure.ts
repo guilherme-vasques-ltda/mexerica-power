@@ -2,6 +2,7 @@ import { forgetConversationPreviewSession } from '@/lib/agent/db'
 import { logError } from '@/lib/observability'
 
 import { acpErrorCode, OpenAbRpcError } from './openab-acp-errors'
+import { chatModelRefusal } from './plain-failure'
 import { refusal } from './runtime-refusal'
 
 import type { RuntimeDefaults } from './openab-acp-session'
@@ -33,6 +34,9 @@ export async function promptFailure(
   defaults?: RuntimeDefaults,
 ): Promise<unknown> {
   if (error instanceof OpenAbRpcError && error.code === -32001) return refusal(error.message)
+  const incompatible = chatModelRefusal(error)
+
+  if (incompatible) return incompatible
   // A failed write must not replace the agent's error; the next message forgets it again.
   if (agentLostSession(error))
     await forgetConversationPreviewSession(
