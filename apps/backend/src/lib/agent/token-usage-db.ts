@@ -74,6 +74,7 @@ export type AgentTokenUsageRecord = {
   providerCostUsd?: number
   provider: string
   modelId: string
+  modelCall?: { id: string; route: string; dispatchedAt: Date }
   region?: string
   // Vertex only: the GCP project the request was billed to, so a row can be
   // reconciled one-for-one against the BigQuery billing export (which keys on

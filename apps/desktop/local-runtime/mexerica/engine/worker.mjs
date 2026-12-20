@@ -132,14 +132,23 @@ async function turn({ model, protocol, origin, tools }) {
   const transport = official ? responses : anthropic ? messages : chat
   const route = official ? '/responses' : anthropic ? '/messages' : '/chat/completions'
   const catalog = official && Object.hasOwn(OPENAI_MODELS, model) ? OPENAI_MODELS[model] : undefined
-  const localFetch = (input, options) => {
+  const localFetch = async (input, options) => {
     const url = new URL(input)
 
     if (url.origin !== origin || options.method !== 'POST') throw new Error('Invalid destination')
     if (anthropic && url.pathname === '/v1/messages') url.pathname = '/messages'
     if (url.pathname !== route) throw new Error('Invalid route')
 
-    return fetch(url, { ...options, redirect: 'error' })
+    usage?.start()
+    const response = await fetch(url, { ...options, redirect: 'error' })
+
+    usage?.dispatched(
+      response.headers.get('x-model-call-id'),
+      response.headers.get('x-model-call-dispatched-at'),
+      model,
+    )
+
+    return response
   }
   const count = async (body, signal) => {
     const deadline = AbortSignal.timeout(15000)
@@ -192,8 +201,6 @@ async function turn({ model, protocol, origin, tools }) {
     streamFn: (selected, context, options) => {
       const verify = official && responsesEvents()
 
-      if (official) usage.start()
-
       return transport(selected, context, {
         ...options,
         fetch: localFetch,
@@ -210,9 +217,9 @@ async function turn({ model, protocol, origin, tools }) {
               options?.signal,
             ),
           onProviderStreamEvent: (event) => {
+            usage.observe(event)
             verify(event)
             contextBudget.observe(event)
-            usage.observe(event)
           },
         }),
       })
@@ -243,7 +250,7 @@ async function turn({ model, protocol, origin, tools }) {
       output: selected.maxTokens,
       count,
     })
-    usage = responsesUsage()
+    usage = responsesUsage(undefined, (call) => send({ kind: 'modelCallUsage', call }))
   }
   const { prompt, history, systemPrompt } = request
   // Pi derives the prompt and tools from the transcript. Only this turn's verified
