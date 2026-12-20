@@ -80,3 +80,27 @@ export function mexericaWebsearchConfig(): MexericaWebsearchSettings {
     },
   }
 }
+
+// Source: https://platform.claude.com/docs/en/about-claude/pricing
+// Limits: https://platform.claude.com/docs/en/models/haiku-4-5/overview
+// https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons
+// https://platform.claude.com/docs/en/api/messages/create
+// https://platform.claude.com/docs/en/api/versioning
+export const anthropicPublicSearchPricing = {
+  revision: 'anthropic-direct-2026-12-20',
+  anthropicVersion: '2026-10-21',
+  reviewedAt: Date.UTC(2026, 11, 20),
+  expiresAt: Date.UTC(2027, 0, 20),
+  searchCostMicros: 10_000,
+  // Include the initial sample as well as all ten documented server-tool iterations.
+  maxSamples: 11,
+  maxOutputTokensPerSample: 512,
+  models: [
+    {
+      model: 'claude-haiku-4-5-20251001',
+      contextTokens: 200_000,
+      inputMicrosPerMillion: 1_000_000,
+      outputMicrosPerMillion: 5_000_000,
+    },
+  ],
+} as const

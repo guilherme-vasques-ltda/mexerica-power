@@ -1,7 +1,7 @@
 import { modelReportBudget } from './model-visibility.ts'
 
-import type { LocalEngine } from '../../../../src/mexerica/engine/contract'
 import type { readBinding } from './bindings.ts'
+import type { LocalEngine } from './catalog-profile.ts'
 
 const revisions = new WeakMap<LocalEngine, Map<string, string>>()
 

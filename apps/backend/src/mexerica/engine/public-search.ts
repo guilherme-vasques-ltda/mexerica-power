@@ -21,8 +21,6 @@ import type { SearchConsent } from './public-search-policy'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler } from '@/lib/mcp/protocol'
-import type { AuthVariables } from '@/middleware/auth'
-import type { Context } from 'hono'
 
 const binding = z
   .object({
@@ -64,12 +62,7 @@ async function offer(
     return
 
   const maxCostMicros = Math.min(limit, Math.floor(policy.turnCapUsd * 1_000_000))
-  const quote = quotedSearch(
-    process.env.MEXERICA_ANTHROPIC_SEARCH_QUOTES,
-    model,
-    maxCostMicros,
-    Date.now(),
-  )
+  const quote = quotedSearch(model, maxCostMicros, Date.now())
 
   if (!quote) return
 
@@ -79,10 +72,12 @@ async function offer(
     model,
     revision,
     priceRevision: quote.revision,
+    anthropicVersion: quote.anthropicVersion,
     reservedCostMicros: quote.maxRequestCostMicros,
+    maxOutputTokensPerSample: quote.maxOutputTokensPerSample,
     maxCostMicros,
     blockedDomains: Array.from(new Set(blocked.data)).sort((a, b) => a.localeCompare(b, 'en')),
-    expiresAt: Date.parse(quote.expiresAt),
+    expiresAt: quote.expiresAt,
   }
 }
 
@@ -120,27 +115,6 @@ export async function admitPublicSearch(
   if (!approved) throw publicSearchUnavailable()
 
   return approved
-}
-
-export async function channelSearchConsent(
-  c: Context<{ Variables: AuthVariables }>,
-  channel: AgentConversation,
-  teamId: string,
-  text: string,
-  { upload, replyTo, mentions }: Record<string, unknown>,
-) {
-  const publicSearch = await admitPublicSearch(channel, {
-    userId: c.get('userId'),
-    teamId,
-    text,
-    signedIn: Boolean(c.get('sessionId') && !c.get('cliToken') && !c.get('agentRun')),
-    plain:
-      upload === undefined &&
-      replyTo === undefined &&
-      (mentions === undefined || (Array.isArray(mentions) && mentions.length === 0)),
-  })
-
-  return publicSearch ? { publicSearch } : {}
 }
 
 function liveBot(bot: AgentConversation | null, userId: string, teamId: string, turn: string) {
@@ -262,7 +236,9 @@ export function authorizePublicSearch(ctx: PreviewToolContext, grant: ChatGrant)
         query: request.query,
         blockedDomains: current.blockedDomains,
         priceRevision: current.priceRevision,
+        anthropicVersion: current.anthropicVersion,
         reservedCostMicros: current.reservedCostMicros,
+        maxOutputTokensPerSample: current.maxOutputTokensPerSample,
         maxCostMicros: current.maxCostMicros,
         expiresAt,
       })

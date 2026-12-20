@@ -13,6 +13,8 @@ import type { Identity } from './profile.ts'
 import type { EngineSetup, LocalEngine, Profile } from '../../../../src/mexerica/engine/contract'
 import type { KeyStore } from '../compatible-connection.ts'
 
+export type { LocalEngine }
+
 const cards = new Set<string>(['other', 'mexerica', ...CONNECT_AI_PROVIDERS.map(({ id }) => id)])
 const valid = (value: unknown, max = 200): value is string =>
   typeof value === 'string' &&

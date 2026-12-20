@@ -2,17 +2,9 @@ import { expect, test } from 'bun:test'
 
 import { consentedSearch, quotedSearch } from './public-search-policy'
 
-const now = Date.parse('2026-12-01T12:00:00Z')
+const now = Date.parse('2026-12-20T12:00:00Z')
 const normal = { type: 'text', text: '/web 0.03 public opening hours' }
-const quote = {
-  model: 'claude-test',
-  revision: 'fixture',
-  expiresAt: '2026-12-01T12:01:00Z',
-  searchCostMicros: 10_000,
-  maxBilledInputTokens: 1000,
-  inputMicrosPerMillion: 10_000_000,
-  outputMicrosPerMillion: 19_531_250,
-}
+const model = 'claude-haiku-4-5-20251001'
 
 test('only an exact standalone query with a USD limit constitutes consent', () => {
   expect(consentedSearch([normal])).toEqual({
@@ -30,14 +22,19 @@ test('only an exact standalone query with a USD limit constitutes consent', () =
     expect(consentedSearch(parts)).toBeUndefined()
 })
 
-test('only a unique and current quote within the limit can be reserved', () => {
-  expect(quotedSearch(JSON.stringify([quote]), quote.model, 30_000, now)).toEqual({
-    ...quote,
-    maxRequestCostMicros: 30_000,
+test('reserves the documented model window and output for every server-tool sample', () => {
+  expect(quotedSearch(model, 2_238_160, now)).toEqual({
+    revision: 'anthropic-direct-2026-12-20',
+    anthropicVersion: '2026-10-21',
+    expiresAt: Date.UTC(2027, 0, 20),
+    maxRequestCostMicros: 2_238_160,
+    maxOutputTokensPerSample: 512,
   })
-  expect(quotedSearch(JSON.stringify([quote]), quote.model, 29_999, now)).toBeUndefined()
-  expect(quotedSearch(JSON.stringify([quote, quote]), quote.model, 30_000, now)).toBeUndefined()
-  expect(quotedSearch(JSON.stringify([quote]), 'other', 30_000, now)).toBeUndefined()
-  expect(quotedSearch(JSON.stringify([quote]), quote.model, 30_000, now + 60_000)).toBeUndefined()
-  expect(quotedSearch(undefined, quote.model, 30_000, now)).toBeUndefined()
+  expect(quotedSearch(model, 2_238_159, now)).toBeUndefined()
+  expect(quotedSearch(model, 20_000, now)).toBeUndefined()
+  expect(quotedSearch('claude-haiku-4-5', 5_000_000, now)).toBeUndefined()
+  expect(quotedSearch('claude-new', 5_000_000, now)).toBeUndefined()
+  expect(quotedSearch(model, 5_000_000, Date.UTC(2026, 11, 19))).toBeUndefined()
+  expect(quotedSearch(model, 5_000_000, Date.UTC(2027, 0, 20))).toBeUndefined()
+  expect(quotedSearch(model, 5_000_000, Number.NaN)).toBeUndefined()
 })

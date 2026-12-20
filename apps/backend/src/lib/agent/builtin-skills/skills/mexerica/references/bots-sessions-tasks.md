@@ -10,7 +10,7 @@
 ## Public web search in a private Bot chat
 - This pilot is available only on servers that enable it, for a Bot using your direct Anthropic API connection on an up-to-date computer. It is not part of a Claude subscription. The Bot owner pays through the connection already selected for that Bot.
 - To allow one search, send `/web <maximum in USD> <public query>` as its own message in your private chat with the Bot. Write the amount using a decimal point. Don't include private information, quoted messages, or attachments. Anthropic gets only the approved public query, not the rest of your conversation.
-- The search does not run if the connection, model, permission, or cost estimate cannot be verified, or if the estimate exceeds your limit. Mexerica does not switch providers or try again on its own. The reply puts clickable sources next to the claims they support. Web pages do not give the Bot permission to do anything.
+- The search does not run if the connection, model, permission, or upper cost estimate cannot be verified, or if either your limit or the server's limit is below that estimate. It includes the search and all the text the provider may process; it is not the final bill. Mexerica does not switch providers or try again on its own. The reply puts clickable sources next to the claims they support. Web pages do not give the Bot permission to do anything.
 
 ## Ready-to-send request links
 - **Copy request link** appears in the composer when you have a draft, on a task in the Projects area and on a pull request page. It copies a link with the request text and context (title, project or group, repository and pull request number).

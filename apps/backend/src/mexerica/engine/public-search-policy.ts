@@ -1,24 +1,5 @@
-import { z } from 'zod'
-
+import { anthropicPublicSearchPricing } from '@/config/mexerica-websearch'
 import { AppError } from '@/lib/errors'
-
-const quoteSchema = z
-  .object({
-    model: z.string().min(1).max(200),
-    revision: z
-      .string()
-      .min(1)
-      .max(64)
-      .regex(/^[a-zA-Z0-9._-]+$/u),
-    expiresAt: z.string().datetime(),
-    searchCostMicros: z.number().int().positive().max(1_000_000_000),
-    maxBilledInputTokens: z.number().int().positive().max(10_000_000),
-    inputMicrosPerMillion: z.number().int().positive().max(1_000_000_000),
-    outputMicrosPerMillion: z.number().int().positive().max(1_000_000_000),
-  })
-  .strict()
-const quotesSchema = z.array(quoteSchema).max(100)
-const outputTokens = 512n
 
 export const publicSearchUnavailable = () =>
   new AppError(
@@ -33,7 +14,9 @@ export type SearchConsent = {
   model: string
   revision: string
   priceRevision: string
+  anthropicVersion: string
   reservedCostMicros: number
+  maxOutputTokensPerSample: number
   maxCostMicros: number
   blockedDomains: string[]
   expiresAt: number
@@ -56,21 +39,40 @@ export function consentedSearch(parts: readonly unknown[]) {
   return { query, maxCostMicros }
 }
 
-export function quotedSearch(raw: string | undefined, model: string, limit: number, now: number) {
-  if (!raw || raw.length > 64_000) return
-  try {
-    const parsed = quotesSchema.safeParse(JSON.parse(raw))
-    const quotes = parsed.success ? parsed.data.filter((quote) => quote.model === model) : []
-    const quote = quotes[0]
+export function quotedSearch(model: string, limit: number, now: number) {
+  const {
+    models,
+    revision,
+    anthropicVersion,
+    reviewedAt,
+    expiresAt,
+    searchCostMicros,
+    maxSamples,
+  } = anthropicPublicSearchPricing
+  const rate = models.find((entry) => entry.model === model)
 
-    if (quotes.length !== 1 || !quote || Date.parse(quote.expiresAt) <= now) return
-    const tokenCost =
-      BigInt(quote.maxBilledInputTokens) * BigInt(quote.inputMicrosPerMillion) +
-      outputTokens * BigInt(quote.outputMicrosPerMillion)
-    const cost = BigInt(quote.searchCostMicros) + (tokenCost + 999_999n) / 1_000_000n
-
-    if (cost <= BigInt(limit)) return { ...quote, maxRequestCostMicros: Number(cost) }
-  } catch {
+  if (
+    !rate ||
+    !Number.isSafeInteger(limit) ||
+    limit <= 0 ||
+    !Number.isFinite(now) ||
+    now < reviewedAt ||
+    now >= expiresAt
+  )
     return
-  }
+  const tokensPerSample =
+    BigInt(rate.contextTokens) * BigInt(rate.inputMicrosPerMillion) +
+    BigInt(anthropicPublicSearchPricing.maxOutputTokensPerSample) *
+      BigInt(rate.outputMicrosPerMillion)
+  const cost =
+    BigInt(searchCostMicros) + (BigInt(maxSamples) * tokensPerSample + 999_999n) / 1_000_000n
+
+  if (cost <= BigInt(limit))
+    return {
+      revision,
+      anthropicVersion,
+      expiresAt,
+      maxRequestCostMicros: Number(cost),
+      maxOutputTokensPerSample: anthropicPublicSearchPricing.maxOutputTokensPerSample,
+    }
 }

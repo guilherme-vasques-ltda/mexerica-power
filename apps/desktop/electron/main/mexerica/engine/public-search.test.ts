@@ -24,8 +24,10 @@ const grant = {
   query: 'public opening hours',
   blockedDomains: ['denied.example'],
   priceRevision: 'fixture',
+  anthropicVersion: '2026-10-21',
   maxCostMicros: 1000,
   reservedCostMicros: 1000,
+  maxOutputTokensPerSample: 512,
   expiresAt: 50_000,
 }
 
@@ -40,7 +42,12 @@ function fixture() {
     key: async () => 'sk-ant-api-test',
     claim: async (): Promise<unknown> => grant,
     fetch: (async (url: string, request: RequestInit) => {
-      calls.push([url, JSON.parse(String(request.body)), request.redirect])
+      calls.push([
+        url,
+        JSON.parse(String(request.body)),
+        request.redirect,
+        new Headers(request.headers).get('anthropic-version'),
+      ])
 
       return Response.json({
         stop_reason: 'end_turn',
@@ -76,6 +83,7 @@ test('a claimed search sends only the approved query and keeps safe sources inli
       {
         model: scope.model,
         max_tokens: 512,
+        service_tier: 'standard_only',
         messages: [{ role: 'user', content: grant.query }],
         tools: [
           {
@@ -87,6 +95,7 @@ test('a claimed search sends only the approved query and keeps safe sources inli
         ],
       },
       'error',
+      '2026-10-21',
     ],
   ])
   assert.equal(result.channel, 'channel')
@@ -109,8 +118,11 @@ test('missing consent, mismatches, stale price, bad domains and revocation make 
     { ...grant, connection: 'other' },
     { ...grant, revision: 'previous' },
     { ...grant, priceRevision: '' },
+    { ...grant, anthropicVersion: '2023-06-01' },
     { ...grant, expiresAt: 40_000 },
     { ...grant, reservedCostMicros: grant.maxCostMicros + 1 },
+    { ...grant, maxOutputTokensPerSample: undefined },
+    { ...grant, maxOutputTokensPerSample: 513 },
     { ...grant, blockedDomains: undefined },
     { ...grant, blockedDomains: ['https://denied.example'] },
   ]) {

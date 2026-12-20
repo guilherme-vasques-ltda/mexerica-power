@@ -30,8 +30,8 @@ import { resolveMentions } from '@/lib/agent/mentions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { teamDirectory } from '@/lib/agent/team-directory'
 import { AppError } from '@/lib/errors'
-import { channelSearchConsent } from '@/mexerica/engine/public-search'
 
+import { channelSearchConsent } from './channel-public-search'
 import { buildConversationOwnerMap } from './conversation-view'
 import { postAsBot, readAsBot } from './routes-channels-bot'
 import {

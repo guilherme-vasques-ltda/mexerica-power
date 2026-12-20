@@ -8,6 +8,7 @@ import type { Identity } from './profile.ts'
 import type { Turn } from './turn.ts'
 
 const endpoint = 'https://api.anthropic.com/v1/messages'
+const apiVersion = '2026-10-21'
 const maxTokens = 512
 const maxBytes = 256 * 1024
 const domain = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/u
@@ -118,8 +119,10 @@ function authorization(value: unknown, expected: Scope, now: number) {
     query,
     blockedDomains,
     priceRevision,
+    anthropicVersion,
     maxCostMicros,
     reservedCostMicros,
+    maxOutputTokensPerSample,
     expiresAt,
   } = data
 
@@ -131,9 +134,11 @@ function authorization(value: unknown, expected: Scope, now: number) {
     query.length > 500 ||
     /\p{Cc}/u.test(query) ||
     !nonempty(priceRevision) ||
+    anthropicVersion !== apiVersion ||
     !positiveInt(maxCostMicros) ||
     !positiveInt(reservedCostMicros) ||
     reservedCostMicros > maxCostMicros ||
+    maxOutputTokensPerSample !== maxTokens ||
     !positiveInt(expiresAt) ||
     expiresAt <= now ||
     !Array.isArray(blockedDomains) ||
@@ -142,7 +147,7 @@ function authorization(value: unknown, expected: Scope, now: number) {
   )
     throw unavailable()
 
-  return { channel, query, blockedDomains, expiresAt }
+  return { channel, query, blockedDomains, expiresAt, anthropicVersion, maxOutputTokensPerSample }
 }
 
 function sourceUrl(raw: unknown, denied: readonly string[]) {
@@ -263,13 +268,15 @@ export async function publicSearch(request: Search) {
     method: 'POST',
     headers: {
       ...compatibleHeaders('anthropic-messages', credential),
+      'anthropic-version': grant.anthropicVersion,
       'content-type': 'application/json',
     },
     redirect: 'error',
     signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
     body: JSON.stringify({
       model: request.model,
-      max_tokens: maxTokens,
+      max_tokens: grant.maxOutputTokensPerSample,
+      service_tier: 'standard_only',
       messages: [{ role: 'user', content: grant.query }],
       tools: [
         {

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
@@ -23,7 +23,8 @@ const team = '64b000000000000000000012'
 const connection = `engine-${randomUUID()}`
 const runtime = `local_${owner}_device_mexerica-engine_${connection}`
 const revision = randomUUID()
-const model = 'claude-test'
+const model = 'claude-haiku-4-5-20251001'
+const quotedAt = new Date('2026-12-20T12:00:00Z')
 
 useEnabledEngine()
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
@@ -55,7 +56,6 @@ const runtimeCatalog = useRuntimeCatalog({
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB', () => {
   const previous = config.mexericaWebsearch
-  const quotes = process.env.MEXERICA_ANTHROPIC_SEARCH_QUOTES
 
   beforeAll(async () => {
     if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/iu.test(config.mongoDb))
@@ -64,26 +64,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
     config.mexericaWebsearch = {
       ...previous,
       enabled: true,
-      turnCapUsd: 0.045,
+      turnCapUsd: 2.3,
+      allowedDomains: [],
       blockedDomains: ['denied.example'],
     }
-    process.env.MEXERICA_ANTHROPIC_SEARCH_QUOTES = JSON.stringify([
-      {
-        model,
-        revision: 'fixture',
-        expiresAt: new Date(Date.now() + 120_000).toISOString(),
-        searchCostMicros: 10_000,
-        maxBilledInputTokens: 1000,
-        inputMicrosPerMillion: 10_000_000,
-        outputMicrosPerMillion: 19_531_250,
-      },
-    ])
+    setSystemTime(quotedAt)
   })
 
   afterAll(async () => {
     config.mexericaWebsearch = previous
-    if (quotes === undefined) delete process.env.MEXERICA_ANTHROPIC_SEARCH_QUOTES
-    else process.env.MEXERICA_ANTHROPIC_SEARCH_QUOTES = quotes
+    setSystemTime()
     await closeDb()
   })
 
@@ -145,7 +135,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
       sentAt: createdAt.toISOString(),
       sender: { id: owner, type: 'user', displayName: 'Test' },
     }
-    const text = '/web 0.04 public opening hours'
+    const text = '/web 2.25 public opening hours'
     const post = { id: message, text, metadata, signedIn: true }
 
     await agentConversations().insertMany([bot, room])
@@ -169,6 +159,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
         admitPublicSearch(room, { userId: owner, teamId: team, text, signedIn: true, plain: true }),
       ).rejects.toThrow()
       runtimeCatalog()
+      config.mexericaWebsearch.turnCapUsd = 0.02
+      await expect(
+        admitPublicSearch(room, { userId: owner, teamId: team, text, signedIn: true, plain: true }),
+      ).rejects.toThrow()
+      config.mexericaWebsearch.turnCapUsd = 2.3
       const publicSearch = await admitPublicSearch(room, {
         userId: owner,
         teamId: team,
@@ -206,6 +201,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
       ]
       expect((await authorizePublicSearch(context, grant)(input)).isError).toBe(true)
       config.mexericaWebsearch.blockedDomains = ['denied.example']
+      const postFilter = { sessionId: channel, messageId: message }
+
+      await agentMessages().updateOne(postFilter, {
+        $set: { 'publicSearchConsent.priceRevision': 'older-price' },
+      })
+      expect((await authorizePublicSearch(context, grant)(input)).isError).toBe(true)
+      await agentMessages().updateOne(postFilter, { $set: { publicSearchConsent: publicSearch } })
 
       const claims = await Promise.all(
         Array.from({ length: 4 }, () => authorizePublicSearch(context, grant)(input)),
@@ -219,7 +221,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('public search claims on MongoDB'
         bot: sessionId,
         query: 'public opening hours',
         channel,
-        reservedCostMicros: 30_000,
+        reservedCostMicros: 2_238_160,
+        maxOutputTokensPerSample: 512,
         blockedDomains: ['denied.example'],
       })
     } finally {
