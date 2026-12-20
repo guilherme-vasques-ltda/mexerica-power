@@ -60,13 +60,17 @@ type Runnable = {
 
 /** Reads a finished run's frames and wakes the conversation if it needs the person. */
 export function wakeConversationForRun(run: Runnable): void {
-  const outcome = classifyTurn({
-    frames: run.frames,
-    aborted: run.abortController.signal.aborted,
-    awaitingAuthorization: run.awaitingAuthorization,
-    awaitingDecision: run.awaitingDecision,
-  })
+  try {
+    const outcome = classifyTurn({
+      frames: run.frames,
+      aborted: run.abortController.signal.aborted,
+      awaitingAuthorization: run.awaitingAuthorization,
+      awaitingDecision: run.awaitingDecision,
+    })
 
-  if (outcome?.kind === 'failed') void wakeConversationLifecycle(run.sessionId, 'failed')
-  else if (outcome?.kind === 'approval') void wakeConversationLifecycle(run.sessionId, 'approval')
+    if (outcome?.kind === 'failed') void wakeConversationLifecycle(run.sessionId, 'failed')
+    else if (outcome?.kind === 'approval') void wakeConversationLifecycle(run.sessionId, 'approval')
+  } catch (err) {
+    logError('mexerica.conversation_lifecycle.wake_failed', err, { session_id: run.sessionId })
+  }
 }
