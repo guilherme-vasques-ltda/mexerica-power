@@ -166,7 +166,11 @@ export function useConversationProject({
         mobileSimulatorEnabled &&
         typeof (window as { api?: { mobileSimulator?: unknown } }).api?.mobileSimulator ===
           'function' && (
-          <MenuItem onClick={() => openMobileSimulator(workspaceActions, teamId)}>
+          <MenuItem
+            onClick={() =>
+              openMobileSimulator(workspaceActions, teamId, selectedSessionId ?? undefined)
+            }
+          >
             {t('Mobile simulator')}
           </MenuItem>
         )}

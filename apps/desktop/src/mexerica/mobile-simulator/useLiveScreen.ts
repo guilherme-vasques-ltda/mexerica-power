@@ -26,6 +26,7 @@ export function useLiveScreen({
   onError,
 }: UseLiveScreenOptions) {
   const [url, setUrl] = useState<string | null>(null)
+  const [frame, setFrame] = useState<Uint8Array<ArrayBuffer> | null>(null)
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const [hidden, setHidden] = useState(
@@ -152,6 +153,7 @@ export function useLiveScreen({
       const next = URL.createObjectURL(new Blob([reply.value], { type: 'image/png' }))
 
       urlRef.current = next
+      setFrame(reply.value)
       setUrl(next)
       setLoading(false)
       schedule(LIVE_INTERVAL_MS)
@@ -195,6 +197,7 @@ export function useLiveScreen({
     void Promise.resolve().then(() => {
       if (cancelled) return
       setUrl(null)
+      setFrame(null)
       setFailed(false)
       setLoading(activeRef.current)
       engineRef.current.reset()
@@ -215,6 +218,7 @@ export function useLiveScreen({
 
   return {
     url,
+    frame,
     loading,
     failed,
     paused: pausedByInactivity && !failed && !hidden && visible && enabled,

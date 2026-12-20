@@ -118,6 +118,10 @@ test('the conversation menu offers Mobile simulator and hides it when the prefer
     })
     assert.equal(opened.length, 1)
     assert.equal((opened[0] as { active: string }).active, 'team.mobile-simulator')
+    assert.equal(
+      (opened[0] as { mobileSimulatorSessionId?: string }).mobileSimulatorSessionId,
+      'session-1',
+    )
 
     await act(async () => {
       setMobileSimulatorEnabled(false)

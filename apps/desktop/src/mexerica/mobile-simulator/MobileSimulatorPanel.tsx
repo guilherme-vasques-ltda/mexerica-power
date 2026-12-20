@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Moon, Smartphone, Sun } from 'lucide-react'
+import { Moon, Paperclip, Smartphone, Sun } from 'lucide-react'
 
 import { EmptyState } from '../../components/EmptyState.tsx'
 import { Button } from '../../components/ui/button.tsx'
@@ -7,8 +7,10 @@ import { AppSelect } from '../../components/ui/select.tsx'
 import { t } from '../../i18n/index.ts'
 
 import { errorText } from './errorText.ts'
+import { SimulatorAnnotation } from './SimulatorAnnotation.tsx'
 import { SimulatorPreview } from './SimulatorPreview.tsx'
 import { isDeviceOn, useMobileSimulator } from './useMobileSimulator.ts'
+import { useSimulatorAnnotation } from './useSimulatorAnnotation.ts'
 
 import type { MobileSimulatorDevice } from '../../../shared/mexerica/mobile-simulator.ts'
 
@@ -41,10 +43,14 @@ function DeviceActions({
   device,
   diagnosis,
   simulator,
+  canAttach,
+  onAttach,
 }: {
   device: MobileSimulatorDevice
   diagnosis: 'ready' | 'unsupported-platform' | 'xcode-missing'
   simulator: ReturnType<typeof useMobileSimulator>
+  canAttach: boolean
+  onAttach?: () => void
 }) {
   const { started, busy, appearance } = simulator
   const on = isDeviceOn(device, started)
@@ -84,29 +90,43 @@ function DeviceActions({
         </Button>
       )}
       {on && (
-        <div className="flex items-center gap-1" role="group" aria-label={t('Appearance')}>
-          <Button
-            type="button"
-            variant={appearance === 'light' ? 'secondary' : 'ghost'}
-            size="sm"
-            aria-pressed={appearance === 'light'}
-            disabled={busy !== null}
-            onClick={() => void simulator.changeAppearance(device, 'light')}
-          >
-            <Sun className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-            {t('Light')}
-          </Button>
-          <Button
-            type="button"
-            variant={appearance === 'dark' ? 'secondary' : 'ghost'}
-            size="sm"
-            aria-pressed={appearance === 'dark'}
-            disabled={busy !== null}
-            onClick={() => void simulator.changeAppearance(device, 'dark')}
-          >
-            <Moon className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-            {t('Dark')}
-          </Button>
+        <div className="flex flex-wrap items-center gap-1">
+          <div className="flex items-center gap-1" role="group" aria-label={t('Appearance')}>
+            <Button
+              type="button"
+              variant={appearance === 'light' ? 'secondary' : 'ghost'}
+              size="sm"
+              aria-pressed={appearance === 'light'}
+              disabled={busy !== null}
+              onClick={() => void simulator.changeAppearance(device, 'light')}
+            >
+              <Sun className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+              {t('Light')}
+            </Button>
+            <Button
+              type="button"
+              variant={appearance === 'dark' ? 'secondary' : 'ghost'}
+              size="sm"
+              aria-pressed={appearance === 'dark'}
+              disabled={busy !== null}
+              onClick={() => void simulator.changeAppearance(device, 'dark')}
+            >
+              <Moon className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+              {t('Dark')}
+            </Button>
+          </div>
+          {onAttach && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={!canAttach}
+              onClick={onAttach}
+            >
+              <Paperclip className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
+              {t('Attach to chat')}
+            </Button>
+          )}
         </div>
       )}
     </div>
@@ -116,14 +136,21 @@ function DeviceActions({
 export function MobileSimulatorPanel({
   teamId,
   ownerId,
+  sessionId,
   visible = true,
 }: {
   teamId: string
   ownerId: string
+  sessionId?: string | null
   visible?: boolean
 }) {
   const simulator = useMobileSimulator(teamId, ownerId, visible)
   const { loading, loadError, diagnosis, devices, selected, started } = simulator
+  const { hasFrame, onFrame, annotation, start, save, cancel } = useSimulatorAnnotation({
+    teamId,
+    sessionId,
+    selected,
+  })
 
   if (loading) return <Skeleton />
 
@@ -213,6 +240,8 @@ export function MobileSimulatorPanel({
                     device={selected}
                     diagnosis={diagnosis.ios}
                     simulator={simulator}
+                    canAttach={hasFrame}
+                    onAttach={sessionId ? start : undefined}
                   />
                   {isDeviceOn(selected, started) && (
                     <SimulatorPreview
@@ -222,6 +251,7 @@ export function MobileSimulatorPanel({
                       visible={visible}
                       onError={simulator.showError}
                       onInput={(input) => simulator.sendInput(selected, input)}
+                      onFrame={onFrame}
                     />
                   )}
                 </>
@@ -229,6 +259,15 @@ export function MobileSimulatorPanel({
             </>
           )}
         </>
+      )}
+      {annotation && (
+        <SimulatorAnnotation
+          imageUrl={annotation.url}
+          fileName={annotation.fileName}
+          naturalSize={annotation.naturalSize}
+          onSave={save}
+          onCancel={cancel}
+        />
       )}
     </section>
   )

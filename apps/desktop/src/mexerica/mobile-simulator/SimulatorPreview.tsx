@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Input } from '@base-ui/react/input'
 import { ArrowLeft, House, RotateCcw } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { containedBox, mapPoint } from '../../../shared/mexerica/mobile-simulator-geometry.ts'
 import { Button } from '../../components/ui/button.tsx'
@@ -120,6 +120,7 @@ export function SimulatorPreview({
   visible,
   onError,
   onInput,
+  onFrame,
 }: {
   teamId: string
   device: MobileSimulatorDevice
@@ -127,14 +128,26 @@ export function SimulatorPreview({
   visible: boolean
   onError: (code: MobileSimulatorErrorCode) => void
   onInput: (input: MobileSimulatorInput) => Promise<boolean>
+  onFrame?: (frame: Uint8Array<ArrayBuffer> | null) => void
 }) {
-  const { url, loading, failed, paused, resume, retry } = useLiveScreen({
+  const { url, frame, loading, failed, paused, resume, retry } = useLiveScreen({
     teamId,
     deviceId: device.id,
     enabled,
     visible,
     onError,
   })
+  const onFrameRef = useRef(onFrame)
+
+  useEffect(() => {
+    onFrameRef.current = onFrame
+  })
+
+  useEffect(() => {
+    onFrameRef.current?.(frame)
+  }, [frame])
+
+  useEffect(() => () => onFrameRef.current?.(null), [])
   const [rotationState, setRotationState] = useState<{
     deviceId: string
     rotation: MobileSimulatorRotation

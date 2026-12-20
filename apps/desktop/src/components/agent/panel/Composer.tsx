@@ -22,6 +22,7 @@ import { AttachmentChips } from './composerAttachments'
 import { ComposerEditor, ComposerSendControls, ComposerSecondaryControls } from './composerControls'
 import { editorEvents } from './composerEditorEvents'
 import { ComposerAttachmentMenu } from './composerMenus'
+import { useComposerAttachmentTarget } from './composerAttachmentDelivery'
 import { ComposerOverlays } from './ComposerOverlays'
 import { ComposerPlan } from './ComposerPlan'
 import { ModelSelector } from './ModelSelector'
@@ -168,6 +169,8 @@ export function Composer({
     placeholder,
   })
   const { filePaths, isEmpty } = state
+  const attachFile = (path: string) =>
+    state.setFilePaths((prev) => (prev.includes(path) ? prev : [...prev, path]))
   const { machine, memoryHold, pressureHandoff } = useMachineNotices({
     runtimeControl,
     newChat,
@@ -202,6 +205,8 @@ export function Composer({
   )
   const activeDraftKey = readOnly ? undefined : draftKey
   const citations = useDraftCitations(activeDraftKey)
+
+  useComposerAttachmentTarget(activeDraftKey, voiceVisible ?? true, attachFile)
   const send: ComposerSend = (text, paths, people, options) =>
     onSend(text, paths, people, { ...options, imageThumbs: state.imageThumbs })
   const actions = useComposerActions(state, {
@@ -354,8 +359,7 @@ export function Composer({
                   visible: voiceVisible,
                   onOpenConversation,
                   supportsNativeAudio: modelSupportsNativeAudio(picker?.data),
-                  onAttachFile: (path) =>
-                    state.setFilePaths((prev) => (prev.includes(path) ? prev : [...prev, path])),
+                  onAttachFile: attachFile,
                 }}
                 quickSend={
                   <QuickSendKeycaps

@@ -170,6 +170,14 @@ Object.assign(window, {
 
       return { ok: true, value: true }
     },
+    savePastedAttachments: async (payload: {
+      files?: { name: string; type: string; bytes: ArrayBuffer }[]
+    }) =>
+      (payload.files ?? []).map(
+        (file, index) =>
+          `/tmp/pasted-attachments/${String(Date.now())}-${String(index)}-${file.name}`,
+      ),
+    readImageAttachment: async () => ({ url: `data:image/png;base64,iVBORw0KGgo=` }),
   },
   mobileSimulatorLastInput: () => lastInput,
 })
@@ -188,7 +196,11 @@ createRoot(document.getElementById('root')!).render(
     <main className="flex h-full bg-surface-canvas p-2 text-main">
       <div className="flex h-full w-[440px] flex-col overflow-hidden rounded-lg bg-surface-sheet">
         <SimulatorErrorBoundary>
-          <MobileSimulatorPanel teamId="equipe-ficticia" ownerId="aba-1" />
+          <MobileSimulatorPanel
+            teamId="equipe-ficticia"
+            ownerId="aba-1"
+            sessionId="conversa-ficticia"
+          />
         </SimulatorErrorBoundary>
       </div>
     </main>

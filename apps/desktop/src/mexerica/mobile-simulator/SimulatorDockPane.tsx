@@ -9,7 +9,12 @@ export function SimulatorDockPane({ tab, visible }: { tab: WorkspaceTabState; vi
 
   return (
     <SimulatorErrorBoundary key={tab.id}>
-      <MobileSimulatorPanel teamId={tab.scope.teamId} ownerId={tab.id} visible={visible} />
+      <MobileSimulatorPanel
+        teamId={tab.scope.teamId}
+        ownerId={tab.id}
+        sessionId={tab.mobileSimulatorSessionId ?? null}
+        visible={visible}
+      />
     </SimulatorErrorBoundary>
   )
 }
